@@ -5330,6 +5330,9 @@
     <!-- The component name for the default system on-device intelligence service, -->
     <string name="config_defaultOnDeviceIntelligenceService" translatable="false"></string>
 
+    <!-- The component name for the default system on-device intelligence gateway service. -->
+    <string name="config_defaultGatewayInferenceService" translatable="false"></string>
+
     <!-- The component name for the default system on-device sandboxed inference service. -->
     <string name="config_defaultOnDeviceSandboxedInferenceService" translatable="false"></string>
 

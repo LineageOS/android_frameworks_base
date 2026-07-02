@@ -22,10 +22,21 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.anyString;
 
+import android.annotation.SuppressLint;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
+import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
+import android.os.IBinder;
 import android.Manifest;
 import android.app.ActivityManager;
 import android.app.ondeviceintelligence.Feature;
@@ -34,13 +45,27 @@ import android.app.ondeviceintelligence.contentprotection.IContentProtectionCall
 import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.PersistableBundle;
+import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
+import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
+import android.os.Handler;
 import android.os.UserHandle;
+import android.os.RemoteException;
+import android.app.ondeviceintelligence.IGatewaySession;
+import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
+import android.app.ondeviceintelligence.GatewaySessionCallback;
+import static org.mockito.Mockito.doThrow;
 
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.FgThread;
 
@@ -51,7 +76,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
@@ -80,7 +110,19 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mMockContext.getSystemService(ActivityManager.class)).thenReturn(mMockActivityManager);
         when(mMockContext.getResources()).thenReturn(mMockResources);
         when(mMockContext.getUser()).thenReturn(UserHandle.SYSTEM);
+        when(mMockContext.getUserId()).thenReturn(0);
+        when(mMockContext.getContentResolver())
+                .thenReturn(
+                        InstrumentationRegistry.getInstrumentation()
+                                .getTargetContext()
+                                .getContentResolver());
         when(mMockContext.bindServiceAsUser(any(), any(), anyInt(), any(UserHandle.class)))
+                .thenReturn(true);
+        when(mMockContext.bindService(
+                        any(Intent.class),
+                        anyInt(),
+                        any(Executor.class),
+                        any(ServiceConnection.class)))
                 .thenReturn(true);
         when(mMockContext.createContextAsUser(any(UserHandle.class), anyInt()))
                 .thenReturn(mMockContext);
@@ -91,27 +133,47 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mMockResources.getString(
                         com.android.internal.R.string.config_defaultOnDeviceIntelligenceService))
                 .thenReturn(TEST_SERVICE_NAME);
+        when(mMockResources.getString(
+                        com.android.internal.R.string.config_defaultGatewayInferenceService))
+                .thenReturn(TEST_SERVICE_NAME);
+
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockPackageManager.getServiceInfo(any(), anyInt())).thenReturn(mMockServiceInfo);
         mMockServiceInfo.permission =
                 Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE;
         mMockServiceInfo.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
 
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = TEST_COMPONENT_NAME.getPackageName();
+        resolveInfo.serviceInfo.name = TEST_COMPONENT_NAME.getClassName();
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mMockPackageManager.checkPermission(
+                        eq(Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE),
+                        eq(TEST_COMPONENT_NAME.getPackageName())))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
         when(mMockContext.bindService(any(), anyInt(), any(), any()))
                 .thenReturn(true);
         mService = new OnDeviceIntelligenceManagerService(mMockContext);
+
         mService.ensureRemoteInferenceServiceInitialized(true);
 
         mService.mIsServiceEnabled = true;
         mService.mActivityManager = mMockActivityManager;
 
         mService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_SYSTEM_SERVICES_READY);
+        mService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
 
         ArgumentCaptor<ActivityManager.OnUidImportanceListener> listenerCaptor =
                 ArgumentCaptor.forClass(ActivityManager.OnUidImportanceListener.class);
         verify(mMockActivityManager).addOnUidImportanceListener(listenerCaptor.capture(), anyInt());
         mUidImportanceListener = listenerCaptor.getValue();
         assertNotNull(mUidImportanceListener);
+
+        clearInvocations(mMockPackageManager);
+        clearInvocations(mMockContext);
     }
 
     @Test
@@ -229,6 +291,382 @@ public class OnDeviceIntelligenceManagerServiceTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new TimeoutException("Timed out waiting for foreground thread.");
         }
+    }
+
+    @Test
+    public void testPackageMonitor_backendPackageUpdated_updatesCachedBackends() throws Exception {
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+
+        String testBackendPackage = "com.test.backend";
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = testBackendPackage;
+        resolveInfo.serviceInfo.name = "SomeService";
+        // Mock queryIntentServices to return our package
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        // Mock checkPermission so it actually gets added to the list in updateCachedBackends
+        when(mMockPackageManager.checkPermission(
+                        Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE, testBackendPackage))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        packageMonitor.onPackageModified(testBackendPackage);
+
+        // It should call queryIntentServices 2 times (once to check, once inside
+        // updateCachedBackends)
+        verify(mMockPackageManager, times(2)).queryIntentServices(any(Intent.class), eq(0));
+    }
+
+    @Test
+    public void testPackageMonitor_nonBackendPackageUpdated_doesNotUpdateCachedBackends()
+            throws Exception {
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+
+        String testNonBackendPackage = "com.test.notbackend";
+
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.emptyList());
+
+        packageMonitor.onPackageModified(testNonBackendPackage);
+
+        // Should only be called 1 time (just the check, it doesn't trigger updateCachedBackends)
+        verify(mMockPackageManager, times(1)).queryIntentServices(any(Intent.class), eq(0));
+    }
+
+    @Test
+    @SuppressLint("GuardedBy") // only accessing for assertion
+    public void testCreateSession_clientProcessDies_cleansUpSession() throws Exception {
+        IBinder mockClientBinder = mock(IBinder.class);
+        IGatewaySessionCallback mockCallback = mock(IGatewaySessionCallback.class);
+        when(mockCallback.asBinder()).thenReturn(mockClientBinder);
+
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+        service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback);
+
+        verify(mockClientBinder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+        deathRecipientCaptor.getValue().binderDied();
+
+        assertTrue(mService.mActiveGatewaySessions.isEmpty());
+    }
+
+    private void waitForServiceThread() throws Exception {
+        Handler serviceHandler = mService.mServiceThread.getThreadHandler();
+        final CountDownLatch latch = new CountDownLatch(1);
+        serviceHandler.post(latch::countDown);
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new java.util.concurrent.TimeoutException(
+                    "Timed out waiting for service thread.");
+        }
+    }
+
+    @Test
+    @SuppressLint("GuardedBy") // only accessing for assertion
+    public void testCreateSession_gatewayServiceDisconnected_notifiesClient() throws Exception {
+        IBinder mockClientBinder = mock(IBinder.class);
+        IGatewaySessionCallback mockCallback = mock(IGatewaySessionCallback.class);
+        when(mockCallback.asBinder()).thenReturn(mockClientBinder);
+
+        ArgumentCaptor<ServiceConnection> serviceConnectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+
+        clearInvocations(mMockContext);
+
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+        service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback);
+
+        waitForServiceThread();
+
+        verify(mMockContext)
+                .bindService(any(Intent.class), anyInt(), any(), serviceConnectionCaptor.capture());
+
+        IBinder mockGatewayBinder = mock(IBinder.class);
+        IOnDeviceIntelligenceGatewayService mockGatewayService =
+                mock(IOnDeviceIntelligenceGatewayService.class);
+        when(mockGatewayBinder.queryLocalInterface(anyString())).thenReturn(mockGatewayService);
+
+        // Connect
+        serviceConnectionCaptor
+                .getValue()
+                .onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
+
+        // Simulate disconnection
+        serviceConnectionCaptor.getValue().onServiceDisconnected(TEST_COMPONENT_NAME);
+
+        waitForServiceThread();
+
+        // Verify client gets disconnected callback
+        verify(mockCallback)
+                .onSessionError(eq(GatewaySessionCallback.SESSION_ERROR_DISCONNECTED), anyString());
+
+        assertTrue(mService.mActiveGatewaySessions.isEmpty());
+    }
+
+    @Test
+    public void testGetAvailableAiGatewayBackends_returnsCachedList() throws Exception {
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+        String testBackendPackage = "com.test.backend";
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = testBackendPackage;
+        resolveInfo.serviceInfo.name = "SomeService";
+
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mMockPackageManager.checkPermission(
+                        Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE, testBackendPackage))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        packageMonitor.onPackageModified(testBackendPackage);
+
+        IOnDeviceIntelligenceManager manager =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+        List<ComponentName> backends = manager.getAvailableAiGatewayBackends();
+
+        assertNotNull(backends);
+        assertEquals(1, backends.size());
+        assertEquals(testBackendPackage, backends.get(0).getPackageName());
+    }
+
+    @Test
+    @SuppressLint("GuardedBy") // only accessing for assertion
+    public void testCreateSession_success_deliversSessionAndMetadata() throws Exception {
+        IBinder mockClientBinder = mock(IBinder.class);
+        IGatewaySessionCallback mockCallback = mock(IGatewaySessionCallback.class);
+        when(mockCallback.asBinder()).thenReturn(mockClientBinder);
+
+        ArgumentCaptor<ServiceConnection> serviceConnectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+
+        clearInvocations(mMockContext);
+
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+        service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback);
+
+        waitForServiceThread();
+
+        verify(mMockContext)
+                .bindService(any(Intent.class), anyInt(), any(), serviceConnectionCaptor.capture());
+
+        IBinder mockGatewayBinder = mock(IBinder.class);
+        IOnDeviceIntelligenceGatewayService mockGatewayService =
+                mock(IOnDeviceIntelligenceGatewayService.class);
+        when(mockGatewayBinder.queryLocalInterface(anyString())).thenReturn(mockGatewayService);
+
+        IBinder mockOemBinder = mock(IBinder.class);
+        PersistableBundle mockMetadata = new PersistableBundle();
+        mockMetadata.putLong("android.service.ondeviceintelligence.key.SERVICE_VERSION", 42L);
+
+        // Mock the async callback behavior
+        doAnswer(
+                        invocation -> {
+                            IOnDeviceIntelligenceGatewayServiceCallback callback =
+                                    invocation.getArgument(0);
+                            callback.onServiceDetailsReceived(mockOemBinder, mockMetadata);
+                            return null;
+                        })
+                .when(mockGatewayService)
+                .getServiceDetails(any(IOnDeviceIntelligenceGatewayServiceCallback.class));
+
+        // Connect
+        serviceConnectionCaptor
+                .getValue()
+                .onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
+
+        waitForServiceThread();
+
+        // Verify client gets connected callback with token, binder, and metadata
+        ArgumentCaptor<PersistableBundle> metadataCaptor =
+                ArgumentCaptor.forClass(PersistableBundle.class);
+        verify(mockCallback).onSessionConnected(any(), eq(mockOemBinder), metadataCaptor.capture());
+
+        assertEquals(
+                42L,
+                metadataCaptor
+                        .getValue()
+                        .getLong("android.service.ondeviceintelligence.key.SERVICE_VERSION"));
+        assertEquals(1, mService.mActiveGatewaySessions.size());
+    }
+
+    @Test
+    @SuppressLint("GuardedBy") // only accessing for assertion
+    public void testGatewaySessionClose_closesSessionAndCleansUp() throws Exception {
+        IBinder mockClientBinder = mock(IBinder.class);
+        IGatewaySessionCallback mockCallback = mock(IGatewaySessionCallback.class);
+        when(mockCallback.asBinder()).thenReturn(mockClientBinder);
+
+        ArgumentCaptor<ServiceConnection> serviceConnectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+
+        mService.mCachedAvailableBackends = Collections.singletonList(TEST_COMPONENT_NAME);
+
+        clearInvocations(mMockContext);
+        service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback);
+
+        waitForServiceThread();
+
+        verify(mMockContext)
+                .bindService(any(Intent.class), anyInt(), any(), serviceConnectionCaptor.capture());
+
+        IBinder mockGatewayBinder = mock(IBinder.class);
+        IOnDeviceIntelligenceGatewayService mockGatewayService =
+                mock(IOnDeviceIntelligenceGatewayService.class);
+        when(mockGatewayBinder.queryLocalInterface(anyString())).thenReturn(mockGatewayService);
+
+        IBinder mockOemBinder = mock(IBinder.class);
+        PersistableBundle mockMetadata = new PersistableBundle();
+
+        doAnswer(
+                        invocation -> {
+                            IOnDeviceIntelligenceGatewayServiceCallback callback =
+                                    invocation.getArgument(0);
+                            callback.onServiceDetailsReceived(mockOemBinder, mockMetadata);
+                            return null;
+                        })
+                .when(mockGatewayService)
+                .getServiceDetails(any(IOnDeviceIntelligenceGatewayServiceCallback.class));
+
+        serviceConnectionCaptor
+                .getValue()
+                .onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
+
+        waitForServiceThread();
+
+        ArgumentCaptor<IGatewaySession> sessionCaptor =
+                ArgumentCaptor.forClass(IGatewaySession.class);
+        verify(mockCallback).onSessionConnected(sessionCaptor.capture(), eq(mockOemBinder), any());
+
+        IGatewaySession sessionToken = sessionCaptor.getValue();
+        assertNotNull(sessionToken);
+        assertEquals(1, mService.mActiveGatewaySessions.size());
+
+        sessionToken.close();
+
+        waitForServiceThread();
+
+        assertTrue(mService.mActiveGatewaySessions.isEmpty());
+    }
+
+    @Test
+    public void testCreateSession_packageNotAvailable_failsCallback() throws Exception {
+        IGatewaySessionCallback mockCallback = mock(IGatewaySessionCallback.class);
+
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+
+        mService.mCachedAvailableBackends = Collections.emptyList();
+
+        service.createGatewaySession(
+                new ComponentName("com.invalid.package", "InvalidService"), mockCallback);
+
+        verify(mockCallback)
+                .onSessionError(
+                        eq(GatewaySessionCallback.SESSION_ERROR_NOT_AVAILABLE), anyString());
+        verify(mMockContext, never()).bindService(any(), anyInt(), any(), any());
+    }
+
+    @Test
+    public void testPackageMonitor_packageAdded_updatesCachedBackends() throws Exception {
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+        String testBackendPackage = "com.test.backend.added";
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = testBackendPackage;
+        resolveInfo.serviceInfo.name = "SomeService";
+
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mMockPackageManager.checkPermission(
+                        Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE, testBackendPackage))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        packageMonitor.onPackageAdded(testBackendPackage, 0);
+
+        verify(mMockPackageManager, times(2)).queryIntentServices(any(Intent.class), eq(0));
+        assertTrue(
+                mService.mCachedAvailableBackends.contains(
+                        new ComponentName(testBackendPackage, "SomeService")));
+    }
+
+    @Test
+    public void testPackageMonitor_packageRemoved_updatesCachedBackends() throws Exception {
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+        String testBackendPackage = "com.test.backend.removed";
+
+        mService.mCachedAvailableBackends =
+                Collections.singletonList(new ComponentName(testBackendPackage, "SomeService"));
+
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.emptyList());
+
+        packageMonitor.onPackageRemoved(testBackendPackage, 0);
+
+        verify(mMockPackageManager, times(1)).queryIntentServices(any(Intent.class), eq(0));
+        assertTrue(mService.mCachedAvailableBackends.isEmpty());
+    }
+
+    @Test
+    public void testPackageMonitor_packageUpdateFinished_updatesCachedBackends() throws Exception {
+        PackageMonitor packageMonitor = mService.mPackageMonitor;
+        String testBackendPackage = "com.test.backend.updated";
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = testBackendPackage;
+        resolveInfo.serviceInfo.name = "SomeService";
+
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mMockPackageManager.checkPermission(
+                        Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE, testBackendPackage))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        packageMonitor.onPackageUpdateFinished(testBackendPackage, 0);
+
+        verify(mMockPackageManager, times(2)).queryIntentServices(any(Intent.class), eq(0));
+        assertTrue(
+                mService.mCachedAvailableBackends.contains(
+                        new ComponentName(testBackendPackage, "SomeService")));
+    }
+
+    @Test
+    public void testOnBootPhase_queriesIntentServices() throws Exception {
+        String testBackendPackage = "com.test.backend.boot";
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = testBackendPackage;
+        resolveInfo.serviceInfo.name = "BootService";
+
+        when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+        when(mMockPackageManager.checkPermission(
+                        Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE, testBackendPackage))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        mService.mPackageMonitor.unregister();
+        mService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
+
+        verify(mMockPackageManager).queryIntentServices(any(Intent.class), eq(0));
+        assertTrue(
+                mService.mCachedAvailableBackends.contains(
+                        new ComponentName(testBackendPackage, "BootService")));
     }
 
     @Test
