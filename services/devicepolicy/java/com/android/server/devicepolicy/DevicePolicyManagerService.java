@@ -23697,7 +23697,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
 
         mDevicePolicyEngine.setOrRemoveLocalPolicy(
-                PolicyDefinition.CONTENT_PROTECTION,
+                getPolicyDefinitionForIdentifier(AdvancedSecurityOverrides.CONTENT_PROTECTION),
                 enforcingAdmin,
                 userId,
                 IntegerPolicyValue.createIfNotDefault(policy, CONTENT_PROTECTION_DISABLED));
@@ -23712,8 +23712,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         CallerIdentity caller = getCallerIdentity(who, callerPackageName);
         mPermissions.enforceCanQuery(MANAGE_DEVICE_POLICY_CONTENT_PROTECTION, caller, userId);
-        Integer policy =
-                mDevicePolicyEngine.getResolvedPolicy(PolicyDefinition.CONTENT_PROTECTION, userId);
+        Integer policy = mDevicePolicyEngine.getResolvedPolicy(
+                getPolicyDefinitionForIdentifier(AdvancedSecurityOverrides.CONTENT_PROTECTION),
+                userId);
         if (policy == null) {
             return CONTENT_PROTECTION_DISABLED;
         } else {
@@ -23758,7 +23759,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void updateContentProtectionPolicyCache(@UserIdInt int userId) {
         mPolicyCache.setContentProtectionPolicy(
                 userId,
-                mDevicePolicyEngine.getResolvedPolicy(PolicyDefinition.CONTENT_PROTECTION, userId));
+                mDevicePolicyEngine.getResolvedPolicy(
+                        getPolicyDefinitionForIdentifier(
+                                AdvancedSecurityOverrides.CONTENT_PROTECTION),
+                        userId));
     }
 
     /**

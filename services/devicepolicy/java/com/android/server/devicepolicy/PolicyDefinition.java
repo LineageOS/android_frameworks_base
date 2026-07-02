@@ -334,15 +334,6 @@ public final class PolicyDefinition<V> {
                     new BooleanPolicySerializer(),
                     Flags::usbDataSignalingInEngineV2);
 
-    static PolicyDefinition<Integer> CONTENT_PROTECTION =
-            new PolicyDefinition<>(
-                    new NoArgsPolicyKey(DevicePolicyIdentifiers.CONTENT_PROTECTION_POLICY),
-                    new MostRecent<>(),
-                    POLICY_FLAG_LOCAL_ONLY_POLICY,
-                    PolicyEnforcerCallbacks::setContentProtectionPolicy,
-                    new IntegerPolicySerializer(),
-                    Flags::contentProtectionInEngineV2);
-
     static PolicyDefinition<Integer> APP_FUNCTIONS =
             new PolicyDefinition<>(
                     new NoArgsPolicyKey(DevicePolicyIdentifiers.APP_FUNCTIONS_POLICY),

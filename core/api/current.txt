@@ -9443,7 +9443,11 @@ package android.app.admin {
 
 package android.app.admin.policy {
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public class AdvancedSecurityOverrides {
+  @FlaggedApi("android.app.admin.flags.policy_streamlining") public class AdvancedSecurityOverrides {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CONTENT_PROTECTION;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_DISABLED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_ENABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_USER_CHOICE = 0; // 0x0
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVELOPER_OPTIONS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_DISALLOWED = 1; // 0x1

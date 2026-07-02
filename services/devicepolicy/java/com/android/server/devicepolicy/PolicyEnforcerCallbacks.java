@@ -486,7 +486,10 @@ public final class PolicyEnforcerCallbacks {
         return AndroidFuture.completedFuture(true);
     }
 
-    static CompletableFuture<Boolean> setContentProtectionPolicy(
+    /**
+     * Sets the content protection policy in the device policy cache.
+     */
+    public static CompletableFuture<Boolean> setContentProtectionPolicy(
             @Nullable Integer value,
             @NonNull Context context,
             @UserIdInt Integer userId,
