@@ -30,6 +30,7 @@ import static com.android.systemui.Flags.hunRenderingWithoutBlurFix;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
 import static com.android.systemui.dump.util.DumpUtilsKt.visibilityString;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_HIGHLIGHTS;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_NEWS;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_PROMO;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_RECS;
@@ -87,6 +88,7 @@ import android.widget.ScrollView;
 
 import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.graphics.ColorUtils;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.keyguard.BouncerPanelExpansionCalculator;
@@ -130,6 +132,7 @@ import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
 import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand;
+import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape;
@@ -225,6 +228,10 @@ public class NotificationStackScrollLayout
 
     // Record the pointerId for the MotionEvents that's outside of drawBounds
     private int mOutBoundsEventId = -1;
+
+    // TODO(b/517167992): Replace this with an energy shader overlay.
+    private final Paint mSectionOverlayPaint = new Paint();
+    private NotificationSection mOverlaySection;
 
     private final boolean mDebugLines;
     private Paint mDebugPaint;
@@ -688,6 +695,9 @@ public class NotificationStackScrollLayout
         mDebugRemoveAnimation = SPEW;
         mSectionsManager = Dependency.get(NotificationSectionsManager.class);
         mSectionsManager.initialize(this);
+        if (HighlightsSectionUi.isEnabled()) {
+            mOverlaySection = mSectionsManager.getSection(BUCKET_HIGHLIGHTS);
+        }
 
         mAmbientState = Dependency.get(AmbientState.class);
         int minHeight = res.getDimensionPixelSize(R.dimen.notification_min_height);
@@ -703,6 +713,11 @@ public class NotificationStackScrollLayout
         mStackScrollAlgorithm =  new StackScrollAlgorithm(context, this, mHeadsUpAnimator);
         mStateAnimator = new StackStateAnimator(context, this, mHeadsUpAnimator);
         setOutlineProvider(mOutlineProvider);
+
+        // Temporary section overlay: solid primary color rectangle @50% opacity
+        int primaryColor = context.getColor(com.android.internal.R.color.materialColorPrimary);
+        mSectionOverlayPaint.setColor(ColorUtils.setAlphaComponent(primaryColor, 128));
+        mSectionOverlayPaint.setStyle(Paint.Style.FILL);
 
         // We could set this whenever we 'requestChildUpdate' much like the viewTreeObserver, but
         // that adds a bunch of complexity, and drawing nothing isn't *that* expensive.
@@ -7047,6 +7062,39 @@ public class NotificationStackScrollLayout
                 applyClipToCanvas(canvas);
             }
             super.dispatchDraw(canvas);
+        }
+        drawSectionOverlay(canvas);
+    }
+
+    private void drawSectionOverlay(Canvas canvas) {
+        if (HighlightsSectionUi.isEnabled()) {
+            // TODO(b/517167992): Handle the entry/exit animation.
+            if (mAmbientState.getExpansionFraction() < 1f) {
+                return;
+            }
+
+            ExpandableView firstChild = mOverlaySection.getFirstVisibleChild();
+            ExpandableView lastChild = mOverlaySection.getLastVisibleChild();
+            // The section is visible if the children are not null. The children might also be the
+            // same if there's only one notification in the section.
+            if (firstChild != null && lastChild != null) {
+                float top = firstChild.getTranslationY();
+                float bottom = lastChild.getTranslationY() + lastChild.getActualHeight();
+                // TODO(b/517167992): Refine the interaction between the glow and the shelf.
+                if (mShelf != null && mShelf.getVisibility() != GONE) {
+                    bottom = Math.min(bottom, mShelf.getTranslationY());
+                }
+
+                if (bottom > top) {
+                    float left = mSidePaddings;
+                    float right = getWidth() - mSidePaddings;
+
+                    int saveCount = canvas.save();
+                    applyClipToCanvas(canvas);
+                    canvas.drawRect(left, top, right, bottom, mSectionOverlayPaint);
+                    canvas.restoreToCount(saveCount);
+                }
+            }
         }
     }
 

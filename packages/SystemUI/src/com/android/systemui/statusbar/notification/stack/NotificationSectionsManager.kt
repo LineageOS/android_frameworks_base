@@ -382,6 +382,8 @@ constructor(
     fun getLastVisibleSection(): NotificationSection? =
         sections.lastOrNull { it.lastVisibleChild != null }
 
+    fun getSection(bucket: Int): NotificationSection? = sections.firstOrNull { it.bucket == bucket }
+
     companion object {
         private const val TAG = "NotifSectionsManager"
         private const val DEBUG = false
