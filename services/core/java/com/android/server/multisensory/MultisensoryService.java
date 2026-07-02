@@ -97,7 +97,7 @@ public class MultisensoryService extends IMultisensoryService.Stub {
             int defaultVibratorId = defaultVibrator.getId();
             mServiceScope =
                     new MultisensoryServiceScope(new MultisensoryRepository(), defaultVibratorId);
-            mServiceScope.initialize(defaultVibrator, mContext.getContentResolver());
+            mServiceScope.initialize(defaultVibrator, mContext.getContentResolver(), true);
         } finally {
             Trace.traceEnd(TRACE_TAG_VIBRATOR);
         }

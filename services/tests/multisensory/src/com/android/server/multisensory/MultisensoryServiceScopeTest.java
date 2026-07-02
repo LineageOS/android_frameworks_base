@@ -18,8 +18,8 @@ package com.android.server.multisensory;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -339,7 +339,7 @@ public class MultisensoryServiceScopeTest {
         mDeviceId = vibratorManager.getDefaultVibrator().getId();
         mUnderTest = new MultisensoryServiceScope(mRepository, mDeviceId);
         mUnderTest.initialize(
-                vibratorManager.getDefaultVibrator(), testContext.getContentResolver());
+                vibratorManager.getDefaultVibrator(), testContext.getContentResolver(), false);
     }
 
     private void assertVibrationCall(int token, MultisensoryPlaybackRecord.PlayerType playerType) {
