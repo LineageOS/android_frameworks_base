@@ -18,6 +18,7 @@ package com.android.systemui.qs.ui.viewmodel
 
 import android.view.Display
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
+import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.data.repository.DisplayTypeRepository
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
@@ -55,6 +56,7 @@ constructor(
     @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
     val shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
     val scrimViewModel: NotificationScrimViewModel,
+    private val desktopInteractor: DesktopInteractor,
 ) : HydratedActivatable() {
 
     val isBrightnessSliderVisible by
@@ -76,10 +78,17 @@ constructor(
 
     val tileGridViewModel = tileGridViewModelFactory.create()
 
-    val showMedia: Boolean by mediaCarouselInteractor.hasAnyMedia.hydratedStateOf()
+    private val isMediaVisible by mediaCarouselInteractor.hasAnyMedia.hydratedStateOf()
+    private val desktopStatusBar by desktopInteractor.useDesktopStatusBar.hydratedStateOf()
+
+    // Gated by useDesktopStatusBar: on desktop builds, we remove the media UMO from Quick Settings.
+    // By placing !desktopStatusBar first, we short-circuit the evaluation on desktop builds,
+    // preventing Compose from registering a read dependency on isMediaVisible when media is hidden.
+    val showMedia: Boolean
+        get() = !desktopStatusBar && isMediaVisible
 
     val showMediaInRow: Boolean
-        get() = qsMediaInRowViewModel.shouldMediaShowInRow
+        get() = showMedia && qsMediaInRowViewModel.shouldMediaShowInRow
 
     fun onMediaSwipeToDismiss() = mediaCarouselInteractor.onSwipeToDismiss()
 

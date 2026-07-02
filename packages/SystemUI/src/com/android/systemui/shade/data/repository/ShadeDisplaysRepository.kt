@@ -16,8 +16,10 @@
 
 package com.android.systemui.shade.data.repository
 
+import android.os.UserHandle
 import android.provider.Settings
 import android.view.Display
+import com.android.systemui.Flags.shadeDisplaysMirrorDisplayMultiUser
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.data.repository.DisplayRepository
@@ -103,7 +105,12 @@ constructor(
             .distinctUntilChanged()
             .stateIn(bgScope, SharingStarted.Eagerly, defaultPolicy)
 
-    private val mirroringEnabled: StateFlow<Boolean> = displayRepository.isMirroringEnabled
+    private val mirroringEnabled: Flow<Boolean> =
+        if (shadeDisplaysMirrorDisplayMultiUser()) {
+            displayRepository.isMirroringEnabledForUser(UserHandle.USER_CURRENT)
+        } else {
+            displayRepository.isMirroringEnabled
+        }
 
     private val displayIdFromPolicy: Flow<Int> =
         combine(

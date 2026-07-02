@@ -21,8 +21,8 @@ import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.time.Duration.Companion.milliseconds
-
-private const val BOUNCER_CONTENTS_PASSIVE_AUTH_DELAY = 500
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 @Stable
 class ToBouncerTransitionViewModel
@@ -38,17 +38,30 @@ constructor(private val bouncerInteractor: BouncerInteractor) {
      *
      * Returns `true` if a passive authentication method (such as face authentication or watch
      * unlock) may authenticate the device before the user has the opportunity to enter their
-     * pin/pattern/password. Else, `false`.
+     * pin/pattern/password, or if a user switch is in progress. Else, `false`.
      */
     fun shouldDelayBouncerContent(): Boolean {
-        return bouncerInteractor.passiveAuthMaySucceedBeforeFullyShowingBouncer()
+        return bouncerInteractor.passiveAuthMaySucceedBeforeFullyShowingBouncer() ||
+            bouncerInteractor.isUserSwitching.value
     }
 
     /**
      * Delay to be introduced when transitioning to bouncer when passive auth (face/active unlock)
      * can run.
      */
-    val delayForPassiveAuth = BOUNCER_CONTENTS_PASSIVE_AUTH_DELAY.milliseconds
+    val delayForPassiveAuth = 500.milliseconds
+
+    /**
+     * Suspends until the Bouncer contents are safe to be shown. It will wait for user switches and
+     * adds a delay for passive auth. Otherwise, it returns immediately.
+     */
+    suspend fun awaitShowBouncerContents() {
+        if (bouncerInteractor.isUserSwitching.value) {
+            bouncerInteractor.isUserSwitching.first { !it }
+        } else if (bouncerInteractor.passiveAuthMaySucceedBeforeFullyShowingBouncer()) {
+            delay(delayForPassiveAuth)
+        }
+    }
 
     @AssistedFactory
     interface Factory {

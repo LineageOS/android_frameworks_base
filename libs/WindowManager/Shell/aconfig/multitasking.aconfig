@@ -330,6 +330,16 @@ flag {
 }
 
 flag {
+    name: "enable_bubble_task_bounds_update"
+    namespace: "multitasking"
+    description: "Fixes child task bounds not updating correctly when TaskView resizes for app bubbles"
+    bug: "520293657"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_bubble_bar_visibility_update_dropped"
     namespace: "multitasking"
     description: "Fixes bubble bar visibility update being dropped when animations are interrupted"
@@ -431,6 +441,16 @@ flag {
     namespace: "multitasking"
     description: "Allow content to be dragged out of a bubble to a window below it."
     bug: "333770139"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bubbles_task_view_transitions_cleanup"
+    namespace: "multitasking"
+    description: "Enables cleanup of expired task view transitions"
+    bug: "527045204"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

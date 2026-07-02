@@ -20,3 +20,11 @@ flag {
   description: "Stricter checks for Bluetooth pairing APIs from 26Q2"
   bug: "401333807"
 }
+
+flag {
+  name: "report_le_appearance_to_apps"
+  is_exported: true
+  namespace: "bluetooth"
+  description: "Expose LE appearance value to applications to improve audio routing"
+  bug: "529619419"
+}

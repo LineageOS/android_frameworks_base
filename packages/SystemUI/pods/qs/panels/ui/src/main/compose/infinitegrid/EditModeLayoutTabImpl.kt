@@ -151,7 +151,7 @@ private fun EditLayoutTabImpl(
 
     DragEventListener(listState, viewmodel) { columnOffsetInRoot }
 
-    val components = viewmodel.components.elements
+    val components = viewmodel.components
     LazyColumn(
         state = listState,
         verticalArrangement = Arrangement.spacedBy(8.dp),

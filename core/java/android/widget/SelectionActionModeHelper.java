@@ -39,6 +39,7 @@ import android.text.util.Linkify;
 import android.util.Log;
 import android.view.ActionMode;
 import android.view.ViewConfiguration;
+import android.view.selectiontoolbar.SelectionToolbarManager;
 import android.view.textclassifier.ExtrasUtils;
 import android.view.textclassifier.SelectionEvent;
 import android.view.textclassifier.SelectionEvent.InvocationMethod;
@@ -148,6 +149,9 @@ public class SelectionActionModeHelper {
         cancelAsyncTask();
         if (skipTextClassification()) {
             startSelectionActionMode(null);
+        } else if (shouldForwardTextSelectionToRemote()) {
+            startSelectionActionMode(null);
+            mEditor.updateActionModeTextSelection();
         } else {
             resetTextClassificationHelper();
             if (mSmartSelectSprite != null && mSmartSelectSprite.isAnimationActive()) {
@@ -177,6 +181,9 @@ public class SelectionActionModeHelper {
         cancelAsyncTask();
         if (skipTextClassification()) {
             startLinkActionMode(null);
+        } else if (shouldForwardTextSelectionToRemote()) {
+            startLinkActionMode(null);
+            mEditor.updateActionModeTextSelection();
         } else {
             resetTextClassificationHelper(indexResult[0], indexResult[1]);
             mTextClassificationAsyncTask = new TextClassificationAsyncTask(
@@ -193,6 +200,9 @@ public class SelectionActionModeHelper {
         cancelAsyncTask();
         if (skipTextClassification()) {
             invalidateActionMode(null);
+        } else if (shouldForwardTextSelectionToRemote()) {
+            invalidateActionMode(null);
+            mEditor.updateActionModeTextSelection();
         } else {
             resetTextClassificationHelper();
             mTextClassificationAsyncTask = new TextClassificationAsyncTask(
@@ -265,6 +275,11 @@ public class SelectionActionModeHelper {
             mTextClassificationAsyncTask = null;
         }
         mTextClassification = null;
+    }
+
+    private boolean shouldForwardTextSelectionToRemote() {
+        return SelectionToolbarManager.isRemoteSelectionToolbarSessionEnabled()
+                && android.view.flags.Flags.forwardTextSelectionToSystemui();
     }
 
     private boolean skipTextClassification() {

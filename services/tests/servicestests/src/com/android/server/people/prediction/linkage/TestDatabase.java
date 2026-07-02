@@ -16,10 +16,10 @@
 
 package com.android.server.people.prediction.linkage;
 
-import static com.android.server.people.prediction.utils.CursorUtils.getStringOrNull;
-
-import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+
+import com.android.server.people.prediction.utils.Cursor;
+
 import java.io.Closeable;
 
 /** Wrapper class for creating an in-memory SQLite database for testing. */
@@ -40,23 +40,25 @@ final class TestDatabase implements Closeable {
     }
 
     Cursor queryAll(String tableName) {
-        return mDb.query(
-                tableName,
-                /* columns= */ null,
-                /* selection= */ null,
-                /* selectionArgs= */ null,
-                /* groupBy= */ null,
-                /* having= */ null,
-                /* orderBy= */ null);
+        android.database.Cursor cursor =
+                mDb.query(
+                        tableName,
+                        /* columns= */ null,
+                        /* selection= */ null,
+                        /* selectionArgs= */ null,
+                        /* groupBy= */ null,
+                        /* having= */ null,
+                        /* orderBy= */ null);
+        return cursor != null ? new Cursor(cursor) : null;
     }
 
     boolean hasTable(String tableName) {
         try (Cursor cursor = queryAll("sqlite_master")) {
             while (cursor.moveToNext()) {
-                if (!"table".equals(getStringOrNull(cursor, "type"))) {
+                if (!"table".equals(cursor.getStringOrNull("type"))) {
                     continue;
                 }
-                if (tableName.equals(getStringOrNull(cursor, "name"))) {
+                if (tableName.equals(cursor.getStringOrNull("name"))) {
                     return true;
                 }
             }
@@ -67,13 +69,13 @@ final class TestDatabase implements Closeable {
     boolean hasIndex(String tableName, String indexName) {
         try (Cursor cursor = queryAll("sqlite_master")) {
             while (cursor.moveToNext()) {
-                if (!"index".equals(getStringOrNull(cursor, "type"))) {
+                if (!"index".equals(cursor.getStringOrNull("type"))) {
                     continue;
                 }
-                if (!tableName.equals(getStringOrNull(cursor, "tbl_name"))) {
+                if (!tableName.equals(cursor.getStringOrNull("tbl_name"))) {
                     continue;
                 }
-                if (indexName.equals(getStringOrNull(cursor, "name"))) {
+                if (indexName.equals(cursor.getStringOrNull("name"))) {
                     return true;
                 }
             }

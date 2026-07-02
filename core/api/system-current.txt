@@ -70,6 +70,7 @@ package android {
     field public static final String BIND_CELL_BROADCAST_SERVICE = "android.permission.BIND_CELL_BROADCAST_SERVICE";
     field @FlaggedApi("android.companion.message_receiver") public static final String BIND_COMPANION_MESSAGE_SERVICE = "android.permission.BIND_COMPANION_MESSAGE_SERVICE";
     field @Deprecated public static final String BIND_CONNECTION_SERVICE = "android.permission.BIND_CONNECTION_SERVICE";
+    field @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public static final String BIND_CONTENT_CAPTURE_PROCESSING_CONFIGURATION_PROVIDER = "android.permission.BIND_CONTENT_CAPTURE_PROCESSING_CONFIGURATION_PROVIDER";
     field public static final String BIND_CONTENT_CAPTURE_SERVICE = "android.permission.BIND_CONTENT_CAPTURE_SERVICE";
     field public static final String BIND_CONTENT_SUGGESTIONS_SERVICE = "android.permission.BIND_CONTENT_SUGGESTIONS_SERVICE";
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final String BIND_CONTEXT_COMPONENT_SERVICE = "android.permission.BIND_CONTEXT_COMPONENT_SERVICE";
@@ -243,7 +244,6 @@ package android {
     field public static final String MANAGE_APP_OPS_RESTRICTIONS = "android.permission.MANAGE_APP_OPS_RESTRICTIONS";
     field public static final String MANAGE_APP_PREDICTIONS = "android.permission.MANAGE_APP_PREDICTIONS";
     field public static final String MANAGE_APP_TOKENS = "android.permission.MANAGE_APP_TOKENS";
-    field public static final String MANAGE_ASSISTANT_AUDIO = "android.permission.MANAGE_ASSISTANT_AUDIO";
     field public static final String MANAGE_AUTO_FILL = "android.permission.MANAGE_AUTO_FILL";
     field public static final String MANAGE_BLUETOOTH_WHEN_WIRELESS_CONSENT_REQUIRED = "android.permission.MANAGE_BLUETOOTH_WHEN_WIRELESS_CONSENT_REQUIRED";
     field public static final String MANAGE_CARRIER_OEM_UNLOCK_STATE = "android.permission.MANAGE_CARRIER_OEM_UNLOCK_STATE";
@@ -4644,13 +4644,13 @@ package android.companion.virtual.sensor {
     method public int getDeviceId();
     method @NonNull public String getName();
     method public int getType();
-    method @FlaggedApi("android.companion.virtualdevice.flags.virtual_sensor_additional_info") public void sendAdditionalInfo(@NonNull android.companion.virtual.sensor.VirtualSensorAdditionalInfo);
+    method public void sendAdditionalInfo(@NonNull android.companion.virtual.sensor.VirtualSensorAdditionalInfo);
     method public void sendEvent(@NonNull android.companion.virtual.sensor.VirtualSensorEvent);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.virtual.sensor.VirtualSensor> CREATOR;
   }
 
-  @FlaggedApi("android.companion.virtualdevice.flags.virtual_sensor_additional_info") public final class VirtualSensorAdditionalInfo implements android.os.Parcelable {
+  public final class VirtualSensorAdditionalInfo implements android.os.Parcelable {
     method public int describeContents();
     method public int getType();
     method @NonNull public java.util.List<float[]> getValues();
@@ -4658,7 +4658,7 @@ package android.companion.virtual.sensor {
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.virtual.sensor.VirtualSensorAdditionalInfo> CREATOR;
   }
 
-  @FlaggedApi("android.companion.virtualdevice.flags.virtual_sensor_additional_info") public static final class VirtualSensorAdditionalInfo.Builder {
+  public static final class VirtualSensorAdditionalInfo.Builder {
     ctor public VirtualSensorAdditionalInfo.Builder(int);
     method @NonNull public android.companion.virtual.sensor.VirtualSensorAdditionalInfo.Builder addValues(@NonNull float[]);
     method @NonNull public android.companion.virtual.sensor.VirtualSensorAdditionalInfo build();
@@ -4681,7 +4681,7 @@ package android.companion.virtual.sensor {
     method public float getResolution();
     method public int getType();
     method @Nullable public String getVendor();
-    method @FlaggedApi("android.companion.virtualdevice.flags.virtual_sensor_additional_info") public boolean isAdditionalInfoSupported();
+    method public boolean isAdditionalInfoSupported();
     method public boolean isWakeUpSensor();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.virtual.sensor.VirtualSensorConfig> CREATOR;
@@ -4690,7 +4690,7 @@ package android.companion.virtual.sensor {
   public static final class VirtualSensorConfig.Builder {
     ctor public VirtualSensorConfig.Builder(@IntRange(from=1) int, @NonNull String);
     method @NonNull public android.companion.virtual.sensor.VirtualSensorConfig build();
-    method @FlaggedApi("android.companion.virtualdevice.flags.virtual_sensor_additional_info") @NonNull public android.companion.virtual.sensor.VirtualSensorConfig.Builder setAdditionalInfoSupported(boolean);
+    method @NonNull public android.companion.virtual.sensor.VirtualSensorConfig.Builder setAdditionalInfoSupported(boolean);
     method @NonNull public android.companion.virtual.sensor.VirtualSensorConfig.Builder setDirectChannelTypesSupported(int);
     method @NonNull public android.companion.virtual.sensor.VirtualSensorConfig.Builder setHighestDirectReportRateLevel(int);
     method @NonNull public android.companion.virtual.sensor.VirtualSensorConfig.Builder setMaxDelay(int);
@@ -4799,7 +4799,6 @@ package android.content {
     field public static final String APP_PREDICTION_SERVICE = "app_prediction";
     field @FlaggedApi("com.android.input.flags.enable_attention_service_apis") public static final String ATTENTION_SERVICE = "attention";
     field public static final String AUDIO_DEVICE_VOLUME_SERVICE = "audio_device_volume";
-    field @FlaggedApi("android.security.secure_lockdown") public static final String AUTHENTICATION_POLICY_SERVICE = "authentication_policy";
     field public static final String BACKUP_SERVICE = "backup";
     field public static final String BATTERY_STATS_SERVICE = "batterystats";
     field public static final int BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS = 1048576; // 0x100000
@@ -5310,6 +5309,7 @@ package android.content.pm {
     method @RequiresPermission(android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS) public abstract void grantRuntimePermission(@NonNull String, @NonNull String, @NonNull android.os.UserHandle);
     method @Deprecated public abstract int installExistingPackage(@NonNull String) throws android.content.pm.PackageManager.NameNotFoundException;
     method @Deprecated public abstract int installExistingPackage(@NonNull String, int) throws android.content.pm.PackageManager.NameNotFoundException;
+    method @FlaggedApi("android.permission.flags.registered_app_store") @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO) public boolean isQualifiedRegisteredAppStore(@NonNull String);
     method @NonNull @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public java.util.List<android.content.pm.ResolveInfo> queryBroadcastReceiversAsUser(@NonNull android.content.Intent, @NonNull android.content.pm.PackageManager.ResolveInfoFlags, @NonNull android.os.UserHandle);
     method @NonNull @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public java.util.List<android.content.pm.ResolveInfo> queryBroadcastReceiversAsUser(@NonNull android.content.Intent, int, android.os.UserHandle);
     method @NonNull @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public java.util.List<android.content.pm.ResolveInfo> queryIntentActivitiesAsUser(@NonNull android.content.Intent, @NonNull android.content.pm.PackageManager.ResolveInfoFlags, @NonNull android.os.UserHandle);
@@ -8076,7 +8076,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.ProgramSelector.Identifier> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public final class RadioAlert implements android.os.Parcelable {
+  public final class RadioAlert implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.AlertInfo> getInfoList();
     method public int getMessageType();
@@ -8118,7 +8118,7 @@ package android.hardware.radio {
     field public static final int URGENCY_UNKNOWN = 4; // 0x4
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.AlertArea implements android.os.Parcelable {
+  public static final class RadioAlert.AlertArea implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.Geocode> getGeocodes();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.Polygon> getPolygons();
@@ -8126,7 +8126,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.AlertArea> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.AlertInfo implements android.os.Parcelable {
+  public static final class RadioAlert.AlertInfo implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.AlertArea> getAreas();
     method @NonNull public int[] getCategories();
@@ -8139,7 +8139,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.AlertInfo> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.Coordinate implements android.os.Parcelable {
+  public static final class RadioAlert.Coordinate implements android.os.Parcelable {
     method public int describeContents();
     method @FloatRange(from=-90.0, to=90.0) public double getLatitude();
     method @FloatRange(from=-180.0, to=180.0) public double getLongitude();
@@ -8147,7 +8147,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.Coordinate> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.Geocode implements android.os.Parcelable {
+  public static final class RadioAlert.Geocode implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public String getValue();
     method @NonNull public String getValueName();
@@ -8155,7 +8155,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.Geocode> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.Polygon implements android.os.Parcelable {
+  public static final class RadioAlert.Polygon implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.Coordinate> getCoordinates();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -8297,7 +8297,7 @@ package android.hardware.radio {
 
   public static class RadioManager.ProgramInfo implements android.os.Parcelable {
     method public int describeContents();
-    method @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") @Nullable public android.hardware.radio.RadioAlert getAlert();
+    method @Nullable public android.hardware.radio.RadioAlert getAlert();
     method @Deprecated public int getChannel();
     method @Nullable public android.hardware.radio.ProgramSelector.Identifier getLogicallyTunedTo();
     method public android.hardware.radio.RadioMetadata getMetadata();
@@ -9232,6 +9232,7 @@ package android.media {
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void startScan();
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void stopScan();
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void transfer(@NonNull android.media.MediaRouter2.RoutingController, @NonNull android.media.MediaRoute2Info);
+    field @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final String PACKAGE_NAME_SYSTEM = "android";
   }
 
   public abstract static class MediaRouter2.RouteCallback {
@@ -14435,20 +14436,6 @@ package android.security.authenticationpolicy {
     field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticationException extends Exception {
-    ctor public CrossDeviceAuthenticationException(int);
-    ctor public CrossDeviceAuthenticationException(int, @NonNull String);
-    ctor public CrossDeviceAuthenticationException(int, @NonNull String, @NonNull Throwable);
-    method public int getErrorCode();
-    field public static final int ERROR_DECRYPTION_FAILED = 2; // 0x2
-    field public static final int ERROR_INVALID_PACKAGE = 3; // 0x3
-    field public static final int ERROR_INVALID_TIMESTAMP = 4; // 0x4
-    field public static final int ERROR_NOT_IN_FOREGROUND = 6; // 0x6
-    field public static final int ERROR_SERIALIZATION_FAILED = 5; // 0x5
-    field public static final int ERROR_UNAUTHORIZED = 1; // 0x1
-    field public static final int ERROR_UNKNOWN = 0; // 0x0
-  }
-
   @FlaggedApi("android.security.secure_lockdown") public final class DisableSecureLockDeviceParams implements android.os.Parcelable {
     ctor public DisableSecureLockDeviceParams(@NonNull CharSequence);
     method public int describeContents();
@@ -15020,6 +15007,34 @@ package android.service.contentcapture {
     field public static final int TYPE_ACTIVITY_STOPPED = 23; // 0x17
   }
 
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public final class ContentCaptureAllowlistEntry implements android.os.Parcelable {
+    ctor public ContentCaptureAllowlistEntry(@NonNull android.content.ComponentName);
+    ctor public ContentCaptureAllowlistEntry(@NonNull String);
+    method public int describeContents();
+    method @Nullable public android.content.ComponentName getComponentName();
+    method @Nullable public String getPackageName();
+    method public boolean isWholePackage();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.ContentCaptureAllowlistEntry> CREATOR;
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public abstract class ContentCaptureProcessingConfigurationProviderService extends android.app.Service {
+    ctor public ContentCaptureProcessingConfigurationProviderService();
+    method @Nullable public android.os.IBinder onBind(@Nullable android.content.Intent);
+    method @NonNull public abstract java.util.List<android.service.contentcapture.ContentCaptureAllowlistEntry> onGetAllowlist();
+    method @NonNull public abstract java.util.List<android.service.contentcapture.ContentCaptureProcessingRule> onGetRules();
+    field public static final String SERVICE_INTERFACE = "android.service.contentcapture.ContentCaptureProcessingConfigurationProviderService";
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public abstract class ContentCaptureProcessingRule implements android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.ContentCaptureProcessingRule> CREATOR;
+    field public static final int TYPE_CONVERSATION_RULE = 1; // 0x1
+    field public static final int TYPE_MEMORY_RECENT_VIEW_RULE = 2; // 0x2
+    field public static final int TYPE_MEMORY_USER_INPUT_RULE = 3; // 0x3
+  }
+
   public abstract class ContentCaptureService extends android.app.Service {
     ctor public ContentCaptureService();
     method public final void disableSelf();
@@ -15048,6 +15063,19 @@ package android.service.contentcapture {
   public interface DataShareReadAdapter {
     method public void onError(int);
     method public void onStart(@NonNull android.os.ParcelFileDescriptor);
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public final class MemoryRecentViewRule extends android.service.contentcapture.ContentCaptureProcessingRule {
+    ctor public MemoryRecentViewRule(@NonNull String);
+    method @NonNull public String getPackageName();
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.MemoryRecentViewRule> CREATOR;
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public final class MemoryUserInputRule extends android.service.contentcapture.ContentCaptureProcessingRule {
+    ctor public MemoryUserInputRule(@NonNull String, @NonNull String);
+    method @NonNull public String getPackageName();
+    method @NonNull public String getViewId();
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.MemoryUserInputRule> CREATOR;
   }
 
   public final class SnapshotData implements android.os.Parcelable {
@@ -19033,12 +19061,14 @@ package android.telephony.euicc {
 
   public final class DownloadableSubscription implements android.os.Parcelable {
     method public java.util.List<android.telephony.UiccAccessRule> getAccessRules();
+    method @FlaggedApi("com.android.internal.telephony.flags.downloadable_subscription_include_carrier_identifier") @Nullable public android.service.carrier.CarrierIdentifier getCarrierIdentifier();
     method @Nullable public String getCarrierName();
   }
 
   public static final class DownloadableSubscription.Builder {
     ctor public DownloadableSubscription.Builder();
     method @NonNull public android.telephony.euicc.DownloadableSubscription.Builder setAccessRules(@NonNull java.util.List<android.telephony.UiccAccessRule>);
+    method @FlaggedApi("com.android.internal.telephony.flags.downloadable_subscription_include_carrier_identifier") @NonNull public android.telephony.euicc.DownloadableSubscription.Builder setCarrierIdentifier(@NonNull android.service.carrier.CarrierIdentifier);
     method @NonNull public android.telephony.euicc.DownloadableSubscription.Builder setCarrierName(@NonNull String);
   }
 
@@ -21008,6 +21038,7 @@ package android.telephony.satellite {
     method @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void addAttachRestrictionForCarrier(int, int, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @FlaggedApi("com.android.internal.telephony.flags.satellite_system_apis") @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void deprovisionSatellite(@NonNull java.util.List<android.telephony.satellite.SatelliteSubscriberInfo>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.telephony.satellite.SatelliteManager.SatelliteException>);
     method @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void deprovisionService(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
+    method @FlaggedApi("com.android.internal.telephony.flags.satellite_26q4_apis") @NonNull @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public java.util.List<String> getAllSatellitePlmns();
     method @NonNull @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public java.util.Set<Integer> getAttachRestrictionReasonsForCarrier(int);
     method @FlaggedApi("com.android.internal.telephony.flags.satellite_26q2_apis") @NonNull @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public int[] getCarrierRoamingNtnAvailableServices(int);
     method @FlaggedApi("com.android.internal.telephony.flags.satellite_26q2_apis") @NonNull @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public android.telephony.satellite.PlmnSatelliteConfig getPlmnSatelliteConfig(int, @NonNull String);
@@ -21484,6 +21515,7 @@ package android.view.contentcapture {
 
   public final class ContentCaptureManager {
     method public boolean isContentCaptureFeatureEnabled();
+    method @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public void notifyContentCaptureProcessingConfigurationChanged();
     method @FlaggedApi("android.view.contentprotection.flags.set_content_protection_allowlist_enabled") @RequiresPermission(android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST) public void setContentProtectionAllowlist(@NonNull java.util.Set<String>);
     field public static final int NO_SESSION_ID = 0; // 0x0
   }

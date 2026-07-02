@@ -22,7 +22,6 @@ import static android.hardware.Sensor.REPORTING_MODE_ONE_SHOT;
 import static android.hardware.Sensor.REPORTING_MODE_ON_CHANGE;
 import static android.hardware.Sensor.REPORTING_MODE_SPECIAL_TRIGGER;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -31,7 +30,6 @@ import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
-import android.companion.virtualdevice.flags.Flags;
 import android.hardware.Sensor;
 import android.hardware.SensorDirectChannel;
 import android.os.Parcel;
@@ -261,7 +259,6 @@ public final class VirtualSensorConfig implements Parcelable {
      * @see Sensor#isAdditionalInfoSupported()
      * @see android.hardware.SensorAdditionalInfo
      */
-    @FlaggedApi(Flags.FLAG_VIRTUAL_SENSOR_ADDITIONAL_INFO)
     public boolean isAdditionalInfoSupported() {
         return (mFlags & ADDITIONAL_INFO_MASK) > 0;
     }
@@ -466,7 +463,6 @@ public final class VirtualSensorConfig implements Parcelable {
          * @see android.hardware.SensorAdditionalInfo
          * @see VirtualSensorAdditionalInfo
          */
-        @FlaggedApi(Flags.FLAG_VIRTUAL_SENSOR_ADDITIONAL_INFO)
         @NonNull
         public VirtualSensorConfig.Builder setAdditionalInfoSupported(
                 boolean additionalInfoSupported) {

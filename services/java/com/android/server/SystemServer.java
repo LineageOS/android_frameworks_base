@@ -269,6 +269,7 @@ import com.android.server.security.KeyAttestationApplicationIdProviderService;
 import com.android.server.security.advancedprotection.AdvancedProtectionService;
 import com.android.server.security.applock.AppLockService;
 import com.android.server.security.authenticationpolicy.AuthenticationPolicyService;
+import com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsService;
 import com.android.server.security.authenticationpolicy.SecureLockDeviceService;
 import com.android.server.security.authenticationpolicy.WatchRangingService;
 import com.android.server.security.authenticationpolicy.agent.AgentAuthService;
@@ -2821,6 +2822,10 @@ public final class SystemServer implements Dumpable {
             t.traceEnd();
 
             if (android.hardware.biometrics.Flags.agentAuthXdeviceToken()) {
+                t.traceBegin("StartAuthenticationPolicySettingsService");
+                mSystemServiceManager.startService(AuthenticationPolicySettingsService.class);
+                t.traceEnd();
+
                 if (!isWatch && !isTv && !isAutomotive) {
                     if (android.security.Flags.secureLockdown()) {
                         t.traceBegin("StartSecureLockDeviceService.Lifecycle");
@@ -3776,7 +3781,18 @@ public final class SystemServer implements Dumpable {
 
         // Then check if OEM overlaid the resource that defines the service.
         if (!explicitlyEnabled) {
-            if (!deviceHasConfigString(context, R.string.config_defaultContentCaptureService)) {
+            boolean hasConfig = deviceHasConfigString(
+                    context, R.string.config_defaultContentCaptureService);
+            boolean processingServiceEnabled = android.view.contentcapture.flags.Flags
+                    .enableContentCaptureProcessingService();
+            boolean processingConfigEnabled = DeviceConfig.getBoolean(
+                    DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
+                    ContentCaptureManager
+                            .DEVICE_CONFIG_PROPERTY_ENABLE_CONTENT_CAPTURE_PROCESSING,
+                    context.getResources().getBoolean(
+                            R.bool.config_enableContentCaptureProcessing));
+
+            if (!hasConfig && (!processingServiceEnabled || !processingConfigEnabled)) {
                 Slog.d(TAG, "ContentCaptureService disabled because resource is not overlaid");
                 return;
             }

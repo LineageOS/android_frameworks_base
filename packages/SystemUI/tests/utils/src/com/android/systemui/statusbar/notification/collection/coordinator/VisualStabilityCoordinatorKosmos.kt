@@ -28,6 +28,7 @@ import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
 import com.android.systemui.statusbar.notification.domain.interactor.seenNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
+import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackVisibilityInteractor
 import com.android.systemui.statusbar.notification.visibilityLocationProvider
 import com.android.systemui.statusbar.policy.keyguardStateController
 import com.android.systemui.util.kotlin.javaAdapter
@@ -51,6 +52,7 @@ var Kosmos.visualStabilityCoordinator: VisualStabilityCoordinator by
             shadeInteractor,
             keyguardTransitionInteractor,
             keyguardStateController,
+            notificationStackVisibilityInteractor,
             visualStabilityCoordinatorLogger,
         )
     }

@@ -887,6 +887,28 @@ public class ActivityRecordTests extends WindowTestsBase {
     }
 
     @Test
+    public void testMakeActiveIfNeeded_Pause_UpdatesProcessInfo() {
+        final ActivityRecord activity = createActivityWithTask();
+        // Set state to STOPPED so it is eligible to be made active.
+        activity.setState(STOPPED, "test");
+        // Make the activity non-focusable so that shouldResumeActivity returns false
+        // and the execution flows into the shouldPauseActivity block.
+        doReturn(false).when(activity).isFocusable();
+
+        spyOn(activity.app);
+
+        activity.makeActiveIfNeeded(null /* activeActivity */);
+
+        // Verify that updateProcessInfo is called with the specific parameters
+        // defined in the new makeActiveIfNeeded logic.
+        verify(activity.app).updateProcessInfo(
+                false /* updateServiceConnectionActivities */,
+                true /* activityChange */,
+                true /* updateOomAdj */,
+                true /* addPendingTopUid */);
+    }
+
+    @Test
     public void testShouldResume_stackVisibility() {
         final ActivityRecord activity = createActivityWithTask();
         final Task task = activity.getTask();

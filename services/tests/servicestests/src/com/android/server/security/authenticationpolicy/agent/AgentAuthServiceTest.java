@@ -32,9 +32,17 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
+import android.content.pm.SigningDetails;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
+import com.android.server.locksettings.recoverablekeystore.TestData;
 import android.hardware.biometrics.BiometricManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.RemoteException;
+import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
@@ -51,6 +59,7 @@ import android.provider.Settings;
 import android.test.mock.MockContentResolver;
 import android.testing.TestableLooper;
 import com.android.server.locksettings.LockSettingsInternal;
+import com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsInternal;
 import com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Key;
 
 import java.nio.ByteBuffer;
@@ -86,8 +95,19 @@ public class AgentAuthServiceTest {
     private static final String TEST_PACKAGE = "com.example.test";
     private static final long TIMEOUT_MS = 1000L;
     private static final int USER_ID = 10;
-    private static final Signature TEST_SIGNATURE = new Signature(new byte[]{1, 2, 3});
-    private static final long AUTH_INTERVAL = TimeUnit.SECONDS.toMillis(10);
+    private static final Signature TEST_SIGNATURE;
+    private static final Signature TEST_SIGNATURE_2;
+    static {
+        try {
+            TEST_SIGNATURE = new Signature(
+                    TestData.CERT_PATH_1.getCertificates().get(0).getEncoded());
+            TEST_SIGNATURE_2 = new Signature(
+                    TestData.CERT_PATH_2.getCertificates().get(0).getEncoded());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+    private static final long AUTH_INTERVAL = TimeUnit.MINUTES.toMillis(1);
     private static final DeviceId TEST_DEVICE_ID =
             new DeviceId.Builder().setCustomId("123").build();
 
@@ -107,6 +127,8 @@ public class AgentAuthServiceTest {
     private PackageManager mPackageManager;
     @Mock
     private CrossDeviceAuthenticatedMessageParser mParser;
+    @Mock
+    private AuthenticationPolicySettingsInternal mSettings;
 
     private CompanionDeviceManager mCompanionDeviceManager;
     private Handler mHandler;
@@ -163,13 +185,16 @@ public class AgentAuthServiceTest {
         when(mMockCDMService.isDevicePresent(123)).thenReturn(true);
         when(mMockCDMService.isSystemDataTransportAttached(123)).thenReturn(true);
 
-        mService = new AgentAuthService(mMockContext, mHandler, mClock, AUTH_INTERVAL);
+        mService = new AgentAuthService(mMockContext, mHandler, mClock);
+
+        when(mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(any()))
+                .thenReturn((int) TimeUnit.MILLISECONDS.toMinutes(AUTH_INTERVAL));
 
         when(mBiometricManager.getLastAuthenticationTime(anyInt(), anyInt()))
                 .thenReturn(mClock.millis());
 
         mService.start(mLockSettings, mPackageManager, mBiometricManager, mKeyguardManager,
-                mCompanionDeviceManager, mParser, USER_ID);
+                mCompanionDeviceManager, mParser, mSettings, USER_ID);
 
         // Process the user switch scheduled during start() to trigger CDMAgentMonitor instantiation
         mTestableLooper.processAllMessages();
@@ -218,7 +243,7 @@ public class AgentAuthServiceTest {
 
     private CrossDeviceAuthenticationSourceDeviceInfo.Builder createDeviceBuilder() {
         return new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
-                .setSignatures(List.of(TEST_SIGNATURE));
+                .setCurrentSignatures(List.of(TEST_SIGNATURE));
     }
 
     @Test
@@ -505,6 +530,47 @@ public class AgentAuthServiceTest {
         assertThat(exception).isNotNull();
         assertThat(exception.getErrorCode())
                 .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
+    }
+
+    @Test
+    public void testParseRequest_mismatchedPackageWithAlias_success() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName("different.package")
+                    .setCallingPackageAliases(List.of(TEST_PACKAGE))
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        "different.package", List.of(TEST_SIGNATURE));
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+        assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
     }
 
     @Test
@@ -849,7 +915,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setSignatures(List.of(differentSignature))
+                    .setCurrentSignatures(List.of(differentSignature))
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
@@ -974,6 +1040,501 @@ public class AgentAuthServiceTest {
         assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
     }
 
+    @Test
+    public void testVerifySignatures_localRotatedRemoteOld_success() throws Exception {
+        // Local has rotated key: history has TEST_SIGNATURE_2 and TEST_SIGNATURE,
+        // current is TEST_SIGNATURE
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3,
+                List.of(TEST_SIGNATURE),
+                null,
+                List.of(TEST_SIGNATURE_2, TEST_SIGNATURE));
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote has old key (TEST_SIGNATURE_2)
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE, List.of(TEST_SIGNATURE_2));
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(info.getTimestamp())
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    public void testVerifySignatures_localOldRemoteRotated_success() throws Exception {
+        // Local has old key (TEST_SIGNATURE_2)
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.JAR,
+                List.of(TEST_SIGNATURE_2),
+                null,
+                null);
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote has rotated key: history has TEST_SIGNATURE_2 and TEST_SIGNATURE,
+        // current is TEST_SIGNATURE
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE))
+                .setPastSignatures(List.of(TEST_SIGNATURE_2, TEST_SIGNATURE))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(info.getTimestamp())
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    public void testVerifySignatures_localRotatedRemoteRotated_success() throws Exception {
+        // Local has rotated key
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3,
+                List.of(TEST_SIGNATURE),
+                null,
+                List.of(TEST_SIGNATURE_2, TEST_SIGNATURE));
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote also has rotated key
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE))
+                .setPastSignatures(List.of(TEST_SIGNATURE_2, TEST_SIGNATURE))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(info.getTimestamp())
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    public void testVerifySignatures_localRotatedRemoteRotatedMismatch_failure() throws Exception {
+        final Signature sigOld1 = new Signature(new byte[]{1});
+        final Signature sigOld2 = new Signature(new byte[]{2});
+
+        // Local has rotated key lineage 1 (sigOld1 -> TEST_SIGNATURE)
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3,
+                List.of(TEST_SIGNATURE),
+                null,
+                List.of(sigOld1, TEST_SIGNATURE));
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote has rotated key lineage 2 (sigOld2 -> TEST_SIGNATURE_2)
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
+                .setPastSignatures(List.of(sigOld2, TEST_SIGNATURE_2))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
+    }
+
+    @Test
+    public void testVerifySignatures_multipleSignersMatch_success() throws Exception {
+        // Local has multiple signers [TEST_SIGNATURE, TEST_SIGNATURE_2]
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2,
+                List.of(TEST_SIGNATURE, TEST_SIGNATURE_2),
+                null,
+                null);
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote has same multiple signers [TEST_SIGNATURE, TEST_SIGNATURE_2]
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE, TEST_SIGNATURE_2))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE, List.of(TEST_SIGNATURE, TEST_SIGNATURE_2));
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(info.getTimestamp())
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    public void testVerifySignatures_multipleSignersMismatch_failure() throws Exception {
+        // Local has multiple signers [TEST_SIGNATURE, TEST_SIGNATURE_2]
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2,
+                List.of(TEST_SIGNATURE, TEST_SIGNATURE_2),
+                null,
+                null);
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote only has [TEST_SIGNATURE]
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
+    }
+
+    @Test
+    public void testVerifySignatures_trustedCertificateMatch_success() throws Exception {
+        // Local has TEST_SIGNATURE
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.JAR,
+                List.of(TEST_SIGNATURE),
+                null,
+                null);
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote has TEST_SIGNATURE_2 (different key)
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        // Mock trusted certificate property to contain TEST_SIGNATURE_2's hash
+        final PackageManager.Property property = createProperty(
+                AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES,
+                getHash(TEST_SIGNATURE_2));
+        when(mPackageManager.getProperty(
+                eq(AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES),
+                eq(TEST_PACKAGE)))
+                .thenReturn(property);
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE, List.of(TEST_SIGNATURE_2));
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(info.getTimestamp())
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    public void testVerifySignatures_trustedCertificateMismatch_failure() throws Exception {
+        // Local has TEST_SIGNATURE
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.JAR,
+                List.of(TEST_SIGNATURE),
+                null,
+                null);
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote has TEST_SIGNATURE_2 (different key)
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        // Mock trusted certificate property to contain a different hash (not TEST_SIGNATURE_2)
+        final PackageManager.Property property = createProperty(
+                AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES,
+                "DIFFERENT_HASH");
+        when(mPackageManager.getProperty(
+                eq(AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES),
+                eq(TEST_PACKAGE)))
+                .thenReturn(property);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
+    }
+
+    @Test
+    public void testVerifySignatures_trustedCertificateLimitExceeded_onlyFirstFiveChecked() throws Exception {
+        // Local has TEST_SIGNATURE
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.JAR,
+                List.of(TEST_SIGNATURE),
+                null,
+                null);
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+                .thenReturn(localPackageInfo);
+
+        // Remote has TEST_SIGNATURE_2
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
+                .setTimestamp(Instant.now(mClock))
+                .setWasCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        // Mock property to contain too many hashes
+        String trustedSignersValue = "HASH1,HASH2,HASH3,HASH4,HASH5," + getHash(TEST_SIGNATURE_2);
+        final PackageManager.Property property = createProperty(
+                AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES,
+                trustedSignersValue);
+        when(mPackageManager.getProperty(
+                eq(AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES),
+                eq(TEST_PACKAGE)))
+                .thenReturn(property);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        // Should fail because only the first 5 are checked
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
+    }
+
+
+    @Test
+    public void testParseRequest_autoValid_phoneUnlockedAtConnection_stillValidAfterTimeout()
+            throws Exception {
+        // Set the last strong auth timeout to 2 minutes
+        final int timeoutMinutes = 2;
+        when(mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(any()))
+                .thenReturn(timeoutMinutes);
+        when(mSettings.getCrossDeviceMessageValidityIntervalMinutes(any()))
+                .thenReturn(5);
+
+        // Mock strong auth at current time (T = 0)
+        when(mBiometricManager.getLastAuthenticationTime(eq(USER_ID), anyInt()))
+                .thenReturn(mClock.millis());
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(true)
+                    .setDeviceSecure(false) // Requires recent phone unlock
+                    .build();
+
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(
+                        new CrossDeviceAuthenticatedMessage.CallingPackage(
+                            TEST_PACKAGE, List.of(TEST_SIGNATURE)))
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDeviceSecure(false)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        // Connect (last strong auth is true since last auth is T=0 and timeout is 2m)
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+
+        // Advance by 3 minutes (beyond the 2-minute timeout but within 5-minute validity)
+        mClock.advanceBy(TimeUnit.MINUTES.toMillis(timeoutMinutes + 1));
+
+        // Parse request should succeed because trust is established on connection
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+        assertThat(result.isDeviceSecure()).isFalse();
+    }
+
+
+
     private static class TestCreateCrossDeviceAuthenticationCallback
             extends ICreateCrossDeviceAuthenticationCallback.Stub {
         private final CountDownLatch mLatch = new CountDownLatch(1);
@@ -1014,6 +1575,69 @@ public class AgentAuthServiceTest {
             }
             throw new IllegalStateException("OutcomeReceiver timed out waiting for result");
         }
+    }
+
+    @Test
+    public void testParseRequest_nonAgentAssociation_throwsException() throws Exception {
+        // Create a non-agent association
+        final int nonAgentAssocId = 456;
+        final AssociationInfo nonAgentAssociation =
+                new AssociationInfo.Builder(nonAgentAssocId, USER_ID, TEST_PACKAGE)
+                    .setDisplayName("non-agent-device")
+                    .setRemoteAiAgentSupported(false)
+                    .setDeviceId(new DeviceId.Builder().setCustomId("456").build())
+                    .build();
+
+        when(mMockCDMService.isDevicePresent(nonAgentAssocId))
+                .thenReturn(true);
+        when(mMockCDMService.getAssociations(TEST_PACKAGE, USER_ID))
+                .thenReturn(List.of(nonAgentAssociation));
+
+        // Trigger association change
+        mHandler.post(() -> {
+            try {
+                mAssocListener.onAssociationsChanged(List.of(nonAgentAssociation));
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        final byte[] payload = new byte[]{9, 9, 9};
+        when(mParser.deserialize(eq(payload))).thenReturn(info);
+
+        // Simulate message received from the non-agent
+        mHandler.post(() -> {
+            try {
+                mMessageListener.onMessageReceived(nonAgentAssocId, payload);
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        mTestableLooper.processAllMessages();
+
+        // Verify that parsing the request fails for the non-agent association
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(info.getUuidBytes(), TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED);
     }
 
     private byte[] createAndCacheTestRequest(CrossDeviceAuthenticationSourceDeviceInfo info) throws Exception {
@@ -1101,5 +1725,25 @@ public class AgentAuthServiceTest {
         public void advanceBy(long millis) {
             mNowMillis += millis;
         }
+    }
+
+    private static String getHash(Signature signature) {
+        try {
+            final MessageDigest md = MessageDigest.getInstance("SHA-256");
+            final byte[] digest = md.digest(signature.toByteArray());
+            final StringBuilder sb = new StringBuilder();
+            for (byte b : digest) {
+                sb.append(String.format("%02X", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+
+
+    private PackageManager.Property createProperty(String name, String value) {
+        return new PackageManager.Property(name, value, TEST_PACKAGE, null);
     }
 }

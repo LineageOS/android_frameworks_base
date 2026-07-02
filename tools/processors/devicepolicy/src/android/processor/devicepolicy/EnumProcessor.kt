@@ -79,6 +79,7 @@ class EnumProcessor(processingEnv: ProcessingEnvironment) :
                 "AUTO_TIME_USER_CHOICE",
                 "AUTO_TIME_ZONE_USER_CHOICE",
                 "MEMORY_TAGGING_EXTENSION_USER_CHOICE",
+                "CONTENT_PROTECTION_USER_CHOICE",
             )
 
         /** Find the first value matching a predicate on the key. */

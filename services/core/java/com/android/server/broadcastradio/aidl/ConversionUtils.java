@@ -34,7 +34,6 @@ import android.hardware.broadcastradio.ProgramInfo;
 import android.hardware.broadcastradio.Properties;
 import android.hardware.broadcastradio.Result;
 import android.hardware.broadcastradio.VendorKeyValue;
-import android.hardware.radio.Flags;
 import android.hardware.radio.ProgramList;
 import android.hardware.radio.ProgramSelector;
 import android.hardware.radio.RadioAlert;
@@ -669,18 +668,6 @@ final class ConversionUtils {
                     relatedContent.add(relatedContentId);
                 }
             }
-        }
-        if (!Flags.hdRadioEmergencyAlertSystem()) {
-            return new RadioManager.ProgramInfo(
-                    Objects.requireNonNull(programSelectorFromHalProgramSelector(info.selector)),
-                    identifierFromHalProgramIdentifier(info.logicallyTunedTo),
-                    identifierFromHalProgramIdentifier(info.physicallyTunedTo),
-                    relatedContent,
-                    info.infoFlags,
-                    info.signalQuality,
-                    radioMetadataFromHalMetadata(info.metadata),
-                    vendorInfoFromHalVendorKeyValues(info.vendorInfo)
-            );
         }
         return new RadioManager.ProgramInfo(
                 Objects.requireNonNull(programSelectorFromHalProgramSelector(info.selector)),

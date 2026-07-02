@@ -48,6 +48,8 @@ public class NormalizerTest {
 
     @Before
     public void setUp() {
+        mOriginalLocale = Locale.getDefault();
+
         MockitoAnnotations.initMocks(this);
         when(mMockContext.getSystemServiceName(CountryDetector.class))
                 .thenReturn(Context.COUNTRY_DETECTOR);
@@ -56,8 +58,6 @@ public class NormalizerTest {
 
         Country country = new Country("US", Country.COUNTRY_SOURCE_NETWORK);
         when(mMockCountryDetector.detectCountry()).thenReturn(country);
-
-        mOriginalLocale = Locale.getDefault();
 
         mNormalizer = new Normalizer(mMockContext);
     }
@@ -106,14 +106,14 @@ public class NormalizerTest {
     public void getCountryIso_useLocale() {
         when(mMockCountryDetector.detectCountry()).thenReturn(null);
         Locale.setDefault(Locale.CANADA);
-        assertEquals("CA", mNormalizer.getCountryIso());
+        assertEquals("CA", mNormalizer.getCountryIso(mMockContext));
     }
 
     @Test
     public void getCountryIso_noCountry() {
         when(mMockCountryDetector.detectCountry()).thenReturn(null);
         Locale.setDefault(Locale.ROOT);
-        assertEquals(null, mNormalizer.getCountryIso());
+        assertEquals(null, mNormalizer.getCountryIso(mMockContext));
     }
 
     @Test
@@ -121,9 +121,9 @@ public class NormalizerTest {
         when(mMockContext.getSystemService(CountryDetector.class)).thenReturn(null);
         Normalizer customNormalizer = new Normalizer(mMockContext);
         Locale.setDefault(Locale.CANADA);
-        assertEquals("CA", customNormalizer.getCountryIso());
+        assertEquals("CA", customNormalizer.getCountryIso(mMockContext));
         Locale.setDefault(Locale.ROOT);
-        assertEquals(null, customNormalizer.getCountryIso());
+        assertEquals(null, customNormalizer.getCountryIso(mMockContext));
     }
 
     @Test
@@ -131,13 +131,13 @@ public class NormalizerTest {
         Country country = new Country("us", Country.COUNTRY_SOURCE_NETWORK);
         when(mMockCountryDetector.detectCountry()).thenReturn(country);
 
-        assertEquals("US", mNormalizer.getCountryIso());
+        assertEquals("US", mNormalizer.getCountryIso(mMockContext));
     }
 
     @Test
     public void normalizePhoneNumberOrUseRaw_normalizable() {
         Locale.setDefault(Locale.US);
-        mNormalizer.refreshCountryIso();
+        mNormalizer.refreshCountryIso(mMockContext);
         assertEquals("+12025550111", mNormalizer.normalizePhoneNumberOrUseRaw("(202) 555-0111"));
         assertEquals("+16502530000", mNormalizer.normalizePhoneNumberOrUseRaw("6502530000"));
     }
@@ -145,7 +145,7 @@ public class NormalizerTest {
     @Test
     public void normalizePhoneNumberOrUseRaw_unnormalizable() {
         Locale.setDefault(Locale.US);
-        mNormalizer.refreshCountryIso();
+        mNormalizer.refreshCountryIso(mMockContext);
         assertEquals("123", mNormalizer.normalizePhoneNumberOrUseRaw("123"));
     }
 

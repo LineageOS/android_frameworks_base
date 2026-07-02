@@ -46,7 +46,6 @@ import android.compat.annotation.EnabledAfter;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -3824,34 +3823,13 @@ public class SubscriptionManager {
     @Hide
     public boolean canManageSubscriptionAsUser(@NonNull SubscriptionInfo info,
             @NonNull String packageName, @NonNull UserHandle user) {
-        if (!Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
-            if (info == null || info.getAccessRules() == null || packageName == null) {
-                return false;
-            }
-            PackageManager pm = getContextAsUser(user).getPackageManager();
-            PackageInfo packageInfo;
-            try {
-                packageInfo = pm.getPackageInfo(packageName,
-                        PackageManager.GET_SIGNING_CERTIFICATES);
-            } catch (PackageManager.NameNotFoundException e) {
-                logd("Unknown package: " + packageName);
-                return false;
-            }
-            for (UiccAccessRule rule : info.getAccessRules()) {
-                if (rule.getCarrierPrivilegeStatus(packageInfo)
-                        == TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS) {
-                    return true;
-                }
-            }
-        } else {
-            ISub iSub = TelephonyManager.getSubscriptionService();
-            if (iSub == null) return false; // this should possibly throw
-            try {
-                return iSub.canManageSubscriptionAsUser(info, packageName, user);
-            } catch (RemoteException ex) {
-                loge("canManageSubscription RemoteException=" + ex);
-                ex.rethrowFromSystemServer();
-            }
+        ISub iSub = TelephonyManager.getSubscriptionService();
+        if (iSub == null) return false; // this should possibly throw
+        try {
+            return iSub.canManageSubscriptionAsUser(info, packageName, user);
+        } catch (RemoteException ex) {
+            loge("canManageSubscription RemoteException=" + ex);
+            ex.rethrowFromSystemServer();
         }
         return false;
     }
@@ -3930,7 +3908,8 @@ public class SubscriptionManager {
      * @return preferred subscription id for cellular data. {@link DEFAULT_SUBSCRIPTION_ID} if
      * there's no prefered subscription.
      */
-    @Hide
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     public int getPreferredDataSubscriptionId() {
         int preferredSubId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
@@ -5391,5 +5370,26 @@ public class SubscriptionManager {
             Log.e(LOG_TAG, "getCarrierPresetSimPin RemoteException", ex);
             executor.execute(() -> callback.accept(null));
         }
+    }
+
+    /**
+     * Check if the subscription is part of a group that contains at least one
+     * opportunistic subscription.
+     *
+     * @param subId The subscription id.
+     * @return {@code true} if the subscription is grouped and has at least one
+     *         opportunistic sub in the group.
+     */
+    @Hide
+    public boolean hasGroupedOpportunisticSubscriptions(int subId) {
+        try {
+            ISub iSub = TelephonyManager.getSubscriptionService();
+            if (iSub != null) {
+                return iSub.hasGroupedOpportunisticSubscriptions(subId);
+            }
+        } catch (RemoteException ex) {
+            // ignore it
+        }
+        return false;
     }
 }

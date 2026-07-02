@@ -53,6 +53,7 @@ genrule {
         "frameworks_base_interned_data.proto",
         "frameworks_base_track_event.proto",
         "frameworks_base_trace_packet.proto",
+        ":frameworks-native-tracing-interned-data-proto",
         ":perfetto_javastream_filegroup_proto",
     ],
     tools: [
@@ -68,9 +69,12 @@ genrule {
         "-Iexternal/protobuf/src " +
         "-Iexternal/perfetto " +
         "-I . " +
+        "-Iframeworks/native/tracing " +
+        "-Iframeworks/base/proto/tracing " +
         "$(location frameworks_base_track_event.proto) " +
         "$(location frameworks_base_trace_packet.proto) " +
         "$(location frameworks_base_interned_data.proto) " +
+        "$(locations :frameworks-native-tracing-interned-data-proto) " +
         "&& $(location soong_zip) -jar -o $(out) -C $(genDir)/out -D $(genDir)/out",
 }
 

@@ -439,8 +439,8 @@ public class GroupedTaskInfo implements Parcelable {
         if (taskInfo == null) {
             return null;
         }
-        final boolean isExcluded = (taskInfo.baseIntent.getFlags()
-                & FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0;
+        final boolean isExcluded = taskInfo.baseIntent != null
+                && (taskInfo.baseIntent.getFlags() & FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0;
         return "id=" + taskInfo.taskId
                 + " winMode=" + windowingModeToString(taskInfo.getWindowingMode())
                 + " visReq=" + taskInfo.isVisibleRequested

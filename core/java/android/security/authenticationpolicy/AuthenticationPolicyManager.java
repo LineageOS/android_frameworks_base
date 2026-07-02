@@ -106,13 +106,51 @@ import java.util.concurrent.Executor;
  * verified before executing the request and it decouples many form factor specific checks from
  * the service being guarded.
  */
-@SystemApi
 @FlaggedApi(FLAG_SECURE_LOCKDOWN)
 @SystemService(Context.AUTHENTICATION_POLICY_SERVICE)
 public final class AuthenticationPolicyManager {
     private static final String TAG = "AuthenticationPolicyManager";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;
 
+    /**
+     * An optional property that applications can define in their manifest's {@code <application>}
+     * element on the <b>originating device</b> (the sender of the request) to specify package
+     * name aliases.
+     *
+     * <p>This property is only relevant for services that use the cross-device
+     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(DeviceId,
+     * Executor, OutcomeReceiver)}) to guard access to their service. For example, an application
+     * should use this property when the application's package name on a wearable, or any other
+     * form factor, is different than the package name on the phone.
+     *
+     * <p>Using these aliases does not remove the need for the applications on each device to be
+     * signed with the same certificate unless {@link #PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES} is
+     * also used.
+     */
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public static final String PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES =
+            "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_PACKAGES";
+
+    /**
+     * An optional property that applications can define in their manifest's {@code <application>}
+     * element on the <b>target device</b> (the receiver of the request) to specify trusted
+     * signing certificates for cross-device authentication requests.
+     *
+     * <p>This property allows the target application to trust cross-device authentication requests
+     * originating from applications signed with different certificates. The value should be a
+     * comma-separated list of SHA-256 fingerprints of the trusted certificates and a maximum
+     * of 5 entries is supported.
+     */
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public static final String PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES =
+            "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_CERTIFICATES";
+
+    /** Maximum validity interval for cross device messages in minutes. */
+    @Hide
+    public static final int MAX_CROSS_DEVICE_MESSAGE_VALIDITY_MINUTES = 60;
+    /** Maximum interval for cross device strong authentication in minutes. */
+    @Hide
+    public static final int MAX_CROSS_DEVICE_STRONG_AUTH_INTERVAL_MINUTES = 60;
 
     @NonNull private final IAuthenticationPolicyService mAuthenticationPolicyService;
     @NonNull private final Context mContext;
@@ -578,6 +616,63 @@ public final class AuthenticationPolicyManager {
     /**
      * Creates a new cross device authentication request associated with the given
      * {@link android.companion.CompanionDeviceManager}'s remote device ID for the current
+     * user on this device for the calling application.
+     * <p>
+     * Returns an opaque token to be passed to the remote device and used as a parameter in
+     * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
+     * to unpack the data and run authorization checks. In most cases, applications will pass
+     * this token as a parameter to another service that will parse the token to verify the
+     * request, such as {@link com.android.extensions.computercontrol.ComputerControlSession.Params}.
+     * <p>
+     * Use {@link PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES} if the application is known by
+     * another name on the remote device.
+     *
+     * @param deviceId the ID of the remote device where this request will be processed
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the encrypted request on success, or an exception on failure
+     */
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public void createCrossDeviceAuthenticationRequest(@NonNull DeviceId deviceId,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
+        Objects.requireNonNull(deviceId, "deviceId cannot be null");
+        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        try {
+            mAuthenticationPolicyService.createCrossDeviceAuthenticationRequestForCaller(
+                    deviceId,
+                    new ICreateCrossDeviceAuthenticationCallback.Stub() {
+                        @Override
+                        public void onSuccess(byte[] result) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onResult(result));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+
+                        @Override
+                        public void onError(int errorCode, String errorMessage) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onError(
+                                        new CrossDeviceAuthenticationException(
+                                                errorCode, errorMessage)));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Creates a new cross device authentication request associated with the given
+     * {@link android.companion.CompanionDeviceManager}'s remote device ID for the current
      * user on this device.
      * <p>
      * This method is intended to be called by system components that act as proxies for
@@ -797,6 +892,89 @@ public final class AuthenticationPolicyManager {
                             }
                         }
                     });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the cross-device message validity interval for cross-device authentication requests.
+     * The value must be between 1 and 60 minutes. A value of 0 or less will reset it to the
+     * default.
+     *
+     * @param user the user to set the setting for
+     * @param minutes the validity interval in minutes
+     */
+    @Hide
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    public void setCrossDeviceMessageValidityIntervalMinutes(
+            @NonNull UserHandle user, int minutes) {
+        Objects.requireNonNull(user, "user cannot be null");
+        if (minutes > MAX_CROSS_DEVICE_MESSAGE_VALIDITY_MINUTES) {
+            throw new IllegalArgumentException("Interval must be at most 60 minutes");
+        }
+        try {
+            mAuthenticationPolicyService
+                    .setCrossDeviceMessageValidityIntervalMinutes(user, minutes);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets the cross-device message validity interval for cross-device authentication requests.
+     *
+     * @param user the user to get the setting for
+     * @return the validity interval in minutes
+     */
+    @Hide
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    public int getCrossDeviceMessageValidityIntervalMinutes(@NonNull UserHandle user) {
+        Objects.requireNonNull(user, "user cannot be null");
+        try {
+            return mAuthenticationPolicyService.getCrossDeviceMessageValidityIntervalMinutes(user);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the cross-device last strong authentication interval.
+     * The value must be between 1 and 60 minutes. A value of 0 or less will reset it to the
+     * default.
+     *
+     * @param user the user to set the setting for
+     * @param minutes the last strong authentication interval in minutes
+     */
+    @Hide
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    public void setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+            @NonNull UserHandle user, int minutes) {
+        Objects.requireNonNull(user, "user cannot be null");
+        if (minutes > MAX_CROSS_DEVICE_STRONG_AUTH_INTERVAL_MINUTES) {
+            throw new IllegalArgumentException("Interval must be at most 60 minutes");
+        }
+        try {
+            mAuthenticationPolicyService
+                    .setCrossDeviceLastStrongAuthenticationIntervalMinutes(user, minutes);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets the cross-device last strong authentication interval.
+     *
+     * @param user the user to get the setting for
+     * @return the last strong authentication interval in minutes
+     */
+    @Hide
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    public int getCrossDeviceLastStrongAuthenticationIntervalMinutes(@NonNull UserHandle user) {
+        Objects.requireNonNull(user, "user cannot be null");
+        try {
+            return mAuthenticationPolicyService
+                    .getCrossDeviceLastStrongAuthenticationIntervalMinutes(user);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

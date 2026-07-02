@@ -183,6 +183,14 @@ constructor(
         )
     }
 
+    /** Completes the user switch for the currently selected user. */
+    suspend fun completeUserSwitch() {
+        setSelectedUserInfo(
+            userInfo = getSelectedUserInfo(),
+            selectionStatus = SelectionStatus.SELECTION_COMPLETE,
+        )
+    }
+
     suspend fun setSelectedUserInfo(
         userInfo: UserInfo,
         selectionStatus: SelectionStatus = SelectionStatus.SELECTION_COMPLETE,

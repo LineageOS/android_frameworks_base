@@ -16,6 +16,7 @@
 
 package com.android.systemui.display.data.repository
 
+import android.content.ContentResolver
 import android.content.testableContext
 import android.hardware.display.DisplayManager
 import android.os.fakeHandler
@@ -273,10 +274,11 @@ val Kosmos.displayPhoneSubcomponentPerDisplayRepository by Fixture {
 }
 
 val Kosmos.mockDisplayManager by Fixture { mock<DisplayManager>() }
+var Kosmos.contentResolver: ContentResolver by Fixture { testableContext.contentResolver }
 val Kosmos.displayRepositoryFromDisplayLib by Fixture {
     com.android.app.displaylib.DisplayRepositoryImpl(
         mockDisplayManager,
-        testableContext.contentResolver,
+        contentResolver,
         fakeHandler,
         testScope.backgroundScope,
         UnconfinedTestDispatcher(),

@@ -48,6 +48,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ApplicationInfoFlags;
@@ -100,8 +101,11 @@ public class AppLockActivityTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
+    private static final String APP_LOCK_SETTINGS_AUTH_ACTIVITY_NAME =
+            ".safetycenter.ui.applock.AppLockAuthenticationActivity";
     private static final String IMAGE_MIME_TYPE = "image/*";
     private static final String VIDEO_MIME_TYPE = "video/*";
+    private static final String SETTINGS_PACKAGE_NAME = "com.android.settings";
     private static final String SYSTEM_PACKAGE_NAME = "android";
     private static final String TEST_PACKAGE_NAME = "com.android.test";
     private static final String TEST_APP_LABEL = "Test App";
@@ -165,6 +169,20 @@ public class AppLockActivityTest {
                 Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
                 Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL,
                 UserHandle.myUserId());
+
+        final ResolveInfo appLockSettingsResolveInfo = new ResolveInfo();
+        appLockSettingsResolveInfo.activityInfo = new ActivityInfo();
+        appLockSettingsResolveInfo.activityInfo.packageName = SETTINGS_PACKAGE_NAME;
+        appLockSettingsResolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        appLockSettingsResolveInfo.activityInfo.applicationInfo.flags |=
+                ApplicationInfo.FLAG_SYSTEM;
+        appLockSettingsResolveInfo.activityInfo.applicationInfo.packageName =
+                SETTINGS_PACKAGE_NAME;
+        appLockSettingsResolveInfo.activityInfo.name = APP_LOCK_SETTINGS_AUTH_ACTIVITY_NAME;
+        when(mPackageManager.resolveActivity(argThat(argIntent -> argIntent != null
+                && Settings.ACTION_APP_LOCK_SETTINGS.equals(argIntent.getAction())),
+                any(PackageManager.ResolveInfoFlags.class)))
+                .thenReturn(appLockSettingsResolveInfo);
 
         TestAppLockActivity.sPackageManager = mPackageManager;
         mContext.setMockPackageManager(mPackageManager);
@@ -850,6 +868,32 @@ public class AppLockActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
+    public void testAppLockSettingsNotAvailable_doesNotLaunchAppLockSettingsPromoAndFinishes() {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        prepareForAppLockStateChange(/* newAppLockEnabled= */ true, /* success= */ true);
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD - 1,
+                UserHandle.myUserId());
+
+        when(mPackageManager.resolveActivity(argThat(argIntent -> argIntent != null
+                && Settings.ACTION_APP_LOCK_SETTINGS.equals(argIntent.getAction())),
+                any(PackageManager.ResolveInfoFlags.class)))
+                .thenReturn(null);
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onActivityResult(REQUEST_CODE_USER_EDUCATION_DIALOG,
+                        Activity.RESULT_OK, null);
+                captureAuthenticationCallback().onAuthenticationSucceeded(mock(
+                        BiometricPrompt.AuthenticationResult.class));
+                assertThat(activity.isFinishing()).isTrue();
+            });
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
     public void clickSettingButtonOnAppLockSettingsPromoDialog_startsAppLockSettingsActivity() {
         final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
         prepareForAppLockStateChange(/* newAppLockEnabled= */ true, /* success= */ true);
@@ -872,6 +916,8 @@ public class AppLockActivityTest {
                 assertThat(activity.mStartedIntent).isNotNull();
                 assertThat(activity.mStartedIntent.getAction()).isEqualTo(
                         Settings.ACTION_APP_LOCK_SETTINGS);
+                assertThat(activity.mStartedIntent.getPackage()).isEqualTo(
+                        SETTINGS_PACKAGE_NAME);
                 assertThat(activity.mStartedIntent.getFlags()).isEqualTo(
                         Intent.FLAG_ACTIVITY_NEW_TASK);
                 assertThat(activity.isFinishing()).isTrue();

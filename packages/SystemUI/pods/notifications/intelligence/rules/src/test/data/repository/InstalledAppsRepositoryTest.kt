@@ -21,7 +21,6 @@ import android.content.packageManager
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.UserInfo
-import android.graphics.drawable.Drawable
 import android.os.userManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -48,7 +47,6 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class InstalledAppsRepositoryTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
-    private val mockDrawable: Drawable = mock()
 
     private val Kosmos.underTest by Kosmos.Fixture { realInstalledAppsRepository }
 
@@ -237,7 +235,6 @@ class InstalledAppsRepositoryTest : SysuiTestCase() {
             className = "class.$tag",
             launcherLabel = "App $tag",
             applicationIconRes = 0,
-            icon = mockDrawable,
         )
     }
 

@@ -251,6 +251,18 @@ public class ContentSafetyManagerService extends SystemService {
             mFeaturesEnabled.clear();
         }
     }
+    /**
+     * Gets the cached value of whether the feature is enabled.
+     *
+     * @param featureId The ID of the feature.
+     * @return True if the feature is enabled in the cache, false otherwise.
+     */
+    public boolean getFeatureEnabledCached(int featureId) {
+        enforceShellOnly(Binder.getCallingUid(), "getFeatureEnabledCached");
+        synchronized (mLock) {
+            return mFeaturesEnabled.get(featureId, false);
+        }
+    }
 
     private void onDeviceConfigChange(@NonNull Set<String> keys) {
         if (keys.contains(KEY_SERVICE_ENABLED)) {
@@ -399,57 +411,47 @@ public class ContentSafetyManagerService extends SystemService {
         }
 
         Map<String, Integer> resultTypes = new HashMap<>();
-        AndroidFuture<Void> checkContentResultFuture = null;
-        try {
-            for (ClassifiableContent content : input) {
-                if (content == null || content.getId() == null || content.getMimeType() == null) {
-                    ContentSafetyBundleUtil.closeAllFds(input);
-                    throw new IllegalArgumentException("Input content is invalid");
-                }
-                if (content.getData() != null) {
-                    try {
-                        validatePfdReadOnly(content.getData());
-                    } catch (BadParcelableException e) {
-                        ContentSafetyBundleUtil.closeAllFds(input);
-                        throw new IllegalArgumentException("Input is not read-only.");
-                    }
-                }
-                resultTypes.put(content.getId().getId(),
-                        ContentClassificationResult.TYPE_UNCLASSIFIED);
+        for (ClassifiableContent content : input) {
+            if (content == null || content.getId() == null || content.getMimeType() == null) {
+                ContentSafetyBundleUtil.closeAllFds(input);
+                throw new IllegalArgumentException("Input content is invalid");
             }
-
-            ensureRemoteContentSafetyServicesInitialized();
-            boolean isSensitiveImageEnabled;
-            boolean isCached;
-            synchronized (mLock) {
-                isCached = mFeaturesEnabled.indexOfKey(SENSITIVE_IMAGE_FEATURE_TYPE) >= 0;
-                isSensitiveImageEnabled = mFeaturesEnabled.get(SENSITIVE_IMAGE_FEATURE_TYPE, false);
-            }
-            if (!isCached) {
+            if (content.getData() != null) {
                 try {
-                    updateIsFeatureEnabled(
-                            SENSITIVE_IMAGE_FEATURE_TYPE,
-                            /* cancellationSignalFuture= */ null,
-                            wrapIsFeatureEnabledCallback(SENSITIVE_IMAGE_FEATURE_TYPE,
-                                    new AndroidFuture(),
-                                    new IIsFeatureEnabledCallback.Stub() {
-                                        @Override
-                                        @PermissionManuallyEnforced
-                                        public void onSuccess(boolean result) {}
-
-                                        @Override
-                                        @PermissionManuallyEnforced
-                                        public void onFailure(int errorCode) {}
-                                    }));
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to call updateIsFeatureEnabled asynchronously", e);
+                    validatePfdReadOnly(content.getData());
+                } catch (BadParcelableException e) {
+                    ContentSafetyBundleUtil.closeAllFds(input);
+                    throw new IllegalArgumentException("Input is not read-only.");
                 }
             }
+            resultTypes.put(content.getId().getId(),
+                    ContentClassificationResult.TYPE_UNCLASSIFIED);
+        }
+
+        ensureRemoteContentSafetyServicesInitialized();
+        boolean isSensitiveImageEnabled;
+        boolean isCached;
+        synchronized (mLock) {
+            isCached = mFeaturesEnabled.indexOfKey(SENSITIVE_IMAGE_FEATURE_TYPE) >= 0;
+            isSensitiveImageEnabled = mFeaturesEnabled.get(SENSITIVE_IMAGE_FEATURE_TYPE, false);
+        }
+        if (isCached) {
             if (!isSensitiveImageEnabled || !mIsServiceEnabled) {
                 notifyResultsAndComplete(input, callback, resultTypes);
                 return;
             }
+            performClassification(input, callback, resultTypes);
+        } else {
+            queryFeatureEnabledAndPerformClassification(input, callback, resultTypes);
+        }
+    }
 
+    private void performClassification(
+            List<ClassifiableContent> input,
+            ICheckContentCallback callback,
+            Map<String, Integer> resultTypes) throws RemoteException {
+        AndroidFuture<Void> checkContentResultFuture = null;
+        try {
             synchronized (mLock) {
                 if (mFeatureBundleMap.size() == 0) {
                     try {
@@ -487,6 +489,41 @@ public class ContentSafetyManagerService extends SystemService {
                         mResourceClosingExecutor);
             } else {
                 mResourceClosingExecutor.execute(() -> ContentSafetyBundleUtil.closeAllFds(input));
+            }
+        }
+    }
+
+    private void queryFeatureEnabledAndPerformClassification(
+            List<ClassifiableContent> input,
+            ICheckContentCallback callback,
+            Map<String, Integer> resultTypes) {
+        try {
+            IIsFeatureEnabledCallback settingsCallback = new IIsFeatureEnabledCallback.Stub() {
+                @Override
+                @PermissionManuallyEnforced
+                public void onSuccess(boolean result) throws RemoteException {
+                    if (result && mIsServiceEnabled) {
+                        performClassification(input, callback, resultTypes);
+                    } else {
+                        notifyResultsAndComplete(input, callback, resultTypes);
+                    }
+                }
+
+                @Override
+                @PermissionManuallyEnforced
+                public void onFailure(int errorCode) throws RemoteException {
+                    notifyResultsAndComplete(input, callback, resultTypes);
+                }
+            };
+
+            updateIsFeatureEnabled(SENSITIVE_IMAGE_FEATURE_TYPE, null, settingsCallback);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to call updateIsFeatureEnabled", e);
+            try {
+                notifyResultsAndComplete(input, callback, resultTypes);
+            } catch (RemoteException ex) {
+                Slog.e(TAG, "Failed to notify failure after updateIsFeatureEnabled failed", ex);
+                ContentSafetyBundleUtil.closeAllFds(input);
             }
         }
     }

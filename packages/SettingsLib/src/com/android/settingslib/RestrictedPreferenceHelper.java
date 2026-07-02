@@ -18,6 +18,7 @@ package com.android.settingslib;
 
 import static android.app.admin.DevicePolicyResources.Strings.Settings.CONTROLLED_BY_ADMIN_SUMMARY;
 
+import static com.android.internal.R.drawable.ic_account_child_invert;
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 
 import android.app.admin.DevicePolicyIdentifiers;
@@ -30,14 +31,22 @@ import android.app.supervision.SupervisionManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -45,6 +54,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Helper class for managing settings preferences that can be disabled
@@ -104,6 +114,16 @@ public class RestrictedPreferenceHelper {
 
     private static final String TAG = "RestrictedPreferenceHelper";
 
+    // LINT.IfChange(default_supervision_restrictions)
+    private static final Set<String> DEFAULT_SUPERVISION_RESTRICTIONS =
+            Set.of(
+                    UserManager.DISALLOW_FACTORY_RESET,
+                    UserManager.DISALLOW_CONFIG_DATE_TIME,
+                    UserManager.DISALLOW_ADD_USER,
+                    UserManager.DISALLOW_REMOVE_USER,
+                    UserManager.DISALLOW_GRANT_ADMIN);
+    // LINT.ThenChange(/services/core/java/com/android/server/pm/UserRestrictionsUtils.java:default_supervision_restrictions)
+
     private static final String REASON_PHONE_STATE = "phone_state";
     // For the admin components that don't have any package name defined, we use default one as
     // empty string.
@@ -135,6 +155,7 @@ public class RestrictedPreferenceHelper {
 
     private boolean mDisabledBySupervision;
     private boolean mDisabledBySupervisionOverridable;
+    private boolean mIsSupervisionEnabled;
     /**
      * Request code used when starting the activity to bypass a parental control restriction.
      *
@@ -143,6 +164,11 @@ public class RestrictedPreferenceHelper {
      * and perform the preference click if the bypass was successful.
      */
     public static final int REQUEST_BYPASS_SUPERVISION_RESTRICTION = 200;
+
+    /**
+     * Tag used to identify the trailing icon view added to the preference.
+     */
+    public static final String TAG_TRAILING_ICON = "trailing_icon";
 
     public RestrictedPreferenceHelper(Context context, Preference preference,
             AttributeSet attrs, String packageName, int uid) {
@@ -677,6 +703,9 @@ public class RestrictedPreferenceHelper {
         if (!android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates()) {
             return;
         }
+        SupervisionManager sm = mContext.getSystemService(SupervisionManager.class);
+        mIsSupervisionEnabled = sm != null && sm.isSupervisionEnabled();
+
         if (userRestriction != null) {
             PolicyEnforcementInfo policyEnforcementInfo =
                     getPolicyEnforcementInfo(
@@ -684,10 +713,7 @@ public class RestrictedPreferenceHelper {
                             DevicePolicyIdentifiers.getIdentifierForUserRestriction(
                                     userRestriction),
                             UserHandle.myUserId());
-            SupervisionManager sm = mContext.getSystemService(SupervisionManager.class);
-            boolean isSupervisionEnabledOnCurrentUser = sm != null
-                    && sm.isSupervisionEnabled();
-            if (policyEnforcementInfo != null && isSupervisionEnabledOnCurrentUser) {
+            if (policyEnforcementInfo != null && mIsSupervisionEnabled) {
                 mDisabledBySupervision = policyEnforcementInfo.isOnlyEnforcedBySupervision();
                 mDisabledBySupervisionOverridable =
                         policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity();
@@ -696,5 +722,37 @@ public class RestrictedPreferenceHelper {
         }
         mDisabledBySupervision = false;
         mDisabledBySupervisionOverridable = false;
+    }
+
+    /**
+     * Checks whether this preference has a restriction that requires displaying
+     * a special trailing icon (such as the child/supervision icon).
+     */
+    public boolean hasTrailingIcon() {
+        return mDisabledBySupervision || (mIsSupervisionEnabled
+                 && mRestriction != null
+                 && DEFAULT_SUPERVISION_RESTRICTIONS.contains(mRestriction.getRestriction()));
+    }
+
+    /**
+     * Returns the Drawable for the trailing icon, or null if no icon is required.
+     */
+    @Nullable
+    public Drawable getTrailingIcon() {
+        if (hasTrailingIcon()) {
+            return mContext.getDrawable(ic_account_child_invert);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the resource ID for the trailing icon, or 0 if none.
+     */
+    @DrawableRes
+    public int getTrailingIconResourceId() {
+        if (hasTrailingIcon()) {
+            return ic_account_child_invert;
+        }
+        return 0;
     }
 }

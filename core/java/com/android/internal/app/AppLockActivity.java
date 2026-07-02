@@ -452,9 +452,10 @@ public class AppLockActivity extends Activity {
     }
 
     /**
-     * Checks the current discovery state and displays the promotion dialog if the user has enabled
-     * App Lock for enough apps to meet the
-     * {@link Settings.Secure#APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD}.
+     * Verifies that {@link Settings#ACTION_APP_LOCK_SETTINGS} resolves to a system activity,
+     * checks the current discovery state, and displays the promotion dialog if the App Lock
+     * settings activity is available on the device and the user has enabled App Lock for enough
+     * apps to meet the {@link Settings.Secure#APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD}.
      *
      * @return {@code true} if the settings promotion dialog was shown, {@code false} otherwise. If
      *         {@code true}, the caller must not finish the activity to allow user interaction with
@@ -469,6 +470,22 @@ public class AppLockActivity extends Activity {
         if (!newAppLockEnabled || !success) {
             return false;
         }
+
+        // Verify that Settings.ACTION_APP_LOCK_SETTINGS intent resolves to a system activity
+        // before proceeding
+        final Intent appLockSettingsIntent = new Intent(Settings.ACTION_APP_LOCK_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        final ResolveInfo resolveInfo = getPackageManager().resolveActivity(appLockSettingsIntent,
+                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY
+                        | PackageManager.MATCH_SYSTEM_ONLY));
+        if (resolveInfo == null || resolveInfo.activityInfo == null) {
+            if (DEBUG) {
+                Slog.d(TAG, "App Lock settings activity not found or is not a system activity. Not"
+                        + " showing promo dialog.");
+            }
+            return false;
+        }
+        appLockSettingsIntent.setPackage(resolveInfo.activityInfo.packageName);
 
         final int userId = UserHandle.myUserId();
         final ContentResolver contentResolver = getContentResolver();
@@ -492,7 +509,7 @@ public class AppLockActivity extends Activity {
             Settings.Secure.putIntForUser(contentResolver,
                     Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
                     Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED, userId);
-            showSettingsPromoDialog();
+            showSettingsPromoDialog(appLockSettingsIntent);
             return true;
         } else {
             // Increment enablement count
@@ -509,7 +526,7 @@ public class AppLockActivity extends Activity {
     /**
      * Inflates the bottom-sheet promotion dialog UI into the current activity.
      */
-    private void showSettingsPromoDialog() {
+    private void showSettingsPromoDialog(Intent appLockSettingsIntent) {
         // Apply a slide-up transition for the promotion dialog to ensure a smooth visual transition
         // after the biometric authentication prompt is dismissed.
         // Disable the transition in test environment.
@@ -550,9 +567,7 @@ public class AppLockActivity extends Activity {
                     if (DEBUG) {
                         Slog.d(TAG, "Launching App Lock settings page.");
                     }
-                    final Intent intent = new Intent(Settings.ACTION_APP_LOCK_SETTINGS);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
+                    startActivity(appLockSettingsIntent);
                     finish();
                 });
     }

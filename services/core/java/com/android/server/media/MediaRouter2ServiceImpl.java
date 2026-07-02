@@ -70,6 +70,7 @@ import android.media.IMediaRouter2;
 import android.media.IMediaRouter2Manager;
 import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderInfo;
+import android.media.MediaRouter2;
 import android.media.MediaRouter2.ScanningState;
 import android.media.MediaRouter2Manager;
 import android.media.RouteDiscoveryPreference;
@@ -3120,6 +3121,11 @@ class MediaRouter2ServiceImpl {
         private List<MediaRoute2Info> getVisibleRoutes(@NonNull List<MediaRoute2Info> routes) {
             List<MediaRoute2Info> filteredRoutes = new ArrayList<>();
             for (MediaRoute2Info route : routes) {
+                if (Flags.enableMirroringInMediaRouter2()
+                        && TextUtils.equals(mPackageName, MediaRouter2.PACKAGE_NAME_SYSTEM)
+                        && route.requiresTargetApplication()) {
+                    continue;
+                }
                 if (route.isVisibleTo(mPackageName,
                         mHasMediaRoutingControl || mHasMediaContentControlPermission)
                         && hasPermissionsToSeeRoute(route)) {
@@ -3418,8 +3424,16 @@ class MediaRouter2ServiceImpl {
             }
             List<MediaRoute2Info> filteredRoutes = new ArrayList<>();
             for (MediaRoute2Info route : routes) {
-                if (route.isVisibleTo(mTargetPackageName,
-                        mHasMediaRoutingControl || mHasMediaContentControl)) {
+                if (Flags.enableMirroringInMediaRouter2()
+                        && TextUtils.equals(mTargetPackageName, MediaRouter2.PACKAGE_NAME_SYSTEM)
+                        && route.requiresTargetApplication()) {
+                    continue;
+                }
+                boolean isVisible =
+                        route.isVisibleTo(
+                                mTargetPackageName,
+                                mHasMediaRoutingControl || mHasMediaContentControl);
+                if (isVisible) {
                     filteredRoutes.add(route);
                 }
             }
@@ -4207,7 +4221,11 @@ class MediaRouter2ServiceImpl {
                 boolean shouldShowVolumeUi) {
             List<ManagerRecord> managers = getManagerRecords();
             List<AppId> appsWithOverridesToReport = null;
-            boolean isGlobalSession = TextUtils.isEmpty(sessionInfo.getClientPackageName());
+            boolean isGlobalSession =
+                    Flags.enableMirroringInMediaRouter2()
+                            ? MediaRouter2.PACKAGE_NAME_SYSTEM.equals(
+                                    sessionInfo.getClientPackageName())
+                            : TextUtils.isEmpty(sessionInfo.getClientPackageName());
             synchronized (mLock) {
                 if (isGlobalSession
                         && !Objects.equals(

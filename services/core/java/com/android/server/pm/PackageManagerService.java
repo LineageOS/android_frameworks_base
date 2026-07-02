@@ -4857,6 +4857,10 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
 
         PackageMetrics.logInvalidationMetrics();
+
+        if (android.security.Flags.appLockApis()) {
+            mAppLockPackageHelper.systemReady();
+        }
     }
 
     public PackageFreezer freezePackage(String packageName, @CanBeALL @UserIdInt int userId,
@@ -7269,6 +7273,29 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     knownPackages, mChangedPackagesTracker, availableFeatures, protectedBroadcasts,
                     getPerUidReadTimeouts(snapshot), mSnapshotStatistics
             ).doDump(snapshot, fd, pw, args);
+        }
+
+        @android.annotation.EnforcePermission(Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+        @Override
+        public boolean isQualifiedRegisteredAppStore(@NonNull String packageName, int userId) {
+            isQualifiedRegisteredAppStore_enforcePermission();
+            Objects.requireNonNull(packageName);
+            if (!android.permission.flags.Flags.registeredAppStore()) {
+                return false;
+            }
+            final Computer snapshot = snapshotComputer();
+            final PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
+            if (ps == null || ps.getPkg() == null
+                    || !ps.getUserStateOrDefault(userId).isInstalled()) {
+                return false;
+            }
+
+            if (!ps.getPkg().isRegisteredAppStoreCandidate()) {
+                return false;
+            }
+
+            // TODO(b/452944332): implement allowlist validation
+            return false;
         }
     }
 

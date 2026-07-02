@@ -17,6 +17,7 @@
 package com.android.systemui.volume.panel.component.studioqualitymic.ui.viewmodel
 
 import android.content.applicationContext
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.desktopEffectInteractor
@@ -29,5 +30,6 @@ val Kosmos.studioQualityMicViewModel by
             applicationCoroutineScope,
             userRepository,
             desktopEffectInteractor,
+            uiEventLogger,
         )
     }

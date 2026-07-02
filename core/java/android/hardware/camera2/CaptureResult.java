@@ -6273,6 +6273,10 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * {@link android.hardware.camera2.CameraExtensionCharacteristics#EXTENSION_SELFIE_SEGMENTATION }.</p>
      * <p>The path segmentation is produced by the camera device, and
      * indicates the spatial boundaries of the persons/subjects in the frame.</p>
+     * <p>The coordinates of the path points are defined within the boundaries of the
+     * preview output surface buffer. The coordinate origin (0, 0) is at the top-left
+     * corner, and the maximum coordinates match the width and height of the preview
+     * output.</p>
      * <p>This key is designed for green screen features during screen recording, where the user's
      * front-facing camera feed is overlaid onto the other contents on the screen. This
      * path can be used to perform hit-testing to determine if the user is interacting with

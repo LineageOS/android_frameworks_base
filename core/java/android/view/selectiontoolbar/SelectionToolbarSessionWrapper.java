@@ -55,12 +55,12 @@ final class SelectionToolbarSessionWrapper implements SelectionToolbarSession {
 
     @Override
     public void selectText(CharSequence text, int start, int end, LocaleList locales) {
-        // TODO(b/494071416): Implement this
+        mProvider.selectTextSession(mClientWrapper, text, start, end, locales);
     }
 
     @Override
     public void clearTextSelection() {
-        // TODO(b/494071416): Implement this
+        mProvider.clearTextSelectionSession(mClientWrapper);
     }
 
     @Override

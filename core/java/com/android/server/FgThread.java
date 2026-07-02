@@ -20,6 +20,7 @@ import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.Looper;
 import android.os.Trace;
+import android.os.LooperDoctor;
 
 import java.util.concurrent.Executor;
 
@@ -50,6 +51,7 @@ public final class FgThread extends ServiceThread {
         start();
         final Looper looper = getLooper();
         looper.setTraceTag(Trace.TRACE_TAG_SYSTEM_SERVER);
+        LooperDoctor.install(this);
         looper.setSlowLogThresholdMs(SLOW_DISPATCH_THRESHOLD_MS, SLOW_DELIVERY_THRESHOLD_MS);
         mHandler = makeSharedHandler(looper);
         mHandlerExecutor = new HandlerExecutor(mHandler);

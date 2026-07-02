@@ -1192,8 +1192,7 @@ public class BackgroundActivityStartController {
     BalVerdict checkBackgroundActivityStartAllowedByCaller(BalState state) {
         if (differentDisplayLaunchFocusRestriction()
                 && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mCallingUid,
-                state.mCallerApp, mCheckCallerIsAllowlistedComponent,
-                mCheckCallerIsAllowlistedUid, mCheckCallerProcessAllowsBackground,
+                state.mCallerApp, mCheckCallerIsAllowlistedComponent, mCheckCallerIsAllowlistedUid,
                 mCheckCallerHasBackgroundPermission, mCheckCallerNonAppVisible)) {
             return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
         }
@@ -1421,8 +1420,8 @@ public class BackgroundActivityStartController {
         if (differentDisplayLaunchFocusRestriction()
                 && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mRealCallingUid,
                 state.mRealCallerApp, mCheckRealCallerAllowlistedComponent,
-                mCheckRealCallerAllowlistedUid, mCheckRealCallerProcessAllowsBalBackground,
-                mCheckRealCallerBalPermission, mCheckRealCallerNonAppVisible)) {
+                mCheckRealCallerAllowlistedUid, mCheckRealCallerBalPermission,
+                mCheckRealCallerNonAppVisible)) {
             return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
         }
         boolean evaluateVisibleOnly =

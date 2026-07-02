@@ -17,6 +17,7 @@
 
 package com.android.systemui.keyguard.ui.preview
 
+import android.app.ThemeManager
 import android.app.WallpaperColors
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -134,6 +135,7 @@ constructor(
     private val keyguardQuickAffordanceViewBinder: KeyguardQuickAffordanceViewBinder,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
+    private val themeManager: ThemeManager?,
 ) {
     private lateinit var host: SurfaceControlViewHost
 
@@ -155,7 +157,7 @@ constructor(
     /**
      * Transaction to send early wakeup requests to SurfaceFlinger so that GPU can be ready for
      * heavy rendering.
-     **/
+     */
     private val transaction = SurfaceControl.Transaction()
     private var isInEarlyWakeUp = false
     /** Token for early wakeup requests to SurfaceFlinger. */
@@ -586,23 +588,32 @@ constructor(
 
     @ThemeStyle.Type
     private suspend fun fetchThemeStyleFromSetting(): Int {
-        val overlayPackageJson =
-            withContext(backgroundDispatcher) {
-                secureSettings.getString(Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES)
+        if (android.content.res.Flags.migrateToThemeService()) {
+            if (themeManager == null) {
+                return ThemeStyle.TONAL_SPOT
             }
-        return if (!overlayPackageJson.isNullOrEmpty()) {
-            try {
-                val jsonObject = JSONObject(overlayPackageJson)
-                ThemeStyle.valueOf(jsonObject.getString(OVERLAY_CATEGORY_THEME_STYLE))
-            } catch (e: (JSONException)) {
-                Log.i(TAG, "Failed to parse THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e)
-                ThemeStyle.TONAL_SPOT
-            } catch (e: IllegalArgumentException) {
-                Log.i(TAG, "Failed to parse THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e)
-                ThemeStyle.TONAL_SPOT
-            }
+            val themeSettings =
+                withContext(backgroundDispatcher) { themeManager.themeSettingsOrDefault }
+            return themeSettings.themeStyle()
         } else {
-            ThemeStyle.TONAL_SPOT
+            val overlayPackageJson =
+                withContext(backgroundDispatcher) {
+                    secureSettings.getString(Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES)
+                }
+            return if (!overlayPackageJson.isNullOrEmpty()) {
+                try {
+                    val jsonObject = JSONObject(overlayPackageJson)
+                    ThemeStyle.valueOf(jsonObject.getString(OVERLAY_CATEGORY_THEME_STYLE))
+                } catch (e: JSONException) {
+                    Log.i(TAG, "Failed to parse THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e)
+                    ThemeStyle.TONAL_SPOT
+                } catch (e: IllegalArgumentException) {
+                    Log.i(TAG, "Failed to parse THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e)
+                    ThemeStyle.TONAL_SPOT
+                }
+            } else {
+                ThemeStyle.TONAL_SPOT
+            }
         }
     }
 

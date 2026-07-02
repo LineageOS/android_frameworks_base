@@ -59,7 +59,7 @@ import libcore.util.NativeAllocationRegistry;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.lang.ref.Cleaner;
+import sun.misc.Cleaner;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
@@ -167,21 +167,7 @@ public final class Bitmap implements Parcelable {
         return mSourceId != UNDEFINED_SOURCE_ID ? mSourceId : mId;
     }
 
-    private static volatile Cleaner sSharedCleaner = null;
-    private static final Object sCleanerLock = new Object();
 
-    private static Cleaner getSharedCleaner() {
-        Cleaner result = sSharedCleaner;
-        if (result == null) {
-            synchronized (sCleanerLock) {
-                result = sSharedCleaner;
-                if (result == null) {
-                    sSharedCleaner = result = Cleaner.create();
-                }
-            }
-        }
-        return result;
-    }
 
     private static final ReferenceQueue<SharedAllocationHolder> sSharedAllocationsQueue =
             new ReferenceQueue<>();
@@ -319,9 +305,9 @@ public final class Bitmap implements Parcelable {
             }).get();
 
             final SharedAllocationHolder holderToClear = mSharedHolder;
-            final Cleaner.Cleanable cleanable = getSharedCleaner().register(this,
+            final Cleaner cleaner = Cleaner.create(this,
                     () -> holderToClear.decrement());
-            mRecycler = () -> cleanable.clean();
+            mRecycler = () -> cleaner.clean();
         } else {
             mRecycler = createSizeTrackingRegistry(size, malloc)
                     .registerNativeAllocation(this, mNativePtr);

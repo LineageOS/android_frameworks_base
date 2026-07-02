@@ -18,6 +18,7 @@ package com.android.systemui.selectiontoolbar.ui.session
 
 import android.content.Context
 import android.os.Handler
+import android.os.LocaleList
 import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.view.selectiontoolbar.ShowInfo
 import android.view.selectiontoolbar.ToolbarMenuItem
@@ -85,6 +86,14 @@ class SelectionToolbarSession(
 
     fun onHide() {
         scope.launch { toolbar.hide(hostUid) }
+    }
+
+    fun onSelectText(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
+        scope.launch { toolbar.selectText(text, start, end, locales) }
+    }
+
+    fun onClearTextSelection() {
+        scope.launch { toolbar.clearTextSelection() }
     }
 
     fun onDismiss() {

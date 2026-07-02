@@ -366,12 +366,12 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether cellular data usage is allowed on the device.\n\n<p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data\nusage is disabled on the device and the user cannot turn it on or off. This policy\napplies immediately upon enablement and will interrupt any active cellular data\nconnections."
+  documentation: "Policy that controls whether cellular data usage is allowed on the device.\n\n<p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data usage is\ndisabled on the device and the user cannot turn it on or off. This policy applies immediately\nupon enablement and will interrupt any active cellular data connections."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.CellularDataUsageValue"
-      documentation: "Possible values {@link #CELLULAR_DATA_USAGE}\n\n@hide"
+      documentation: "Possible values {@link #CELLULAR_DATA_USAGE} "
       values {
         field_name {
           field_name: "CELLULAR_DATA_USAGE_USER_CHOICE"
@@ -406,6 +406,71 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_roles: ROLE_DEVICE_CONTROLLER
   feature_flag: "android.app.admin.flags.policy_streamlining_cellular_data_usage"
+}
+policy_metadata {
+  identifier {
+    field_name: "CONTENT_PROTECTION"
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether content protection, which scans for deceptive apps, is enabled\nor disabled.\n\n<p>Content protection helps protect users from deceptive apps by scanning for malicious\nbehavior and phishing attempts. This policy allows admins to enforce or disable this scanning\nbehavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.ContentProtectionValue"
+      documentation: "Possible values of {@link CONTENT_PROTECTION}"
+      values {
+        field_name {
+          field_name: "CONTENT_PROTECTION_USER_CHOICE"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        documentation: "Content protection is not applicable and the user can change it."
+      }
+      values {
+        field_name {
+          field_name: "CONTENT_PROTECTION_DISABLED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Content protection is disabled and the user cannot change this."
+      }
+      values {
+        field_name {
+          field_name: "CONTENT_PROTECTION_ENABLED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Content protection is enabled and the user cannot change this."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 0
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_content_protection"
 }
 policy_metadata {
   identifier {
@@ -449,7 +514,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.DeveloperOptionsValue"
-      documentation: "Possible values {@link #DEVELOPER_OPTIONS}\n\n@hide"
+      documentation: "Possible values {@link #DEVELOPER_OPTIONS} "
       values {
         field_name {
           field_name: "DEVELOPER_OPTIONS_DISALLOWED"
@@ -676,11 +741,11 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls the Memory Tagging Extension (MTE) state.\n\n<p>The MTE is an ARM-specific CPU feature that helps detect memory safety violations. This\npolicy allows enterprise admins to enforce MTE to be always enabled, always disabled, or\nleave it to the user\'s choice.\n\n<p>Note that modifying this hardware-level memory tagging state is a sensitive operation that\naffects the entire device and requires a device reboot to take effect.\n\n<p>Hardware Support: Because MTE is an ARM-specific feature, it is not supported on all\narchitectures (such as x86 devices). If an admin attempts to set this policy to enforce or\ndisable MTE on hardware that lacks MTE support, the system will fail early and throw a {@link\nUnsupportedHardwareException}."
+  documentation: "Policy that controls the Memory Tagging Extension (MTE) state.\n\n<p>The MTE is an ARM-specific CPU feature that helps detect memory safety violations. This\npolicy allows enterprise admins to enforce MTE to be always enabled, always disabled, or\nleave it to the user\'s choice.\n\n<p>Note that modifying this hardware-level memory tagging state is a sensitive operation that\naffects the entire device and requires a device reboot to take effect.\n\n<p>Hardware Support: Because MTE is an ARM-specific feature, it is not supported on all\narchitectures (such as x86 devices). If an admin attempts to set this policy to enforce or\ndisable MTE on hardware that lacks MTE support, {@link DevicePolicyManager#setPolicy} will\nthrow an {@link UnsupportedHardwareException}."
   type_specific_metadata {
     enum_metadata {
       int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.MemoryTaggingExtensionValue"
-      documentation: "Possible values {@link MEMORY_TAGGING_EXTENSION}\n\n@hide"
+      documentation: "Possible values {@link #MEMORY_TAGGING_EXTENSION} "
       values {
         field_name {
           field_name: "MEMORY_TAGGING_EXTENSION_USER_CHOICE"
@@ -708,11 +773,7 @@ policy_metadata {
         documentation: "Memory Tagging Extension is enforced to be disabled."
       }
       resolution_mechanism {
-        most_restrictive {
-          most_to_least_restrictive: 1
-          most_to_least_restrictive: 2
-          most_to_least_restrictive: 0
-        }
+        custom: true
       }
     }
   }
@@ -722,6 +783,7 @@ policy_metadata {
   required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
   feature_flag: "android.app.admin.flags.policy_streamlining_memory_tagging_extension"
 }
 policy_metadata {
@@ -778,6 +840,58 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_roles: ROLE_DEVICE_CONTROLLER
   feature_flag: "android.app.admin.flags.policy_streamlining_network_logging_enabled"
+}
+policy_metadata {
+  identifier {
+    field_name: "NETWORK_RESET"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the user is permitted to reset network settings from Settings.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_NETWORK_RESET}. Using both simultaneously will cause\nundefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.NetworkResetValue"
+      documentation: "Possible values {@link NETWORK_RESET} "
+      values {
+        field_name {
+          field_name: "NETWORK_RESET_ALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Network reset is allowed."
+      }
+      values {
+        field_name {
+          field_name: "NETWORK_RESET_DISALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Network reset is disallowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_network_reset"
 }
 policy_metadata {
   identifier {
@@ -1110,7 +1224,7 @@ policy_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbDataSignalingValue"
-      documentation: "Possible values of {@link USB_DATA_SIGNALING}"
+      documentation: "Possible values of {@link USB_DATA_SIGNALING} "
       values {
         field_name {
           field_name: "USB_DATA_SIGNALING_ALLOWED"
@@ -1160,12 +1274,12 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether USB file transfer is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_FILE_TRANSFER_DISALLOWED}), file transfer over USB is\nblocked.\n\n<p>Note: This restriction shares internal state with the policy\n{@link android.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously\nwill cause undefined behavior."
+  documentation: "Policy that controls whether USB file transfer is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_FILE_TRANSFER_DISALLOWED}), file transfer over USB is\nblocked.\n\n<p>Note: This restriction shares internal state with the policy {@link\nandroid.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously will cause\nundefined behavior."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbFileTransferValue"
-      documentation: "Possible values of {@link USB_FILE_TRANSFER}"
+      documentation: "Possible values of {@link USB_FILE_TRANSFER} "
       values {
         field_name {
           field_name: "USB_FILE_TRANSFER_ALLOWED"
@@ -1385,7 +1499,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls the minimum security level required for Wi-Fi tethering.\n\n<p>This policy applies to the device\'s Wi-Fi hotspot (SoftAp) configuration. When set, the\nWi-Fi tethering configuration is immediately checked for compliance. If the existing\nconfiguration is less secure than the required minimum level, the configuration will be\nupdated to meet the minimum security requirement. If Wi-Fi tethering is currently active when\na more restrictive policy is enacted, it will be stopped immediately (disconnecting any\nconnected clients) before the configuration is automatically updated to the new minimum\nsecurity level. A system notification will also be shown to the user to inform them of the\nsecurity level change.\n\n<p>The available security levels get progressively more restrictive in the following order\n(from least to most restrictive):\n<ul>\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY}: Allows any security level.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL}: Requires at least WPA2\n      personal security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL}: Requires at least\n      WPA2/WPA3 personal transition mode security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL}: Requires WPA3 personal\n      security.\n</ul>"
+  documentation: "Policy that controls the minimum security level required for Wi-Fi tethering.\n\n<p>This policy applies to the device\'s Wi-Fi hotspot (SoftAp) configuration. When set, the\nWi-Fi tethering configuration is immediately checked for compliance. If the existing\nconfiguration is less secure than the required minimum level, the configuration will be\nupdated to meet the minimum security requirement. If Wi-Fi tethering is currently active when\na more restrictive policy is enacted, it will be stopped immediately (disconnecting any\nconnected clients) before the configuration is automatically updated to the new minimum\nsecurity level. A system notification will also be shown to the user to inform them of the\nsecurity level change.\n\n<p>The available security levels get progressively more restrictive in the following order\n(from least to most restrictive):\n\n<ul>\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY}: Allows any security level.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL}: Requires at least WPA2\n      personal security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL}: Requires at least\n      WPA2/WPA3 personal transition mode security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL}: Requires WPA3 personal\n      security.\n</ul>"
   type_specific_metadata {
     enum_metadata {
       default_value: 1
@@ -1493,58 +1607,7 @@ policy_groups {
     class_name: "DeviceConnectivityManagement"
     package_name: "android.app.admin.policy"
   }
-  documentation: "Policies related to device connectivity management."
-}
-policy_metadata {
-  identifier {
-    field_name: "NETWORK_RESET"
-    class_name: "DeviceConnectivityManagement"
-    package_name: "android.app.admin.policy"
-  }
-  type {
-    class_name: "Integer"
-    package_name: "java.lang"
-  }
-  documentation: "Policy that controls whether the user is permitted to perform a network reset."
-  type_specific_metadata {
-    enum_metadata {
-      default_value: 1
-      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.NetworkResetValue"
-      documentation: "Possible values {@link NETWORK_RESET}\n\n@hide"
-      values {
-        field_name {
-          field_name: "NETWORK_RESET_ALLOWED"
-          class_name: "DeviceConnectivityManagement"
-          package_name: "android.app.admin.policy"
-        }
-        int_value: 1
-        documentation: "Network reset is allowed."
-      }
-      values {
-        field_name {
-          field_name: "NETWORK_RESET_DISALLOWED"
-          class_name: "DeviceConnectivityManagement"
-          package_name: "android.app.admin.policy"
-        }
-        int_value: 2
-        documentation: "Network reset is disallowed."
-      }
-      resolution_mechanism {
-        most_restrictive {
-          most_to_least_restrictive: 2
-          most_to_least_restrictive: 1
-        }
-      }
-    }
-  }
-  allowed_scopes: POLICY_SCOPE_DEVICE
-  affected_resource: RESOURCE_DEVICE_WIDE
-  required_permission: "android.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK"
-  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
-  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
-  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
-  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
-  feature_flag: "android.app.admin.flags.policy_streamlining_network_reset"
+  documentation: "Covers controls for device connectivity such as Wi-Fi, USB data access, keyboard/mouse\nconnections, and more."
 }
 policy_groups {
   class_name {

@@ -7610,12 +7610,21 @@
                 android:protectionLevel="signature|privileged"
                 android:permissionFlags="allowedInPrivateComputeCore" />
 
-    <!--@SystemApi Allows control of audio behavior related to Assistant experiences, including
+    <!--Allows control of audio behavior related to Assistant experiences, including
         routing, mode change and volume control of the Assistant audio stream.
         <p>Protection level: signature|role
-        @hide -->
+        @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL) -->
     <permission android:name="android.permission.MANAGE_ASSISTANT_AUDIO"
+                android:featureFlag="!android.media.audio.manage_assistant_audio_permission_special"
                 android:protectionLevel="signature|role" />
+
+    <!--Allows control of audio behavior related to Assistant experiences, including
+        routing, mode change and volume control of the Assistant audio stream.
+        <p>Protection level: signature|preinstalled|role|appop
+        @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL) -->
+    <permission android:name="android.permission.MANAGE_ASSISTANT_AUDIO"
+        android:featureFlag="android.media.audio.manage_assistant_audio_permission_special"
+        android:protectionLevel="signature|preinstalled|role|appop" />
 
     <!-- @SystemApi Allows an application to access the uplink and downlink audio of an ongoing
         call.
@@ -10713,6 +10722,15 @@
         android:protectionLevel="internal|installer"
         android:featureFlag="android.permission.flags.registered_app_store" />
 
+    <!-- Must be required by a ContentCaptureProcessingConfigurationProviderService,
+         to ensure that only the system can bind to it.
+         <p>Protection level: internal
+         @FlaggedApi(android.view.contentcapture.flags.Flags.FLAG_ENABLE_CONTENT_CAPTURE_PROCESSING_SERVICE)
+         @SystemApi
+    -->
+    <permission android:name="android.permission.BIND_CONTENT_CAPTURE_PROCESSING_CONFIGURATION_PROVIDER"
+          android:protectionLevel="internal"
+          android:featureFlag="android.view.contentcapture.flags.enable_content_capture_processing_service" />
     <!-- Attribution for Geofencing service. -->
     <attribution android:tag="GeofencingService" android:label="@string/geofencing_service"/>
     <!-- Attribution for Country Detector. -->

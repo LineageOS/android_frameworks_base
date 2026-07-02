@@ -20,7 +20,6 @@ phone_dagger_modules = [
     // go/keep-sorted start
     "com.android.systemui.agenticon.ui_dagger",
     "com.android.systemui.agenticon_dagger",
-    "com.android.systemui.apps.apppicker_dagger",
     "com.android.systemui.auth.biometrics.prompt.ui_dagger",
     "com.android.systemui.brightness_dagger",
     "com.android.systemui.dump_dagger",

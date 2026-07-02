@@ -23,52 +23,38 @@ import android.annotation.RequiresPermission;
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
-import android.content.Context;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
-import android.os.Binder;
 import android.provider.BlockedNumberContract.BlockedNumbers;
 import android.provider.BlockedNumberContract;
 import android.util.ArraySet;
 import android.util.Log;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
-import com.android.server.people.prediction.utils.CursorUtils;
+import com.android.server.people.prediction.utils.Cursor;
 import com.android.server.people.prediction.utils.Normalizer;
 
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-
 /** Fetches blocked phone numbers. */
-public class BlocksFetcher implements Fetcher {
-
+public final class BlocksFetcher implements Fetcher {
     private static final String TAG = "BlocksFetcher";
 
-    private static BlocksFetcher sInstance;
+    private static final String[] PROJECTION =
+            new String[] {BlockedNumbers.COLUMN_ORIGINAL_NUMBER, BlockedNumbers.COLUMN_E164_NUMBER};
 
-    private static final String[] PROJECTION = new String[] {
-            BlockedNumbers.COLUMN_ORIGINAL_NUMBER,
-            BlockedNumbers.COLUMN_E164_NUMBER
-    };
+    private BlocksFetcher() {}
 
-    private final Context mContext;
-
-    @VisibleForTesting
-    BlocksFetcher(@NonNull Context context) {
-        mContext = context;
+    private static final class FetcherHolder {
+        static final BlocksFetcher INSTANCE = new BlocksFetcher();
     }
 
     @NonNull
-    public static synchronized BlocksFetcher getInstance(@NonNull Context context) {
-        if (sInstance == null) {
-            sInstance = new BlocksFetcher(context);
-        }
-        return sInstance;
+    public static BlocksFetcher getInstance() {
+        return FetcherHolder.INSTANCE;
     }
 
     @Override
@@ -83,12 +69,14 @@ public class BlocksFetcher implements Fetcher {
     @RequiresPermission(Manifest.permission.READ_BLOCKED_NUMBERS)
     public EntityStore.Builder fetchSpecific(
             @NonNull RequestContext requestContext, @NonNull Set<EntityId> targetEntities) {
-        Normalizer normalizer = Normalizer.getInstance(mContext);
-        Set<String> targets = targetEntities.stream()
-                .filter(id -> id.getType() == EntityId.TYPE_PHONE_NUMBER)
-                .map(id -> normalizer.normalizePhoneNumberOrUseRaw(id.getPhoneNumber()))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(ArraySet::new));
+        // TODO(b/513578283): centralize normalization of lookup keys.
+        Normalizer normalizer = Normalizer.getInstance(requestContext.systemContext);
+        Set<String> targets =
+                targetEntities.stream()
+                        .filter(id -> id.getType() == EntityId.TYPE_PHONE_NUMBER)
+                        .map(id -> normalizer.normalizePhoneNumberOrUseRaw(id.getPhoneNumber()))
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toCollection(ArraySet::new));
 
         if (targets.isEmpty()) {
             return new EntityStore.Builder();
@@ -99,19 +87,19 @@ public class BlocksFetcher implements Fetcher {
 
     @NonNull
     @RequiresPermission(Manifest.permission.READ_BLOCKED_NUMBERS)
-    private EntityStore.Builder fetchInternal(
+    private static EntityStore.Builder fetchInternal(
             @NonNull RequestContext requestContext, @Nullable Set<String> targets) {
         EntityStore.Builder builder = new EntityStore.Builder();
 
-        if (mContext.checkCallingOrSelfPermission(Manifest.permission.READ_BLOCKED_NUMBERS)
+        if (requestContext.systemContext.checkCallingOrSelfPermission(
+                        Manifest.permission.READ_BLOCKED_NUMBERS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "READ_BLOCKED_NUMBERS permission not granted.");
             return builder;
         }
 
-        Context callingContext = requestContext.getCallingContext();
         try {
-            if (!BlockedNumberContract.canCurrentUserBlockNumbers(callingContext)) {
+            if (!BlockedNumberContract.canCurrentUserBlockNumbers(requestContext.callingContext)) {
                 Log.w(TAG, "Current user cannot block numbers.");
                 return builder;
             }
@@ -120,11 +108,11 @@ public class BlocksFetcher implements Fetcher {
             return builder;
         }
 
-        if (!requestContext.getRequiredFeatures().contains(Constants.BLOCKS_IS_PHONE_BLOCKED)) {
+        if (!requestContext.requiredFeatures.contains(Constants.BLOCKS_IS_PHONE_BLOCKED)) {
             return builder;
         }
 
-        Set<String> blockedNumbers = queryBlockedNumbers(callingContext);
+        ArraySet<String> blockedNumbers = queryBlockedNumbers(requestContext);
         if (blockedNumbers.isEmpty()) {
             return builder;
         }
@@ -138,47 +126,46 @@ public class BlocksFetcher implements Fetcher {
         return builder;
     }
 
-
-
     @NonNull
-    private Set<String> queryBlockedNumbers(@NonNull Context context) {
-        Set<String> blockedNumbers = new ArraySet<>();
-        Normalizer normalizer = Normalizer.getInstance(mContext);
+    private static ArraySet<String> queryBlockedNumbers(@NonNull RequestContext requestContext) {
+        Normalizer normalizer = Normalizer.getInstance(requestContext.systemContext);
 
-        try (Cursor cursor = context.getContentResolver().query(
-                BlockedNumbers.CONTENT_URI, PROJECTION, null, null, null)) {
+        try (Cursor cursor =
+                requestContext.queryAsCallingUser(
+                        BlockedNumbers.CONTENT_URI,
+                        PROJECTION,
+                        /* selection= */ null,
+                        /* selectionArgs= */ null,
+                        /* sortOrder= */ null)) {
             if (cursor == null) {
                 Log.w(TAG, "Null cursor returned for blocked numbers.");
-                return blockedNumbers;
+                return new ArraySet<>();
             }
-            while (cursor.moveToNext()) {
-                String original = CursorUtils.getStringOrNull(
-                        cursor, BlockedNumbers.COLUMN_ORIGINAL_NUMBER);
-                String e164 = CursorUtils.getStringOrNull(
-                        cursor, BlockedNumbers.COLUMN_E164_NUMBER);
 
-                if (original != null) {
+            ArraySet<String> blockedNumbers = new ArraySet<>();
+            while (cursor.moveToNext()) {
+                String original = cursor.getStringOrNull(BlockedNumbers.COLUMN_ORIGINAL_NUMBER);
+                String e164 = cursor.getStringOrNull(BlockedNumbers.COLUMN_E164_NUMBER);
+                if (original != null && !original.isEmpty()) {
                     blockedNumbers.add(normalizer.normalizePhoneNumberOrUseRaw(original));
                 }
-                if (e164 != null) {
+                if (e164 != null && !e164.isEmpty()) {
                     blockedNumbers.add(e164);
                 }
             }
+            return blockedNumbers;
         } catch (Exception e) {
             Log.e(TAG, "Failed to query blocked numbers.", e);
-            blockedNumbers.clear();
+            return new ArraySet<>();
         }
-        return blockedNumbers;
     }
 
-    private void populateEntities(
-            @NonNull Set<String> blockedNumbers,
-            @NonNull EntityStore.Builder builder) {
-        for (String number : blockedNumbers) {
-            EntityId id = EntityId.phoneNumber(number);
+    private static void populateEntities(
+            @NonNull ArraySet<String> blockedNumbers, @NonNull EntityStore.Builder builder) {
+        for (int i = 0; i < blockedNumbers.size(); i++) {
+            EntityId id = EntityId.phoneNumber(blockedNumbers.valueAt(i));
             EntityInternal.Builder entityBuilder = new EntityInternal.Builder(id);
-            entityBuilder.addOrMergeFeature(Constants.BLOCKS_IS_PHONE_BLOCKED,
-                    Feature.booleanFeature(true));
+            entityBuilder.addOrMergeFeature(Constants.BLOCKS_IS_PHONE_BLOCKED, Feature.TRUE);
             builder.addOrMergeEntity(entityBuilder.build());
         }
     }

@@ -34,6 +34,7 @@ import com.android.systemui.apps.data.AppsDataModule;
 import com.android.systemui.battery.BatterySaverModule;
 import com.android.systemui.brightness.dialog.dagger.BrightnessDialogModule;
 import com.android.systemui.clipboardoverlay.dagger.ClipboardOverlayOverrideModule;
+import com.android.systemui.communal.dagger.CommunalStartableModule;
 import com.android.systemui.communal.posturing.dagger.PosturingModule;
 import com.android.systemui.coroutine.CoroutineDumperModule;
 import com.android.systemui.cursorposition.CursorPositionModule;
@@ -148,6 +149,7 @@ import javax.inject.Provider;
         BrightnessDialogModule.class,
         CentralSurfacesModule.class,
         ClipboardOverlayOverrideModule.class,
+        CommunalStartableModule.class,
         ConnectingDisplayViewModel.StartableModule.class,
         CoroutineDumperModule.class,
         ImeSwitcherMenuModule.class,

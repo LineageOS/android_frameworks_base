@@ -28,7 +28,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /** Exception thrown when cross-device authentication fails. */
-@SystemApi
 @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
 public final class CrossDeviceAuthenticationException extends Exception {
 
@@ -41,6 +40,7 @@ public final class CrossDeviceAuthenticationException extends Exception {
             ERROR_INVALID_TIMESTAMP,
             ERROR_SERIALIZATION_FAILED,
             ERROR_NOT_IN_FOREGROUND,
+            ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
 
     })
     @Retention(RetentionPolicy.SOURCE)
@@ -82,6 +82,9 @@ public final class CrossDeviceAuthenticationException extends Exception {
      * varies based on the device's form factor.
      */
     public static final int ERROR_NOT_IN_FOREGROUND = 6;
+
+    /** CompanionDeviceManager is not present on this device. */
+    public static final int ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT = 7;
 
     @ErrorCode
     private final int mErrorCode;

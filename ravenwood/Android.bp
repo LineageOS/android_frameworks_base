@@ -346,6 +346,7 @@ filegroup {
         ":ravenwood-framework-platform-compat-config",
         ":ravenwood-services.core-platform-compat-config",
         ":system-build.prop",
+        "texts/enablement-policy-CtsViewTestCasesRavenwood_exp.txt",
     ],
     device_first_srcs: [
         ":apex_icu.dat",

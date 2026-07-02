@@ -27,6 +27,7 @@ import android.media.AudioManager;
 import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderInfo;
 import android.media.MediaRoute2ProviderService;
+import android.media.MediaRouter2;
 import android.media.MediaRouter2Utils;
 import android.media.RouteDiscoveryPreference;
 import android.media.RoutingSessionInfo;
@@ -426,9 +427,13 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
                 oldSessionInfo = mSessionInfos.isEmpty() ? null : mSessionInfos.get(0);
             }
 
-            RoutingSessionInfo.Builder builder = new RoutingSessionInfo.Builder(
-                    SYSTEM_SESSION_ID, "" /* clientPackageName */)
-                    .setSystemSession(true);
+            RoutingSessionInfo.Builder builder =
+                    new RoutingSessionInfo.Builder(
+                                    SYSTEM_SESSION_ID,
+                                    Flags.enableMirroringInMediaRouter2()
+                                            ? MediaRouter2.PACKAGE_NAME_SYSTEM
+                                            : "")
+                            .setSystemSession(true);
 
             List<MediaRoute2Info> selectedRoutes = mDeviceRouteController.getSelectedRoutes();
             mSelectedRouteIds = selectedRoutes.stream().map(MediaRoute2Info::getId).toList();
@@ -463,6 +468,9 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
                                     MediaRoute2Info.ROUTE_ID_DEFAULT, selectedRoutes.getFirst())
                             .setSystemRoute(true)
                             .setProviderId(mUniqueId);
+            if (Flags.enableMirroringInMediaRouter2()) {
+                defaultRouteBuilder.setRequiresTargetApplication(false);
+            }
             if (Flags.hideBtAddressFromAppsWithoutBtPermission()) {
                 defaultRouteBuilder.setAddress(null); // We clear the address field.
             }
@@ -523,7 +531,10 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
                 onSystemSessionInfoUpdated();
                 mDefaultSessionInfo =
                         new RoutingSessionInfo.Builder(
-                                        SYSTEM_SESSION_ID, "" /* clientPackageName */)
+                                        SYSTEM_SESSION_ID,
+                                        Flags.enableMirroringInMediaRouter2()
+                                                ? MediaRouter2.PACKAGE_NAME_SYSTEM
+                                                : "")
                                 .setProviderId(mUniqueId)
                                 .setSystemSession(true)
                                 .addSelectedRoute(MediaRoute2Info.ROUTE_ID_DEFAULT)

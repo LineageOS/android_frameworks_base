@@ -17,7 +17,6 @@
 package android.service.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -36,7 +35,6 @@ import java.util.Objects;
  * like SysUI & Recents.
  */
 @SystemApi
-@Hide
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT)
 public final class RemoteAppFunctionAction implements Parcelable {
 
@@ -113,7 +111,6 @@ public final class RemoteAppFunctionAction implements Parcelable {
      * {@link IllegalStateException} if any field is missing when {@link #build()} is invoked.
      */
     @SystemApi
-    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT)
     public static final class Builder {
         @Nullable private ExecuteAppFunctionRequest mRequest;

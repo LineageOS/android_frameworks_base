@@ -3531,6 +3531,30 @@ public final class SatelliteManager {
     }
 
     /**
+     * Get all known satellite PLMNs.
+     *
+     * @return List of all known satellite PLMNs. If no PLMN is available, empty list will
+     * be returned.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_26Q4_APIS)
+    @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
+    @NonNull public List<String> getAllSatellitePlmns() {
+        try {
+            ITelephony telephony = getITelephony();
+            if (telephony != null) {
+                return telephony.getAllSatellitePlmns();
+            } else {
+                throw new IllegalStateException("Telephony service is null.");
+            }
+        } catch (RemoteException ex) {
+            loge("getAllSatellitePlmns() RemoteException: " + ex);
+            ex.rethrowAsRuntimeException();
+        }
+        return new ArrayList<>();
+    }
+
+    /**
      * Registers for the satellite supported state changed.
      *
      * @param executor The executor on which the callback will be called.

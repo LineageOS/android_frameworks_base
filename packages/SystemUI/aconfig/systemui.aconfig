@@ -139,6 +139,13 @@ flag {
 }
 
 flag {
+    name: "bouncer_transition_state_to_snapshotflow"
+    namespace: "systemui"
+    description: "In bouncer, use snapshotFlow instead of transitionStateFlow"
+    bug: "496580457"
+}
+
+flag {
     name: "bouncer_ui_revamp"
     namespace: "systemui"
     description: "Updates to background (blur) for bouncer"
@@ -1786,6 +1793,16 @@ flag {
 }
 
 flag {
+    name: "shade_displays_mirror_display_multi_user"
+    namespace: "systemui"
+    description: "Gates multi-user mirroring support in ShadeDisplaysRepository to fix the black screen issue on the external display when mirror mode is enabled while a popup/shade is open."
+    bug: "521491627"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "shade_header_agent_icon"
     namespace: "systemui"
     description: "Feature flag for the Agent Icon in the Status Header"
@@ -2216,6 +2233,16 @@ flag {
     namespace: "systemui"
     description: "Use the event-based onDeviceEntered flow to e.g. play the unlock sound"
     bug: "511087496"
+}
+
+flag {
+    name: "visual_stability_use_stack_expansion_flow"
+    namespace: "systemui"
+    description: "Use isStackExpanded flow from NotificationStackAppearanceInteractor for visual stability instead of keyguard transition flows."
+    bug: "517788522"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

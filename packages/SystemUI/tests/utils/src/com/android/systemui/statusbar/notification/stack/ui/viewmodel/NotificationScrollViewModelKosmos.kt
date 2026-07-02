@@ -36,6 +36,7 @@ import com.android.systemui.statusbar.notification.stack.domain.interactor.heads
 import com.android.systemui.statusbar.notification.stack.domain.interactor.lockscreenNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackVisibilityInteractor
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 
 var Kosmos.notificationStackVisibilityTableLogger: TableLogBuffer by Fixture {
     logcatTableLogBuffer(this, "NotificationStackVisibilityTableLog")
@@ -60,5 +61,6 @@ val Kosmos.notificationScrollViewModel by Fixture {
         keyguardInteractor = { keyguardInteractor },
         configurationInteractor = configurationInteractor,
         context = applicationContext,
+        snapshotFlowBuilder = snapshotFlowBuilder,
     )
 }

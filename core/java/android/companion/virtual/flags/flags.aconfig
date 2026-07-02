@@ -43,14 +43,6 @@ flag {
 }
 
 flag {
-    name: "virtual_sensor_additional_info"
-    namespace: "virtual_devices"
-    description: "API for injecting SensorAdditionalInfo for VirtualSensor"
-    bug: "393517834"
-    is_exported: true
-}
-
-flag {
     name: "virtual_camera_no_frame_duplication"
     namespace: "virtual_devices"
     description: "Do not duplicate frames if no input is received and the capture request is not PREVIEW"

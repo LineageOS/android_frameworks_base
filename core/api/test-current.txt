@@ -3355,8 +3355,11 @@ package android.security.authenticationpolicy {
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticationSourceDeviceInfo implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public static byte[] getBytesFromUuid(@NonNull java.util.UUID);
+    method @NonNull public java.util.List<String> getCallingPackageAliases();
+    method @NonNull public java.util.List<android.content.pm.Signature> getCurrentSignatures();
     method @NonNull public String getPackageName();
-    method @NonNull public java.util.List<android.content.pm.Signature> getSignatures();
+    method @NonNull public java.util.List<android.content.pm.Signature> getPastSignatures();
+    method public int getSignatureSchemeVersion();
     method @NonNull public java.time.Instant getTimestamp();
     method @NonNull public java.util.UUID getUuid();
     method @NonNull public byte[] getUuidBytes();
@@ -3376,6 +3379,8 @@ package android.security.authenticationpolicy {
     ctor public CrossDeviceAuthenticationSourceDeviceInfo.Builder(@NonNull byte[]);
     ctor public CrossDeviceAuthenticationSourceDeviceInfo.Builder(@NonNull java.util.UUID);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo build();
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setCallingPackageAliases(@NonNull java.util.List<String>);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setCurrentSignatures(@NonNull java.util.List<android.content.pm.Signature>);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDeviceAutomotive(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDeviceLocked(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDevicePc(boolean);
@@ -3383,7 +3388,8 @@ package android.security.authenticationpolicy {
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDeviceWatch(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDeviceXrPeripheral(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setPackageName(@NonNull String);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setSignatures(@NonNull java.util.List<android.content.pm.Signature>);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setPastSignatures(@NonNull java.util.List<android.content.pm.Signature>);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setSignatureSchemeVersion(int);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setTimestamp(@NonNull java.time.Instant);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setWasCallingPackageInForeground(boolean);
   }

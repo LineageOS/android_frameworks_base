@@ -1086,3 +1086,11 @@ flag {
   description: "Extend the length of serial number used in ESID calculation to avoid collisions."
   bug: "512868337"
 }
+
+flag {
+  name: "policy_streamlining_content_protection"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Enables content protection policy migration to MUM"
+  bug: "444381054"
+}

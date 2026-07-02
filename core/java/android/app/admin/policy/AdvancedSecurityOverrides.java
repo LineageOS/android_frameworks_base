@@ -19,6 +19,7 @@ package android.app.admin.policy;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
@@ -29,6 +30,7 @@ import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
@@ -41,6 +43,7 @@ import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.UnsupportedHardwareException;
+import android.app.admin.flags.Flags;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -54,7 +57,7 @@ import java.lang.annotation.RetentionPolicy;
  * Advanced security settings. These policies could make a managed device less secure, so DPCs might
  * want to consider always setting these policies.
  */
-@FlaggedApi(FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS)
+@FlaggedApi(Flags.FLAG_POLICY_STREAMLINING)
 public class AdvancedSecurityOverrides {
 
     private AdvancedSecurityOverrides() {}
@@ -107,6 +110,72 @@ public class AdvancedSecurityOverrides {
             defaultValue = SAFE_BOOT_ALLOWED,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> SAFE_BOOT = new PolicyIdentifier<>("SAFE_BOOT");
+
+    /** Content protection is not applicable and the user can change it. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION)
+    public static final int CONTENT_PROTECTION_USER_CHOICE =
+            DevicePolicyManager.CONTENT_PROTECTION_NOT_CONTROLLED_BY_POLICY;
+
+    /** Content protection is disabled and the user cannot change this. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION)
+    public static final int CONTENT_PROTECTION_DISABLED =
+            DevicePolicyManager.CONTENT_PROTECTION_DISABLED;
+
+    /** Content protection is enabled and the user cannot change this. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION)
+    public static final int CONTENT_PROTECTION_ENABLED =
+            DevicePolicyManager.CONTENT_PROTECTION_ENABLED;
+
+    /**
+     * Possible values of {@link CONTENT_PROTECTION}
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"CONTENT_PROTECTION_"},
+            value = {
+                CONTENT_PROTECTION_USER_CHOICE,
+                CONTENT_PROTECTION_DISABLED,
+                CONTENT_PROTECTION_ENABLED,
+            })
+    public @interface ContentProtectionValue {}
+
+    /**
+     * Policy that controls whether content protection, which scans for deceptive apps, is enabled
+     * or disabled.
+     *
+     * <p>Content protection helps protect users from deceptive apps by scanning for malicious
+     * behavior and phishing attempts. This policy allows admins to enforce or disable this scanning
+     * behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_CONTENT_PROTECTION,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = ContentProtectionValue.class,
+            defaultValue = CONTENT_PROTECTION_DISABLED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                CONTENT_PROTECTION_DISABLED,
+                                CONTENT_PROTECTION_ENABLED,
+                                CONTENT_PROTECTION_USER_CHOICE
+                            }))
+    public static final PolicyIdentifier<Integer> CONTENT_PROTECTION =
+            new PolicyIdentifier<>("CONTENT_PROTECTION");
 
     /**
      * Enum value for {@link #UNTRUSTED_APPS} indicating that installing apps from untrusted sources

@@ -161,6 +161,7 @@ aconfig_declarations_group {
         "telecom_flags_core_java_lib",
         "telecom_module_flags-export-java",
         "telephony_flags_core_java_lib",
+        "telephony_module_flags_exported_lib",
         "timezone_flags_core_java_lib",
         "uilatencystats_flags_core_java_lib",
         // go/keep-sorted end
@@ -2116,6 +2117,18 @@ java_aconfig_library {
     name: "android.view.contentcapture.flags-aconfig-java",
     aconfig_declarations: "android.view.contentcapture.flags-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
+}
+
+java_aconfig_library {
+    name: "android.view.contentcapture.flags-aconfig-java-export",
+    aconfig_declarations: "android.view.contentcapture.flags-aconfig",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+    mode: "exported",
+    min_sdk_version: "30",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.permission",
+    ],
 }
 
 // USB

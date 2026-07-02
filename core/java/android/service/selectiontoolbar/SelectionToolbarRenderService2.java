@@ -28,6 +28,7 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.LocaleList;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -191,6 +192,40 @@ public abstract class SelectionToolbarRenderService2 extends Service {
                         onClose(client);
                     });
                 }
+
+                @Override
+                public void selectTextSession(
+                        @NonNull ISelectionToolbarClient selectionToolbarClient,
+                        @NonNull CharSequence text, int start, int end,
+                        @NonNull LocaleList locales) {
+                    Objects.requireNonNull(selectionToolbarClient, "client must not be null.");
+                    IBinder client = selectionToolbarClient.asBinder();
+                    mThreadExecutor.execute(() -> {
+                        SessionRecord record = mSessions.get(client);
+                        if (record == null) {
+                            Log.w(TAG, "selectTextSession: Session not found for client: "
+                                    + client);
+                            return;
+                        }
+                        onSelectText(client, text, start, end, locales);
+                    });
+                }
+
+                @Override
+                public void clearTextSelectionSession(
+                        @NonNull ISelectionToolbarClient selectionToolbarClient) {
+                    Objects.requireNonNull(selectionToolbarClient, "client must not be null.");
+                    IBinder client = selectionToolbarClient.asBinder();
+                    mThreadExecutor.execute(() -> {
+                        SessionRecord record = mSessions.get(client);
+                        if (record == null) {
+                            Log.w(TAG, "clearTextSelectionSession: Session not found for client: "
+                                    + client);
+                            return;
+                        }
+                        onClearTextSelection(client);
+                    });
+                }
             };
 
     @Override
@@ -226,6 +261,18 @@ public abstract class SelectionToolbarRenderService2 extends Service {
      * Called when dismissing the selection toolbar.
      */
     public abstract void onClose(@NonNull IBinder client);
+
+    /**
+     * Called when the text selection changes.
+     */
+    public abstract void onSelectText(
+            @NonNull IBinder client, @NonNull CharSequence text, int start, int end,
+            @NonNull LocaleList locales);
+
+    /**
+     * Called when the text selection is cleared.
+     */
+    public abstract void onClearTextSelection(@NonNull IBinder client);
 
     /**
      * Callback to notify the client toolbar events.

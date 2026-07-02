@@ -93,7 +93,12 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         onResize: (EditAction.ResizeTile) -> Unit = {},
     ) {
         val largeTilesSpecs = remember { largeTiles.toMutableSet() }
-        val layoutTabViewModel = remember { kosmos.editModeLayoutTabViewModelFactory.create(false) }
+        val layoutTabViewModel = remember {
+            kosmos.editModeLayoutTabViewModelFactory.create(
+                isDualShade = false,
+                hideMedia = kotlinx.coroutines.flow.MutableStateFlow(false),
+            )
+        }
         PlatformTheme {
             DefaultEditTileGrid(
                 listState = listState,

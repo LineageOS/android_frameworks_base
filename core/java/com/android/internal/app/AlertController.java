@@ -62,7 +62,6 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.SimpleCursorAdapter;
 import android.widget.TextView;
-import android.widget.flags.Flags;
 
 import com.android.internal.R;
 
@@ -269,8 +268,7 @@ public class AlertController {
                 themeId == com.android.internal.R.style.Theme_DeviceDefault
                         || themeId == com.android.internal.R.style.Theme_DeviceDefault_Dialog_Alert
                         || themeId == com.android.internal.R.style.Theme_Dialog_Confirmation;
-        return Flags.useWearMaterial3Ui()
-                && CompatChanges.isChangeEnabled(WEAR_MATERIAL3_ALERTDIALOG)
+        return CompatChanges.isChangeEnabled(WEAR_MATERIAL3_ALERTDIALOG)
                 && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)
                 && isThemeAllowedForWearM3;
     }

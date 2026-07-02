@@ -17,12 +17,14 @@
 package com.android.systemui.volume.panel.component.noisecancellation.ui.viewmodel
 
 import android.content.Context
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.volume.panel.component.button.ui.viewmodel.ButtonViewModel
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
+import com.android.systemui.volume.panel.ui.VolumePanelUiEvent
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,6 +44,7 @@ constructor(
     @VolumePanelScope private val coroutineScope: CoroutineScope,
     private val userRepository: UserRepository,
     private val desktopEffectInteractor: DesktopEffectInteractor,
+    private val uiEventLogger: UiEventLogger,
 ) {
     val buttonViewModel: StateFlow<ButtonViewModel?> =
         userRepository.selectedUserInfo
@@ -64,6 +67,12 @@ constructor(
             .stateIn(coroutineScope, SharingStarted.Eagerly, null)
 
     fun setIsNoiseCancellationEnabled(enabled: Boolean) {
+        uiEventLogger.logWithPosition(
+            VolumePanelUiEvent.VOLUME_PANEL_NOISE_CANCELLATION_CLICKED,
+            /* uid= */ 0,
+            /* packageName= */ null,
+            if (enabled) VolumePanelUiEvent.BUTTON_ENABLED else VolumePanelUiEvent.BUTTON_DISABLED,
+        )
         coroutineScope.launch {
             val userId = userRepository.selectedUserInfo.first().id
             desktopEffectInteractor.setNoiseCancellation(userId = userId, newValue = enabled)

@@ -904,7 +904,9 @@ import java.util.stream.Stream;
                                 .setType(routingType)
                                 .setSupportedRoutingTypes(Set.of(routingType))
                                 .setSystemRoute(true)
-                                .setExtras(null);
+                                .setExtras(null)
+                                .setRequiresTargetApplication(
+                                        routingType == ROUTING_TYPE_APP_PROJECTION);
 
                 if (routingType == ROUTING_TYPE_AUDIO_PROJECTION) {
                     newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);

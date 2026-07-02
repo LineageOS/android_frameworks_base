@@ -84,3 +84,11 @@ flag {
     description: "Expose multiple surface for the virtual camera owner for different stream resolution"
     bug: "341083465"
 }
+
+flag {
+    name: "virtual_sensor_additional_info"
+    namespace: "virtual_devices"
+    description: "API for injecting SensorAdditionalInfo for VirtualSensor"
+    bug: "393517834"
+    is_exported: true
+}

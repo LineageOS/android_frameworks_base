@@ -32,6 +32,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.SigningInfo;
 import android.content.pm.Signature;
 import android.os.UserHandle;
+import android.content.pm.SigningDetails;
+import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
@@ -107,11 +109,39 @@ public class CrossDeviceAuthenticatedMessageParserTest {
     }
 
     @Test
+    public void testSerializeAndDeserialize_withAliases_success() throws Exception {
+        when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false);
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(true);
+
+        final PackageManager.Property mockProperty = new PackageManager.Property(
+                AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES,
+                "alias1,alias2",
+                TEST_PACKAGE,
+                null
+        );
+        when(mPackageManager.getProperty(
+                eq(AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES),
+                eq(TEST_PACKAGE)))
+            .thenReturn(mockProperty);
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+            mParser.deserialize(payload);
+        assertThat(info).isNotNull();
+        assertThat(info.getCallingPackageAliases()).containsExactly("alias1", "alias2");
+    }
+
+    @Test
     public void testToMessage_mapsCorrectly() throws Exception {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
             new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
                 .setPackageName(TEST_PACKAGE)
-                .setSignatures(List.of())
+                .setCurrentSignatures(List.of())
                 .setWasCallingPackageInForeground(true)
                 .setTimestamp(Instant.now(mClock))
                 .setDevicePc(false)
@@ -159,7 +189,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
         assertThat(info).isNotNull();
-        assertThat(info.getSignatures()).isEmpty();
+        assertThat(info.getCurrentSignatures()).isEmpty();
     }
 
     @Test
@@ -184,6 +214,35 @@ public class CrossDeviceAuthenticatedMessageParserTest {
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
         assertThat(info).isNotNull();
-        assertThat(info.getSignatures()).containsExactly(sig1, sig2);
+        assertThat(info.getCurrentSignatures()).containsExactly(sig1, sig2);
+    }
+
+    @Test
+    public void testSerialize_keyRotation_success() throws Exception {
+        final Signature sigOld = new Signature(new byte[]{1});
+        final Signature sigNew = new Signature(new byte[]{2});
+        final PackageInfo packageInfo = new PackageInfo();
+        packageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3,
+                List.of(sigNew),
+                null,
+                List.of(sigOld, sigNew));
+
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+            .thenReturn(packageInfo);
+        when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
+        assertThat(info).isNotNull();
+        assertThat(info.getCurrentSignatures()).containsExactly(sigNew);
+        assertThat(info.getPastSignatures()).containsExactly(sigOld, sigNew);
+        assertThat(info.getSignatureSchemeVersion()).isEqualTo(
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3);
     }
 }

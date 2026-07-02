@@ -3334,6 +3334,16 @@ interface ITelephony {
     getSatellitePlmnsForCarrier(int subId);
 
     /**
+     * Get all satellite PLMNs.
+     *
+     * @return List of all satellite PLMNs.
+     */
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission("
+                    + "android.Manifest.permission.SATELLITE_COMMUNICATION)")
+    List<String>
+    getAllSatellitePlmns();
+
+    /**
      * Registers for supported state changed from satellite modem.
      *
      * @param callback The callback to handle the satellite supported state changed event.

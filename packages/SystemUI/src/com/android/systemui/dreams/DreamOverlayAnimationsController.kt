@@ -196,8 +196,6 @@ constructor(
      * This should only be used when the low light dream is entering, animations to/from other SysUI
      * views is controlled by `transitionViewModel`.
      */
-    // TODO(b/256916668): integrate with the keyguard transition model once dream surfaces work is
-    // done.
     @JvmOverloads
     fun startExitAnimations(animatorBuilder: () -> AnimatorSet = { AnimatorSet() }): Animator {
         cancelAnimations()

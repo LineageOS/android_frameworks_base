@@ -936,7 +936,7 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun satBasedIcon_levelIsZero_whenNotInService_flagOn() =
+    fun satBasedIcon_levelNotZero_whenNotInService_withLevel() =
         testScope.runTest {
             val latest by collectLastValue(underTest.signalLevelIcon)
 
@@ -944,7 +944,24 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
             connectionRepository.satelliteLevel.value = 4
             connectionRepository.isInService.value = false
 
-            assertThat(latest!!.level).isEqualTo(0)
+            assertThat(latest!!.level).isEqualTo(4)
+        }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedResource_noExclamation_whenNotInService_withLevel() =
+        testScope.runTest {
+            connectionRepository.isNonTerrestrial.value = true
+            connectionRepository.isInService.value = false
+            connectionRepository.satelliteLevel.value = 4
+
+            val latest by collectLastValue(underTest.signalLevelIcon)
+
+            assertThat(
+                    (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2)
+                        .showExclamationMark
+                )
+                .isFalse()
         }
 
     @Test

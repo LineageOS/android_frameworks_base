@@ -151,6 +151,7 @@ package android {
     field public static final String LOADER_USAGE_STATS = "android.permission.LOADER_USAGE_STATS";
     field public static final String LOCATION_HARDWARE = "android.permission.LOCATION_HARDWARE";
     field @FlaggedApi("android.security.app_lock_apis") public static final String LOCK_APPS = "android.permission.LOCK_APPS";
+    field @FlaggedApi("android.media.audio.manage_assistant_audio_permission_special") public static final String MANAGE_ASSISTANT_AUDIO = "android.permission.MANAGE_ASSISTANT_AUDIO";
     field @FlaggedApi("android.permission.flags.manage_contacts_permission_enabled") public static final String MANAGE_CONTACTS = "android.permission.MANAGE_CONTACTS";
     field public static final String MANAGE_DEVICE_LOCK_STATE = "android.permission.MANAGE_DEVICE_LOCK_STATE";
     field public static final String MANAGE_DEVICE_POLICY_ACCESSIBILITY = "android.permission.MANAGE_DEVICE_POLICY_ACCESSIBILITY";
@@ -9442,7 +9443,11 @@ package android.app.admin {
 
 package android.app.admin.policy {
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public class AdvancedSecurityOverrides {
+  @FlaggedApi("android.app.admin.flags.policy_streamlining") public class AdvancedSecurityOverrides {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CONTENT_PROTECTION;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_DISABLED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_ENABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_USER_CHOICE = 0; // 0x0
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVELOPER_OPTIONS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_DISALLOWED = 1; // 0x1
@@ -11514,10 +11519,7 @@ package android.companion.virtual {
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.virtual.VirtualDevice> CREATOR;
     field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_APP_STREAMING = 102; // 0x66
     field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_AUTOMOTIVE_PROJECTION = 101; // 0x65
-    field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_COMPUTER_CONTROL = 1; // 0x1
     field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_NEARBY_DEVICE_STREAMING = 103; // 0x67
-    field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_SHELL = 0; // 0x0
-    field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_UNKNOWN = -1; // 0xffffffff
     field @FlaggedApi("android.companion.virtualdevice.flags.enable_limited_vdm_role") public static final int DEVICE_PROFILE_VIRTUAL_DEVICE = 104; // 0x68
   }
 
@@ -12300,6 +12302,7 @@ package android.content {
     field public static final String APP_OPS_SERVICE = "appops";
     field public static final String APP_SEARCH_SERVICE = "app_search";
     field public static final String AUDIO_SERVICE = "audio";
+    field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String AUTHENTICATION_POLICY_SERVICE = "authentication_policy";
     field @FlaggedApi("android.service.autofill.public_autofill_service_name") public static final String AUTOFILL_SERVICE = "autofill";
     field public static final String BATTERY_SERVICE = "batterymanager";
     field public static final int BIND_ABOVE_CLIENT = 8; // 0x8
@@ -23649,6 +23652,7 @@ package android.media {
     method public void adjustSuggestedStreamVolume(int, int, int);
     method public void adjustVolume(int, int);
     method public void adjustVolumeGroupVolume(int, int, int);
+    method @FlaggedApi("android.media.audio.manage_assistant_audio_permission_special") public boolean canManageAssistantAudio();
     method public void clearCommunicationDevice();
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS) public boolean clearPreferredMixerAttributes(@NonNull android.media.AudioAttributes, @NonNull android.media.AudioDeviceInfo);
     method public void dispatchMediaKeyEvent(android.view.KeyEvent);
@@ -43047,6 +43051,31 @@ package android.security.advancedprotection {
 
 }
 
+package android.security.authenticationpolicy {
+
+  @FlaggedApi("android.security.secure_lockdown") public final class AuthenticationPolicyManager {
+    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public void createCrossDeviceAuthenticationRequest(@NonNull android.companion.DeviceId, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
+    field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES = "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_CERTIFICATES";
+    field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES = "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_PACKAGES";
+  }
+
+  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticationException extends Exception {
+    ctor public CrossDeviceAuthenticationException(int);
+    ctor public CrossDeviceAuthenticationException(int, @NonNull String);
+    ctor public CrossDeviceAuthenticationException(int, @NonNull String, @NonNull Throwable);
+    method public int getErrorCode();
+    field public static final int ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT = 7; // 0x7
+    field public static final int ERROR_DECRYPTION_FAILED = 2; // 0x2
+    field public static final int ERROR_INVALID_PACKAGE = 3; // 0x3
+    field public static final int ERROR_INVALID_TIMESTAMP = 4; // 0x4
+    field public static final int ERROR_NOT_IN_FOREGROUND = 6; // 0x6
+    field public static final int ERROR_SERIALIZATION_FAILED = 5; // 0x5
+    field public static final int ERROR_UNAUTHORIZED = 1; // 0x1
+    field public static final int ERROR_UNKNOWN = 0; // 0x0
+  }
+
+}
+
 package android.security.identity {
 
   @Deprecated @FlaggedApi("android.security.identity.api_deprecation") public class AccessControlProfile {
@@ -48990,6 +49019,7 @@ package android.telephony {
     method @RequiresPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) public void requestCellInfoUpdate(@NonNull java.util.concurrent.Executor, @NonNull android.telephony.TelephonyManager.CellInfoCallback);
     method @RequiresPermission(allOf={android.Manifest.permission.MODIFY_PHONE_STATE, android.Manifest.permission.ACCESS_FINE_LOCATION}) public android.telephony.NetworkScan requestNetworkScan(android.telephony.NetworkScanRequest, java.util.concurrent.Executor, android.telephony.TelephonyScanManager.NetworkScanCallback);
     method @Nullable @RequiresPermission(allOf={android.Manifest.permission.MODIFY_PHONE_STATE}) public android.telephony.NetworkScan requestNetworkScan(int, @NonNull android.telephony.NetworkScanRequest, @NonNull java.util.concurrent.Executor, @NonNull android.telephony.TelephonyScanManager.NetworkScanCallback);
+    method @FlaggedApi("com.android.internal.telephony.flags.request_signal_strength") @RequiresPermission("android.permission.READ_PRIVILEGED_PHONE_STATE") public void requestSignalStrengthUpdate(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.telephony.SignalStrength, Exception>);
     method public void sendDialerSpecialCode(String);
     method public String sendEnvelopeWithStatus(String);
     method @RequiresPermission(android.Manifest.permission.CALL_PHONE) public void sendUssdRequest(String, android.telephony.TelephonyManager.UssdResponseCallback, android.os.Handler);
@@ -53664,7 +53694,7 @@ package android.view {
     method @Nullable public android.view.Display.HdrCapabilities getHdrCapabilities();
     method public float getHdrSdrRatio();
     method @Deprecated public int getHeight();
-    method @FlaggedApi("com.android.server.display.feature.flags.highest_hdr_sdr_ratio_api") public float getHighestHdrSdrRatio();
+    method public float getHighestHdrSdrRatio();
     method @Deprecated public void getMetrics(android.util.DisplayMetrics);
     method public android.view.Display.Mode getMode();
     method public String getName();

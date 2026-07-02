@@ -7375,15 +7375,22 @@
     <string name="long_press_power_to_turn_off_tv_toast">Long press Power button to turn off TV</string>
 
     <!-- Supervision strings -->
-    <string name="supervision_blocked_app_title">Update from your parent</string>
-    <string name="supervision_blocked_app_content"><xliff:g id="app_name" example="YouTube">%1$s</xliff:g> was removed for now</string>
-    <string name="supervision_unblocked_app_content"><xliff:g id="app_name" example="YouTube">%1$s</xliff:g> is now available</string>
+    <!-- Title of the notification displayed when a parent updates a supervision policy, such as blocking an app or setting up app time limits [CHAR LIMIT=50 BACKUP_MESSAGE_ID=5546803865875383588] -->
+    <string name="supervision_policy_update_title">Update from your parent</string>
+    <string name="supervision_blocked_app_content"><xliff:g id="app_name" example="Example App">%1$s</xliff:g> was removed for now</string>
+    <string name="supervision_unblocked_app_content"><xliff:g id="app_name" example="Example App">%1$s</xliff:g> is now available</string>
     <!-- Title of the app suspension dialog displayed when an app is suspended due to supervision [CHAR LIMIT=50] -->
     <string name="supervision_suspended_app_dialog_title">App Paused</string>
     <!-- Message of the app suspension dialog displayed when an app reaches screen time limits [CHAR LIMIT=NONE] -->
-    <string name="supervision_suspended_app_time_limits_dialog_message">You reached the time limit for <xliff:g id="app_name" example="Gmail">%1$s</xliff:g> today on this device. This limit was set by your parent and will start again tomorrow.</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message">You reached the time limit for <xliff:g id="app_name" example="Example App">%1$s</xliff:g> today on this device. This limit was set by your parent and will start again tomorrow.</string>
     <!-- Button text of the app suspension dialog displayed when an app reaches screen time limits [CHAR LIMIT=50] -->
     <string name="supervision_suspended_app_time_limits_dialog_button">View app limits</string>
+    <!-- Text of the notification displayed when a new supervision time limit is set for an app [CHAR LIMIT=NONE] -->
+    <string name="supervision_app_time_limit_set_content"><xliff:g id="time_limit" example="15">%1$d</xliff:g> min limit set for <xliff:g id="app_name" example="Example App">%2$s</xliff:g></string>
+    <!-- Title of the notification displayed when an app is approaching its supervision time limit [CHAR LIMIT=50] -->
+    <string name="supervision_app_time_limit_warning_title"><xliff:g id="app_name" example="Example App">%1$s</xliff:g> will pause soon</string>
+    <!-- Text of the notification displayed when an app is approaching its supervision time limit [CHAR LIMIT=NONE] -->
+    <string name="supervision_app_time_limit_warning_content"><xliff:g id="time_left" example="5">%1$d</xliff:g> min left</string>
 
     <!-- The label of cast to others button for Share Cast feature.  [CHAR LIMIT=30] -->
     <string name="media_route_chooser_share_cast_others">Cast to others</string>

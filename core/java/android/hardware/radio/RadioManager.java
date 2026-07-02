@@ -1775,7 +1775,6 @@ public class RadioManager {
          *
          * @return alert message if it exists, otherwise {@code null}
          */
-        @FlaggedApi(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
         @Nullable public RadioAlert getAlert() {
             return mAlert;
         }
@@ -1821,12 +1820,8 @@ public class RadioManager {
             mSignalQuality = in.readInt();
             mMetadata = in.readTypedObject(RadioMetadata.CREATOR);
             mVendorInfo = Utils.readStringMap(in);
-            if (Flags.hdRadioEmergencyAlertSystem()) {
-                boolean hasNonNullAlert = in.readBoolean();
-                mAlert = hasNonNullAlert ? in.readTypedObject(RadioAlert.CREATOR) : null;
-            } else {
-                mAlert = null;
-            }
+            boolean hasNonNullAlert = in.readBoolean();
+            mAlert = hasNonNullAlert ? in.readTypedObject(RadioAlert.CREATOR) : null;
         }
 
         public static final @android.annotation.NonNull Parcelable.Creator<ProgramInfo> CREATOR
@@ -1850,13 +1845,11 @@ public class RadioManager {
             dest.writeInt(mSignalQuality);
             dest.writeTypedObject(mMetadata, flags);
             Utils.writeStringMap(dest, mVendorInfo);
-            if (Flags.hdRadioEmergencyAlertSystem()) {
-                if (mAlert == null) {
-                    dest.writeBoolean(false);
-                } else {
-                    dest.writeBoolean(true);
-                    dest.writeTypedObject(mAlert, flags);
-                }
+            if (mAlert == null) {
+                dest.writeBoolean(false);
+            } else {
+                dest.writeBoolean(true);
+                dest.writeTypedObject(mAlert, flags);
             }
         }
 
@@ -1876,22 +1869,16 @@ public class RadioManager {
                     + ", infoFlags=" + mInfoFlags
                     + ", signalQuality=" + mSignalQuality
                     + ", metadata=" + Objects.toString(mMetadata);
-            if (Flags.hdRadioEmergencyAlertSystem()) {
-                prorgamInfoString += ", alert=" + Objects.toString(mAlert);
-            }
+            prorgamInfoString += ", alert=" + Objects.toString(mAlert);
             prorgamInfoString += "]";
             return prorgamInfoString;
         }
 
         @Override
         public int hashCode() {
-            if (Flags.hdRadioEmergencyAlertSystem()) {
-                return Objects.hash(mSelector, mLogicallyTunedTo, mPhysicallyTunedTo,
-                        mRelatedContent, mInfoFlags, mSignalQuality, mMetadata, mVendorInfo,
-                        mAlert);
-            }
             return Objects.hash(mSelector, mLogicallyTunedTo, mPhysicallyTunedTo,
-                mRelatedContent, mInfoFlags, mSignalQuality, mMetadata, mVendorInfo);
+                    mRelatedContent, mInfoFlags, mSignalQuality, mMetadata, mVendorInfo,
+                    mAlert);
         }
 
         @Override
@@ -1909,10 +1896,7 @@ public class RadioManager {
             if (!Objects.equals(mMetadata, other.mMetadata)) return false;
             if (!Objects.equals(mVendorInfo, other.mVendorInfo)) return false;
 
-            if (Flags.hdRadioEmergencyAlertSystem()) {
-                return Objects.equals(mAlert, other.mAlert);
-            }
-            return true;
+            return Objects.equals(mAlert, other.mAlert);
         }
     }
 

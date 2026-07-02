@@ -160,7 +160,8 @@ public final class VirtualDeviceManager {
     private static final String TAG = "VirtualDeviceManager";
 
     @Hide
-    public static final int COMPUTER_CONTROL_VERSION = Flags.computerControlSupportV5() ? 5 : 4;
+    public static final int COMPUTER_CONTROL_VERSION = Flags.computerControlV6() ? 6
+            : Flags.computerControlSupportV5() ? 5 : 4;
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)

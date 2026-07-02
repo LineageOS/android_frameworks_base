@@ -20,6 +20,9 @@
 <!-- These resources are around just to allow their values to be customized
      for different hardware and product builds. -->
 <resources>
+    <!-- Whether the statusbar ringer icons (vibrate and mute) are supported. -->
+    <bool name="config_statusbar_ringer_icon_supported">true</bool>
+
     <!-- Component to be used as the recents implementation.  Must implement the
      RecentsImplementation interface.  This name is in the ComponentName flattened format
      (package/class)  -->
@@ -39,6 +42,9 @@
 
     <!-- Whether to ignore mouse swipes/gestures in the scene container. -->
     <bool name="config_ignoreMouseSwipeInSceneContainer">false</bool>
+
+    <!-- Whether to enable Desktop Video Conferencing (VC) Effects. -->
+    <bool name="config_enableDesktopVCEffects">false</bool>
 
     <!-- decay duration (from size_max -> size), in ms -->
     <integer name="navigation_bar_deadzone_hold">333</integer>

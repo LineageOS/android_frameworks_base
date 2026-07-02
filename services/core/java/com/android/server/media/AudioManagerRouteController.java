@@ -836,13 +836,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
             // from getting an id using BluetoothRouteController#getRouteIdForBluetoothAddress.
             routeId = systemRouteInfo.mDefaultRouteId + ROUTE_ID_ADDRESS_PREFIX + address;
         }
-        MediaRoute2Info.Builder builder = new MediaRoute2Info.Builder(routeId, humanReadableName)
-                .setType(systemRouteInfo.mMediaRoute2InfoType)
-                .setAddress(address)
-                .setSystemRoute(true)
-                .addFeature(FEATURE_LIVE_AUDIO)
-                .addFeature(FEATURE_LOCAL_PLAYBACK)
-                .setConnectionState(MediaRoute2Info.CONNECTION_STATE_CONNECTED);
+        MediaRoute2Info.Builder builder =
+                new MediaRoute2Info.Builder(routeId, humanReadableName)
+                        .setType(systemRouteInfo.mMediaRoute2InfoType)
+                        .setAddress(address)
+                        .setSystemRoute(true)
+                        .addFeature(FEATURE_LIVE_AUDIO)
+                        .addFeature(FEATURE_LOCAL_PLAYBACK)
+                        .setConnectionState(MediaRoute2Info.CONNECTION_STATE_CONNECTED);
+        if (Flags.enableMirroringInMediaRouter2()) {
+            builder.setRequiresTargetApplication(false);
+        }
 
         if (systemRouteInfo.mMediaRoute2InfoType == MediaRoute2Info.TYPE_BUILTIN_SPEAKER) {
             builder.setSuitabilityStatus(mBuiltInSpeakerSuitabilityStatus);

@@ -104,7 +104,8 @@ public class SystemBackupAgentTest {
                         "system_gender",
                         "display",
                         "input",
-                        "display_window");
+                        "display_window",
+                        "authentication_policy");
     }
 
     @Test
@@ -133,7 +134,8 @@ public class SystemBackupAgentTest {
                         "system_gender",
                         "display",
                         "input",
-                        "display_window");
+                        "display_window",
+                        "authentication_policy");
     }
 
     @Test
@@ -154,7 +156,8 @@ public class SystemBackupAgentTest {
                         "app_gender",
                         "system_gender",
                         "display",
-                        "display_window");
+                        "display_window",
+                        "authentication_policy");
     }
 
     @Test
@@ -180,7 +183,8 @@ public class SystemBackupAgentTest {
                         "system_gender",
                         "display",
                         "input",
-                        "display_window");
+                        "display_window",
+                        "authentication_policy");
     }
 
     @Test

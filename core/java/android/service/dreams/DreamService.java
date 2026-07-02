@@ -29,7 +29,6 @@ import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.TestApi;
 import android.app.Activity;
-import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.Service;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -58,6 +57,7 @@ import android.util.MathUtils;
 import android.util.Slog;
 import android.view.ActionMode;
 import android.view.Display;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -297,6 +297,8 @@ public class DreamService extends Service implements Window.Callback {
 
     private boolean mRedirectWake;
 
+    private boolean mDismissInteractiveDreamOnMouseMove;
+
     private final Injector mInjector;
 
     /**
@@ -510,6 +512,11 @@ public class DreamService extends Service implements Window.Callback {
             wakeUp();
             return true;
         }
+        if (shouldWakeUpInteractiveDreamOnMouseMove(event)) {
+            if (mDebug) Slog.v(mTag, "Waking up on mouse move");
+            wakeUp();
+            return true;
+        }
         return mWindow.superDispatchTouchEvent(event);
     }
 
@@ -532,7 +539,20 @@ public class DreamService extends Service implements Window.Callback {
             wakeUp();
             return true;
         }
+        if (shouldWakeUpInteractiveDreamOnMouseMove(event)) {
+            if (mDebug) Slog.v(mTag, "Waking up on mouse hover");
+            wakeUp();
+            return true;
+        }
         return mWindow.superDispatchGenericMotionEvent(event);
+    }
+
+    private boolean shouldWakeUpInteractiveDreamOnMouseMove(MotionEvent event) {
+        return mDismissInteractiveDreamOnMouseMove
+                && mInteractive
+                && event.isFromSource(InputDevice.SOURCE_MOUSE)
+                && (event.getActionMasked() == MotionEvent.ACTION_MOVE
+                || event.getActionMasked() == MotionEvent.ACTION_HOVER_MOVE);
     }
 
     /** {@inheritDoc} */
@@ -1166,6 +1186,8 @@ public class DreamService extends Service implements Window.Callback {
     public void onCreate() {
         if (mDebug) Slog.v(mTag, "onCreate()");
 
+        mDismissInteractiveDreamOnMouseMove = mInjector.getResources().getBoolean(
+                R.bool.config_dismissInteractiveDreamOnMouseMove);
         mDreamComponent = mInjector.getDreamComponent();
         mShouldShowComplications = fetchShouldShowComplications(mInjector.getPackageManager(),
                 mInjector.getServiceInfo());

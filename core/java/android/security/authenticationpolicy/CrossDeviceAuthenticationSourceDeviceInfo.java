@@ -45,7 +45,10 @@ import java.util.UUID;
 public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelable {
     private final byte[] mUuidBytes;
     private final String mPackageName;
-    private final List<Signature> mSignatures;
+    private final List<Signature> mCurrentSignatures;
+    private final List<Signature> mPastSignatures;
+    private final int mSignatureSchemeVersion;
+    private final List<String> mCallingPackageAliases;
     private final boolean mWasCallingPackageInForeground;
     private final Instant mTimestamp;
     private final boolean mIsPc;
@@ -58,7 +61,10 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     private CrossDeviceAuthenticationSourceDeviceInfo(
             @NonNull byte[] uuid,
             @NonNull String packageName,
-            @NonNull List<Signature> signatures,
+            @NonNull List<Signature> currentSignatures,
+            @NonNull List<Signature> pastSignatures,
+            int signatureSchemeVersion,
+            @NonNull List<String> callingPackageAliases,
             boolean wasCallingPackageInForeground,
             @NonNull Instant timestamp,
             boolean isPc,
@@ -69,7 +75,10 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             boolean isDeviceLocked) {
         mUuidBytes = Objects.requireNonNull(uuid).clone();
         mPackageName = Objects.requireNonNull(packageName);
-        mSignatures = List.copyOf(signatures);
+        mCurrentSignatures = List.copyOf(currentSignatures);
+        mPastSignatures = List.copyOf(pastSignatures);
+        mSignatureSchemeVersion = signatureSchemeVersion;
+        mCallingPackageAliases = List.copyOf(callingPackageAliases);
         mWasCallingPackageInForeground = wasCallingPackageInForeground;
         mTimestamp = Objects.requireNonNull(timestamp);
         mIsPc = isPc;
@@ -83,7 +92,10 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     private CrossDeviceAuthenticationSourceDeviceInfo(Parcel in) {
         mUuidBytes = in.createByteArray();
         mPackageName = in.readString();
-        mSignatures = in.createTypedArrayList(Signature.CREATOR);
+        mCurrentSignatures = in.createTypedArrayList(Signature.CREATOR);
+        mPastSignatures = in.createTypedArrayList(Signature.CREATOR);
+        mSignatureSchemeVersion = in.readInt();
+        mCallingPackageAliases = in.createStringArrayList();
         mWasCallingPackageInForeground = in.readBoolean();
         mTimestamp = Instant.ofEpochMilli(in.readLong());
         mIsPc = in.readBoolean();
@@ -110,8 +122,22 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     }
 
     @NonNull
-    public List<Signature> getSignatures() {
-        return mSignatures;
+    public List<Signature> getCurrentSignatures() {
+        return mCurrentSignatures;
+    }
+
+    @NonNull
+    public List<Signature> getPastSignatures() {
+        return mPastSignatures;
+    }
+
+    public int getSignatureSchemeVersion() {
+        return mSignatureSchemeVersion;
+    }
+
+    @NonNull
+    public List<String> getCallingPackageAliases() {
+        return mCallingPackageAliases;
     }
 
     public boolean wasCallingPackageInForeground() {
@@ -156,7 +182,10 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeByteArray(mUuidBytes);
         dest.writeString(mPackageName);
-        dest.writeTypedList(mSignatures);
+        dest.writeTypedList(mCurrentSignatures);
+        dest.writeTypedList(mPastSignatures);
+        dest.writeInt(mSignatureSchemeVersion);
+        dest.writeStringList(mCallingPackageAliases);
         dest.writeBoolean(mWasCallingPackageInForeground);
         dest.writeLong(mTimestamp.toEpochMilli());
         dest.writeBoolean(mIsPc);
@@ -186,7 +215,10 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     public static final class Builder {
         private final byte[] mUuid;
         private String mPackageName = "";
-        private List<Signature> mSignatures = List.of();
+        private List<Signature> mCurrentSignatures = List.of();
+        private List<Signature> mPastSignatures = List.of();
+        private int mSignatureSchemeVersion = 0;
+        private List<String> mCallingPackageAliases = List.of();
         private boolean mWasCallingPackageInForeground = false;
         private Instant mTimestamp = Instant.now();
         private boolean mIsPc = false;
@@ -211,8 +243,26 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         }
 
         @NonNull
-        public Builder setSignatures(@NonNull List<Signature> signatures) {
-            mSignatures = signatures;
+        public Builder setCurrentSignatures(@NonNull List<Signature> signatures) {
+            mCurrentSignatures = signatures;
+            return this;
+        }
+
+        @NonNull
+        public Builder setPastSignatures(@NonNull List<Signature> signatures) {
+            mPastSignatures = signatures;
+            return this;
+        }
+
+        @NonNull
+        public Builder setSignatureSchemeVersion(int signatureSchemeVersion) {
+            mSignatureSchemeVersion = signatureSchemeVersion;
+            return this;
+        }
+
+        @NonNull
+        public Builder setCallingPackageAliases(@NonNull List<String> callingPackageAliases) {
+            mCallingPackageAliases = callingPackageAliases;
             return this;
         }
 
@@ -272,7 +322,10 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             return new CrossDeviceAuthenticationSourceDeviceInfo(
                     mUuid,
                     mPackageName,
-                    mSignatures,
+                    mCurrentSignatures,
+                    mPastSignatures,
+                    mSignatureSchemeVersion,
+                    mCallingPackageAliases,
                     mWasCallingPackageInForeground,
                     mTimestamp,
                     mIsPc,
@@ -316,4 +369,4 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         return new UUID(buffer.getLong(), buffer.getLong());
     }
 }
-// LINT.ThenChange(frameworks/base/core/proto/android/server/cross_device_authenticated_payload.proto)
+// LINT.ThenChange(/core/proto/android/server/cross_device_authenticated_payload.proto)

@@ -153,6 +153,37 @@ run_scenario "Duplicate Modules (Should Fail)" \
     RavenRunnerRavenTest1 RavenRunnerRavenTest1 \
     -t --no-progress --colors
 
+# --- SCENARIOS 9-12: AI Agent Detection for Progress Bar ---
+# Rebuild artifacts needed for these scenarios
+echo "Preparing artifacts for Scenarios 9-12..."
+quiet_build ravenwood-runtime RavenRunnerRavenTest1
+
+# Scenario 9: Progress Bar Enabled (No AI Agent)
+# We set LINES and COLUMNS to force enable it even in non-tty.
+# We explicitly unset AI agent env vars to simulate non-agent run.
+# Note: this will introduce ANSI escape codes in the output.
+(
+    unset GEMINI_CLI ANTIGRAVITY_AGENT AI_AGENT
+    LINES=40 COLUMNS=80 run_scenario "Progress Bar Enabled" \
+        RavenRunnerRavenTest1 \
+        -t --progress --colors
+)
+
+# Scenario 10: Progress Bar Disabled by AI Agent (GEMINI_CLI)
+LINES=40 COLUMNS=80 GEMINI_CLI=1 run_scenario "Progress Bar Disabled by AI Agent (GEMINI_CLI)" \
+    RavenRunnerRavenTest1 \
+    -t --progress --colors
+
+# Scenario 11: Progress Bar Disabled by AI Agent (ANTIGRAVITY_AGENT)
+LINES=40 COLUMNS=80 ANTIGRAVITY_AGENT=1 run_scenario "Progress Bar Disabled by AI Agent (ANTIGRAVITY_AGENT)" \
+    RavenRunnerRavenTest1 \
+    -t --progress --colors
+
+# Scenario 12: Progress Bar Disabled by AI Agent (AI_AGENT)
+LINES=40 COLUMNS=80 AI_AGENT=1 run_scenario "Progress Bar Disabled by AI Agent (AI_AGENT)" \
+    RavenRunnerRavenTest1 \
+    -t --progress --colors
+
 # Normalize the aggregated raw output
 python3 "${SCRIPT_DIR}/normalize_output.py" "${TEMP_RAW_OUT}" > "${TEMP_NORM_OUT}"
 

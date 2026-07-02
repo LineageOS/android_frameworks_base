@@ -53,6 +53,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
@@ -89,9 +90,13 @@ constructor(
     private val userLogoutInteractor: UserLogoutInteractor,
     private val userLockedInteractor: UserLockedInteractor,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
+    private val selectedUserInteractor: SelectedUserInteractor,
 ) {
     private val _onIncorrectBouncerInput = MutableSharedFlow<Unit>()
     val onIncorrectBouncerInput: SharedFlow<Unit> = _onIncorrectBouncerInput
+
+    /** Whether a user switch is currently in progress. */
+    val isUserSwitching: StateFlow<Boolean> = selectedUserInteractor.isUserSwitching
 
     /** Whether the auto confirm feature is enabled for the currently-selected user. */
     val isAutoConfirmEnabled: StateFlow<Boolean> = authenticationInteractor.isAutoConfirmEnabled
@@ -369,16 +374,17 @@ constructor(
     }
 
     /**
-     * Flow indicating if the user should be signed out when going back on the bouncer.
-     * True if logout is enabled, the device is provisioned, and the user's CE storage is not yet unlocked.
+     * Flow indicating if the user should be signed out when going back on the bouncer. True if
+     * logout is enabled, the device is provisioned, and the user's CE storage is not yet unlocked.
      */
-    val shouldSignOutOnBouncerBack: Flow<Boolean> = combine(
-        userLogoutInteractor.isLogoutToSystemUserEnabled,
-        userLockedInteractor.isUserUnlocked(UserHandle.CURRENT),
-        deviceProvisioningInteractor.isDeviceProvisioned
-    ) { isLogoutEnabled, isUnlocked, isProvisioned ->
-        isLogoutEnabled && !isUnlocked && isProvisioned
-    }
+    val shouldSignOutOnBouncerBack: Flow<Boolean> =
+        combine(
+            userLogoutInteractor.isLogoutToSystemUserEnabled,
+            userLockedInteractor.isUserUnlocked(UserHandle.CURRENT),
+            deviceProvisioningInteractor.isDeviceProvisioned,
+        ) { isLogoutEnabled, isUnlocked, isProvisioned ->
+            isLogoutEnabled && !isUnlocked && isProvisioned
+        }
 
     private fun mapBackEventProgressToScale(progress: Float): Float {
         // TODO(b/263819310): Update the interpolator to match spec.

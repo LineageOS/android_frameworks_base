@@ -47,7 +47,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 
 /**
  * Represents the relative placement of extended displays.
@@ -141,16 +140,7 @@ public final class DisplayTopology implements Parcelable {
 
     @Hide
     public DisplayTopology(@Nullable TreeNode root, int primaryDisplayId) {
-        mRoot = root;
-        if (mRoot != null) {
-            // Set mRoot's position and offset to predictable values, just so we don't leak state
-            // from some previous arrangement the node was used in, or leak arbitrary values passed
-            // to the TreeNode constructor. The position and offset don't mean anything because
-            // mRoot doesn't have a parent.
-            mRoot.mPosition = POSITION_LEFT;
-            mRoot.mOffset = 0f;
-        }
-
+        makeRoot(root);
         mPrimaryDisplayId = primaryDisplayId;
     }
 
@@ -169,6 +159,18 @@ public final class DisplayTopology implements Parcelable {
     @Nullable
     public TreeNode getRoot() {
         return mRoot;
+    }
+
+    private void makeRoot(@Nullable TreeNode node) {
+        mRoot = node;
+        if (mRoot != null) {
+            // Set mRoot's position and offset to predictable values, just so we don't leak state
+            // from some previous arrangement the node was used in, or leak arbitrary values passed
+            // to the TreeNode constructor. The position and offset don't mean anything because
+            // mRoot doesn't have a parent.
+            mRoot.mPosition = POSITION_LEFT;
+            mRoot.mOffset = 0f;
+        }
     }
 
     @Hide
@@ -202,9 +204,7 @@ public final class DisplayTopology implements Parcelable {
             return;
         }
         if (mRoot == null) {
-            mRoot = new TreeNode(
-                    displayId, logicalWidth, logicalHeight, logicalDensity, POSITION_LEFT,
-                    /* offset= */ 0);
+            mRoot = new TreeNode(displayId, logicalWidth, logicalHeight, logicalDensity);
             mPrimaryDisplayId = displayId;
         } else if (mRoot.mChildren.isEmpty()) {
             // This is the 2nd display. Align the middles of the top and bottom edges,
@@ -261,28 +261,40 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * Remove a display from the topology.
-     * The default topology is created from the remaining displays, as if they were reconnected
-     * one by one.
+     * If removing the root, the first child of the root will become the new root, and the
+     * remaining children will become the children of the new root.
+     * If not removing the root, the children of the display will simply be linked to the parent.
+     *
      * @param displayId The logical display ID
      * @return True if the display was present in the topology and removed.
      */
     @Hide
     public boolean removeDisplay(int displayId) {
-        if (!containsDisplay(displayId)) {
+        var displayAndParent = findDisplayAndParent(displayId);
+        if (displayAndParent == null) {
             return false;
         }
 
-        // Re-add the other displays to a new tree
-        Queue<TreeNode> queue = new ArrayDeque<>();
-        queue.add(mRoot);
-        mRoot = null;
-        while (!queue.isEmpty()) {
-            TreeNode node = queue.poll();
-            if (node.mDisplayId != displayId) {
-                addDisplay(node.mDisplayId, node.mLogicalWidth, node.mLogicalHeight,
-                        node.mLogicalDensity);
+        if (mRoot.mDisplayId == displayId) {
+            if (mRoot.mChildren.isEmpty()) {
+                mRoot = null;
+            } else {
+                List<TreeNode> children = mRoot.mChildren;
+
+                // Make the first child the root.
+                TreeNode firstChild = children.getFirst();
+                makeRoot(firstChild);
+
+                // Add the remaining children as the children of the new root and normalize.
+                children.remove(firstChild);
+                firstChild.mChildren.addAll(children);
+                normalize();
             }
-            queue.addAll(node.mChildren);
+        } else {
+            // If not removing the root, simply link the children to the parent and normalize.
+            displayAndParent.second.mChildren.remove(displayAndParent.first);
+            displayAndParent.second.mChildren.addAll(displayAndParent.first.mChildren);
+            normalize();
         }
 
         if (mPrimaryDisplayId == displayId) {
@@ -693,21 +705,31 @@ public final class DisplayTopology implements Parcelable {
     @Hide
     @Nullable
     public TreeNode findDisplay(int displayId) {
-        return findDisplay(displayId, mRoot);
+        var displayAndParent = findDisplayAndParent(displayId);
+        return displayAndParent != null ? displayAndParent.first : null;
+    }
+
+    /**
+     * Return a pair of the tree node with the given ID and its parent.
+     */
+    @Nullable
+    private Pair<TreeNode, TreeNode> findDisplayAndParent(int displayId) {
+        return findDisplayAndParent(displayId, mRoot, /* startingNodeParent= */ null);
     }
 
     @Nullable
-    private static TreeNode findDisplay(int displayId, @Nullable TreeNode startingNode) {
+    private static Pair<TreeNode, TreeNode> findDisplayAndParent(int displayId,
+            @Nullable TreeNode startingNode, @Nullable TreeNode startingNodeParent) {
         if (startingNode == null) {
             return null;
         }
         if (startingNode.mDisplayId == displayId) {
-            return startingNode;
+            return new Pair<>(startingNode, startingNodeParent);
         }
         for (TreeNode child : startingNode.mChildren) {
-            TreeNode display = findDisplay(displayId, child);
-            if (display != null) {
-                return display;
+            var displayAndParent = findDisplayAndParent(displayId, child, startingNode);
+            if (displayAndParent != null) {
+                return displayAndParent;
             }
         }
         return null;
@@ -1021,6 +1043,11 @@ public final class DisplayTopology implements Parcelable {
         private float mOffset;
 
         private final List<TreeNode> mChildren;
+
+        private TreeNode(int displayId, int logicalWidth, int logicalHeight, int logicalDensity) {
+            this(displayId, logicalWidth, logicalHeight, logicalDensity,
+                    POSITION_LEFT, /* offset= */ 0, List.of());
+        }
 
         @VisibleForTesting
         public TreeNode(int displayId, int logicalWidth, int logicalHeight, int logicalDensity,

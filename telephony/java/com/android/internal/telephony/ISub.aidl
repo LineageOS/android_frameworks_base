@@ -489,4 +489,14 @@ interface ISub {
      */
     @EnforcePermission("READ_PRIVILEGED_PHONE_STATE")
     void getCarrierPresetSimPin(in int subId, ICarrierPresetSimPinCallback callback);
+
+    /**
+     * Check if the subscription is part of a group that contains at least one
+     * opportunistic subscription.
+     *
+     * @param subId The subscription id.
+     * @return {@code true} if the subscription is grouped and has at least one
+     *         opportunistic sub in the group.
+     */
+    boolean hasGroupedOpportunisticSubscriptions(int subId);
 }

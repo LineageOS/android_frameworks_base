@@ -16,12 +16,10 @@
 
 package android.companion.virtual.sensor;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.companion.virtualdevice.flags.Flags;
 import android.hardware.SensorAdditionalInfo;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -38,7 +36,6 @@ import java.util.List;
  * @see SensorAdditionalInfo
  * @see VirtualSensorConfig.Builder#setAdditionalInfoSupported(boolean)
  */
-@FlaggedApi(Flags.FLAG_VIRTUAL_SENSOR_ADDITIONAL_INFO)
 @SystemApi
 public final class VirtualSensorAdditionalInfo implements Parcelable {
 

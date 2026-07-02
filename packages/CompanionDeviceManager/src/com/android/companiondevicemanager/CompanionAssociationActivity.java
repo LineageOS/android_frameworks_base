@@ -78,6 +78,7 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.text.Spanned;
 import android.util.Slog;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -186,6 +187,8 @@ public class CompanionAssociationActivity extends FragmentActivity implements
     // onActivityResult() after the association is created.
     private @Nullable DeviceFilterPair<?> mSelectedDevice;
 
+    private boolean mEnterAnimationCompleted = false;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -196,6 +199,10 @@ public class CompanionAssociationActivity extends FragmentActivity implements
             Slog.i(TAG, "The confirmation does not exist, skipping the cancel request");
             finish();
             return;
+        }
+
+        if (savedInstanceState != null) {
+            mEnterAnimationCompleted = true;
         }
 
         final Intent intent = getIntent();
@@ -212,6 +219,20 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         }
 
         getWindow().addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
+    }
+
+    @Override
+    public void onEnterAnimationComplete() {
+        super.onEnterAnimationComplete();
+        mEnterAnimationCompleted = true;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (!mEnterAnimationCompleted) {
+            return true;
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override

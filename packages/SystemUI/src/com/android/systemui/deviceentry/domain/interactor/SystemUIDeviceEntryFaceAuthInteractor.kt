@@ -24,6 +24,7 @@ import android.security.Flags.secureLockDevice
 import android.security.Flags.secureLockDeviceFlexiglass
 import android.service.dreams.Flags.dreamsV2
 import com.android.keyguard.KeyguardUpdateMonitor
+import com.android.systemui.Flags
 import com.android.systemui.biometrics.data.repository.FacePropertyRepository
 import com.android.systemui.biometrics.shared.model.LockoutMode
 import com.android.systemui.biometrics.shared.model.SensorStrength
@@ -62,6 +63,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConn
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.kotlin.sample
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -119,6 +121,7 @@ constructor(
     cameraSensorPrivacyInteractor: CameraSensorPrivacyInteractor,
     private val mobileConnectionsRepository: MobileConnectionsRepository,
     private val selectedUserInteractor: SelectedUserInteractor,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : DeviceEntryFaceAuthInteractor {
 
     private val listeners: MutableList<FaceAuthenticationListener> = mutableListOf()
@@ -287,15 +290,26 @@ constructor(
             .launchIn(applicationScope)
 
         if (SceneContainerFlag.isEnabled) {
-            sceneInteractor
-                .get()
-                .transitionStateFlow
-                .filter {
-                    it.isTransitioning(from = Scenes.Lockscreen, to = Scenes.Shade) ||
-                        it.isTransitioning(
-                            from = Scenes.Lockscreen,
-                            to = Overlays.NotificationsShade,
-                        )
+            val interactor = sceneInteractor.get()
+            if (Flags.bouncerTransitionStateToSnapshotflow()) {
+                    snapshotFlowBuilder
+                        .snapshotFlow {
+                            val state = interactor.transitionState
+                            state.isTransitioning(from = Scenes.Lockscreen, to = Scenes.Shade) ||
+                                state.isTransitioning(
+                                    from = Scenes.Lockscreen,
+                                    to = Overlays.NotificationsShade,
+                                )
+                        }
+                        .filter { it }
+                } else {
+                    interactor.transitionStateFlow.filter {
+                        it.isTransitioning(from = Scenes.Lockscreen, to = Scenes.Shade) ||
+                            it.isTransitioning(
+                                from = Scenes.Lockscreen,
+                                to = Overlays.NotificationsShade,
+                            )
+                    }
                 }
                 .distinctUntilChanged()
                 .onEach { onShadeExpansionStarted() }
@@ -305,8 +319,16 @@ constructor(
 
     private val isBouncerVisible: Flow<Boolean> by lazy {
         if (SceneContainerFlag.isEnabled) {
-            sceneInteractor.get().transitionStateFlow.map {
-                it.isTransitioning(to = Overlays.Bouncer) || it.isIdle(Overlays.Bouncer)
+            val interactor = sceneInteractor.get()
+            if (Flags.bouncerTransitionStateToSnapshotflow()) {
+                snapshotFlowBuilder.snapshotFlow {
+                    val state = interactor.transitionState
+                    state.isTransitioning(to = Overlays.Bouncer) || state.isIdle(Overlays.Bouncer)
+                }
+            } else {
+                interactor.transitionStateFlow.map {
+                    it.isTransitioning(to = Overlays.Bouncer) || it.isIdle(Overlays.Bouncer)
+                }
             }
         } else {
             primaryBouncerInteractor.get().isShowing

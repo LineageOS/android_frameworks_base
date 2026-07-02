@@ -16,7 +16,9 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
+import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeLayoutTab
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeTabs
 import com.android.systemui.qs.panels.ui.dialog.qsResetDialogDelegateFactoryKosmos
@@ -35,6 +37,7 @@ val Kosmos.infiniteGridViewModelFactory by
                     editModeLayoutTabViewModelFactory = editModeLayoutTabViewModelFactory,
                     editModeLayoutTabComposer = editModeLayoutTab,
                     editModeTabsComposer = editModeTabs,
+                    desktopInteractor = desktopInteractor,
                 )
             }
         }

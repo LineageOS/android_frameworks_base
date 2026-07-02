@@ -1,4 +1,5 @@
 === SCENARIO: Sequential Run (Sharding 1) ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
 1 tests found in RavenRunnerRavenTest1
@@ -75,6 +76,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 Exit status: 1
 
 === SCENARIO: Parallel Run (Sharding 4) ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
 1 tests found in RavenRunnerRavenTest1
@@ -151,6 +153,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 Exit status: 1
 
 === SCENARIO: Class Filtering (Passing) with Log Path ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
 1 tests found in RavenRunnerRavenTest2
@@ -175,6 +178,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32
 Exit status: 0
 
 === SCENARIO: Method Filtering ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
 1 tests found in RavenRunnerRavenTest3
@@ -195,6 +199,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3 [1;32m
 Exit status: 0
 
 === SCENARIO: Process Crash Detection (Should Fail) ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
 1 tests found in RavenRunnerRavenTest4
@@ -217,17 +222,20 @@ RavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRa
 Exit status: 1
 
 === SCENARIO: Build Only ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Running build command: m ravenwood-runtime RavenRunnerRavenTest1
 Build successful. Skipping tests as requested.
 Exit status: 0
 
 === SCENARIO: Missing Target with -t (Should Fail) ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Error: Ravenwood runtime directory not found: [ANDROID_BUILD_TOP]/out/host/linux-x86/testcases/ravenwood-runtime
 Exit status: 1
 
 === SCENARIO: Missing Runtime with --no-build-ravenwood-runtime (Should Fail) ===
+Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Running build command: m RavenRunnerRavenTest1
 Error: Ravenwood runtime directory not found: [ANDROID_BUILD_TOP]/out/host/linux-x86/testcases/ravenwood-runtime
@@ -255,4 +263,131 @@ Options:
   -h, --help                  Show this help message and exit.
   --bash-completion           Print the bash completion script and exit.
 Exit status: 1
+
+=== SCENARIO: Progress Bar Enabled ===
+Progress bar enabled: true
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1;14r[14;1H[?25l[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest1
+Finding tests in RavenRunnerRavenTest1...
+#RAVENRUNNER-UNSTABLE-END
+Running 1 test classes with sharding=1
+#RAVENRUNNER-UNSTABLE-START
+7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8Module start: RavenRunnerRavenTest1
+7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
+7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
+7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
+7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
+7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
+7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+7[15;1H[J[15;1H[90mCompleted 1/1 classes, 0 running[0m8
+#RAVENRUNNER-UNSTABLE-END
+[15;1H[J[r[15;1H[?25h
+[1;36mAll tests finished!![0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 0
+
+=== SCENARIO: Progress Bar Disabled by AI Agent (GEMINI_CLI) ===
+Progress bar enabled: false
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest1
+Finding tests in RavenRunnerRavenTest1...
+#RAVENRUNNER-UNSTABLE-END
+Running 1 test classes with sharding=1
+#RAVENRUNNER-UNSTABLE-START
+Module start: RavenRunnerRavenTest1
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
+#RAVENRUNNER-UNSTABLE-END
+
+[1;36mAll tests finished!![0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 0
+
+=== SCENARIO: Progress Bar Disabled by AI Agent (ANTIGRAVITY_AGENT) ===
+Progress bar enabled: false
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest1
+Finding tests in RavenRunnerRavenTest1...
+#RAVENRUNNER-UNSTABLE-END
+Running 1 test classes with sharding=1
+#RAVENRUNNER-UNSTABLE-START
+Module start: RavenRunnerRavenTest1
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
+#RAVENRUNNER-UNSTABLE-END
+
+[1;36mAll tests finished!![0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 0
+
+=== SCENARIO: Progress Bar Disabled by AI Agent (AI_AGENT) ===
+Progress bar enabled: false
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest1
+Finding tests in RavenRunnerRavenTest1...
+#RAVENRUNNER-UNSTABLE-END
+Running 1 test classes with sharding=1
+#RAVENRUNNER-UNSTABLE-START
+Module start: RavenRunnerRavenTest1
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
+#RAVENRUNNER-UNSTABLE-END
+
+[1;36mAll tests finished!![0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 0
 

@@ -44,6 +44,7 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.test.advanceUntilIdle
+import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
@@ -63,6 +64,13 @@ class AvControlsChipViewModelTest() : SysuiTestCase() {
         PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("fakepackage", 0))
     private val microphoneItem =
         PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("fakepackage", 0))
+
+    @Before
+    fun setUp() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(com.android.systemui.res.R.bool.config_enableDesktopVCEffects, true)
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)

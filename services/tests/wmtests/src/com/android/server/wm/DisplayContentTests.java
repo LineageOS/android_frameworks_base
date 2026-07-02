@@ -2029,6 +2029,14 @@ public class DisplayContentTests extends WindowTestsBase {
                 mDisplayContent.handleTopActivityLaunchingInDifferentOrientation(nonTopVisible,
                         true /* checkOpening */, WindowConfiguration.ROTATION_UNDEFINED));
         assertTrue(mDisplayContent.isFixedRotationLaunchingApp(nonTopVisible));
+
+        // Assume a multi-window task contains a translucent activity and an opaque activity. The
+        // opaque activity should not be affected by the top fixed rotation fullscreen activity.
+        final ActivityRecord freeform = new TaskBuilder(mSupervisor).setCreateActivity(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build().getTopMostActivity();
+        mDisplayContent.applyFixedRotationForNonTopVisibleActivityIfNeeded(freeform);
+        verify(freeform, never()).linkFixedRotationTransform(any(WindowToken.class));
+        assertFalse(freeform.hasFixedRotationTransform());
     }
 
     @Test

@@ -71,8 +71,7 @@ public class CallFetcherTest {
         MockitoAnnotations.initMocks(this);
         ContentResolver wrappedResolver = ContentResolver.wrap(mMockProvider);
         when(mContext.getContentResolver()).thenReturn(wrappedResolver);
-        CallFetcher.resetInstance();
-        mCallFetcher = CallFetcher.getInstance(mContext);
+        mCallFetcher = CallFetcher.getInstance();
     }
 
     private MatrixCursor setupCallCursor() {
@@ -129,7 +128,10 @@ public class CallFetcherTest {
 
         RequestContext requestContext =
                 new RequestContext(
-                        mContext, Instant.now(), Set.of(Constants.CALL_DIALED_TIME_MILLIS));
+                        mContext,
+                        mContext,
+                        Instant.now(),
+                        Set.of(Constants.CALL_DIALED_TIME_MILLIS));
         EntityStore store = mCallFetcher.fetchAll(requestContext).build();
 
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
@@ -140,7 +142,8 @@ public class CallFetcherTest {
         when(mContext.checkCallingPermission(Manifest.permission.READ_CALL_LOG))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
-        RequestContext requestContext = new RequestContext(mContext, Instant.now(), Set.of());
+        RequestContext requestContext =
+                new RequestContext(mContext, mContext, Instant.now(), Set.of());
         EntityStore store = mCallFetcher.fetchAll(requestContext).build();
 
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
@@ -157,6 +160,7 @@ public class CallFetcherTest {
 
         RequestContext requestContext =
                 new RequestContext(
+                        mContext,
                         mContext,
                         Instant.ofEpochMilli(10000),
                         Set.of(
@@ -246,6 +250,7 @@ public class CallFetcherTest {
         RequestContext requestContext =
                 new RequestContext(
                         mContext,
+                        mContext,
                         Instant.ofEpochMilli(10000),
                         Set.of(
                                 Constants.CALL_DIALED_TIME_MILLIS,
@@ -309,19 +314,14 @@ public class CallFetcherTest {
         Instant requestTime = Instant.ofEpochMilli(10000);
         RequestContext requestContext =
                 new RequestContext(
-                        mContext, requestTime, Set.of(Constants.CALL_DIALED_TIME_MILLIS));
+                        mContext, mContext, requestTime, Set.of(Constants.CALL_DIALED_TIME_MILLIS));
 
         EntityId targetId = EntityId.phoneNumber("11111");
         mCallFetcher.fetchSpecific(requestContext, Set.of(targetId));
 
         ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
 
-        verify(mMockProvider)
-                .query(
-                        eq(Calls.CONTENT_URI),
-                        any(),
-                        bundleCaptor.capture(),
-                        any());
+        verify(mMockProvider).query(eq(Calls.CONTENT_URI), any(), bundleCaptor.capture(), any());
 
         Bundle bundle = bundleCaptor.getValue();
         String selection = bundle.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);

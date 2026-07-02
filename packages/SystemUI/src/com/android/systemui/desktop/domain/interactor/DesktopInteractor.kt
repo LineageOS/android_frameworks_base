@@ -40,25 +40,29 @@ constructor(
     configurationController: ConfigurationController,
 ) {
     /** Whether this is a desktop device for the purposes of falsing. */
+    // Shared eagerly to ensure immediate synchronous value hydration (value access)
+    // before downstream collections start, preventing initial-show UI flickering.
     val isDesktopForFalsingPurposes: StateFlow<Boolean> =
         configurationController.onConfigChanged
             .map { resources.getBoolean(R.bool.config_isDesktopForFalsingPurposes) }
             .onStart { emit(resources.getBoolean(R.bool.config_isDesktopForFalsingPurposes)) }
             .stateIn(
                 scope,
-                SharingStarted.WhileSubscribed(),
+                SharingStarted.Eagerly,
                 resources.getBoolean(R.bool.config_isDesktopForFalsingPurposes),
             )
 
     // TODO(441100057): This StateFlow should support Connected Displays.
     /** Whether showing the desktop status bar is enabled. */
+    // Shared eagerly to ensure immediate synchronous value hydration (value access)
+    // before downstream collections start, preventing initial-show UI flickering.
     val useDesktopStatusBar: StateFlow<Boolean> =
         configurationController.onConfigChanged
             .map { resources.getBoolean(R.bool.config_useDesktopStatusBar) }
             .onStart { emit(resources.getBoolean(R.bool.config_useDesktopStatusBar)) }
             .stateIn(
                 scope,
-                SharingStarted.WhileSubscribed(),
+                SharingStarted.Eagerly,
                 resources.getBoolean(R.bool.config_useDesktopStatusBar),
             )
 }

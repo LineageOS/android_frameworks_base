@@ -62,20 +62,19 @@ public final class VirtualDevice implements Parcelable {
     /**
      * An unknown virtual device profile, indicating an error.
      */
-    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    @Hide
     public static final int DEVICE_PROFILE_UNKNOWN = -1;
 
     /**
      * A virtual device that has been created by Shell, typically for development / testing.
      */
-    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    @Hide
     public static final int DEVICE_PROFILE_SHELL = 0;
 
     /**
      * A virtual device that is used for app automation.
      */
-    // TODO(b/493126008): Link to some public doc once available.
-    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    @Hide
     public static final int DEVICE_PROFILE_COMPUTER_CONTROL = 1;
 
     /**

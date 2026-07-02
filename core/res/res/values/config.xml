@@ -579,6 +579,9 @@
          It has been updated to affect other plug types. -->
     <bool name="config_keepDreamingWhenUnplugging">false</bool>
 
+    <!-- Whether to dismiss interactive dreams on mouse movement. -->
+    <bool name="config_dismissInteractiveDreamOnMouseMove">false</bool>
+
     <!-- Auto-rotation behavior -->
 
     <!-- If this is true, then always allow auto-rotation when dreaming, regardless of the user's
@@ -5392,6 +5395,9 @@
 
     <!-- Whether to enable the content capture processing pipeline. -->
     <bool name="config_enableContentCaptureProcessing">false</bool>
+
+    <!-- Comma-separated list of trusted package names for Content Capture processing configuration providers. -->
+    <string name="config_contentCaptureProcessingConfigurationProviders" translatable="false"></string>
 
     <!-- The package name for the system's content protection service.
          This service must be trusted, as it can be activated without explicit consent of the user.

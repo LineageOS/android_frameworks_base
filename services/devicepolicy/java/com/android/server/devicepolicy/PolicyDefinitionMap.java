@@ -19,7 +19,6 @@ package com.android.server.devicepolicy;
 import static com.android.server.devicepolicy.PolicyDefinition.APP_FUNCTIONS;
 import static com.android.server.devicepolicy.PolicyDefinition.AUDIT_LOGGING;
 import static com.android.server.devicepolicy.PolicyDefinition.COMMON_CRITERIA_MODE;
-import static com.android.server.devicepolicy.PolicyDefinition.CONTENT_PROTECTION;
 import static com.android.server.devicepolicy.PolicyDefinition.CONTENT_SAFETY_APPS;
 import static com.android.server.devicepolicy.PolicyDefinition.CROSS_PROFILE_WIDGET_PROVIDER;
 import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_ACCOUNT_MANAGEMENT_DISABLED;
@@ -179,8 +178,6 @@ public class PolicyDefinitionMap {
                 DevicePolicyIdentifiers.PERSONAL_APPS_SUSPENDED_POLICY, PERSONAL_APPS_SUSPENDED);
         policyDefinitions.put(
                 DevicePolicyIdentifiers.USB_DATA_SIGNALING_POLICY, USB_DATA_SIGNALING);
-        policyDefinitions.put(
-                DevicePolicyIdentifiers.CONTENT_PROTECTION_POLICY, CONTENT_PROTECTION);
         policyDefinitions.put(DevicePolicyIdentifiers.APP_FUNCTIONS_POLICY, APP_FUNCTIONS);
         // Intentionally not flagged since if the flag is flipped off on a device already
         // having PASSWORD_COMPLEXITY policy in the on-device XML, it will cause the
