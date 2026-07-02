@@ -661,7 +661,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         doReturn(callerApp).when(mAtm).getProcessController(caller);
         // caller is recents
         RecentTasks recentTasks = mock(RecentTasks.class);
-        mAtm.mTaskSupervisor.setRecentTasks(recentTasks);
+        mAtm.setRecentTasks(recentTasks);
         doReturn(false).when(recentTasks).isCallerRecents(UNIMPORTANT_UID);
         // caller is temp allowed
         // caller is instrumenting with background activity starts privileges
@@ -1136,7 +1136,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
     @Test
     public void testFreezeTaskListActivityOption() {
         RecentTasks recentTasks = mock(RecentTasks.class);
-        mAtm.mTaskSupervisor.setRecentTasks(recentTasks);
+        mAtm.setRecentTasks(recentTasks);
         doReturn(true).when(recentTasks).isCallerRecents(anyInt());
 
         final ActivityStarter starter = prepareStarter(0 /* flags */);
@@ -1159,7 +1159,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
     @Test
     public void testFreezeTaskListActivityOptionFailedStart_expectResetFreezeTaskList() {
         RecentTasks recentTasks = mock(RecentTasks.class);
-        mAtm.mTaskSupervisor.setRecentTasks(recentTasks);
+        mAtm.setRecentTasks(recentTasks);
         doReturn(true).when(recentTasks).isCallerRecents(anyInt());
 
         final ActivityStarter starter = prepareStarter(0 /* flags */);
@@ -1294,7 +1294,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         intent.setComponent(ActivityBuilder.getDefaultComponent());
 
         doReturn(true).when(mMockPackageManager).isInstantAppInstallerComponent(any());
-        starter.setIntent(intent).mRequest.resolveActivity(mAtm.mTaskSupervisor);
+        starter.setIntent(intent).mRequest.resolveActivity(mAtm);
 
         // Make sure the client intent won't be modified.
         assertThat(intent.getComponent()).isNotNull();
@@ -1513,7 +1513,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
     @Test
     public void testActivityStart_expectAddedToRecentTask() {
         RecentTasks recentTasks = mock(RecentTasks.class);
-        mAtm.mTaskSupervisor.setRecentTasks(recentTasks);
+        mAtm.setRecentTasks(recentTasks);
         doReturn(true).when(recentTasks).isCallerRecents(anyInt());
 
         final ActivityStarter starter = prepareStarter(0 /* flags */);
@@ -1789,7 +1789,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
     @Test
     public void testRecordActivityMovementBeforeDeliverToTop() {
         // Mock recents as task is only marked to be in recents
-        mAtm.mTaskSupervisor.setRecentTasks(mock(RecentTasks.class));
+        mAtm.setRecentTasks(mock(RecentTasks.class));
 
         final Task task = new TaskBuilder(mAtm.mTaskSupervisor).build();
         final ActivityRecord activityBot = new ActivityBuilder(mAtm).setTask(task).build();
