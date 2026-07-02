@@ -27,7 +27,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.hardware.security.keymint.ErrorCode;
+import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
@@ -52,6 +54,7 @@ import android.system.keystore2.KeyPermission;
 import android.text.TextUtils;
 import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -109,6 +112,73 @@ public class KeyChainSystemService extends SystemService {
     private static final String TAG = "KeyChainSystemService";
 
     private final Context mContext;
+    private final Injector mInjector;
+
+    /**
+     * Injector for dependency injection to enable testing.
+     */
+    @VisibleForTesting
+    static class Injector {
+        private final Context mContext;
+
+        /**
+         * Constructor.
+         */
+        Injector(Context context) {
+            mContext = context;
+        }
+
+        /**
+         * Returns the DeviceIdleInternal service.
+         */
+        public DeviceIdleInternal getDeviceIdleInternal() {
+            return LocalServices.getService(DeviceIdleInternal.class);
+        }
+
+        /**
+         * Returns the PackageManager.
+         */
+        public PackageManager getPackageManager() {
+            return mContext.getPackageManager();
+        }
+
+        /**
+         * Binds to the KeyChain service.
+         */
+        public KeyChainConnection bindToKeyChain(UserHandle user) throws InterruptedException {
+            return KeyChain.bindAsUser(mContext, user);
+        }
+
+        /**
+         * Returns the KeyStore2 instance.
+         */
+        public KeyStore2 getKeyStore2() {
+            return KeyStore2.getInstance();
+        }
+
+        /**
+         * Returns a KeyPairGenerator instance.
+         */
+        public KeyPairGenerator getKeyPairGenerator(String algorithm)
+                throws NoSuchAlgorithmException, NoSuchProviderException {
+            return KeyPairGenerator.getInstance(algorithm, "AndroidKeyStore");
+        }
+
+        /**
+         * Returns a KeyStore instance.
+         */
+        public KeyStore getKeyStore() throws KeyStoreException {
+            return KeyStore.getInstance("AndroidKeyStore");
+        }
+
+        /**
+         * Publishes the binder service.
+         */
+        public void publishBinderService(KeyChainSystemService service, String name,
+                IBinder binder) {
+            service.publishBinderServiceForTest(name, binder);
+        }
+    }
 
     /**
      * Maximum time limit for the KeyChain app to deal with packages being removed.
@@ -121,14 +191,28 @@ public class KeyChainSystemService extends SystemService {
     };
 
     public KeyChainSystemService(final Context context) {
+        this(context, new Injector(context));
+    }
+
+    /**
+     * Constructor for testing.
+     */
+    @VisibleForTesting
+    KeyChainSystemService(final Context context, Injector injector) {
         super(context);
         mContext = context;
+        mInjector = injector;
         LocalServices.addService(KeyChainManagerInternal.class, mLocalService);
+    }
+
+    @VisibleForTesting
+    void publishBinderServiceForTest(String name, IBinder binder) {
+        publishBinderService(name, binder);
     }
 
     @Override
     public void onStart() {
-        publishBinderService(Context.KEYCHAIN_SERVICE, mBinder);
+        mInjector.publishBinderService(this, Context.KEYCHAIN_SERVICE, mBinder);
         IntentFilter packageFilter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
         packageFilter.addDataScheme("package");
         try {
@@ -149,7 +233,7 @@ public class KeyChainSystemService extends SystemService {
             try {
                 final Intent intent = new Intent(IKeyChainService.class.getName());
                 ComponentName service =
-                        intent.resolveSystemService(getContext().getPackageManager(), 0 /*flags*/);
+                        intent.resolveSystemService(mInjector.getPackageManager(), 0 /*flags*/);
                 if (service == null) {
                     return;
                 }
@@ -169,8 +253,7 @@ public class KeyChainSystemService extends SystemService {
         }
 
         final String packageName = intent.getComponent().getPackageName();
-        final DeviceIdleInternal idleController =
-                LocalServices.getService(DeviceIdleInternal.class);
+        final DeviceIdleInternal idleController = mInjector.getDeviceIdleInternal();
         idleController.addPowerSaveTempWhitelistApp(Process.myUid(), packageName,
                 KEYCHAIN_IDLE_ALLOWLIST_DURATION_MS, user.getIdentifier(), false,
                 REASON_KEY_CHAIN, "keychain");
@@ -252,7 +335,8 @@ public class KeyChainSystemService extends SystemService {
     /**
      * Delegates key pair generation to the per-user KeyChain app.
      */
-    private KeymasterCertificateChain generateUserKeyPair(
+    @VisibleForTesting
+    KeymasterCertificateChain generateUserKeyPair(
             @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec, int userId)
             throws ServiceSpecificException {
         try {
@@ -307,7 +391,8 @@ public class KeyChainSystemService extends SystemService {
     /**
      * Generates a key pair directly in the device-wide keychain.
      */
-    private KeymasterCertificateChain generateDeviceKeyPair(
+    @VisibleForTesting
+    KeymasterCertificateChain generateDeviceKeyPair(
             @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec)
             throws ServiceSpecificException {
         if (!Flags.enableDeviceCertificates()) {
@@ -338,7 +423,7 @@ public class KeyChainSystemService extends SystemService {
         try {
             KeyGenParameterSpec.Builder specBuilder = new KeyGenParameterSpec.Builder(keySpec);
             specBuilder.setNamespace(KeyProperties.NAMESPACE_KEYCHAIN);
-            KeyPairGenerator kpg = KeyPairGenerator.getInstance(algorithm, "AndroidKeyStore");
+            KeyPairGenerator kpg = mInjector.getKeyPairGenerator(algorithm);
             kpg.initialize(specBuilder.build());
             kpg.generateKeyPair();
         } catch (NoSuchAlgorithmException e) {
@@ -373,7 +458,7 @@ public class KeyChainSystemService extends SystemService {
 
         // Retrieve the certificate chain so it can be returned to the caller.
         try {
-            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            KeyStore keyStore = mInjector.getKeyStore();
             keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
             Certificate[] chain = keyStore.getCertificateChain(alias);
             if (chain == null || chain.length == 0) {
@@ -524,7 +609,7 @@ public class KeyChainSystemService extends SystemService {
         }
 
         try {
-            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            KeyStore keyStore = mInjector.getKeyStore();
             keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
             keyStore.deleteEntry(alias);
             return true;
@@ -583,7 +668,7 @@ public class KeyChainSystemService extends SystemService {
         try {
             KeyDescriptor keyDescriptor = makeDeviceKeyDescriptor(alias);
 
-            KeyStore2 keyStore2 = KeyStore2.getInstance();
+            KeyStore2 keyStore2 = mInjector.getKeyStore2();
             if (granted) {
                 int accessVector = KeyPermission.USE | KeyPermission.GET_INFO;
                 KeyDescriptor grantDescriptor = keyStore2.grant(keyDescriptor, uid, accessVector);
@@ -645,7 +730,7 @@ public class KeyChainSystemService extends SystemService {
     private <T> T withKeyChainService(int userId, KeyChainAction<T> action)
             throws KeyChainException {
         UserHandle userHandle = UserHandle.of(userId);
-        try (KeyChainConnection keyChainConnection = KeyChain.bindAsUser(mContext, userHandle)) {
+        try (KeyChainConnection keyChainConnection = mInjector.bindToKeyChain(userHandle)) {
             IKeyChainService keyChain = keyChainConnection.getService();
             if (keyChain == null) {
                 Slog.e(TAG, "IKeyChainService interface is null for user " + userId);
@@ -725,7 +810,7 @@ public class KeyChainSystemService extends SystemService {
             return false;
         }
         try {
-            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            KeyStore keyStore = mInjector.getKeyStore();
             keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
             return keyStore.containsAlias(alias);
         } catch (Exception e) {
