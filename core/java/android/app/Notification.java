@@ -161,7 +161,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -1404,6 +1403,15 @@ public class Notification implements Parcelable
      * {@link Builder#setContentText(CharSequence)}.
      */
     public static final String EXTRA_TEXT = "android.text";
+
+    /**
+     * {@link #extras} key: this is the accessibility live region mode for the notification text,
+     * as one of {@link android.view.View#ACCESSIBILITY_LIVE_REGION_NONE},
+     * {@link android.view.View#ACCESSIBILITY_LIVE_REGION_POLITE}, or
+     * {@link android.view.View#ACCESSIBILITY_LIVE_REGION_ASSERTIVE}.
+     */
+    @Hide
+    public static final String EXTRA_TEXT_LIVE_REGION = "android.textLiveRegion";
 
     /**
      * {@link #extras} key: this is a third line of text, as supplied to

@@ -38,6 +38,7 @@ import android.os.Bundle
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import android.view.View
 import androidx.annotation.MainThread
 import androidx.annotation.VisibleForTesting
 import com.android.settingslib.Utils
@@ -398,6 +399,10 @@ constructor(
                             context.getString(com.android.internal.R.string.android_system_label),
                         )
                         putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
+                        putInt(
+                            Notification.EXTRA_TEXT_LIVE_REGION,
+                            View.ACCESSIBILITY_LIVE_REGION_POLITE,
+                        )
                     }
                 )
 
