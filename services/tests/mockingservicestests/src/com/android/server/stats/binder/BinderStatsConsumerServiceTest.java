@@ -242,12 +242,12 @@ public class BinderStatsConsumerServiceTest {
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
 
+        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
+        AtomsProto.Atom actualAtom = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
         StatsEvent expectedEvent = buildSingleSecondBinderCallsStats(stats[0], 1, new int[0]);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
-        AtomsProto.Atom actualAtom =
-                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
         assertEquals(expectedAtom, actualAtom);
     }
 
@@ -319,7 +319,7 @@ public class BinderStatsConsumerServiceTest {
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
 
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -333,8 +333,8 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats[0], 3, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
-        AtomsProto.Atom actualAtom =
-                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
+        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
+        AtomsProto.Atom actualAtom = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
         assertEquals(expectedAtom, actualAtom);
     }
 
@@ -378,7 +378,7 @@ public class BinderStatsConsumerServiceTest {
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
 
         int[] expectedHistogram1;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -436,8 +436,8 @@ public class BinderStatsConsumerServiceTest {
 
         flushStats();
 
-        // Expecting 2 atoms, one for call stats and one for spam
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+        // Expecting 3 atoms, one for call stats, one for spam, and one for metadata
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
 
         List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
         AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
@@ -507,8 +507,8 @@ public class BinderStatsConsumerServiceTest {
 
         mService.reportSecondGranularityStats(stats2, startTime + 61_000);
 
-        // Verify that the first bucket was reported
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
+        // Verify that the first bucket was reported (plus metadata)
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
 
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -522,8 +522,8 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
-        AtomsProto.Atom actualAtom =
-                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
+        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
+        AtomsProto.Atom actualAtom = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
         assertEquals(expectedAtom, actualAtom);
     }
 
