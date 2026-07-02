@@ -17,8 +17,6 @@
 package com.android.internal.protolog;
 
 import static android.content.Context.PROTOLOG_CONFIGURATION_SERVICE;
-import static android.internal.perfetto.protos.InternedDataOuterClass.InternedData.PROTOLOG_STACKTRACE;
-import static android.internal.perfetto.protos.InternedDataOuterClass.InternedData.PROTOLOG_STRING_ARGS;
 import static android.internal.perfetto.protos.ProfileCommon.InternedString.IID;
 import static android.internal.perfetto.protos.ProfileCommon.InternedString.STR;
 import static android.internal.perfetto.protos.TracePacketOuterClass.TracePacket.INTERNED_DATA;
@@ -27,6 +25,8 @@ import static android.internal.perfetto.protos.TracePacketOuterClass.TracePacket
 import static android.internal.perfetto.protos.TracePacketOuterClass.TracePacket.SEQ_NEEDS_INCREMENTAL_STATE;
 import static android.internal.perfetto.protos.TracePacketOuterClass.TracePacket.TIMESTAMP;
 
+import static com.android.internal.FrameworksNativeInternedDataOuterClass.FrameworksNativeInternedData.PROTOLOG_STACKTRACE;
+import static com.android.internal.FrameworksNativeInternedDataOuterClass.FrameworksNativeInternedData.PROTOLOG_STRING_ARGS;
 import static com.android.internal.tracing.winscope.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket.PROTOLOG_MESSAGE;
 import static com.android.internal.tracing.winscope.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket.PROTOLOG_VIEWER_CONFIG;
 import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogMessage.BOOLEAN_PARAMS;

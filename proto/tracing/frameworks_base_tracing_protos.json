@@ -53,8 +53,8 @@
     {
       "scope": "perfetto.protos.InternedData",
       "ranges": [
-        [42, 42],
-        [44, 44],
+        [38, 42],
+        [44, 46],
         [1100, 1199]
       ],
       "allocations": [
@@ -62,8 +62,8 @@
           "name": "frameworks_base",
           "comment": ["fw/base InternedData extensions"],
           "ranges": [
-            [42, 42],
-            [44, 44]
+            [38, 42],
+            [44, 46]
           ],
           "proto": "frameworks/base/proto/tracing/frameworks_base_interned_data.proto"
         },
