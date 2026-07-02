@@ -44,6 +44,8 @@ import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelC
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
+import android.content.ComponentName;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
@@ -54,7 +56,7 @@ import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
   *
   * @hide
   */
-// Next available field id: 20
+// Next available field id: 25
 interface IOnDeviceIntelligenceManager {
       @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
       void getVersion(in RemoteCallback remoteCallback) = 1;
@@ -132,6 +134,14 @@ interface IOnDeviceIntelligenceManager {
       @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)")
       void requestTokenInfoWithContent(in Feature feature, in Content content, in  AndroidFuture cancellationSignalFuture,
                                                                 in ITokenInfoCallback tokenInfocallback) = 19;
+
+      @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
+      @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)")
+      void createGatewaySession(in ComponentName backendComponent, in IGatewaySessionCallback callback) = 23;
+
+      @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
+      @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)")
+      List<ComponentName> getAvailableAiGatewayBackends() = 24;
 
       @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
       @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)")

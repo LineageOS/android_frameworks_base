@@ -9897,7 +9897,8 @@
 
              <p>Protection level: signature|privileged
              @hide
-             @FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)        -->
+             @FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+        -->
     <permission android:name="android.permission.PROVIDE_ON_DEVICE_INTELLIGENCE"
         android:protectionLevel="signature|privileged"
         android:featureFlag="android.app.ondeviceintelligence.flags.on_device_intelligence_26q4" />

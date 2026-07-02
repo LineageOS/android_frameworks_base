@@ -18,6 +18,7 @@ package android.app.ondeviceintelligence;
 
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_25Q4;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2;
+import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4;
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION;
 
 import android.Manifest;
@@ -50,6 +51,7 @@ import android.app.ondeviceintelligence.imagedescription.ImageDescriptionModel;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionResponse;
 import android.app.ondeviceintelligence.utils.BinderUtils;
+import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.Binder;
@@ -61,6 +63,10 @@ import android.os.OutcomeReceiver;
 import android.os.PersistableBundle;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
+import android.app.ondeviceintelligence.IGatewaySession;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
+import android.app.ondeviceintelligence.GatewaySession;
+import android.app.ondeviceintelligence.GatewaySessionCallback;
 import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.system.OsConstants;
 import android.util.Log;
@@ -1294,5 +1300,93 @@ public final class OnDeviceIntelligenceManager {
         return processingSignalFuture;
     }
 
+    /**
+     * Gets the list of available AI Gateway backends that can process requests.
+     *
+     * <p>This API is intended to be used by privileged system apps (such as Private Compute Core
+     * (PCC) applications) that have binding restrictions to other apps and
+     * require specific AI Gateway backends, that are identified by the
+     * packages that hold the {@link android.Manifest.permission#PROVIDE_ON_DEVICE_INTELLIGENCE}
+     * permission.
+     *
+     * @return a list of component names that provide on-device intelligence services.
+     */
+    @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    @NonNull
+    @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public List<ComponentName> getAvailableAiGatewayBackends() {
+        try {
+            return mService.getAvailableAiGatewayBackends();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 
+    /**
+     * Asynchronously creates a new inference session with the backend AI Gateway service based
+     * on the provided component name.
+     *
+     * <p>This API is designed exclusively for privileged system apps (such as Private Compute Core
+     * (PCC) applications) that require session-based lifetime and some restrictions imposed on
+     * packages providing the backend gateway service, which are enforced as part of {@link
+     * android.Manifest.permission#PROVIDE_ON_DEVICE_INTELLIGENCE}, which is required to be held by
+     * the backend gateway service. The presence of this permission is enforced by the {@link
+     * android.content.Context#ON_DEVICE_INTELLIGENCE_SERVICE} system service.
+     *
+     * <p>Callers must call {@link GatewaySession#close()} on the returned session once
+     * it is no longer needed, to release the system binding resources. Callers must also monitor
+     * session failure events via the provided {@code callback} and should monitor disconnection
+     * events (e.g. service crashes) by registering a binder death recipient on the service binder
+     * returned by {@link GatewaySession#getServiceBinder()}.
+     *
+     * @param backendComponent the component name of the backend gateway service to bind to.
+     * @param callbackExecutor the executor on which to invoke the callback.
+     * @param callback the callback to receive the session or an error.
+     */
+    @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public void createGatewaySession(
+            @NonNull ComponentName backendComponent,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull GatewaySessionCallback callback) {
+        Objects.requireNonNull(backendComponent);
+        Objects.requireNonNull(callbackExecutor);
+        Objects.requireNonNull(callback);
+        try {
+            IGatewaySessionCallback internalCallback =
+                    new IGatewaySessionCallback.Stub() {
+                        @Override
+                        public void onSessionConnected(
+                                IGatewaySession sessionToken,
+                                IBinder serviceBinder,
+                                PersistableBundle serviceMetadata) {
+                            GatewaySession session =
+                                    new GatewaySession(
+                                            sessionToken, serviceBinder, serviceMetadata);
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () -> callback.onSessionConnected(session)));
+                        }
+
+                        @Override
+                        public void onSessionError(int errorCode, String errorMessage) {
+                            Binder.withCleanCallingIdentity(() ->
+                                    callbackExecutor.execute(() -> callback.onSessionError(
+                                            errorCode, errorMessage)));
+                        }
+
+                        @Override
+                        public void onSessionClosed() {
+                            Binder.withCleanCallingIdentity(() ->
+                                    callbackExecutor.execute(callback::onSessionClosed));
+                        }
+                    };
+            mService.createGatewaySession(backendComponent, internalCallback);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 }
