@@ -21,6 +21,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 
 val Kosmos.keyguardTransitionInteractor: KeyguardTransitionInteractor by
     Kosmos.Fixture {
@@ -29,5 +30,6 @@ val Kosmos.keyguardTransitionInteractor: KeyguardTransitionInteractor by
             repository = keyguardTransitionRepository,
             sceneInteractor = sceneInteractor,
             powerInteractor = powerInteractor,
+            snapshotFlowBuilder = snapshotFlowBuilder,
         )
     }

@@ -65,6 +65,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.UserRepository
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.google.errorprone.annotations.CompileTimeConstant
 import java.io.PrintWriter
@@ -190,6 +191,7 @@ constructor(
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val displayStateInteractor: DisplayStateInteractor,
     dumpManager: DumpManager,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : DeviceEntryFaceAuthRepository, Dumpable {
     private val listeners = mutableSetOf<DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener>()
     private var authCancellationSignal: CancellationSignal? = null
@@ -477,8 +479,16 @@ constructor(
             ),
             Pair(
                 if (SceneContainerFlag.isEnabled) {
-                    sceneInteractor.get().transitionStateFlow.map {
-                        !it.isTransitioning(to = Scenes.Gone) && !it.isIdle(Scenes.Gone)
+                    val interactor = sceneInteractor.get()
+                    if (Flags.bouncerTransitionStateToSnapshotflow()) {
+                        snapshotFlowBuilder.snapshotFlow {
+                            val state = interactor.transitionState
+                            !state.isTransitioning(to = Scenes.Gone) && !state.isIdle(Scenes.Gone)
+                        }
+                    } else {
+                        interactor.transitionStateFlow.map {
+                            !it.isTransitioning(to = Scenes.Gone) && !it.isIdle(Scenes.Gone)
+                        }
                     }
                 } else {
                     combine(
@@ -504,8 +514,15 @@ constructor(
                     keyguardInteractor.isSecureCameraActive,
                     alternateBouncerInteractor.isVisible,
                     if (SceneContainerFlag.isEnabled) {
-                        sceneInteractor.get().transitionStateFlow.map {
-                            it.isIdle(overlay = Overlays.Bouncer)
+                        val interactor = sceneInteractor.get()
+                        if (Flags.bouncerTransitionStateToSnapshotflow()) {
+                            snapshotFlowBuilder.snapshotFlow {
+                                interactor.transitionState.isIdle(Overlays.Bouncer)
+                            }
+                        } else {
+                            interactor.transitionStateFlow.map {
+                                it.isIdle(overlay = Overlays.Bouncer)
+                            }
                         }
                     } else {
                         keyguardInteractor.primaryBouncerShowing
@@ -811,18 +828,14 @@ constructor(
 
     private fun cancelDetection() {
         _isDetectRunning.value = false
-        traceSection("FaceAuthRepository#cancelDetection") {
-            detectCancellationSignal?.cancel()
-        }
+        traceSection("FaceAuthRepository#cancelDetection") { detectCancellationSignal?.cancel() }
         detectCancellationSignal = null
     }
 
     override fun cancel() {
         if (authCancellationSignal == null && detectCancellationSignal == null) return
 
-        traceSection("FaceAuthRepository#cancelAuth") {
-            authCancellationSignal?.cancel()
-        }
+        traceSection("FaceAuthRepository#cancelAuth") { authCancellationSignal?.cancel() }
         cancelNotReceivedHandlerJob?.cancel()
         cancelNotReceivedHandlerJob =
             applicationScope.launch {

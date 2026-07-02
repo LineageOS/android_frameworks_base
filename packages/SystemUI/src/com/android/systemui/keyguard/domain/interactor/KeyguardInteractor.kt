@@ -21,11 +21,13 @@ import android.util.Log
 import android.util.MathUtils
 import androidx.compose.runtime.Stable
 import com.android.internal.widget.LockPatternUtils
+import com.android.systemui.Flags
 import com.android.systemui.bouncer.data.repository.KeyguardBouncerRepository
 import com.android.systemui.common.shared.model.NotificationContainerBounds
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyguard.data.repository.KeyguardRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockModel
 import com.android.systemui.keyguard.shared.model.CameraLaunchSourceModel
@@ -54,6 +56,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.data.repository.ShadeRepository
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.sample
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
 import javax.inject.Inject
@@ -112,6 +115,7 @@ constructor(
         Provider<FromAlternateBouncerTransitionInteractor>,
     private val lockPatternUtils: LockPatternUtils,
     @Application applicationScope: CoroutineScope,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) {
     // TODO(b/296118689): move to a repository
     private val _notificationPlaceholderBounds = MutableStateFlow(NotificationContainerBounds())
@@ -328,8 +332,16 @@ constructor(
     @JvmField
     val primaryBouncerShowing: StateFlow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
-                sceneInteractorProvider.get().transitionStateFlow.map {
-                    it.isIdle(Overlays.Bouncer) || it.isTransitioning(to = Overlays.Bouncer)
+                if (Flags.bouncerTransitionStateToSnapshotflow()) {
+                    snapshotFlowBuilder.snapshotFlow {
+                        val state = sceneInteractorProvider.get().transitionState
+                        state.isIdle(Overlays.Bouncer) ||
+                            state.isTransitioning(to = Overlays.Bouncer)
+                    }
+                } else {
+                    sceneInteractorProvider.get().transitionStateFlow.map {
+                        it.isIdle(Overlays.Bouncer) || it.isTransitioning(to = Overlays.Bouncer)
+                    }
                 }
             } else {
                 combine(
