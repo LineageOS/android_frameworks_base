@@ -36,6 +36,7 @@ import android.os.Looper
 import android.view.accessibility.CaptioningManager
 import com.android.settingslib.testutils.shadow.ShadowBluetoothAdapter
 import com.google.common.truth.Truth.assertThat
+import java.time.Duration
 import java.util.concurrent.Executor
 import org.junit.After
 import org.junit.Before
@@ -57,6 +58,7 @@ import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -625,9 +627,98 @@ class BroadcastSinkControllerTest {
         verify(audioManager).unregisterAudioPolicy(any())
     }
 
+    private fun mockMetadata(broadcastId: Int): BluetoothLeBroadcastMetadata {
+        val metadata = mock(BluetoothLeBroadcastMetadata::class.java)
+        `when`(metadata.broadcastId).thenReturn(broadcastId)
+        return metadata
+    }
+
+    @Test
+    fun syncSourceStream_invalidBroadcastId_triggersSearchFallback() {
+        // Sync to TEST_BROADCAST_ID
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.ERROR_LE_BROADCAST_INVALID_BROADCAST_ID)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify it starts fallback search
+        verify(localLeBroadcastSinkProfile).startSearchingForSources(eq(emptyList()), eq(null))
+    }
+
+    @Test
+    fun searchTimeout_noSourceFound_stopsSearchAndResetsTracking() {
+        // Step 1: Start search (by reconciling when target metadata not found yet)
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        // Mock syncSourceStream to fail, so it falls back to search
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.ERROR_UNKNOWN)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify search was started
+        verify(localLeBroadcastSinkProfile).startSearchingForSources(eq(emptyList()), eq(null))
+
+        // Step 2: Advance time by 15 seconds to trigger search timeout
+        shadowOf(Looper.getMainLooper())
+            .idleFor(Duration.ofMillis(BroadcastSinkController.SEARCH_TIMEOUT_MS))
+
+        // Verify search was stopped on timeout
+        verify(localLeBroadcastSinkProfile).stopSearchingForSources()
+
+        // Clear invocations to check that calling onSourceFound after timeout is ignored
+        clearInvocations(localLeBroadcastSinkProfile)
+
+        // Verify onSourceFound is ignored after search is stopped on timeout
+        val metadata = mockMetadata(TEST_BROADCAST_ID)
+        sinkCallback.onSourceFound(metadata)
+        shadowOf(Looper.getMainLooper()).idle()
+        verify(localLeBroadcastSinkProfile, never()).syncSourceStream(anySettings())
+    }
+
+    @Test
+    fun startSearchingForSources_failsToStart_schedulesRetry() {
+        // Step 1: Start search, but mock search startup to fail
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.ERROR_UNKNOWN)
+        `when`(localLeBroadcastSinkProfile.startSearchingForSources(eq(emptyList()), eq(null)))
+            .thenReturn(BluetoothStatusCodes.ERROR_UNKNOWN)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify search startup was attempted
+        verify(localLeBroadcastSinkProfile).startSearchingForSources(eq(emptyList()), eq(null))
+
+        // Clear localLeBroadcastSinkProfile invocations to check retry
+        clearInvocations(localLeBroadcastSinkProfile)
+
+        // Step 2: Advance time by 5 seconds to trigger retry
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RETRY_DELAY_MS))
+
+        // Verify retry reconciliation triggered search again
+        verify(localLeBroadcastSinkProfile).startSearchingForSources(eq(emptyList()), eq(null))
+    }
+
     companion object {
         private const val SYSTEM_UID = 1000
         private const val TEST_BROADCAST_ID = 123
         private const val OTHER_BROADCAST_ID = 456
+        private const val RETRY_DELAY_MS = 5000L
     }
 }

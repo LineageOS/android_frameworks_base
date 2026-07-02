@@ -35,6 +35,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.accessibility.CaptioningManager
+import com.android.internal.annotations.VisibleForTesting
 import com.android.settingslib.bluetooth.LocalBluetoothLeBroadcastAssistant.LocalBluetoothLeBroadcastSourceState
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -1170,7 +1171,7 @@ constructor(
 
     companion object {
         private const val TAG = "BroadcastSinkController"
-        private const val SEARCH_TIMEOUT_MS = 15000L
+        @VisibleForTesting const val SEARCH_TIMEOUT_MS = 15000L
         private const val BIS_INDEX_NONE = 0L
         private const val BIS_INDEX_DEFAULT = 1L
         private const val INVALID_BIS_INDEX_MASK = 0xFFFFFFFFL
