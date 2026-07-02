@@ -11519,10 +11519,7 @@ package android.companion.virtual {
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.virtual.VirtualDevice> CREATOR;
     field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_APP_STREAMING = 102; // 0x66
     field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_AUTOMOTIVE_PROJECTION = 101; // 0x65
-    field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_COMPUTER_CONTROL = 1; // 0x1
     field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_NEARBY_DEVICE_STREAMING = 103; // 0x67
-    field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_SHELL = 0; // 0x0
-    field @FlaggedApi("android.companion.virtualdevice.flags.public_device_profile") public static final int DEVICE_PROFILE_UNKNOWN = -1; // 0xffffffff
     field @FlaggedApi("android.companion.virtualdevice.flags.enable_limited_vdm_role") public static final int DEVICE_PROFILE_VIRTUAL_DEVICE = 104; // 0x68
   }
 
