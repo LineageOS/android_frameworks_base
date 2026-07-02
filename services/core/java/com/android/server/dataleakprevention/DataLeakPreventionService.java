@@ -178,7 +178,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean isScreenCaptureDataLeakPreventionEnabled(List<Integer> userIds) {
+        public boolean isScreenCaptureDataLeakPreventionEnabled(@NonNull List<Integer> userIds) {
             // TODO: b/522112506 - Evaluate DLP policy.
             // Fallback to AE policy.
             if (userIds == null || userIds.isEmpty()) {
@@ -209,7 +209,7 @@ public final class DataLeakPreventionService {
 
         @Override
         public DataLeakPreventionVerdict isScreenCaptureAllowed(
-                List<Integer> sourceUids, int targetUid) {
+                @NonNull List<Integer> sourceUids, int targetUid) {
             // TODO: b/522112506 - Evaluate DLP policy.
             // Fallback to AE policy. Currently AE policy causes WMS to redact the
             // window, so return redact verdict.
@@ -254,7 +254,7 @@ public final class DataLeakPreventionService {
 
         @Override
         public DataLeakPreventionVerdict isScreenRecordingAllowed(
-                @NonNull int[] sourceUids,
+                @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
             // TODO: b/522112506 - implement

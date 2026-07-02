@@ -66,7 +66,8 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return {@code true} if DLP is enabled for at least one user in the list, {@code false}
      *     otherwise
      */
-    public abstract boolean isScreenCaptureDataLeakPreventionEnabled(List<Integer> userIds);
+    public abstract boolean isScreenCaptureDataLeakPreventionEnabled(
+            @NonNull List<Integer> userIds);
 
     /**
      * Returns whether screen capture is allowed between the source (captured)
@@ -81,7 +82,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return the {@link DataLeakPreventionVerdict} indicating if it is allowed
      */
     public abstract DataLeakPreventionVerdict isScreenCaptureAllowed(
-            List<Integer> sourceUids, int targetUid);
+            @NonNull List<Integer> sourceUids, int targetUid);
 
     /**
      * Returns whether screen capture is allowed for the user.
@@ -113,14 +114,14 @@ public abstract class DataLeakPreventionManagerInternal {
      * <p> This is the same as {@link #isScreenCaptureAllowed(List, int)} with additional
      * information of the recording session state.
      *
-     * @param sourceUids the UIDs of the applications whose windows are currently visible in
+     * @param sourceUids the list of UIDs of the applications whose windows are currently visible in
      *                   the recording
      * @param targetUid the UID of the application performing the recording
      * @param sessionState the current state of the recording session (START, UPDATE, STOP)
      * @return the {@link DataLeakPreventionVerdict}
      */
     public abstract DataLeakPreventionVerdict isScreenRecordingAllowed(
-            @NonNull int[] sourceUids,
+            @NonNull List<Integer> sourceUids,
             int targetUid,
             @ScreenRecordingSessionState int sessionState);
 
