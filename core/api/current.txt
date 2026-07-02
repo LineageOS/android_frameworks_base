@@ -58168,7 +58168,7 @@ package android.view.accessibility {
     method public android.view.accessibility.AccessibilityNodeInfo.RangeInfo getRangeInfo();
     method @FlaggedApi("android.view.accessibility.a11y_selection_api") @Nullable public android.view.accessibility.AccessibilityNodeInfo.Selection getSelection();
     method @Nullable public CharSequence getStateDescription();
-    method @FlaggedApi("android.view.accessibility.a11y_math_api") @Nullable public android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo getStructuredDataInfo();
+    method @Nullable public android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo getStructuredDataInfo();
     method @FlaggedApi("android.view.accessibility.supplemental_description") @Nullable public CharSequence getSupplementalDescription();
     method public CharSequence getText();
     method public int getTextSelectionEnd();
@@ -58282,7 +58282,7 @@ package android.view.accessibility {
     method public void setSource(android.view.View);
     method public void setSource(android.view.View, int);
     method public void setStateDescription(@Nullable CharSequence);
-    method @FlaggedApi("android.view.accessibility.a11y_math_api") public void setStructuredDataInfo(@Nullable android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo);
+    method public void setStructuredDataInfo(@Nullable android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo);
     method @FlaggedApi("android.view.accessibility.supplemental_description") public void setSupplementalDescription(@Nullable CharSequence);
     method public void setText(CharSequence);
     method public void setTextEntryKey(boolean);
@@ -58518,7 +58518,7 @@ package android.view.accessibility {
     method @FlaggedApi("android.view.accessibility.a11y_extra_rendering_info_color_additions") @NonNull public android.view.accessibility.AccessibilityNodeInfo.ExtraRenderingInfo.Builder setTextSizeUnit(int);
   }
 
-  @FlaggedApi("android.view.accessibility.a11y_math_api") public static final class AccessibilityNodeInfo.MathInfo extends android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo implements android.os.Parcelable {
+  public static final class AccessibilityNodeInfo.MathInfo extends android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo implements android.os.Parcelable {
     ctor public AccessibilityNodeInfo.MathInfo(@NonNull String);
     method public int describeContents();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -58596,7 +58596,7 @@ package android.view.accessibility {
     method @NonNull public android.view.accessibility.AccessibilityNodeInfo.SelectionPosition.Builder setOffsetType(int);
   }
 
-  @FlaggedApi("android.view.accessibility.a11y_math_api") public abstract static class AccessibilityNodeInfo.StructuredDataInfo {
+  public abstract static class AccessibilityNodeInfo.StructuredDataInfo {
     method @Nullable public String getAttribute(@NonNull String);
     method @NonNull public java.util.Map<String, String> getAttributes();
     method @NonNull public String getTag();
