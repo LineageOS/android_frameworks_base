@@ -36,6 +36,7 @@ import static android.content.ComponentName.createRelative;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_ACK;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_CANCEL;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_INIT;
+import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_RSP;
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
 import android.annotation.NonNull;
@@ -43,6 +44,7 @@ import android.annotation.RequiresNoPermission;
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.companion.AssociationInfo;
+import android.companion.OutOfBandPairingRequest;
 import android.companion.CompanionDeviceManager;
 import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
@@ -53,7 +55,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManagerInternal;
 import android.os.Binder;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -71,6 +72,7 @@ import com.android.server.companion.transport.TestTransport;
 import com.android.server.companion.transport.Transport;
 import com.android.server.companion.utils.CryptoUtils;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -85,6 +87,7 @@ public class TrustPairingInitiatorProcessor {
     private final ComponentName mTrustPairingInitiatorActivity;
     @NonNull
     private final TrustKeyStore mTrustKeyStore;
+    private final BluetoothOobPairingInitiatorProcessor mBluetoothOobPairingInitiatorProcessor;
 
     @GuardedBy("mLock")
     private final SparseArray<PairingState> mPairingStates = new SparseArray<>();
@@ -112,6 +115,8 @@ public class TrustPairingInitiatorProcessor {
         mTransportManager = transportManager;
         mPackageManagerInternal = packageManagerInternal;
         mTrustKeyStore = trustKeyStore;
+        mBluetoothOobPairingInitiatorProcessor = new BluetoothOobPairingInitiatorProcessor(
+                associationStore, transportManager);
         mTrustPairingInitiatorActivity = createRelative(
                 mContext.getString(R.string.config_companionDeviceManagerPackage),
                 ".TrustPairingInitiatorActivity");
@@ -138,6 +143,9 @@ public class TrustPairingInitiatorProcessor {
                                 + "(intended for responder).");
                     } else if (data[0] == TRUST_PAIRING_MSG_CANCEL) {
                         onTrustPairingCancelMsgReceived(associationId, data);
+                    } else if (data[0] == TRUST_PAIRING_MSG_OOB_RSP) {
+                        mBluetoothOobPairingInitiatorProcessor
+                                .onTrustPairingOobRspMsgReceived(associationId, data);
                     } else {
                         Slog.w(TAG, "Received unexpected trust pairing message flag on initiator: "
                                 + data[0]);
@@ -150,14 +158,15 @@ public class TrustPairingInitiatorProcessor {
                 @Override
                 @RequiresNoPermission
                 public void onTransportsChanged(List<AssociationInfo> associations) {
-                    synchronized (mLock) {
-                        Set<Integer> attachedIds = new HashSet<>();
-                        if (associations != null) {
-                            for (AssociationInfo association : associations) {
-                                attachedIds.add(association.getId());
-                            }
+                    Set<Integer> attachedIds = new HashSet<>();
+                    if (associations != null) {
+                        for (AssociationInfo association : associations) {
+                            attachedIds.add(association.getId());
                         }
+                    }
 
+                    List<ITrustPairingCallback> callbacksToFail = null;
+                    synchronized (mLock) {
                         for (int i = mPairingStates.size() - 1; i >= 0; i--) {
                             int associationId = mPairingStates.keyAt(i);
                             if (!attachedIds.contains(associationId)) {
@@ -168,29 +177,43 @@ public class TrustPairingInitiatorProcessor {
                                 mPairingStates.removeAt(i);
 
                                 if (state != null && state.mCallback != null) {
-                                    try {
-                                        state.mCallback.onFailure(
-                                                ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
-                                    } catch (RemoteException ignored) {
+                                    if (callbacksToFail == null) {
+                                        callbacksToFail = new ArrayList<>();
                                     }
+                                    callbacksToFail.add(state.mCallback);
                                 }
                             }
                         }
                     }
+
+                    if (callbacksToFail != null) {
+                        for (ITrustPairingCallback callback : callbacksToFail) {
+                            try {
+                                callback.onFailure(ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                            } catch (RemoteException ignored) {
+                            }
+                        }
+                    }
+
+                    mBluetoothOobPairingInitiatorProcessor.onTransportsChanged(attachedIds);
                 }
             };
 
     private void onTrustPairingAckMsgReceived(int associationId, byte[] data) {
         Slog.i(TAG, "onTrustPairingAckMsgReceived id=[" + associationId + "] on initiator");
+        boolean readyToComplete = false;
         synchronized (mLock) {
             PairingState state = mPairingStates.get(associationId);
             if (state != null) {
                 state.mRemoteAckReceived = true;
-                checkAndCompleteTrustPairingLocked(associationId, state);
+                readyToComplete = state.mLocalConsented;
             } else {
                 Slog.w(TAG, "Pairing state is null when receiving remote ACK on initiator for id=["
                         + associationId + "]");
             }
+        }
+        if (readyToComplete) {
+            checkAndCompleteTrustPairing(associationId);
         }
     }
 
@@ -202,6 +225,7 @@ public class TrustPairingInitiatorProcessor {
             state = mPairingStates.get(associationId);
             mPairingStates.remove(associationId);
         }
+        mBluetoothOobPairingInitiatorProcessor.removeOobPairingState(associationId);
 
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
         if (association != null) {
@@ -235,31 +259,39 @@ public class TrustPairingInitiatorProcessor {
         }
     }
 
-    @GuardedBy("mLock")
-    private void checkAndCompleteTrustPairingLocked(int associationId,
-            @NonNull PairingState state) {
-        if (state.mLocalConsented && state.mRemoteAckReceived) {
-            Slog.i(TAG, "Both local consent and remote ACK received on initiator. "
-                    + "Updating association id=[" + associationId + "] to trusted.");
-            mAssociationStore.updateAssociation(associationId,
-                    a -> new AssociationInfo.Builder(a).setTrusted(true)
-                            .setTrustTypes(state.mTrustTypes).build());
-            AssociationInfo updatedAssociation = mAssociationStore
-                    .getAssociationById(associationId);
-            if (mTrustKeyStore != null && updatedAssociation != null) {
-                Transport transport = mTransportManager.getTransport(associationId);
-                if (transport != null && transport.getSessionKey() != null) {
-                    mTrustKeyStore.storeSessionUnique(updatedAssociation.getUserId(),
-                            associationId, transport.getSessionKey());
-                }
-            }
-            if (state.mCallback != null) {
-                try {
-                    state.mCallback.onDeviceTrusted(updatedAssociation);
-                } catch (RemoteException ignored) {
-                }
+    private void checkAndCompleteTrustPairing(int associationId) {
+        PairingState state;
+        synchronized (mLock) {
+            state = mPairingStates.get(associationId);
+            if (state == null || !state.mLocalConsented || !state.mRemoteAckReceived) {
+                return;
             }
             mPairingStates.remove(associationId);
+        }
+
+        Slog.i(TAG, "Both local consent and remote ACK received on initiator. "
+                + "Updating association id=[" + associationId + "] to trusted.");
+        mAssociationStore.updateAssociation(associationId,
+                a -> new AssociationInfo.Builder(a).setTrusted(true)
+                        .setTrustTypes(state.mTrustTypes).build());
+        AssociationInfo updatedAssociation = mAssociationStore
+                .getAssociationById(associationId);
+        if (mTrustKeyStore != null && updatedAssociation != null) {
+            Transport transport = mTransportManager.getTransport(associationId);
+            if (transport != null && transport.getSessionKey() != null) {
+                mTrustKeyStore.storeSessionUnique(updatedAssociation.getUserId(),
+                        associationId, transport.getSessionKey());
+            }
+        }
+        if (state.mCallback != null) {
+            try {
+                state.mCallback.onDeviceTrusted(updatedAssociation);
+            } catch (RemoteException ignored) {
+            }
+        }
+        if (updatedAssociation != null) {
+            mBluetoothOobPairingInitiatorProcessor
+                    .startOobPairingIfNeeded(associationId, updatedAssociation);
         }
     }
 
@@ -277,7 +309,7 @@ public class TrustPairingInitiatorProcessor {
     }
 
     public void requestDeviceTrustPairing(int associationId,
-            android.companion.OutOfBandPairingRequest requestOobPairing,
+            OutOfBandPairingRequest requestOobPairing,
             @NonNull int[] trustTypes,
             @NonNull ITrustPairingCallback callback) {
         Slog.i(TAG, "requestDeviceTrustPairing id=[" + associationId
@@ -297,33 +329,43 @@ public class TrustPairingInitiatorProcessor {
         }
 
         if (requestOobPairing != null) {
-            Slog.w(TAG, "Out of band pairing is not supported yet for association id=["
-                    + associationId + "]");
-            if (callback != null) {
-                try {
-                    callback.onFailure(ERROR_TRUST_OUT_OF_BAND_PAIRING_FAILED);
-                } catch (RemoteException ignored) {
-                }
-            }
-            return;
-        }
-
-        synchronized (mLock) {
-            if (isTrustPairingInProgressForAppLocked(association.getUserId(),
-                    association.getPackageName())) {
-                Slog.w(TAG, "Trust pairing is already in progress for app "
-                        + association.getPackageName() + " (userId=" + association.getUserId()
-                        + "), ignoring request for association id=[" + associationId + "].");
+            if (!requestOobPairing.isBluetoothPairingRequested()) {
+                Slog.w(TAG, "Unsupported out of band pairing type for association id=["
+                        + associationId + "]");
                 if (callback != null) {
                     try {
-                        callback.onFailure(
-                                ERROR_TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                        callback.onFailure(ERROR_TRUST_OUT_OF_BAND_PAIRING_FAILED);
                     } catch (RemoteException ignored) {
                     }
                 }
                 return;
             }
-            mPairingStates.put(associationId, new PairingState(callback, trustTypes));
+            mBluetoothOobPairingInitiatorProcessor.onOobPairingRequested(associationId, callback);
+        }
+
+        boolean alreadyInProgress = false;
+        synchronized (mLock) {
+            if (isTrustPairingInProgressForAppLocked(association.getUserId(),
+                    association.getPackageName())) {
+                alreadyInProgress = true;
+            } else {
+                mPairingStates.put(associationId, new PairingState(callback, trustTypes));
+            }
+        }
+
+        if (alreadyInProgress) {
+            Slog.w(TAG, "Trust pairing is already in progress for app "
+                    + association.getPackageName() + " (userId=" + association.getUserId()
+                    + "), ignoring request for association id=[" + associationId + "].");
+            mBluetoothOobPairingInitiatorProcessor.removeOobPairingState(associationId);
+            if (callback != null) {
+                try {
+                    callback.onFailure(
+                            ERROR_TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                } catch (RemoteException ignored) {
+                }
+            }
+            return;
         }
 
         Transport transport = mTransportManager.getTransport(associationId);
@@ -336,6 +378,7 @@ public class TrustPairingInitiatorProcessor {
             synchronized (mLock) {
                 mPairingStates.remove(associationId);
             }
+            mBluetoothOobPairingInitiatorProcessor.removeOobPairingState(associationId);
             return;
         }
 
@@ -571,17 +614,20 @@ public class TrustPairingInitiatorProcessor {
                                                 mPairingStates.remove(associationId);
                                             }
                                         } else {
+                                            boolean readyToComplete = false;
                                             synchronized (mLock) {
                                                 PairingState state = mPairingStates.get(associationId);
                                                 if (state != null) {
                                                     state.mLocalConsented = true;
-                                                    checkAndCompleteTrustPairingLocked(associationId,
-                                                            state);
+                                                    readyToComplete = state.mRemoteAckReceived;
                                                 } else {
                                                     Slog.w(TAG, "Pairing state is null when receiving "
                                                             + "local consent on initiator for id=["
                                                             + associationId + "]");
                                                 }
+                                            }
+                                            if (readyToComplete) {
+                                                checkAndCompleteTrustPairing(associationId);
                                             }
                                         }
                                     });
