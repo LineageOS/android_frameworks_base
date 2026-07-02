@@ -15,15 +15,19 @@
  */
 
 #include "Picture.h"
-#include "SkStream.h"
-#include "include/core/SkSerialProcs.h"
-#include "include/encode/SkPngEncoder.h"
-#include "include/codec/SkPngDecoder.h"
-#include "include/codec/SkPixmapUtils.h"
-#include "include/codec/SkEncodedOrigin.h"
+
+#include <com_android_graphics_hwui_flags.h>
+#include <hwui/Canvas.h>
 
 #include <memory>
-#include <hwui/Canvas.h>
+
+#include "SkStream.h"
+#include "include/codec/SkCodec.h"
+#include "include/codec/SkEncodedOrigin.h"
+#include "include/codec/SkPixmapUtils.h"
+#include "include/codec/SkPngDecoder.h"
+#include "include/core/SkSerialProcs.h"
+#include "utils/PngEncoder.h"
 
 namespace android {
 
@@ -76,9 +80,14 @@ Picture* Picture::CreateFromStream(SkStream* stream) {
     Picture* newPict = new Picture;
 
     SkDeserialProcs procs;
-    procs.fImageDataProc = [](sk_sp<SkData> data,
-                              std::optional<SkAlphaType> at, void*) -> sk_sp<SkImage> {
-        auto codec = SkPngDecoder::Decode(data, nullptr, nullptr);
+    procs.fImageDataProc = [](sk_sp<SkData> data, std::optional<SkAlphaType> at,
+                              void*) -> sk_sp<SkImage> {
+        std::unique_ptr<SkCodec> codec;
+        if (com::android::graphics::hwui::flags::enable_rust_png()) {
+            codec = SkCodec::MakeFromData(data);
+        } else {
+            codec = SkPngDecoder::Decode(data, nullptr, nullptr);
+        }
         if (codec == nullptr) {
             return nullptr;
         }
@@ -116,7 +125,7 @@ void Picture::serialize(SkWStream* stream) const {
         if (!raster) {
             return nullptr;
         }
-        return SkPngEncoder::Encode(nullptr, raster.get(), SkPngEncoder::Options{});
+        return android::uirenderer::EncodePng(nullptr, raster.get(), SkPngEncoder::Options{});
     };
     if (NULL != mRecorder.get()) {
         this->makePartialCopy()->serialize(stream, &procs);

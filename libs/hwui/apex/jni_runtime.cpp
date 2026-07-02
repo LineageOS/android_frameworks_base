@@ -21,6 +21,7 @@
 #include <Properties.h>
 #include <SkGraphics.h>
 #include <android/log.h>
+#include <hwui/CodecRegistration.h>
 #include <nativehelper/JNIHelp.h>
 #include <sys/cdefs.h>
 #include <vulkan/vulkan.h>
@@ -163,6 +164,7 @@ extern int register_android_graphics_HardwareBufferRenderer(JNIEnv* env);
 } // namespace android
 
 void init_android_graphics() {
+    android::EnsureDecodersRegistered();
     SkGraphics::Init();
 }
 

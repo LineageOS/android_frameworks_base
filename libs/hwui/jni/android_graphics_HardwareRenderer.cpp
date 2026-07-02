@@ -32,7 +32,6 @@
 #include <SkStream.h>
 #include <SkTypeface.h>
 #include <gui/TraceUtils.h>
-#include <include/encode/SkPngEncoder.h>
 #include <inttypes.h>
 #include <log/log.h>
 #include <media/NdkImage.h>
@@ -57,6 +56,7 @@
 #endif
 #include <com_android_graphics_hwui_flags.h>
 #include <utils/Color.h>
+#include <utils/PngEncoder.h>
 #include <utils/RefBase.h>
 #include <utils/StrongPointer.h>
 #include <utils/Timers.h>
@@ -751,7 +751,7 @@ public:
         if (img->isTextureBacked()) {
             return SkData::MakeEmpty();
         }
-        return SkPngEncoder::Encode(nullptr, img, {});
+        return android::uirenderer::EncodePng(nullptr, img, {});
     }
 
     void serialize(SkWStream* stream) const override {
