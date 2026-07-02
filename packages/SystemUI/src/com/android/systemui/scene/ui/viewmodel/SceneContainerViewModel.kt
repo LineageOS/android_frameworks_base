@@ -37,10 +37,8 @@ import com.android.systemui.classifier.Classifier
 import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
-import com.android.systemui.keyguard.ui.viewmodel.BurnInMovementState
 import com.android.systemui.keyguard.ui.viewmodel.LightRevealScrimViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.navigation.domain.interactor.NavigationInteractor
@@ -94,9 +92,7 @@ constructor(
     hapticsViewModelFactory: SceneContainerHapticsViewModel.Factory,
     val lightRevealScrim: LightRevealScrimViewModel,
     val wallpaperViewModel: WallpaperViewModel,
-    keyguardInteractor: KeyguardInteractor,
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
-    val burnInMovementFactory: BurnInMovementState.Factory,
     val dualShadeEducationalTooltipsViewModelFactory: DualShadeEducationalTooltipsViewModel.Factory,
     val animateQsTilesViewModelFactory: AnimateQsTilesViewModel.Factory,
     toBouncerTransitionViewModelFactory: ToBouncerTransitionViewModel.Factory,
@@ -122,8 +118,6 @@ constructor(
         get() = sceneInteractor.isVisible
 
     val hapticsViewModel: SceneContainerHapticsViewModel = hapticsViewModelFactory.create()
-
-    val burnInMovementState: BurnInMovementState = burnInMovementFactory.create()
 
     val isAodOrDozing: Boolean by
         keyguardTransitionInteractor.startedKeyguardTransitionStep
@@ -185,10 +179,6 @@ constructor(
                 }
             }
             .hydratedStateOf(initialValue = dynamicSizeEdgeDetector)
-
-    /** Amount of color saturation for the Flexi🥃 ribbon. */
-    val ribbonColorSaturation: Float by
-        keyguardInteractor.dozeAmount.map { 1 - it }.hydratedStateOf(initialValue = 1f)
 
     private val accessibilityEnabled: Boolean by
         accessibilityInteractor.isEnabledFiltered.hydratedStateOf(initialValue = false)
@@ -258,7 +248,6 @@ constructor(
             launch("SceneTransitionBlurViewModel") { blurViewModel.activate() }
             launch("SceneContainerHapticsViewModel") { hapticsViewModel.activate() }
             launch("NotificationContainerInteractor") { notificationContainerInteractor.activate() }
-            launch("BurnInMovementState") { burnInMovementState.activate() }
             launch("LockscreenNotificationsShadeViewModel") {
                 lockscreenNotificationsShadeViewModel.activate()
             }

@@ -15,8 +15,6 @@ import com.android.systemui.haptics.msdl.msdlPlayer
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.keyguard.ui.transitions.blurConfig
-import com.android.systemui.keyguard.ui.viewmodel.BurnInMovementState
-import com.android.systemui.keyguard.ui.viewmodel.aodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.lightRevealScrimViewModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
@@ -169,7 +167,6 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
                 motionEventHandlerReceiver = motionEventHandlerReceiver,
                 lightRevealScrim = lightRevealScrimViewModel,
                 wallpaperViewModel = wallpaperViewModel,
-                keyguardInteractor = keyguardInteractor,
                 keyguardTransitionInteractor = keyguardTransitionInteractor,
                 onBootTransitionInteractor = onBootTransitionInteractor,
                 notificationContainerInteractor = notificationContainerInteractor,
@@ -179,10 +176,6 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
                 sceneTransitionBlurViewModelFactory = sceneTransitionBlurViewModelFactory,
                 toastDisplayer = { sceneContainerToastDisplayer },
                 toBouncerTransitionViewModelFactory = toBouncerTransitionViewModelFactory,
-                burnInMovementFactory =
-                    object : BurnInMovementState.Factory {
-                        override fun create() = BurnInMovementState(aodBurnInViewModel)
-                    },
                 accessibilityInteractor = accessibilityInteractor,
                 lockscreenNotificationsShadeViewModelFactory =
                     lockscreenNotificationsShadeViewModelFactory,
