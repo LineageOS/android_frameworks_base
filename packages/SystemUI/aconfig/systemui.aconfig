@@ -1786,6 +1786,16 @@ flag {
 }
 
 flag {
+    name: "shade_displays_mirror_display_multi_user"
+    namespace: "systemui"
+    description: "Gates multi-user mirroring support in ShadeDisplaysRepository to fix the black screen issue on the external display when mirror mode is enabled while a popup/shade is open."
+    bug: "521491627"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "shade_header_agent_icon"
     namespace: "systemui"
     description: "Feature flag for the Agent Icon in the Status Header"

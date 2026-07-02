@@ -16,16 +16,21 @@
 
 package com.android.systemui.shade.data.repository
 
+import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.provider.Settings.Global.DEVELOPMENT_SHADE_DISPLAY_AWARENESS
 import android.view.Display
 import android.view.Display.TYPE_EXTERNAL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_SHADE_DISPLAYS_MIRROR_DISPLAY_MULTI_USER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.coroutines.collectValues
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
+import com.android.systemui.display.data.repository.fake
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -191,6 +196,7 @@ class ShadeDisplaysRepositoryTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(FLAG_SHADE_DISPLAYS_MIRROR_DISPLAY_MULTI_USER)
     fun displayId_whileMirroringEnabled_ignoresThePolicyId() =
         testScope.runTest {
             val underTest = createUnderTest()
@@ -212,6 +218,33 @@ class ShadeDisplaysRepositoryTest : SysuiTestCase() {
             assertThat(displayId).isEqualTo(Display.DEFAULT_DISPLAY)
 
             displayRepository.isMirroringEnabled.value = false
+
+            assertThat(displayId).isEqualTo(2)
+        }
+
+    @Test
+    @EnableFlags(FLAG_SHADE_DISPLAYS_MIRROR_DISPLAY_MULTI_USER)
+    fun displayId_whileMirroringEnabled_flagEnabled_ignoresThePolicyId() =
+        testScope.runTest {
+            val underTest = createUnderTest()
+            globalSettings.putString(
+                DEVELOPMENT_SHADE_DISPLAY_AWARENESS,
+                FakeShadeDisplayPolicy.name,
+            )
+            displayRepository.fake.setMirroringEnabledForUser(UserHandle.USER_CURRENT, false)
+
+            val displayId by collectLastValue(underTest.pendingDisplayId)
+
+            displayRepository.addDisplays(display(id = 2, type = TYPE_EXTERNAL))
+            FakeShadeDisplayPolicy.setDisplayId(2)
+
+            assertThat(displayId).isEqualTo(2)
+
+            displayRepository.fake.setMirroringEnabledForUser(UserHandle.USER_CURRENT, true)
+
+            assertThat(displayId).isEqualTo(Display.DEFAULT_DISPLAY)
+
+            displayRepository.fake.setMirroringEnabledForUser(UserHandle.USER_CURRENT, false)
 
             assertThat(displayId).isEqualTo(2)
         }
