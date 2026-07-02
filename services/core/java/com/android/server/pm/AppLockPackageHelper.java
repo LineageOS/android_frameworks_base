@@ -19,11 +19,9 @@ package com.android.server.pm;
 import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED;
 import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_UPDATES;
 import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_LOCKED_APP_REINSTALLED;
-import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_UNKNOWN;
 import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_USER_SETTINGS;
 
 import android.Manifest;
-import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
@@ -62,8 +60,6 @@ import com.android.server.pm.pkg.PackageUserStateInternal;
 import com.android.server.pm.pkg.mutate.PackageStateMutator;
 import com.android.server.pm.pkg.mutate.PackageUserStateWrite;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -88,27 +84,6 @@ public final class AppLockPackageHelper {
     @GuardedBy("mUninstalledPackagesWithAppLockEnabled")
     private final SparseArray<ArrayMap<String, byte[]>> mUninstalledPackagesWithAppLockEnabled =
             new SparseArray<>();
-
-    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_UNKNOWN =
-            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_UNKNOWN;
-    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_USER_SETTINGS =
-            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_USER_SETTINGS;
-    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_UPDATES =
-            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_UPDATES;
-    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED =
-            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED;
-    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_LOCKED_APP_REINSTALLED =
-            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_LOCKED_APP_REINSTALLED;
-
-    @IntDef(prefix = {"APP_LOCK_ENABLED_STATE_CHANGE_REASON_"}, value = {
-            APP_LOCK_ENABLED_STATE_CHANGE_REASON_UNKNOWN,
-            APP_LOCK_ENABLED_STATE_CHANGE_REASON_USER_SETTINGS,
-            APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_UPDATES,
-            APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED,
-            APP_LOCK_ENABLED_STATE_CHANGE_REASON_LOCKED_APP_REINSTALLED,
-    })
-    @Retention(RetentionPolicy.SOURCE)
-    private @interface AppLockEnabledStateChangeReason {}
 
     @VisibleForTesting
     AppLockPackageHelper(Context context, PackageManagerService packageManagerService,
@@ -359,7 +334,7 @@ public final class AppLockPackageHelper {
         // Otherwise, disable App Lock for all packages for the user
         final List<String> packages = getAppLockEnabledPackages(snapshot, userId);
         storeAppLockStateForMultiplePackages(snapshot, packages, userId, /* enabled= */ false,
-                APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED);
+                APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED);
         synchronized (mUninstalledPackagesWithAppLockEnabled) {
             mUninstalledPackagesWithAppLockEnabled.remove(userId);
         }
@@ -431,8 +406,8 @@ public final class AppLockPackageHelper {
             // no longer satisfied.
             if (currentEnabled) {
                 final int reason = !isDeviceSecure
-                        ? APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED
-                        : APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_UPDATES;
+                        ? APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED
+                        : APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_UPDATES;
                 storeAppLockState(packageName, packageUid, userId, /* enabled= */ false, reason);
             }
             return !enabled;
@@ -440,13 +415,13 @@ public final class AppLockPackageHelper {
 
         if (enabled != currentEnabled) {
             storeAppLockState(packageName, packageUid, userId, enabled,
-                    APP_LOCK_ENABLED_STATE_CHANGE_REASON_USER_SETTINGS);
+                    APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_USER_SETTINGS);
         }
         return true;
     }
 
     private void storeAppLockState(String packageName, int packageUid, int userId,
-            boolean enabled, @AppLockEnabledStateChangeReason int stateChangeReason) {
+            boolean enabled, int stateChangeReason) {
         PackageStateMutator.InitialState state = mPms.recordInitialState();
         mPms.commitPackageStateMutation(state, mutator -> {
             final PackageUserStateWrite userState = mutator.forPackage(packageName).userState(
@@ -459,8 +434,7 @@ public final class AppLockPackageHelper {
     }
 
     private void storeAppLockStateForMultiplePackages(@NonNull Computer snapshot,
-            @NonNull List<String> packages, int userId, boolean enabled,
-            @AppLockEnabledStateChangeReason int stateChangeReason) {
+            @NonNull List<String> packages, int userId, boolean enabled, int stateChangeReason) {
         if (packages.isEmpty()) {
             return;
         }
@@ -553,7 +527,7 @@ public final class AppLockPackageHelper {
                 // applicable.
                 final int packageUid = UserHandle.getUid(userId, ps.getAppId());
                 storeAppLockState(packageName, packageUid, userId, /* enabled= */ true,
-                        APP_LOCK_ENABLED_STATE_CHANGE_REASON_LOCKED_APP_REINSTALLED);
+                        APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_LOCKED_APP_REINSTALLED);
                 synchronized (mUninstalledPackagesWithAppLockEnabled) {
                     ArrayMap<String, byte[]> packages = mUninstalledPackagesWithAppLockEnabled.get(
                             userId);
