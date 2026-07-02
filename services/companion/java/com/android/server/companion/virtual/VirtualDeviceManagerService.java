@@ -1014,6 +1014,15 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override // Binder call
+        public int getContextDeviceIdForDisplayId(int displayId) {
+            if (Flags.computerControlDefaultDeviceId()
+                    && mComputerControlSessionProcessor.isComputerControlDisplay(displayId)) {
+                return Context.DEVICE_ID_DEFAULT;
+            }
+            return getDeviceIdForDisplayId(displayId);
+        }
+
+        @Override // Binder call
         public @Nullable CharSequence getDisplayNameForPersistentDeviceId(
                 @NonNull String persistentDeviceId) {
             final AssociationInfo associationInfo;
@@ -1049,8 +1058,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             return result;
         }
 
-        // Binder call
-        @Override
+        @Override // Binder call
         public boolean isValidVirtualDeviceId(int deviceId) {
             return isDeviceVisibleToUid(getVirtualDeviceForId(deviceId), Binder.getCallingUid());
         }
@@ -1433,6 +1441,11 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         public int getDeviceIdForDisplayId(int displayId) {
             final VirtualDeviceImpl virtualDevice = getVirtualDeviceForDisplayId(displayId);
             return virtualDevice == null ? Context.DEVICE_ID_DEFAULT : virtualDevice.getDeviceId();
+        }
+
+        @Override
+        public int getContextDeviceIdForDisplayId(int displayId) {
+            return mImpl.getContextDeviceIdForDisplayId(displayId);
         }
 
         @Override
