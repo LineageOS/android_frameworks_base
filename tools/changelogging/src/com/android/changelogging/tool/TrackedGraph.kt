@@ -66,6 +66,9 @@ class TrackedGraph(rawTypes: List<TrackedType>, rawFields: List<TrackedField>) {
     sealed interface FieldType {
         val fqn: String
 
+        val isNestedImmutable: Boolean
+            get() = (this as? Nested)?.type?.isImmutable == true
+
         // For primitives, Strings, and fields with identity hash transform (i.e. integer)
         data class Simple(override val fqn: String) : FieldType
 

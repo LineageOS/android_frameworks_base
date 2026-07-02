@@ -110,7 +110,15 @@ class DeclarationsInjectorTest : TestBase() {
                     true,
                     proto = listOf("com.protos.MyClass.FIELD_2"),
                     nullable = true,
-                )
+                ),
+                TrackedField(
+                    "com.example.AnotherClass",
+                    "mAnotherField",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                ),
             )
 
         val originalCode =
@@ -173,6 +181,315 @@ class DeclarationsInjectorTest : TestBase() {
     }
 
     @Test
+    fun immutableField() {
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.MyClass"),
+                TrackedType(classFqn = "com.example.AnotherClass"),
+            )
+
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mImmutableField",
+                    0,
+                    "com.example.AnotherClass",
+                    true,
+                    proto = listOf("com.protos.MyClass.FIELD_2"),
+                    nullable = false,
+                    isFinal = true,
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mMutableField",
+                    1,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.MyClass.FIELD_1"),
+                    nullable = false,
+                    isFinal = false,
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                AnotherClass mImmutableField;
+                int mMutableField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                mImmutableField.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mMutableField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                            mImmutableField.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                            ${'$'}ChangeLog_writer.endSection();
+                            break;
+                        case 1:
+                            ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mMutableField);
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x3;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+    }
+
+    @Test
+    fun immutableType() {
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.MyClass"),
+                TrackedType(classFqn = "com.example.AnotherClass"),
+            )
+
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mImmutableFieldSimple",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                    nullable = false,
+                    isFinal = true,
+                ),
+                TrackedField(
+                    "com.example.MyClass",
+                    "mImmutableFieldNested",
+                    1,
+                    "com.example.AnotherClass",
+                    true,
+                    proto = listOf("com.protos.MyClass.FIELD_2"),
+                    nullable = false,
+                    isFinal = true,
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mImmutableFieldSimple;
+                AnotherClass mImmutableFieldNested;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mImmutableFieldSimple);
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                mImmutableFieldNested.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+            }
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+    }
+
+    @Test
+    fun immutablePolymorphicType() {
+        // Even if immutable, polymorphic types must still provide all the entry points
+        // (updateDirtyState, logChanges, logAll). This ensures that callers holding a reference to
+        // the base polymorphic type can invoke these methods, which may be overridden by mutable
+        // subclasses. The implementation for the immutable type is a simple pass-through
+        // (updateDirtyState returns forceDirty and logChanges delegates to logAll).
+        val types = listOf(TrackedType(classFqn = "com.example.MyClass", isPolymorphic = true))
+
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mImmutableFieldSimple",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                    nullable = false,
+                    isFinal = true,
+                )
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                int mImmutableFieldSimple;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mImmutableFieldSimple);
+            }
+            /** @hide */
+            public boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                return ${'$'}ChangeLog_forceDirty;
+            }
+            /** @hide */
+            public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
+            }
+            /** @hide */
+            public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
+            }
+            """
+                .trimIndent()
+
+        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+    }
+
+    @Test
+    fun immutableTrackedParent() {
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.ParentClass"),
+                TrackedType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    trackedParent = TrackedParent.Inlined(0),
+                ),
+            )
+
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.ParentClass",
+                    "mParentField",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.ParentClass.FIELD_0"),
+                    nullable = false,
+                    isFinal = true,
+                ),
+                TrackedField(
+                    "com.example.ChildClass",
+                    "mChildField",
+                    1,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.ChildClass.FIELD_0"),
+                    nullable = false,
+                    isFinal = false,
+                ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class ParentClass {
+                int mParentField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+
+            class ChildClass extends ParentClass {
+                int mChildField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedCodeParentClass =
+            """
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.logChange(com.protos.ParentClass.FIELD_0, mParentField);
+            }
+            """
+                .trimIndent()
+
+        val expectedCodeChildClass =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mChildField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
+                            break;
+                        case 1: ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mChildField); break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x3;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(
+            originalCode,
+            fields,
+            types,
+            listOf(expectedCodeParentClass, expectedCodeChildClass),
+        )
+    }
+
+    @Test
     fun inlineProtoFields() {
         val types =
             listOf(
@@ -191,7 +508,15 @@ class DeclarationsInjectorTest : TestBase() {
                     proto = emptyList(),
                     isProtoInlined = true,
                     nullable = true,
-                )
+                ),
+                TrackedField(
+                    "com.example.AnotherClass",
+                    "mAnotherField",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                ),
             )
 
         val originalCode =
@@ -268,7 +593,15 @@ class DeclarationsInjectorTest : TestBase() {
                     proto = emptyList(),
                     isPolymorphic = true,
                     nullable = true,
-                )
+                ),
+                TrackedField(
+                    "com.example.AnimationAdapter",
+                    "mAnotherField",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.AnimationAdapter.FIELD_0"),
+                ),
             )
 
         val originalCode =
@@ -362,6 +695,14 @@ class DeclarationsInjectorTest : TestBase() {
                     true,
                     collectionType = CollectionType.SPARSE_ARRAY,
                     proto = listOf("com.protos.MyClass.SPARSE_ARRAY"),
+                ),
+                TrackedField(
+                    "com.example.AnotherClass",
+                    "mAnotherField",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
                 ),
             )
 
@@ -522,6 +863,14 @@ class DeclarationsInjectorTest : TestBase() {
                     isNested = true,
                     collectionType = CollectionType.LIST,
                     proto = listOf("com.protos.MyClass.LIST"),
+                ),
+                TrackedField(
+                    "com.example.AnotherClass",
+                    "mAnotherField",
+                    0,
+                    "int",
+                    false,
+                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
                 ),
             )
 
@@ -822,14 +1171,7 @@ class DeclarationsInjectorTest : TestBase() {
         val expectedGeneratedCode =
             """
             /** @hide */
-            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
-                return false;
-            }
-            /** @hide */
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-            }
-            /** @hide */
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
             }
             """
                 .trimIndent()
@@ -922,7 +1264,17 @@ class DeclarationsInjectorTest : TestBase() {
                 ),
             )
 
-        val fields = emptyList<TrackedField>()
+        val fields =
+            listOf(
+                TrackedField(
+                    containingClassFqn = "com.example.ParentClass",
+                    fieldName = "mParentField",
+                    id = 0,
+                    fieldTypeFqn = "int",
+                    isNested = false,
+                    proto = listOf("com.protos.ParentClass.FIELD_0"),
+                )
+            )
 
         val originalCode =
             """
@@ -990,13 +1342,21 @@ class DeclarationsInjectorTest : TestBase() {
         val fields =
             listOf(
                 TrackedField(
+                    containingClassFqn = "com.example.ParentClass",
+                    fieldName = "mParentField",
+                    id = 0,
+                    fieldTypeFqn = "int",
+                    isNested = false,
+                    proto = listOf("com.protos.ParentClass.FIELD_0"),
+                ),
+                TrackedField(
                     containingClassFqn = "com.example.ChildClass",
                     fieldName = "mField0",
                     id = 0,
                     fieldTypeFqn = "int",
                     isNested = false,
                     proto = listOf("com.protos.ChildClass.FIELD_0"),
-                )
+                ),
             )
 
         val originalCode =
@@ -1069,7 +1429,17 @@ class DeclarationsInjectorTest : TestBase() {
                 ),
             )
 
-        val fields = emptyList<TrackedField>()
+        val fields =
+            listOf(
+                TrackedField(
+                    containingClassFqn = "com.example.ParentClass",
+                    fieldName = "mParentField",
+                    id = 0,
+                    fieldTypeFqn = "int",
+                    isNested = false,
+                    proto = listOf("com.protos.ParentClass.FIELD_0"),
+                )
+            )
 
         val originalCode =
             """
@@ -1140,13 +1510,21 @@ class DeclarationsInjectorTest : TestBase() {
         val fields =
             listOf(
                 TrackedField(
+                    containingClassFqn = "com.example.ParentClass",
+                    fieldName = "mParentField",
+                    id = 0,
+                    fieldTypeFqn = "int",
+                    isNested = false,
+                    proto = listOf("com.protos.ParentClass.FIELD_0"),
+                ),
+                TrackedField(
                     "com.example.MyClass",
                     "mSimpleField0",
                     0,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.WRAP", "com.protos.MyClass.FIELD_0"),
-                )
+                ),
             )
 
         val code =
@@ -1696,14 +2074,6 @@ class DeclarationsInjectorTest : TestBase() {
     private fun checkGeneratedCode(
         originalCode: String,
         fields: List<TrackedField>,
-        expectedGeneratedCode: String,
-    ) {
-        checkGeneratedCode(originalCode, fields, emptyList(), listOf(expectedGeneratedCode))
-    }
-
-    private fun checkGeneratedCode(
-        originalCode: String,
-        fields: List<TrackedField>,
         types: List<TrackedType>,
         expectedGeneratedCode: String,
     ) {
@@ -1720,6 +2090,7 @@ class DeclarationsInjectorTest : TestBase() {
             val psiFile = setUpTestEnvironment(originalCode)
 
             val graph = TrackedGraph(types, fields)
+            ImmutabilityAnalyzer().analyze(graph)
             val changes = DeclarationsInjector(graph).inject(psiFile)
             val sortedChanges = changes.sortedBy { it.startOffset }
 
