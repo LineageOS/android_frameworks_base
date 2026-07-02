@@ -24,6 +24,7 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.screencapture.common.ScreenCaptureComponent
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
@@ -71,6 +72,7 @@ constructor(
     private val screenCaptureTracingInteractor: ScreenCaptureTracingInteractor,
     private val broadcastDispatcher: BroadcastDispatcher,
     private val screenCaptureUiReceiver: ScreenCaptureUiReceiver,
+    private val displayRepository: DisplayRepository,
 ) : CoreStartable {
 
     override fun start() {
@@ -106,13 +108,22 @@ constructor(
         uiStateFlow
             .flatMapLatest { state ->
                 if (state !is ScreenCaptureUiState.Visible) return@flatMapLatest emptyFlow<Unit>()
+                var currentDisplayId: Int? = null
                 combine(componentFlow, screenCaptureTargetDisplayInteractor.targetDisplay) {
                         component,
                         display ->
                         if (component != null) component to display else null
                     }
                     .mapLatest { pair ->
+                        val prevDisplayId = currentDisplayId
                         val (component, display) = pair ?: return@mapLatest
+                        // If the previous display was disconnected, hide the UI rather than moving
+                        // it to the fallback/primary display. (b/459767755)
+                        if (shouldHideUiOnDisplayChange(prevDisplayId, display.displayId)) {
+                            screenCaptureUiInteractor.hide(type)
+                            return@mapLatest
+                        }
+                        currentDisplayId = display.displayId
                         showUi(type, component, display)
                         screenCaptureUiInteractor.hide(type)
                     }
@@ -148,7 +159,16 @@ constructor(
             .distinctUntilChanged()
             .flatMapLatest { component ->
                 if (component == null) return@flatMapLatest emptyFlow()
+                var currentDisplayId: Int? = null
                 screenCaptureTargetDisplayInteractor.targetDisplay.mapLatest { display ->
+                    // If the previous display was disconnected, hide the UI rather than moving
+                    // it to the fallback/primary display. (b/459767755)
+                    val prevDisplayId = currentDisplayId
+                    if (shouldHideUiOnDisplayChange(prevDisplayId, display.displayId)) {
+                        screenCaptureUiInteractor.hide(type)
+                        return@mapLatest
+                    }
+                    currentDisplayId = display.displayId
                     showUi(type, component, display)
                     screenCaptureUiInteractor.hide(type)
                 }
@@ -230,5 +250,11 @@ constructor(
                 }
             }
             .launchInTraced("ScreenCaptureOverlayStateInteractor#show", coroutineScope())
+    }
+
+    private fun shouldHideUiOnDisplayChange(prevDisplayId: Int?, newDisplayId: Int): Boolean {
+        return prevDisplayId != null &&
+            prevDisplayId != newDisplayId &&
+            displayRepository.getDisplay(prevDisplayId) == null
     }
 }
