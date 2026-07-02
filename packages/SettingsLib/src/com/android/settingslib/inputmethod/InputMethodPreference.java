@@ -179,7 +179,7 @@ public class InputMethodPreference extends PrimarySwitchPreference
             // a warning.
             if (mImi.getServiceInfo().directBootAware || isTv()) {
                 setCheckedInternal(true);
-            } else if (!isTv()){
+            } else {
                 showDirectBootWarnDialog();
             }
         } else {
