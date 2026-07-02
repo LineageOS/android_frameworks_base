@@ -32,7 +32,7 @@ class ScreenshotListenerManager @Inject constructor(
     /**
      * Dispatches the screenshot saved event to the listener if it is provided by the build.
      */
-    fun onScreenshotSaved(uri: Uri, user: UserHandle) {
-        listener.ifPresent { it.onScreenshotSaved(uri, user) }
+    fun onScreenshotSaved(uri: Uri, user: UserHandle, packageName: String) {
+        listener.ifPresent { it.onScreenshotSaved(uri, user, packageName) }
     }
 }
