@@ -758,7 +758,9 @@ public final class MediaRoute2Info implements Parcelable {
     private final Set<String> mAllowedPackages;
     private final List<Set<String>> mRequiredPermissions;
     @SuitabilityStatus private final int mSuitabilityStatus;
+    // Intentionally non-parceled fields. For in-process use.
     private Set<String> mTemporaryVisibilityPackages;
+    private final boolean mRequiresTargetApplication;
 
     MediaRoute2Info(@NonNull Builder builder) {
         mId = builder.mId;
@@ -786,6 +788,7 @@ public final class MediaRoute2Info implements Parcelable {
         mSuitabilityStatus = builder.mSuitabilityStatus;
         mRequiredPermissions = List.copyOf(builder.mRequiredPermissions);
         mTemporaryVisibilityPackages = builder.mTemporaryVisibilityPackages;
+        mRequiresTargetApplication = builder.mRequiresTargetApplication;
     }
 
     MediaRoute2Info(@NonNull Parcel in) {
@@ -824,7 +827,9 @@ public final class MediaRoute2Info implements Parcelable {
         }
         mRequiredPermissions = List.copyOf(requiredPermissions); // Use copyOf to make it immutable.
         mSuitabilityStatus = in.readInt();
+        // Intentionally non-parceled fields. For in-process use.
         mTemporaryVisibilityPackages = Set.of();
+        mRequiresTargetApplication = true;
     }
 
     /**
@@ -1100,6 +1105,21 @@ public final class MediaRoute2Info implements Parcelable {
     @Hide
     public boolean supportsRemoteRouting() {
         return mSupportedRoutingTypes.contains(ROUTING_TYPE_REMOTE);
+    }
+
+    /**
+     * Returns whether this route requires a target application to be routed.
+     *
+     * <p>This media route can be used by the system as a whole if this returns {@code false}. Some
+     * experiences, like app projection require a target application. Others, like display
+     * mirroring, can target a specific app or the display itself.
+     *
+     * <p>This field is intentionally non-parcelable, because it is intended to be used only within
+     * system_server.
+     */
+    @Hide
+    public boolean requiresTargetApplication() {
+        return mRequiresTargetApplication;
     }
 
     /**
@@ -1601,8 +1621,10 @@ public final class MediaRoute2Info implements Parcelable {
         @Visibility private int mVisibility;
         private Set<String> mAllowedPackages;
         private List<Set<String>> mRequiredPermissions;
-        private Set<String> mTemporaryVisibilityPackages;
         @SuitabilityStatus private int mSuitabilityStatus;
+        // Intentionally non-parceled fields. For in-process use.
+        private Set<String> mTemporaryVisibilityPackages;
+        private boolean mRequiresTargetApplication = true;
 
         /**
          * Constructor for builder to create {@link MediaRoute2Info}.
@@ -1683,6 +1705,7 @@ public final class MediaRoute2Info implements Parcelable {
             mSuitabilityStatus = routeInfo.mSuitabilityStatus;
             mRequiredPermissions = routeInfo.mRequiredPermissions;
             mTemporaryVisibilityPackages = routeInfo.mTemporaryVisibilityPackages;
+            mRequiresTargetApplication = routeInfo.mRequiresTargetApplication;
         }
 
         /**
@@ -1766,6 +1789,18 @@ public final class MediaRoute2Info implements Parcelable {
         @NonNull
         public Builder setSystemRoute(boolean isSystem) {
             mIsSystem = isSystem;
+            return this;
+        }
+
+        /**
+         * Sets whether this route requires a target application to be routed.
+         *
+         * <p>By default, this is {@code true}.
+         */
+        @Hide
+        @NonNull
+        public Builder setRequiresTargetApplication(boolean requiresTargetApplication) {
+            mRequiresTargetApplication = requiresTargetApplication;
             return this;
         }
 

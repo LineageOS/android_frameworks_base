@@ -97,10 +97,28 @@ import java.util.stream.Collectors;
 public final class MediaRouter2 {
 
     /**
-     * The state of a router not requesting route scanning.
+     * Package name that identifies the whole system, as opposed to a specific app.
+     *
+     * <p>This package name can be passed to {@link #getInstance(Context, String, Executor,
+     * Runnable)} and any of its overload to control the system's routing, and not just the routing
+     * of a specific apps.
+     *
+     * <p>Using this package name to create a proxy router is useful to manage privileged routing
+     * sessions. For example, you can create a proxy router with this package name (instead of an
+     * app's package name) in order to mirror the entire display (using {@link
+     * MediaRoute2Info#ROUTING_TYPE_DISPLAY_MIRRORING}) instead of just one app.
+     *
+     * <p>Some routing types like {@link MediaRoute2Info#ROUTING_TYPE_DISPLAY_EXTENSION} may only
+     * support proxy routers that target the system, and not proxy routers that target an app.
+     * Conversely, some routing types like {@link MediaRoute2Info#ROUTING_TYPE_APP_PROJECTION} only
+     * support proxy routers that target a specific app.
      */
-    @Hide
-    public static final int SCANNING_STATE_NOT_SCANNING = 0;
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public static final String PACKAGE_NAME_SYSTEM = "android";
+
+    /** The state of a router not requesting route scanning. */
+    @Hide public static final int SCANNING_STATE_NOT_SCANNING = 0;
 
     /**
      * The state of a router requesting scanning only while the user interacts with its owner app.
@@ -295,7 +313,9 @@ public final class MediaRouter2 {
      * Manifest.permission#MEDIA_ROUTING_CONTROL} must use {@link #getInstance(Context, String,
      * Executor, Runnable)} instead of this method.
      *
-     * @param clientPackageName the package name of the app to control
+     * @param clientPackageName the package name of the app to control, or {@link
+     *     #PACKAGE_NAME_SYSTEM} to control the routing of the whole system. See {@link
+     *     #PACKAGE_NAME_SYSTEM} for more information.
      * @return a proxy MediaRouter2 instance if {@code clientPackageName} exists or {@code null}.
      * @throws IllegalStateException if the caller only holds a revocable version of {@link
      *     Manifest.permission#MEDIA_ROUTING_CONTROL}.
@@ -356,7 +376,9 @@ public final class MediaRouter2 {
      * permissions.
      *
      * @param context The {@link Context} of the caller.
-     * @param clientPackageName The package name of the app you want to control the routing of.
+     * @param clientPackageName The package name of the app you want to control the routing of, or
+     *     {@link #PACKAGE_NAME_SYSTEM} to control the routing of the whole system. See {@link
+     *     #PACKAGE_NAME_SYSTEM} for more information.
      * @param executor The {@link Executor} on which to invoke {@code
      *     onInstanceInvalidatedListener}.
      * @param onInstanceInvalidatedListener Callback for when the {@link MediaRouter2} instance is
@@ -410,8 +432,9 @@ public final class MediaRouter2 {
      *       <p>Calls to {@link #setOnGetControllerHintsListener} are ignored.
      * </ul>
      *
-     * @param context The {@link Context} of the caller.
-     * @param clientPackageName The package name of the app you want to control the routing of.
+     * @param clientPackageName The package name of the app you want to control the routing of, or
+     *     {@link #PACKAGE_NAME_SYSTEM} to control the routing of the whole system. See {@link
+     *     #PACKAGE_NAME_SYSTEM} for more information.
      * @param user The {@link UserHandle} of the user running the app for which to get the proxy
      *     router instance. Must match {@link Process#myUserHandle()} if the caller doesn't hold
      *     {@code Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
@@ -1803,6 +1826,7 @@ public final class MediaRouter2 {
             // Historically, even while not actively scanning, proxy routers can see the
             // non-privileged routes that the target app sees.
             if (isPrivilegedRoute
+                    && !Objects.equals(mImpl.getClientPackageName(), PACKAGE_NAME_SYSTEM)
                     && Collections.disjoint(
                             route.getSupportedRoutingTypes(), requestedRoutingTypes)) {
                 continue;
@@ -1986,8 +2010,11 @@ public final class MediaRouter2 {
      */
     private static RoutingSessionInfo ensureClientPackageNameForSystemSession(
             @NonNull RoutingSessionInfo sessionInfo, @NonNull String packageName) {
-        if (!sessionInfo.isSystemSession()
-                || !TextUtils.isEmpty(sessionInfo.getClientPackageName())) {
+        boolean isGlobal =
+                Flags.enableMirroringInMediaRouter2()
+                        ? PACKAGE_NAME_SYSTEM.equals(sessionInfo.getClientPackageName())
+                        : TextUtils.isEmpty(sessionInfo.getClientPackageName());
+        if (!sessionInfo.isSystemSession() || !isGlobal) {
             return sessionInfo;
         }
 

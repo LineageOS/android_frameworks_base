@@ -9232,6 +9232,7 @@ package android.media {
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void startScan();
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void stopScan();
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void transfer(@NonNull android.media.MediaRouter2.RoutingController, @NonNull android.media.MediaRoute2Info);
+    field @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final String PACKAGE_NAME_SYSTEM = "android";
   }
 
   public abstract static class MediaRouter2.RouteCallback {
