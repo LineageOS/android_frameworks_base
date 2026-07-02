@@ -507,6 +507,124 @@ class BroadcastSinkControllerTest {
         verify(localLeBroadcastSinkProfile, never()).syncSourceStream(anySettings())
     }
 
+    @Test
+    fun registerAudioPolicy_customBluetoothPackageName_resolvesCorrectly() {
+        doReturn("com.google.android.bluetooth")
+            .`when`(context)
+            .getString(com.android.internal.R.string.config_systemBluetoothStack)
+
+        val packageInfo = PackageInfo()
+        val appInfo = ApplicationInfo()
+        appInfo.uid = 12345
+        packageInfo.applicationInfo = appInfo
+        `when`(packageManager.getPackageInfo("com.google.android.bluetooth", 0))
+            .thenReturn(packageInfo)
+
+        setupSyncConditions(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify it fetched package info using the custom package name resolved from resources
+        verify(packageManager).getPackageInfo("com.google.android.bluetooth", 0)
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+    }
+
+    @Test
+    fun registerAudioPolicy_defaultBluetoothPackageName_whenResourceNotFound() {
+        setupSyncConditions(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify it falls back to default "com.android.bluetooth" package name
+        verify(packageManager).getPackageInfo("com.android.bluetooth", 0)
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+    }
+
+    @Test
+    fun registerAudioPolicy_failsWhenUidNotFound_doesNotSync() {
+        `when`(packageManager.getPackageInfo("com.android.bluetooth", 0))
+            .thenThrow(PackageManager.NameNotFoundException())
+
+        setupSyncConditions(TEST_BROADCAST_ID)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify: sync failed and syncSourceStream was not called
+        verify(localLeBroadcastSinkProfile, never()).syncSourceStream(anySettings())
+    }
+
+    @Test
+    fun reconcileLocalSinkState_syncNeeded_registersAudioPolicy() {
+        setupSyncConditions(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        verify(audioManager).registerAudioPolicy(any())
+    }
+
+    @Test
+    fun registerAudioPolicy_registrationFails_doesNotSync() {
+        // Mock audioManager.registerAudioPolicy to return ERROR
+        `when`(audioManager.registerAudioPolicy(any())).thenReturn(AudioManager.ERROR)
+
+        setupSyncConditions(TEST_BROADCAST_ID)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify syncSourceStream is NOT called
+        verify(localLeBroadcastSinkProfile, never()).syncSourceStream(anySettings())
+    }
+
+    @Test
+    fun reconcileLocalSinkState_unsyncNeeded_unregistersAudioPolicy() {
+        val packageInfo = PackageInfo()
+        val appInfo = ApplicationInfo()
+        appInfo.uid = SYSTEM_UID
+        packageInfo.applicationInfo = appInfo
+        `when`(packageManager.getPackageInfo("com.android.bluetooth", 0)).thenReturn(packageInfo)
+
+        // Step 1: Sync to TEST_BROADCAST_ID
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+        sinkCallback.onSourceStreamSynced(TEST_BROADCAST_ID, BluetoothStatusCodes.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        verify(audioManager).registerAudioPolicy(any())
+
+        // Step 2: Trigger Unsync (Live Caption disabled)
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(false)
+        `when`(localLeBroadcastSinkProfile.unsyncSourceStream(TEST_BROADCAST_ID))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Complete unsync JNI callback
+        sinkCallback.onSourceStreamUnsynced(TEST_BROADCAST_ID, BluetoothStatusCodes.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        verify(audioManager).unregisterAudioPolicy(any())
+    }
+
     companion object {
         private const val SYSTEM_UID = 1000
         private const val TEST_BROADCAST_ID = 123
