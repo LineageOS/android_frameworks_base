@@ -1564,7 +1564,7 @@ class DesktopTasksController(
                                     performDesktopExitCleanUp(
                                         wct = wct,
                                         deskId = oldDeskId,
-                                        displayId = displayId,
+                                        displayId = displayIdForOldDesk,
                                         userId = userId,
                                         exitAction = DeskExitAction.DEACTIVATE_AND_REMOVE,
                                         removingLastTaskId = null,
@@ -1609,7 +1609,7 @@ class DesktopTasksController(
                             performDesktopExitCleanUp(
                                 wct = wct,
                                 deskId = emptiedActiveDeskId,
-                                displayId = displayId,
+                                displayId = repository.getDisplayForDesk(emptiedActiveDeskId),
                                 userId = userId,
                                 exitAction = DeskExitAction.DEACTIVATE_AND_REMOVE,
                                 removingLastTaskId = null,
