@@ -34,14 +34,6 @@ import java.util.List;
  */
 final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
     private static final String TAG = "DeviceAdapter";
-    /**
-     * SDK threshold for enabling the new haptics fallback adapter chain.
-     * The new adapters (like VibrationFallbackAdapter) are only enabled for SDK versions
-     * corresponding to 26Q4 and above (Cinnamon Bun 2, equivalent to SDK_INT_FULL >= 3700002).
-     * For older SDK versions, the legacy prebaked fallback adapter is used instead.
-     */
-    private static final int HAPTICS_FALLBACK_SDK_FULL_THRESHOLD =
-            Build.VERSION_CODES_FULL.CINNAMON_BUN + 2; // Cinnamon Bun 2 (26Q4)
 
     /**
      * The HalVibrator.getInfo might trigger HAL binder calls, so just keep a reference to
@@ -55,7 +47,8 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
      * VibratorInfo. They can be applied in a chain to a mutable list before a new VibrationEffect
      * instance is created with the final segment list.
      */
-    private final List<VibrationSegmentsAdapter> mSegmentAdapters;
+    private final List<VibrationSegmentsAdapter> mNewSegmentAdapters;
+    private final List<VibrationSegmentsAdapter> mLegacySegmentAdapters;
     /**
      * The vibration segment validators that can validate VibrationEffectSegments entries based on
      * the VibratorInfo.
@@ -63,56 +56,52 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
     private final List<VibrationSegmentsValidator> mSegmentsValidators;
 
     DeviceAdapter(VibrationSettings settings, SparseArray<HalVibrator> vibrators) {
-        if (android.os.vibrator.Flags.hapticsFallbackSupport()
-                && Build.VERSION.SDK_INT_FULL >= HAPTICS_FALLBACK_SDK_FULL_THRESHOLD) {
-            mSegmentAdapters = Arrays.asList(
-                    // Convert BeatingSegments to advanced PwleSegments, or fallback to
-                    // StepSegments.
-                    new BeatingSegmentAdapter(),
-                    // Updates primitive delays to hardware supported pauses.
-                    // It should be before VibrationFallbackAdapter to convert relative delays to
-                    // absolute pause first before applying fallback.
-                    new PrimitiveDelayAdapter(),
-                    // Replace unsupported vibration segments with fallback, the results might be
-                    // BasicPwleSegments, StepSegments or PrimitiveSegments.
-                    new VibrationFallbackAdapter(settings),
-                    // Convert BasicPwleSegments to PwleSegments based on device capabilities.
-                    // It should be after VibrationFallbackAdapter to ensure that all
-                    // BasicPwleSegments are converted to PwleSegments based on the final state
-                    // after fallback.
-                    new BasicToPwleSegmentAdapter(),
-                    // Split Pwle segments based on their duration and device supported limits.
-                    // It should be after BasicToPwleSegmentAdapter to ensure that all
-                    // BasicPwleSegments are converted to PwleSegments first.
-                    new SplitPwleSegmentsAdapter(),
-                    // Remove zero-duration step segments.
-                    // It should be after VibrationFallbackAdapter to ensure that segments are
-                    // converted to StepSegments first.
-                    new ZeroDurationSegmentsAdapter(),
-                    // Add extra ramp down segments as needed.
-                    // It should be after ZeroDurationSegmentsAdapter to ensure that all
-                    // zero-duration segments are removed before adding extra ramp down segments.
-                    new RampDownAdapter(settings.getRampDownDuration())
-            );
-        } else {
-            mSegmentAdapters = Arrays.asList(
-                    // Replace unsupported prebaked effects with fallback
-                    new PrebakedFallbackAdapter(settings.getFallbackEffects()),
-                    // Remove zero-duration step segments
-                    new ZeroDurationSegmentsAdapter(),
-                    // Updates primitive delays to hardware supported pauses
-                    new PrimitiveDelayAdapter(),
-                    // Add extra ramp down segments as needed
-                    new RampDownAdapter(settings.getRampDownDuration()),
-                    // Convert BeatingSegments to advanced PwleSegments, or fallback to
-                    // StepSegments.
-                    new BeatingSegmentAdapter(),
-                    // Convert BasicPwleSegments to PwleSegments based on device capabilities
-                    new BasicToPwleSegmentAdapter(),
-                    // Split Pwle segments based on their duration and device supported limits
-                    new SplitPwleSegmentsAdapter()
-            );
-        }
+        mLegacySegmentAdapters = Arrays.asList(
+                // Replace unsupported prebaked effects with fallback
+                new PrebakedFallbackAdapter(settings.getFallbackEffects()),
+                // Remove zero-duration step segments
+                new ZeroDurationSegmentsAdapter(),
+                // Updates primitive delays to hardware supported pauses
+                new PrimitiveDelayAdapter(),
+                // Add extra ramp down segments as needed
+                new RampDownAdapter(settings.getRampDownDuration()),
+                // Convert BeatingSegments to advanced PwleSegments, or fallback to
+                // StepSegments.
+                new BeatingSegmentAdapter(),
+                // Convert BasicPwleSegments to PwleSegments based on device capabilities
+                new BasicToPwleSegmentAdapter(),
+                // Split Pwle segments based on their duration and device supported limits
+                new SplitPwleSegmentsAdapter()
+        );
+        mNewSegmentAdapters = Arrays.asList(
+                // Convert BeatingSegments to advanced PwleSegments, or fallback to
+                // StepSegments.
+                new BeatingSegmentAdapter(),
+                // Updates primitive delays to hardware supported pauses.
+                // It should be before VibrationFallbackAdapter to convert relative delays to
+                // absolute pause first before applying fallback.
+                new PrimitiveDelayAdapter(),
+                // Replace unsupported vibration segments with fallback, the results might be
+                // BasicPwleSegments, StepSegments or PrimitiveSegments.
+                new VibrationFallbackAdapter(settings),
+                // Convert BasicPwleSegments to PwleSegments based on device capabilities.
+                // It should be after VibrationFallbackAdapter to ensure that all
+                // BasicPwleSegments are converted to PwleSegments based on the final state
+                // after fallback.
+                new BasicToPwleSegmentAdapter(),
+                // Split Pwle segments based on their duration and device supported limits.
+                // It should be after BasicToPwleSegmentAdapter to ensure that all
+                // BasicPwleSegments are converted to PwleSegments first.
+                new SplitPwleSegmentsAdapter(),
+                // Remove zero-duration step segments.
+                // It should be after VibrationFallbackAdapter to ensure that segments are
+                // converted to StepSegments first.
+                new ZeroDurationSegmentsAdapter(),
+                // Add extra ramp down segments as needed.
+                // It should be after ZeroDurationSegmentsAdapter to ensure that all
+                // zero-duration segments are removed before adding extra ramp down segments.
+                new RampDownAdapter(settings.getRampDownDuration())
+        );
         mSegmentsValidators = List.of(
                 // Validate Pwle segments base on the vibrators frequency range
                 new PwleSegmentsValidator(),
@@ -157,9 +146,14 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         int newRepeatIndex = composed.getRepeatIndex();
         long repeatingDuration = composed.getRepeatingDurationMillis();
 
-        int adapterCount = mSegmentAdapters.size();
+        boolean enableHapticsFallback =
+                android.os.vibrator.Flags.hapticsFallbackSupport() && effect.isTimelineAnchored();
+        List<VibrationSegmentsAdapter> adapters = enableHapticsFallback
+                ? mNewSegmentAdapters : mLegacySegmentAdapters;
+
+        int adapterCount = adapters.size();
         for (int i = 0; i < adapterCount; i++) {
-            newRepeatIndex = mSegmentAdapters.get(i).adaptToVibrator(info, newSegments,
+            newRepeatIndex = adapters.get(i).adaptToVibrator(info, newSegments,
                     newRepeatIndex, repeatingDuration);
         }
 
