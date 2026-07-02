@@ -53,7 +53,6 @@ import android.annotation.Nullable;
 import android.app.AppOpsManager;
 import android.os.AsyncTask;
 import android.os.Build;
-import android.permission.flags.Flags;
 import android.provider.DeviceConfig;
 import android.util.IntArray;
 import android.util.Slog;
@@ -243,10 +242,7 @@ abstract class DiscreteOpsRegistry {
     private static int[] getDefaultOpsList() {
         IntArray discreteOpsArray = new IntArray();
         discreteOpsArray.addAll(getDefaultLegacyOps());
-
-        if (Flags.enableSqliteAppopsAccesses()) {
-            discreteOpsArray.addAll(IMPORTANT_OPS_FOR_SECURITY);
-        }
+        discreteOpsArray.addAll(IMPORTANT_OPS_FOR_SECURITY);
         return discreteOpsArray.toArray();
     }
 
