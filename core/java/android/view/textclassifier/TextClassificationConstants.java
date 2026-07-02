@@ -23,8 +23,6 @@ import android.provider.DeviceConfig;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.IndentingPrintWriter;
 
-import java.util.Optional;
-
 /**
  * TextClassifier specific settings.
  *
@@ -92,6 +90,10 @@ public final class TextClassificationConstants {
      */
     private static final String SMART_SELECTION_TRIM_DELTA = "smart_selection_trim_delta";
 
+    /** The stability cooldown duration in milliseconds after a service crash. */
+    private static final String STABILITY_COOLDOWN_DURATION_MS =
+            "stability_cooldown_duration_ms";
+
     private static final String DEFAULT_TEXT_CLASSIFIER_SERVICE_PACKAGE_OVERRIDE = null;
     private static final boolean LOCAL_TEXT_CLASSIFIER_ENABLED_DEFAULT = true;
     private static final boolean SYSTEM_TEXT_CLASSIFIER_ENABLED_DEFAULT = true;
@@ -103,6 +105,7 @@ public final class TextClassificationConstants {
     private static final int GENERATE_LINKS_MAX_TEXT_LENGTH_DEFAULT = 100 * 1000;
     private static final long SYSTEM_TEXT_CLASSIFIER_API_TIMEOUT_IN_SECOND_DEFAULT = 60;
     private static final int SMART_SELECTION_TRIM_DELTA_DEFAULT = 120;
+    private static final long STABILITY_COOLDOWN_DURATION_MS_DEFAULT = 60000;
 
     private static final Object sLock = new Object();
     private static volatile boolean sMemoizedValuesInitialized;
@@ -243,6 +246,14 @@ public final class TextClassificationConstants {
         return sSmartSelectionTrimDelta;
     }
 
+    public long getStabilityCooldownDurationMs() {
+        // Read directly from DeviceConfig to allow runtime updates.
+        return DeviceConfig.getLong(
+                DeviceConfig.NAMESPACE_TEXTCLASSIFIER,
+                STABILITY_COOLDOWN_DURATION_MS,
+                STABILITY_COOLDOWN_DURATION_MS_DEFAULT);
+    }
+
     void dump(IndentingPrintWriter pw) {
         pw.println("TextClassificationConstants:");
         pw.increaseIndent();
@@ -263,6 +274,7 @@ public final class TextClassificationConstants {
                         getSystemTextClassifierApiTimeoutInSecond())
                 .println();
         pw.print(SMART_SELECTION_TRIM_DELTA, getSmartSelectionTrimDelta()).println();
+        pw.print(STABILITY_COOLDOWN_DURATION_MS, getStabilityCooldownDurationMs()).println();
         pw.decreaseIndent();
     }
 }
