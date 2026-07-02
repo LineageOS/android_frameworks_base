@@ -17,7 +17,6 @@
 package com.android.server.dreams;
 
 import static com.google.common.truth.Truth.assertThat;
-
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,17 +37,19 @@ import android.content.res.TypedArray;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamOverlayCallback;
 import android.testing.TestableLooper;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.WindowManager;
-
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
-
+import java.lang.ref.WeakReference;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -56,8 +57,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
-
-import java.lang.ref.WeakReference;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -354,5 +353,71 @@ public class DreamServiceTest {
 
         verify(keyguardManager, never()).requestDismissKeyguard(any(), any());
         assertTrue(service.wakeUpCalled());
+    }
+
+    @Test
+    public void testMouseMovement_interactiveDreamConfigEnabled_wakesUp() throws Exception {
+        final TestDreamEnvironment environment =
+                new TestDreamEnvironment.Builder(mTestableLooper)
+                        .setDismissInteractiveDreamOnMouseMove(true)
+                        .build();
+        environment.advance(TestDreamEnvironment.DREAM_STATE_STARTED);
+
+        final TestDreamService service = environment.getService();
+        service.setInteractive(true);
+        service.resetWakeUpCalled();
+
+        final long time = SystemClock.uptimeMillis();
+        final MotionEvent event = MotionEvent.obtain(
+                time, time, MotionEvent.ACTION_HOVER_MOVE, 100f, 100f, 0);
+        event.setSource(InputDevice.SOURCE_MOUSE);
+
+        environment.dispatchGenericMotionEvent(event);
+
+        assertTrue(service.wakeUpCalled());
+    }
+
+    @Test
+    public void testMouseDrag_interactiveDreamConfigEnabled_wakesUp() throws Exception {
+        final TestDreamEnvironment environment =
+                new TestDreamEnvironment.Builder(mTestableLooper)
+                        .setDismissInteractiveDreamOnMouseMove(true)
+                        .build();
+        environment.advance(TestDreamEnvironment.DREAM_STATE_STARTED);
+
+        final TestDreamService service = environment.getService();
+        service.setInteractive(true);
+        service.resetWakeUpCalled();
+
+        final long time = SystemClock.uptimeMillis();
+        final MotionEvent event = MotionEvent.obtain(
+                time, time, MotionEvent.ACTION_MOVE, 100f, 100f, 0);
+        event.setSource(InputDevice.SOURCE_MOUSE);
+
+        environment.dispatchTouchEvent(event);
+
+        assertTrue(service.wakeUpCalled());
+    }
+
+    @Test
+    public void testMouseMovement_interactiveDreamConfigDisabled_doesNotWakeUp() throws Exception {
+        final TestDreamEnvironment environment =
+                new TestDreamEnvironment.Builder(mTestableLooper)
+                        .setDismissInteractiveDreamOnMouseMove(false)
+                        .build();
+        environment.advance(TestDreamEnvironment.DREAM_STATE_STARTED);
+
+        final TestDreamService service = environment.getService();
+        service.setInteractive(true);
+        service.resetWakeUpCalled();
+
+        final long time = SystemClock.uptimeMillis();
+        final MotionEvent event = MotionEvent.obtain(
+                time, time, MotionEvent.ACTION_HOVER_MOVE, 100f, 100f, 0);
+        event.setSource(InputDevice.SOURCE_MOUSE);
+
+        environment.dispatchGenericMotionEvent(event);
+
+        assertFalse(service.wakeUpCalled());
     }
 }
