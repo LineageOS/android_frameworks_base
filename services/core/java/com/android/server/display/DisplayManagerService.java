@@ -106,7 +106,6 @@ import android.app.TaskStackListener;
 import android.app.backup.BackupManager;
 import android.app.compat.CompatChanges;
 import android.companion.virtual.IVirtualDevice;
-import android.companion.virtual.VirtualDeviceManager;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.content.BroadcastReceiver;
@@ -2191,7 +2190,8 @@ public final class DisplayManagerService extends SystemService {
         final Surface surface = virtualDisplayConfig.getSurface();
         int flags = virtualDisplayConfig.getFlags();
         if (virtualDevice != null) {
-            final VirtualDeviceManager vdm = mContext.getSystemService(VirtualDeviceManager.class);
+            final VirtualDeviceManagerInternal vdm =
+                    getLocalService(VirtualDeviceManagerInternal.class);
             if (vdm != null) {
                 try {
                     if (!vdm.isValidVirtualDeviceId(virtualDevice.getDeviceId())) {
@@ -2200,11 +2200,7 @@ public final class DisplayManagerService extends SystemService {
                 } catch (RemoteException ex) {
                     throw new SecurityException("Unable to validate virtual device");
                 }
-                final VirtualDeviceManagerInternal localVdm =
-                        getLocalService(VirtualDeviceManagerInternal.class);
-                if (localVdm != null) {
-                    flags |= localVdm.getBaseVirtualDisplayFlags(virtualDevice);
-                }
+                flags |= vdm.getBaseVirtualDisplayFlags(virtualDevice);
             }
         }
 
