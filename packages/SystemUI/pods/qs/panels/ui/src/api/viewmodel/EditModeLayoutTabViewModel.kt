@@ -17,13 +17,13 @@
 package com.android.systemui.qs.panels.ui.viewmodel
 
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
-import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
+import kotlinx.coroutines.flow.StateFlow
 
 /** Viewmodel for the Edit mode Layout tab. */
 interface EditModeLayoutTabViewModel {
 
     /** List of [QsShadeComponent] to display. */
-    val components: QsShadeComponentOrdering
+    val components: List<QsShadeComponent>
 
     /** Current state of a drag movement. */
     val dragState: DragState?
@@ -85,6 +85,6 @@ interface EditModeLayoutTabViewModel {
     )
 
     interface Factory {
-        fun create(isDualShade: Boolean): EditModeLayoutTabViewModel
+        fun create(isDualShade: Boolean, hideMedia: StateFlow<Boolean>): EditModeLayoutTabViewModel
     }
 }

@@ -26,6 +26,7 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabD
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Media
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.TilesGrid
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModelImpl
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
 @Preview
@@ -48,7 +49,8 @@ fun EditLayoutTabComponentTappedScreen(
                 fakeShadeComponentsViewModelFactory,
                 UiEventLoggerFake(),
                 fakeHapticsViewModel,
-                false,
+                hideMedia = MutableStateFlow(false),
+                isDualShade = false,
             )
             .apply { onStartMove(QsShadeComponent.TILES_GRID) }
     }
