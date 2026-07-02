@@ -14,6 +14,7 @@ mockito-ravenwood-prebuilt.jar
 framework-minus-apex.ravenwood.jar
 ext.jar
 apache-xml.jar
+okhttp.jar
 
 # Note, when we include other services.* jars, we'll need to add
 # platform_compat_config for that module too.

@@ -18,7 +18,6 @@ package android.platform.test.ravenwood;
 
 import static android.os.UserHandle.SYSTEM;
 
-
 import static org.junit.Assert.assertThrows;
 
 import android.annotation.Nullable;
@@ -56,6 +55,7 @@ import org.mockito.internal.progress.ThreadSafeMockingProgress;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -184,6 +184,13 @@ public class RavenwoodDriver {
         // Set up global error handling infrastructure
         RavenwoodErrorHandler.init();
         timings.mark("ErrorHandler Init");
+
+        // Wire up http/https handling to okhttp
+        URL.setURLStreamHandlerFactory(protocol -> switch (protocol) {
+            case "http" -> new com.android.okhttp.HttpHandler();
+            case "https" -> new com.android.okhttp.HttpsHandler();
+            default -> null;
+        });
 
         // Some process-wide initialization:
         // - maybe redirect stdout/stderr

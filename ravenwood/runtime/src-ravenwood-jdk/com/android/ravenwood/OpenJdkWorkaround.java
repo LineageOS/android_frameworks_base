@@ -169,4 +169,122 @@ public class OpenJdkWorkaround {
         }
         return null;
     }
+
+    /**
+     * Formats an IPv6 address into its textual representation, applying Android-specific
+     * rules for IPv4-compatible and IPv4-mapped addresses, and RFC 5952 zero-compression
+     * for standard IPv6 addresses.
+     * <p>
+     * This implementation is required to pass InetAddressUtilsTest.
+     * Verify with `atest CtsLibcoreTestCasesRavenwood:libcore.libcore.net.InetAddressUtilsTest`.
+     *
+     * @param address the 16-byte IPv6 address
+     * @return the formatted string representation of the address
+     */
+    public static String formatIPv6Address(byte[] address) {
+        if (isIPv4CompatibleIPv6Address(address)) {
+            return "::" + (address[12] & 0xFF) + "." + (address[13] & 0xFF) + "."
+                    + (address[14] & 0xFF) + "." + (address[15] & 0xFF);
+        }
+        if (isIPv4MappedIPv6Address(address)) {
+            return "::ffff:" + (address[12] & 0xFF) + "." + (address[13] & 0xFF) + "."
+                    + (address[14] & 0xFF) + "." + (address[15] & 0xFF);
+        }
+        return formatStandardIPv6Address(address);
+    }
+
+    /**
+     * Formats a standard IPv6 address into its textual representation, applying RFC 5952
+     * zero-compression to shorten the longest run of zero hextets.
+     *
+     * @param address the 16-byte IPv6 address
+     * @return the formatted string representation of the standard IPv6 address
+     */
+    private static String formatStandardIPv6Address(byte[] address) {
+        int longestRunStart = -1;
+        int longestRunLen = 0;
+        int currentRunStart = -1;
+        int currentRunLen = 0;
+
+        int[] hextets = new int[8];
+        for (int i = 0; i < 8; i++) {
+            hextets[i] = ((address[i * 2] & 0xFF) << 8) | (address[i * 2 + 1] & 0xFF);
+        }
+
+        for (int i = 0; i < 8; i++) {
+            if (hextets[i] == 0) {
+                if (currentRunStart == -1) {
+                    currentRunStart = i;
+                    currentRunLen = 1;
+                } else {
+                    currentRunLen++;
+                }
+                if (currentRunLen > longestRunLen) {
+                    longestRunLen = currentRunLen;
+                    longestRunStart = currentRunStart;
+                }
+            } else {
+                currentRunStart = -1;
+                currentRunLen = 0;
+            }
+        }
+
+        if (longestRunLen <= 1) {
+            longestRunStart = -1;
+            longestRunLen = 0;
+        }
+
+        StringBuilder sb = new StringBuilder(39);
+        int i = 0;
+        while (i < 8) {
+            if (i == longestRunStart) {
+                sb.append("::");
+                i += longestRunLen;
+                continue;
+            }
+            sb.append(Integer.toHexString(hextets[i]));
+            i++;
+            if (i < 8 && i != longestRunStart) {
+                sb.append(":");
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Checks if the given 16-byte IPv6 address is an IPv4-compatible IPv6 address
+     * (where the first 96 bits are zero, excluding the loopback and unspecified addresses).
+     *
+     * @param address the 16-byte IPv6 address
+     * @return true if the address is IPv4-compatible, false otherwise
+     */
+    private static boolean isIPv4CompatibleIPv6Address(byte[] address) {
+        for (int i = 0; i < 12; i++) {
+            if (address[i] != 0) {
+                return false;
+            }
+        }
+        if (address[12] == 0 && address[13] == 0 && address[14] == 0) {
+            if (address[15] == 0 || address[15] == 1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Checks if the given 16-byte IPv6 address is an IPv4-mapped IPv6 address
+     * (where the first 80 bits are zero, followed by 16 bits of 1s (0xffff)).
+     *
+     * @param address the 16-byte IPv6 address
+     * @return true if the address is IPv4-mapped, false otherwise
+     */
+    private static boolean isIPv4MappedIPv6Address(byte[] address) {
+        for (int i = 0; i < 10; i++) {
+            if (address[i] != 0) {
+                return false;
+            }
+        }
+        return address[10] == (byte) 0xFF && address[11] == (byte) 0xFF;
+    }
 }
