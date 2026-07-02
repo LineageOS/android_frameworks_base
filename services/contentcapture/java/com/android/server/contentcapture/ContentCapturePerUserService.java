@@ -417,6 +417,15 @@ final class ContentCapturePerUserService
         return new ComponentName(packageName, activityName);
     }
 
+    @GuardedBy("mLock")
+    public void notifyContentCaptureProcessingConfigurationChangedLocked(
+            @NonNull String packageName) {
+        if (!isEnabledLocked()) {
+            return;
+        }
+        // TODO(b/508133031): Propagate to ContentCaptureConfigurationFetcher and force a re-fetch.
+    }
+
     /**
      * Asserts the component is owned by the caller.
      */

@@ -119,4 +119,9 @@ oneway interface IContentCaptureManager {
      * Sets the allowlist for content protection.
      */
     void setContentProtectionAllowlist(in List<String> packageNames);
+
+    /**
+     * Notifies the system server that the content capture processing configuration has changed.
+     */
+    void notifyContentCaptureProcessingConfigurationChanged(String packageName);
 }

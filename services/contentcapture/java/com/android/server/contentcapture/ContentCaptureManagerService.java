@@ -1416,6 +1416,19 @@ public class ContentCaptureManagerService extends
                 }
             });
         }
+
+        @Override
+        public void notifyContentCaptureProcessingConfigurationChanged(
+                @NonNull String packageName) {
+            assertCalledByPackageOwner(packageName);
+            final int userId = getCallingUserId();
+            synchronized (mLock) {
+                final ContentCapturePerUserService service = getServiceForUserLocked(userId);
+                if (service != null) {
+                    service.notifyContentCaptureProcessingConfigurationChangedLocked(packageName);
+                }
+            }
+        }
     }
 
     @NonNull

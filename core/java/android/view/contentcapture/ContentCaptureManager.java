@@ -413,6 +413,13 @@ public final class ContentCaptureManager {
     public static final String DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_AUTO_DISCONNECT_TIMEOUT =
             "content_protection_auto_disconnect_timeout_ms";
 
+    /**
+     * Whether to enable the content capture processing pipeline.
+     */
+    @Hide
+    public static final String DEVICE_CONFIG_PROPERTY_ENABLE_CONTENT_CAPTURE_PROCESSING =
+            "enable_content_capture_processing";
+
     @TestApi
     public static final int LOGGING_LEVEL_OFF = 0;
 
@@ -1080,6 +1087,28 @@ public final class ContentCaptureManager {
         Objects.requireNonNull(packageNames);
         try {
             mService.setContentProtectionAllowlist(packageNames.stream().toList());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Notifies the system server that the content capture processing configuration has changed for
+     * the calling package.
+     *
+     * <p>This method should be called by the processing configuration provider service when its
+     * allowlist or rules have been updated (for example, upon receiving a push notification from
+     * the server), prompting the system server to fetch the new configuration.
+     *
+     * @throws SecurityException if the caller isn't defined as a trusted configuration provider
+     * in the {@code config_contentCaptureProcessingConfigurationProviders} config.xml.
+     */
+    @SystemApi
+    @FlaggedApi(
+            android.view.contentcapture.flags.Flags.FLAG_ENABLE_CONTENT_CAPTURE_PROCESSING_SERVICE)
+    public void notifyContentCaptureProcessingConfigurationChanged() {
+        try {
+            mService.notifyContentCaptureProcessingConfigurationChanged(mContext.getPackageName());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
