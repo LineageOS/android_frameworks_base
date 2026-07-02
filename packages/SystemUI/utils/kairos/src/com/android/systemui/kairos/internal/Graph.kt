@@ -92,12 +92,7 @@ internal class DepthTracker {
     private var dirty_depthIsDirect = false
     private var dirty_isIndirectRoot = false
 
-    private var applyInProgress = false
-
     fun schedule(scheduler: Scheduler, node: MuxNode<*, *, *, *>) {
-        // If we're in the middle of an applyChanges() call, then no need to schedule because the
-        // depth will be reset, making the schedule a no-op
-        if (applyInProgress) return
         if (dirty_depthIsDirect) {
             scheduler.schedule(dirty_directDepth, node)
         } else {
@@ -223,11 +218,6 @@ internal class DepthTracker {
         addAll(this@toScatterSet)
     }
 
-    private inline fun <R> applyUpdatesDownstream(block: () -> R): R {
-        applyInProgress = true
-        return block().also { applyInProgress = false }
-    }
-
     fun applyChanges(
         evalScope: EvalScope,
         scheduler: Scheduler,
@@ -239,25 +229,21 @@ internal class DepthTracker {
                 if (snapshotIsDirect) {
                     val oldDepth = snapshotDirectDepth
                     reset(owner as? MuxDeferredNode<*, *, *, *>)
-                    applyUpdatesDownstream {
-                        downstreamSet.adjustDirectUpstream(
-                            scheduler,
-                            oldDepth = oldDepth,
-                            newDepth = dirty_directDepth,
-                        )
-                    }
+                    downstreamSet.adjustDirectUpstream(
+                        scheduler,
+                        oldDepth = oldDepth,
+                        newDepth = dirty_directDepth,
+                    )
                 } else {
                     val oldIndirectDepth = snapshotIndirectDepth
                     val oldIndirectSet = snapshotIndirectRoots
                     reset(owner as? MuxDeferredNode<*, *, *, *>)
-                    applyUpdatesDownstream {
-                        downstreamSet.moveIndirectUpstreamToDirect(
-                            scheduler,
-                            oldIndirectDepth = oldIndirectDepth,
-                            oldIndirectSet = oldIndirectSet,
-                            newDirectDepth = dirty_directDepth,
-                        )
-                    }
+                    downstreamSet.moveIndirectUpstreamToDirect(
+                        scheduler,
+                        oldIndirectDepth = oldIndirectDepth,
+                        oldIndirectSet = oldIndirectSet,
+                        newDirectDepth = dirty_directDepth,
+                    )
                 }
             }
 
@@ -271,14 +257,12 @@ internal class DepthTracker {
                         }
                     }
                     reset(owner as? MuxDeferredNode<*, *, *, *>)
-                    applyUpdatesDownstream {
-                        downstreamSet.moveDirectUpstreamToIndirect(
-                            scheduler,
-                            oldDirectDepth = oldDirectDepth,
-                            newIndirectDepth = dirty_indirectDepth,
-                            newIndirectSet = newIndirectSet,
-                        )
-                    }
+                    downstreamSet.moveDirectUpstreamToIndirect(
+                        scheduler,
+                        oldDirectDepth = oldDirectDepth,
+                        newIndirectDepth = dirty_indirectDepth,
+                        newIndirectSet = newIndirectSet,
+                    )
                 } else {
                     val oldDepth = snapshotIndirectDepth
                     val wasIndirectRoot = snapshotIsIndirectRoot
@@ -295,15 +279,13 @@ internal class DepthTracker {
                         }
                     }
                     reset(owner as? MuxDeferredNode<*, *, *, *>)
-                    applyUpdatesDownstream {
-                        downstreamSet.adjustIndirectUpstream(
-                            scheduler,
-                            oldDepth = oldDepth,
-                            newDepth = dirty_indirectDepth,
-                            removals = removals,
-                            additions = additions,
-                        )
-                    }
+                    downstreamSet.adjustIndirectUpstream(
+                        scheduler,
+                        oldDepth = oldDepth,
+                        newDepth = dirty_indirectDepth,
+                        removals = removals,
+                        additions = additions,
+                    )
                 }
             }
 
@@ -321,11 +303,8 @@ internal class DepthTracker {
                         indirectSet = snapshotIndirectRoots,
                     )
                 }
-                return
             }
         }
-        // TODO: are earlier resets necessary if this is here?
-        reset(owner as? MuxDeferredNode<*, *, *, *>)
     }
 
     fun dirty_hasDirectUpstream(): Boolean = dirty_depthIsDirect
@@ -427,7 +406,7 @@ internal class DownstreamSet {
             )
         }
         muxMovers.forEach { mover ->
-            mover.moveIndirectPatchNodeToDirect(scheduler, oldIndirectDepth, oldIndirectSet)
+            mover.moveIndirectPatchNodeToDirect(scheduler, oldIndirectSet)
         }
     }
 
@@ -441,9 +420,7 @@ internal class DownstreamSet {
         nodes.forEach { node ->
             node.adjustIndirectUpstream(scheduler, oldDepth, newDepth, removals, additions)
         }
-        muxMovers.forEach { mover ->
-            mover.adjustIndirectPatchNode(scheduler, oldDepth, newDepth, removals, additions)
-        }
+        muxMovers.forEach { mover -> mover.adjustIndirectPatchNode(scheduler, removals, additions) }
     }
 
     fun moveDirectUpstreamToIndirect(
@@ -461,7 +438,7 @@ internal class DownstreamSet {
             )
         }
         muxMovers.forEach { mover ->
-            mover.moveDirectPatchNodeToIndirect(scheduler, newIndirectDepth, newIndirectSet)
+            mover.moveDirectPatchNodeToIndirect(scheduler, newIndirectSet)
         }
     }
 
@@ -471,7 +448,7 @@ internal class DownstreamSet {
         indirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         nodes.forEach { node -> node.removeIndirectUpstream(scheduler, depth, indirectSet) }
-        muxMovers.forEach { mover -> mover.removeIndirectPatchNode(scheduler, depth, indirectSet) }
+        muxMovers.forEach { mover -> mover.removeIndirectPatchNode(scheduler, indirectSet) }
         outputs.forEach { output -> output.kill() }
         stateWriters.fastForEach { writer -> writer.kill() }
     }
