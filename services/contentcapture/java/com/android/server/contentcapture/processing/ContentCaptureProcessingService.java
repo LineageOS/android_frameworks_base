@@ -50,6 +50,7 @@ import com.android.internal.os.IResultReceiver;
 import com.android.server.LocalServices;
 import com.android.server.contentcapture.ContentCaptureConfigurationFetcher;
 import com.android.server.contentcapture.ContentCaptureProcessingRuleSet;
+import com.android.server.contentcapture.processing.ephemeral_memory.EphemeralMemoryModule;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 
 import java.util.ArrayList;
@@ -123,7 +124,22 @@ public final class ContentCaptureProcessingService {
                 });
     }
 
-    private void registerModules() {}
+    private void registerModules() {
+        mModules.add(
+                new EphemeralMemoryModule(
+                        mHandler,
+                        new ContentCaptureProcessingModule.HintCallback() {
+                            @Override
+                            public void sendHint(@NonNull TargetedHint hint) {
+                                mHandler.post(() -> dispatchHint(hint));
+                            }
+
+                            @Override
+                            public void sendHints(@NonNull List<TargetedHint> hints) {
+                                mHandler.post(() -> dispatchHints(hints));
+                            }
+                        }));
+    }
 
     @WorkerThread
     private void updateWhitelist() {
