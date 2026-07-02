@@ -16,26 +16,23 @@
 
 package com.android.internal.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
 import android.content.Context;
 import android.util.AttributeSet;
-import android.view.View;
+import android.view.ViewGroup.AccessibilityChildSortStrategy;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 
-import java.util.ArrayList;
-
 /**
  * A custom FrameLayout used in notification templates to fix accessibility traversal order.
- *
- * NotificationFrameLayout overrides addChildrenForAccessibility to enforce linear XML
- * declaration-order traversal. This ensures TalkBack navigates notification templates in
- * the correct order without needing nested layout wrappers that could cause
- * performance regressions. See b/434604376.
- * @hide
+
+ * This layout enforces linear XML declaration-order sorting of child views during accessibility
+ * traversals. See b/434604376.
  */
+@Hide
 @RemoteViews.RemoteView
 public class NotificationFrameLayout extends FrameLayout {
 
@@ -58,25 +55,11 @@ public class NotificationFrameLayout extends FrameLayout {
     }
 
     @Override
-    public void addChildrenForAccessibility(ArrayList<View> outChildren) {
-        if (!Flags.fixExpandedNotificationA11yTraversal()) {
-            super.addChildrenForAccessibility(outChildren);
-            return;
+    @AccessibilityChildSortStrategy
+    public int getAccessibilityChildSortStrategy() {
+        if (Flags.fixExpandedNotificationA11yTraversal()) {
+            return ACCESSIBILITY_CHILD_SORT_NONE;
         }
-
-        if (getAccessibilityNodeProvider() != null) {
-            return;
-        }
-        int childCount = getChildCount();
-        for (int i = 0; i < childCount; i++) {
-            View child = getChildAt(i);
-            if (child.getVisibility() == VISIBLE) {
-                if (child.includeForAccessibility()) {
-                    outChildren.add(child);
-                } else {
-                    child.addChildrenForAccessibility(outChildren);
-                }
-            }
-        }
+        return super.getAccessibilityChildSortStrategy();
     }
 }

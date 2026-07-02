@@ -29,6 +29,7 @@ import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IdRes;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -83,6 +84,8 @@ import android.window.OnBackInvokedDispatcher;
 
 import com.android.internal.R;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -2575,12 +2578,49 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return false;
     }
 
+    /**
+     * Sorting strategies for child views during accessibility traversals.
+     */
+    @Hide
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = { "ACCESSIBILITY_CHILD_SORT_" }, value = {
+            ACCESSIBILITY_CHILD_SORT_NONE,
+            ACCESSIBILITY_CHILD_SORT_SPATIAL
+    })
+    public @interface AccessibilityChildSortStrategy {}
+
+    /**
+     * Do not sort children for accessibility. Keep the existing child order.
+     */
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    public static final int ACCESSIBILITY_CHILD_SORT_NONE = 0;
+
+    /**
+     * Sort children spatially based on their position and size. This is the default.
+     */
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    public static final int ACCESSIBILITY_CHILD_SORT_SPATIAL = 1;
+
+    /**
+     * Returns the strategy used to sort children for accessibility traversal.
+     * Subclasses can override this to customize the sorting behavior.
+     *
+     * @return The sort strategy.
+     */
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    @AccessibilityChildSortStrategy
+    public int getAccessibilityChildSortStrategy() {
+        return ACCESSIBILITY_CHILD_SORT_SPATIAL;
+    }
+
     @Override
     public void addChildrenForAccessibility(ArrayList<View> outChildren) {
         if (getAccessibilityNodeProvider() != null) {
             return;
         }
-        ChildListForAccessibility children = ChildListForAccessibility.obtain(this, true);
+        ChildListForAccessibility children = ChildListForAccessibility.obtain(this,
+                getAccessibilityChildSortStrategy());
         try {
             final int childrenCount = children.getChildCount();
             for (int i = 0; i < childrenCount; i++) {
@@ -3659,7 +3699,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             }
         }
         // Let our children have a shot in populating the event.
-        ChildListForAccessibility children = ChildListForAccessibility.obtain(this, true);
+        ChildListForAccessibility children = ChildListForAccessibility.obtain(this,
+                getAccessibilityChildSortStrategy());
         try {
             final int childCount = children.getChildCount();
             for (int i = 0; i < childCount; i++) {
@@ -9206,7 +9247,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Pooled class that orderes the children of a ViewGroup from start
      * to end based on how they are laid out and the layout direction.
      */
-    static class ChildListForAccessibility {
+    private static class ChildListForAccessibility {
 
         private static final int MAX_POOL_SIZE = 32;
 
@@ -9217,36 +9258,37 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
         private final ArrayList<ViewLocationHolder> mHolders = new ArrayList<ViewLocationHolder>();
 
-        public static ChildListForAccessibility obtain(ViewGroup parent, boolean sort) {
+        static ChildListForAccessibility obtain(ViewGroup parent,
+                @AccessibilityChildSortStrategy int sortStrategy) {
             ChildListForAccessibility list = sPool.acquire();
             if (list == null) {
                 list = new ChildListForAccessibility();
             }
-            list.init(parent, sort);
+            list.init(parent, sortStrategy);
             return list;
         }
 
-        public void recycle() {
+        void recycle() {
             clear();
             sPool.release(this);
         }
 
-        public int getChildCount() {
+        int getChildCount() {
             return mChildren.size();
         }
 
-        public View getChildAt(int index) {
+        View getChildAt(int index) {
             return mChildren.get(index);
         }
 
-        private void init(ViewGroup parent, boolean sort) {
+        private void init(ViewGroup parent, @AccessibilityChildSortStrategy int sortStrategy) {
             ArrayList<View> children = mChildren;
             final int childCount = parent.getChildCount();
             for (int i = 0; i < childCount; i++) {
                 View child = parent.getChildAt(i);
                 children.add(child);
             }
-            if (sort) {
+            if (sortStrategy == ACCESSIBILITY_CHILD_SORT_SPATIAL) {
                 ArrayList<ViewLocationHolder> holders = mHolders;
                 for (int i = 0; i < childCount; i++) {
                     View child = children.get(i);
