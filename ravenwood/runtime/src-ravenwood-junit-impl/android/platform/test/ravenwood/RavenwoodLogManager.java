@@ -15,11 +15,11 @@
  */
 package android.platform.test.ravenwood;
 
+import android.system.Os;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.LoggingPrintStream;
-import com.android.ravenwood.RavenwoodRuntimeNative;
 
 import java.io.BufferedOutputStream;
 import java.io.FileDescriptor;
@@ -137,7 +137,7 @@ public class RavenwoodLogManager {
                     sShouldAutoFlush = false;
                 } else {
                     // Now we can use JNI because native is initialized when this is called.
-                    sShouldAutoFlush = RavenwoodRuntimeNative.isatty(FileDescriptor.out);
+                    sShouldAutoFlush = Os.isatty(FileDescriptor.out);
                 }
             }
         } catch (Throwable e) {

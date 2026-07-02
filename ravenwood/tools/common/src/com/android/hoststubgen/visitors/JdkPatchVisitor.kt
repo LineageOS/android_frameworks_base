@@ -24,23 +24,61 @@ import org.objectweb.asm.Opcodes.INVOKESPECIAL
 import org.objectweb.asm.Opcodes.INVOKESTATIC
 import org.objectweb.asm.Opcodes.INVOKEVIRTUAL
 
-private const val JDK_PATCH_CLASS = "com/android/ravenwood/RavenwoodJdkPatch"
+private const val JDK_PATCH_CLASS = "android/platform/test/ravenwood/RavenwoodJdkPatch"
 
 private val classRemap = mapOf(
     "java/io/FileInputStream" to "com/android/ravenwood/RavenwoodFileInputStream",
     "java/io/FileOutputStream" to "com/android/ravenwood/RavenwoodFileOutputStream",
+    "java/nio/NioUtils" to "com/android/ravenwood/RavenwoodNioUtils",
+    "java/net/InetSocketAddress" to "com/android/ravenwood/RavenwoodInetSocketAddress",
+    "java/lang/StringFactory" to "com/android/ravenwood/RavenwoodStringFactory",
 )
 
 private val methodRemap = mapOf(
     "java/io/FileDescriptor" to mapOf(
         "getInt\$" to "getInt\$",
         "setInt\$" to "setInt\$",
+        "release\$" to "release\$",
+        "isSocket\$" to "isSocket\$",
+    ),
+    "java/net/Socket" to mapOf(
+        "getFileDescriptor\$" to "getFileDescriptor\$",
+    ),
+    "java/net/DatagramSocket" to mapOf(
+        "getFileDescriptor\$" to "getFileDescriptor\$",
+    ),
+    "java/net/ServerSocket" to mapOf(
+        "getFileDescriptor\$" to "getFileDescriptor\$",
+        "getImpl" to "getImpl",
+    ),
+    "java/net/SocketImpl" to mapOf(
+        "getFD\$" to "getFD\$",
     ),
     "java/util/LinkedHashMap" to mapOf(
         "eldest" to "eldest",
     ),
     "java/util/regex/Pattern" to mapOf(
         "compile" to "compilePattern",
+    ),
+    "java/lang/System" to mapOf(
+        "logE" to "logE",
+        "logI" to "logI",
+        "logW" to "logW",
+    ),
+    "javax/xml/parsers/DocumentBuilderFactory" to mapOf(
+        "newInstance" to "newInstance",
+    ),
+)
+
+private val fieldRemap = mapOf(
+    "java/net/Inet6Address" to mapOf(
+        "ANY" to "Inet6Address_ANY",
+        "LOOPBACK" to "Inet6Address_LOOPBACK",
+    ),
+    "java/net/Inet4Address" to mapOf(
+        "ANY" to "Inet4Address_ANY",
+        "LOOPBACK" to "Inet4Address_LOOPBACK",
+        "ALL" to "Inet4Address_ALL",
     ),
 )
 
@@ -74,6 +112,16 @@ class JdkPatchVisitor(cv: ClassVisitor) : ClassVisitor(Opcodes.ASM9, cv) {
 
     class MethodCallRewrite(mv: MethodVisitor) : MethodVisitor(Opcodes.ASM9, mv) {
 
+        override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
+            if (opcode == Opcodes.GETSTATIC) {
+                fieldRemap[owner]?.let { it[name] }?.let { newName ->
+                    super.visitFieldInsn(opcode, JDK_PATCH_CLASS, newName, descriptor)
+                    return
+                }
+            }
+            super.visitFieldInsn(opcode, owner, name, descriptor)
+        }
+
         override fun visitTypeInsn(opcode: Int, type: String) {
             // We only care about NEW and JDK classes
             if (opcode == Opcodes.NEW && type.startsWith("java/")) {
@@ -90,29 +138,39 @@ class JdkPatchVisitor(cv: ClassVisitor) : ClassVisitor(Opcodes.ASM9, cv) {
             descriptor: String,
             isInterface: Boolean
         ) {
-            if (!owner.startsWith("java/")) {
+            if (!owner.startsWith("java/") && !owner.startsWith("javax/")) {
                 // We only care about patching JDK methods
                 super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
                 return
             }
 
+            val remappedOwner = classRemap.getOrDefault(owner, owner)
+
             when (opcode) {
-                INVOKEVIRTUAL, INVOKESTATIC -> {
+                INVOKEVIRTUAL -> {
                     methodRemap[owner]?.let { it[name] }?.let { newName ->
-                        val desc = if (opcode == INVOKEVIRTUAL) {
-                            prependArgTypeToMethodDescriptor(descriptor, owner)
-                        } else {
-                            descriptor
-                        }
+                        val desc = prependArgTypeToMethodDescriptor(descriptor, owner)
                         super.visitMethodInsn(
                             INVOKESTATIC, JDK_PATCH_CLASS, newName, desc, isInterface)
                         return
                     }
+                    // Do NOT use remappedOwner for INVOKEVIRTUAL default case
+                    super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+                    return
+                }
+                INVOKESTATIC -> {
+                    methodRemap[owner]?.let { it[name] }?.let { newName ->
+                        super.visitMethodInsn(
+                            INVOKESTATIC, JDK_PATCH_CLASS, newName, descriptor, isInterface)
+                        return
+                    }
+                    // Use remappedOwner for INVOKESTATIC default case
+                    super.visitMethodInsn(opcode, remappedOwner, name, descriptor, isInterface)
+                    return
                 }
                 INVOKESPECIAL -> {
                     if (name == CTOR_NAME) {
-                        val newOwner = classRemap.getOrDefault(owner, owner)
-                        super.visitMethodInsn(opcode, newOwner, name, descriptor, isInterface)
+                        super.visitMethodInsn(opcode, remappedOwner, name, descriptor, isInterface)
                         return
                     }
                 }

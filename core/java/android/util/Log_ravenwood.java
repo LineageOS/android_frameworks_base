@@ -17,7 +17,6 @@ package android.util;
 
 import android.annotation.Nullable;
 import android.os.Process;
-import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodLogManager;
 import android.util.Log.Level;
 
@@ -43,7 +42,7 @@ public class Log_ravenwood {
 
     private static final Object sLock = new Object();
 
-    public static volatile boolean sUseRealTid = false;
+    public static volatile boolean sUseNativeCode = false;
 
     @GuardedBy("sLock")
     private static int sDefaultLogLevel;
@@ -163,20 +162,16 @@ public class Log_ravenwood {
         return 4068; // [ravenwood] This is what people use in various places.
     }
 
-    private static ThreadLocal<Integer> sTid = ThreadLocal.withInitial(Process::myTid);
-
     private static int getPid() {
-        try {
-            return RavenwoodEnvironment.getInstance().getPid();
-        } catch (Exception e) {
-            // If RavenwoodEnvironment isn't initialized yet, just use 0.
-            return 0;
+        if (sUseNativeCode) {
+            return Process.myPid();
         }
+        return 0;
     }
 
     private static long getTid() {
-        if (sUseRealTid) {
-            return sTid.get();
+        if (sUseNativeCode) {
+            return Process.myTid();
         }
         return 0;
     }
