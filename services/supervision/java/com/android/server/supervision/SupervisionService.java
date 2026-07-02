@@ -37,9 +37,7 @@ import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.KeyguardManager;
-import android.app.Notification;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.StatsManager;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
@@ -66,9 +64,7 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
-import android.content.pm.UserPackage;
 import android.os.Binder;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.PersistableBundle;
@@ -86,7 +82,6 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
-import com.android.internal.notification.SystemNotificationChannels;
 import com.android.internal.util.ConcurrentUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -106,8 +101,8 @@ import com.android.server.supervision.SupervisionUserData.PolicyData;
 import com.android.server.utils.Slogf;
 
 import java.io.FileDescriptor;
-import java.time.Duration;
 import java.io.PrintWriter;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -141,9 +136,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
             new long[] {LIMIT_REACHED_MS, WARNING_THRESHOLD_MS};
 
     @SystemServerLock(LockGuard.INDEX_SUPERVISION)
-    private final Object mLockDoNoUseDirectly = Flags.appBindingServiceRefinement()
-            ? LockGuard.installNewLock(LockGuard.INDEX_SUPERVISION)
-            : new Object();
+    private final Object mLockDoNoUseDirectly =
+            Flags.appBindingServiceRefinement()
+                    ? LockGuard.installNewLock(LockGuard.INDEX_SUPERVISION)
+                    : new Object();
 
     private final Injector mInjector;
     final SupervisionManagerInternal mInternal = new SupervisionManagerInternalImpl();
@@ -159,6 +155,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
     private StatsManager mStatsManager;
     private DevicePolicyManager mDevicePolicyManager;
     private UsageStatsManagerInternal mUsageStatsManagerInternal;
+    private SupervisionNotificationHelper mNotificationHelper;
 
     @GuardedBy("getLockObject()")
     final ArrayMap<IBinder, SupervisionListenerRecord> mSupervisionListeners = new ArrayMap<>();
@@ -505,6 +502,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
         executeOnServiceThread(
                 () -> {
                     applyPolicy(userId, persistedPolicy);
+                    handlePolicyUpdateNotification(userId, persistedPolicy);
                     dispatchSupervisionEvent(
                             userId, listener -> listener.onPolicyChanged(persistedPolicy));
                 });
@@ -581,7 +579,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
                             userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
                 }
                 setApplicationHiddenForUser(userId, packageName, true);
-                enablePendingNotificationStateLocked(userId, policy);
             }
             case PackageUsagePolicy.TYPE_ALLOWED -> {
                 if (Flags.enableSupervisionPackageUsageApis()) {
@@ -590,35 +587,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
                             userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
                 }
                 setApplicationHiddenForUser(userId, packageName, false);
-                enablePendingNotificationStateLocked(userId, policy);
             }
-            case PackageUsagePolicy.TYPE_TIME_LIMIT -> {
-                if (Flags.enableSupervisionPackageUsageApis()) {
-                    setApplicationHiddenForUser(userId, packageName, false);
-                    Duration timeLimit = policy.getTimeLimit();
-                    boolean limitReached = false;
-                    if (timeLimit != null) {
-                        long usageMillis =
-                                mUsageStatsManagerInternal.getDailyUsageMillis(userId, packageName);
-                        if (usageMillis >= timeLimit.toMillis()) {
-                            limitReached = true;
-                        }
-                    }
-                    setPackageSuspendedForUser(userId, packageName, limitReached);
-
-                    if (!limitReached && timeLimit != null) {
-                        mUsageStatsManagerInternal.addAppUsageLimit(
-                                userId,
-                                packageName,
-                                timeLimit.toMillis(),
-                                SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
-                                APP_USAGE_LIMIT_THRESHOLD_MILLIS);
-                    } else {
-                        mUsageStatsManagerInternal.removeAppUsageLimit(
-                                userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
-                    }
-                }
-            }
+            case PackageUsagePolicy.TYPE_TIME_LIMIT ->
+                    applyTimeLimitPolicy(userId, packageName, policy);
             default ->
                     Slogf.w(
                             SupervisionLog.TAG,
@@ -628,8 +599,76 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
-    private void enablePendingNotificationStateLocked(
-            @UserIdInt int userId, PackageUsagePolicy policy) {
+    private void applyTimeLimitPolicy(
+            @UserIdInt int userId, String packageName, PackageUsagePolicy policy) {
+        if (!Flags.enableSupervisionPackageUsageApis()) {
+            return;
+        }
+        setApplicationHiddenForUser(userId, packageName, false);
+        Duration timeLimit = policy.getTimeLimit();
+        if (timeLimit == null) {
+            setPackageSuspendedForUser(userId, packageName, false);
+            mUsageStatsManagerInternal.removeAppUsageLimit(
+                    userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
+            return;
+        }
+
+        long dailyUsageMillis = mUsageStatsManagerInternal.getDailyUsageMillis(userId, packageName);
+        long remainingMillis = timeLimit.toMillis() - dailyUsageMillis;
+
+        boolean limitReached = remainingMillis <= LIMIT_REACHED_MS;
+        boolean warningReached = !limitReached && remainingMillis <= WARNING_THRESHOLD_MS;
+
+        setPackageSuspendedForUser(userId, packageName, limitReached);
+
+        if (limitReached) {
+            mUsageStatsManagerInternal.removeAppUsageLimit(
+                    userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
+        } else {
+            mUsageStatsManagerInternal.addAppUsageLimit(
+                    userId,
+                    packageName,
+                    timeLimit.toMillis(),
+                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
+                    APP_USAGE_LIMIT_THRESHOLD_MILLIS);
+        }
+
+        if (warningReached) {
+            if (mNotificationHelper != null) {
+                mNotificationHelper.postApplicationTimeLimitWarningNotification(
+                        userId, packageName, Duration.ofMillis(remainingMillis));
+            }
+        }
+    }
+
+    private void handlePolicyUpdateNotification(@UserIdInt int userId, @NonNull Policy policy) {
+        switch (policy) {
+            case PackageUsagePolicy pp -> handlePackageUsagePolicyNotification(userId, pp);
+            default -> {} // No notification needed for other policy types.
+        }
+    }
+
+    private void handlePackageUsagePolicyNotification(
+            @UserIdInt int userId, @NonNull PackageUsagePolicy policy) {
+        int type = policy.getType();
+        switch (type) {
+            case PackageUsagePolicy.TYPE_BLOCKED, PackageUsagePolicy.TYPE_ALLOWED ->
+                    enablePendingNotificationState(userId, policy);
+            case PackageUsagePolicy.TYPE_TIME_LIMIT -> {
+                if (!Flags.enableSupervisionPackageUsageApis()) {
+                    return;
+                }
+                Duration timeLimit = policy.getTimeLimit();
+                if (timeLimit != null && mNotificationHelper != null) {
+                    mNotificationHelper.postApplicationTimeLimitSetNotification(
+                            userId, policy.getPackageName(), timeLimit);
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private void enablePendingNotificationState(@UserIdInt int userId, PackageUsagePolicy policy) {
         synchronized (getLockObject()) {
             PolicyData policyData = getUserDataLocked(userId).policies.get(policy.getPolicyKey());
             if (policyData != null) {
@@ -679,21 +718,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 SupervisionManager.SUPERVISION_SYSTEM_ENTITY, packageName, userId, hidden);
     }
 
-    @Nullable
-    private String getApplicationLabel(@UserIdInt int userId, String packageName) {
-        try {
-            return mPackageManager
-                    .getApplicationInfoAsUser(
-                            packageName,
-                            PackageManager.MATCH_UNINSTALLED_PACKAGES,
-                            UserHandle.of(userId))
-                    .loadLabel(mPackageManager)
-                    .toString();
-        } catch (PackageManager.NameNotFoundException e) {
-            Slogf.e(SupervisionLog.TAG, "getApplicationLabel: package not found " + packageName);
-            return null;
-        }
-    }
 
     private void setPackageSuspendedForUser(
             @UserIdInt int userId, String packageName, boolean suspended) {
@@ -746,62 +770,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
-    private void postApplicationHiddenNotification(
-            @UserIdInt int userId, String packageName, boolean hidden) {
-        String title = mInjector.context.getString(R.string.supervision_blocked_app_title);
-        String appLabel = getApplicationLabel(userId, packageName);
-        if (appLabel == null) {
-            // Package is uninstalled, just skip the notification.
-            return;
-        }
-
-        String text =
-                mInjector.context.getString(
-                        hidden
-                                ? R.string.supervision_blocked_app_content
-                                : R.string.supervision_unblocked_app_content,
-                        appLabel);
-
-        final Intent intent =
-                hidden
-                        ? new Intent(Settings.ACTION_SUPERVISION_SETTINGS)
-                                .setPackage(SETTINGS_PACKAGE_NAME)
-                        : mPackageManager.getLaunchIntentForPackage(packageName);
-
-        final Bundle extras = new Bundle();
-        extras.putString(
-                Notification.EXTRA_SUBSTITUTE_APP_NAME,
-                mInjector.context.getString(R.string.notification_channel_parental_controls));
-        final Notification notification =
-                new Notification.Builder(
-                                mInjector.context, SystemNotificationChannels.PARENTAL_CONTROLS)
-                        .setSmallIcon(R.drawable.ic_account_child_invert)
-                        .setTicker(title)
-                        .setColor(
-                                mInjector.context.getColor(
-                                        R.color.system_notification_accent_color))
-                        .setContentTitle(title)
-                        .setContentText(text)
-                        .setContentIntent(createActivityPendingIntent(intent, userId))
-                        .setExtras(extras)
-                        .build();
-
-        mNotificationManager.notifyAsUser(
-                /* tag= */ packageName, /* id= */ 0, notification, UserHandle.of(userId));
-    }
-
-    private PendingIntent createActivityPendingIntent(Intent intent, int userId) {
-        if (intent == null) {
-            return null;
-        }
-        return PendingIntent.getActivityAsUser(
-                mInjector.context,
-                /* requestCode= */ 0,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE,
-                /* options= */ null,
-                UserHandle.of(userId));
-    }
 
     @Override
     public List<UserInfo> getUsersThatRequirePlatformCredential() {
@@ -987,6 +955,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 && mDevicePolicyManager != null
                 && mUsageStatsManagerInternal != null) {
             mServiceReady = true;
+            mNotificationHelper =
+                    new SupervisionNotificationHelper(mInjector.context, mNotificationManager);
             registerListenersOnServiceReady();
             executeOnServiceThread(SupervisionManager::invalidateGetPoliciesCache);
         } else {
@@ -1597,8 +1567,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
             }
 
             // Post the notification if needed, after releasing the lock.
-            if (shouldPostNotification) {
-                postApplicationHiddenNotification(userId, packageName, isHidden);
+            if (shouldPostNotification && mNotificationHelper != null) {
+                mNotificationHelper.postApplicationHiddenNotification(
+                        userId, packageName, isHidden);
             }
         }
     }
@@ -1655,8 +1626,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 synchronized (getLockObject()) {
                     SupervisionUserData data = getUserDataLocked(userId);
                     for (var packageName : packages) {
-                        if (data.supervisionEnabled &&
-                                data.supervisionRoleHolders.contains(packageName)) {
+                        if (data.supervisionEnabled
+                                && data.supervisionRoleHolders.contains(packageName)) {
                             return true;
                         }
                     }
@@ -1712,14 +1683,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
-    private void handleAppUsageLimitNotification(
-            @UserIdInt int userId,
-            @NonNull String packageName,
-            long remainingUsageMillis,
-            long triggerThresholdMillis) {
-        // TODO(b/482425646): Display heads-up warning notification / UI to user.
-    }
-
     private void handleAppUsageLimitReached(@UserIdInt int userId, @NonNull String packageName) {
         PolicyKey policyKey =
                 PolicyKey.builder()
@@ -1761,11 +1724,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                             handleAppUsageLimitReached(userId, packageName);
 
                         } else if (usageRemainingMillis <= WARNING_THRESHOLD_MS) {
-                            handleAppUsageLimitNotification(
-                                    userId,
-                                    packageName,
-                                    usageRemainingMillis,
-                                    WARNING_THRESHOLD_MS);
+                            mNotificationHelper.postApplicationTimeLimitWarningNotification(
+                                    userId, packageName, Duration.ofMillis(usageRemainingMillis));
                         } else if (DEBUG) {
                             Slogf.w(
                                     SupervisionLog.TAG,

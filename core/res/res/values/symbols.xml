@@ -885,12 +885,15 @@
   <java-symbol type="string" name="lockscreen_emergency_call" />
   <java-symbol type="string" name="lockscreen_return_to_call" />
   <java-symbol type="string" name="long_press_power_to_turn_off_tv_toast" />
-  <java-symbol type="string" name="supervision_blocked_app_title" />
+  <java-symbol type="string" name="supervision_policy_update_title" />
   <java-symbol type="string" name="supervision_blocked_app_content" />
   <java-symbol type="string" name="supervision_unblocked_app_content" />
   <java-symbol type="string" name="supervision_suspended_app_dialog_title" />
   <java-symbol type="string" name="supervision_suspended_app_time_limits_dialog_message" />
   <java-symbol type="string" name="supervision_suspended_app_time_limits_dialog_button" />
+  <java-symbol type="string" name="supervision_app_time_limit_set_content" />
+  <java-symbol type="string" name="supervision_app_time_limit_warning_title" />
+  <java-symbol type="string" name="supervision_app_time_limit_warning_content" />
   <java-symbol type="integer" name="config_turnOffTvToastSuppressionDelayMs" />
   <java-symbol type="integer" name="config_turnOffTvToastPostDelayMs" />
   <java-symbol type="string" name="low_memory" />
