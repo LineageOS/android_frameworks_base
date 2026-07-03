@@ -125,3 +125,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "log_package_size_during_backup_and_restore"
+    namespace: "onboarding"
+    description: "Log package size during backup and restore."
+    bug: "520342852"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

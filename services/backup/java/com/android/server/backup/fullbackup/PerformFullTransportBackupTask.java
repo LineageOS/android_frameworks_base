@@ -523,6 +523,8 @@ public class PerformFullTransportBackupTask implements BackupRestoreTask, Runnab
                     if (backupPackageStatus != BackupTransport.TRANSPORT_OK) {
                         Slog.w(TAG, "Error " + backupPackageStatus + " backing up "
                                 + packageName);
+                    } else {
+                        mUserBackupManagerService.recordBackupSize(packageName, totalRead);
                     }
 
                     // Also ask the transport how long it wants us to wait before

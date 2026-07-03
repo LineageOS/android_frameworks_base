@@ -80,6 +80,7 @@ import com.android.server.backup.internal.OnTaskFinishedListener;
 import com.android.server.backup.transport.BackupTransportClient;
 import com.android.server.backup.transport.TransportConnection;
 import com.android.server.backup.utils.BackupEligibilityRules;
+import com.android.server.backup.utils.BackupManagerMonitorDumpsysUtils;
 import com.android.server.backup.utils.BackupManagerMonitorEventSender;
 
 import libcore.io.IoUtils;
@@ -153,6 +154,9 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
 
     // When did we start?
     private long mStartRealtime;
+
+    // Track the size of the most recently restored package for BMM events
+    private long mRestoredPackageSize;
 
     // State machine progress
     private UnifiedRestoreState mState;
@@ -868,6 +872,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
             // We have the data from the transport. Now we extract and strip
             // any per-package metadata (typically widget-related information)
             // if appropriate
+            mRestoredPackageSize = downloadFile.length();
             if (staging) {
                 stage.close();
                 stage =
@@ -1132,6 +1137,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
             try {
                 BackupTransportClient transport =
                         mTransportConnection.connectOrThrow(callerLogString);
+                long totalSize = 0;
                 while (status == BackupTransport.TRANSPORT_OK) {
                     // have the transport write some of the restoring data to us
                     int result = transport.getNextFullRestoreDataChunk(tWriteEnd);
@@ -1141,6 +1147,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                         if (DEBUG) {
                             Slog.v(TAG, "  <- transport provided chunk size " + result);
                         }
+                        totalSize += result;
                         if (result > bufferSize) {
                             bufferSize = result;
                             buffer = new byte[bufferSize];
@@ -1163,6 +1170,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                                             + mCurrentPackage.packageName);
                         }
                         status = BackupTransport.TRANSPORT_OK;
+                        mRestoredPackageSize = totalSize;
                         break;
                     } else {
                         // Transport reported some sort of failure; the fall-through
@@ -1499,6 +1507,11 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                 // app in the queue.
                 int size = (int) mBackupDataName.length();
                 Bundle monitoringExtras = addRestoreOperationTypeToEvent(/* extras= */ null);
+                if (Flags.logPackageSizeDuringBackupAndRestore()) {
+                    monitoringExtras.putLong(
+                            BackupManagerMonitorDumpsysUtils.EXTRA_LOG_EVENT_PACKAGE_SIZE,
+                            mRestoredPackageSize);
+                }
                 mBackupManagerMonitorEventSender.monitorEvent(
                         BackupManagerMonitor.LOG_EVENT_ID_PACKAGE_RESTORE_FINISHED,
                         mCurrentPackage,
