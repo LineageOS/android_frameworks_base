@@ -153,6 +153,7 @@ public class ShadeListBuilderTest extends SysuiTestCase {
         mListBuilder.setOnRenderListListener(mOnRenderListListener);
 
         mListBuilder.attach(mNotifCollection);
+        mListBuilder.setBundler(TestBundler.INSTANCE);
 
         mStabilityManager = spy(new TestableStabilityManager());
         mListBuilder.setNotifStabilityManager(mStabilityManager);
@@ -1516,11 +1517,14 @@ public class ShadeListBuilderTest extends SysuiTestCase {
         );
 
         // THEN all the new notifs, including the new GroupEntry, are passed to the listener
-        assertThat(listener.mEntriesReceived).containsExactly(
+        assertThat(listener.mEntriesReceived).containsAtLeast(
                 mEntrySet.get(0),
                 mBuiltList.get(1),
                 mEntrySet.get(4)
         ).inOrder(); // Order is a bonus because this listener is before sort
+        assertThat(listener.mEntriesReceived.stream().filter(
+                pipelineEntry -> pipelineEntry instanceof BundleEntry).toList().size())
+                .isEqualTo(2);
     }
 
     @Test
@@ -1560,12 +1564,15 @@ public class ShadeListBuilderTest extends SysuiTestCase {
         );
 
         // THEN all the new notifs, including the new GroupEntry, are passed to the listener
-        assertThat(listener.mEntriesReceived).containsExactly(
+        assertThat(listener.mEntriesReceived).containsAtLeast(
                 mEntrySet.get(0),
                 mEntrySet.get(1),
                 mBuiltList.get(2),
                 mEntrySet.get(7)
         ).inOrder(); // Order is a bonus because this listener is before sort
+        assertThat(listener.mEntriesReceived.stream().filter(
+                pipelineEntry -> pipelineEntry instanceof BundleEntry).toList().size())
+                .isEqualTo(2);
     }
 
     @Test
