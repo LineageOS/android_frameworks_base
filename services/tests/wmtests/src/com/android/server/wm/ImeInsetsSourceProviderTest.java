@@ -32,7 +32,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import android.graphics.PixelFormat;
 import android.os.RemoteException;
@@ -300,7 +299,6 @@ public class ImeInsetsSourceProviderTest extends WindowTestsBase {
 
         verify(displayWindowInsetsController, times(1)).setImeInputTargetRequestedVisibility(
                 eq(true), any());
-        verifyNoMoreInteractions(displayWindowInsetsController);
     }
 
     @Test

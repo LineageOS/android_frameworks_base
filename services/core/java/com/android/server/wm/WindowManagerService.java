@@ -5250,25 +5250,35 @@ public class WindowManagerService extends IWindowManager.Stub
         updateDisplayWindowRequestedVisibleTypes_enforcePermission();
         final long origId = Binder.clearCallingIdentity();
         try {
-            synchronized (mGlobalLock) {
-                final DisplayContent dc = mRoot.getDisplayContent(displayId);
-                if (dc == null || dc.mRemoteInsetsControlTarget == null) {
-                    ImeTracker.forLogging().onFailed(statsToken,
-                            ImeTracker.PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES);
-                    return;
-                }
-                ImeTracker.forLogging().onProgress(statsToken,
-                        ImeTracker.PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES);
-                final @InsetsType int changedTypes =
-                        dc.mRemoteInsetsControlTarget.updateRequestedVisibleTypes(
-                                visibleTypes, mask);
-                // TODO(b/353463205) the statsToken shouldn't be null as it is used later in the
-                //  IME provider. Check if we have to create a new request here, if null.
-                dc.getInsetsStateController().onRequestedVisibleTypesChanged(
-                        dc.mRemoteInsetsControlTarget, changedTypes, statsToken);
-            }
+            updateDisplayWindowRequestedVisibleTypesInternal(
+                    displayId,
+                    visibleTypes,
+                    mask,
+                    statsToken);
         } finally {
             Binder.restoreCallingIdentity(origId);
+        }
+    }
+
+    void updateDisplayWindowRequestedVisibleTypesInternal(int displayId,
+            @InsetsType int visibleTypes, @InsetsType int mask,
+            @Nullable ImeTracker.Token statsToken) {
+        synchronized (mGlobalLock) {
+            final DisplayContent dc = mRoot.getDisplayContent(displayId);
+            if (dc == null || dc.mRemoteInsetsControlTarget == null) {
+                ImeTracker.forLogging().onFailed(statsToken,
+                        ImeTracker.PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES);
+                return;
+            }
+            ImeTracker.forLogging().onProgress(statsToken,
+                    ImeTracker.PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES);
+            final @InsetsType int changedTypes =
+                    dc.mRemoteInsetsControlTarget.updateRequestedVisibleTypes(
+                            visibleTypes, mask);
+            // TODO(b/353463205) the statsToken shouldn't be null as it is used later in the
+            //  IME provider. Check if we have to create a new request here, if null.
+            dc.getInsetsStateController().onRequestedVisibleTypesChanged(
+                    dc.mRemoteInsetsControlTarget, changedTypes, statsToken);
         }
     }
 

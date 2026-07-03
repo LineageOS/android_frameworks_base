@@ -694,7 +694,10 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
 
                     // Updating the animatingTypes when starting the animation is not the
                     // trigger to show the IME. Thus, not sending the statsToken here.
-                    setAnimating(true /* imeAnimationOngoing */, null /* statsToken */);
+                    if (!android.view.inputmethod.Flags
+                                .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                        setAnimating(true /* imeAnimationOngoing */, null /* statsToken */);
+                    }
                     int flags = dispatchStartPositioning(mDisplayId, imeTop(hiddenY, defaultY),
                             imeTop(shownY, defaultY), mAnimationDirection == DIRECTION_SHOW,
                             isFloating, t);
@@ -742,8 +745,12 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                         t.setPosition(animatingLeash, x, y);
                         t.setAlpha(animatingLeash, 1f);
                     }
-                    setAnimating(false /* imeAnimationOngoing */,
-                            mAnimationDirection == DIRECTION_HIDE ? statsToken : null);
+                    if (!android.view.inputmethod.Flags
+                                .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                        setAnimating(
+                                false /* imeAnimationOngoing */,
+                                mAnimationDirection == DIRECTION_HIDE ? statsToken : null);
+                    }
                     if (mAnimationDirection == DIRECTION_HIDE && !mCancelled) {
                         ImeTracker.forLogging().onProgress(mStatsToken,
                                 ImeTracker.PHASE_SHELL_ANIMATION_RUNNING);

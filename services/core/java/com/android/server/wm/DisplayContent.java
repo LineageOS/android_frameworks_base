@@ -7745,6 +7745,14 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 @NonNull ImeTracker.Token statsToken) {
             // TODO(b/353463205) we won't have the statsToken in all cases, but should still log
             try {
+                if (android.view.inputmethod.Flags
+                        .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                    mWmService.updateDisplayWindowRequestedVisibleTypesInternal(
+                            mDisplayId,
+                            visible ? WindowInsets.Type.ime() : 0,
+                            WindowInsets.Type.ime(),
+                            statsToken);
+                }
                 mRemoteInsetsController.setImeInputTargetRequestedVisibility(visible,
                         statsToken);
             } catch (RemoteException e) {
