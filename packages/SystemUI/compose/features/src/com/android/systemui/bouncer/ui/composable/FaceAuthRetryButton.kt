@@ -42,6 +42,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.android.systemui.bouncer.ui.viewmodel.FaceAuthRetryButtonViewModel
+import com.android.systemui.bouncer.ui.viewmodel.FaceAuthRetryButtonViewModel.VisualState
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 
@@ -61,8 +62,8 @@ fun FaceAuthRetryButton(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             RetryButton(
                 onClick = viewModel::onClicked,
-                isRunning = viewModel.isRunning,
                 isEnabled = viewModel.isEnabled,
+                visualState = viewModel.visualState,
                 modifier = Modifier.size(40.dp),
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -78,8 +79,8 @@ fun FaceAuthRetryButton(
 @Composable
 private fun RetryButton(
     onClick: () -> Unit,
-    isRunning: Boolean,
     isEnabled: Boolean,
+    visualState: VisualState,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
@@ -99,7 +100,7 @@ private fun RetryButton(
                 imageVector = ImageVector.vectorResource(id = R.drawable.ic_face_filled),
                 contentDescription = stringResource(R.string.retry_unlock_with_face_button),
             )
-            if (isRunning) {
+            if (visualState == VisualState.FACE_AUTH_RUNNING) {
                 CircularProgressIndicator(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.primary,
