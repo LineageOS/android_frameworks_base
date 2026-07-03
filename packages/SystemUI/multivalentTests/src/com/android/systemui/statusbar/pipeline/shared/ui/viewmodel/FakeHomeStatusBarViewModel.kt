@@ -190,6 +190,9 @@ class FakeHomeStatusBarViewModel(
     val isNotificationsChipHighlightedSource = mutableStateOf(false)
     override val isNotificationsChipHighlighted: Boolean by isNotificationsChipHighlightedSource
 
+    val isNotificationsChipVisibleSource = mutableStateOf(true)
+    override val isNotificationsChipVisible: Boolean by isNotificationsChipVisibleSource
+
     val isNotificationsChipClickableSource = mutableStateOf(false)
     override val isNotificationsChipClickable: Boolean by isNotificationsChipClickableSource
 
