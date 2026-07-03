@@ -834,6 +834,12 @@ public class Notification implements Parcelable
         return mAgentInteractionFlags;
     }
 
+    @Hide
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void setAgentInteractionFlags(@AgentTaskInteractionFlag int agentInteractionFlags) {
+        mAgentInteractionFlags = agentInteractionFlags;
+    }
+
     private static final Set<Class<? extends Style>> PLATFORM_STYLE_CLASSES = Set.of(
             BigTextStyle.class,
             BigPictureStyle.class,

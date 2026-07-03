@@ -111,8 +111,7 @@ constructor(
     @VisibleForTesting
     class FullScreenIntentDecisionImpl(
         val entry: NotificationEntry,
-        @VisibleForTesting
-        val fsiDecision: FullScreenIntentDecisionProvider.Decision,
+        @VisibleForTesting val fsiDecision: FullScreenIntentDecisionProvider.Decision,
     ) : FullScreenIntentDecision, Loggable {
         var hasBeenLogged = false
 
@@ -170,6 +169,7 @@ constructor(
         addFilter(BubbleNoMetadataSuppressor())
         addFilter(HunGroupAlertBehaviorSuppressor())
         addFilter(HunSilentNotificationSuppressor())
+        addFilter(HunAgentTaskSuppressor())
         addFilter(HunJustLaunchedFsiSuppressor())
         addFilter(AlertAppSuspendedSuppressor())
         addFilter(AlertKeyguardVisibilitySuppressor(keyguardNotificationVisibilityProvider))
@@ -235,14 +235,10 @@ constructor(
         }
 
     private fun makeLoggablePeekDecision(entry: NotificationEntry): LoggableDecision =
-        checkConditions(PEEK)
-            ?: checkFilters(PEEK, entry)
-            ?: LoggableDecision.unsuppressed
+        checkConditions(PEEK) ?: checkFilters(PEEK, entry) ?: LoggableDecision.unsuppressed
 
     private fun makeLoggablePulseDecision(entry: NotificationEntry): LoggableDecision =
-        checkConditions(PULSE)
-            ?: checkFilters(PULSE, entry)
-            ?: LoggableDecision.unsuppressed
+        checkConditions(PULSE) ?: checkFilters(PULSE, entry) ?: LoggableDecision.unsuppressed
 
     override fun makeAndLogBubbleDecision(entry: NotificationEntry): Decision =
         traceSection("VisualInterruptionDecisionProviderImpl#makeAndLogBubbleDecision") {
@@ -254,9 +250,7 @@ constructor(
         }
 
     private fun makeLoggableBubbleDecision(entry: NotificationEntry): LoggableDecision =
-        checkConditions(BUBBLE)
-            ?: checkFilters(BUBBLE, entry)
-            ?: LoggableDecision.unsuppressed
+        checkConditions(BUBBLE) ?: checkFilters(BUBBLE, entry) ?: LoggableDecision.unsuppressed
 
     private fun logDecision(
         type: VisualInterruptionType,
@@ -313,7 +307,6 @@ constructor(
             eventLog.writeEvent(0x534e4554, it.number, entry.sbn.uid, it.description)
         }
     }
-
 
     private fun checkConditions(type: VisualInterruptionType) =
         conditions

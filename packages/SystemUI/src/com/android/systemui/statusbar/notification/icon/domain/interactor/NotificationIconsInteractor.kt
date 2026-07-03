@@ -74,6 +74,7 @@ constructor(
         showRepliedMessages: Boolean = true,
         showPulsing: Boolean = true,
         showAodPromoted: Boolean = true,
+        showAgentTask: Boolean = true,
     ): Flow<Set<ActiveNotificationIconModel>> {
         return combine(
             activeNotificationsRepository.activeNotifications,
@@ -111,6 +112,7 @@ constructor(
                                         showRepliedMessages = showRepliedMessages,
                                         showPulsing = showPulsing,
                                         aodPromotedKeyToHide = aodPromotedKeyToHide,
+                                        showAgentTask = showAgentTask,
                                         notifsFullyHidden = notifsFullyHidden,
                                     )
                                 }
@@ -147,6 +149,7 @@ constructor(
         showDismissed: Boolean,
         showRepliedMessages: Boolean,
         showPulsing: Boolean,
+        showAgentTask: Boolean,
         aodPromotedKeyToHide: String?,
         notifsFullyHidden: Boolean,
     ): Boolean {
@@ -157,6 +160,7 @@ constructor(
             !showRepliedMessages && model.isLastMessageFromReply -> false
             !showAmbient && model.isSuppressedFromStatusBar -> false
             !showPulsing && model.isPulsing && !notifsFullyHidden -> false
+            !showAgentTask && model.isAgentTaskHidingStatusBarIcon -> false
             model.key == aodPromotedKeyToHide -> false
             bubbles.getOrNull()?.isBubbleExpanded(model.key) == true -> false
             else -> true
@@ -264,6 +268,7 @@ constructor(
             showLowPriority = showLowPriority,
             showDismissed = false,
             showRepliedMessages = false,
+            showAgentTask = false,
         )
     }
 

@@ -335,4 +335,25 @@ class StatusBarNotificationIconsInteractorTest : SysuiTestCase() {
             // THEN it still contains icons (not empty)
             assertThat(filteredSet).isNotEmpty()
         }
+
+    @Test
+    fun filteredEntrySet_noAgentTask() =
+        testScope.runTest {
+            // GIVEN one notification is suppressed due to agent task
+            val suppressedKey = "suppressed_agent_task"
+            val suppressedNotif =
+                activeNotificationModel(
+                    key = suppressedKey,
+                    isSuppressedFromStatusBarForAgentTask = true,
+                )
+
+            activeNotificationListRepository.activeNotifications.value =
+                ActiveNotificationsStoreImpl(individuals = mapOf(suppressedKey to suppressedNotif))
+
+            // WHEN we collect statusBarNotifs
+            val value by collectLastValue(underTest.hasStatusBarNotifications)
+
+            // THEN the suppressed notification is filtered
+            assertThat(value).isFalse()
+        }
 }

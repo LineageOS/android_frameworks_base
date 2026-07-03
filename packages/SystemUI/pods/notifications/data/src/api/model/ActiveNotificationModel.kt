@@ -112,6 +112,11 @@ data class ActiveNotificationModel(
     val requestedPromotion: Boolean,
     /** True if this notification set the "is screen share" extra and false otherwise. */
     val isScreenShareNotification: Boolean,
+    /**
+     * True if this notification is from the agent with the "AGENT_TASK_INTERACTION_HIDE_STATUS_BAR"
+     * flag.
+     */
+    val isAgentTaskHidingStatusBarIcon: Boolean,
     /** The visual style of the notification, containing additional data relevant to that style. */
     val style: NotifStyle?,
 ) : ActiveNotificationEntryModel() {

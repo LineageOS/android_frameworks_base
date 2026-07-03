@@ -38,7 +38,7 @@ fun activeNotificationModel(
     isRowDismissed: Boolean = false,
     isSilent: Boolean = false,
     isLastMessageFromReply: Boolean = false,
-    isSuppressedFromStatusBar: Boolean = false,
+    isSuppressedFromStatusBarForAmbient: Boolean = false,
     isPulsing: Boolean = false,
     aodIcon: Icon? = null,
     shelfIcon: Icon? = null,
@@ -57,6 +57,7 @@ fun activeNotificationModel(
     briefContent: NotificationBriefContentModel? = null,
     notifStyle: NotifStyle? = null,
     isScreenShareNotification: Boolean = false,
+    isSuppressedFromStatusBarForAgentTask: Boolean = false,
 ) =
     ActiveNotificationModel(
         key = key,
@@ -68,7 +69,7 @@ fun activeNotificationModel(
         isRowDismissed = isRowDismissed,
         isSilent = isSilent,
         isLastMessageFromReply = isLastMessageFromReply,
-        isSuppressedFromStatusBar = isSuppressedFromStatusBar,
+        isSuppressedFromStatusBar = isSuppressedFromStatusBarForAmbient,
         isPulsing = isPulsing,
         aodIcon = aodIcon,
         shelfIcon = shelfIcon,
@@ -87,4 +88,5 @@ fun activeNotificationModel(
         briefContent = briefContent,
         style = notifStyle,
         isScreenShareNotification = isScreenShareNotification,
+        isAgentTaskHidingStatusBarIcon = isSuppressedFromStatusBarForAgentTask,
     )

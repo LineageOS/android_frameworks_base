@@ -24,6 +24,7 @@ import android.app.Notification.CATEGORY_CAR_EMERGENCY
 import android.app.Notification.CATEGORY_CAR_WARNING
 import android.app.Notification.CATEGORY_EVENT
 import android.app.Notification.CATEGORY_REMINDER
+import android.app.Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
 import android.app.Notification.VISIBILITY_PRIVATE
 import android.app.NotificationManager
 import android.app.NotificationManager.IMPORTANCE_DEFAULT
@@ -236,6 +237,18 @@ class HunSilentNotificationSuppressor :
     VisualInterruptionFilter(types = setOf(PEEK, PULSE), reason = "notification isSilent") {
     override fun shouldSuppress(entry: NotificationEntry) =
         entry.sbn.let { Flags.notificationSilentFlag() && it.notification.isSilent }
+}
+
+class HunAgentTaskSuppressor :
+    VisualInterruptionFilter(
+        types = setOf(PEEK, PULSE),
+        reason = "silent notification from current agent",
+    ) {
+    override fun shouldSuppress(entry: NotificationEntry) =
+        entry.sbn.let {
+            (it.notification.agentInteractionFlags and
+                FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS) != 0
+        }
 }
 
 class HunJustLaunchedFsiSuppressor :

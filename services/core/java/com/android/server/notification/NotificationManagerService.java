@@ -138,8 +138,8 @@ import static android.service.notification.Flags.FLAG_NOTIFICATION_CONVERSATION_
 import static android.service.notification.Flags.callstyleCallbackApi;
 import static android.service.notification.Flags.listenerHintExemptPackages;
 import static android.service.notification.Flags.notificationBitmapOffloading;
-import static android.service.notification.Flags.notificationRemoteviewBitmapOffloading;
 import static android.service.notification.Flags.notificationRegroupOnClassification;
+import static android.service.notification.Flags.notificationRemoteviewBitmapOffloading;
 import static android.service.notification.Flags.redactSensitiveNotificationsBigTextStyle;
 import static android.service.notification.Flags.redactSensitiveNotificationsFromUntrustedListeners;
 import static android.service.notification.Flags.splitSoundVibrationForNotificationBreakthrough;
@@ -10174,6 +10174,11 @@ public class NotificationManagerService extends SystemService {
                     }
                 }
             }
+        }
+
+        if (!android.app.Flags.statusBarAgentIcon()
+                || !(mStatusBar != null && mStatusBar.canSetAgentTask(pkg, userId))) {
+            notification.setAgentInteractionFlags(0);
         }
 
         notification.flags &= ~FLAG_FSI_REQUESTED_BUT_DENIED;
