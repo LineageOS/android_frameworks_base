@@ -7981,6 +7981,14 @@
     <permission android:name="android.permission.BIND_REMOTEVIEWS"
         android:protectionLevel="signature|privileged" />
 
+    <!-- @SystemApi Allows an application to read raw draw instructions from a {@link android.widget.RemoteViews}.
+         @FlaggedApi(android.appwidget.flags.Flags.FLAG_XR_WIDGETS_SUPPORT)
+         <p>Protection level: signature|privileged
+         @hide -->
+    <permission android:name="android.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS"
+        android:protectionLevel="signature|privileged"
+        android:featureFlag="android.appwidget.flags.xr_widgets_support" />
+
     <!-- Allows an application to tell the AppWidget service which application
          can access AppWidget's data.  The normal user flow is that a user
          picks an AppWidget to go into a particular host, thereby giving that
@@ -9906,7 +9914,8 @@
 
              <p>Protection level: signature|privileged
              @hide
-             @FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)        -->
+             @FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+        -->
     <permission android:name="android.permission.PROVIDE_ON_DEVICE_INTELLIGENCE"
         android:protectionLevel="signature|privileged"
         android:featureFlag="android.app.ondeviceintelligence.flags.on_device_intelligence_26q4" />

@@ -28,10 +28,7 @@ import android.os.Parcelable;
  * Object that describes how to run a remote animation.
  * <p>
  * A remote animation lets another app control the entire app transition. It does so by
- * <ul>
- *     <li>using {@link ActivityOptions#makeRemoteAnimation}</li>
- *     <li>using {@link IWindowManager#overridePendingAppTransitionRemote}</li>
- * </ul>
+ * using {@link ActivityOptions#makeRemoteAnimation}
  * to register a {@link RemoteAnimationAdapter} that describes how the animation should be run:
  * Along some meta-data, this object contains a callback that gets invoked from window manager when
  * the transition is ready to be started.

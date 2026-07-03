@@ -1646,10 +1646,11 @@ public abstract class WMShellModule {
             InteractionJankMonitor interactionJankMonitor,
             @ShellMainThread Handler handler,
             DisplayController displayController,
-            DesktopModeAnimationConfig animationConfig) {
+            DesktopModeAnimationConfig animationConfig,
+            DesktopConfig desktopConfig) {
         return new ExitDesktopTaskTransitionHandler(
                 transitions, context, interactionJankMonitor, handler, displayController,
-                animationConfig);
+                animationConfig, desktopConfig);
     }
 
     @WMSingleton
@@ -1830,6 +1831,7 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static DesktopFullscreenRequestHandler provideDesktopFullscreenRequestHandler(
+            Context context,
             ShellInit shellInit,
             DesktopModeAnimationConfig animationConfig,
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
@@ -1838,12 +1840,13 @@ public abstract class WMShellModule {
             @DynamicOverride DeskExitPolicy deskExitPolicy,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             DisplayController displayController,
-            Optional<ClientFullscreenRequestController> clientFullscreenRequestController
+            Optional<ClientFullscreenRequestController> clientFullscreenRequestController,
+            DesktopConfig desktopConfig
     ) {
-        return new DesktopFullscreenRequestHandler(shellInit, animationConfig,
+        return new DesktopFullscreenRequestHandler(context, shellInit, animationConfig,
                 desktopUserRepositories, desksOrganizer, desksController, deskExitPolicy,
                 desktopWallpaperActivityTokenProvider, displayController,
-                clientFullscreenRequestController);
+                clientFullscreenRequestController, desktopConfig);
     }
 
     @WMSingleton

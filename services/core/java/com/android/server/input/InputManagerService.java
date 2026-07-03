@@ -74,6 +74,7 @@ import android.hardware.input.IVirtualMouse;
 import android.hardware.input.IVirtualNavigationTouchpad;
 import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
+import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputGestureData;
@@ -94,6 +95,7 @@ import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
 import android.hardware.input.VirtualRotaryEncoderConfig;
 import android.hardware.input.VirtualStylusConfig;
+import android.hardware.input.VirtualTouchpadConfig;
 import android.hardware.input.VirtualTouchscreenConfig;
 import android.hardware.lights.Light;
 import android.hardware.lights.LightState;
@@ -1122,6 +1124,18 @@ public class InputManagerService extends IInputManager.Stub
 
     @NonNull
     @Override // Binder call
+    @EnforcePermission(Manifest.permission.INJECT_EVENTS)
+    public IVirtualTouchpad createVirtualTouchpad(@NonNull IBinder token,
+            @NonNull VirtualTouchpadConfig config) {
+        super.createVirtualTouchpad_enforcePermission();
+
+        checkDisplayAssociationPermission(config.associatedDisplayId, Binder.getCallingUid());
+
+        return createVirtualTouchpadInternal(token, config);
+    }
+
+    @NonNull
+    @Override // Binder call
     @EnforcePermission(anyOf = {
             Manifest.permission.INJECT_KEY_EVENTS,
             Manifest.permission.INJECT_EVENTS
@@ -2059,6 +2073,17 @@ public class InputManagerService extends IInputManager.Stub
             mVirtualDevicePorts.remove(inputPort);
         }
         mNative.changeVirtualDevices();
+    }
+
+    @NonNull
+    IVirtualTouchpad createVirtualTouchpadInternal(@NonNull IBinder token,
+            @NonNull VirtualTouchpadConfig config) {
+        Objects.requireNonNull(config.name, "Virtual touchpad name cannot be null");
+        return mVirtualInputDeviceController.createVirtualTouchpad(config.name,
+                config.vendorId, config.productId, token,
+                config.associatedDisplayId,
+                config.height, config.width, config.densityXDpi,
+                config.densityYDpi);
     }
 
     /**
@@ -4567,6 +4592,13 @@ public class InputManagerService extends IInputManager.Stub
         public IVirtualMouse createVirtualMouse(@NonNull IBinder token,
                 @NonNull VirtualMouseConfig config) {
             return InputManagerService.this.createVirtualMouseInternal(token, config);
+        }
+
+        @NonNull
+        @Override
+        public IVirtualTouchpad createVirtualTouchpad(@NonNull IBinder token,
+                @NonNull VirtualTouchpadConfig config) {
+            return InputManagerService.this.createVirtualTouchpadInternal(token, config);
         }
 
         @NonNull

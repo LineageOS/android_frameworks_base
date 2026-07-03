@@ -4382,6 +4382,7 @@
   <java-symbol type="string" name="config_defaultWearableSensingService" />
   <java-symbol type="integer" name="config_maxWearableSensingServiceConcurrentConnections" />
   <java-symbol type="string" name="config_defaultOnDeviceIntelligenceService" />
+  <java-symbol type="string" name="config_defaultGatewayInferenceService" />
   <java-symbol type="string" name="config_defaultOnDeviceSandboxedInferenceService" />
   <java-symbol type="string" name="config_onDeviceIntelligenceModelLoadedBroadcastKey" />
   <java-symbol type="string" name="config_onDeviceIntelligenceModelUnloadedBroadcastKey" />
@@ -4555,6 +4556,7 @@
 
   <!-- From media projection -->
   <java-symbol type="string" name="config_mediaProjectionPermissionDialogComponent" />
+  <java-symbol type="string" name="config_defaultScreenRecorderComponent" />
 
   <!-- Compile SDK check -->
   <java-symbol type="layout" name="unsupported_compile_sdk_dialog_content" />
@@ -5996,6 +5998,7 @@
   <java-symbol name="customColorUnderSurface" type="color"/>
   <java-symbol name="customColorWeatherTemp" type="color"/>
   <java-symbol name="customColorWidgetBackground" type="color"/>
+  <java-symbol name="customColorGenWidget" type="color"/>
   <java-symbol name="customColorSurfaceEffect0" type="color"/>
   <java-symbol name="customColorSurfaceEffect1" type="color"/>
   <java-symbol name="customColorSurfaceEffect2" type="color"/>
@@ -6031,6 +6034,7 @@
   <java-symbol name="system_under_surface_light" type="color"/>
   <java-symbol name="system_weather_temp_light" type="color"/>
   <java-symbol name="system_widget_background_light" type="color"/>
+  <java-symbol name="system_gen_widget_light" type="color"/>
 
   <java-symbol name="system_brand_a_dark" type="color"/>
   <java-symbol name="system_brand_b_dark" type="color"/>
@@ -6060,6 +6064,7 @@
   <java-symbol name="system_under_surface_dark" type="color"/>
   <java-symbol name="system_weather_temp_dark" type="color"/>
   <java-symbol name="system_widget_background_dark" type="color"/>
+  <java-symbol name="system_gen_widget_dark" type="color"/>
 
   <java-symbol name="semanticGreenContainerLow" type="color"/>
   <java-symbol name="semanticGreenOnContainerLow" type="color"/>

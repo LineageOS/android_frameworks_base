@@ -20,15 +20,19 @@ import android.animation.PropertyValuesHolder
 import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Point
 import android.graphics.Rect
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
+import android.window.IWindowContainerToken
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.R
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
@@ -61,8 +65,12 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val updateTransaction =
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
+    private val finishTransaction =
+        mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishCallback = mock<Transitions.TransitionFinishCallback>()
     private val mockDisplayController = mock<DisplayController>()
+    private val desktopConfig = mock<DesktopConfig>()
+    private val rootLeash = mock<SurfaceControl>()
 
     private lateinit var animator: DesktopToFullscreenTaskAnimator
 
@@ -76,7 +84,9 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
             )
         animator =
             DesktopToFullscreenTaskAnimator(
+                mContext,
                 DesktopModeAnimationConfig(mContext, mockDisplayController),
+                desktopConfig,
                 { updateTransaction },
                 onTaskResizeAnimationListener,
             )
@@ -87,7 +97,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
         val task =
             RunningTaskInfo().apply {
                 taskId = 1
-                token = WindowContainerToken(mock(android.window.IWindowContainerToken::class.java))
+                token = WindowContainerToken(mock(IWindowContainerToken::class.java))
             }
         val leash = mock(SurfaceControl::class.java)
         val startBounds = Rect(100, 100, 500, 500)
@@ -99,7 +109,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
                 endAbsBounds.set(endBounds)
             }
 
-        animator.animate(change, startTransaction, finishCallback)
+        animator.animate(change, rootLeash, startTransaction, finishTransaction, finishCallback)
 
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
@@ -120,7 +130,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
         val task =
             RunningTaskInfo().apply {
                 taskId = 1
-                token = WindowContainerToken(mock(android.window.IWindowContainerToken::class.java))
+                token = WindowContainerToken(mock(IWindowContainerToken::class.java))
             }
         val leash = mock(SurfaceControl::class.java)
         val startBounds = Rect(100, 100, 500, 500)
@@ -136,7 +146,9 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
 
         animator.animate(
             change,
+            rootLeash,
             startTransaction,
+            finishTransaction,
             finishCallback,
             overrideStartPosition = overrideStartPoint,
         )
@@ -155,7 +167,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
         val task =
             RunningTaskInfo().apply {
                 taskId = 1
-                token = WindowContainerToken(mock(android.window.IWindowContainerToken::class.java))
+                token = WindowContainerToken(mock(IWindowContainerToken::class.java))
             }
         val leash = mock(SurfaceControl::class.java)
         val startBounds = Rect(100, 100, 500, 500)
@@ -182,7 +194,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
             )
             .thenReturn(holder)
 
-        animator.animate(change, startTransaction, finishCallback)
+        animator.animate(change, rootLeash, startTransaction, finishTransaction, finishCallback)
 
         // Advance animation to a point where we can check updates
         animatorTestRule.advanceTimeBy(TO_FULLSCREEN_ANIMATION_DURATION_MS / 2)
@@ -190,6 +202,52 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
         verify(onTaskResizeAnimationListener)
             .onAnimationCreate(eq(task.taskId), eq(startBounds), eq(endBounds))
         verify(mockPropertyUpdater, atLeastOnce()).invoke(any(), eq(propertyName), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
+    fun animate_veilLessEnabled_usesVeilLessHelper() {
+        whenever(desktopConfig.isVeiledResizeEnabled).thenReturn(false)
+
+        val task =
+            RunningTaskInfo().apply {
+                taskId = 1
+                token = WindowContainerToken(mock(IWindowContainerToken::class.java))
+            }
+        val leash = mock(SurfaceControl::class.java)
+        val snapshot = mock(SurfaceControl::class.java)
+        val startBounds = Rect(100, 100, 500, 500)
+        val endBounds = Rect(0, 0, 1000, 1000)
+        val change =
+            TransitionInfo.Change(task.token, leash).apply {
+                taskInfo = task
+                startAbsBounds.set(startBounds)
+                endAbsBounds.set(endBounds)
+                setSnapshot(snapshot, 0f)
+            }
+
+        animator.animate(change, rootLeash, startTransaction, finishTransaction, finishCallback)
+
+        // Verify that we don't show veil (shouldShowVeil = false)
+        verify(onTaskResizeAnimationListener)
+            .onAnimationStart(
+                taskId = eq(task.taskId),
+                t = eq(startTransaction),
+                bounds = eq(startBounds),
+                shouldShowVeil = eq(false),
+            )
+
+        // Verify that startTransaction hides the taskLeash (done by VeilLessResizeAnimationHelper)
+        verify(startTransaction).hide(leash)
+
+        animatorTestRule.advanceTimeBy(TO_FULLSCREEN_ANIMATION_DURATION_MS)
+
+        // Verify cleanup uses finishTransaction (VeilLessResizeAnimationHelper.cleanUp calls
+        // remove)
+        verify(finishTransaction, atLeastOnce()).remove(any())
+
+        verify(onTaskResizeAnimationListener).onAnimationEnd(eq(task.taskId))
+        verify(finishCallback).onTransitionFinished(null)
     }
 
     companion object {

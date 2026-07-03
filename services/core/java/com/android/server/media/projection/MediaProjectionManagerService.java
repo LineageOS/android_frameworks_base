@@ -33,6 +33,8 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.server.media.projection.MediaProjectionStopController.STOP_REASON_DISPLAY_REMOVED;
 
+import static java.util.Objects.requireNonNull;
+
 import android.Manifest;
 import android.annotation.EnforcePermission;
 import android.annotation.Hide;
@@ -47,6 +49,7 @@ import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.content.ComponentName;
+import android.content.ContentProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -68,7 +71,9 @@ import android.media.projection.MediaProjectionEvent;
 import android.media.projection.MediaProjectionInfo;
 import android.media.projection.MediaProjectionManager;
 import android.media.projection.ReviewGrantedConsentResult;
+import android.media.projection.ScreenRecordingConfig;
 import android.media.projection.StopReason;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -78,6 +83,7 @@ import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Slog;
 import android.view.ContentRecordingSession;
@@ -91,6 +97,8 @@ import com.android.media.projection.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.Watchdog;
+import com.android.server.uri.UriGrantsManagerInternal;
+import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.FileDescriptor;
@@ -150,6 +158,12 @@ public final class MediaProjectionManagerService extends SystemService
     private final MediaProjectionMetricsLogger mMediaProjectionMetricsLogger;
     private final MediaProjectionStopController mMediaProjectionStopController;
     private MediaRouter.RouteInfo mMediaRouteInfo;
+
+    private UriGrantsManagerInternal mUgmInternal;
+    @GuardedBy("mLock")
+    private IBinder mPermissionOwner;
+    private ActivityTaskManagerInternal mAtmInternal;
+    private ComponentName mDefaultScreenRecorderComponent;
 
     @GuardedBy("mLock")
     private IBinder mProjectionToken;
@@ -1179,6 +1193,54 @@ public final class MediaProjectionManagerService extends SystemService
             }
         }
 
+        @Override
+        public void startScreenRecorder(ScreenRecordingConfig config) {
+            if (!Flags.screenRecordingAsAService()) {
+                return;
+            }
+            requireNonNull(config, "Screen recording config must not be null");
+            final int callingUid = Binder.getCallingUid();
+
+            if (!getAtmInternal().isUidForeground(callingUid)) {
+                throw new SecurityException("Background apps cannot start screen recording");
+            }
+
+            final Uri outputUri = config.getCustomSaveLocationUri();
+            if (outputUri != null) {
+                final int callingUserId = UserHandle.getUserId(callingUid);
+                final long token = Binder.clearCallingIdentity();
+                try {
+                    final ComponentName recorderComponent = getDefaultScreenRecorderComponent();
+                    if (recorderComponent == null) {
+                        throw new IllegalStateException(
+                                "Default screen recorder component not configured");
+                    }
+                    final String recorderPackage = recorderComponent.getPackageName();
+                    getUgmInternal().grantUriPermissionFromOwner(
+                            getPermissionOwner(),
+                            callingUid,
+                            recorderPackage,
+                            ContentProvider.getUriWithoutUserId(outputUri),
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                            ContentProvider.getUserIdFromUri(outputUri, callingUserId),
+                            UserHandle.USER_SYSTEM
+                    );
+                    Slog.d(TAG, "Screen Recording: Delegated URI permission to recorder package: "
+                            + recorderPackage);
+                } catch (SecurityException e) {
+                    Slog.e(TAG, "Screen Recording: Failed to delegate URI permission. Does the "
+                            + "caller have write access to the provided URI?", e);
+                    throw e;
+                } catch (Exception e) {
+                    Slog.e(TAG, "Screen Recording: Failed to delegate URI permission", e);
+                    throw new IllegalStateException("Failed to delegate URI permission", e);
+                } finally {
+                    Binder.restoreCallingIdentity(token);
+                }
+            }
+            // TODO(b/518562180): Implement screen recorder proxy handoff.
+        }
+
         @Override // Binder call
         public void dump(FileDescriptor fd, final PrintWriter pw, String[] args) {
             if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
@@ -1980,6 +2042,49 @@ public final class MediaProjectionManagerService extends SystemService
                 Slog.w(TAG, "Failed to notify content recording session changed", e);
             }
         }
+    }
+
+    private ActivityTaskManagerInternal getAtmInternal() {
+        if (mAtmInternal == null) {
+            mAtmInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
+        }
+        if (mAtmInternal == null) {
+            throw new IllegalStateException("ActivityTaskManagerInternal not available");
+        }
+        return mAtmInternal;
+    }
+
+    private UriGrantsManagerInternal getUgmInternal() {
+        if (mUgmInternal == null) {
+            mUgmInternal = LocalServices.getService(UriGrantsManagerInternal.class);
+        }
+        if (mUgmInternal == null) {
+            throw new IllegalStateException("UriGrantsManagerInternal not available");
+        }
+        return mUgmInternal;
+    }
+
+    private IBinder getPermissionOwner() {
+        synchronized (mLock) {
+            if (mPermissionOwner == null) {
+                mPermissionOwner = getUgmInternal().newUriPermissionOwner("media_projection");
+            }
+            if (mPermissionOwner == null) {
+                throw new IllegalStateException("UriPermissionOwner token creation failed");
+            }
+            return mPermissionOwner;
+        }
+    }
+
+    private ComponentName getDefaultScreenRecorderComponent() {
+        if (mDefaultScreenRecorderComponent == null) {
+            final String componentStr = mContext.getResources().getString(
+                    R.string.config_defaultScreenRecorderComponent);
+            if (!TextUtils.isEmpty(componentStr)) {
+                mDefaultScreenRecorderComponent = ComponentName.unflattenFromString(componentStr);
+            }
+        }
+        return mDefaultScreenRecorderComponent;
     }
 
     private static String typeToString(int type) {

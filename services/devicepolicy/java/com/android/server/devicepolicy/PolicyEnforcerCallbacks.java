@@ -66,6 +66,7 @@ import com.android.internal.util.ArrayUtils;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.server.LocalServices;
 import com.android.server.contentrestriction.ContentRestrictionManagerInternal;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.utils.Slogf;
 
@@ -480,6 +481,13 @@ public final class PolicyEnforcerCallbacks {
                         DevicePolicyCacheImpl parsedCache = (DevicePolicyCacheImpl) cache;
                         parsedCache.setScreenCaptureDisallowedUser(
                                 userId, disabled != null && disabled);
+                        if (android.app.dataleakprevention.flags.Flags
+                                .enableDataLeakPrevention()) {
+                            DataLeakPreventionManagerInternal dlp = LocalServices.getService(
+                                    DataLeakPreventionManagerInternal.class);
+                            dlp.setScreenCaptureDisallowedUser(
+                                    userId, disabled != null && disabled);
+                        }
                         updateScreenCaptureDisabled();
                     }
                 });

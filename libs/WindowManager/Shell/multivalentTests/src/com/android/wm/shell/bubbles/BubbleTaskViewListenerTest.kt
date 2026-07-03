@@ -549,10 +549,7 @@ class BubbleTaskViewListenerTest() {
                 verify(taskOrganizer).applyTransaction(wctCaptor.capture())
                 wctCaptor.lastValue
             }
-        val change = wct.changes[taskViewTaskToken.asBinder()]!!
-        if (!com.android.window.flags.Flags.enableBubbleRootTask()) {
-            assertThat(change.interceptBackPressed).isFalse()
-        }
+        assertThat(wct.changes[taskViewTaskToken.asBinder()]).isNotNull()
         assertThat(parentView.lastRemovedView).isEqualTo(mockTaskView)
         assertThat(bubbleTaskViewListener.taskView).isNull()
     }

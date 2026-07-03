@@ -48,7 +48,6 @@ import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadi
 import com.android.systemui.common.ui.compose.windowinsets.ScreenDecorProvider
 import com.android.systemui.common.ui.compose.windowinsets.rememberDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.rememberScreenCornerRadius
-import com.android.systemui.common.ui.view.setImportantForAccessibilityYesNo
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.initOnBackPressedDispatcherOwner
 import com.android.systemui.keyboard.shortcut.ui.composable.InteractionsConfig
@@ -233,12 +232,7 @@ object SceneWindowRootViewBinder {
                         )
                     )
 
-                    view.setSnapshotBinding {
-                        view.setImportantForAccessibilityYesNo(
-                            viewModel.isImportantForAccessibility
-                        )
-                        onVisibilityChangedInternal(viewModel.isVisible)
-                    }
+                    view.setSnapshotBinding { onVisibilityChangedInternal(viewModel.isVisible) }
                     awaitCancellation()
                 } finally {
                     // Here when destroyed.

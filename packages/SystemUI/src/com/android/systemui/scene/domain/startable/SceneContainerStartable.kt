@@ -1162,8 +1162,9 @@ constructor(
         applicationScope.launch {
             trustInteractor.isTrusted.pairwise().collect { (wasTrusted, isTrusted) ->
                 if (wasTrusted && !isTrusted && !deviceEntryInteractor.isDeviceEntered.value) {
-                    deviceEntryInteractor.lockNow(
-                        "Exited trusted environment while not device not entered"
+                    deviceEntryInteractor.tryLockNow(
+                        debuggingReason = "Exited trusted environment while device isn't entered",
+                        overrideTrustState = true,
                     )
                 }
             }
@@ -1181,7 +1182,10 @@ constructor(
                     // If keyguard is enabled, lock and switch to Lockscreen scene if needed.
                     // If it's not enabled, it'll be re-shown when it's enabled again.
                     if (keyguardEnabledInteractor.isKeyguardEnabled.value) {
-                        deviceEntryInteractor.lockNow("Screen timed out or WM#lockNow() called")
+                        deviceEntryInteractor.tryLockNow(
+                            debuggingReason = "Screen timed out or WM#lockNow() called",
+                            overrideTrustState = false,
+                        )
 
                         val isOccludedOrDreaming =
                             if (DriveDreamStateFromOcclusion.isEnabled) {

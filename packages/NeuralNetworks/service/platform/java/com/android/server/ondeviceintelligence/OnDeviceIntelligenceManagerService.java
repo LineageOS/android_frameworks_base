@@ -60,6 +60,13 @@ import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallba
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
+import android.app.ondeviceintelligence.GatewaySessionCallback;
+import android.app.ondeviceintelligence.IGatewaySession;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
+import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
+import android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService;
+import android.content.pm.ResolveInfo;
+import android.content.ServiceConnection;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -101,6 +108,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
+import com.android.internal.content.PackageMonitor;
 import com.android.server.FgThread;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.ServiceThread;
@@ -114,9 +122,11 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -177,12 +187,87 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     final Object mPriorityBindingLock = new Object();
 
     private final InferenceInfoStore mInferenceInfoStore;
-    private final ServiceThread mServiceThread;
+    @VisibleForTesting
+    final ServiceThread mServiceThread;
     @GuardedBy("mLock")
     private RemoteOnDeviceSandboxedInferenceService mRemoteInferenceService;
     @GuardedBy("mLock")
     private RemoteOnDeviceIntelligenceService mRemoteOnDeviceIntelligenceService;
     volatile boolean mIsServiceEnabled;
+
+    private final Object mGatewaySessionLock = new Object();
+    @GuardedBy("mGatewaySessionLock")
+    @VisibleForTesting
+    final Map<IBinder, SessionConnection> mActiveGatewaySessions = new HashMap<>();
+    private final SessionConnection.SessionLifecycleCallback mSessionLifecycleCallback =
+            new SessionConnection.SessionLifecycleCallback() {
+                @Override
+                public void onSessionConnected(@NonNull IBinder token,
+                        @NonNull SessionConnection connection) {
+                    synchronized (mGatewaySessionLock) {
+                        mActiveGatewaySessions.put(token, connection);
+                    }
+                }
+
+                @Override
+                public void onSessionDisconnected(@NonNull IBinder token) {
+                    synchronized (mGatewaySessionLock) {
+                        mActiveGatewaySessions.remove(token);
+                    }
+                }
+            };
+
+    @VisibleForTesting
+    final PackageMonitor mPackageMonitor = new PackageMonitor() {
+        @Override
+        public void onPackageUpdateFinished(String packageName, int uid) {
+            checkAndUpdate(packageName);
+        }
+
+        @Override
+        public void onPackageAdded(String packageName, int uid) {
+            checkAndUpdate(packageName);
+        }
+
+        @Override
+        public void onPackageRemoved(String packageName, int uid) {
+            checkAndUpdate(packageName);
+        }
+
+        @Override
+        public void onPackageModified(String packageName) {
+            checkAndUpdate(packageName);
+        }
+
+        private void checkAndUpdate(String packageName) {
+            boolean isBackend = false;
+            for (ComponentName backend : mCachedAvailableBackends) {
+                if (backend.getPackageName().equals(packageName)) {
+                    isBackend = true;
+                    break;
+                }
+            }
+
+            if (!isBackend) {
+                List<ResolveInfo> resolveInfos = queryGatewayServices(packageName);
+                if (resolveInfos != null && !resolveInfos.isEmpty()) {
+                    isBackend = true;
+                }
+            }
+
+            if (isBackend) {
+                updateCachedBackends();
+            }
+        }
+    };
+
+    private List<ResolveInfo> queryGatewayServices(@Nullable String packageName) {
+        Intent intent = new Intent(OnDeviceIntelligenceGatewayService.SERVICE_INTERFACE);
+        if (packageName != null) {
+            intent.setPackage(packageName);
+        }
+        return mContext.getPackageManager().queryIntentServices(intent, 0);
+    }
 
     /**
      * A map tracking the number of active inference jobs per calling UID.
@@ -209,6 +294,11 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     final java.util.Set<Integer> mHighPriorityUids = new HashSet<>();
     @GuardedBy("mLock")
     private int remoteInferenceServiceUid = -1;
+
+    @VisibleForTesting
+    ComponentName mDefaultGatewayComponentName;
+    @VisibleForTesting
+    volatile List<ComponentName> mCachedAvailableBackends = Collections.emptyList();
 
     @GuardedBy("mLock")
     private String[] mTemporaryServiceNames;
@@ -298,6 +388,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     @Override
     public void onBootPhase(int phase) {
         if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
+
             DeviceConfig.addOnPropertiesChangedListener(
                     NAMESPACE_ON_DEVICE_INTELLIGENCE,
                     BackgroundThread.getExecutor(),
@@ -308,6 +399,22 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 mActivityManager.addOnUidImportanceListener(mUidImportanceListener,
                         ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
             }
+        } else if (phase == SystemService.PHASE_BOOT_COMPLETED) {
+            try {
+                String gatewayService = mContext.getResources().getString(
+                        R.string.config_defaultGatewayInferenceService);
+                if (!TextUtils.isEmpty(gatewayService)) {
+                    mDefaultGatewayComponentName = ComponentName.unflattenFromString(
+                            gatewayService);
+                }
+            } catch (Resources.NotFoundException e) {
+                // Ignore
+            }
+            updateCachedBackends();
+
+            mPackageMonitor.register(mContext, BackgroundThread.getHandler().getLooper(),
+                    UserHandle.ALL, true);
+
         }
     }
 
@@ -337,6 +444,39 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                         Manifest.permission.DUMP, TAG);
                 return OnDeviceIntelligenceManagerService.this.getLatestInferenceInfo(
                         startTimeEpochMillis);
+            }
+
+            @Override
+            public void createGatewaySession(ComponentName backendComponent,
+                    IGatewaySessionCallback callback) {
+                mContext.enforceCallingPermission(
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, TAG);
+                Objects.requireNonNull(backendComponent);
+                Objects.requireNonNull(callback);
+
+                if (!mCachedAvailableBackends.contains(backendComponent)) {
+                    try {
+                        callback.onSessionError(
+                                GatewaySessionCallback.SESSION_ERROR_NOT_AVAILABLE,
+                                "Component " + backendComponent
+                                        + " is not an available AI Gateway backend.");
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Error invoking callback", e);
+                    }
+                    return;
+                }
+
+                SessionConnection sessionConn = new SessionConnection(mContext,
+                        mSessionLifecycleCallback, backendComponent, callback,
+                        callback.asBinder(), mServiceThread.getThreadHandler());
+                sessionConn.bind();
+            }
+
+            @Override
+            public List<ComponentName> getAvailableAiGatewayBackends() {
+                mContext.enforceCallingPermission(
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, TAG);
+                return mCachedAvailableBackends;
             }
 
             @Override
@@ -2104,5 +2244,45 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 mHighPriorityConnection = null;
             }
         }
+    }
+
+    private boolean isTemporaryServicePackage(String packageName) {
+        synchronized (mLock) {
+            if (mTemporaryServiceNames != null) {
+                for (String serviceName : mTemporaryServiceNames) {
+                    ComponentName component = ComponentName.unflattenFromString(serviceName);
+                    if (component != null && component.getPackageName().equals(packageName)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Package-private to allow triggering manual cache refreshes via the shell command executor
+     * during testing/debugging.
+     */
+    void updateCachedBackends() {
+        List<ComponentName> backends = new ArrayList<>();
+        PackageManager pm = mContext.getPackageManager();
+        List<ResolveInfo> resolveInfos = queryGatewayServices(null);
+        if (resolveInfos != null) {
+            for (ResolveInfo ri : resolveInfos) {
+                if (ri.serviceInfo == null || ri.serviceInfo.name == null) {
+                    continue;
+                }
+                ComponentName componentName = ri.serviceInfo.getComponentName();
+                if (isTemporaryServicePackage(componentName.getPackageName()) // for testing only
+                        || pm.checkPermission(
+                                Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE,
+                                componentName.getPackageName())
+                                    == PackageManager.PERMISSION_GRANTED) {
+                    backends.add(componentName);
+                }
+            }
+        }
+        mCachedAvailableBackends = Collections.unmodifiableList(backends);
     }
 }

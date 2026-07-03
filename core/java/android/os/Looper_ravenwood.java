@@ -15,13 +15,13 @@
  */
 package android.os;
 
-import android.platform.test.ravenwood.RavenwoodEnvironment;
+import android.platform.test.ravenwood.RavenwoodVmState;
 
 class Looper_ravenwood {
     static boolean isLooperClearsThreadInterruptedEnabled() {
         // On Ravenwood, @ChangeIds may not yet be ready when this method is called,
         // so manually check the test's target SDK version.
-        return RavenwoodEnvironment.getInstance().getTargetSdkLevel()
+        return RavenwoodVmState.getInstance().getTargetSdkVersion()
                 >= android.os.Build.VERSION_CODES.CINNAMON_BUN;
     }
 

@@ -1808,6 +1808,13 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
         }
 
         @Override
+        public void grantUriPermissionFromOwner(IBinder token, int fromUid, String targetPkg,
+                Uri uri, int modeFlags, int sourceUserId, int targetUserId) {
+            UriGrantsManagerService.this.grantUriPermissionFromOwner(
+                    token, fromUid, targetPkg, uri, modeFlags, sourceUserId, targetUserId);
+        }
+
+        @Override
         public boolean checkUriPermission(GrantUri grantUri, int uid, int modeFlags,
                 boolean isFullAccessForContentUri) {
             if (isFullAccessForContentUri) {

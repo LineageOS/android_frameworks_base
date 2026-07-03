@@ -201,14 +201,10 @@ internal class MuxDeferredNode<W, K, V, R>(
 
     fun removeIndirectPatchNode(
         scheduler: Scheduler,
-        depth: Int,
         indirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         // indirectly connected patches forward the indirectSet
-        if (
-            depthTracker.updateIndirectRoots(removals = indirectSet) or
-                depthTracker.removeIndirectUpstream(depth)
-        ) {
+        if (depthTracker.updateIndirectRoots(removals = indirectSet)) {
             depthTracker.schedule(scheduler, this)
         }
         patches = null
@@ -216,55 +212,43 @@ internal class MuxDeferredNode<W, K, V, R>(
 
     fun moveIndirectPatchNodeToDirect(
         scheduler: Scheduler,
-        oldIndirectDepth: Int,
         oldIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         // directly connected patches are stored as an indirect singleton set of the patchNode
-        if (
-            depthTracker.updateIndirectRoots(removals = oldIndirectSet) or
-                depthTracker.removeIndirectUpstream(oldIndirectDepth) or
-                depthTracker.setIsIndirectRoot(patchesConnectionCanRevive)
-        ) {
+        val rootsChanged = depthTracker.updateIndirectRoots(removals = oldIndirectSet)
+        val isRootChanged = depthTracker.setIsIndirectRoot(patchesConnectionCanRevive)
+        if (rootsChanged or isRootChanged) {
             depthTracker.schedule(scheduler, this)
         }
     }
 
     fun moveDirectPatchNodeToIndirect(
         scheduler: Scheduler,
-        newIndirectDepth: Int,
         newIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         // indirectly connected patches forward the indirectSet
         val rootsChanged =
             patchesConnectionCanRevive &&
                 depthTracker.updateIndirectRoots(additions = newIndirectSet, butNot = this)
-        if (
-            depthTracker.setIsIndirectRoot(false) or
-                rootsChanged or
-                depthTracker.addIndirectUpstream(oldDepth = null, newDepth = newIndirectDepth)
-        ) {
+        val isRootChanged = depthTracker.setIsIndirectRoot(false)
+        if (isRootChanged or rootsChanged) {
             depthTracker.schedule(scheduler, this)
         }
     }
 
     fun adjustIndirectPatchNode(
         scheduler: Scheduler,
-        oldDepth: Int,
-        newDepth: Int,
         removals: ScatterSet<MuxDeferredNode<*, *, *, *>>,
         additions: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         // indirectly connected patches forward the indirectSet
-        val rootsChanged =
+        if (
             patchesConnectionCanRevive &&
                 depthTracker.updateIndirectRoots(
                     additions = additions,
                     removals = removals,
                     butNot = this,
                 )
-        if (
-            rootsChanged or
-                depthTracker.addIndirectUpstream(oldDepth = oldDepth, newDepth = newDepth)
         ) {
             depthTracker.schedule(scheduler, this)
         }

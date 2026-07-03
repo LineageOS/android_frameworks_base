@@ -397,6 +397,7 @@ package android {
     field public static final String READ_PRINT_SERVICE_RECOMMENDATIONS = "android.permission.READ_PRINT_SERVICE_RECOMMENDATIONS";
     field public static final String READ_PRIVILEGED_PHONE_STATE = "android.permission.READ_PRIVILEGED_PHONE_STATE";
     field public static final String READ_PROJECTION_STATE = "android.permission.READ_PROJECTION_STATE";
+    field @FlaggedApi("android.appwidget.flags.xr_widgets_support") public static final String READ_REMOTEVIEWS_DRAW_INSTRUCTIONS = "android.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS";
     field @FlaggedApi("android.companion.task_continuity") public static final String READ_REMOTE_TASKS = "android.permission.READ_REMOTE_TASKS";
     field public static final String READ_RESTRICTED_STATS = "android.permission.READ_RESTRICTED_STATS";
     field public static final String READ_RUNTIME_PROFILES = "android.permission.READ_RUNTIME_PROFILES";
@@ -22069,6 +22070,18 @@ package android.webkit {
     method @Deprecated public static android.webkit.WebViewProviderInfo[] getAllWebViewPackages();
     method @Deprecated public static String getCurrentWebViewPackageName();
     method @Deprecated @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public static android.webkit.WebViewProviderInfo[] getValidWebViewPackages();
+  }
+
+}
+
+package android.widget {
+
+  public class RemoteViews implements android.view.LayoutInflater.Filter android.os.Parcelable {
+    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @Nullable @RequiresPermission(value=android.Manifest.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS, conditional=true) public android.widget.RemoteViews.DrawInstructions getDrawInstructions();
+  }
+
+  @FlaggedApi("android.appwidget.flags.draw_data_parcel") public static final class RemoteViews.DrawInstructions {
+    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @NonNull public java.util.List<byte[]> getInstructionsBytes();
   }
 
 }

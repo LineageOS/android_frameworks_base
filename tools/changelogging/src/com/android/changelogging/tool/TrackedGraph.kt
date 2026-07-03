@@ -18,8 +18,17 @@ package com.android.changelogging.tool
 
 import com.android.changelogging.tool.TrackedParent as RawTrackedParent
 
-class TrackedGraph(rawTypes: List<TrackedType>, rawFields: List<TrackedField>) {
-    class Type(val fqn: String, val entryPointProto: List<String>, val isPolymorphic: Boolean) {
+class TrackedGraph(
+    rawTypes: List<TrackedType>,
+    rawFields: List<TrackedField>,
+    val nonInstrumentableClasses: List<String> = emptyList(),
+) {
+    class Type(
+        val fqn: String,
+        val entryPointProto: List<String>,
+        val isPolymorphic: Boolean,
+        val isInstrumentable: Boolean,
+    ) {
         lateinit var fields: List<Field>
         var trackedParent: TrackedParent? = null
         var isImmutable = false
@@ -66,6 +75,9 @@ class TrackedGraph(rawTypes: List<TrackedType>, rawFields: List<TrackedField>) {
     sealed interface FieldType {
         val fqn: String
 
+        val isNestedImmutable: Boolean
+            get() = (this as? Nested)?.type?.isImmutable == true
+
         // For primitives, Strings, and fields with identity hash transform (i.e. integer)
         data class Simple(override val fqn: String) : FieldType
 
@@ -90,6 +102,7 @@ class TrackedGraph(rawTypes: List<TrackedType>, rawFields: List<TrackedField>) {
                     fqn = rawType.classFqn,
                     entryPointProto = rawType.entryPointProto,
                     isPolymorphic = rawType.isPolymorphic,
+                    isInstrumentable = rawType.classFqn !in nonInstrumentableClasses,
                 )
             }
         fqnToType = types.associateBy { it.fqn }

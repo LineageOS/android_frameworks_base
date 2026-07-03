@@ -51,6 +51,10 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
                 .filterNot { isConstructionTimeMutation(it) }
                 .toList()
 
+        require(mutations.all { !isInsideNonInstrumentableClass(it) }) {
+            "Unexpected tracked field mutation within a non-instrumentable class"
+        }
+
         val enclosingStatementToMutations = mutations.groupBy { getEnclosingStatement(it) }
 
         val codeChanges =
@@ -62,6 +66,20 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
             }
 
         return codeChanges
+    }
+
+    private fun isInsideNonInstrumentableClass(element: PsiElement): Boolean {
+        var current: PsiElement? = element
+        while (current != null) {
+            if (current is com.intellij.psi.PsiClass) {
+                val fqn = current.qualifiedName
+                if (fqn != null && graph.getType(fqn)?.isInstrumentable == false) {
+                    return true
+                }
+            }
+            current = current.parent
+        }
+        return false
     }
 
     private fun instrumentMutations(

@@ -2493,13 +2493,9 @@ class TaskFragment extends WindowContainer<WindowContainer> {
                 if (com.android.wm.shell.Flags.enableCreateAnyBubble()) {
                     final Task task = getTask();
                     if (task != null) {
-                        if (com.android.window.flags.Flags.enableBubbleRootTask()) {
-                            final Task rootTask = task.getRootTask();
-                            if (rootTask != null) {
-                                shouldUseTaskBounds |= rootTask.shouldIgnoreInsets();
-                            }
-                        } else {
-                            shouldUseTaskBounds |= task.mLaunchNextToBubble;
+                        final Task rootTask = task.getRootTask();
+                        if (rootTask != null) {
+                            shouldUseTaskBounds |= rootTask.shouldIgnoreInsets();
                         }
                     }
                 }

@@ -18,7 +18,6 @@
 
 package com.android.systemui.scene.ui.composable
 
-import android.os.Build
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -26,7 +25,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,9 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,11 +60,9 @@ import com.android.compose.snapshot.ObserveReads
 import com.android.systemui.DejankUtils
 import com.android.systemui.Flags
 import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
-import com.android.systemui.keyguard.ui.composable.modifier.burnInAware
 import com.android.systemui.lifecycle.rememberActivated
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
-import com.android.systemui.ribbon.ui.composable.BottomRightCornerRibbon
 import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
@@ -450,16 +444,6 @@ private fun InternalSceneContainer(
                     with(overlay) { this@overlay.Content(Modifier) }
                 }
             }
-        }
-
-        if (Build.IS_ENG) {
-            BottomRightCornerRibbon(
-                content = { Text(text = "flexi\uD83E\uDD43", color = Color.White) },
-                colorSaturation = { viewModel.ribbonColorSaturation },
-                modifier =
-                    Modifier.align(Alignment.BottomEnd)
-                        .burnInAware(movement = viewModel.burnInMovementState, isClock = false),
-            )
         }
     }
 }

@@ -373,16 +373,21 @@ constructor(
             authenticationInteractor.get().authenticationMethod.value.isSecure
     }
 
-    /** Locks the device instantly. */
-    fun lockNow(debuggingReason: String) {
-        deviceUnlockedInteractor.get().lockNow(debuggingReason)
+    /**
+     * Tries to lock the device instantly by putting the device into a locked state and showing the
+     * Lockscreen scene. If [overrideTrustState] is false, the device may not lock.
+     */
+    fun tryLockNow(debuggingReason: String, overrideTrustState: Boolean = true) {
+        val willLock =
+            deviceUnlockedInteractor.get().tryLockNow(debuggingReason, overrideTrustState)
 
         applicationScope.launch {
-            // The device unlock interactor can't lock the device if the device has SWIPE as screen
-            // lock, so we need to manually transition to lockscreen in this case.
+            // Manually transition to the lockscreen when:
+            //   - The device has SWIPE as screen lock
+            //   - Device won't attempt to lock (ie: trust state keeping device unlocked)
             if (
                 keyguardEnabledInteractor.get().isKeyguardEnabledRightNow() &&
-                    !isAuthenticationRequired()
+                    (!isAuthenticationRequired() || !willLock)
             ) {
                 sceneInteractor.get().resolveSceneFamilyOrNull(SceneFamilies.Home)?.value?.let {
                     resolvedScene ->

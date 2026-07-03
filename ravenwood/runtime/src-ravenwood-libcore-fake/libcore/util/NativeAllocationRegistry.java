@@ -15,8 +15,6 @@
  */
 package libcore.util;
 
-import com.android.ravenwood.RavenwoodRuntimeNative;
-
 import java.lang.ref.Cleaner;
 import java.lang.ref.Reference;
 
@@ -128,7 +126,5 @@ public class NativeAllocationRegistry {
         return result;
     }
 
-    public static void applyFreeFunction(long freeFunction, long nativePtr) {
-        RavenwoodRuntimeNative.applyFreeFunction(freeFunction, nativePtr);
-    }
+    public static native void applyFreeFunction(long freeFunction, long nativePtr);
 }

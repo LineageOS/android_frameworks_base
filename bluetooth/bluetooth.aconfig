@@ -28,3 +28,11 @@ flag {
   description: "Expose LE appearance value to applications to improve audio routing"
   bug: "529619419"
 }
+
+flag {
+  name: "manage_bonds_by_transport"
+  is_exported: true
+  namespace: "bluetooth"
+  description: "Updates handling in Java layer for managing bonds by transport"
+  bug: "528316899"
+}

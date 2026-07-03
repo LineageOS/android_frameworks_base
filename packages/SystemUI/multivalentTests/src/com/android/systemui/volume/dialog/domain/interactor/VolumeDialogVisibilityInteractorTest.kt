@@ -97,6 +97,22 @@ class VolumeDialogVisibilityInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun testScreenOff_dismissed() =
+        kosmos.runTest {
+            val visibilityModel by collectLastValue(underTest.dialogVisibility)
+            fakeVolumeDialogController.onShowRequested(
+                Events.SHOW_REASON_VOLUME_CHANGED,
+                false,
+                ActivityManager.LOCK_TASK_MODE_LOCKED,
+            )
+
+            fakeVolumeDialogController.onScreenOff()
+
+            assertThat(visibilityModel!!)
+                .isEqualTo(VolumeDialogVisibilityModel.Dismissed(Events.DISMISS_REASON_SCREEN_OFF))
+        }
+
+    @Test
     fun testTimeout_dismissed() =
         kosmos.runTest {
             val visibilityModel by collectLastValue(underTest.dialogVisibility)

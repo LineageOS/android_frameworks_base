@@ -18,7 +18,6 @@ package com.android.wm.shell.bubbles
 
 import android.app.ActivityManager
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.SurfaceControl
 import android.window.TaskAppearedInfo
@@ -27,7 +26,6 @@ import android.window.TaskPropertiesRequest.REQUEST_NONE
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -58,15 +56,6 @@ class BubbleRootTaskTest : ShellTestCase() {
     private lateinit var bubbleRootTask: BubbleRootTask
 
     @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    @DisableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
-    @Test
-    fun init_flagDisabled_doNothing() {
-        bubbleRootTask = BubbleRootTask(mContext, shellInit, taskOrganizer, bubbleFeatureConfig)
-        verify(shellInit, never()).addInitCallback<BubbleRootTask>(any(), any())
-        verify(taskOrganizer, never()).createTask(any())
-    }
-
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK)
     @Test
     fun init_createRootTask() {
         bubbleRootTask = BubbleRootTask(mContext, shellInit, taskOrganizer, bubbleFeatureConfig)
@@ -106,7 +95,7 @@ class BubbleRootTaskTest : ShellTestCase() {
         verify(taskOrganizer, never()).applyTransaction(any())
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK)
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun onTaskInfoChanged_updatesRootTask() {
         bubbleRootTask = BubbleRootTask(mContext, shellInit, taskOrganizer, bubbleFeatureConfig)

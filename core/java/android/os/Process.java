@@ -1170,7 +1170,7 @@ public class Process {
      */
     @RavenwoodKeep
     @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_PCC_CALLER_CHECKS_CHANGES)
-    public static final boolean areEquivalentUids(int uid1, int uid2) {
+    public static final boolean areUidsForSameApplication(int uid1, int uid2) {
         if (isPrivateComputeCoreUid(uid1)) {
             uid1 = getAppUidForPrivateComputeCoreUid(uid1);
         }

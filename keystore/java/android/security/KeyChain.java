@@ -362,37 +362,12 @@ public final class KeyChain {
     public static final int KEY_GEN_FAILURE = 7;
 
     /**
-     * Successful call to {@link #attestKey}
-     */
-    @Hide
-    public static final int KEY_ATTESTATION_SUCCESS = 0;
-
-    /**
-     * Attestation challenge missing when calling {@link #attestKey}
-     */
-    @Hide
-    public static final int KEY_ATTESTATION_MISSING_CHALLENGE = 1;
-
-    /**
-     * The caller requested Device ID attestation when calling {@link #attestKey}, but has no
-     * permissions to get device identifiers.
-     */
-    @Hide
-    public static final int KEY_ATTESTATION_CANNOT_COLLECT_DATA = 2;
-
-    /**
      * The underlying hardware does not support Device ID attestation or cannot attest to the
      * identifiers that are stored on the device. This indicates permanent inability
      * to get attestation records on the device.
      */
     @Hide
-    public static final int KEY_ATTESTATION_CANNOT_ATTEST_IDS = 3;
-
-    /**
-     * General failure when calling {@link #attestKey}
-     */
-    @Hide
-    public static final int KEY_ATTESTATION_FAILURE = 4;
+    public static final int KEY_GEN_CANNOT_ATTEST_IDS = 8;
 
     /**
      * Error code indicating that no error occurred during KeyChain selection.

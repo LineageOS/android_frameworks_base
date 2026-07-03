@@ -77,7 +77,7 @@ class BrightnessObserverTest {
         val displayModeDirector = DisplayModeDirector(
                 spyContext, testHandler, mockInjector, mockFlags,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
-        whenever(mockDeviceConfig.isVrrSupportEnabled).thenReturn(testCase.vrrSupported)
+        whenever(mockDeviceConfig.isArrSupportEnabled).thenReturn(testCase.arrSupported)
         whenever(mockDeviceConfig.refreshRateData).thenReturn(testCase.refreshRateData)
         whenever(mockDeviceConfig.defaultLowBlockingZoneRefreshRate).thenReturn(-1)
 
@@ -115,7 +115,7 @@ class BrightnessObserverTest {
     }
 
     enum class LowLightTestCase(
-        val vrrSupported: Boolean,
+        val arrSupported: Boolean,
         val refreshRateData: RefreshRateData,
         val refreshRateInLowZone: Int,
         internal val expectedRefreshRateVote: Vote,
@@ -129,7 +129,7 @@ class BrightnessObserverTest {
             true, LOW_LIGHT_REFRESH_RATE_DATA, 0,
             EXPECTED_SUPPORTED_MODES_VOTE, null
         ),
-        VRR_NOT_SUPPORTED(
+        ARR_NOT_SUPPORTED(
             false, LOW_LIGHT_REFRESH_RATE_DATA, 60,
             Vote.forPhysicalRefreshRates(60f, 60f), DisableRefreshRateSwitchingVote(true)
         ),

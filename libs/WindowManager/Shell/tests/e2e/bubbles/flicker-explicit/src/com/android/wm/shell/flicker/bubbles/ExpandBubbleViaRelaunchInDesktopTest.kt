@@ -25,7 +25,6 @@ import android.tools.NavBar.MODE_GESTURAL
 import android.view.Display.DEFAULT_DISPLAY
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.NewTasksAppHelper
-import com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK
 import com.android.wm.shell.Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PINNING
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
@@ -74,7 +73,7 @@ import org.junit.runners.MethodSorters
 //  supported in desktop mode.
 // TODO(b/502625345) Migrate tests to execute with pinning enabled.
 @RequiresFlagsDisabled(FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING, FLAG_ENABLE_BUBBLE_PINNING)
-@RequiresFlagsEnabled(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK)
+@RequiresFlagsEnabled(FLAG_ENABLE_CREATE_ANY_BUBBLE)
 @RequiresDesktopDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit
@@ -146,11 +145,7 @@ class ExpandBubbleViaRelaunchInDesktopTest :
     /** The [desktopApp] is visible behind the expanded bubble; skipping invisible assertion. */
     override fun shouldAssertPreviousBecomesInvisible() = false
 
-    @Ignore("b/500239726")
-    @Test
-    override fun appLayerResizeConsistently() {}
+    @Ignore("b/500239726") @Test override fun appLayerResizeConsistently() {}
 
-    @Ignore("b/500239726")
-    @Test
-    override fun appLayerMoveInSingleDirection() {}
+    @Ignore("b/500239726") @Test override fun appLayerMoveInSingleDirection() {}
 }

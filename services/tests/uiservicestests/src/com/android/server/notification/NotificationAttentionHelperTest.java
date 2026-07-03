@@ -62,6 +62,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import android.Manifest.permission;
@@ -3709,7 +3710,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
-    public void testBuzzBeepBlinkLocked_silentUpdate_lightStateDoesNotChange() {
+    public void testBuzzBeepBlinkLocked_silentUpdate_lightDoesNotStop() {
         setupForFancyLights();
 
         // First, start lights
@@ -3731,6 +3732,31 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verify(mPriorityNotificationLight, never())
                 .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
         verify(mPriorityNotificationLight, never()).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_afterLightStopped_lightDoesNotRestart() {
+        setupForFancyLights();
+
+        // First notification -> starts lights.
+        NotificationRecord r1 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+
+        // Attention effects are cleared (e.g. volume down pressed) -> stops lights.
+        mAttentionHelper.clearAttentionEffects();
+        verify(mPriorityNotificationLight, atLeastOnce()).turnOff();
+        Mockito.clearInvocations(mPriorityNotificationLight);
+
+        // Then the app updates the notification for whatever reason.
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light does not restart.
+        verifyNoMoreInteractions(mPriorityNotificationLight);
     }
 
     @Test

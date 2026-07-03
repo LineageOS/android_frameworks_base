@@ -46,5 +46,6 @@ val Kosmos.lockAfterDelayInteractor: LockAfterDelayInteractor by
             powerInteractor,
             sceneInteractor = sceneInteractor,
             deviceEntryInteractor = deviceEntryInteractor,
+            trustInteractor = trustInteractor,
         )
     }

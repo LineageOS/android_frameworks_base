@@ -73,13 +73,6 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "enable_bubble_root_task"
-    description: "Using a root task to manage Bubble tasks"
-    bug: "407669465"
-}
-
-flag {
-    namespace: "windowing_sdk"
     name: "virtual_gamepad_override"
     description: "Enables the virtual gamepad override on allowlisted games on foldables."
     bug: "447093535"

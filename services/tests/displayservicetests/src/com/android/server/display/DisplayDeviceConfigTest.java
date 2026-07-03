@@ -1339,7 +1339,7 @@ public final class DisplayDeviceConfigTest {
                 + "</lowPowerSupportedModes>\n";
     }
 
-    private String getLowLightVrrSupportedModesConfig() {
+    private String getLowLightArrSupportedModesConfig() {
         return "<supportedModes>\n"
                 + "    <point>\n"
                 + "        <first>60</first>\n"
@@ -1976,7 +1976,7 @@ public final class DisplayDeviceConfigTest {
                 +                   "<nits>-1</nits>\n"
                 +               "</displayBrightnessPoint>\n"
                 +           "</blockingZoneThreshold>\n"
-                + getLowLightVrrSupportedModesConfig()
+                + getLowLightArrSupportedModesConfig()
                 +       "</lowerBlockingZoneConfigs>\n"
                 +       "<higherBlockingZoneConfigs>\n"
                 +           "<defaultRefreshRate>90</defaultRefreshRate>\n"

@@ -852,10 +852,6 @@ final class ProcStateController {
         }
         // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_isPendingFinishAttach)
 
-        if (edge.hasFlags(BIND_WAIVE_PRIORITY)) {
-            return MAX_PROCESS_STATE;
-        }
-
         // LINT.IfChange(evaluateProcState_ServiceBindingEdge_AllowOomManagement)
         // If the binding allows OOM management, and the target node has shown UI and is not the
         // home process, its ProcState cannot be promoted by this edge. Thus, we return
@@ -900,6 +896,10 @@ final class ProcStateController {
     // TODO: b/523051709 - Analyze the result of the inconsistent behavior.
     // LINT.IfChange(ServiceBindingEdge_evaluatePersistentPolicy)
     static @ProcessState int evaluatePersistentPolicy(@NonNull ServiceBindingEdge edge) {
+        if (edge.hasFlags(BIND_WAIVE_PRIORITY)) {
+            return MAX_PROCESS_STATE;
+        }
+
         final @ProcessState int sourceProcState = edge.getSource().getProcState();
 
         // Return early when the source is not persistent.
@@ -929,6 +929,10 @@ final class ProcStateController {
     // LINT.IfChange(ServiceBindingEdge_evaluateMainPolicy)
     static @ProcessState int evaluateMainPolicy(@NonNull ServiceBindingEdge edge,
             @NonNull GlobalArgs globalArgs) {
+        if (edge.hasFlags(BIND_WAIVE_PRIORITY)) {
+            return MAX_PROCESS_STATE;
+        }
+
         final @ProcessState int sourceProcState = edge.getSource().getProcState();
 
         if (edge.hasFlags(BIND_IMPORTANT_BACKGROUND)) {
@@ -973,12 +977,6 @@ final class ProcStateController {
      */
     @VisibleForTesting
     @GuardedBy("edge.getSource().mProcLock")
-    // b/475982338 Inconsistent behavior with OomAdjusterImpl:
-    // In OomAdjusterImpl, the BIND_TREAT_LIKE_ACTIVITY flag is not waived when the
-    // BIND_WAIVE_PRIORITY flag is set. In contrast, ProcStateController allows BIND_WAIVE_PRIORITY
-    // to waive the effect of BIND_TREAT_LIKE_ACTIVITY via an early exit in evaluateProcState().
-    // This behavior change should be safe because BIND_WAIVE_PRIORITY and BIND_TREAT_LIKE_ACTIVITY
-    // should not be set simultaneously.
     // LINT.IfChange(ServiceBindingEdge_evaluateTreatLikeActivityPolicy)
     static @ProcessState int evaluateTreatLikeActivityPolicy(@NonNull ServiceBindingEdge edge) {
         if (edge.getSource().getProcState() > PROCESS_STATE_CACHED_ACTIVITY) {

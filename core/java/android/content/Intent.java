@@ -1535,7 +1535,6 @@ public class Intent implements Parcelable, Cloneable {
      * that should be used to invoke the assist. If not set, invoke the assist on the default
      * display is suggested.
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_ASSIST_DISPLAY_ID_PUBLIC)
     public static final String EXTRA_ASSIST_DISPLAY_ID =
             "android.intent.extra.ASSIST_DISPLAY_ID";
 

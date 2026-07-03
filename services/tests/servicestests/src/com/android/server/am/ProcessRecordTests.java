@@ -95,7 +95,8 @@ public class ProcessRecordTests {
 
             sService = mock(ActivityManagerService.class);
             final MemoryLimiter.Limiter limiter = mock(MemoryLimiter.Limiter.class);
-            doReturn(limiter).when(sService).newMemoryLimiter();
+            doReturn(limiter).when(sService).newMemoryLimiter(
+                    new ManifestMemoryBudgets(new ApplicationInfo(), null));
             sService.mOomAdjuster = mock(OomAdjuster.class);
             sService.mConstants = new ActivityManagerConstants(sContext, sService,
                     new android.os.Handler(sContext.getMainLooper()));

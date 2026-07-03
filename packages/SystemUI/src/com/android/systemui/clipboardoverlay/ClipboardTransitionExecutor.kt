@@ -25,7 +25,6 @@ import android.util.Log
 import android.util.Pair
 import android.view.IRemoteAnimationFinishedCallback
 import android.view.IRemoteAnimationRunner
-import android.view.RemoteAnimationAdapter
 import android.view.RemoteAnimationTarget
 import android.view.View
 import android.view.Window
@@ -77,13 +76,6 @@ constructor(
             )
         } else {
             context.startActivity(intent, transition.first.toBundle())
-        }
-        val runner = RemoteAnimationAdapter(NULL_ACTIVITY_TRANSITION, 0, 0)
-        try {
-            checkNotNull(WindowManagerGlobal.getWindowManagerService())
-                .overridePendingAppTransitionRemote(runner, displayTracker.defaultDisplayId)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error overriding clipboard app transition", e)
         }
     }
 

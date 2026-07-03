@@ -18,7 +18,6 @@ package android.platform.test.ravenwood;
 
 import static android.os.UserHandle.SYSTEM;
 
-
 import static org.junit.Assert.assertThrows;
 
 import android.annotation.Nullable;
@@ -56,6 +55,7 @@ import org.mockito.internal.progress.ThreadSafeMockingProgress;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -173,9 +173,7 @@ public class RavenwoodDriver {
         RavenwoodInternalUtils.log(TAG, "globalInitInner()");
 
         // Registering the exit hook to flush log.
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            RavenwoodLogManager.flush();
-        }));
+        Runtime.getRuntime().addShutdownHook(new Thread(RavenwoodLogManager::flush));
 
         // Parse ravenwood properties and initialize the "environment".
         // This also unlocks the ability to use android.util.Log.
@@ -186,6 +184,13 @@ public class RavenwoodDriver {
         // Set up global error handling infrastructure
         RavenwoodErrorHandler.init();
         timings.mark("ErrorHandler Init");
+
+        // Wire up http/https handling to okhttp
+        URL.setURLStreamHandlerFactory(protocol -> switch (protocol) {
+            case "http" -> new com.android.okhttp.HttpHandler();
+            case "https" -> new com.android.okhttp.HttpsHandler();
+            default -> null;
+        });
 
         // Some process-wide initialization:
         // - maybe redirect stdout/stderr
@@ -216,7 +221,7 @@ public class RavenwoodDriver {
         RavenwoodLogManager.refreshShouldAutoFlush();
 
         // We can start to use native code
-        Log_ravenwood.sUseRealTid = true;
+        Log_ravenwood.sUseNativeCode = true;
 
         // Do the basic set up for the android sysprops.
         RavenwoodSystemProperties.initialize();
@@ -377,12 +382,13 @@ public class RavenwoodDriver {
 
     private static void dumpRavenwoodProperties() {
         var env = RavenwoodEnvironment.getInstance();
+        var state = RavenwoodVmState.getInstance();
         StringBuilder sb = new StringBuilder();
         sb.append("Ravenwood properties:\n");
         sb.append("  moduleName=").append(env.getTestModuleName()).append("\n");
         sb.append("  targetPackageName=").append(env.getTargetPackageName()).append("\n");
         sb.append("  testPackageName=").append(env.getInstPackageName()).append("\n");
-        sb.append("  targetSdkLevel=").append(env.getTargetSdkLevel()).append("\n");
+        sb.append("  targetSdkLevel=").append(state.getTargetSdkVersion()).append("\n");
         sb.append("  Exp-API=").append(RavenwoodExperimentalApiChecker.isExperimentalApiEnabled()
                 ? "enabled" : "disabled").append("\n");
         Log.i(TAG, sb.toString().trim());

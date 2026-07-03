@@ -72,6 +72,7 @@ constructor(
     private val powerInteractor: PowerInteractor,
     private val sceneInteractor: SceneInteractor,
     private val deviceEntryInteractor: DeviceEntryInteractor,
+    private val trustInteractor: TrustInteractor,
 ) {
 
     val lockAfterDelayState: StateFlow<LockAfterDelayTimerState> = repository.lockAfterDelayState
@@ -159,7 +160,22 @@ constructor(
                         state.isTransitioning(to = Scenes.Dream) || state.isIdle(Scenes.Dream)
 
                     if (isDreaming && powerInteractor.detailedWakefulness.value.isAwake()) {
-                        ensureTimerRunning("dreaming and isDeviceEntered == false")
+                        // Only start a lock delay if the lockActionOnSleep has a delayed lock
+                        // AND the device isn't trusted (ie: being kept unlocked by features like
+                        // extend unlock). To determineLockActionOnSleep, this assumes the dream
+                        // started from a power button press because SysUI can't currently determine
+                        // the action that caused dream to begin (b/524687167).
+                        if (
+                            !trustInteractor.isTrusted.value ||
+                                determineLockActionOnSleep(
+                                        lastSleepReason = WakeSleepReason.POWER_BUTTON,
+                                        powerButtonLaunchGestureTriggered = false,
+                                        asleepFromPreviouslyEnteredDevice = true,
+                                    )
+                                    .type == LockType.LOCK_AFTER_DELAY
+                        ) {
+                            ensureTimerRunning("dreaming and isDeviceEntered == false")
+                        }
                     }
                 }
             }

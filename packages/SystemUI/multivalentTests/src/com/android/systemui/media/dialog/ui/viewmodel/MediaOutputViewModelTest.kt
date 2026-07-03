@@ -45,6 +45,7 @@ import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFa
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.data.repository.UserRestrictionsRepository
 import com.android.systemui.media.dialog.ui.model.MediaItem
+import com.android.systemui.media.dialog.ui.model.SelectionAndGroupMemberState
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
@@ -246,8 +247,8 @@ class MediaOutputViewModelTest : SysuiTestCase() {
             assertThat(mappedItem).isNotNull()
             assertThat(mappedItem?.title).isEqualTo("Test Speaker")
             assertThat(mappedItem?.icon).isEqualTo(mockIcon)
-            assertThat(mappedItem?.isSelectable).isTrue()
-            assertThat(mappedItem?.isSelected).isFalse()
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.UNSELECTED_ADDABLE)
             assertThat(mappedItem?.isConnected).isTrue()
         }
 
@@ -279,6 +280,132 @@ class MediaOutputViewModelTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(uiState?.mediaItemList).isEqualTo(initialList)
+        }
+
+    @Test
+    fun createMediaItemList_singleSelectedDevice_mapsToSelectedNone() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val device = MediaDeviceModel(id = "device_1", name = "D1", isSelected = true)
+
+            testRouterStateFlow.tryEmit(testRouterStateFlow.value.copy(deviceList = listOf(device)))
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.SELECTED_NONE)
+        }
+
+    @Test
+    fun createMediaItemList_groupSelectedDeviceAndDeselectable_mapsToSelectedRemovable() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val selectedRemovable =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = true,
+                    isDeselectable = true,
+                )
+            val selectedOther = MediaDeviceModel(id = "device_2", name = "D2", isSelected = true)
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(
+                    deviceList = listOf(selectedRemovable, selectedOther)
+                )
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.SELECTED_REMOVABLE)
+        }
+
+    @Test
+    fun createMediaItemList_groupSelectedDeviceNotDeselectable_mapsToSelectedFixed() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val selectedFixed =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = true,
+                    isDeselectable = false,
+                )
+            val selectedOther = MediaDeviceModel(id = "device_2", name = "D2", isSelected = true)
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(selectedFixed, selectedOther))
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.SELECTED_FIXED)
+        }
+
+    @Test
+    fun createMediaItemList_unselectedDeviceNotSelectable_mapsToUnselected() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val unselected =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = false,
+                    isSelectable = false,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(unselected))
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.UNSELECTED_FIXED)
+        }
+
+    @Test
+    fun createMediaItemList_unselectedDeviceSelectable_mapsToUnselectedAddable() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val unselectedAddable =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = false,
+                    isSelectable = true,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(unselectedAddable))
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.UNSELECTED_ADDABLE)
         }
 
     @Test
@@ -548,5 +675,113 @@ class MediaOutputViewModelTest : SysuiTestCase() {
             val item = items?.find { it.id == "test_id" }
             assertThat(item).isNotNull()
             assertThat(item?.isVolumeControlAllowed).isTrue()
+        }
+
+    @Test
+    fun createMediaItemList_invalidUnselectedDeselectable_fallsBackToUnselectedFixed() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val invalidDevice =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = false,
+                    isSelectable = false,
+                    isDeselectable = true,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(invalidDevice))
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.UNSELECTED_FIXED)
+        }
+
+    @Test
+    fun createMediaItemList_invalidUnselectedSelectableDeselectable_fallsBackToUnselectedAddable() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val invalidDevice =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = false,
+                    isSelectable = true,
+                    isDeselectable = true,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(invalidDevice))
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.UNSELECTED_ADDABLE)
+        }
+
+    @Test
+    fun createMediaItemList_invalidSelectedSelectableNotDeselectable_fallsBackToSelectedFixed() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val invalidDevice =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = true,
+                    isSelectable = true,
+                    isDeselectable = false,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(invalidDevice))
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.SELECTED_FIXED)
+        }
+
+    @Test
+    fun createMediaItemList_invalidSelectedSelectableDeselectable_fallsBackToSelectedRemovable() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val invalidDevice =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "D1",
+                    isSelected = true,
+                    isSelectable = true,
+                    isDeselectable = true,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(invalidDevice))
+            )
+            runCurrent()
+
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem?.selectionAndGroupMemberState)
+                .isEqualTo(SelectionAndGroupMemberState.SELECTED_REMOVABLE)
         }
 }

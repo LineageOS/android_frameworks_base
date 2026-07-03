@@ -395,7 +395,8 @@ public class MockingOomAdjusterTests {
                 mActivityStateHandlerThread.getLooper());
         mService.mAtmInternal = spy(mService.mActivityTaskManager.getAtmInternal());
         // Ensure clients can get a valid memory limiter.  The limiter will do nothing.
-        when(mService.newMemoryLimiter()).thenReturn(mMemoryLimiter.newLimiter());
+        when(mService.newMemoryLimiter(any())).thenReturn(
+                mMemoryLimiter.newLimiter(new ManifestMemoryBudgets(new ApplicationInfo(), null)));
     }
 
     @SuppressWarnings("GuardedBy")

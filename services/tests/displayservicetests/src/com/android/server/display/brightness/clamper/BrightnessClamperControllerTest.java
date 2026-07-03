@@ -36,6 +36,7 @@ import android.content.Context;
 import android.hardware.SensorManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.Handler;
+import android.os.IBinder;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
@@ -45,6 +46,7 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.display.DisplayBrightnessState;
+import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.clamper.BrightnessClamperController.ModifiersAggregatedState;
 import com.android.server.display.config.SensorData;
@@ -325,9 +327,11 @@ public class BrightnessClamperControllerTest {
         BrightnessRangeOverrideModifier modifier = mock(BrightnessRangeOverrideModifier.class);
         mTestInjector = new TestInjector(List.of(modifier));
         mClamperController = createBrightnessClamperController();
+        BrightnessRangeOverride override =
+                new BrightnessRangeOverride(0.1f, 0.8f, reason, mock(IBinder.class));
 
-        mClamperController.setBrightnessRangeOverride(0.1f, 0.8f, reason);
-        verify(modifier).setBrightnessRange(eq(0.1f), eq(0.8f), eq(reason));
+        mClamperController.setBrightnessRangeOverride(override);
+        verify(modifier).setBrightnessRange(eq(override));
     }
 
     private BrightnessClamperController createBrightnessClamperController() {

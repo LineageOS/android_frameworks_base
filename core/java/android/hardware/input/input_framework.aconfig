@@ -270,3 +270,10 @@ flag {
     description: "Removes duplicate entries in settings for detachable keyboards"
     bug: "520372068"
 }
+
+flag {
+    name: "enable_virtual_touchpad_api"
+    namespace: "input"
+    description: "Enables the create virtual touchpad API"
+    bug: "465113213"
+}

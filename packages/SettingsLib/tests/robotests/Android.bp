@@ -67,6 +67,9 @@ android_robolectric_test {
     java_resource_dirs: ["config"],
     instrumentation_for: "SettingsLibShell",
     coverage_libs: ["SettingsLib"],
+    libs: [
+        "framework-bluetooth.stubs.system",
+    ],
     test_options: {
         timeout: 36000,
     },

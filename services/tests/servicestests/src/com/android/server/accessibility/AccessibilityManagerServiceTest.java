@@ -2248,6 +2248,7 @@ public class AccessibilityManagerServiceTest {
         // Call onBootPhase(PHASE_BOOT_COMPLETED)
         testAms.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
         flushBackgroundThread();
+        flushBackgroundThread();
         mTestableLooper.processAllMessages();
 
         // The cache should now be updated to the restricted list
@@ -2299,7 +2300,7 @@ public class AccessibilityManagerServiceTest {
 
         // Call onBootPhase(PHASE_BOOT_COMPLETED)
         testAms.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
-        // No need to flush BackgroundThread because manual fallback posts directly to mMainHandler
+        flushBackgroundThread();
         mTestableLooper.processAllMessages();
 
         // The cache should now be updated to the restricted list
@@ -2354,7 +2355,7 @@ public class AccessibilityManagerServiceTest {
 
         // Call onBootPhase(PHASE_BOOT_COMPLETED)
         testAms.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
-        // Manual fallback posts directly to mMainHandler
+        flushBackgroundThread();
         mTestableLooper.processAllMessages();
 
         // The cache should now be updated to the restricted list
@@ -3555,6 +3556,7 @@ public class AccessibilityManagerServiceTest {
                 FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES, true,
                 AdvancedProtectionFeature.PROVISIONING_MODE_PROVISIONED_BY_DEFAULT));
         spyAms.handleAdvancedProtectionModeStateChanged(features);
+        flushBackgroundThread();
         mTestableLooper.processAllMessages();
 
         verify(mDevicePolicyManager).addUserRestrictionGlobally(

@@ -16,9 +16,9 @@
 package android.os;
 
 import android.platform.test.ravenwood.RavenwoodEnablementChecker;
-import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
 import android.platform.test.ravenwood.RavenwoodImplUtils;
+import android.platform.test.ravenwood.RavenwoodVmState;
 import android.util.IndentingPrintWriter;
 
 import com.android.internal.annotations.GuardedBy;
@@ -39,7 +39,7 @@ public class MessageQueue_ravenwood {
     }
 
     private static boolean targetsAtLeast(int sdkVersion) {
-        return RavenwoodEnvironment.getInstance().getTargetSdkLevel() >= sdkVersion;
+        return RavenwoodVmState.getInstance().getTargetSdkVersion() >= sdkVersion;
     }
 
     /**

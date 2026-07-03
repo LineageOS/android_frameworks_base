@@ -19,13 +19,16 @@ import android.animation.Keyframe
 import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
+import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.view.Choreographer
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import androidx.core.animation.addListener
+import com.android.wm.shell.desktopmode.isVeilLessResizeAnimationEnabled
 import com.android.wm.shell.shared.animation.Interpolators
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 
@@ -34,7 +37,9 @@ import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
  * bounds.
  */
 class DesktopToFullscreenTaskAnimator(
+    private val context: Context,
     private val animationConfig: DesktopModeAnimationConfig,
+    private val desktopConfig: DesktopConfig,
     private val transactionSupplier: () -> SurfaceControl.Transaction,
     private val onTaskResizeAnimationListener: OnTaskResizeAnimationListener? = null,
 ) {
@@ -44,7 +49,9 @@ class DesktopToFullscreenTaskAnimator(
     /** Starts the animation of [change]. */
     fun animate(
         change: TransitionInfo.Change,
+        rootLeash: SurfaceControl,
         startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
         onAnimationEnd: (() -> Unit)? = null,
         overrideStartPosition: Point? = null,
@@ -60,6 +67,24 @@ class DesktopToFullscreenTaskAnimator(
         val surfaceControlPropertyValuesHolder =
             onTaskResizeAnimationListener?.onAnimationCreate(task.taskId, startBounds, endBounds)
 
+        val isVeilLess = isVeilLessResizeAnimationEnabled(context, task, desktopConfig)
+        val snapshot = change.snapshot
+        val veilLessHelper =
+            if (isVeilLess && snapshot != null) {
+                // Desktop to Fullscreen is Scale-Up
+                VeilLessResizeAnimationHelper(
+                        context,
+                        leash,
+                        snapshot,
+                        isScaleUp = true,
+                        task,
+                        animationConfig,
+                    )
+                    .apply { start(startTransaction, rootLeash, startBounds) }
+            } else {
+                null
+            }
+
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
@@ -67,6 +92,7 @@ class DesktopToFullscreenTaskAnimator(
             taskId = task.taskId,
             t = startTransaction,
             bounds = startBounds,
+            shouldShowVeil = veilLessHelper == null,
         )
         startTransaction.apply()
 
@@ -103,6 +129,12 @@ class DesktopToFullscreenTaskAnimator(
                     val value = animation.getAnimatedValue(propertyName)
                     it.propertyUpdater.invoke(updateTransaction, propertyName, value)
                 }
+                // Calculate the fraction based on EMPHASIZED because EMPHASIZED is used
+                // as the keyframe interpolator for the boundsHolder.
+                val interpolatedFraction =
+                    Interpolators.EMPHASIZED.getInterpolation(animation.animatedFraction)
+                veilLessHelper?.update(updateTransaction, interpolatedFraction, rect)
+
                 onTaskResizeAnimationListener?.onBoundsChange(
                     taskId = task.taskId,
                     t = updateTransaction,
@@ -112,6 +144,7 @@ class DesktopToFullscreenTaskAnimator(
             }
             addListener(
                 onEnd = {
+                    veilLessHelper?.cleanUp(finishTransaction)
                     onTaskResizeAnimationListener?.onAnimationEnd(task.taskId)
                     onAnimationEnd?.invoke()
                     finishCallback.onTransitionFinished(/* wct= */ null)

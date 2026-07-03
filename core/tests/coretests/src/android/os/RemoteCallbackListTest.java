@@ -16,6 +16,8 @@
 
 package android.os;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -34,6 +36,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(AndroidJUnit4.class)
@@ -140,22 +145,29 @@ public class RemoteCallbackListTest {
 
     private static class TestBinder extends Binder {
         private IBinder.FrozenStateChangeCallback mCallback;
+        private Executor mExecutor;
 
         @Override
         public void addFrozenStateChangeCallback(Executor executor,
                 IBinder.FrozenStateChangeCallback callback) {
             mCallback = callback;
+            mExecutor = executor;
         }
 
         @Override
         public boolean removeFrozenStateChangeCallback(IBinder.FrozenStateChangeCallback callback) {
             mCallback = null;
+            mExecutor = null;
             return true;
         }
 
         private void triggerFrozenStateChange(int state) {
             if (mCallback != null) {
-                mCallback.onFrozenStateChanged(this, state);
+                if (mExecutor != null) {
+                    mExecutor.execute(() -> mCallback.onFrozenStateChanged(this, state));
+                } else {
+                    mCallback.onFrozenStateChanged(this, state);
+                }
             }
         }
     }
@@ -229,4 +241,138 @@ public class RemoteCallbackListTest {
         assertTrue(callbackFinishedLatch.await(5, java.util.concurrent.TimeUnit.SECONDS));
         assertEquals(1, callbacksExecuted.get());
     }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testCallbackUnfrozen() throws Exception {
+        verifyCallbackUnfrozen(Runnable::run);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testCallbackUnfrozen_Asynchronous() throws Exception {
+        verifyCallbackUnfrozen((runnable) -> new Thread(runnable).start());
+    }
+
+    private void verifyCallbackUnfrozen(Executor executor) throws Exception {
+        final List<TestInterface> unfrozenCallbacks = new ArrayList<>();
+        final List<Object> unfrozenCookies = new ArrayList<>();
+        final CountDownLatch latch = new CountDownLatch(1);
+
+        RemoteCallbackList<TestInterface> list = new RemoteCallbackList.Builder<TestInterface>(
+                RemoteCallbackList.FROZEN_CALLEE_POLICY_DROP)
+                .setInterfaceUnfrozenCallback(
+                        (remoteList, callback, cookie) -> {
+                            unfrozenCallbacks.add(callback);
+                            unfrozenCookies.add(cookie);
+                            latch.countDown();
+                        })
+                .setExecutor(executor)
+                .build();
+
+        TestInterface client = new TestInterface();
+        Object cookie = new Object();
+        list.register(client, cookie);
+
+        TestBinder binder = (TestBinder) client.asBinder();
+
+        // Transition to frozen
+        binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+        assertEquals(0, unfrozenCallbacks.size());
+
+        // Transition back to unfrozen
+        binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+
+        // Wait for the callback execution to complete
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+
+        assertThat(unfrozenCallbacks).containsExactly(client);
+        assertThat(unfrozenCookies).containsExactly(cookie);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
+    })
+    public void testCallbackUnfrozen_Concurrency() throws Exception {
+        final CountDownLatch callbackStartedLatch = new CountDownLatch(1);
+        final CountDownLatch callbackBlockLatch = new CountDownLatch(1);
+        final CountDownLatch notificationLatch = new CountDownLatch(1);
+        final AtomicInteger unfrozenNotificationCount = new AtomicInteger(0);
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            RemoteCallbackList<TestInterface> list =
+                    new RemoteCallbackList.Builder<TestInterface>(
+                            RemoteCallbackList.FROZEN_CALLEE_POLICY_ENQUEUE_ALL)
+                            .setInterfaceUnfrozenCallback(
+                                    (remoteList, callback, cookie) -> {
+                                        unfrozenNotificationCount.incrementAndGet();
+                                        notificationLatch.countDown();
+                                    })
+                            .setExecutor(executor)
+                            .build();
+
+            TestInterface client = new TestInterface();
+            list.register(client);
+            TestBinder binder = (TestBinder) client.asBinder();
+
+            // 1. Transition to frozen state so that broadcasted callbacks are enqueued.
+            binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+
+            // 2. Broadcast a callback. Since it is frozen, it gets enqueued.
+            list.broadcast((c) -> {
+                callbackStartedLatch.countDown();
+                try {
+                    // 4. Block Thread 1 inside the callback to simulate slow delivery.
+                    // At this point, Thread 1's shouldNotifyUnfrozen is true, but
+                    // mCurrentState is still STATE_FROZEN.
+                    callbackBlockLatch.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+
+            // 3. Transition to unfrozen state. This starts Thread 1 executing callbacks
+            // outside the lock.
+            binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+
+            // Wait until Thread 1 starts executing the callback
+            assertTrue(callbackStartedLatch.await(5, TimeUnit.SECONDS));
+
+            // 5. Trigger FREEZE (Thread 2) and UNFREEZE (Thread 3) state changes concurrently.
+            // Thread 2 will set mCurrentState = STATE_FROZEN.
+            // Thread 3 will see mCurrentState is frozen, set shouldNotifyUnfrozen = true,
+            // and notify.
+            binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+            binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+
+            // Wait for the unfrozen notification to be triggered by Thread 3.
+            // This ensures Thread 2 and Thread 3 have completed execution while
+            // Thread 1 is still blocked.
+            assertTrue(notificationLatch.await(5, TimeUnit.SECONDS));
+
+            // 6. Release Thread 1's block.
+            // Thread 1 will resume, see the generation mismatch (gen 1 vs gen 3) at
+            // top of loop, and abort.
+            callbackBlockLatch.countDown();
+
+            // 7. Verify we received exactly 1 unfrozen notification (triggered by Thread 3,
+            // despite Thread 1 aborting, and Thread 1 did not trigger a duplicate notification).
+            assertThat(unfrozenNotificationCount.get()).isEqualTo(1);
+        } finally {
+            callbackBlockLatch.countDown();
+            executor.shutdownNow();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+        }
+    }
 }
+

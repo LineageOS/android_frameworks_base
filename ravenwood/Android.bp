@@ -118,28 +118,42 @@ java_library {
     jarjar_rules: ":ravenwood-module-utils-jarjar-rules",
 }
 
-// libcore-fake should be explicitly built against the host JDK, so use java_library_host.
+java_device_for_host {
+    name: "framework-modules.ravenwood-host",
+    libs: ["framework-modules.ravenwood"],
+    visibility: ["//visibility:private"],
+}
+
+// Some code needs to be built against OpenJDK, so use java_library_host.
 java_library_host {
-    name: "ravenwood-libcore.host",
-    srcs: ["runtime/src-ravenwood-libcore-fake/**/*.java"],
+    name: "ravenwood-openjdk.host",
+    srcs: [
+        "runtime/src-ravenwood-libcore-fake/**/*.java",
+        "runtime/src-ravenwood-jdk/**/*.java",
+    ],
     libs: [
         "app-compat-annotations",
         "framework-annotations-lib",
         "ravenwood-common-utils",
+        "framework-modules.ravenwood-host",
+        "objenesis",
+    ],
+    javacflags: [
+        "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",
     ],
     visibility: ["//visibility:private"],
 }
 
 java_host_for_device {
-    name: "ravenwood-libcore",
-    libs: ["ravenwood-libcore.host"],
+    name: "ravenwood-openjdk",
+    libs: ["ravenwood-openjdk.host"],
     visibility: ["//visibility:private"],
 }
 
 // We use java_import to ignore sdk_version of libraries, e.g. AndroidX.
 // This allows us to build ravenwood-junit-impl with core_current.
 java_import {
-    name: "ravenwood-deps",
+    name: "ravenwood-static-deps",
     jars: [
         ":androidx.test.runner",
         // Adds android.os.ext.SdkExtensions
@@ -156,11 +170,20 @@ java_import {
     visibility: ["//visibility:private"],
 }
 
+java_import {
+    name: "ravenwood-shared-deps",
+    jars: [
+        ":okhttp-for-host",
+    ],
+    visibility: ["//visibility:private"],
+}
+
 java_library {
     name: "ravenwood-junit-impl",
     srcs: [
         ":framework-configinfrastructure-ravenwood-sources",
         ":framework-ravenwood-sources",
+        ":libcore-ravenwood-sources",
         ":services.fakes-sources",
         ":ravenwood-test-annotations",
         "runtime/src-ravenwood-junit-impl/**/*.java",
@@ -168,9 +191,9 @@ java_library {
     ],
     java_resource_dirs: ["runtime/javares"],
     static_libs: [
-        "ravenwood-deps",
+        "ravenwood-static-deps",
         "ravenwood-common-utils",
-        "ravenwood-libcore",
+        "ravenwood-openjdk",
         "ow2-asm",
         "ow2-asm-analysis",
         "ow2-asm-commons",
@@ -178,6 +201,7 @@ java_library {
         "ow2-asm-util",
     ],
     libs: [
+        "ravenwood-shared-deps",
         "framework-minus-apex.ravenwood",
         "framework-modules.ravenwood",
         "hoststubgen-runtime-helper",
@@ -211,7 +235,7 @@ java_library {
     sdk_version: "core_current",
     static_libs: ["ravenwood-common-utils"],
     libs: [
-        "ravenwood-deps",
+        "ravenwood-static-deps",
         "framework-minus-apex.ravenwood",
         "junit",
     ],
@@ -262,19 +286,14 @@ cc_library_host_shared {
     name: "libravenwood_runtime",
     defaults: ["ravenwood_jni_defaults"],
     header_libs: ["libicuuc_headers"],
-    cflags: [
-        "-DNATIVE_HELPER_EMULATE_ART_UTF_CHARS=1",
-    ],
-    srcs: [
-        "runtime/ravenwood-runtime-jni/ravenwood_os_constants.cpp",
-        "runtime/ravenwood-runtime-jni/ravenwood_runtime.cpp",
-    ],
+    srcs: ["runtime/ravenwood-runtime-jni/ravenwood_runtime.cpp"],
     shared_libs: [
         "libbase",
         "libcutils",
         "libutils",
         "libinput",
         "libandroid_runtime_ravenwood",
+        "libjavacore-ravenwood",
     ],
 }
 
@@ -673,9 +692,9 @@ android_ravenwood_libgroup {
         "ravenwood-runtime.services.core",
     ],
     libs: [
-        "kxml2-android",
-        "json-prebuilt",
         "ext",
+        "apache-xml",
+        "okhttp-for-host",
         "icu4j-icudata-jarjar",
         "icu4j-icutzdata-jarjar",
         "mockito-ravenwood-prebuilt",

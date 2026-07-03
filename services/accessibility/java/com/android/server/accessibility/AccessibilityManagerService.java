@@ -1388,15 +1388,17 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     private void scheduleUpdatePermittedServices(int userId) {
-        mMainHandler.post(() -> {
+        BackgroundThread.getHandler().post(() -> {
             final Set<String> permittedServices = getPermittedAccessibilityServices(userId);
-            synchronized (mLock) {
-                final AccessibilityUserState userState = getUserStateLocked(userId);
-                userState.setPermittedAccessibilityServicesLocked(permittedServices);
-                if (userId == mCurrentUserId) {
-                    onUserStateChangedLocked(userState);
+            mMainHandler.post(() -> {
+                synchronized (mLock) {
+                    final AccessibilityUserState userState = getUserStateLocked(userId);
+                    userState.setPermittedAccessibilityServicesLocked(permittedServices);
+                    if (userId == mCurrentUserId) {
+                        onUserStateChangedLocked(userState);
+                    }
                 }
-            }
+            });
         });
     }
 

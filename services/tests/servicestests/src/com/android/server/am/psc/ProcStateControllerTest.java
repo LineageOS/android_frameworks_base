@@ -1893,8 +1893,6 @@ public class ProcStateControllerTest {
 
         source.setProcState(PROCESS_STATE_PERSISTENT);
         assertThat(ProcStateController.evaluatePersistentPolicy(edge))
-                .isEqualTo(PROCESS_STATE_PERSISTENT);
-        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
 
@@ -2072,6 +2070,21 @@ public class ProcStateControllerTest {
     }
 
     @Test
+    public void evaluateMainPolicy_BypassByWaivePriority() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_WAIVE_PRIORITY | BIND_IMPORTANT_BACKGROUND)
+                .build();
+
+        source.setProcState(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
     public void evaluateTreatLikeActivityPolicy_SourceLastActivity() {
         final TestProcessNode source = new TestProcessNode.Builder().build();
         final TestProcessNode target = new TestProcessNode.Builder().build();
@@ -2138,7 +2151,7 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void evaluateTreatLikeActivityPolicy_BypassByWaivePriority() {
+    public void evaluateTreatLikeActivityPolicy_NotBypassedByWaivePriority() {
         final TestProcessNode source = new TestProcessNode.Builder().build();
         final TestProcessNode target = new TestProcessNode.Builder().build();
         final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
@@ -2151,7 +2164,7 @@ public class ProcStateControllerTest {
         assertThat(ProcStateController.evaluateTreatLikeActivityPolicy(edge))
                 .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY);
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
-                .isEqualTo(MAX_PROCESS_STATE);
+                .isAtMost(PROCESS_STATE_CACHED_ACTIVITY);
     }
 
     @Test

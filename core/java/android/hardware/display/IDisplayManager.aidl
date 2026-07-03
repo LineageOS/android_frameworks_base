@@ -21,6 +21,7 @@ import android.graphics.Point;
 import android.hardware.OverlayProperties;
 import android.hardware.display.BrightnessConfiguration;
 import android.hardware.display.BrightnessInfo;
+import android.hardware.display.BrightnessRangeOverrideRequest;
 import android.hardware.display.Curve;
 import android.hardware.graphics.common.DisplayDecorationSupport;
 import android.hardware.display.DisplayTopology;
@@ -171,6 +172,11 @@ interface IDisplayManager {
     // Temporally sets the display brightness mode.
     @EnforcePermission("CONFIGURE_DISPLAY_BRIGHTNESS")
     boolean setTemporaryBrightnessMode(int displayId, int brightnessMode);
+
+    // Set the display brightness range override.
+    @EnforcePermission("CONTROL_DISPLAY_BRIGHTNESS")
+    void setBrightnessRangeOverride(int displayId,
+           in BrightnessRangeOverrideRequest request, in IBinder token);
 
     // Saves the display brightness.
     @EnforcePermission("CONTROL_DISPLAY_BRIGHTNESS")

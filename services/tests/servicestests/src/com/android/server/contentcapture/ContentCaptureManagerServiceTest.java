@@ -45,6 +45,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.UserInfo;
+import android.content.res.Resources;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.UserHandle;
@@ -138,6 +139,8 @@ public class ContentCaptureManagerServiceTest {
     @Mock private Context mMockContext;
 
     @Mock private PackageManager mMockPackageManager;
+
+    @Mock private Resources mMockResources;
 
     private boolean mDevCfgEnableContentProtectionReceiver;
 
@@ -727,6 +730,8 @@ public class ContentCaptureManagerServiceTest {
     @DisableFlags(FLAG_SET_CONTENT_PROTECTION_ALLOWLIST_ENABLED)
     public void setContentProtectionAllowlist_flagDisabled() {
         mDevCfgEnableContentProtectionReceiver = true;
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
 
         assertThrows(UnsupportedOperationException.class, () ->
@@ -750,6 +755,8 @@ public class ContentCaptureManagerServiceTest {
         mDevCfgEnableContentProtectionReceiver = true;
         doThrow(SecurityException.class).when(mMockContext)
                 .enforceCallingPermission(eq(SET_CONTENT_PROTECTION_ALLOWLIST), anyString());
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
 
         assertThrows(SecurityException.class, () ->
@@ -774,6 +781,8 @@ public class ContentCaptureManagerServiceTest {
         mDevCfgEnableContentProtectionReceiver = false;
         when(mMockContext.checkCallingPermission(SET_CONTENT_PROTECTION_ALLOWLIST))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
 
         mContentCaptureManagerService
@@ -797,6 +806,8 @@ public class ContentCaptureManagerServiceTest {
         mConfigDefaultContentProtectionService = "";
         when(mMockContext.checkCallingPermission(SET_CONTENT_PROTECTION_ALLOWLIST))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
 
         mContentCaptureManagerService
@@ -821,6 +832,8 @@ public class ContentCaptureManagerServiceTest {
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockPackageManager.getNameForUid(Process.myUid())).thenReturn(SECOND_PACKAGE_NAME);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
 
         assertThrows(SecurityException.class, () ->
@@ -849,6 +862,8 @@ public class ContentCaptureManagerServiceTest {
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockPackageManager.getNameForUid(Process.myUid())).thenReturn(PACKAGE_NAME);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
         List<String> packages = List.of(SECOND_PACKAGE_NAME);
 
@@ -879,6 +894,8 @@ public class ContentCaptureManagerServiceTest {
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockPackageManager.getNameForUid(Process.myUid())).thenReturn(PACKAGE_NAME);
         when(mMockContentCaptureOptionsCallback.asBinder()).thenReturn(mMockBinder);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
         mContentCaptureManagerService.getContentCaptureManagerServiceStub()
                 .registerContentCaptureOptionsCallback(PACKAGE_NAME,
@@ -916,6 +933,8 @@ public class ContentCaptureManagerServiceTest {
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockPackageManager.getNameForUid(Process.myUid())).thenReturn(PACKAGE_NAME);
         when(mMockContentCaptureOptionsCallback.asBinder()).thenReturn(mMockBinder);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
         mContentCaptureManagerService.getContentCaptureManagerServiceStub()
                 .registerContentCaptureOptionsCallback(PACKAGE_NAME,
@@ -953,6 +972,8 @@ public class ContentCaptureManagerServiceTest {
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockPackageManager.getNameForUid(Process.myUid())).thenReturn(PACKAGE_NAME);
         when(mMockContentCaptureOptionsCallback.asBinder()).thenReturn(mMockBinder);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(anyInt())).thenReturn(false);
         mContentCaptureManagerService = new TestContentCaptureManagerService(mMockContext);
         mContentCaptureManagerService.getContentCaptureManagerServiceStub()
                 .registerContentCaptureOptionsCallback(PACKAGE_NAME,

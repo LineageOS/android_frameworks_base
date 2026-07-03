@@ -26,6 +26,7 @@ import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.os.Handler;
+import android.os.HandlerExecutor;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -123,7 +124,7 @@ class CameraStateMonitor {
     void startListeningToCameraState() {
         if (mCameraManager != null) {
             mCameraManager.registerAvailabilityCallback(
-                    mWmService.mContext.getMainExecutor(), mAvailabilityCallback);
+                    new HandlerExecutor(mHandler), mAvailabilityCallback);
         }
         mIsListeningToCameraState = true;
     }

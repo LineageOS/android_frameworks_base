@@ -25,7 +25,7 @@ interface EmptyShadeViewModel {
 
     fun onEmptyShadeClicked(target: Expandable)
 
-    interface Factory {
+    fun interface Factory {
         fun create(): EmptyShadeViewModel
     }
 }

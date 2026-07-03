@@ -87,7 +87,7 @@ class RemoteSelectionToolbar(
     showInfo: ShowInfo,
     private val callback: SelectionToolbarRenderCallback,
     onPasteActionCallback: OnPasteActionCallback,
-) {
+) : SelectionToolbar {
     private val context = wrapContext(baseContext, showInfo)
 
     private val handler =
@@ -129,7 +129,8 @@ class RemoteSelectionToolbar(
             info.touchableRegion.set(x, y, x + width, y + height)
             info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
         }
-    private val contentHolder =
+    @VisibleForTesting
+    val contentHolder =
         FrameLayout(context).apply {
             addView(contentContainer)
             addOnAttachStateChangeListener(
@@ -258,7 +259,7 @@ class RemoteSelectionToolbar(
     private val relativeCoordsForToolbar = Point()
     private var sequenceNumber = 0
     private var menuItems: MutableList<ToolbarMenuItem>? = null
-    private var surfaceControlViewHost: SurfaceControlViewHost? = null
+    @VisibleForTesting var surfaceControlViewHost: SurfaceControlViewHost? = null
     private var surfacePackage: SurfacePackage? = null
 
     /** @see preparePopupContent */
@@ -376,7 +377,7 @@ class RemoteSelectionToolbar(
     }
 
     /** Show the specified selection toolbar. */
-    fun show(showInfo: ShowInfo) {
+    override fun show(showInfo: ShowInfo) {
         debugLog("show() for $showInfo")
 
         sequenceNumber = showInfo.sequenceNumber
@@ -409,7 +410,7 @@ class RemoteSelectionToolbar(
     }
 
     /** Dismiss the specified selection toolbar. */
-    fun dismiss(uid: Int) {
+    override fun dismiss(uid: Int) {
         debugLog("dismiss for uid: $uid")
         if (state == TOOLBAR_STATE_DISMISSED) {
             return
@@ -422,7 +423,7 @@ class RemoteSelectionToolbar(
     }
 
     /** Hide the specified selection toolbar. */
-    fun hide(uid: Int) {
+    override fun hide(uid: Int) {
         debugLog("hide for uid: $uid")
         if (!this.isShowing) {
             return
@@ -1319,7 +1320,7 @@ class RemoteSelectionToolbar(
     }
 
     /** Dumps information about this class. */
-    fun dump(prefix: String, pw: PrintWriter) {
+    override fun dump(prefix: String, pw: PrintWriter) {
         pw.print(prefix)
         pw.print("state: ")
         pw.println(
@@ -1369,11 +1370,11 @@ class RemoteSelectionToolbar(
         }
     }
 
-    fun selectText(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
+    override fun selectText(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
         // TODO: Implement asynchronous text classification and smart action expansion pipeline
     }
 
-    fun clearTextSelection() {
+    override fun clearTextSelection() {
         // TODO: Clear active text selection smart suggestions
     }
 

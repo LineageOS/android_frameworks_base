@@ -23,6 +23,7 @@ import android.media.projection.IMediaProjection;
 import android.media.projection.IMediaProjectionCallback;
 import android.media.projection.IMediaProjectionWatcherCallback;
 import android.media.projection.MediaProjectionInfo;
+import android.media.projection.ScreenRecordingConfig;
 import android.media.projection.ReviewGrantedConsentResult;
 import android.media.projection.StopReason;
 import android.os.IBinder;
@@ -250,4 +251,13 @@ interface IMediaProjectionManager {
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyShareScreenDisplaySelected(int hostProcessUid);
+
+    /**
+     * Starts a system-managed screen recording session.
+     * When launched, the built-in system component configured on this device for screen recording
+     * handles the request and generates the output video.
+     *
+     * @param config Configuration for the screen recording session to be started.
+     */
+    void startScreenRecorder(in ScreenRecordingConfig config);
 }

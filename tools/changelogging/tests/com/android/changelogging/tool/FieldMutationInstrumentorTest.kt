@@ -1243,7 +1243,33 @@ class FieldMutationInstrumentorTest : TestBase() {
         instrument(code, trackedFields)
     }
 
-    private fun instrument(originalCode: String, trackedFields: List<TrackedField>): String {
+    @Test(expected = IllegalArgumentException::class)
+    fun mutationWithinNonInstrumentableClassIsNotSupported() {
+        val trackedFields =
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+
+        val code =
+            """
+            package com.example;
+
+            class MyClass {
+                int mTrackedField;
+
+                void assign() {
+                    mTrackedField = 10;
+                }
+            }
+            """
+                .trimIndent()
+
+        instrument(code, trackedFields, listOf("com.example.MyClass"))
+    }
+
+    private fun instrument(
+        originalCode: String,
+        trackedFields: List<TrackedField>,
+        nonInstrumentableClasses: List<String> = emptyList(),
+    ): String {
         try {
             val psiFile = setUpTestEnvironment(originalCode)
             val inferredTypes =
@@ -1251,7 +1277,7 @@ class FieldMutationInstrumentorTest : TestBase() {
                     .map { it.containingClassFqn }
                     .distinct()
                     .map { TrackedType(classFqn = it) }
-            val graph = TrackedGraph(inferredTypes, trackedFields)
+            val graph = TrackedGraph(inferredTypes, trackedFields, nonInstrumentableClasses)
             val instrumentor = FieldMutationInstrumentor(graph)
             val changes = instrumentor.instrument(psiFile)
             return CodeTransformer().transform(originalCode, changes).trim()

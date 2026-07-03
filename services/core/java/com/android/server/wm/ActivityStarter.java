@@ -32,7 +32,6 @@ import static android.app.ActivityManager.isStartResultSuccessful;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
 import static android.app.PendingIntent.FLAG_ONE_SHOT;
-import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP;
@@ -589,7 +588,7 @@ class ActivityStarter {
         /**
          * Resolve activity from the given intent for this launch.
          */
-        void resolveActivity(ActivityTaskSupervisor supervisor) {
+        void resolveActivity(@NonNull ActivityTaskManagerService service) {
             if (realCallingPid == Request.DEFAULT_REAL_CALLING_PID) {
                 realCallingPid = Binder.getCallingPid();
             }
@@ -612,9 +611,8 @@ class ActivityStarter {
             int resolvedCallingUid = callingUid;
             String resolvedCallingPackage = callingPackage;
             if (caller != null) {
-                synchronized (supervisor.mService.mGlobalLock) {
-                    final WindowProcessController callerApp = supervisor.mService
-                            .getProcessController(caller);
+                synchronized (service.mGlobalLock) {
+                    final WindowProcessController callerApp = service.getProcessController(caller);
                     if (callerApp != null) {
                         resolvedCallingUid = callerApp.mUid;
                         resolvedCallingPackage = callerApp.mInfo.packageName;
@@ -630,7 +628,7 @@ class ActivityStarter {
                     && !(Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() == null)
                     && !Intent.ACTION_INSTALL_INSTANT_APP_PACKAGE.equals(intent.getAction())
                     && !Intent.ACTION_RESOLVE_INSTANT_APP_PACKAGE.equals(intent.getAction())
-                    && supervisor.mService.getPackageManagerInternalLocked()
+                    && service.getPackageManagerInternalLocked()
                             .isInstantAppInstallerComponent(intent.getComponent())) {
                 // Intercept intents targeted directly to the ephemeral installer the ephemeral
                 // installer should never be started with a raw Intent; instead adjust the intent
@@ -641,7 +639,7 @@ class ActivityStarter {
             // Check if the Intent was redirected
             if ((intent.getExtendedFlags() & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN)
                     != 0) {
-                logAndThrowExceptionForIntentRedirect(supervisor.mService.mContext,
+                logAndThrowExceptionForIntentRedirect(service.mContext,
                         ActivityStarter.INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN, intent,
                         intentCreatorUid, intentCreatorPackage, resolvedCallingUid,
                         resolvedCallingPackage, null);
@@ -655,7 +653,7 @@ class ActivityStarter {
                 // leave intentCreatorUid as -1 if the intent creator is the same as the launcher
             }
 
-            resolveInfo = supervisor.resolveIntent(intent, resolvedType, userId,
+            resolveInfo = service.mTaskSupervisor.resolveIntent(intent, resolvedType, userId,
                     0 /* matchFlags */,
                     computeResolveFilterUid(callingUid, realCallingUid, filterCallingUid),
                     realCallingPid);
@@ -664,26 +662,26 @@ class ActivityStarter {
                 // locked profile or launch an app in a profile that is stopped by quiet mode from
                 // an unlocked parent, allow it to resolve as user will be sent via confirm
                 // credentials to unlock the profile.
-                resolveInfo = resolveIntentForLockedOrStoppedProfiles(supervisor);
+                resolveInfo = resolveIntentForLockedOrStoppedProfiles(service);
             }
 
             // Collect information about the target of the Intent.
-            activityInfo = supervisor.resolveActivity(intent, resolveInfo, startFlags,
+            activityInfo = service.mTaskSupervisor.resolveActivity(intent, resolveInfo, startFlags,
                     profilerInfo);
             // Carefully collect grants without holding lock
             if (activityInfo != null) {
+                final int targetUserId = UserHandle.getUserId(activityInfo.getUid());
+                final String targetPkg = activityInfo.applicationInfo.packageName;
                 if (android.security.Flags.contentUriPermissionApis()) {
-                    intentGrants = supervisor.mService.mUgmInternal
-                            .checkGrantUriPermissionFromIntent(intent, resolvedCallingUid,
-                                    activityInfo.applicationInfo.packageName,
-                                    UserHandle.getUserId(activityInfo.getUid()),
-                                    activityInfo.requireContentUriPermissionFromCaller,
-                                    /* requestHashCode */ this.hashCode());
+                    final int permission = activityInfo.requireContentUriPermissionFromCaller;
+                    final int requestHash = this.hashCode();
+                    intentGrants = service.mUgmInternal.checkGrantUriPermissionFromIntent(intent,
+                            resolvedCallingUid, targetPkg, targetUserId, permission, requestHash);
                     if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
                         // Carefully compute caller info without holding lock
-                        resolvedCallerInfo = ActivityCallerState.computeCallerInfo(
-                                supervisor.mService, intent, resolvedCallingUid,
-                                resolvedCallingPackage, /* isShareIdentityEnabled= */ false);
+                        resolvedCallerInfo = ActivityCallerState.computeCallerInfo(service, intent,
+                                resolvedCallingUid, resolvedCallingPackage,
+                                false /* isShareIdentityEnabled */);
                         // ActivityOptions#setShareIdentityEnabled(boolean) is unavailable here, so
                         // passing false by default. The callerInfo will be finalized with the true
                         // value of isShareIdentityEnabled in
@@ -693,12 +691,9 @@ class ActivityStarter {
                     }
                     if (intentCreatorUid != DEFAULT_INTENT_CREATOR_UID) {
                         try {
-                            NeededUriGrants creatorIntentGrants = supervisor.mService.mUgmInternal
+                            final NeededUriGrants creatorIntentGrants = service.mUgmInternal
                                     .checkGrantUriPermissionFromIntent(intent, intentCreatorUid,
-                                            activityInfo.applicationInfo.packageName,
-                                            UserHandle.getUserId(activityInfo.getUid()),
-                                            activityInfo.requireContentUriPermissionFromCaller,
-                                            /* requestHashCode */ this.hashCode());
+                                            targetPkg, targetUserId, permission, requestHash);
                             // Only both calling UID and creator UID has permission to grant uri,
                             // then we grant uri permission to intentGrants. Otherwise, we clear
                             // intentGrants.
@@ -706,24 +701,20 @@ class ActivityStarter {
                                 intentGrants = null;
                             }
                         } catch (SecurityException securityException) {
-                            logAndThrowExceptionForIntentRedirect(supervisor.mService.mContext,
+                            logAndThrowExceptionForIntentRedirect(service.mContext,
                                     ActivityStarter.INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION,
                                     intent, intentCreatorUid, intentCreatorPackage,
                                     resolvedCallingUid, resolvedCallingPackage, securityException);
                         }
                     }
                 } else {
-                    intentGrants = supervisor.mService.mUgmInternal
-                            .checkGrantUriPermissionFromIntent(intent, resolvedCallingUid,
-                                    activityInfo.applicationInfo.packageName,
-                                    UserHandle.getUserId(activityInfo.getUid()));
+                    intentGrants = service.mUgmInternal.checkGrantUriPermissionFromIntent(intent,
+                            resolvedCallingUid, targetPkg, targetUserId);
                     if (intentCreatorUid != DEFAULT_INTENT_CREATOR_UID && intentGrants != null) {
                         try {
-                            NeededUriGrants creatorIntentGrants = supervisor.mService.mUgmInternal
+                            final NeededUriGrants creatorIntentGrants = service.mUgmInternal
                                     .checkGrantUriPermissionFromIntent(intent, intentCreatorUid,
-                                            activityInfo.applicationInfo.packageName,
-                                            UserHandle.getUserId(
-                                                    activityInfo.getUid()));
+                                            targetPkg, targetUserId);
                             // Only both calling UID and creator UID has permission to grant uri,
                             // then we grant uri permission to intentGrants. Otherwise, we clear
                             // intentGrants.
@@ -731,7 +722,7 @@ class ActivityStarter {
                                 intentGrants = null;
                             }
                         } catch (SecurityException securityException) {
-                            logAndThrowExceptionForIntentRedirect(supervisor.mService.mContext,
+                            logAndThrowExceptionForIntentRedirect(service.mContext,
                                     ActivityStarter.INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION,
                                     intent, intentCreatorUid, intentCreatorPackage,
                                     resolvedCallingUid, resolvedCallingPackage, securityException);
@@ -745,11 +736,12 @@ class ActivityStarter {
          * Resolve intent for locked or stopped profiles if the parent profile is unlocking or
          * unlocked.
          */
+        @Nullable
         ResolveInfo resolveIntentForLockedOrStoppedProfiles(
-                ActivityTaskSupervisor supervisor) {
-            final UserInfo userInfo = supervisor.getUserInfo(userId);
+                @NonNull ActivityTaskManagerService service) {
+            final UserInfo userInfo = service.mTaskSupervisor.getUserInfo(userId);
             if (userInfo != null && userInfo.isProfile()) {
-                final UserManager userManager = UserManager.get(supervisor.mService.mContext);
+                final UserManager userManager = UserManager.get(service.mContext);
                 boolean profileLockedAndParentUnlockingOrUnlocked = false;
                 final long token = Binder.clearCallingIdentity();
                 try {
@@ -761,11 +753,11 @@ class ActivityStarter {
                     Binder.restoreCallingIdentity(token);
                 }
                 if (profileLockedAndParentUnlockingOrUnlocked) {
-                    return supervisor.resolveIntent(intent, resolvedType, userId,
+                    return service.mTaskSupervisor.resolveIntent(intent, resolvedType, userId,
                             PackageManager.MATCH_DIRECT_BOOT_AWARE
                                     | PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
-                            computeResolveFilterUid(callingUid, realCallingUid,
-                                    filterCallingUid), realCallingPid);
+                            computeResolveFilterUid(callingUid, realCallingUid, filterCallingUid),
+                            realCallingPid);
                 }
             }
             return null;
@@ -790,7 +782,7 @@ class ActivityStarter {
      * mirrored.
      * @param starter
      */
-    void set(ActivityStarter starter) {
+    void set(@NonNull ActivityStarter starter) {
         mStartActivity = starter.mStartActivity;
         mIntent = starter.mIntent;
         mCallingUid = starter.mCallingUid;
@@ -882,7 +874,7 @@ class ActivityStarter {
             // and we need to check dynamic Uri permissions, then we're forced
             // to assume those permissions are denied to avoid deadlocking.
             if (mRequest.activityInfo == null) {
-                mRequest.resolveActivity(mSupervisor);
+                mRequest.resolveActivity(mService);
             }
 
             synchronized (mService.mGlobalLock) {
@@ -962,25 +954,29 @@ class ActivityStarter {
                 return getExternalResult(res);
             }
         } finally {
-            // Notify UriGrantsManagerService that activity launch completed. Required for logging
-            // the ContentOrFileUriEventReported message.
-            mSupervisor.mService.mUgmInternal.notifyActivityLaunchRequestCompleted(
-                    mRequest.hashCode(),
-                    // isSuccessfulLaunch
-                    launchingRecord != null,
-                    // Intent action
-                    mRequest.intent != null ? mRequest.intent.getAction() : null,
-                    mRequest.realCallingUid,
-                    callerActivityName,
-                    // Callee UID
-                    mRequest.activityInfo != null
-                            ? mRequest.activityInfo.getUid() : INVALID_UID,
-                    // Callee Activity name
-                    mRequest.activityInfo != null ? mRequest.activityInfo.name : null,
-                    // isStartActivityForResult
-                    launchingRecord != null && launchingRecord.resultTo != null);
+            notifyActivityLaunchRequestCompleted(launchingRecord, callerActivityName);
             onExecutionComplete();
         }
+    }
+
+    /**
+     * Notify UriGrantsManagerService that activity launch completed. Required for logging
+     * the ContentOrFileUriEventReported message.
+     */
+    private void notifyActivityLaunchRequestCompleted(@Nullable ActivityRecord launchingRecord,
+            @Nullable String callerActivityName) {
+        final boolean isSuccessfulLaunch = launchingRecord != null;
+        final String intentAction =
+                mRequest.intent != null ? mRequest.intent.getAction() : null;
+        final int calleeUid =
+                mRequest.activityInfo != null ? mRequest.activityInfo.getUid() : INVALID_UID;
+        final String calleeActivityName =
+                mRequest.activityInfo != null ? mRequest.activityInfo.name : null;
+        final boolean isStartActivityForResult =
+                isSuccessfulLaunch && launchingRecord.resultTo != null;
+        mService.mUgmInternal.notifyActivityLaunchRequestCompleted(mRequest.hashCode(),
+                isSuccessfulLaunch, intentAction, mRequest.realCallingUid, callerActivityName,
+                calleeUid, calleeActivityName, isStartActivityForResult);
     }
 
     private void logResult(int res) {
@@ -1725,7 +1721,7 @@ class ActivityStarter {
                 // If we specifically froze the task list as part of starting an activity, then
                 // reset the frozen list state if it failed to start. This is normally otherwise
                 // called when the freeze-timeout has elapsed.
-                mSupervisor.mRecentTasks.resetFreezeTaskListReorderingOnTimeout();
+                mService.getRecentTasks().resetFreezeTaskListReorderingOnTimeout();
             }
         }
         if (ActivityManager.isStartResultFatalError(result)) {
@@ -2059,10 +2055,10 @@ class ActivityStarter {
 
         // If requested, freeze the task list
         if (mOptions != null && mOptions.freezeRecentTasksReordering()
-                && mSupervisor.mRecentTasks.isCallerRecents(r.launchedFromUid)
-                && !mSupervisor.mRecentTasks.isFreezeTaskListReorderingSet()) {
+                && mService.getRecentTasks().isCallerRecents(r.launchedFromUid)
+                && !mService.getRecentTasks().isFreezeTaskListReorderingSet()) {
             mFrozeTaskList = true;
-            mSupervisor.mRecentTasks.setFreezeTaskListReordering();
+            mService.getRecentTasks().setFreezeTaskListReordering();
         }
 
         // Compute if there is an existing task that should be used for.
@@ -2281,7 +2277,7 @@ class ActivityStarter {
         mRootWindowContainer.updateUserRootTask(mStartActivity.mUserId, mTargetRootTask);
 
         // Update the recent tasks list immediately when the activity starts
-        mSupervisor.mRecentTasks.add(startedTask);
+        mService.getRecentTasks().add(startedTask);
         mSupervisor.handleNonResizableTaskIfNeeded(startedTask, mPreferredTaskDisplayArea);
 
         // If Activity's launching into PiP, move the mStartActivity immediately to pinned mode.
@@ -2297,8 +2293,7 @@ class ActivityStarter {
             }
         }
 
-        mSupervisor.getBackgroundActivityLaunchController()
-                .onNewActivityLaunched(mStartActivity);
+        mSupervisor.getBackgroundActivityLaunchController().onNewActivityLaunched(mStartActivity);
 
         return START_SUCCESS;
     }
@@ -2623,8 +2618,7 @@ class ActivityStarter {
         // This is moving an existing task to front. But since dream activity has a higher z-order
         // to cover normal activities, it needs the awakening event to be dismissed.
         if (mService.isDreaming() && targetTaskTop.canTurnScreenOn()) {
-            targetTaskTop.mTaskSupervisor.wakeUp(
-                    targetTaskTop.getDisplayId(), "recycleTask#turnScreenOnFlag");
+            mSupervisor.wakeUp(targetTaskTop.getDisplayId(), "recycleTask#turnScreenOnFlag");
         }
 
         mLastStartActivityRecord = targetTaskTop;
@@ -3300,8 +3294,7 @@ class ActivityStarter {
                         mStartActivity.appTimeTracker, DEFER_RESUME,
                         "bringingFoundTaskToFront");
                 mMovedToFront = !wasTopOfVisibleRootTask;
-            } else if (com.android.window.flags.Flags.enableBubbleRootTask()
-                        || intentActivity.getWindowingMode() != WINDOWING_MODE_PINNED) {
+            } else {
                 // TODO(b/199997762): Consider leaving all reparent operation of organized tasks
                 //  to task organizer.
                 intentTask.mTransitionController.collectExistenceChange(intentTask);

@@ -258,6 +258,24 @@ public class WindowOrganizerTests extends WindowTestsBase {
     }
 
     @Test
+    public void testNoLifecycleEffectOnFailedLaunchTask() {
+        final int nonExistentTaskId = 999999;
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        wct.startTask(nonExistentTaskId, null /* options */);
+
+        spyOn(mAtm.mRootWindowContainer);
+
+        mAtm.mWindowOrganizerController.applyTransaction(wct);
+
+        // Lifecycle effect should NOT be set because the task launch failed.
+        // If it was set, ensureActivitiesVisible and resumeFocusedTasksTopActivities would be
+        // called.
+        verify(mAtm.mRootWindowContainer, never()).ensureActivitiesVisible(any(), anyBoolean());
+        verify(mAtm.mRootWindowContainer, never()).resumeFocusedTasksTopActivities(any(), any(),
+                any(), anyBoolean());
+    }
+
+    @Test
     public void testAppearWaitsForVisibility() throws RemoteException {
         final ITaskOrganizer organizer = registerMockOrganizer();
         final Task rootTask = createRootTask();

@@ -176,6 +176,9 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     public void tearDown() throws Exception {
         getInstrumentation().runOnMainSync(() -> {
             mController.deleteWindowMagnification();
+            if (mValueAnimator != null) {
+                mValueAnimator.cancel();
+            }
         });
     }
 

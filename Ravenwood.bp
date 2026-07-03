@@ -26,9 +26,6 @@ java_library {
 java_library {
     name: "all-modules-for-host",
     installable: false,
-    static_libs: [
-        "all-framework-module-impl",
-        "core-libart-for-host",
-    ],
+    static_libs: ["all-framework-module-impl"],
     visibility: ["//frameworks/base/ravenwood"],
 }

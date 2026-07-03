@@ -34,10 +34,9 @@ sealed class MediaItem {
         val subtitle: String? = null,
         /** Optional drawable to show as an icon representing this item. */
         val icon: Drawable? = null,
-        /** Whether or not the item can be selected. */
-        val isSelectable: Boolean = false,
-        /** Whether or not the item is currently selected by the user. */
-        val isSelected: Boolean = false,
+        /** The membership state of the device in the active group. */
+        val selectionAndGroupMemberState: SelectionAndGroupMemberState =
+            SelectionAndGroupMemberState.UNSELECTED_FIXED,
         /** Whether or not the item is currently connected. */
         val isConnected: Boolean = false,
         /** Whether this item is an input device (rather than an output device). */
@@ -64,8 +63,8 @@ sealed class MediaItem {
      */
     data class DeviceGroupMediaItem(
         /**
-         * The dynamic name of the group (e.g. "Kitchen + Living Room"), or null to use the View's
-         * default fallback.
+         * The dynamic name of the group (for example, "Kitchen + Living Room"), or null to use the
+         * View's default fallback.
          */
         val title: String?,
         /** Current master volume progress of the active group session. */
@@ -85,4 +84,21 @@ sealed class MediaItem {
         /** Whether a group divider has a border at the top */
         val hasTopSeparator: Boolean = false,
     ) : MediaItem()
+}
+
+/** Represents the selection and group membership state of an item in the device list. */
+enum class SelectionAndGroupMemberState {
+    /** The device is the single selected active device, and grouping is not active. */
+    SELECTED_NONE,
+    /** The device is selected as a member of the group and can be removed. */
+    SELECTED_REMOVABLE,
+    /** The device is selected as a member of the group but cannot be removed. */
+    SELECTED_FIXED,
+    /**
+     * The device is not selected and not groupable (single device playback or grouping
+     * unavailable).
+     */
+    UNSELECTED_FIXED,
+    /** The device is not in the group but can be added. */
+    UNSELECTED_ADDABLE,
 }

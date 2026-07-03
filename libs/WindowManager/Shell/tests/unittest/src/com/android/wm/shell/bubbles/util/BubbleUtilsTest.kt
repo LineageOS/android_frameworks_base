@@ -20,12 +20,10 @@ import android.app.ActivityManager
 import android.app.WindowConfiguration
 import android.graphics.Rect
 import android.os.Binder
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.bubbles.Bubble
@@ -37,7 +35,6 @@ import com.android.wm.shell.bubbles.util.BubbleUtils.getExitBubbleTransaction
 import com.android.wm.shell.bubbles.util.BubbleUtils.getTaskTokenForBoundsUpdate
 import com.android.wm.shell.taskview.TaskView
 import com.google.common.truth.Truth.assertThat
-import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,39 +60,6 @@ class BubbleUtilsTest : ShellTestCase() {
     private val captionInsetsOwner = Binder()
 
     @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    @DisableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
-    @Test
-    fun testGetEnterBubbleTransaction(@TestParameter isAppBubble: Boolean) {
-        bubbleHelper.stub { on { getAppBubbleRootTaskToken() } doReturn null }
-        val wctWithLaunchNextToBubble =
-            getEnterBubbleTransaction(bubbleHelper, token, bounds, isAppBubble)
-
-        verifyEnterBubbleTransaction(wctWithLaunchNextToBubble, token.asBinder(), isAppBubble)
-    }
-
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    @DisableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
-    @Test
-    fun testGetEnterBubbleTransaction_reparentToTda(@TestParameter isAppBubble: Boolean) {
-        bubbleHelper.stub { on { getAppBubbleRootTaskToken() } doReturn null }
-        val wctWithLaunchNextToBubble =
-            getEnterBubbleTransaction(
-                bubbleHelper,
-                token,
-                bounds,
-                isAppBubble,
-                reparentToTda = true,
-            )
-
-        verifyEnterBubbleTransaction(
-            wctWithLaunchNextToBubble,
-            token.asBinder(),
-            isAppBubble,
-            reparentToTda = true,
-        )
-    }
-
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK)
     @Test
     fun testRootBubbleGetEnterBubbleTransaction() {
         val isAppBubble = true

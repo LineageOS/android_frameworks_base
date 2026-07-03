@@ -29,6 +29,7 @@ import android.hardware.input.IVirtualMouse;
 import android.hardware.input.IVirtualNavigationTouchpad;
 import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
+import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.VirtualDpadConfig;
@@ -37,6 +38,7 @@ import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
 import android.hardware.input.VirtualRotaryEncoderConfig;
 import android.hardware.input.VirtualStylusConfig;
+import android.hardware.input.VirtualTouchpadConfig;
 import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -408,6 +410,18 @@ public abstract class InputManagerInternal {
     @NonNull
     public abstract IVirtualMouse createVirtualMouse(@NonNull IBinder token,
             @NonNull VirtualMouseConfig config);
+
+    /**
+     * Creates a new virtual touchpad.
+     *
+     * @param token token identifying the device
+     * @param config the input device configuration
+     * @return the new virtual input device.
+     * @throws IllegalArgumentException if the virtual device creation fails.
+     */
+    @NonNull
+    public abstract IVirtualTouchpad createVirtualTouchpad(@NonNull IBinder token,
+            @NonNull VirtualTouchpadConfig config);
 
     /**
      * Creates a new virtual touchscreen.

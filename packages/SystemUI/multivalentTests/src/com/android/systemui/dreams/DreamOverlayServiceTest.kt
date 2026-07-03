@@ -18,6 +18,7 @@ package com.android.systemui.dreams
 import android.app.WindowConfiguration
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Binder
 import android.os.RemoteException
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -77,7 +78,7 @@ import com.android.systemui.dreams.touch.DismissTouchHandler
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
 import com.android.systemui.dreams.touch.EdgeSwipeTouchHandler
 import com.android.systemui.dreams.touch.LongPressTouchHandler
-import com.android.systemui.dreams.touch.MouseRightClickTouchHandler;
+import com.android.systemui.dreams.touch.MouseRightClickTouchHandler
 import com.android.systemui.dreams.ui.viewmodel.DreamOverlayContainerViewModel
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
@@ -1711,7 +1712,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         FLAG_DREAMS_SWITCHER,
         FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
         FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
-        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
     )
     @Test
     fun testAmbientTouchHandlersRegistration_dreamsSwitcher() {
@@ -1737,7 +1738,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
                 mHideComplicationTouchHandler,
                 mLongPressTouchHandler,
                 mEdgeSwipeTouchHandler,
-                mMouseRightClickTouchHandler
+                mMouseRightClickTouchHandler,
             )
     }
 
@@ -1768,7 +1769,11 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mAmbientTouchComponentFactory)
             .create(any(), mTouchHandlersCaptor.capture(), any(), any())
         assertThat(mTouchHandlersCaptor.firstValue)
-            .containsExactly(mHideComplicationTouchHandler, mEdgeSwipeTouchHandler, mMouseRightClickTouchHandler)
+            .containsExactly(
+                mHideComplicationTouchHandler,
+                mEdgeSwipeTouchHandler,
+                mMouseRightClickTouchHandler,
+            )
     }
 
     @EnableFlags(
@@ -1798,14 +1803,18 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mAmbientTouchComponentFactory)
             .create(any(), mTouchHandlersCaptor.capture(), any(), any())
         assertThat(mTouchHandlersCaptor.firstValue)
-            .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler, mMouseRightClickTouchHandler)
+            .containsExactly(
+                mHideComplicationTouchHandler,
+                mLongPressTouchHandler,
+                mMouseRightClickTouchHandler,
+            )
     }
 
     @EnableFlags(
         FLAG_GLANCEABLE_HUB_V2,
         FLAG_DREAMS_SWITCHER,
         FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
-        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
     )
     @DisableFlags(FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED)
     @Test
@@ -1828,7 +1837,11 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mAmbientTouchComponentFactory)
             .create(any(), mTouchHandlersCaptor.capture(), any(), any())
         assertThat(mTouchHandlersCaptor.firstValue)
-            .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler, mEdgeSwipeTouchHandler)
+            .containsExactly(
+                mHideComplicationTouchHandler,
+                mLongPressTouchHandler,
+                mEdgeSwipeTouchHandler,
+            )
     }
 
     @EnableFlags(
@@ -1937,6 +1950,38 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             set(state) {
                 mLifecycles.add(state)
             }
+    }
+
+    @Test
+    fun testSanitizeLayoutParams() {
+        val inputParams =
+            WindowManager.LayoutParams().apply {
+                width = 123
+                height = 456
+                format = 1
+                type = WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY
+                token = Binder()
+                flags =
+                    WindowManager.LayoutParams.FLAG_DIM_BEHIND or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            }
+
+        val sanitized = mService.sanitizeLayoutParams(inputParams)
+
+        assertThat(sanitized.width).isEqualTo(123)
+        assertThat(sanitized.height).isEqualTo(456)
+        assertThat(sanitized.format).isEqualTo(1)
+        assertThat(sanitized.token).isEqualTo(inputParams.token)
+        assertThat(sanitized.type).isEqualTo(WindowManager.LayoutParams.TYPE_BASE_APPLICATION)
+        assertThat(sanitized.flags).isEqualTo(0)
+    }
+
+    @Test
+    fun testSanitizeLayoutParams_nullParams() {
+        val sanitized = mService.sanitizeLayoutParams(null)
+
+        assertThat(sanitized.token).isNull()
+        assertThat(sanitized.flags).isEqualTo(0)
     }
 
     companion object {

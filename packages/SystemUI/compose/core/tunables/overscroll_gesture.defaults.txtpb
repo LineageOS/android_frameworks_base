@@ -6,7 +6,7 @@ tanh { distance_dp: 48 tilt: 4.8 }
 overscroll_spring { custom { damping_ratio: 0.7 stiffness: 300 } }
 
 dynamic_fling_spring {
-  stiffness: 140
+  stiffness: 99
   sensitivity: .3
   min_damping: 0.4
   max_damping: 0.8

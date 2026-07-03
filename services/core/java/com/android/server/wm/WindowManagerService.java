@@ -3579,24 +3579,6 @@ public class WindowManagerService extends IWindowManager.Stub
         }
     }
 
-    @Override
-    public void overridePendingAppTransitionMultiThumbFuture(
-            IAppTransitionAnimationSpecsFuture specsFuture, IRemoteCallback callback,
-            boolean scaleUp, int displayId) {
-        // TODO(b/365884835): remove this method and callers.
-    }
-
-    @Override
-    public void overridePendingAppTransitionRemote(RemoteAnimationAdapter remoteAnimationAdapter,
-            int displayId) {
-        // TODO(b/365884835): remove this method and callers.
-    }
-
-    @Override
-    public void endProlongedAnimations() {
-        // TODO: Remove once clients are updated.
-    }
-
     // TODO(multi-display): remove when no default display use case.
     public void executeAppTransition() {
         if (!checkCallingPermission(MANAGE_APP_TOKENS, "executeAppTransition()")) {

@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,10 +48,14 @@ class EmptyShadeContentImpl @Inject constructor() : EmptyShadeContent {
     override fun Content(viewModelFactory: EmptyShadeViewModel.Factory, modifier: Modifier) {
         val viewModel = rememberViewModel("EmptyShade-viewModel") { viewModelFactory.create() }
         val context = LocalContext.current
+        val locales = LocalConfiguration.current.locales
         val uiState = viewModel.uiState
 
         EmptyShadeContent(
-            text = remember(uiState.message, context) { uiState.message.loadText(context) ?: "" },
+            text =
+                remember(uiState.message, context, locales) {
+                    uiState.message.loadText(context) ?: ""
+                },
             icon = uiState.icon,
             onClick = { target -> viewModel.onEmptyShadeClicked(target) },
             modifier = modifier,

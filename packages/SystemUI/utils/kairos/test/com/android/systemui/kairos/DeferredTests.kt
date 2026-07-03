@@ -18,7 +18,6 @@ package com.android.systemui.kairos
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.TimeUnit
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
@@ -110,33 +109,4 @@ class DeferredTests {
         runCurrent()
         assertEquals(80, observed)
     }
-
-    @Test
-    fun testRecursiveLoopTimeout() =
-        kairosTest(timeout = 5.seconds) { network ->
-            println("=== TEST START ===")
-
-            val emitterA = MutableEvents<Events<Unit>>()
-            var switchA: Events<Unit>? = null
-
-            activateSpec(network) {
-                val stateA = emitterA.holdState(emptyEvents)
-                val sA = stateA.switchEventsPromptly()
-                switchA = sA
-
-                // Observe switchA to activate it
-                sA.observeSync { println("=== OBSERVED A ===") }
-            }
-
-            println("=== BEFORE RUN CURRENT 1 ===")
-            runCurrent()
-
-            println("=== EMITTING CYCLE EVENTS ===")
-            // Establish the self-loop dynamically
-            emitterA.emit(switchA!!)
-
-            println("=== BEFORE RUN CURRENT 2 ===")
-            runCurrent()
-            println("=== TEST END ===")
-        }
 }

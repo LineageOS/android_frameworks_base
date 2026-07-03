@@ -180,6 +180,7 @@ public final class NotificationAttentionHelper {
     static final int LIGHT_REASON_CLEAR_EFFECTS_NOTIFICATION = 11; // Can stop lights.
     static final int LIGHT_REASON_CANCEL_NOTIFICATION = 12; // Can stop lights.
     static final int LIGHT_REASON_SNOOZE_NOTIFICATION = 13; // Can stop lights.
+    static final int LIGHT_REASON_NOTIFICATION_SILENT_UPDATE = 14; // Won't start NOR stop lights.
     // Specific for regular lights.
     static final int LIGHT_REASON_NOTIFICATION_NO_LIGHT = 101;
     // Specific for priority-call notifications.
@@ -694,27 +695,36 @@ public final class NotificationAttentionHelper {
         boolean wasPriorityNotificationLight =
                 key != null && key.equals(mPriorityNotificationLightKey);
 
-        if (notificationLightReason == LIGHT_REASON_OK && !isSilentUpdate(record)) {
-            mNotificationLightKey = key;
-            updateLightsLocked(LIGHT_REASON_OK);
-            blink = true;
+        if (notificationLightReason == LIGHT_REASON_OK) {
+            if (!isSilentUpdate(record)) {
+                mNotificationLightKey = key;
+                updateLightsLocked(LIGHT_REASON_OK);
+                blink = true;
+            } else {
+                notificationLightReason = LIGHT_REASON_NOTIFICATION_SILENT_UPDATE;
+            }
+        } else {
+            if (wasNotificationLight) {
+                mNotificationLightKey = null;
+                stopNotificationLight();
+            }
         }
 
-        if (notificationLightReason != LIGHT_REASON_OK && wasNotificationLight) {
-            mNotificationLightKey = null;
-            stopNotificationLight();
-        }
-
-        if (priorityLightReason == LIGHT_REASON_OK
-                && !wasPriorityNotificationLight) {
-            mPriorityNotificationLightKey = key;
-            startPriorityNotificationLight(record);
-            blink = true;
-        }
-
-        if (priorityLightReason != LIGHT_REASON_OK && wasPriorityNotificationLight) {
-            mPriorityNotificationLightKey = null;
-            stopPriorityNotificationLight(priorityLightReason);
+        if (priorityLightReason == LIGHT_REASON_OK) {
+            if (!isSilentUpdate(record)) {
+                if (!wasPriorityNotificationLight) {
+                    mPriorityNotificationLightKey = key;
+                    startPriorityNotificationLight(record);
+                    blink = true;
+                }
+            } else {
+                priorityLightReason = LIGHT_REASON_NOTIFICATION_SILENT_UPDATE;
+            }
+        } else {
+            if (wasPriorityNotificationLight) {
+                mPriorityNotificationLightKey = null;
+                stopPriorityNotificationLight(priorityLightReason);
+            }
         }
 
         if (buzz || beep || blink) {

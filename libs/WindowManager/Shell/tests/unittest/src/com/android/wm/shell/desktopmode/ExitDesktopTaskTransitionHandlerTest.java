@@ -59,6 +59,7 @@ import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
+import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.transition.Transitions;
 
 import org.junit.Before;
@@ -105,6 +106,8 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
 
     @Mock
     DisplayController mDisplayController;
+    @Mock
+    private DesktopConfig mDesktopConfig;
 
     private Point mPoint;
     private ExitDesktopTaskTransitionHandler mExitDesktopTaskTransitionHandler;
@@ -123,7 +126,7 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
 
         mExitDesktopTaskTransitionHandler = new ExitDesktopTaskTransitionHandler(mTransitions,
                 mContext, mInteractionJankMonitor, mHandler, mDisplayController,
-                new DesktopModeAnimationConfig(mContext, mDisplayController));
+                new DesktopModeAnimationConfig(mContext, mDisplayController), mDesktopConfig);
         mPoint = new Point(0, 0);
     }
 
@@ -228,6 +231,8 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
             @WindowManager.TransitionType int type, @NonNull TransitionInfo.Change change) {
         TransitionInfo info = new TransitionInfo(type, 0);
         info.addChange(change);
+        info.addRootLeash(change.getTaskInfo().displayId, mock(SurfaceControl.class),
+                /* offsetLeft= */ 0, /* offsetTop= */ 0);
         return info;
     }
 

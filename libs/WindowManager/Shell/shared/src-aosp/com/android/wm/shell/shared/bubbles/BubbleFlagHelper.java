@@ -47,10 +47,7 @@ public class BubbleFlagHelper {
 
     /** Whether creating a root task to manage the bubble tasks in the Core. */
     public static boolean enableRootTaskForBubble() {
-        if (!Flags.enableCreateAnyBubble()) {
-            return false;
-        }
-        return com.android.window.flags.Flags.enableBubbleRootTask();
+        return Flags.enableCreateAnyBubble();
     }
 
     /** Whether bubble transitions planner feature is enabled. */

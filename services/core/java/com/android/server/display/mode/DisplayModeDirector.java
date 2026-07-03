@@ -311,7 +311,7 @@ public class DisplayModeDirector {
             availableModes.add(defaultMode);
             VoteSummary primarySummary =
                     new VoteSummary(
-                            isVrrSupportedLocked(displayId),
+                            isArrSupportedLocked(displayId),
                             mLoggingEnabled,
                             mSupportsFrameRateOverride,
                             mInjector.isUserPreferredHdrModeAllowed());
@@ -355,7 +355,7 @@ public class DisplayModeDirector {
 
             VoteSummary appRequestSummary =
                     new VoteSummary(
-                            isVrrSupportedLocked(displayId),
+                            isArrSupportedLocked(displayId),
                             mLoggingEnabled,
                             mSupportsFrameRateOverride,
                             mInjector.isUserPreferredHdrModeAllowed());
@@ -456,9 +456,8 @@ public class DisplayModeDirector {
         return mAppRequestObserver;
     }
 
-    // TODO(b/372019752) Rename all the occurrences of the VRR with ARR.
     @GuardedBy("mLock")
-    private boolean isVrrSupportedLocked(int displayId) {
+    private boolean isArrSupportedLocked(int displayId) {
         return mHasArrSupport.get(displayId, false);
     }
 
@@ -573,11 +572,11 @@ public class DisplayModeDirector {
      * Delegates requestDisplayModes call to SystemRequestObserver
      */
     public void requestDisplayModes(IBinder token, int displayId, int[] modeIds) {
-        boolean vrrSupported;
+        boolean arrSupported;
         synchronized (mLock) {
-            vrrSupported = isVrrSupportedLocked(displayId);
+            arrSupported = isArrSupportedLocked(displayId);
         }
-        if (vrrSupported) {
+        if (arrSupported) {
             mSystemRequestObserver.requestDisplayModes(token, displayId, modeIds);
         }
     }
@@ -1267,17 +1266,17 @@ public class DisplayModeDirector {
             // used to predict if we're going to be doing frequent refresh rate switching, and if
             // so, enable the brightness observer. The logic here is more complicated and fragile
             // than necessary, and we should improve it. See b/156304339 for more info.
-            if (!isVrrSupportedLocked(displayId)) {
+            if (!isArrSupportedLocked(displayId)) {
                 Vote peakVote = peakRefreshRate == 0f
                         ? null
                         : Vote.forPhysicalRefreshRates(0f,
                                 Math.max(minRefreshRate, peakRefreshRate));
                 mVotesStorage.updateVote(displayId, Vote.PRIORITY_USER_SETTING_PEAK_REFRESH_RATE,
                         peakVote);
-            } else { // VRR supported: remove any refresh rate limitations.
+            } else { // ARR supported: remove any refresh rate limitations.
                 // due to race condition this method might be called before hasArr flags are updated
                 // this could lead to situation when PRIORITY_USER_SETTING_PEAK_REFRESH_RATE is set
-                // whith default RR for VRR display and never changed/removed.
+                // with default RR for ARR display and never changed/removed.
                 mVotesStorage.updateVote(displayId, Vote.PRIORITY_USER_SETTING_PEAK_REFRESH_RATE,
                         null);
             }
@@ -2397,18 +2396,18 @@ public class DisplayModeDirector {
             }
         }
 
-        private boolean hasLowLightVrrConfig() {
+        private boolean hasLowLightArrConfig() {
             DisplayDeviceConfig config;
             synchronized (mLock) {
                 config = mDefaultDisplayDeviceConfig;
             }
             return config != null
-                    && config.isVrrSupportEnabled()
+                    && config.isArrSupportEnabled()
                     && !config.getRefreshRateData().lowLightBlockingZoneSupportedModes.isEmpty();
         }
 
         private void restartObserver() {
-            if (mRefreshRateInLowZone > 0 || hasLowLightVrrConfig()) {
+            if (mRefreshRateInLowZone > 0 || hasLowLightArrConfig()) {
                 mShouldObserveDisplayLowChange = hasValidThreshold(
                         mLowDisplayBrightnessThresholds);
                 mShouldObserveAmbientLowChange = hasValidThreshold(
@@ -2568,7 +2567,7 @@ public class DisplayModeDirector {
 
             boolean insideLowZone = hasValidLowZone() && isInsideLowZone(mBrightness, mAmbientLux);
             if (insideLowZone) {
-                if (hasLowLightVrrConfig()) {
+                if (hasLowLightArrConfig()) {
                     refreshRateVote = Vote.forSupportedRefreshRates(mDefaultDisplayDeviceConfig
                             .getRefreshRateData().lowLightBlockingZoneSupportedModes);
                 } else {
@@ -2615,7 +2614,7 @@ public class DisplayModeDirector {
         }
 
         private boolean hasValidLowZone() {
-            return (mRefreshRateInLowZone > 0 || hasLowLightVrrConfig())
+            return (mRefreshRateInLowZone > 0 || hasLowLightArrConfig())
                     && (mShouldObserveDisplayLowChange || mShouldObserveAmbientLowChange);
         }
 

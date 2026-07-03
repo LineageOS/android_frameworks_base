@@ -241,3 +241,13 @@ flag {
   description: "Enable device vendor to customize the default font of the device."
   bug: "492383702"
 }
+
+flag {
+  name: "cleanup_duplicate_font_fallbacks"
+  namespace: "text"
+  description: "Cleanup duplicate fallback font families to improve font variation settings resolution performance."
+  bug: "530001752"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

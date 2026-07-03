@@ -30,6 +30,7 @@ import static com.android.server.display.config.DisplayBrightnessMappingConfig.a
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.annotation.FloatRange;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
@@ -91,6 +92,7 @@ import com.android.server.am.BatteryStatsService;
 import com.android.server.display.RampAnimator.DualRampAnimator;
 import com.android.server.display.brightness.BrightnessEvent;
 import com.android.server.display.brightness.BrightnessOverride;
+import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.BrightnessUtils;
 import com.android.server.display.brightness.DisplayBrightnessController;
@@ -819,6 +821,10 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     public void setBrightnessOverrideRequest(@Nullable BrightnessOverride request) {
         Message msg = mHandler.obtainMessage(MSG_SET_WINDOW_MANAGER_BRIGHTNESS_OVERRIDE, request);
         mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
+    }
+
+    public void setBrightnessRangeOverrideRequest(@NonNull BrightnessRangeOverride request) {
+        mBrightnessClamperController.setBrightnessRangeOverride(request);
     }
 
     public void setDisplayOffloadSession(DisplayOffloadSession session) {

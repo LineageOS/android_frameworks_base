@@ -123,7 +123,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .startSharedTransition(
                     intentCaptor.capture(),
                     eq(Process.myUserHandle()),
-                    eq(false),
                 )
             assertThat(intentCaptor.firstValue.action).isEqualTo(Intent.ACTION_CHOOSER)
         }
@@ -163,7 +162,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .startSharedTransition(
                     intentCaptor.capture(),
                     eq(Process.myUserHandle()),
-                    eq(false),
                 )
             val innerIntent =
                 intentCaptor.lastValue.extras?.getParcelable(
@@ -207,7 +205,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .startSharedTransition(
                     intentCaptor.capture(),
                     eq(Process.myUserHandle()),
-                    eq(false),
                 )
             assertThat(intentCaptor.firstValue.action).isEqualTo(Intent.ACTION_VIEW)
         }
@@ -233,7 +230,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .isEqualTo(ScreenshotEvent.SCREENSHOT_EDIT_TAPPED.id)
             val intentCaptor = argumentCaptor<Intent>()
             verify(actionExecutor)
-                .startSharedTransition(intentCaptor.capture(), eq(Process.myUserHandle()), eq(true))
+                .startSharedTransition(intentCaptor.capture(), eq(Process.myUserHandle()))
             assertThat(intentCaptor.firstValue.action).isEqualTo(Intent.ACTION_EDIT)
         }
 

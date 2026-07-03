@@ -172,4 +172,31 @@ public final class AppLockManager {
          */
         void onPackageLockedStateChanged(@NonNull String packageName, int userId, boolean locked);
     }
+
+    /**
+     * Returns whether App Lock is supported on the device.
+     */
+    public boolean isAppLockSupportedForDevice() {
+        try {
+            return mService.isAppLockSupportedForDevice();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether App Lock is supported for the given user.
+     *
+     * @param userId the user ID to check support for.
+     * @return {@code true} if App Lock is supported for the user, {@code false} otherwise.
+     * @throws SecurityException if the caller queries a different user ID and does not hold
+     *                           {@link android.Manifest.permission#INTERACT_ACROSS_USERS}.
+     */
+    public boolean isAppLockSupportedForUser(int userId) {
+        try {
+            return mService.isAppLockSupportedForUser(userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 }
