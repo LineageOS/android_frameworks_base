@@ -724,6 +724,16 @@ flag {
 }
 
 flag {
+    name: "enable_external_display_navbar_mode_selection"
+    namespace: "lse_desktop_experience"
+    description: "Enable navigation bar mode selection setting for external displays."
+    bug: "515629234"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_fluid_resizing_for_listed_apps"
     namespace: "lse_desktop_experience"
     description: "Enable fluid resizing for apps controlled by app compatibility framework."
