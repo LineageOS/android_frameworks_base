@@ -3590,10 +3590,10 @@
          be used following "Double-tap and hold to..." [CHAR LIMIT=NONE] -->
     <string name="input_method_ime_switch_long_click_action_desc">Open input method picker</string>
 
-    <!-- If the device is getting low on internal storage, a notification is shown to the user.  This is the title of that notification. -->
-    <string name="low_internal_storage_view_title">Storage space running out</string>
-    <!-- If the device is getting low on internal storage, a notification is shown to the user.  This is the message of that notification. -->
-    <string name="low_internal_storage_view_text">Some system functions may not work</string>
+    <!-- If the device is getting low on internal storage, a notification is shown to the user.  This is the title of that notification. [CHAR LIMIT=NOTIF_TITLE] -->
+    <string name="low_internal_storage_view_title">Storage almost full</string>
+    <!-- If the device is getting low on internal storage, a notification is shown to the user.  This is the message of that notification. [CHAR LIMIT=NOTIF_BODY] -->
+    <string name="low_internal_storage_view_text">Tap to manage storage and delete unused apps or files</string>
     <!-- If the device does not have storage for the main system classes, a notification is shown to the user.  This is the message of that notification. -->
     <string name="low_internal_storage_view_text_no_boot">Not enough storage for the system. Make sure you have 250MB of free space and restart.</string>
 
