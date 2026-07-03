@@ -308,11 +308,10 @@ fun StatusBarRoot(
             modifier =
                 modifier.forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
                     position,
-                    size,
-                    isConsumed ->
+                    size ->
                     // This call is needed to make sure the shade is preemptively moved to the
                     // display that the user is currently interacting with.
-                    statusBarViewModel.onShadeExpansionIntent(position.x, size.width, isConsumed)
+                    statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
                 },
         )
         return
@@ -482,16 +481,11 @@ fun StatusBarRoot(
                             }
                             .forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
                                 position,
-                                size,
-                                isConsumed ->
+                                size ->
                                 // This call is needed to make sure the shade is preemptively moved
                                 // to
                                 // the display that the user is currently interacting with.
-                                statusBarViewModel.onShadeExpansionIntent(
-                                    position.x,
-                                    size.width,
-                                    isConsumed,
-                                )
+                                statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
                             }
                     }
                     .thenIf(headlineViewModel != null && !showExpandedFormatHeadline) {
@@ -913,12 +907,11 @@ private fun rememberViewWidthAsState(view: View): MutableIntState {
 fun Modifier.forwardDragAndSwipeToShadeRootView(
     view: View,
     touchSlop: Float,
-    onDown: (downPosition: Offset, size: IntSize, isConsumed: Boolean) -> Unit,
+    onDragStarted: (downPosition: Offset, size: IntSize) -> Unit,
 ): Modifier =
     pointerInput(view) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
-            val isConsumed = down.isConsumed
 
             val cachedEvents = mutableListOf<MotionEvent>()
             var isIntercepting = false
@@ -930,7 +923,6 @@ fun Modifier.forwardDragAndSwipeToShadeRootView(
                 TouchLogger.logCachedTouch("StatusBarRoot", copy)
             }
 
-            onDown(down.position, size, isConsumed)
             try {
                 // Loop to process events for the current gesture.
                 do {
@@ -944,6 +936,10 @@ fun Modifier.forwardDragAndSwipeToShadeRootView(
                         // If not intercepting, check if we should start.
                         if (mainChange.exceedsTouchSlop(down.position, touchSlop)) {
                             isIntercepting = true
+
+                            // The initial down was consumed, but we are now intercepting a drag.
+                            // Re-trigger the down callback to ensure the expansion intent is set.
+                            onDragStarted(down.position, size)
 
                             // Slop exceeded. Dispatch the cached events...
                             cachedEvents.forEach {

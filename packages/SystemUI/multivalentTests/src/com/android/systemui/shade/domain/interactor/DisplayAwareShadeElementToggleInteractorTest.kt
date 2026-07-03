@@ -31,6 +31,10 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.shade.data.repository.statusBarTouchShadeDisplayPolicy
+import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
+import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.mediaControlPopupViewModelFactory
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -131,5 +135,49 @@ class DisplayAwareShadeElementToggleInteractorTest : SysuiTestCase() {
             )
 
             assertThat(currentOverlays).containsExactly(Overlays.NotificationsShade)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    @EnableSceneContainer
+    fun toggleShadeElement_whenDisplayMatches_QuickActions_shouldToggleQuickActions() =
+        kosmos.runTest {
+            enableDualShade()
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+            fakeShadeDisplaysRepository.setDisplayId(2)
+
+            val panel =
+                QuickActionPanelModel(
+                    chipId = QuickActionChipId.MediaControl,
+                    anchorBounds = android.graphics.RectF(),
+                    panelContentViewModelFactory = kosmos.mediaControlPopupViewModelFactory,
+                )
+            quickActionsInteractor.expand(panel)
+            assertThat(currentOverlays).containsExactly(Overlays.QuickAction)
+
+            val element = QuickActionsShadeElement(panel, sceneInteractor)
+            displayAwareShadeElementToggleInteractor.toggleShadeElement(element, displayId = 2)
+
+            assertThat(currentOverlays).doesNotContain(Overlays.QuickAction)
+        }
+
+    @Test
+    fun toggleShadeElement_whenDisplayDiffers_QuickActions_setsExpansionIntent() =
+        kosmos.runTest {
+            val displayId by collectLastValue(statusBarTouchShadeDisplayPolicy.displayId)
+            displayRepository.addDisplays(display(id = 3, type = TYPE_EXTERNAL))
+            fakeShadeDisplaysRepository.setDisplayId(2)
+
+            val panel =
+                QuickActionPanelModel(
+                    chipId = QuickActionChipId.MediaControl,
+                    anchorBounds = android.graphics.RectF(),
+                    panelContentViewModelFactory = kosmos.mediaControlPopupViewModelFactory,
+                )
+            val element = QuickActionsShadeElement(panel, sceneInteractor)
+            displayAwareShadeElementToggleInteractor.toggleShadeElement(element, displayId = 3)
+
+            assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent()).isEqualTo(element)
+            assertThat(displayId).isEqualTo(3)
         }
 }
