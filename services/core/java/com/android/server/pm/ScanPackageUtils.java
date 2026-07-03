@@ -945,9 +945,11 @@ final class ScanPackageUtils {
                     // non system apps can't have permission priority
                     .capPermissionPriorities();
         }
-        if ((scanFlags & SCAN_AS_PRIVILEGED) == 0) {
-            parsedPackage
-                    .markNotActivitiesAsNotExportedIfSingleUser();
+        if (!android.multiuser.Flags.singletonProcessPermissionFeature()) {
+            if ((scanFlags & SCAN_AS_PRIVILEGED) == 0) {
+                parsedPackage
+                        .markNotActivitiesAsNotExportedIfSingleUser();
+            }
         }
 
         parsedPackage.setApex((scanFlags & SCAN_AS_APEX) != 0);
