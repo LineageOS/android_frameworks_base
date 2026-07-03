@@ -47,6 +47,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ApplicationInfoFlags;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.media.projection.MediaProjectionManager;
+import android.os.Binder;
 import android.os.Process;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
@@ -65,6 +66,7 @@ import com.android.server.LocalServices;
 import com.android.server.SystemConfig;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.input.InputManagerService;
+import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -123,6 +125,8 @@ public class MediaProjectionStopControllerTest {
     private MediaProjectionStopController.RoleHolderProvider mRoleManager;
     @Mock
     private InputManagerInternal mInputManagerInternal;
+    @Mock
+    private UriGrantsManagerInternal mUgmInternal;
 
     private AppOpsManager mAppOpsManager;
     @Mock
@@ -140,6 +144,9 @@ public class MediaProjectionStopControllerTest {
         LocalServices.addService(ActivityManagerInternal.class, mAmInternal);
         LocalServices.removeServiceForTest(InputManagerInternal.class);
         LocalServices.addService(InputManagerInternal.class, mInputManagerInternal);
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
+        LocalServices.addService(UriGrantsManagerInternal.class, mUgmInternal);
+        when(mUgmInternal.newUriPermissionOwner(anyString())).thenReturn(new Binder());
 
         mAppOpsManager = mockAppOpsManager();
         mContext.addMockSystemService(AppOpsManager.class, mAppOpsManager);
@@ -175,6 +182,7 @@ public class MediaProjectionStopControllerTest {
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
         LocalServices.removeServiceForTest(InputManagerInternal.class);
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
     }
 
     @Test

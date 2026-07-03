@@ -135,6 +135,24 @@ public interface UriGrantsManagerInternal {
             String packageName, int userHandle, boolean persistable, boolean targetOnly);
 
     /**
+     * Grant URI permission for a given URI from an owner token to a target package.
+     *
+     * @param token An opaque owner token as returned by {@link #newUriPermissionOwner(String)}.
+     * @param fromUid UID of the caller granting the permission.
+     * @param targetPkg Target package name to receive the permission grant.
+     * @param uri The content URI to grant permission for.
+     * @param modeFlags The permission mode flags to grant (e.g.
+     *                  {@link Intent#FLAG_GRANT_WRITE_URI_PERMISSION}).
+     * @param sourceUserId User ID where the URI is located.
+     * @param targetUserId User ID of the target package.
+     * @see #newUriPermissionOwner(String)
+     * @see #revokeUriPermissionFromOwner(IBinder, Uri, int, int)
+     */
+    void grantUriPermissionFromOwner(@NonNull IBinder token, int fromUid,
+            @NonNull String targetPkg, @NonNull Uri uri, int modeFlags,
+            int sourceUserId, int targetUserId);
+
+    /**
      * Like {@link #revokeUriPermissionFromOwner(IBinder, Uri, int, int, String, int)} but applies
      * to all target packages and all target users.
      */

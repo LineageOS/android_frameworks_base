@@ -64,4 +64,5 @@ flag {
     name: "screen_recording_as_a_service"
     description: "Enable screen recording as a service"
     bug: "515671633"
+    is_exported: true
 }

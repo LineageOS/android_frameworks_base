@@ -63,11 +63,13 @@ import android.app.ActivityOptions.LaunchCookie;
 import android.app.AppOpsManager;
 import android.app.KeyguardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ApplicationInfoFlags;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.content.pm.PackageManagerInternal;
 import android.graphics.Rect;
 import android.media.projection.IAppContentProjectionCallback;
 import android.media.projection.IAppContentProjectionSession;
@@ -75,7 +77,9 @@ import android.media.projection.IMediaProjection;
 import android.media.projection.IMediaProjectionCallback;
 import android.media.projection.IMediaProjectionWatcherCallback;
 import android.media.projection.ReviewGrantedConsentResult;
+import android.media.projection.ScreenRecordingConfig;
 import android.media.projection.StopReason;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Looper;
@@ -101,6 +105,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.media.projection.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.testutils.OffsettableClock;
+import com.android.server.uri.UriGrantsManagerInternal;
+import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -193,6 +199,12 @@ public class MediaProjectionManagerServiceTest {
     private PackageManager mPackageManager;
     @Mock
     private KeyguardManager mKeyguardManager;
+    @Mock
+    private UriGrantsManagerInternal mUgmInternal;
+    @Mock
+    private ActivityTaskManagerInternal mAtmInternal;
+    @Mock
+    private PackageManagerInternal mPackageManagerInternal;
 
     private AppOpsManager mAppOpsManager;
     @Mock
@@ -210,6 +222,14 @@ public class MediaProjectionManagerServiceTest {
         LocalServices.addService(ActivityManagerInternal.class, mAmInternal);
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
         LocalServices.addService(WindowManagerInternal.class, mWindowManagerInternal);
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
+        LocalServices.addService(UriGrantsManagerInternal.class, mUgmInternal);
+        when(mUgmInternal.newUriPermissionOwner(anyString())).thenReturn(new Binder());
+
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.addService(ActivityTaskManagerInternal.class, mAtmInternal);
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
+        LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
 
         mAppOpsManager = mockAppOpsManager();
         mContext.addMockSystemService(AppOpsManager.class, mAppOpsManager);
@@ -245,6 +265,9 @@ public class MediaProjectionManagerServiceTest {
     public void tearDown() {
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
     }
 
     @Test
@@ -1687,5 +1710,54 @@ public class MediaProjectionManagerServiceTest {
         @Override
         public void onCapturedContentVisibilityChanged(boolean isVisible) throws RemoteException {
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCREEN_RECORDING_AS_A_SERVICE)
+    public void testStartScreenRecorder_backgroundAppThrows() throws Exception {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        doReturn(false).when(mAtmInternal).isUidForeground(anyInt());
+
+        ScreenRecordingConfig config = new ScreenRecordingConfig.Builder().build();
+
+        assertThrows(SecurityException.class, () -> {
+            mediaProjectionBinderService.startScreenRecorder(config);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCREEN_RECORDING_AS_A_SERVICE)
+    public void testStartScreenRecorder_withOutputUri_delegatesPermission() throws Exception {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        doReturn(true).when(mAtmInternal).isUidForeground(anyInt());
+
+
+        Uri outputUri = Uri.parse("content://media/test");
+        ScreenRecordingConfig config = new ScreenRecordingConfig.Builder()
+                .setCustomSaveLocationUri(outputUri)
+                .build();
+
+        mediaProjectionBinderService.startScreenRecorder(config);
+
+        verify(mUgmInternal).grantUriPermissionFromOwner(
+                any(), anyInt(), eq("com.android.systemui"), eq(outputUri),
+                eq(Intent.FLAG_GRANT_WRITE_URI_PERMISSION), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCREEN_RECORDING_AS_A_SERVICE)
+    public void testStartScreenRecorder_withoutOutputUri_success() throws Exception {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        doReturn(true).when(mAtmInternal).isUidForeground(anyInt());
+
+        ScreenRecordingConfig config = new ScreenRecordingConfig.Builder().build();
+
+        mediaProjectionBinderService.startScreenRecorder(config);
     }
 }

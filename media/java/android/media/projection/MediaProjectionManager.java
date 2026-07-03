@@ -17,6 +17,7 @@
 package android.media.projection;
 
 import android.Manifest;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -26,6 +27,7 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.app.Activity;
 import android.app.ActivityOptions.LaunchCookie;
+import android.app.PendingIntent;
 import android.app.job.JobParameters.StopReason;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.Disabled;
@@ -49,6 +51,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.media.projection.flags.Flags;
 
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Manages the retrieval of certain types of {@link MediaProjection} tokens.
@@ -261,6 +264,41 @@ public final class MediaProjectionManager {
         Intent i = createScreenCaptureIntent();
         i.putExtra(EXTRA_LAUNCH_COOKIE, launchCookie);
         return i;
+    }
+
+    /**
+     * Start the system screen recorder with specified configuration.
+     * When launched, the built-in system component configured on this device for screen recording
+     * handles the session and generates the output video.
+     *
+     * <p>To be notified when the recording finishes, or to navigate the user back to your
+     * application, provide a {@link PendingIntent} via
+     * {@link ScreenRecordingConfig.Builder#setCompletionIntent(PendingIntent)}.
+     *
+     * <p><b>Device Support & Customization</b>: Device implementations must support a system
+     * screen recorder component. The specific recorder service is configurable per-device by the
+     * manufacturer (OEM).
+     *
+     * <p><b>Output Format</b>: The system recorder writes the captured video directly to the
+     * provided destination URI (if specified), completely ignoring the file extension. The
+     * output video format is determined by the active system recorder, but it is guaranteed
+     * to be a standard format that is playable and can be decoded on the device itself.
+     * Callers should programmatically inspect the actual MIME type of the saved video
+     * post-recording before processing or sharing.
+     *
+     * @param config Configuration for starting the system screen recorder.
+     */
+    @FlaggedApi(Flags.FLAG_SCREEN_RECORDING_AS_A_SERVICE)
+    public void startScreenRecorder(@NonNull ScreenRecordingConfig config) {
+        if (!Flags.screenRecordingAsAService()) {
+            throw new UnsupportedOperationException("Required flag is not enabled");
+        }
+        Objects.requireNonNull(config, "config must not be null");
+        try {
+            mService.startScreenRecorder(config);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
