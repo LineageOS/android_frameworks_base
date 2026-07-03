@@ -57,6 +57,7 @@ constructor(private val bouncerInteractor: BouncerInteractor) {
      */
     suspend fun awaitShowBouncerContents() {
         if (bouncerInteractor.isUserSwitching.value) {
+            // Suspends until isUserSwitching changes its state to false.
             bouncerInteractor.isUserSwitching.first { !it }
         } else if (bouncerInteractor.passiveAuthMaySucceedBeforeFullyShowingBouncer()) {
             delay(delayForPassiveAuth)
