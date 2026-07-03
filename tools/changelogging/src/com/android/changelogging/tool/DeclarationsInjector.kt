@@ -165,10 +165,11 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                         )
                     val check =
                         """
-                    if (${field.name} != null) {
+                    if (${field.name} != null && (${InjectedNames.BITSET_VARIABLE} & (1${requireNotNull(bitset).suffix} << $dirtyBitIndex)) == 0) {
                         for (int ${InjectedNames.LOOP_VARIABLE} = 0; ${InjectedNames.LOOP_VARIABLE} < $loopBound; ++${InjectedNames.LOOP_VARIABLE}) {
                             if ($elementAccess.$updateDirtyStateMethodCall) {
                                 ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << $dirtyBitIndex);
+                                break;
                             }
                         }
                     }

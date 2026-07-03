@@ -697,24 +697,27 @@ class DeclarationsInjectorTest : TestBase() {
             /** @hide */
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x7; }
-                if (mArray != null) {
+                if (mArray != null && (${'$'}ChangeLog_bitset & (1 << 0)) == 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
                         if (mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
                             ${'$'}ChangeLog_bitset |= (1 << 0);
+                            break;
                         }
                     }
                 }
-                if (mList != null) {
+                if (mList != null && (${'$'}ChangeLog_bitset & (1 << 1)) == 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
                         if (mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
                             ${'$'}ChangeLog_bitset |= (1 << 1);
+                            break;
                         }
                     }
                 }
-                if (mSparseArray != null) {
+                if (mSparseArray != null && (${'$'}ChangeLog_bitset & (1 << 2)) == 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mSparseArray.size(); ++${'$'}ChangeLog_i) {
                         if (mSparseArray.valueAt(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
                             ${'$'}ChangeLog_bitset |= (1 << 2);
+                            break;
                         }
                     }
                 }
@@ -865,10 +868,11 @@ class DeclarationsInjectorTest : TestBase() {
                 if (mField2 != null && mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(${'$'}ChangeLog_forceDirty_mField2)) {
                     ${'$'}ChangeLog_bitset |= (1 << 2);
                 }
-                if (mList != null) {
+                if (mList != null && (${'$'}ChangeLog_bitset & (1 << 3)) == 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
                         if (mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
                             ${'$'}ChangeLog_bitset |= (1 << 3);
+                            break;
                         }
                     }
                 }
