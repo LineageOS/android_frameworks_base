@@ -23768,12 +23768,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     /**
      * Checks if outgoing transfer is permitted for a given managed eSIM subscription.
      *
-     * <p>This method verifies if the {@code MANAGED_ESIM_OUTGOING_TRANSFER_POLICY} policu allows
+     * <p>This method verifies if the {@code MANAGED_ESIM_OUTGOING_TRANSFER_POLICY} policy allows
      * the transfer of the specified subscription.
      *
      * <p>The transfer is allowed by default if the subscription is not managed.
      *
-     * <p>If the subscription is managed but the owner cannot be determined ar a
+     * <p>If the subscription is managed but the owner cannot be determined or a
      * matching {@link EnforcingAdmin} cannot be found, the outcome is determined by
      * {@code resolveOutgoingTransferPolicyForUnknownSubscriptionOwner}. Otherwise, the method
      * checks the policy set by the admin associated with the subscription's owner.
@@ -23804,7 +23804,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         );
 
         SubscriptionInfo subInfo = getSubscriptionInfoInternal(subscriptionId);
-        if (subInfo == null || !isSubscriptionManagedInternal(subInfo)) {
+        if (subInfo == null) {
+            throw new IllegalArgumentException("Unknown subscription ID: " + subscriptionId);
+        }
+        if (!isSubscriptionManagedInternal(subInfo)) {
             return true;
         }
 

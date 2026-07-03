@@ -4485,6 +4485,7 @@ public class DevicePolicyManager {
      * @return {@code true} if the eSIM transfer is allowed, or if the subscription is not managed
      *         or is a pSIM. Returns {@code false} if the subscription is a managed eSIM and the
      *         transfer is disallowed by policy.
+     * @throws IllegalArgumentException if the provided {@code subscriptionId} is unknown.
      * @throws SecurityException if the caller has neither
      *         MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS nor WRITE_EMBEDDED_SUBSCRIPTIONS
      *         and is not a device owner or a profile owner.
