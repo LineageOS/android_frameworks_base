@@ -1930,4 +1930,119 @@ public final class InputManagerGlobal {
             throw e.rethrowFromSystemServer();
         }
     }
+
+    /**
+     * @see InputManager#addPeripheralCustomization(int, int, CustomizationTrigger,
+     *      CustomizationAction)
+     */
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void addPeripheralCustomization(@NonNull AidlPeripheralCustomizationData data) {
+        try {
+            mIm.addPeripheralCustomization(data);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#removePeripheralCustomization(int, int, CustomizationTrigger)
+     */
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void removePeripheralCustomization(int vendorId, int productId,
+            @NonNull AidlCustomizationTrigger trigger) {
+        try {
+            mIm.removePeripheralCustomization(vendorId, productId, trigger);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#removeAllPeripheralCustomizations(int, int)
+     */
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void removeAllPeripheralCustomizations(int vendorId, int productId) {
+        try {
+            mIm.removeAllPeripheralCustomizations(vendorId, productId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#isKeyAllowedForCustomization(int, int, int)
+     */
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public boolean isKeyAllowedForCustomization(int vendorId, int productId, int keyCode) {
+        try {
+            return mIm.isKeyAllowedForCustomization(vendorId, productId, keyCode);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#isButtonAllowedForCustomization(int, int, int)
+     */
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public boolean isButtonAllowedForCustomization(int vendorId, int productId, int buttonCode) {
+        try {
+            return mIm.isButtonAllowedForCustomization(vendorId, productId, buttonCode);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#getPeripheralCustomization(int, int, CustomizationTrigger)
+     */
+    @Nullable
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public AidlPeripheralCustomizationData getPeripheralCustomization(int vendorId, int productId,
+            @NonNull AidlCustomizationTrigger trigger) {
+        try {
+            return mIm.getPeripheralCustomization(vendorId, productId, trigger);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#getAllPeripheralCustomizations(int, int)
+     */
+    @NonNull
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public List<AidlPeripheralCustomizationData> getAllPeripheralCustomizations(int vendorId,
+            int productId) {
+        try {
+            return mIm.getAllPeripheralCustomizations(vendorId, productId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#addAllowedPeripheralApp(int, String, byte[])
+     */
+    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
+    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
+            @NonNull byte[] certificateDigest) {
+        try {
+            mIm.addAllowedPeripheralApp(vendorId, packageName, certificateDigest);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see InputManager#removeAllowedPeripheralApp(int, String)
+     */
+    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
+    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
+        try {
+            mIm.removeAllowedPeripheralApp(vendorId, packageName);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 }
