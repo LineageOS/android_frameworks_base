@@ -442,7 +442,6 @@ public abstract class DataService extends Service {
          *     set user data enabled to the DataService and checks if the request has been
          *     submitted.
          */
-        @FlaggedApi(Flags.FLAG_DATA_SERVICE_USER_DATA_TOGGLE_NOTIFY)
         public void notifyUserDataEnabled(boolean enabled,
                 @NonNull @CallbackExecutor Executor executor,
                 @NonNull @DataServiceCallback.ResultCode Consumer<Integer> resultCodeCallback) {
@@ -466,7 +465,6 @@ public abstract class DataService extends Service {
          *     set user data roaming enabled to the DataService and checks if the request has been
          *     submitted.
          */
-        @FlaggedApi(Flags.FLAG_DATA_SERVICE_USER_DATA_TOGGLE_NOTIFY)
         public void notifyUserDataRoamingEnabled(boolean enabled,
                 @NonNull @CallbackExecutor Executor executor,
                 @NonNull @DataServiceCallback.ResultCode Consumer<Integer> resultCodeCallback) {
@@ -912,27 +910,23 @@ public abstract class DataService extends Service {
                     break;
                 case DATA_SERVICE_REQUEST_SET_USER_DATA_ENABLED:
                     if (serviceProvider == null) break;
-                    if (Flags.dataServiceUserDataToggleNotify()) {
-                        NotifyUserDataEnabledRequest notifyUserDataEnabledRequest =
-                                (NotifyUserDataEnabledRequest) message.obj;
-                        serviceProvider.notifyUserDataEnabled(notifyUserDataEnabledRequest.enabled,
-                                notifyUserDataEnabledRequest.executor,
-                                FunctionalUtils
-                                        .ignoreRemoteException(
-                                                notifyUserDataEnabledRequest.callback::accept));
-                    }
+                    NotifyUserDataEnabledRequest notifyUserDataEnabledRequest =
+                            (NotifyUserDataEnabledRequest) message.obj;
+                    serviceProvider.notifyUserDataEnabled(notifyUserDataEnabledRequest.enabled,
+                            notifyUserDataEnabledRequest.executor,
+                            FunctionalUtils
+                                    .ignoreRemoteException(
+                                            notifyUserDataEnabledRequest.callback::accept));
                     break;
                 case DATA_SERVICE_REQUEST_SET_USER_DATA_ROAMING_ENABLED:
                     if (serviceProvider == null) break;
-                    if (Flags.dataServiceUserDataToggleNotify()) {
-                        NotifyUserDataRoamingEnabledRequest notifyUserDataRoamingEnabledRequest =
-                                (NotifyUserDataRoamingEnabledRequest) message.obj;
-                        serviceProvider.notifyUserDataRoamingEnabled(
-                                notifyUserDataRoamingEnabledRequest.enabled,
-                                notifyUserDataRoamingEnabledRequest.executor,
-                                FunctionalUtils.ignoreRemoteException(
-                                        notifyUserDataRoamingEnabledRequest.callback::accept));
-                    }
+                    NotifyUserDataRoamingEnabledRequest notifyUserDataRoamingEnabledRequest =
+                            (NotifyUserDataRoamingEnabledRequest) message.obj;
+                    serviceProvider.notifyUserDataRoamingEnabled(
+                            notifyUserDataRoamingEnabledRequest.enabled,
+                            notifyUserDataRoamingEnabledRequest.executor,
+                            FunctionalUtils.ignoreRemoteException(
+                                    notifyUserDataRoamingEnabledRequest.callback::accept));
                     break;
                 case DATA_SERVICE_REQUEST_NOTIFY_IMS_DATA_NETWORK:
                     if (serviceProvider == null) break;
