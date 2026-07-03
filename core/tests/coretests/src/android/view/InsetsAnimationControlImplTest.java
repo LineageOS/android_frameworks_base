@@ -36,7 +36,9 @@ import android.graphics.Matrix;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 import android.view.SyncRtSurfaceTransactionApplier.SurfaceParams;
 import android.view.animation.Interpolator;
@@ -45,6 +47,7 @@ import android.view.animation.LinearInterpolator;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -65,6 +68,11 @@ import java.util.List;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class InsetsAnimationControlImplTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private static final float FLOAT_COMPARISON_DELTA = 1e-6f;
 
     private static final int ID_STATUS_BAR = InsetsSource.createId(
             null /* owner */, 0 /* index */, statusBars());
@@ -156,7 +164,7 @@ public class InsetsAnimationControlImplTest {
                 0f /* fraction */);
         mController.applyChangeInsets(null /* outState */);
         assertEquals(Insets.of(0, 30, 40, 0), mController.getCurrentInsets());
-        assertEquals(1f, mController.getCurrentAlpha(), 1f - mController.getCurrentAlpha());
+        assertEquals(1f, mController.getCurrentAlpha(), FLOAT_COMPARISON_DELTA);
 
         ArgumentCaptor<SurfaceParams> captor = ArgumentCaptor.forClass(SurfaceParams.class);
         verify(mMockController).applySurfaceParams(captor.capture());
@@ -175,7 +183,7 @@ public class InsetsAnimationControlImplTest {
         Insets initialInsets = mController.getCurrentInsets();
         mController.setInsetsAndAlpha(null, 0.5f, 0f /* fraction*/);
         mController.applyChangeInsets(null /* outState */);
-        assertEquals(0.5f, mController.getCurrentAlpha(), 0.5f - mController.getCurrentAlpha());
+        assertEquals(0.5f, mController.getCurrentAlpha(), FLOAT_COMPARISON_DELTA);
         assertEquals(initialInsets, mController.getCurrentInsets());
     }
 
@@ -183,7 +191,7 @@ public class InsetsAnimationControlImplTest {
     public void testChangeInsetsAndAlpha() {
         mController.setInsetsAndAlpha(Insets.of(0, 30, 40, 0), 0.5f, 1f);
         mController.applyChangeInsets(null /* outState */);
-        assertEquals(0.5f, mController.getCurrentAlpha(), 0.5f - mController.getCurrentAlpha());
+        assertEquals(0.5f, mController.getCurrentAlpha(), FLOAT_COMPARISON_DELTA);
         assertEquals(Insets.of(0, 30, 40, 0), mController.getCurrentInsets());
     }
 
@@ -259,6 +267,57 @@ public class InsetsAnimationControlImplTest {
 
         mController.setInsetsAndAlpha(mController.getShownStateInsets(), 1f, 1f);
         verify(mMockController).reportPerceptible(systemBars(), true);
+    }
+
+    /**
+     * Tests that {@link InsetsAnimationControlImpl#applyChangeInsets} correctl y updates
+     * controls that are not associated with any side (SIDE_NONE), such as floating IMEs.
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_UPDATE_SIDE_NONE_LEASHES_DURING_ANIMATION)
+    public void testChangeInsets_sideNone() {
+        // Initialize a control with Insets.NONE hint, which maps to SIDE_NONE.
+        // This simulates a floating IME or other overlay that doesn't push from a specific side.
+        int id = InsetsSource.createId(null, 1, statusBars());
+        InsetsSourceControl control = new InsetsSourceControl(id, statusBars(),
+                mStatusLeash, true, new Point(0, 0), Insets.NONE /* insetsHint */);
+
+        mInsetsState.getOrCreateSource(id, statusBars()).setFrame(new Rect(0, 0, 100, 100));
+
+        SparseArray<InsetsSourceControl> controls = new SparseArray<>();
+        controls.put(control.getId(), control);
+
+        InsetsAnimationSpec spec = new InsetsAnimationSpec() {
+            @Override
+            public long getDurationMs(boolean hasZeroInsetsIme) {
+                return 10;
+            }
+
+            @Override
+            public Interpolator getInsetsInterpolator(boolean hasZeroInsetsIme) {
+                return new LinearInterpolator();
+            }
+        };
+
+        // Create a local controller instance for this specific scenario.
+        InsetsAnimationControlImpl controller = new InsetsAnimationControlImpl(controls,
+                null, null, mInsetsState, mMockListener, statusBars(),
+                mMockController, mMockController, spec,
+                0, 0, null, null, false, false);
+        controller.setReadyDispatched(true);
+
+        // Apply a change with 0.5 alpha and 0.5 fraction so that the leash is visible.
+        controller.setInsetsAndAlpha(Insets.NONE, 0.5f, 0.5f);
+        controller.applyChangeInsets(null);
+
+        // Capture the SurfaceParams to verify the leash was updated correctly.
+        ArgumentCaptor<SurfaceParams> captor = ArgumentCaptor.forClass(SurfaceParams.class);
+        verify(mMockController).applySurfaceParams(captor.capture());
+
+        // Verify that the alpha and visibility were applied to the SIDE_NONE control.
+        assertEquals(1, captor.getAllValues().size());
+        assertEquals(0.5f, captor.getValue().alpha, FLOAT_COMPARISON_DELTA);
+        assertTrue(captor.getValue().visible);
     }
 
     private void assertPosition(Matrix m, Rect original, Rect transformed) {
