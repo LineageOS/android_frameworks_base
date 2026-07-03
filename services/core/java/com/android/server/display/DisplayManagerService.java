@@ -73,6 +73,7 @@ import static android.provider.Settings.Secure.RESOLUTION_MODE_UNKNOWN;
 import static android.text.TextUtils.formatSimple;
 import static android.view.Display.HdrCapabilities.HDR_TYPE_INVALID;
 
+import static com.android.internal.util.Preconditions.checkNotNull;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_ADDED;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_CHANGED;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_REMOVED;
@@ -133,6 +134,7 @@ import android.hardware.display.AmbientBrightnessDayStats;
 import android.hardware.display.BrightnessChangeEvent;
 import android.hardware.display.BrightnessConfiguration;
 import android.hardware.display.BrightnessInfo;
+import android.hardware.display.BrightnessRangeOverrideRequest;
 import android.hardware.display.Curve;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
@@ -228,6 +230,7 @@ import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.display.LogicalDisplay.CachedDisplayInfo;
 import com.android.server.display.ModeRequestManager.RequestStatus;
 import com.android.server.display.brightness.BrightnessOverride;
+import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
 import com.android.server.display.feature.DisplayManagerFlags;
@@ -4880,6 +4883,21 @@ public final class DisplayManagerService extends SystemService {
         return dpc != null && dpc.overrideBrightnessMode(brightnessMode);
     }
 
+    private void setBrightnessRangeOverrideInternal(int displayId,
+            @NonNull BrightnessRangeOverrideRequest request) {
+        if (!Flags.minBrightnessOverrideEnabled()) {
+            return;
+        }
+        checkNotNull(request);
+        DisplayPowerController dpc;
+        synchronized (mSyncRoot) {
+            dpc = mDisplayPowerControllers.get(displayId);
+        }
+        if (dpc != null) {
+            dpc.setBrightnessRangeOverrideRequest(toBrightnessRangeOverride(dpc, request));
+        }
+    }
+
     private void setBrightnessInternal(int displayId, float brightness) {
         if (Float.isNaN(brightness)) {
             Slog.w(TAG, "Attempted to set invalid brightness: " + brightness);
@@ -4991,6 +5009,25 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
+    private static BrightnessRangeOverride toBrightnessRangeOverride(
+            DisplayPowerController dpc, BrightnessRangeOverrideRequest request) {
+        float minBrightness = request.getMinBrightness();
+        float maxBrightness = request.getMaxBrightness();
+        int brightnessUnit = request.getBrightnessUnit();
+        float rawMinBrightness = minBrightness == BrightnessRangeOverrideRequest.BRIGHTNESS_UNSET
+                ? PowerManager.BRIGHTNESS_MIN
+                : convertBrightnessToRawUnit(dpc, minBrightness, brightnessUnit);
+        float rawMaxBrightness = maxBrightness == BrightnessRangeOverrideRequest.BRIGHTNESS_UNSET
+                ? PowerManager.BRIGHTNESS_MAX
+                : convertBrightnessToRawUnit(dpc, maxBrightness, brightnessUnit);
+        if (rawMinBrightness > rawMaxBrightness) {
+            throw new IllegalArgumentException(
+                    "Invalid brightness range: [" + minBrightness + ", " + maxBrightness + "] unit="
+                            + brightnessUnitToString(brightnessUnit));
+        }
+        return new BrightnessRangeOverride(rawMinBrightness, rawMaxBrightness, request.getReason());
+    }
+
     private void checkBrightnessUnit(@DisplayManager.BrightnessUnit int unit, int pid, int uid) {
         if (unit == BRIGHTNESS_UNIT_NITS) {
             // The nits unit isn't a public API, it needs a signature permission.
@@ -5004,7 +5041,7 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
-    private float convertBrightnessToRawUnit(DisplayPowerController dpc, float value,
+    private static float convertBrightnessToRawUnit(DisplayPowerController dpc, float value,
             @DisplayManager.BrightnessUnit int fromUnit) {
         if (!DisplayManagerInternal.isValidBrightnessValue(value, fromUnit)) {
             throw new IllegalArgumentException(
@@ -6530,6 +6567,14 @@ public final class DisplayManagerService extends SystemService {
         public boolean setTemporaryBrightnessMode(int displayId, int brightnessMode) {
             setTemporaryBrightnessMode_enforcePermission();
             return setTemporaryBrightnessModeInternal(displayId, brightnessMode);
+        }
+
+        @EnforcePermission(CONTROL_DISPLAY_BRIGHTNESS)
+        @Override // Binder call
+        public void setBrightnessRangeOverride(int displayId,
+                BrightnessRangeOverrideRequest request) {
+            setBrightnessRangeOverride_enforcePermission();
+            setBrightnessRangeOverrideInternal(displayId, request);
         }
 
         @EnforcePermission(CONTROL_DISPLAY_BRIGHTNESS)

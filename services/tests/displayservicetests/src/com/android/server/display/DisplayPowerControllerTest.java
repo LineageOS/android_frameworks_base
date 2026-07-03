@@ -93,6 +93,7 @@ import com.android.server.am.BatteryStatsService;
 import com.android.server.display.RampAnimator.DualRampAnimator;
 import com.android.server.display.brightness.BrightnessEvent;
 import com.android.server.display.brightness.BrightnessOverride;
+import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.clamper.BrightnessClamperController;
 import com.android.server.display.brightness.clamper.BrightnessClamperController.DisplayDeviceData;
@@ -2568,6 +2569,13 @@ public final class DisplayPowerControllerTest {
 
         verify(mHolder.animator).animateTo(eq(0f), anyFloat(), anyFloat(), eq(false), anyFloat());
         assertFalse(mHolder.dpc.getLastSelectedStrategy() instanceof OverrideBrightnessStrategy);
+    }
+
+    @Test
+    public void brightnessRangeOverrideRequest_forwardsToClamperController() {
+        mHolder.dpc.setBrightnessRangeOverrideRequest(new BrightnessRangeOverride(
+                /* minBrightness= */ 0.1f, /* maxBrightness= */ 0.8f, /* reason= */ 1));
+        verify(mHolder.clamperController).setBrightnessRangeOverride(eq(0.1f), eq(0.8f), eq(1));
     }
 
     @Test
