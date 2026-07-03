@@ -26,6 +26,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.hardware.SensorManager;
 import android.os.Build;
+import android.os.Trace;
 import android.util.Log;
 import android.view.KinematicScrollerSystem;
 import android.view.ViewConfiguration;
@@ -53,6 +54,24 @@ public class OverScroller {
 
     private final boolean mFlywheel;
     private final LongSupplier mClock;
+
+    private boolean mIsTracing;
+
+    private void beginAnimationTrace() {
+        if (!mIsTracing) {
+            Trace.asyncTraceBegin(
+                    Trace.TRACE_TAG_VIEW, "OverScroller#fling", System.identityHashCode(this));
+            mIsTracing = true;
+        }
+    }
+
+    private void endAnimationTrace() {
+        if (mIsTracing) {
+            Trace.asyncTraceEnd(
+                    Trace.TRACE_TAG_VIEW, "OverScroller#fling", System.identityHashCode(this));
+            mIsTracing = false;
+        }
+    }
 
     private static final int DEFAULT_DURATION = 250;
     private static final int SCROLL_MODE = 0;
@@ -182,6 +201,9 @@ public class OverScroller {
      */
     public final void forceFinished(boolean finished) {
         mScrollerX.mFinished = mScrollerY.mFinished = finished;
+        if (finished) {
+            endAnimationTrace();
+        }
     }
 
     /**
@@ -302,6 +324,7 @@ public class OverScroller {
      */
     public boolean computeScrollOffset() {
         if (isFinished()) {
+            endAnimationTrace();
             return false;
         }
 
@@ -342,6 +365,10 @@ public class OverScroller {
                 }
 
                 break;
+        }
+
+        if (isFinished()) {
+            endAnimationTrace();
         }
 
         return true;
@@ -457,6 +484,9 @@ public class OverScroller {
         mMode = FLING_MODE;
         mScrollerX.fling(startX, velocityX, minX, maxX, overX);
         mScrollerY.fling(startY, velocityY, minY, maxY, overY);
+        if (!isFinished() && Math.abs(velocityY) > Math.abs(velocityX)) {
+            beginAnimationTrace();
+        }
     }
 
     /**
@@ -525,6 +555,7 @@ public class OverScroller {
     public void abortAnimation() {
         mScrollerX.finish();
         mScrollerY.finish();
+        endAnimationTrace();
     }
 
     /**
