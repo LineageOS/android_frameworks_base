@@ -69,7 +69,8 @@ constructor(
                     old.playOrPause?.contentDescription?.toString() ==
                         new.playOrPause?.contentDescription?.toString()
             }
-            // TODO(b/519016760): Remove this temporary debounce fix once the underlying media session flashing is resolved.
+            // TODO(b/519016760): Remove this temporary debounce fix once the underlying media
+            // session flashing is resolved.
             .transformLatest { model ->
                 if (model == null) {
                     delay(HIDE_DEBOUNCE_DELAY_MS)
