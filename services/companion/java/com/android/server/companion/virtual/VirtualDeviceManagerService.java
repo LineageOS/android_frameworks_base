@@ -480,7 +480,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         Set<VirtualDeviceImpl> virtualDevicesToRemove = new HashSet<>();
         Set<String> removedPersistentDeviceIds;
         synchronized (mVirtualDeviceManagerLock) {
-            removedPersistentDeviceIds = mActiveAssociations.keySet();
+            removedPersistentDeviceIds = new ArraySet<>(mActiveAssociations.keySet());
             removedPersistentDeviceIds.removeAll(vdmAssociations.keySet());
             mActiveAssociations = vdmAssociations;
 
@@ -587,6 +587,9 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         final long token = Binder.clearCallingIdentity();
         try {
             final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
+            if (roleManager == null) {
+                throw new SecurityException("RoleManager is unavailable");
+            }
             final List<String> homePackages = roleManager.getRoleHoldersAsUser(
                     RoleManager.ROLE_HOME, userHandle);
             final String[] callerPackages =
@@ -640,7 +643,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                     public void stopWaitingForPendingTrampoline(
                             PendingTrampoline pendingTrampoline) {
                         mPendingTrampolines.remove(
-                                pendingTrampoline.mPendingIntent.getCreatorPackage());
+                                pendingTrampoline.mPendingIntent.getCreatorPackage(),
+                                pendingTrampoline);
                     }
                 };
 
@@ -1544,6 +1548,12 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 mHandler.removeCallbacksAndMessages(pendingTrampoline);
             }
             return pendingTrampoline;
+        }
+
+        void remove(@NonNull String packageName, @NonNull PendingTrampoline expected) {
+            if (mMap.remove(packageName, expected)) {
+                mHandler.removeCallbacksAndMessages(expected);
+            }
         }
     }
 }
