@@ -125,10 +125,10 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler;
 import com.android.wm.shell.desktopmode.EnterDesktopTaskTransitionHandler;
-import com.android.wm.shell.desktopmode.MoveTaskFromDeskToDeskTransitionHandler;
 import com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler;
 import com.android.wm.shell.desktopmode.FreeformFallbackTransitionHandler;
 import com.android.wm.shell.desktopmode.FreeformFallbackTransitionObserver;
+import com.android.wm.shell.desktopmode.MoveTaskFromDeskToDeskTransitionHandler;
 import com.android.wm.shell.desktopmode.NormalAppLayerController;
 import com.android.wm.shell.desktopmode.NormalAppLayerHandler;
 import com.android.wm.shell.desktopmode.OverviewToDesktopTransitionObserver;
@@ -2001,11 +2001,10 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static AppHandleNotifier provideAppHandleNotifier(
-            @ShellMainThread ShellExecutor shellExecutor,
             WindowDecorCaptionRepository windowDecorCaptionRepository,
             @ShellMainThread CoroutineScope mainScope) {
         return new AppHandleNotifier(
-                shellExecutor, windowDecorCaptionRepository, mainScope);
+                windowDecorCaptionRepository, mainScope);
     }
 
     @WMSingleton

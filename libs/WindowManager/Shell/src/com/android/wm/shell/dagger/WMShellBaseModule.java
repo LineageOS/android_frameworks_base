@@ -165,7 +165,6 @@ import com.android.wm.shell.unfold.UnfoldTransitionHandler;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 import com.android.wm.shell.windowdecor.WindowDecorations;
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleNotifier;
-import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles;
 
 import com.google.android.msdl.domain.MSDLPlayer;
 
@@ -1339,11 +1338,6 @@ public abstract class WMShellBaseModule {
     // AppHandle
     //
 
-    @WMSingleton
-    @Provides
-    static Optional<AppHandles> provideAppHandles(Optional<AppHandleNotifier> appHandleNotifier) {
-        return appHandleNotifier.map(AppHandleNotifier::asAppHandleImpl);
-    }
 
     @BindsOptionalOf
     abstract AppHandleNotifier getAppHandleNotifier();
@@ -1384,7 +1378,6 @@ public abstract class WMShellBaseModule {
             Optional<RecentsTransitionHandler> recentsTransitionHandlerOptional,
             Optional<OneHandedController> oneHandedControllerOptional,
             Optional<AppZoomOutController> appZoomOutControllerOptional,
-            Optional<AppHandles> appHandlesOptional,
             Optional<HideDisplayCutoutController> hideDisplayCutoutControllerOptional,
             Optional<ActivityEmbeddingController> activityEmbeddingOptional,
             Optional<MixedTransitionHandler> mixedTransitionHandler,

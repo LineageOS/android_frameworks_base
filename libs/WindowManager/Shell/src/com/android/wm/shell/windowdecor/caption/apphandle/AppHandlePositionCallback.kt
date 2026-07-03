@@ -27,7 +27,7 @@ fun interface AppHandlePositionCallback {
      * Called when the list of current application handles changes or is updated.
      *
      * Implementations should expect this callback to occur on the same thread of the Executor that
-     * was passed in when adding this listener. See [AppHandles.addListener]
+     * was passed in when adding this listener. See [WindowDecorations.addAppHandlePositionListener]
      *
      * @param handles The new map of [AppHandleIdentifier] objects key'd by taskId.
      *
