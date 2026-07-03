@@ -20,6 +20,8 @@ import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.io.Closeable;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 
 /**
  * An object created from a SQLiteDatabase that can be closed.
@@ -29,21 +31,35 @@ import java.io.Closeable;
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class SQLiteClosable implements Closeable {
     @UnsupportedAppUsage
-    private int mReferenceCount = 1;
+    private volatile int mReferenceCount = 1;
+
+    private static final VarHandle sRef;
 
     /**
      * True if the instance should record when it was closed.  Tracking closure can be expensive,
      * so it is best reserved for subclasses that have long lifetimes.
      */
     @Hide
-    protected boolean mTrackClosure = false;
+    protected volatile boolean mTrackClosure = false;
 
     /**
      * The caller that finally released this instance.  If this is not null, it is supplied as the
      * cause to the IllegalStateException that is thrown when the object is reopened.  Subclasses
      * are responsible for populating this field, if they wish to use it.
      */
-    private Throwable mClosedBy = null;
+    private volatile Throwable mClosedBy = null;
+
+    private static final VarHandle sClosedBy;
+
+    static {
+        try {
+            MethodHandles.Lookup l = MethodHandles.lookup();
+            sRef = l.findVarHandle(SQLiteClosable.class, "mReferenceCount", int.class);
+            sClosedBy = l.findVarHandle(SQLiteClosable.class, "mClosedBy", Throwable.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 
     /**
      * Called when the last reference to the object was released by
@@ -69,12 +85,16 @@ public abstract class SQLiteClosable implements Closeable {
      * been released.
      */
     public void acquireReference() {
-        synchronized(this) {
-            if (mReferenceCount <= 0) {
+        while (true) {
+            int refCount = mReferenceCount;
+            if (refCount <= 0) {
                 throw new IllegalStateException(
-                    "attempt to re-open an already-closed object: " + this, mClosedBy);
+                        "attempt to re-open an already-closed object: " + this,
+                        mClosedBy);
             }
-            mReferenceCount++;
+            if (sRef.compareAndSet(this, refCount, refCount + 1)) {
+                break;
+            }
         }
     }
 
@@ -85,11 +105,7 @@ public abstract class SQLiteClosable implements Closeable {
      * @see #onAllReferencesReleased()
      */
     public void releaseReference() {
-        boolean refCountIsZero = false;
-        synchronized(this) {
-            refCountIsZero = --mReferenceCount == 0;
-        }
-        if (refCountIsZero) {
+        if (((int) sRef.getAndAdd(this, -1)) == 1) {
             onAllReferencesReleased();
         }
     }
@@ -103,11 +119,7 @@ public abstract class SQLiteClosable implements Closeable {
      */
     @Deprecated
     public void releaseReferenceFromContainer() {
-        boolean refCountIsZero = false;
-        synchronized(this) {
-            refCountIsZero = --mReferenceCount == 0;
-        }
-        if (refCountIsZero) {
+        if (((int) sRef.getAndAdd(this, -1)) == 1) {
             onAllReferencesReleasedFromContainer();
         }
     }
@@ -123,11 +135,10 @@ public abstract class SQLiteClosable implements Closeable {
      */
     public void close() {
         releaseReference();
-        synchronized (this) {
-            if (mTrackClosure && (mClosedBy == null)) {
-                String name = getClass().getName();
-                mClosedBy = new Exception("closed by " + name + ".close()");
-            }
+        if (mTrackClosure && mClosedBy == null) {
+            String name = getClass().getName();
+            sClosedBy.compareAndSet(
+                    this, null, new Exception("closed by " + name + ".close()"));
         }
     }
 }
