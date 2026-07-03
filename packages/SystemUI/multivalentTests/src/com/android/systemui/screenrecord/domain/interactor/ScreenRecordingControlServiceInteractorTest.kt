@@ -65,8 +65,7 @@ class ScreenRecordingControlServiceInteractorTest : SysuiTestCase() {
                 )
             assertThat(uiState).isEqualTo(ScreenCaptureUiState.Visible(expectedParams))
             assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-            assertThat(uiEventLoggerFake.eventId(0))
-                .isEqualTo(ScreenCaptureUiSource.API.event.id)
+            assertThat(uiEventLoggerFake.eventId(0)).isEqualTo(ScreenCaptureUiSource.API.event.id)
         }
 
     @Test
@@ -92,8 +91,7 @@ class ScreenRecordingControlServiceInteractorTest : SysuiTestCase() {
                 )
             assertThat(uiState).isEqualTo(ScreenCaptureUiState.Visible(expectedParams))
             assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-            assertThat(uiEventLoggerFake.eventId(0))
-                .isEqualTo(ScreenCaptureUiSource.API.event.id)
+            assertThat(uiEventLoggerFake.eventId(0)).isEqualTo(ScreenCaptureUiSource.API.event.id)
         }
 
     @Test

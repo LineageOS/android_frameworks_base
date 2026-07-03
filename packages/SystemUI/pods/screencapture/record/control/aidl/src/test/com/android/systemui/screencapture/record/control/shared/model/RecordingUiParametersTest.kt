@@ -32,7 +32,7 @@ class RecordingUiParametersTest : SysuiTestCase() {
     fun parcelAndUnparcel_recordingUiParameters_isEqual() {
         val original =
             RecordingUiParameters(
-                selfie = BooleanSetting(isAllowed = false, isEnabled = true),
+                selfie = BooleanSetting(isAllowed = false, isEnabled = false),
                 markup = BooleanSetting(isAllowed = true, isEnabled = false),
                 touches = BooleanSetting(isAllowed = true, isEnabled = true),
                 micAudio = BooleanSetting(isAllowed = false, isEnabled = false),
@@ -51,5 +51,18 @@ class RecordingUiParametersTest : SysuiTestCase() {
                 parcel.recycle()
             }
         assertThat(parceled).isEqualTo(original)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun init_defaultTargetNotInRecordingTargets_throwsException() {
+        RecordingUiParameters(
+            recordingTargets = setOf(RecordingTarget.ENTIRE_SCREEN),
+            defaultRecordingTarget = RecordingTarget.SINGLE_APP,
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun init_emptyRecordingTargets_throwsException() {
+        RecordingUiParameters(recordingTargets = setOf())
     }
 }

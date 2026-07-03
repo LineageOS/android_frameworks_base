@@ -72,7 +72,7 @@ class ScreenCaptureUiParametersTest : SysuiTestCase() {
     fun parcelAndUnparcel_record_withRecordingUiParameters_isEqual() {
         val recordingUiParameters =
             RecordingUiParameters(
-                selfie = BooleanSetting(isAllowed = false, isEnabled = true),
+                selfie = BooleanSetting(isAllowed = false, isEnabled = false),
                 isScreenshotAllowed = false,
                 recordingTargets = setOf(RecordingTarget.ENTIRE_SCREEN),
                 defaultRecordingTarget = RecordingTarget.ENTIRE_SCREEN,

@@ -22,6 +22,9 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.screencapture.common.shared.model.recordingUiParameters
+import com.android.systemui.screencapture.record.control.shared.model.BooleanSetting
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
@@ -71,6 +74,22 @@ class ScreenCaptureRecordParametersInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun changingAudioSource_audioNotAllowed_doesntChange() =
+        kosmos.runTest {
+            recordingUiParameters =
+                RecordingUiParameters(
+                    micAudio = BooleanSetting(isAllowed = false),
+                    deviceAudio = BooleanSetting(isAllowed = false),
+                )
+            val newAudioSource = ScreenRecordingAudioSource.MIC_AND_INTERNAL
+            assertThat(underTest.audioSource).isNotEqualTo(newAudioSource)
+
+            underTest.audioSource = newAudioSource
+
+            assertThat(underTest.audioSource).isNotEqualTo(newAudioSource)
+        }
+
+    @Test
     fun changingShouldShowTaps() =
         kosmos.runTest {
             screenRecordingServiceInteractor.startRecording(screenRecordingParameters())
@@ -86,6 +105,19 @@ class ScreenCaptureRecordParametersInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun changingShouldShowTaps_touchesNotAllowed_doesntChange() =
+        kosmos.runTest {
+            recordingUiParameters =
+                RecordingUiParameters(touches = BooleanSetting(isAllowed = false))
+            val newShouldShowTaps = true
+            assertThat(underTest.shouldShowTaps).isNotEqualTo(newShouldShowTaps)
+
+            underTest.shouldShowTaps = newShouldShowTaps
+
+            assertThat(underTest.shouldShowTaps).isNotEqualTo(newShouldShowTaps)
+        }
+
+    @Test
     fun changingShouldShowFrontCamera() =
         kosmos.runTest {
             val newShouldShowFrontCamera = true
@@ -94,6 +126,19 @@ class ScreenCaptureRecordParametersInteractorTest : SysuiTestCase() {
             underTest.shouldShowFrontCamera = newShouldShowFrontCamera
 
             assertThat(underTest.shouldShowFrontCamera).isEqualTo(newShouldShowFrontCamera)
+        }
+
+    @Test
+    fun changingShouldShowFrontCamera_selfieNotAllowed_doesntChange() =
+        kosmos.runTest {
+            recordingUiParameters =
+                RecordingUiParameters(selfie = BooleanSetting(isAllowed = false))
+            val newShouldShowFrontCamera = true
+            assertThat(underTest.shouldShowFrontCamera).isNotEqualTo(newShouldShowFrontCamera)
+
+            underTest.shouldShowFrontCamera = newShouldShowFrontCamera
+
+            assertThat(underTest.shouldShowFrontCamera).isNotEqualTo(newShouldShowFrontCamera)
         }
 
     @Test
