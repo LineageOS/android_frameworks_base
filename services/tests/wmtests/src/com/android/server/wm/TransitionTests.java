@@ -22,6 +22,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
+import static android.content.pm.ActivityInfo.FLAG_SHOW_FOR_ALL_USERS;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_NOSENSOR;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSET;
 import static android.view.ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION;
@@ -1477,12 +1478,21 @@ public class TransitionTests extends WindowTestsBase {
     @Test
     public void testNonAppWindowNotSeamlessRotation() {
         mAtm.mTaskOrganizerController.registerTaskOrganizer(new StubOrganizer());
-        final WindowState app = newWindowBuilder("app", TYPE_BASE_APPLICATION).build();
+        // Make activity and overlay windows visible to all users so that showToCurrentUser()
+        // returns true on Headless System User Mode (HSUM) targets.
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true)
+                .setActivityFlags(FLAG_SHOW_FOR_ALL_USERS).build();
+        final WindowState app = newWindowBuilder("app", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity).build();
         app.mAttrs.rotationAnimation = ROTATION_ANIMATION_SEAMLESS;
         final WindowState overlay1 = newWindowBuilder("overlay1",
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).build();
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                .setOwnerCanAddInternalSystemWindow(true).build();
         final WindowState overlay2 = newWindowBuilder("overlay2",
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).build();
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                .setOwnerCanAddInternalSystemWindow(true).build();
+        overlay1.mAttrs.privateFlags |= WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
+        overlay2.mAttrs.privateFlags |= WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
         // Make the windows large enough to be "significant" (exceeds 1/3 of display).
         final Rect fullscreenBounds = mDisplayContent.getBounds();
         overlay1.getFrame().set(fullscreenBounds);
