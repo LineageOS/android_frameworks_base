@@ -175,7 +175,8 @@ public final class TelephonyServiceManager {
     /**
      * Returns {@link ServiceRegisterer} for the opportunistic network service.
      */
-    @Hide
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
     @NonNull
     public ServiceRegisterer getOpportunisticNetworkServiceRegisterer() {
         return new ServiceRegisterer("ions");
