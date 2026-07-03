@@ -23,6 +23,8 @@ import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.view.selectiontoolbar.ShowInfo
 import android.view.selectiontoolbar.ToolbarMenuItem
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbar
+import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbarLegacy
+import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbar
 import com.android.systemui.selectiontoolbar.domain.interactor.SelectionToolbarInteractor
 import com.android.systemui.selectiontoolbar.shared.model.ToolbarMenuItemModel
 import com.android.systemui.selectiontoolbar.shared.model.ToolbarModel
@@ -45,7 +47,7 @@ class SelectionToolbarSession(
     private val interactor: SelectionToolbarInteractor,
     viewModelFactory: SelectionToolbarViewModel.Factory,
 ) {
-    private val toolbar: RemoteSelectionToolbar
+    internal val toolbar: SelectionToolbar
     private val viewModel: SelectionToolbarViewModel
 
     // The thread that the RemoteSelectionToolbar is initially shown on effectively becomes its UI
@@ -59,17 +61,31 @@ class SelectionToolbarSession(
         viewModel = viewModelFactory.create(hostUid)
 
         // Create Toolbar
+        val useNewToolbar = android.view.flags.Flags.forwardTextSelectionToSystemui()
         toolbar =
-            RemoteSelectionToolbar(
-                hostUid,
-                context,
-                showInfo,
-                callbackWrapper,
-                { uid ->
-                    viewModel.onPasteAction(uid)
-                    onPasteAction.invoke(uid)
-                },
-            )
+            if (useNewToolbar) {
+                RemoteSelectionToolbar(
+                    hostUid,
+                    context,
+                    showInfo,
+                    callbackWrapper,
+                    { uid ->
+                        viewModel.onPasteAction(uid)
+                        onPasteAction.invoke(uid)
+                    },
+                )
+            } else {
+                RemoteSelectionToolbarLegacy(
+                    hostUid,
+                    context,
+                    showInfo,
+                    callbackWrapper,
+                    { uid ->
+                        viewModel.onPasteAction(uid)
+                        onPasteAction.invoke(uid)
+                    },
+                )
+            }
 
         scope.launch {
             viewModel.showInfo.collect { updatedShowInfo ->
