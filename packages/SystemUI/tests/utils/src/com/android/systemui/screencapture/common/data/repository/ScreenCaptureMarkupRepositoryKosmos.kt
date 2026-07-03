@@ -17,6 +17,10 @@
 package com.android.systemui.screencapture.common.data.repository
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
+import com.android.systemui.screencapture.common.shared.model.screenCaptureUiParameters
 
 val Kosmos.screenCaptureMarkupRepository: ScreenCaptureMarkupRepository by
-    Kosmos.Fixture { ScreenCaptureMarkupRepository() }
+    Kosmos.Fixture {
+        ScreenCaptureMarkupRepository(screenCaptureUiParameters as ScreenCaptureUiParameters.Record)
+    }

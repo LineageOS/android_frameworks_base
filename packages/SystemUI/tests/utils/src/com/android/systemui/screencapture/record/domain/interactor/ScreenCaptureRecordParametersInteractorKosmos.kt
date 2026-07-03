@@ -18,6 +18,8 @@ package com.android.systemui.screencapture.record.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
+import com.android.systemui.screencapture.common.shared.model.screenCaptureUiParameters
 import com.android.systemui.screencapture.record.data.repository.screenCaptureRecordParametersRepository
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 
@@ -25,6 +27,7 @@ val Kosmos.screenCaptureRecordParametersInteractor by
     Kosmos.Fixture {
         ScreenCaptureRecordParametersInteractor(
             coroutineScope = backgroundScope,
+            parameters = screenCaptureUiParameters as ScreenCaptureUiParameters.Record,
             serviceInteractor = screenRecordingServiceInteractor,
             repository = screenCaptureRecordParametersRepository,
         )

@@ -36,6 +36,9 @@ data class RecordingUiParameters(
 ) : Parcelable {
 
     init {
+        require(recordingTargets.isNotEmpty()) {
+            "At least one recording target must be available for recording"
+        }
         require(defaultRecordingTarget == null || defaultRecordingTarget in recordingTargets) {
             "defaultRecordingTarget must be from recordingTargets when set"
         }

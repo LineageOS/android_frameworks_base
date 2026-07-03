@@ -129,8 +129,17 @@ constructor(
                 }
         }
 
+    val canUseDeviceAudio: Boolean
+        get() = interactor.isDeviceAudioAllowed
+
+    val canUseMicrophoneAudio: Boolean
+        get() = interactor.isMicrophoneAudioAllowed
+
+    val canUseShowTouches: Boolean
+        get() = interactor.areTouchesAllowed
+
     val canUseFrontCamera: Boolean by
-        if (screenCaptureRecordFeaturesInteractor.isSelfieAvailable) {
+        if (screenCaptureRecordFeaturesInteractor.isSelfieAvailable && interactor.isSelfieAllowed) {
                 combine(
                     recordDetailsTargetInteractor.model.map { it.currentTargetModel.canUseCamera },
                     screenRecordCameraInteractor.isCameraSupported,
@@ -140,7 +149,10 @@ constructor(
             } else {
                 flowOf(false)
             }
-            .hydratedStateOf("ScreenCaptureAudioSourceViewModel#canUseFrontCamera", true)
+            .hydratedStateOf(
+                "ScreenCaptureAudioSourceViewModel#canUseFrontCamera",
+                interactor.isSelfieAllowed,
+            )
 
     val shouldShowHint: Boolean by derivedStateOf {
         screenCaptureCameraHintInteractor.shouldShowHint

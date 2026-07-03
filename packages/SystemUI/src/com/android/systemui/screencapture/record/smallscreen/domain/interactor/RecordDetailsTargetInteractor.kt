@@ -22,13 +22,16 @@ import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.systemui.mediaprojection.permission.MediaProjectionPermissionUtils
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureUi
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureLabelInteractor
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureMarkupInteractor
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureRecentTaskInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraSurfaceInteractor
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordParametersInteractor
 import com.android.systemui.screencapture.record.smallscreen.data.repository.RecordDetailsTargetRepository
 import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsTargetModel
@@ -52,6 +55,7 @@ class RecordDetailsTargetInteractor
 constructor(
     @param:ScreenCaptureUi private val display: Display,
     @param:ScreenCaptureUi private val coroutineScope: CoroutineScope,
+    @ScreenCapture parameters: ScreenCaptureUiParameters.Record,
     private val recordDetailsTargetRepository: RecordDetailsTargetRepository,
     recordingServiceInteractor: ScreenRecordingServiceInteractor,
     recentTaskInteractor: ScreenCaptureRecentTaskInteractor,
@@ -61,6 +65,8 @@ constructor(
     private val markupInteractor: ScreenCaptureMarkupInteractor,
     displayRepository: DisplayRepository,
 ) {
+
+    private val recordingUiParameters = parameters.recordingUiParameters
 
     val recentTasks: StateFlow<List<ScreenCaptureRecentTask>> =
         recentTaskInteractor.recentTasks
@@ -109,17 +115,19 @@ constructor(
                     )
                 }
             }
+            .map { models -> models.filterAccordingToParameters(recordingUiParameters) }
             .stateInTraced(
                 "RecordDetailsTargetInteractor#items",
                 coroutineScope,
                 SharingStarted.Eagerly,
                 listOf(
-                    RecordDetailsTargetModel.EntireScreen(
-                        display = display,
-                        label = Text.Resource(R.string.screen_record_entire_screen),
-                    ),
-                    RecordDetailsTargetModel.SingleAppNoRecents,
-                ),
+                        RecordDetailsTargetModel.EntireScreen(
+                            display = display,
+                            label = Text.Resource(R.string.screen_record_entire_screen),
+                        ),
+                        RecordDetailsTargetModel.SingleAppNoRecents,
+                    )
+                    .filterAccordingToParameters(recordingUiParameters),
             )
 
     val canChangeTarget: StateFlow<Boolean> =
@@ -136,14 +144,25 @@ constructor(
         combine(items, recordDetailsTargetRepository.selectedIndex) { items, selectedIndex ->
                 SmallScreenRecordTargetsModel(
                     items = items,
-                    selectedIndex = selectedIndex.coerceIn(items.indices),
+                    selectedIndex =
+                        selectedIndex.coerceSelectedIndex(
+                            models = items,
+                            parameters = recordingUiParameters,
+                        ),
                 )
             }
             .stateInTraced(
                 "RecordDetailsTargetInteractor#model",
                 coroutineScope,
                 SharingStarted.Eagerly,
-                SmallScreenRecordTargetsModel(items = items.value, selectedIndex = 0),
+                SmallScreenRecordTargetsModel(
+                    items = items.value,
+                    selectedIndex =
+                        0.coerceSelectedIndex(
+                            models = items.value,
+                            parameters = recordingUiParameters,
+                        ),
+                ),
             )
 
     init {
@@ -181,4 +200,23 @@ private fun ScreenRecordingStatus.canChangeTarget(): Boolean = this is ScreenRec
 private fun List<ScreenCaptureRecentTask>.withoutPostRecordingActivity():
     List<ScreenCaptureRecentTask> = filter { task ->
     SmallScreenPostRecordingActivity::class.qualifiedName != task.component?.className
+}
+
+private fun Int.coerceSelectedIndex(
+    models: List<RecordDetailsTargetModel>,
+    parameters: RecordingUiParameters,
+): Int {
+    if (models.isEmpty()) return 0
+    if (parameters.defaultRecordingTarget == null) return coerceIn(models.indices)
+    if (this != RecordDetailsTargetRepository.SELECTED_INDEX_UNSET) return coerceIn(models.indices)
+    return models
+        .indexOfFirst { it.apiTargetIdentifier == parameters.defaultRecordingTarget }
+        .coerceAtLeast(0)
+}
+
+private fun List<RecordDetailsTargetModel>.filterAccordingToParameters(
+    parameters: RecordingUiParameters
+): List<RecordDetailsTargetModel> = filter { model ->
+    if (parameters.recordingTargets.isEmpty()) return@filter true
+    model.apiTargetIdentifier in parameters.recordingTargets
 }

@@ -19,14 +19,33 @@ package com.android.systemui.screencapture.record.data.repository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureScope
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 import javax.inject.Inject
 
 @ScreenCaptureScope
-class ScreenCaptureRecordParametersRepository @Inject constructor() {
+class ScreenCaptureRecordParametersRepository
+@Inject
+constructor(@ScreenCapture parameters: ScreenCaptureUiParameters.Record) {
 
-    var audioSource: ScreenRecordingAudioSource by mutableStateOf(ScreenRecordingAudioSource.NONE)
-    var shouldShowTaps: Boolean by mutableStateOf(false)
-    var shouldShowFrontCamera: Boolean by mutableStateOf(false)
+    private val recordingUiParameters: RecordingUiParameters = parameters.recordingUiParameters
+
+    var audioSource: ScreenRecordingAudioSource by
+        mutableStateOf(
+            when {
+                recordingUiParameters.micAudio.isEnabled &&
+                    recordingUiParameters.deviceAudio.isEnabled ->
+                    ScreenRecordingAudioSource.MIC_AND_INTERNAL
+
+                recordingUiParameters.micAudio.isEnabled -> ScreenRecordingAudioSource.MIC
+                recordingUiParameters.deviceAudio.isEnabled -> ScreenRecordingAudioSource.INTERNAL
+
+                else -> ScreenRecordingAudioSource.NONE
+            }
+        )
+    var shouldShowTaps: Boolean by mutableStateOf(recordingUiParameters.touches.isEnabled)
+    var shouldShowFrontCamera: Boolean by mutableStateOf(recordingUiParameters.selfie.isEnabled)
 }

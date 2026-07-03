@@ -30,7 +30,7 @@ class RecordDetailsTargetRepository @Inject constructor() {
     private val _currentlySelectedTask = MutableStateFlow<ScreenCaptureRecentTask?>(null)
     val currentlySelectedTask: StateFlow<ScreenCaptureRecentTask?> =
         _currentlySelectedTask.asStateFlow()
-    private val _selectedIndex = MutableStateFlow(0)
+    private val _selectedIndex = MutableStateFlow(SELECTED_INDEX_UNSET)
     val selectedIndex: StateFlow<Int> = _selectedIndex.asStateFlow()
 
     fun updateIndex(update: (Int) -> Int) {
@@ -39,5 +39,10 @@ class RecordDetailsTargetRepository @Inject constructor() {
 
     fun selectTask(task: ScreenCaptureRecentTask?) {
         _currentlySelectedTask.value = task
+    }
+
+    companion object {
+
+        const val SELECTED_INDEX_UNSET = -1
     }
 }
