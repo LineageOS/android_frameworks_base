@@ -96,7 +96,6 @@ import com.android.wm.shell.apptoweb.AppToWebRepository;
 import com.android.wm.shell.apptoweb.AssistContentRequester;
 import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.common.ComponentUtils;
-import com.android.wm.shell.desktopmode.DesktopModeUtils;
 import com.android.wm.shell.common.DisplayChangeController;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -148,8 +147,10 @@ import com.android.wm.shell.sysui.KeyguardChangeListener;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.sysui.StatusBarHoverListener;
 import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleNotifier;
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleViewHolder;
 import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderViewHolder;
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper;
@@ -199,7 +200,7 @@ import java.util.function.Supplier;
 public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         FocusTransitionListener, SnapEventHandler,
         LockTaskChangeListener.LockTaskModeChangedListener,
-        AppToWebRepository {
+        AppToWebRepository, StatusBarHoverListener {
     private static final String TAG = "DesktopModeWindowDecorViewModel";
 
     private final WindowDecorationWrapper.Factory mWindowDecoratioWrapperFactory;
@@ -302,7 +303,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final CompatUIHandler mCompatUI;
     private final UserProfileContexts mUserProfileContexts;
     private CaptionTouchStatusListener mCaptionTouchStatusListener;
-    private final WindowDecorations mWindowDecorations;
+    private final WindowDecorationsImpl mWindowDecorations;
     private Optional<BubbleController> mBubbleController;
 
     private final LockTaskChangeListener mLockTaskChangeListener;
@@ -326,6 +327,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopUserRepositories desktopUserRepositories,
             DisplayController displayController,
             ShellController shellController,
+            AppHandleNotifier appHandleNotifier,
             DisplayInsetsController displayInsetsController,
             SyncTransactionQueue syncQueue,
             Transitions transitions,
@@ -383,6 +385,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 desktopUserRepositories,
                 displayController,
                 shellController,
+                appHandleNotifier,
                 displayInsetsController,
                 syncQueue,
                 transitions,
@@ -450,6 +453,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopUserRepositories desktopUserRepositories,
             DisplayController displayController,
             ShellController shellController,
+            AppHandleNotifier appHandleNotifier,
             DisplayInsetsController displayInsetsController,
             SyncTransactionQueue syncQueue,
             Transitions transitions,
@@ -600,7 +604,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mMultiDisplayTaskMover = multiDisplayTaskMover;
         mRecentTasksController = recentTasksController;
         mRecentsTransitionStateTracker = recentsTransitionStateTracker;
-        mWindowDecorations = new WindowDecorationsImpl(this, mMainImmediateScope);
+        mWindowDecorations = new WindowDecorationsImpl(
+                this, appHandleNotifier, mMainImmediateScope);
+        mShellController.addStatusBarHoverListener(this);
         mBubbleController = bubbleController;
         shellInit.addInitCallback(this::onInit, this);
     }
@@ -856,6 +862,11 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 mFocusTransitionObserver.hasGlobalFocus(taskInfo),
                 mGestureExclusionTracker.getExclusionRegion(taskInfo.displayId),
                 /* inSyncWithTransition= */ true, /* taskSurface */ null);
+    }
+
+    @Override
+    public void destroy() {
+        mShellController.removeStatusBarHoverListener(this);
     }
 
     @Override

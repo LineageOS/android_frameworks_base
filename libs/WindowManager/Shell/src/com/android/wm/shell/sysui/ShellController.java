@@ -78,6 +78,8 @@ public class ShellController {
             new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<KeyguardChangeListener> mKeyguardChangeListeners =
             new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<StatusBarHoverListener> mHoverListeners =
+            new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<UserChangeListener> mUserChangeListeners =
             new CopyOnWriteArrayList<>();
     private final ConcurrentHashMap<DisplayImeChangeListener, Executor> mDisplayImeChangeListeners =
@@ -214,6 +216,21 @@ public class ShellController {
      */
     public void removeKeyguardChangeListener(KeyguardChangeListener listener) {
         mKeyguardChangeListeners.remove(listener);
+    }
+
+    /**
+     * Adds a new status bar hover listener.
+     */
+    public void addStatusBarHoverListener(StatusBarHoverListener listener) {
+        mHoverListeners.remove(listener);
+        mHoverListeners.add(listener);
+    }
+
+    /**
+     * Removes an existing status bar hover listener.
+     */
+    public void removeStatusBarHoverListener(StatusBarHoverListener listener) {
+        mHoverListeners.remove(listener);
     }
 
     /**
@@ -354,6 +371,15 @@ public class ShellController {
         ProtoLog.v(WM_SHELL_SYSUI_EVENTS, "Keyguard dismiss animation finished");
         for (KeyguardChangeListener listener : mKeyguardChangeListeners) {
             listener.onKeyguardDismissAnimationFinished();
+        }
+    }
+
+    @VisibleForTesting
+    void onStatusBarHoverChanged(int displayId, boolean hovered, float x, float y) {
+        ProtoLog.v(WM_SHELL_SYSUI_EVENTS, "Status bar hover changed: displayId=%d "
+                + "hovered=%b x=%f y=%f", displayId, hovered, x, y);
+        for (StatusBarHoverListener listener : mHoverListeners) {
+            listener.onStatusBarHoverChanged(displayId, hovered, x, y);
         }
     }
 
@@ -540,6 +566,12 @@ public class ShellController {
         public void onUserProfilesChanged(@NonNull List<UserInfo> profiles) {
             mMainExecutor.execute(() ->
                     ShellController.this.onUserProfilesChanged(profiles));
+        }
+
+        @Override
+        public void onStatusBarHoverChanged(int displayId, boolean hovered, float x, float y) {
+            mMainExecutor.execute(() ->
+                    ShellController.this.onStatusBarHoverChanged(displayId, hovered, x, y));
         }
 
         @Override
