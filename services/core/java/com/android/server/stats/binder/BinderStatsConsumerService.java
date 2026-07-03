@@ -59,7 +59,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     private static final int MAX_INCOMING_STRING_LENGTH = 256;
     private static final long RATE_LIMIT_TIME_WINDOW_MS = 100;
     private static final int MAX_REPORTED_STATS_IN_TIME_WINDOW = 10;
-    private static final long METADATA_REPORT_INTERVAL_MS = 60_000L; // 1 minute
+    private static final long DROPPED_STATS_REPORT_INTERVAL_MS = 60_000L; // 1 minute
 
     private static final int[] EMPTY_HISTOGRAM = new int[0];
 
@@ -85,8 +85,8 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     // mStatsBufferCount is always equal to mStatsBuffer.size() and mStatsQueue.size().
     private AtomicInteger mStatsBufferCount = new AtomicInteger(0);
 
-    private long mLastMetadataReportTimeMs = 0;
-    private final MetadataTracker mMetadataTracker = new MetadataTracker();
+    private long mLastDroppedStatsReportTimeMs = 0;
+    private final DroppedStatsTracker mDroppedStatsTracker = new DroppedStatsTracker();
 
     @Nullable private volatile SignalCollectorManagerInternal mSignalCollectorManagerInternal;
 
@@ -159,12 +159,12 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     @Override
     @RequiresNoPermission
     public void reportSecondGranularityStats(
-            SingleSecondBinderStats[] singleSecondStatsArray, DroppedBinderStats metadata) {
-        if (metadata == null) {
+            SingleSecondBinderStats[] singleSecondStatsArray, DroppedBinderStats droppedStats) {
+        if (droppedStats == null) {
             Slog.wtf(TAG, "DroppedBinderStats is null.");
             return;
         }
-        mMetadataTracker.onMetadataReported(metadata);
+        mDroppedStatsTracker.onDroppedStatsReported(droppedStats);
 
         reportSecondGranularityStats(singleSecondStatsArray, SystemClock.elapsedRealtime());
     }
@@ -193,25 +193,25 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         for (SingleSecondBinderStats stats : singleSecondStatsArray) {
             if (stats.interfaceDescriptor == null || stats.aidlMethod == null) {
                 Slog.wtf(TAG, "Received stats with null interface or method.");
-                mMetadataTracker.addInvalidData(stats.callCount);
+                mDroppedStatsTracker.addInvalidData(stats.callCount);
                 continue;
             }
             if (stats.interfaceDescriptor.length() > MAX_INCOMING_STRING_LENGTH
                     || stats.aidlMethod.length() > MAX_INCOMING_STRING_LENGTH) {
                 Slog.wtf(TAG, "Interface descriptor or AIDL method too long.");
-                mMetadataTracker.addInvalidData(stats.callCount);
+                mDroppedStatsTracker.addInvalidData(stats.callCount);
                 continue;
             }
             if (binderStatsV3()) {
                 if (stats.durationBinIndices.length != stats.durationCount) {
                     Slog.wtf(TAG, "Invalid number of duration bin Indices.");
-                    mMetadataTracker.addInvalidData(stats.callCount);
+                    mDroppedStatsTracker.addInvalidData(stats.callCount);
                     continue outerLoop;
                 }
                 for (byte x : stats.durationBinIndices) {
                     if (x < 0 || x > 99) {
                         Slog.wtf(TAG, "Invalid duration bin index.");
-                        mMetadataTracker.addInvalidData(stats.callCount);
+                        mDroppedStatsTracker.addInvalidData(stats.callCount);
                         continue outerLoop;
                     }
                 }
@@ -224,7 +224,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
             // Drop stats if Buffer is full.
             if (!mStatsBuffer.containsKey(key)
                     && mStatsBufferCount.get() >= MAX_STATS_BUFFER_SIZE) {
-                mMetadataTracker.addPerMinBufferFull(stats.callCount);
+                mDroppedStatsTracker.addPerMinBufferFull(stats.callCount);
                 continue;
             }
 
@@ -247,9 +247,9 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         while (flushStat(nowMillis)) { /* Continue flushing */ }
 
         synchronized (mFlushLock) {
-            if (nowMillis - mLastMetadataReportTimeMs >= METADATA_REPORT_INTERVAL_MS) {
-                mLastMetadataReportTimeMs = nowMillis;
-                reportMetadata();
+            if (nowMillis - mLastDroppedStatsReportTimeMs >= DROPPED_STATS_REPORT_INTERVAL_MS) {
+                mLastDroppedStatsReportTimeMs = nowMillis;
+                reportDroppedStats();
             }
         }
     }
@@ -310,7 +310,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     aggregatedStats.getLatencyHistogram(), key.isBlockingMainThread(),
                     key.clientProcessState(), aggregatedStats.mParcelSizeSum,
                     aggregatedStats.mParcelsWithOver100KibData, aggregatedStats.mParcelSizeCount);
-            mMetadataTracker.addTotalReported(aggregatedStats.mCallCount);
+            mDroppedStatsTracker.addTotalReported(aggregatedStats.mCallCount);
         }
     }
 
@@ -328,8 +328,8 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         return mSignalCollectorManagerInternal;
     }
 
-    private void reportMetadata() {
-        mMetadataTracker.report();
+    private void reportDroppedStats() {
+        mDroppedStatsTracker.report();
     }
 
     /** Lifecycle and related code */
@@ -516,7 +516,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         }
     }
 
-    private static class MetadataTracker {
+    private static class DroppedStatsTracker {
         private static final int INDEX_TOTAL_SEEN = 0;
         private static final int INDEX_QUEUE_FULL = 1;
         private static final int INDEX_BUFFER_FULL = 2;
@@ -528,50 +528,49 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         private static final int INDEX_JVM_ERROR = 8;
         private static final int INDEX_REPORTING_FAILED = 9;
         private static final int INDEX_TOTAL_REPORTED = 10;
-        private static final int NUM_METADATA_INDICES = 11;
+        private static final int NUM_DROPPED_STATS_INDICES = 11;
 
-        private final java.util.concurrent.atomic.AtomicLongArray mCurrentStatsMetadata =
-                new java.util.concurrent.atomic.AtomicLongArray(NUM_METADATA_INDICES);
-        private final long[] mLastReportedMetadata = new long[NUM_METADATA_INDICES];
+        private final java.util.concurrent.atomic.AtomicLongArray mDroppedStats =
+                new java.util.concurrent.atomic.AtomicLongArray(NUM_DROPPED_STATS_INDICES);
+        private final long[] mLastReportedDroppedStats = new long[NUM_DROPPED_STATS_INDICES];
 
-        void onMetadataReported(DroppedBinderStats metadata) {
-            mCurrentStatsMetadata.addAndGet(INDEX_TOTAL_SEEN, metadata.totalSeenCount);
-            mCurrentStatsMetadata.addAndGet(INDEX_QUEUE_FULL, metadata.queueFullCount);
-            mCurrentStatsMetadata.addAndGet(INDEX_BUFFER_FULL, metadata.bufferFullCount);
-            mCurrentStatsMetadata.addAndGet(INDEX_DELAYED_STAT, metadata.delayedStatCount);
-            mCurrentStatsMetadata.addAndGet(INDEX_INTEGER_OVERFLOW, metadata.integerOverflowCount);
-            mCurrentStatsMetadata.addAndGet(INDEX_SERVICE_NOT_FOUND, metadata.serviceNotFoundCount);
-            mCurrentStatsMetadata.addAndGet(INDEX_JVM_ERROR, metadata.jvmErrorCount);
-            mCurrentStatsMetadata.addAndGet(INDEX_REPORTING_FAILED, metadata.reportingFailedCount);
+        void onDroppedStatsReported(DroppedBinderStats droppedStats) {
+            mDroppedStats.addAndGet(INDEX_TOTAL_SEEN, droppedStats.totalSeenCount);
+            mDroppedStats.addAndGet(INDEX_QUEUE_FULL, droppedStats.queueFullCount);
+            mDroppedStats.addAndGet(INDEX_BUFFER_FULL, droppedStats.bufferFullCount);
+            mDroppedStats.addAndGet(INDEX_DELAYED_STAT, droppedStats.delayedStatCount);
+            mDroppedStats.addAndGet(INDEX_INTEGER_OVERFLOW, droppedStats.integerOverflowCount);
+            mDroppedStats.addAndGet(INDEX_SERVICE_NOT_FOUND, droppedStats.serviceNotFoundCount);
+            mDroppedStats.addAndGet(INDEX_JVM_ERROR, droppedStats.jvmErrorCount);
+            mDroppedStats.addAndGet(INDEX_REPORTING_FAILED, droppedStats.reportingFailedCount);
         }
 
         void addInvalidData(int count) {
-            mCurrentStatsMetadata.addAndGet(INDEX_INVALID_DATA, count);
+            mDroppedStats.addAndGet(INDEX_INVALID_DATA, count);
         }
 
         void addPerMinBufferFull(int count) {
-            mCurrentStatsMetadata.addAndGet(INDEX_PER_MIN_BUFFER_FULL, count);
+            mDroppedStats.addAndGet(INDEX_PER_MIN_BUFFER_FULL, count);
         }
 
         void addTotalReported(int count) {
-            mCurrentStatsMetadata.addAndGet(INDEX_TOTAL_REPORTED, count);
+            mDroppedStats.addAndGet(INDEX_TOTAL_REPORTED, count);
         }
 
         void report() {
-            long[] currentStatsMetadata = new long[NUM_METADATA_INDICES];
-            int[] deltas = new int[NUM_METADATA_INDICES];
-            boolean shouldReport = false;
+            long[] currentDroppedStats = new long[NUM_DROPPED_STATS_INDICES];
+            int[] deltas = new int[NUM_DROPPED_STATS_INDICES];
+            boolean hasDrops = false;
 
-
-            for (int i = 0; i < NUM_METADATA_INDICES; i++) {
-                currentStatsMetadata[i] = mCurrentStatsMetadata.get(i);
-                deltas[i] = (int) (currentStatsMetadata[i] - mLastReportedMetadata[i]);
-                if (deltas[i] > 0) {
-                    shouldReport = true;
+            for (int i = 0; i < NUM_DROPPED_STATS_INDICES; i++) {
+                currentDroppedStats[i] = mDroppedStats.get(i);
+                deltas[i] = (int) (currentDroppedStats[i] - mLastReportedDroppedStats[i]);
+                if (i != INDEX_TOTAL_SEEN && i != INDEX_TOTAL_REPORTED && deltas[i] > 0) {
+                    hasDrops = true;
                 }
             }
 
-            if (shouldReport) {
+            if (hasDrops) {
                 android.util.Slog.d("BinderStats",
                         "Reporting dropped stats: "
                                 + "seen=" + deltas[INDEX_TOTAL_SEEN]
@@ -593,8 +592,8 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                         deltas[INDEX_INVALID_DATA], deltas[INDEX_PER_MIN_BUFFER_FULL],
                         deltas[INDEX_JVM_ERROR], deltas[INDEX_REPORTING_FAILED]));
 
-                System.arraycopy(currentStatsMetadata, 0, mLastReportedMetadata, 0,
-                        NUM_METADATA_INDICES);
+                System.arraycopy(currentDroppedStats, 0, mLastReportedDroppedStats, 0,
+                        NUM_DROPPED_STATS_INDICES);
             }
         }
     }
