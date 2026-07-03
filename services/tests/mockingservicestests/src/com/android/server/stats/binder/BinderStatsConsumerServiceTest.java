@@ -16,6 +16,8 @@
 
 package com.android.server.stats.binder;
 
+import java.util.Arrays;
+
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -58,6 +60,7 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 
 import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Tests for {@link com.android.server.stats.binder.BinderStatsConsumerService}.
@@ -69,7 +72,7 @@ public class BinderStatsConsumerServiceTest {
     private BinderStatsConsumerService mService;
     private static final int SPAM_STATS_ATOM_ID = 1064;
     private static final int CALL_STATS_ATOM_ID = 1090;
-    private static final int DROPPED_STATS_ATOM_ID = 1378;
+    private static final int STATS_METADATA_ATOM_ID = 1378;
     private static final long TEST_START_TIME = 100_000L;
     private static final long TEST_FLUSH_TIME = TEST_START_TIME + 60_001L;
 
@@ -174,6 +177,23 @@ public class BinderStatsConsumerServiceTest {
         return builder.usePooledBuffer().build();
     }
 
+    private StatsEvent buildStatsMetadataEvent(int totalSeen, int totalReported, int queueFull,
+            int bufferFull, int delayed, int overflow, int noSvc, int badData, int minBFull,
+            int reportType) {
+        StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(STATS_METADATA_ATOM_ID);
+        builder.writeInt(totalSeen);
+        builder.writeInt(totalReported);
+        builder.writeInt(queueFull);
+        builder.writeInt(bufferFull);
+        builder.writeInt(delayed);
+        builder.writeInt(overflow);
+        builder.writeInt(noSvc);
+        builder.writeInt(badData);
+        builder.writeInt(minBFull);
+        builder.writeInt(reportType);
+        return builder.usePooledBuffer().build();
+    }
+
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testReportSingleSecondGranularityStats_noHistogram() throws Exception {
@@ -201,7 +221,7 @@ public class BinderStatsConsumerServiceTest {
         // doesn't have durationCount number of entries. Instead, it reports a dropped stat atom.
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
 
-        StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(DROPPED_STATS_ATOM_ID);
+        StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(STATS_METADATA_ATOM_ID);
         builder.writeInt(10); // totalSeen
         builder.writeInt(0); // totalReported
         builder.writeInt(0); // queueFull
@@ -237,18 +257,19 @@ public class BinderStatsConsumerServiceTest {
         stats[0].cpuTimeMicrosSum = 50;
         stats[0].cpuTimeMicrosSquaredSum = 250;
         stats[0].durationBinIndices = new byte[0];
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 10;
 
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
 
         List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
         StatsEvent expectedEvent = buildSingleSecondBinderCallsStats(stats[0], 1, new int[0]);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
-        assertEquals(expectedAtom, actualAtom);
+        assertTrue(convertToAtoms(actualEvents).contains(expectedAtom));
     }
 
     @Test
@@ -271,12 +292,15 @@ public class BinderStatsConsumerServiceTest {
         if (android.os.binder.flags.Flags.binderStatsV3()) {
             stats[0].durationBinIndices = new byte[] {1, 5, 10};
         }
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 10;
+
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
 
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -290,9 +314,7 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats[0], 2, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
-        AtomsProto.Atom actualAtom =
-                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
-        assertEquals(expectedAtom, actualAtom);
+        assertTrue(convertToAtoms(mStatsEventCaptor.getAllValues()).contains(expectedAtom));
     }
 
     @Test
@@ -313,13 +335,16 @@ public class BinderStatsConsumerServiceTest {
         if (android.os.binder.flags.Flags.binderStatsV3()) {
             stats[0].durationBinIndices = new byte[] {1, 5, 10};
         }
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 10;
+
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
 
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -333,9 +358,7 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats[0], 3, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
-        assertEquals(expectedAtom, actualAtom);
+        assertTrue(convertToAtoms(mStatsEventCaptor.getAllValues()).contains(expectedAtom));
     }
 
     @Test
@@ -374,11 +397,15 @@ public class BinderStatsConsumerServiceTest {
         } else {
             stats[1].durationCount = 4;
         }
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 30;
+
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
 
         flushStats();
 
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
 
         int[] expectedHistogram1;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -404,13 +431,9 @@ public class BinderStatsConsumerServiceTest {
                 buildSingleSecondBinderCallsStats(stats[0], 1, expectedHistogram1);
         StatsEvent expectedEvent2 =
                 buildSingleSecondBinderCallsStats(stats[1], 1, expectedHistogram2);
-        AtomsProto.Atom expectedAtom1 = StatsEventTestUtils.convertToAtom(expectedEvent1);
-        AtomsProto.Atom expectedAtom2 = StatsEventTestUtils.convertToAtom(expectedEvent2);
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
-        AtomsProto.Atom actualAtom2 = StatsEventTestUtils.convertToAtom(actualEvents.get(1));
-        assertEquals(expectedAtom1, actualAtom1);
-        assertEquals(expectedAtom2, actualAtom2);
+        assertTrue("Missing expected atoms",
+                convertToAtoms(mStatsEventCaptor.getAllValues())
+                        .containsAll(convertToAtoms(expectedEvent1, expectedEvent2)));
     }
 
     @Test
@@ -432,16 +455,15 @@ public class BinderStatsConsumerServiceTest {
             stats[0].durationBinIndices = new byte[] {10, 20, 30};
         }
 
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 150;
+
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
 
         flushStats();
 
-        // Expecting 3 atoms, one for call stats, one for spam, and one for metadata
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
-
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
-        AtomsProto.Atom actualAtom2 = StatsEventTestUtils.convertToAtom(actualEvents.get(1));
+        // Expecting 4 atoms: call stats, spam stats, and 2 metadata atoms
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
 
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -460,10 +482,9 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedSpamEvent = buildSingleSecondBinderSpamStats(stats[0], 1);
         AtomsProto.Atom expectedSpamAtom = StatsEventTestUtils.convertToAtom(expectedSpamEvent);
 
-        assertTrue(
-                (actualAtom1.equals(expectedCallStatsAtom) && actualAtom2.equals(expectedSpamAtom))
-                || (actualAtom1.equals(expectedSpamAtom)
-                        && actualAtom2.equals(expectedCallStatsAtom)));
+        List<AtomsProto.Atom> actualAtoms = convertToAtoms(mStatsEventCaptor.getAllValues());
+        assertTrue(actualAtoms.contains(expectedCallStatsAtom));
+        assertTrue(actualAtoms.contains(expectedSpamAtom));
     }
 
     @Test
@@ -488,11 +509,22 @@ public class BinderStatsConsumerServiceTest {
         } else {
             stats1[0].durationCount = 2;
         }
-        // First report: creates the bucket at startTime
-        mService.reportSecondGranularityStats(stats1, startTime);
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 10;
 
-        // Verify no write yet (still in aggregation window)
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(0));
+        // First report: creates the bucket at startTime
+        mService.reportSecondGranularityStats(stats1, droppedStats, startTime);
+
+        // Verify only metadata reporting.
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
+
+        StatsEvent expectedMetadataEvent =
+                buildStatsMetadataEvent(droppedStats.totalSeenCount, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        AtomsProto.Atom expectedMetadataAtom =
+                StatsEventTestUtils.convertToAtom(expectedMetadataEvent);
+        AtomsProto.Atom actualMetadataAtom =
+                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getAllValues().get(0));
+        assertEquals(expectedMetadataAtom, actualMetadataAtom);
 
         // Second report (different client) at startTime + 61s: should trigger flush of the
         // first bucket
@@ -504,27 +536,41 @@ public class BinderStatsConsumerServiceTest {
         stats2[0].aidlMethod = "foo";
         stats2[0].callCount = 5;
         stats2[0].durationBinIndices = new byte[0];
+        droppedStats.totalSeenCount = 5;
 
-        mService.reportSecondGranularityStats(stats2, startTime + 61_000);
+        mService.reportSecondGranularityStats(stats2, droppedStats, startTime + 61_000);
 
-        // Verify that the first bucket was reported (plus metadata)
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+        // Verify that the everything was reported (plus metadata)
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
 
-        int[] expectedHistogram;
+        int[] expectedHistogram2;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
-            expectedHistogram = new int[100];
-            expectedHistogram[40] = 1;
-            expectedHistogram[50] = 1;
+            expectedHistogram2 = new int[100];
+            expectedHistogram2[40] = 1;
+            expectedHistogram2[50] = 1;
         } else {
-            expectedHistogram = new int[0];
+            expectedHistogram2 = new int[0];
         }
 
-        StatsEvent expectedEvent =
-                buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram);
-        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
-        assertEquals(expectedAtom, actualAtom);
+        int[] expectedHistogram1;
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram1 = new int[100];
+            expectedHistogram1[40] = 1;
+            expectedHistogram1[50] = 1;
+        } else {
+            expectedHistogram1 = new int[0];
+        }
+
+        StatsEvent expectedEvent1 =
+                buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram1);
+        StatsEvent expectedMetadataEvent1 = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        StatsEvent expectedMetadataEvent2 =
+                buildStatsMetadataEvent(droppedStats.totalSeenCount, 10, 0, 0, 0, 0, 0, 0, 0, 0);
+
+        assertTrue("Missing expected atoms",
+                convertToAtoms(mStatsEventCaptor.getAllValues())
+                        .containsAll(convertToAtoms(
+                                expectedMetadataEvent1, expectedEvent1, expectedMetadataEvent2)));
     }
 
     @Test
@@ -560,12 +606,15 @@ public class BinderStatsConsumerServiceTest {
         stats[1].durationBinIndices = new byte[1];
         stats[1].durationBinIndices[0] = 0;
 
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 11;
+
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
 
         flushStats();
 
-        // Expecting 2 atoms because process states are different
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+        // Expecting 2 atoms because process states are different, plus 2 metadata atoms.
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
 
         int[] expectedHistogram = new int[0];
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -578,17 +627,9 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent2 =
                 buildSingleSecondBinderCallsStats(stats[1], 1, expectedHistogram);
 
-        AtomsProto.Atom expectedAtom1 = StatsEventTestUtils.convertToAtom(expectedEvent1);
-        AtomsProto.Atom expectedAtom2 = StatsEventTestUtils.convertToAtom(expectedEvent2);
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
-        AtomsProto.Atom actualAtom2 = StatsEventTestUtils.convertToAtom(actualEvents.get(1));
-
-        // Note: The order in actualEvents might depend on how ConcurrentHashMap/Queue works,
-        // but since they were added in the same call and flushStats flushes them, they should be
-        // there.
-        assertTrue((actualAtom1.equals(expectedAtom1) && actualAtom2.equals(expectedAtom2))
-                || (actualAtom1.equals(expectedAtom2) && actualAtom2.equals(expectedAtom1)));
+        assertTrue("Missing expected atoms",
+                convertToAtoms(mStatsEventCaptor.getAllValues())
+                        .containsAll(convertToAtoms(expectedEvent1, expectedEvent2)));
     }
 
     @Test
@@ -679,13 +720,8 @@ public class BinderStatsConsumerServiceTest {
 
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
 
-        AtomsProto.Atom expectedAtom1 = StatsEventTestUtils.convertToAtom(expectedEvent1);
-        AtomsProto.Atom expectedAtom2 = StatsEventTestUtils.convertToAtom(expectedEvent2);
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
-        AtomsProto.Atom actualAtom2 = StatsEventTestUtils.convertToAtom(actualEvents.get(1));
-        assertEquals(expectedAtom1, actualAtom1);
-        assertEquals(expectedAtom2, actualAtom2);
+        assertEquals(convertToAtoms(expectedEvent1, expectedEvent2),
+                convertToAtoms(mStatsEventCaptor.getAllValues()));
 
         verify(mSignalCollectorManagerInternal).reportBinderStats(stats);
     }
@@ -713,13 +749,8 @@ public class BinderStatsConsumerServiceTest {
 
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
 
-        AtomsProto.Atom expectedAtom1 = StatsEventTestUtils.convertToAtom(expectedEvent1);
-        AtomsProto.Atom expectedAtom2 = StatsEventTestUtils.convertToAtom(expectedEvent2);
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
-        AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
-        AtomsProto.Atom actualAtom2 = StatsEventTestUtils.convertToAtom(actualEvents.get(1));
-        assertEquals(expectedAtom1, actualAtom1);
-        assertEquals(expectedAtom2, actualAtom2);
+        assertEquals(convertToAtoms(expectedEvent1, expectedEvent2),
+                convertToAtoms(mStatsEventCaptor.getAllValues()));
     }
 
     private static final int HISTOGRAM_SIZE = 100;
@@ -857,7 +888,7 @@ public class BinderStatsConsumerServiceTest {
 
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
 
-        StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(DROPPED_STATS_ATOM_ID);
+        StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(STATS_METADATA_ATOM_ID);
         builder.writeInt(28); // totalSeen
         builder.writeInt(0); // totalReported
         builder.writeInt(1); // queueFull
@@ -902,5 +933,19 @@ public class BinderStatsConsumerServiceTest {
 
         // Total writes should be 2!
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+    }
+
+    private static List<AtomsProto.Atom> convertToAtoms(List<StatsEvent> statsEvents)
+            throws InvalidProtocolBufferException {
+        List<AtomsProto.Atom> atoms = new ArrayList<>(statsEvents.size());
+        for (StatsEvent statsEvent : statsEvents) {
+            atoms.add(StatsEventTestUtils.convertToAtom(statsEvent));
+        }
+        return atoms;
+    }
+
+    private static List<AtomsProto.Atom> convertToAtoms(StatsEvent... statsEvents)
+            throws InvalidProtocolBufferException {
+        return convertToAtoms(Arrays.asList(statsEvents));
     }
 }

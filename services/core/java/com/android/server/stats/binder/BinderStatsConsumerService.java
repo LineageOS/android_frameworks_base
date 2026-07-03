@@ -160,23 +160,24 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     @RequiresNoPermission
     public void reportSecondGranularityStats(
             SingleSecondBinderStats[] singleSecondStatsArray, DroppedBinderStats metadata) {
+        reportSecondGranularityStats(
+                singleSecondStatsArray, metadata, SystemClock.elapsedRealtime());
+    }
+
+    @VisibleForTesting
+    void reportSecondGranularityStats(SingleSecondBinderStats[] singleSecondStatsArray,
+            DroppedBinderStats metadata, long nowMillis) {
+        if (DEBUG) {
+            Slog.d(TAG,
+                    "reportSecondGranularityStats called with " + singleSecondStatsArray.length
+                            + " items");
+        }
         if (metadata == null) {
             Slog.wtf(TAG, "DroppedBinderStats is null.");
             return;
         }
         mMetadataTracker.onMetadataReported(metadata);
 
-        reportSecondGranularityStats(singleSecondStatsArray, SystemClock.elapsedRealtime());
-    }
-
-    @VisibleForTesting
-    void reportSecondGranularityStats(
-            SingleSecondBinderStats[] singleSecondStatsArray, long nowMillis) {
-        if (DEBUG) {
-            Slog.d(TAG,
-                    "reportSecondGranularityStats called with " + singleSecondStatsArray.length
-                            + " items");
-        }
         if (singleSecondStatsArray.length > MAX_INCOMING_STATS_ARRAY_LENGTH) {
             Slog.wtf(TAG,
                     "Too many stats received in reportSecondGranularityStats. Count: "
