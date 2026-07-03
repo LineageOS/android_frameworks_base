@@ -19,6 +19,10 @@ package com.android.wm.shell.windowdecor.caption.fullscreenheader
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityManager.TaskDescription
 import android.app.assist.AssistContent
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.PointF
@@ -95,6 +99,7 @@ import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.never
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
@@ -1210,6 +1215,72 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             startT = StubTransaction(),
             finishT = StubTransaction(),
             wct = WindowContainerTransaction(),
+        )
+    }
+
+    @Test
+    fun openHandleMenu_isBrowserApp() = runTest {
+        val packageName = "com.android.test_browser"
+        val mockPackageManager = mock<PackageManager>()
+
+        val resolveInfo = ResolveInfo()
+        resolveInfo.activityInfo = mock()
+        resolveInfo.handleAllWebDataURI = true
+
+        mContext.setMockPackageManager(mockPackageManager)
+        whenever(
+                mockPackageManager.queryIntentActivitiesAsUser(
+                    argThat { getPackage() == packageName },
+                    any<Int>(),
+                    any<Int>(),
+                )
+            )
+            .thenReturn(listOf(resolveInfo))
+
+        val taskInfo = createFullscreenTask()
+        taskInfo.baseIntent = Intent()
+        taskInfo.baseIntent.component = ComponentName.createRelative(packageName, ".MainActivity")
+
+        val controller = createFullscreenHeaderController(taskInfo)
+        controller.relayout(taskInfo)
+
+        controller.createHandleMenu(minimumInstancesFound = true)
+        testScope.advanceUntilIdle()
+
+        mockHandleMenuFactory.verifyHandleMenuCreated(appToWebData = { it?.isBrowserApp ?: false })
+    }
+
+    @Test
+    fun openHandleMenu_isNotBrowserApp() = runTest {
+        val packageName = "com.android.test_app"
+        val mockPackageManager = mock<PackageManager>()
+
+        val resolveInfo = ResolveInfo()
+        resolveInfo.activityInfo = mock()
+        resolveInfo.handleAllWebDataURI = false
+
+        mContext.setMockPackageManager(mockPackageManager)
+        whenever(
+                mockPackageManager.queryIntentActivitiesAsUser(
+                    argThat { getPackage() == packageName },
+                    any<Int>(),
+                    any<Int>(),
+                )
+            )
+            .thenReturn(listOf(resolveInfo))
+
+        val taskInfo = createFullscreenTask()
+        taskInfo.baseIntent = Intent()
+        taskInfo.baseIntent.component = ComponentName.createRelative(packageName, ".MainActivity")
+
+        val controller = createFullscreenHeaderController(taskInfo)
+        controller.relayout(taskInfo)
+
+        controller.createHandleMenu(minimumInstancesFound = true)
+        testScope.advanceUntilIdle()
+
+        mockHandleMenuFactory.verifyHandleMenuCreated(
+            appToWebData = { !(it?.isBrowserApp ?: true) }
         )
     }
 }
