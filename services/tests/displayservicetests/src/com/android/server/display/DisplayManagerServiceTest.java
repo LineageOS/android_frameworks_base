@@ -99,8 +99,6 @@ import android.app.PropertyInvalidatedCache;
 import android.app.TaskStackListener;
 import android.app.job.JobScheduler;
 import android.companion.virtual.IVirtualDevice;
-import android.companion.virtual.IVirtualDeviceManager;
-import android.companion.virtual.VirtualDeviceManager;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -507,7 +505,6 @@ public class DisplayManagerServiceTest {
     @Mock DisplayNotificationManager mMockedDisplayNotificationManager;
     @Mock ModeRequestManager mMockModeRequestManager;
     @Mock IMediaProjectionManager mMockProjectionService;
-    @Mock IVirtualDeviceManager mIVirtualDeviceManager;
     @Mock InputManagerInternal mMockInputManagerInternal;
     @Mock VirtualDeviceManagerInternal mMockVirtualDeviceManagerInternal;
     @Mock IVirtualDisplayCallback.Stub mMockAppToken;
@@ -632,8 +629,6 @@ public class DisplayManagerServiceTest {
             doAnswer(invocationOnMock -> mock(SmallAreaDetectionController.class)).when(
                     () -> SmallAreaDetectionController.create(any(Context.class)));
 
-            VirtualDeviceManager vdm = new VirtualDeviceManager(mIVirtualDeviceManager, mContext);
-            when(mContext.getSystemService(VirtualDeviceManager.class)).thenReturn(vdm);
             when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
             // Disable binder caches in this process.
             PropertyInvalidatedCache.disableForTestMode();
@@ -1678,7 +1673,7 @@ public class DisplayManagerServiceTest {
 
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
@@ -1738,7 +1733,7 @@ public class DisplayManagerServiceTest {
 
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
         // Create the virtual display. It is untrusted, so it should go into the default group.
         final VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
@@ -1773,7 +1768,7 @@ public class DisplayManagerServiceTest {
 
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
@@ -1806,7 +1801,7 @@ public class DisplayManagerServiceTest {
                                 | VIRTUAL_DISPLAY_FLAG_TRUSTED)
                         .setUniqueId("uniqueId --- own display group");
 
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         int displayId2 =
                 localService.createVirtualDisplay(
@@ -1883,7 +1878,7 @@ public class DisplayManagerServiceTest {
 
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         // Allow an ALWAYS_UNLOCKED display to be created.
         when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
@@ -2016,7 +2011,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(false);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
         when(mContext.checkCallingPermission(CAPTURE_VIDEO_OUTPUT)).thenReturn(
                 PackageManager.PERMISSION_DENIED);
 
@@ -2048,7 +2043,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         // Create an auto-mirror virtual display using a virtual device.
         final VirtualDisplayConfig.Builder builder =
@@ -2082,7 +2077,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         // Create an auto-mirror virtual display using a virtual device.
         final VirtualDisplayConfig.Builder builder =
@@ -2114,7 +2109,7 @@ public class DisplayManagerServiceTest {
         when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         // Create an auto-mirror virtual display using a virtual device.
         final VirtualDisplayConfig.Builder builder =
@@ -2151,7 +2146,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
         when(mContext.checkCallingPermission(ADD_ALWAYS_UNLOCKED_DISPLAY))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
@@ -2188,7 +2183,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         // Create an auto-mirror virtual display using a virtual device.
         final VirtualDisplayConfig.Builder builder =
@@ -2745,7 +2740,7 @@ public class DisplayManagerServiceTest {
 
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         try {
             localService.createVirtualDisplay(builder.build(),
@@ -8094,7 +8089,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
         when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
@@ -8134,7 +8129,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
         when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
@@ -8171,7 +8166,7 @@ public class DisplayManagerServiceTest {
         IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
         when(virtualDevice.getDeviceId()).thenReturn(1);
         when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
-        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
 
         final VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
