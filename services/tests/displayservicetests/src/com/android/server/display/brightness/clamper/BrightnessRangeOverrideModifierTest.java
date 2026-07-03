@@ -19,28 +19,48 @@ package com.android.server.display.brightness.clamper;
 import static android.os.PowerManager.BRIGHTNESS_MAX;
 import static android.os.PowerManager.BRIGHTNESS_MIN;
 import static com.google.common.truth.Truth.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import android.hardware.display.BrightnessInfo;
+import android.hardware.display.BrightnessRangeOverrideRequest;
+import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.RemoteException;
 import android.testing.TestableContext;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.display.DisplayBrightnessState;
+import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.testutils.TestHandler;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 @SmallTest
 public class BrightnessRangeOverrideModifierTest {
-    private static final int REASON = 1;
+    private static final int REASON = BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION;
 
     @Rule
     public final TestableContext mContext =
             new TestableContext(InstrumentationRegistry.getInstrumentation().getContext());
+    @Rule public final MockitoRule mMockitoJUnit = MockitoJUnit.rule();
+
+    @Mock private IBinder mToken;
 
     private TestHandler mTestHandler;
     private TestClamperChangeListener mClamperChangeListener;
@@ -56,14 +76,22 @@ public class BrightnessRangeOverrideModifierTest {
 
     @Test
     public void setBrightnessRange_invalidRange_ignored() {
+        // Set valid override to check invalid overrides will not affect it.
+        setBrightnessRange(0.1f, 0.7f);
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
+        assertModifierBrightnessRange(0.1f, 0.7f);
+
         setBrightnessRange(-1f, 0.7f);
-        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(0);
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
 
         setBrightnessRange(0.1f, 10f);
-        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(0);
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
 
         setBrightnessRange(0.5f, 0.4f);
-        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(0);
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
+
+        // Verify override is unchanged.
+        assertModifierBrightnessRange(0.1f, 0.7f);
     }
 
     @Test
@@ -71,27 +99,122 @@ public class BrightnessRangeOverrideModifierTest {
         int expectedChangeCount = 1;
         setBrightnessRange(0.5f, 0.7f);
         assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(expectedChangeCount++);
+        assertModifierBrightnessRange(0.5f, 0.7f);
 
         setBrightnessRange(0.1f, 0.7f);
         assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(expectedChangeCount++);
+        assertModifierBrightnessRange(0.1f, 0.7f);
 
-        setBrightnessRange(0.1f, 0.9f, REASON);
+        setBrightnessRange(0.1f, 0.4f, REASON);
         assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(expectedChangeCount++);
+        assertModifierBrightnessRange(0.1f, 0.4f);
 
-        setBrightnessRange(0.4f, 0.5f, REASON + 1); // Different reason, smaller range
+        setBrightnessRange(0.2f, 0.5f, REASON + 1); // Different reason, smaller range
         assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(expectedChangeCount++);
+        assertModifierBrightnessRange(0.2f, 0.4f); // Combined range
     }
 
     @Test
     public void setBrightnessRange_rangeUnchanged_doesNotNotifiesListener() {
         setBrightnessRange(0.5f, 0.7f);
         assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
+        assertModifierBrightnessRange(0.5f, 0.7f);
 
         setBrightnessRange(0.5f, 0.7f, REASON);
         assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
 
-        setBrightnessRange(0f, 1f, REASON + 1); // Different reason, wider range
+        setBrightnessRange(0.1f, 0.9f, REASON + 1); // Different reason, wider range
         assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
+    }
+
+    @Test
+    public void setBrightnessRange_sameTokenSameReason_updatesRangeAndLinksOnce()
+            throws Exception {
+        IBinder token = mock(IBinder.class);
+        setBrightnessRange(0.5f, 0.7f, REASON, token);
+        setBrightnessRange(0.4f, 0.6f, REASON, token);
+        verify(token).linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        verify(token, never()).unlinkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(2);
+        assertModifierBrightnessRange(0.4f, 0.6f);
+    }
+
+    @Test
+    public void setBrightnessRange_sameTokenDifferentReasons_keepsMultipleOverridesAndLinks()
+            throws Exception {
+        IBinder token = mock(IBinder.class);
+        setBrightnessRange(0.5f, 0.7f, REASON, token);
+        setBrightnessRange(0.4f, 0.6f, REASON + 1, token);
+        verify(token, times(2)).linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        verify(token, never()).unlinkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(2);
+        assertModifierBrightnessRange(0.5f, 0.6f); // Combined range is [0.5, 0.6]
+    }
+
+    @Test
+    public void setBrightnessRange_linkToDeathFails_ignoresOverride()
+            throws Exception {
+        IBinder token1 = mock(IBinder.class);
+        IBinder token2 = mock(IBinder.class);
+        doThrow(RemoteException.class).when(token2)
+                .linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        setBrightnessRange(0.5f, 0.7f, REASON, token1);
+        setBrightnessRange(0.4f, 0.6f, REASON, token2);
+        verify(token1).linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        verify(token1, never()).unlinkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        verify(token2).linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
+        assertModifierBrightnessRange(0.5f, 0.7f); // First override preserved.
+    }
+
+    @Test
+    public void setBrightnessRange_sameReasonDifferentTokens_keepsLastOverrideAndUnlinksOldToken()
+            throws Exception {
+        IBinder token1 = mock(IBinder.class);
+        IBinder token2 = mock(IBinder.class);
+
+        setBrightnessRange(0.5f, 0.7f, REASON, token1);
+        verify(token1).linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
+        assertModifierBrightnessRange(0.5f, 0.7f);
+
+        setBrightnessRange(0.6f, 0.8f, REASON, token2);
+        verify(token1).unlinkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        verify(token2).linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(2);
+        assertModifierBrightnessRange(0.6f, 0.8f);
+    }
+
+    @Test
+    public void setBrightnessRange_fullRange_removesAndUnlinksToken() throws Exception {
+        IBinder token = mock(IBinder.class);
+        setBrightnessRange(0.5f, 0.7f, REASON, token);
+        verify(token).linkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(1);
+        assertModifierBrightnessRange(0.5f, 0.7f);
+
+        setBrightnessRange(BRIGHTNESS_MIN, BRIGHTNESS_MAX, REASON, token);
+        verify(token).unlinkToDeath(any(IBinder.DeathRecipient.class), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(2);
+        assertModifierBrightnessRange(BRIGHTNESS_MIN, BRIGHTNESS_MAX);
+    }
+
+    @Test
+    public void setBrightnessRange_binderDied_removesAllOverrides() throws Exception {
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        IBinder token = mock(IBinder.class);
+
+        setBrightnessRange(0.5f, 0.7f, REASON, token);
+        setBrightnessRange(0.6f, 0.8f, REASON + 1, token);
+        verify(token, times(2)).linkToDeath(deathRecipientCaptor.capture(), anyInt());
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(2);
+        assertModifierBrightnessRange(0.6f, 0.7f); // Combined range is [0.6, 0.7]
+
+        deathRecipientCaptor.getAllValues().forEach(IBinder.DeathRecipient::binderDied);
+        mTestHandler.flush();
+        assertThat(mClamperChangeListener.getChangeCount()).isEqualTo(4);
+        assertModifierBrightnessRange(BRIGHTNESS_MIN, BRIGHTNESS_MAX);
     }
 
     @Test
@@ -218,7 +341,19 @@ public class BrightnessRangeOverrideModifierTest {
     }
 
     private void setBrightnessRange(float min, float max, int reason) {
-        mModifier.setBrightnessRange(min, max, reason);
+        setBrightnessRange(min, max, reason, mToken);
+    }
+
+    private void setBrightnessRange(float min, float max, int reason, IBinder token) {
+        mModifier.setBrightnessRange(new BrightnessRangeOverride(min, max, reason, token));
         mTestHandler.flush();
+    }
+
+    private void assertModifierBrightnessRange(float min, float max) {
+        BrightnessClamperController.ModifiersAggregatedState state =
+                new BrightnessClamperController.ModifiersAggregatedState();
+        mModifier.applyStateChange(state);
+        assertThat(state.mMinOverrideBrightness).isEqualTo(min);
+        assertThat(state.mMaxOverrideBrightness).isEqualTo(max);
     }
 }

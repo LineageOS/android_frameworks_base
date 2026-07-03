@@ -16,12 +16,40 @@
 
 package com.android.server.display.brightness;
 
+import static android.os.PowerManager.BRIGHTNESS_MAX;
+import static android.os.PowerManager.BRIGHTNESS_MIN;
+
+import android.annotation.FloatRange;
+import android.hardware.display.BrightnessRangeOverrideRequest;
+import android.os.IBinder;
+
+import com.android.internal.display.BrightnessSynchronizer;
+
 /**
  * Represents a request to override the display brightness range.
  *
  * @param minBrightness The minimum brightness value in the system scale.
  * @param maxBrightness The maximum brightness value in the system scale.
  * @param reason        The reason for the override.
+ * @param token         The caller's token.
  */
-public record BrightnessRangeOverride(float minBrightness, float maxBrightness, int reason) {
+public record BrightnessRangeOverride(
+        @FloatRange(from = 0f, to = 1f) float minBrightness,
+        @FloatRange(from = 0f, to = 1f) float maxBrightness,
+        @BrightnessRangeOverrideRequest.Reason int reason,
+        IBinder token) {
+
+    public boolean isFullBrightnessRange() {
+        return BrightnessSynchronizer.floatEquals(minBrightness, BRIGHTNESS_MIN)
+                && BrightnessSynchronizer.floatEquals(maxBrightness, BRIGHTNESS_MAX);
+    }
+
+    @Override
+    public String toString() {
+        return "BrightnessRangeOverride{"
+                + "reason=" + BrightnessRangeOverrideRequest.reasonToString(reason)
+                + ", minBrightness=" + minBrightness
+                + ", maxBrightness=" + maxBrightness
+                + '}';
+    }
 }

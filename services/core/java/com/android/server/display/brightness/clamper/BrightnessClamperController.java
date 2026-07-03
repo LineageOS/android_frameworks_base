@@ -45,6 +45,7 @@ import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.DisplayDeviceConfig.PowerThrottlingConfigData;
 import com.android.server.display.DisplayDeviceConfig.PowerThrottlingData;
 import com.android.server.display.DisplayDeviceConfig.ThermalBrightnessThrottlingData;
+import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
 import com.android.server.display.feature.DisplayManagerFlags;
@@ -302,16 +303,13 @@ public class BrightnessClamperController {
     }
 
     /** Replaces the brightness range override for the provided reason */
-    public void setBrightnessRangeOverride(
-            @FloatRange(from = 0f, to = 1f) float min,
-            @FloatRange(from = 0f, to = 1f) float max,
-            int reason) {
+    public void setBrightnessRangeOverride(@NonNull BrightnessRangeOverride request) {
         if (!minBrightnessOverrideEnabled()) {
             return;
         }
 
         if (mBrightnessRangeOverrideModifier != null) {
-            mBrightnessRangeOverrideModifier.setBrightnessRange(min, max, reason);
+            mBrightnessRangeOverrideModifier.setBrightnessRange(request);
         } else {
             Log.e(TAG, "Unable to set brightness range");
         }
