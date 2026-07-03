@@ -25,6 +25,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.Process;
 import android.os.RemoteException;
 import android.telecom.VideoProfile;
 import android.telecom.VideoProfile.CameraCapabilities;
@@ -119,34 +120,49 @@ public abstract class ImsVideoCallProvider {
      * IImsVideoCallProvider stub implementation.
      */
     private final class ImsVideoCallProviderBinder extends IImsVideoCallProvider.Stub {
+        private void enforcePhoneCaller() {
+            int uid = Binder.getCallingUid();
+            if (uid != Process.PHONE_UID && uid != Process.myUid() && uid != Process.SYSTEM_UID) {
+                throw new SecurityException("ImsVideoCallProvider: caller " + uid
+                        + " is not authorized");
+            }
+        }
+
         public void setCallback(IImsVideoCallCallback callback) {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_SET_CALLBACK, callback).sendToTarget();
         }
 
         public void setCamera(String cameraId, int uid) {
+            enforcePhoneCaller();
             SomeArgs args = SomeArgs.obtain();
             args.arg1 = cameraId;
-            args.argi1 = Binder.getCallingUid();
+            args.argi1 = uid;
             mProviderHandler.obtainMessage(MSG_SET_CAMERA, args).sendToTarget();
         }
 
         public void setPreviewSurface(Surface surface) {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_SET_PREVIEW_SURFACE, surface).sendToTarget();
         }
 
         public void setDisplaySurface(Surface surface) {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_SET_DISPLAY_SURFACE, surface).sendToTarget();
         }
 
         public void setDeviceOrientation(int rotation) {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_SET_DEVICE_ORIENTATION, rotation, 0).sendToTarget();
         }
 
         public void setZoom(float value) {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_SET_ZOOM, value).sendToTarget();
         }
 
         public void sendSessionModifyRequest(VideoProfile fromProfile, VideoProfile toProfile) {
+            enforcePhoneCaller();
             SomeArgs args = SomeArgs.obtain();
             args.arg1 = fromProfile;
             args.arg2 = toProfile;
@@ -154,19 +170,23 @@ public abstract class ImsVideoCallProvider {
         }
 
         public void sendSessionModifyResponse(VideoProfile responseProfile) {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(
                     MSG_SEND_SESSION_MODIFY_RESPONSE, responseProfile).sendToTarget();
         }
 
         public void requestCameraCapabilities() {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_REQUEST_CAMERA_CAPABILITIES).sendToTarget();
         }
 
         public void requestCallDataUsage() {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_REQUEST_CALL_DATA_USAGE).sendToTarget();
         }
 
         public void setPauseImage(Uri uri) {
+            enforcePhoneCaller();
             mProviderHandler.obtainMessage(MSG_SET_PAUSE_IMAGE, uri).sendToTarget();
         }
     }
