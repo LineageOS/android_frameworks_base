@@ -95,6 +95,8 @@ object ChangeLoggingTool {
 
         // Build graph
         val graph = TrackedGraph(allTypes, allFields, NON_INSTRUMENTABLE_CLASSES)
+        PolymorphismAnalyzer().analyze(graph)
+        validateFieldProtos(graph)
         ImmutabilityAnalyzer().analyze(graph)
         DirtyBitAssigner().assign(graph)
 
@@ -127,5 +129,19 @@ object ChangeLoggingTool {
             .asSequence()
             .filter { file -> !file.path.name.endsWith(".java") }
             .forEach { file -> writer.write(file.path.path, file.fileOnDisk.readBytes()) }
+    }
+
+    internal fun validateFieldProtos(graph: TrackedGraph) {
+        graph.types.forEach { type ->
+            type.fields.forEach { field ->
+                require(
+                    field.proto.path.isNotEmpty() ||
+                        field.proto is TrackedGraph.Proto.Inlined ||
+                        field.isPolymorphic
+                ) {
+                    "Invalid field ${field.toUserFacingString()}: field must specify a proto path, or be inlined, or be polymorphic."
+                }
+            }
+        }
     }
 }

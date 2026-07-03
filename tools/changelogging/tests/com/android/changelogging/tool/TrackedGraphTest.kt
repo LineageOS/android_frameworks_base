@@ -132,7 +132,6 @@ class TrackedGraphTest {
                 nullable = true,
                 transform = TransformType.IDENTITY_HASH_CODE,
                 isProtoInlined = true,
-                isPolymorphic = true,
             )
 
         val graph = TrackedGraph(listOf(rawType), listOf(rawField))
@@ -150,6 +149,5 @@ class TrackedGraphTest {
         assertThat(field.proto).isSameInstanceAs(TrackedGraph.Proto.Inlined)
         assertThat(field.isNullable).isEqualTo(rawField.nullable)
         assertThat(field.transform).isEqualTo(rawField.transform)
-        assertThat(field.isPolymorphic).isEqualTo(rawField.isPolymorphic)
     }
 }
