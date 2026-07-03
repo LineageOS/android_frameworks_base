@@ -17,6 +17,7 @@
 package com.android.systemui.biometrics.prompt.ui;
 
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
+import static android.hardware.biometrics.Flags.embeddedBpApi;
 import static android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
 import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
 
@@ -245,6 +246,14 @@ public class AuthContainerView extends LinearLayout
         public void onFallbackOptionPressed(int optionIndex) {
             animateAway(BiometricPrompt.DISMISSED_REASON_FALLBACK_OPTION_BASE + optionIndex);
         }
+
+        @Override
+        public void onTapOutside() {
+            if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {
+                mConfig.mCallback.onSystemEvent(
+                        BiometricConstants.BIOMETRIC_SYSTEM_EVENT_TAPOUT, getRequestId());
+            }
+        }
     }
 
     @Override
@@ -413,8 +422,14 @@ public class AuthContainerView extends LinearLayout
 
     @VisibleForTesting
     public void onBackInvoked() {
-        sendEarlyUserCanceled();
-        animateAway(BiometricPrompt.DISMISSED_REASON_USER_CANCEL);
+        if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {
+            mConfig.mCallback.onSystemEvent(
+                    BiometricConstants.BIOMETRIC_SYSTEM_EVENT_BACK_PRESSED, getRequestId());
+            animateAway(BiometricPrompt.DISMISSED_REASON_ON_BACK_INVOKED);
+        } else {
+            sendEarlyUserCanceled();
+            animateAway(BiometricPrompt.DISMISSED_REASON_USER_CANCEL);
+        }
     }
 
     void sendEarlyUserCanceled() {

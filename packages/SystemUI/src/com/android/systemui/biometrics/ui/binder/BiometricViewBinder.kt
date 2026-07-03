@@ -240,6 +240,16 @@ object BiometricViewBinder {
                 legacyCallback.onButtonTryAgain()
             }
 
+            lifecycleScope.launch {
+                viewModel.isEmbeddedPrompt.collect { isEmbedded ->
+                    if (isEmbedded) {
+                        backgroundView.setOnClickListener {
+                            legacyCallback.onTapOutside()
+                        }
+                    }
+                }
+            }
+
             adapter.attach(this, modalities, legacyCallback)
 
             if (!boundSize) {
@@ -518,6 +528,8 @@ class Spaghetti(
         fun onAuthenticatedAndConfirmed()
 
         fun onFallbackOptionPressed(optionIndex: Int)
+
+        fun onTapOutside()
     }
 
     private var lifecycleScope: CoroutineScope? = null

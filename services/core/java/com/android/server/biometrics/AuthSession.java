@@ -639,6 +639,8 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
         if (event != BiometricConstants.BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED
                 && event != BiometricConstants.BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_PAUSED
+                && event != BiometricConstants.BIOMETRIC_SYSTEM_EVENT_TAPOUT
+                && event != BiometricConstants.BIOMETRIC_SYSTEM_EVENT_BACK_PRESSED
                 && !mPromptInfo.isReceiveSystemEvents()) {
             return;
         }

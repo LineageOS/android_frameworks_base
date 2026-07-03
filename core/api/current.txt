@@ -20877,7 +20877,9 @@ package android.hardware.biometrics {
     method public void onAuthenticationPaused();
     method public void onAuthenticationResumed();
     method public void onAuthenticationSucceeded(@NonNull android.hardware.biometrics.BiometricPrompt.AuthenticationResult);
+    method public void onBackPressed();
     method public void onSessionStarted(long);
+    method public void onTapOutside();
   }
 
   @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final class EmbeddedBiometricPrompt.Builder {

@@ -307,6 +307,18 @@ public interface BiometricConstants {
     int BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_PAUSED = 3;
 
     /**
+     * Sent when the user taps outside the bounds of the prompt.
+     */
+    @Hide
+    int BIOMETRIC_SYSTEM_EVENT_TAPOUT = 4;
+
+    /**
+     * Sent when the user triggers a back gesture or back key press.
+     */
+    @Hide
+    int BIOMETRIC_SYSTEM_EVENT_BACK_PRESSED = 5;
+
+    /**
      * No lockout.
      */
     @Hide
