@@ -42,6 +42,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.stateIn
 
 /** Binds the [NotificationScrollView], SceneContainer only. */
 @SysUISingleton
@@ -112,12 +113,19 @@ constructor(
                     }
                 }
             }
+
             launch {
+                val shouldAnimate =
+                    viewModel.shouldAnimateLockscreenDisplayConfigChange.stateIn(this)
+
                 viewModel
                     .getLockscreenDisplayConfig(view::calculateMaxNotifications)
                     .collectLatestTraced { (isOnLockscreen, maxNotifications) ->
                         view.setOnLockscreen(isOnLockscreen)
                         view.setMaxDisplayedNotifications(maxNotifications)
+                        if (maxNotifications == -1 && shouldAnimate.value) {
+                            view.animateGoToFullShade()
+                        }
                     }
             }
             launch {

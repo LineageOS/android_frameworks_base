@@ -657,97 +657,97 @@ class NotificationStackVisibilityInteractorTest : SysuiTestCase() {
         transitionState.value = ObservableTransitionState.Idle(currentScene = targetScene)
         verifyIdleOnTargetScene()
     }
+}
 
-    private fun Kosmos.driveShowOverlayTransition(
-        currentScene: SceneKey,
-        overlay: OverlayKey,
-        verifyOverlayHidden: () -> Unit,
-        verifyTransitionStep: (progress: Float) -> Unit,
-        verifyOverlayShown: () -> Unit,
-        transitionKey: TransitionKey? = null,
-    ) {
-        // Idle on current Scene (without overlay)
-        val transitionState =
-            MutableStateFlow<ObservableTransitionState>(
-                ObservableTransitionState.Idle(currentScene = currentScene)
-            )
-        sceneInteractor.snapToScene(currentScene, "Setup currentScene.")
-        sceneInteractor.setTransitionState(transitionState)
-        verifyOverlayHidden()
+internal fun Kosmos.driveShowOverlayTransition(
+    currentScene: SceneKey,
+    overlay: OverlayKey,
+    verifyOverlayHidden: () -> Unit,
+    verifyTransitionStep: (progress: Float) -> Unit,
+    verifyOverlayShown: () -> Unit,
+    transitionKey: TransitionKey? = null,
+) {
+    // Idle on current Scene (without overlay)
+    val transitionState =
+        MutableStateFlow<ObservableTransitionState>(
+            ObservableTransitionState.Idle(currentScene = currentScene)
+        )
+    sceneInteractor.snapToScene(currentScene, "Setup currentScene.")
+    sceneInteractor.setTransitionState(transitionState)
+    verifyOverlayHidden()
 
-        sceneInteractor.showOverlay(overlay, "show overlay.")
-        val transitionProgress = MutableStateFlow(0f)
-        transitionState.value =
-            ObservableTransitionState.Transition.showOverlay(
-                overlay = overlay,
-                fromScene = currentScene,
-                progress = transitionProgress,
-                isInitiatedByUserInput = true,
-                isUserInputOngoing = flowOf(false),
-                currentOverlays = flowOf(emptySet()),
-                key = transitionKey,
-            )
-        val steps = 10
-        repeat(steps) { repetition ->
-            // Transitioning to show verlay
-            val progress = (1f / steps) * (repetition + 1)
-            transitionProgress.value = progress
-            verifyTransitionStep(progress)
-        }
+    sceneInteractor.showOverlay(overlay, "show overlay.")
+    val transitionProgress = MutableStateFlow(0f)
+    transitionState.value =
+        ObservableTransitionState.Transition.showOverlay(
+            overlay = overlay,
+            fromScene = currentScene,
+            progress = transitionProgress,
+            isInitiatedByUserInput = true,
+            isUserInputOngoing = flowOf(false),
+            currentOverlays = flowOf(emptySet()),
+            key = transitionKey,
+        )
+    val steps = 10
+    repeat(steps) { repetition ->
+        // Transitioning to show verlay
+        val progress = (1f / steps) * (repetition + 1)
+        transitionProgress.value = progress
+        verifyTransitionStep(progress)
+    }
 
-        // Idle on currentScene (with overlay)
-        transitionState.value =
+    // Idle on currentScene (with overlay)
+    transitionState.value =
+        ObservableTransitionState.Idle(
+            currentScene = currentScene,
+            currentOverlays = setOf(overlay),
+        )
+    verifyOverlayShown()
+}
+
+internal fun Kosmos.driveHideOverlayTransition(
+    overlay: OverlayKey,
+    currentScene: SceneKey,
+    verifyOverlayShown: () -> Unit,
+    verifyTransitionStep: (progress: Float) -> Unit,
+    verifyOverlayHidden: () -> Unit,
+    transitionKey: TransitionKey? = null,
+) {
+    val transitionState =
+        MutableStateFlow<ObservableTransitionState>(
             ObservableTransitionState.Idle(
                 currentScene = currentScene,
                 currentOverlays = setOf(overlay),
             )
-        verifyOverlayShown()
+        )
+
+    // Idle on currentScene (with overlay)
+    sceneInteractor.snapToScene(currentScene, "Setup currentScene.")
+    sceneInteractor.instantlyShowOverlay(overlay, "Setup currentOverlays.")
+    sceneInteractor.setTransitionState(transitionState)
+    verifyOverlayShown()
+
+    sceneInteractor.hideOverlay(overlay, "hide overlay.")
+    val transitionProgress = MutableStateFlow(0f)
+    transitionState.value =
+        ObservableTransitionState.Transition.hideOverlay(
+            overlay = overlay,
+            toScene = currentScene,
+            progress = transitionProgress,
+            isInitiatedByUserInput = true,
+            isUserInputOngoing = flowOf(false),
+            currentOverlays = flowOf(emptySet()),
+            key = transitionKey,
+        )
+    val steps = 10
+    repeat(steps) { repetition ->
+        // Transitioning to hide verlay
+        val progress = (1f / steps) * (repetition + 1)
+        transitionProgress.value = progress
+        verifyTransitionStep(progress)
     }
 
-    private fun Kosmos.driveHideOverlayTransition(
-        overlay: OverlayKey,
-        currentScene: SceneKey,
-        verifyOverlayShown: () -> Unit,
-        verifyTransitionStep: (progress: Float) -> Unit,
-        verifyOverlayHidden: () -> Unit,
-        transitionKey: TransitionKey? = null,
-    ) {
-        val transitionState =
-            MutableStateFlow<ObservableTransitionState>(
-                ObservableTransitionState.Idle(
-                    currentScene = currentScene,
-                    currentOverlays = setOf(overlay),
-                )
-            )
-
-        // Idle on currentScene (with overlay)
-        sceneInteractor.snapToScene(currentScene, "Setup currentScene.")
-        sceneInteractor.instantlyShowOverlay(overlay, "Setup currentOverlays.")
-        sceneInteractor.setTransitionState(transitionState)
-        verifyOverlayShown()
-
-        sceneInteractor.hideOverlay(overlay, "hide overlay.")
-        val transitionProgress = MutableStateFlow(0f)
-        transitionState.value =
-            ObservableTransitionState.Transition.hideOverlay(
-                overlay = overlay,
-                toScene = currentScene,
-                progress = transitionProgress,
-                isInitiatedByUserInput = true,
-                isUserInputOngoing = flowOf(false),
-                currentOverlays = flowOf(emptySet()),
-                key = transitionKey,
-            )
-        val steps = 10
-        repeat(steps) { repetition ->
-            // Transitioning to hide verlay
-            val progress = (1f / steps) * (repetition + 1)
-            transitionProgress.value = progress
-            verifyTransitionStep(progress)
-        }
-
-        // Idle on current Scene (without overlay)
-        transitionState.value = ObservableTransitionState.Idle(currentScene = currentScene)
-        verifyOverlayHidden()
-    }
+    // Idle on current Scene (without overlay)
+    transitionState.value = ObservableTransitionState.Idle(currentScene = currentScene)
+    verifyOverlayHidden()
 }

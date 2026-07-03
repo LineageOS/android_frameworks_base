@@ -44,6 +44,7 @@ import com.android.systemui.notifications.visualalerts.headsup.data.repository.U
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.sceneContainerRepository
+import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Overlays
@@ -1457,6 +1458,37 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         transitionState.value = Idle(currentScene = currentScene)
         verifyOverlayHidden()
     }
+
+    @Test
+    fun shouldAnimateLockscreenDisplayConfigChange_IdleScenes() =
+        kosmos.runTest {
+            val shouldAnimate by
+                collectLastValue(underTest.shouldAnimateLockscreenDisplayConfigChange)
+
+            kosmos.setSceneTransition(Idle(Scenes.Gone))
+            assertThat(shouldAnimate).isFalse()
+
+            kosmos.setSceneTransition(Idle(Scenes.Shade))
+            assertThat(shouldAnimate).isTrue()
+
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+            assertThat(shouldAnimate).isTrue()
+        }
+
+    @Test
+    fun shouldAnimateLockscreenDisplayConfigChange_LockscreenToGone() =
+        kosmos.runTest {
+            val shouldAnimate by
+                collectLastValue(underTest.shouldAnimateLockscreenDisplayConfigChange)
+
+            driveSceneTransition(
+                currentScene = Scenes.Lockscreen,
+                targetScene = Scenes.Gone,
+                verifyIdleOnCurrentScene = { assertThat(shouldAnimate).isTrue() },
+                verifyTransitionStep = { _ -> assertThat(shouldAnimate).isTrue() },
+                verifyIdleOnTargetScene = { assertThat(shouldAnimate).isFalse() },
+            )
+        }
 
     private fun Kosmos.setBlur(isBlurred: Boolean) {
         val expansion = if (isBlurred) 1f else 0f
