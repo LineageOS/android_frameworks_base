@@ -307,9 +307,22 @@ constructor(
         }
     }
 
-    /** Locks the device instantly. */
-    fun lockNow(debuggingReason: String) {
-        lockNowRequests.trySend(debuggingReason)
+    /**
+     * Locks the device instantly if [overrideTrustState] is true. Otherwise, the device may be kept
+     * unlocked by the TrustManager's trust state and may not actually lock.
+     *
+     * @return whether the device is expected go into a locked state
+     */
+    fun tryLockNow(debuggingReason: String, overrideTrustState: Boolean = true): Boolean {
+        if (!overrideTrustState && trustInteractor.isTrusted.value) {
+            Log.d(TAG, "Skip lockNow request for $debuggingReason. Device is trusted.")
+            repository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(true, DeviceUnlockSource.TrustAgent)
+            return false
+        } else {
+            lockNowRequests.trySend(debuggingReason)
+            return true
+        }
     }
 
     /**

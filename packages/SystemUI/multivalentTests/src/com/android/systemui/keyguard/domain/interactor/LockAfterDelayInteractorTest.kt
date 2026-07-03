@@ -37,6 +37,7 @@ import com.android.systemui.coroutines.collectValues
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
+import com.android.systemui.keyguard.data.repository.fakeTrustRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
 import com.android.systemui.kosmos.testScope
@@ -299,6 +300,69 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
                 TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
                 user.id,
             )
+            runCurrent()
+
+            startDreaming()
+
+            verifyActiveLockTimerEntered()
+        }
+
+    @Test
+    fun lockTimerDoesNotScheduleWhenTrusted_startDreaming() =
+        testScope.runTest {
+            unlockDeviceAndEnter()
+
+            val user = kosmos.fakeUserRepository.asMainUser()
+            val state by collectValues(underTest.lockAfterDelayState)
+
+            captureBroadcastReceiver()
+
+            assertThat(state)
+                .isEqualTo(
+                    listOf(
+                        LockAfterDelayTimerState.INACTIVE // Default.
+                    )
+                )
+
+            fakeSettings.putIntForUser(
+                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+                user.id,
+            )
+
+            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+            runCurrent()
+
+            startDreaming()
+
+            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+        }
+
+    @Test
+    fun lockTimerSchedulesWhenTrustedAndPowerButtonDoesNotLockInstantly_startDreaming() =
+        testScope.runTest {
+            unlockDeviceAndEnter()
+
+            val user = kosmos.fakeUserRepository.asMainUser()
+            val state by collectValues(underTest.lockAfterDelayState)
+
+            captureBroadcastReceiver()
+
+            assertThat(state)
+                .isEqualTo(
+                    listOf(
+                        LockAfterDelayTimerState.INACTIVE // Default.
+                    )
+                )
+
+            fakeSettings.putIntForUser(
+                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+                user.id,
+            )
+
+            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
             runCurrent()
 
             startDreaming()

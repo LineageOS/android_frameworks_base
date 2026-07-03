@@ -623,7 +623,10 @@ public class KeyguardService extends Service {
             // TODO(b/466145787): Remove this and use the KeyguardEnabledInteractor lockNowEvent
             // flow to call this in that interactor.
             if (SceneContainerFlag.isEnabled()) {
-                mDeviceEntryInteractorLazy.get().lockNow("doKeyguardTimeout");
+                mDeviceEntryInteractorLazy.get().tryLockNow(
+                        /* debuggingReason */ "doKeyguardTimeout",
+                        /* overrideTrustState */ false
+                );
                 mKeyguardServiceShowLockscreenInteractor
                         .onKeyguardServiceDoKeyguardTimeout(options);
             }

@@ -59,7 +59,7 @@ constructor(
                 textResId = R.string.global_action_unrestricted_lock,
                 onClick = {
                     uiEventLogger.log(GlobalActionsEvent.GA_LOCK_PRESS)
-                    deviceEntryInteractor.lockNow(debuggingReason = "LockGlobalAction")
+                    deviceEntryInteractor.tryLockNow(debuggingReason = "LockGlobalAction")
                 },
             )
         } else {
