@@ -60,6 +60,7 @@ android_test {
         "flag-junit",
         "framework-protos",
         "frameworks-base-testutils",
+        "frameworks-base-tracing-test-protos",
         "guava",
         "guava-android-testlib",
         "hamcrest-library",
