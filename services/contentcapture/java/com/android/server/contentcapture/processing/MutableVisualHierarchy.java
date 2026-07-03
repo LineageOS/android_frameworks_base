@@ -34,6 +34,7 @@ import java.util.Queue;
  */
 public final class MutableVisualHierarchy implements VisualHierarchy {
     private static final String TAG = "MutableVisualHierarchy";
+    private static final int MAX_NODES = 20000;
     private final List<VisualNode> mRootNodes = new ArrayList<>();
     private final Map<AutofillId, MutableVisualNode> mNodes = new ArrayMap<>();
 
@@ -64,6 +65,10 @@ public final class MutableVisualHierarchy implements VisualHierarchy {
             @Nullable String text,
             long timestamp) {
         MutableVisualNode current = mNodes.remove(id);
+        if (current == null && mNodes.size() >= MAX_NODES) {
+            Slog.w(TAG, "Maximum node limit (" + MAX_NODES + ") reached. Discarding node: " + id);
+            return new MutableVisualNode(id, parentId, properties);
+        }
         if (current != null) {
             mRootNodes.remove(current);
             AutofillId previousParentId = current.getParentAutofillId();
