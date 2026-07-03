@@ -31,6 +31,9 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         for (clazz in classes) {
             val classFqn = clazz.qualifiedName ?: continue
             val trackedType = graph.getType(classFqn) ?: continue
+            if (!trackedType.isInstrumentable) {
+                continue
+            }
 
             val injectedCode =
                 if (clazz.isInterface) {
@@ -355,23 +358,28 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         }
 
         if (field.isNested) {
+            val nestedType = (field.type as TrackedGraph.FieldType.Nested).type
             val useLogAll =
-                isLogAll ||
-                    field.collectionType != CollectionType.NONE ||
-                    field.type.isNestedImmutable
-            val methodName =
-                if (useLogAll) {
-                    if (field.isPolymorphic)
-                        "${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_VARIABLE})"
-                    else
-                        "${InjectedNames.logAllMethod(field.type.fqn)}(${InjectedNames.WRITER_VARIABLE})"
+                isLogAll || field.collectionType != CollectionType.NONE || nestedType.isImmutable
+            val call =
+                if (nestedType.isInstrumentable) {
+                    val methodName =
+                        if (useLogAll) {
+                            if (field.isPolymorphic)
+                                "${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_VARIABLE})"
+                            else
+                                "${InjectedNames.logAllMethod(field.type.fqn)}(${InjectedNames.WRITER_VARIABLE})"
+                        } else {
+                            if (field.isPolymorphic)
+                                "${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_VARIABLE})"
+                            else
+                                "${InjectedNames.logChangesMethod(field.type.fqn)}(${InjectedNames.WRITER_VARIABLE})"
+                        }
+                    "$valueExpr.$methodName;"
                 } else {
-                    if (field.isPolymorphic)
-                        "${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_VARIABLE})"
-                    else
-                        "${InjectedNames.logChangesMethod(field.type.fqn)}(${InjectedNames.WRITER_VARIABLE})"
+                    val companionFqn = InjectedNames.companionClassFqn(field.type.fqn)
+                    "$companionFqn.logAll($valueExpr, ${InjectedNames.WRITER_VARIABLE});"
                 }
-            val call = "$valueExpr.$methodName;"
             return wrapWithProtoSections(call, field.proto.path)
         }
 

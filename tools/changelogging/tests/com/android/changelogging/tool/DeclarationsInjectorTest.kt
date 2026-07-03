@@ -2071,6 +2071,40 @@ class DeclarationsInjectorTest : TestBase() {
         checkGeneratedCode(originalCode, fields, types, "")
     }
 
+    @Test
+    fun nonInstrumentableClassRemainsUnchanged() {
+        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
+        val fields =
+            listOf(
+                TrackedField(
+                    "com.example.MyClass",
+                    "mField0",
+                    0,
+                    "int",
+                    isNested = false,
+                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                    isFinal = true,
+                )
+            )
+        val originalCode =
+            """
+            package com.example;
+            class MyClass {
+                int mField0;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        checkGeneratedCode(
+            originalCode,
+            fields,
+            types,
+            expectedGeneratedCode = emptyList(),
+            nonInstrumentableClasses = listOf("com.example.MyClass"),
+        )
+    }
+
     private fun checkGeneratedCode(
         originalCode: String,
         fields: List<TrackedField>,
@@ -2085,11 +2119,12 @@ class DeclarationsInjectorTest : TestBase() {
         fields: List<TrackedField>,
         types: List<TrackedType>,
         expectedGeneratedCode: List<String>,
+        nonInstrumentableClasses: List<String> = emptyList(),
     ) {
         try {
             val psiFile = setUpTestEnvironment(originalCode)
 
-            val graph = TrackedGraph(types, fields)
+            val graph = TrackedGraph(types, fields, nonInstrumentableClasses)
             ImmutabilityAnalyzer().analyze(graph)
             val changes = DeclarationsInjector(graph).inject(psiFile)
             val sortedChanges = changes.sortedBy { it.startOffset }
