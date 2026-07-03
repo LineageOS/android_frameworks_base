@@ -155,6 +155,7 @@ public class StartingWindowControllerTests extends ShellTestCase {
                 .addChange(TRANSIT_OPEN).build();
         final StartingWindowRemovalInfo removalInfo = new StartingWindowRemovalInfo();
         removalInfo.taskId = taskId;
+        removalInfo.withTransition = true;
         final StubTransaction st = new StubTransaction();
         final StartingWindowController.RemoveStartingObserver observer =
                 mController.mRemoveStartingObserver;
@@ -242,6 +243,23 @@ public class StartingWindowControllerTests extends ShellTestCase {
         standardRemoval.windowlessSurface = false;
         observer.requestRemoval(taskId, standardRemoval);
         verify(mController).removeStartingWindowInner(eq(standardRemoval));
+        assertFalse(observer.hasPendingRemoval());
+    }
+
+    @Test
+    public void testRemoveStartingInShell_transitionAbortedInRemoveInfo_removesImmediately() {
+        final int taskId = 1;
+        final IBinder token = new Binder();
+        final IBinder appToken = new Binder();
+        final StartingWindowRemovalInfo removalInfo = new StartingWindowRemovalInfo();
+        removalInfo.taskId = taskId;
+        removalInfo.withTransition = false;
+        final StartingWindowController.RemoveStartingObserver observer =
+                mController.mRemoveStartingObserver;
+
+        observer.onAddingWindow(taskId, token, appToken, false /* isWindowless */);
+        assertTrue(observer.hasPendingRemoval());
+        observer.requestRemoval(taskId, removalInfo);
         assertFalse(observer.hasPendingRemoval());
     }
 

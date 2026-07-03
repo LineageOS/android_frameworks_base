@@ -180,7 +180,7 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
                                 getRecordMap(record.mIsWindowless);
                         final WindowRecord wr = sourceRecords.get(taskId);
                         if (wr == null) {
-                            return;
+                            continue;
                         }
                         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                                 "RSO:Transaction applied for task=%d", taskId);
@@ -303,6 +303,9 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
                 return;
             }
             wr.mStartingWindowRemovalInfo = removalInfo;
+            if (!removalInfo.withTransition) {
+                wr.mTransactionApplied = true;
+            }
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                     "RSO:Receive removal info for task=%d", taskId);
             executeRemovalIfPossible(records, wr);

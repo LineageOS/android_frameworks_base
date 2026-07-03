@@ -106,6 +106,11 @@ public final class StartingWindowRemovalInfo implements Parcelable {
      */
     public boolean removeImmediately;
 
+    /**
+     * Whether this starting window was added while a corresponding transition was present.
+     */
+    public boolean withTransition;
+
     public StartingWindowRemovalInfo() {
 
     }
@@ -128,6 +133,7 @@ public final class StartingWindowRemovalInfo implements Parcelable {
         roundedCornerRadius = source.readFloat();
         windowlessSurface = source.readBoolean();
         removeImmediately = source.readBoolean();
+        withTransition = source.readBoolean();
     }
 
     @Override
@@ -140,6 +146,7 @@ public final class StartingWindowRemovalInfo implements Parcelable {
         dest.writeFloat(roundedCornerRadius);
         dest.writeBoolean(windowlessSurface);
         dest.writeBoolean(removeImmediately);
+        dest.writeBoolean(withTransition);
     }
 
     @Override
@@ -150,7 +157,8 @@ public final class StartingWindowRemovalInfo implements Parcelable {
                 + " roundedCornerRadius=" + roundedCornerRadius
                 + " deferRemoveMode=" + deferRemoveMode
                 + " windowlessSurface=" + windowlessSurface
-                + " removeImmediately=" + removeImmediately + "}";
+                + " removeImmediately=" + removeImmediately
+                + " withTransition=" + withTransition + "}";
     }
 
     public static final @android.annotation.NonNull Creator<StartingWindowRemovalInfo> CREATOR =
