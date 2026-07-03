@@ -1009,12 +1009,21 @@ java_genrule {
 
 java_library {
     name: "android_stubs_current_with_test_libs",
-    static_libs: [
-        "android_stubs_current_exportable",
-        "android.test.base.stubs.exportable",
-        "android.test.mock.stubs.exportable",
-        "android.test.runner.stubs.exportable",
-    ],
+    // Use the exportable APIs if the sdk/use_exportable_apis Soong config variable is true.
+    static_libs: select(soong_config_variable("sdk", "use_exportable_apis"), {
+        true: [
+            "android_stubs_current_exportable",
+            "android.test.base.stubs.exportable",
+            "android.test.mock.stubs.exportable",
+            "android.test.runner.stubs.exportable",
+        ],
+        default: [
+            "android_stubs_current",
+            "android.test.base.stubs",
+            "android.test.mock.stubs",
+            "android.test.runner.stubs",
+        ],
+    }),
     defaults: ["android.jar_defaults"],
     visibility: [
         "//visibility:override",
@@ -1024,12 +1033,21 @@ java_library {
 
 java_library {
     name: "android_system_stubs_current_with_test_libs",
-    static_libs: [
-        "android_system_stubs_current_exportable",
-        "android.test.base.stubs.exportable.system",
-        "android.test.mock.stubs.exportable.system",
-        "android.test.runner.stubs.exportable.system",
-    ],
+    // Use the exportable APIs if the sdk/use_exportable_apis Soong config variable is true.
+    static_libs: select(soong_config_variable("sdk", "use_exportable_apis"), {
+        true: [
+            "android_system_stubs_current_exportable",
+            "android.test.base.stubs.exportable.system",
+            "android.test.mock.stubs.exportable.system",
+            "android.test.runner.stubs.exportable.system",
+        ],
+        default: [
+            "android_system_stubs_current",
+            "android.test.base.stubs.system",
+            "android.test.mock.stubs.system",
+            "android.test.runner.stubs.system",
+        ],
+    }),
     defaults: ["android.jar_defaults"],
     visibility: [
         "//visibility:override",
@@ -1039,14 +1057,25 @@ java_library {
 
 java_library {
     name: "android_module_stubs_current_with_test_libs",
-    static_libs: [
-        "android_module_lib_stubs_current_exportable",
-        // This uses system as the test libs do not provide a module-lib API
-        // and module-lib extends system.
-        "android.test.base.stubs.exportable.system",
-        "android.test.mock.stubs.exportable.system",
-        "android.test.runner.stubs.exportable.system",
-    ],
+    // Use the exportable APIs if the sdk/use_exportable_apis Soong config variable is true.
+    static_libs: select(soong_config_variable("sdk", "use_exportable_apis"), {
+        true: [
+            "android_module_lib_stubs_current_exportable",
+            // This uses system as the test libs do not provide a module-lib API
+            // and module-lib extends system.
+            "android.test.base.stubs.exportable.system",
+            "android.test.mock.stubs.exportable.system",
+            "android.test.runner.stubs.exportable.system",
+        ],
+        default: [
+            "android_module_lib_stubs_current",
+            // This uses system as the test libs do not provide a module-lib API
+            // and module-lib extends system.
+            "android.test.base.stubs.system",
+            "android.test.mock.stubs.system",
+            "android.test.runner.stubs.system",
+        ],
+    }),
     defaults: ["android.jar_defaults"],
     visibility: [
         "//visibility:override",
@@ -1056,12 +1085,21 @@ java_library {
 
 java_library {
     name: "android_system_server_stubs_current_with_test_libs",
-    static_libs: [
-        "android_system_server_stubs_current_exportable",
-        "android.test.base.stubs.exportable.system",
-        "android.test.mock.stubs.exportable.system",
-        "android.test.runner.stubs.exportable.system",
-    ],
+    // Use the exportable APIs if the sdk/use_exportable_apis Soong config variable is true.
+    static_libs: select(soong_config_variable("sdk", "use_exportable_apis"), {
+        true: [
+            "android_system_server_stubs_current_exportable",
+            "android.test.base.stubs.exportable.system",
+            "android.test.mock.stubs.exportable.system",
+            "android.test.runner.stubs.exportable.system",
+        ],
+        default: [
+            "android_system_server_stubs_current",
+            "android.test.base.stubs.system",
+            "android.test.mock.stubs.system",
+            "android.test.runner.stubs.system",
+        ],
+    }),
     defaults: ["android.jar_defaults"],
     visibility: [
         "//visibility:override",
