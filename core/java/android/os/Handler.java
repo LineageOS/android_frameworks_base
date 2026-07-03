@@ -376,15 +376,13 @@ public class Handler {
         if (message.callback instanceof TraceNameSupplier) {
             return ((TraceNameSupplier) message.callback).getTraceName();
         }
-
-        final StringBuilder sb = new StringBuilder();
-        sb.append(getClass().getName()).append(": ");
+        String className = getClass().getName();
         if (message.callback != null) {
-            sb.append(message.callback.getClass().getName());
+            String callbackClassName = message.callback.getClass().getName();
+            return className + ": " + callbackClassName;
         } else {
-            sb.append("#").append(message.what);
+            return className + ": #" + message.what;
         }
-        return sb.toString();
     }
 
     /**
