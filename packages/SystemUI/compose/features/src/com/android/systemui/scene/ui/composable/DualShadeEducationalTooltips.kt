@@ -18,10 +18,14 @@
 
 package com.android.systemui.scene.ui.composable
 
+import androidx.annotation.RawRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RichTooltip
@@ -32,10 +36,12 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -43,8 +49,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.res.R
 import com.android.systemui.scene.ui.viewmodel.DualShadeEducationalTooltipsViewModel
 
 @Composable
@@ -57,6 +68,8 @@ fun DualShadeEducationalTooltips(
     val viewModel =
         rememberViewModel("DualShadeEducationalTooltips") { viewModelFactory.create(context) }
 
+    val isFullWidthShade = LocalResources.current.getBoolean(R.bool.config_isFullWidthShade)
+
     val isImportant = viewModel.isImportantForAccessibility
     LaunchedEffect(isImportant) { onImportantForAccessibilityChange(isImportant) }
 
@@ -67,6 +80,17 @@ fun DualShadeEducationalTooltips(
             AnchoredTooltip(
                 isVisible = visibleTooltip != null,
                 text = visibleTooltip?.text,
+                illustrationId =
+                    visibleTooltip?.let {
+                        when {
+                            // Handheld or folded foldable, in portrait orientation.
+                            isFullWidthShade -> it.illustration.resIdHandheld
+                            // Unfolded foldable.
+                            viewModel.isFoldableDevice -> it.illustration.resIdFoldable
+                            // Tablet, or handheld device in landscape.
+                            else -> it.illustration.resIdTablet
+                        }
+                    },
                 onShown = visibleTooltip?.onShown,
                 onDismissed = visibleTooltip?.onDismissed,
             )
@@ -94,11 +118,14 @@ fun DualShadeEducationalTooltips(
 private fun AnchoredTooltip(
     isVisible: Boolean,
     text: String?,
+    @RawRes illustrationId: Int?,
     onShown: (() -> Unit)?,
     onDismissed: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val tooltipState = rememberTooltipState(initialIsVisible = false, isPersistent = true)
+    val lottieComposition =
+        illustrationId?.let { rememberLottieComposition(LottieCompositionSpec.RawRes(it)) }
 
     LaunchedEffect(isVisible) {
         if (isVisible) {
@@ -148,7 +175,16 @@ private fun AnchoredTooltip(
                 caretShape = TooltipDefaults.caretShape(),
                 shadowElevation = 2.dp,
             ) {
-                Text(text = text ?: "", modifier = Modifier.padding(8.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = text ?: "", modifier = Modifier.padding(8.dp))
+                    if (lottieComposition != null) {
+                        LottieAnimation(
+                            composition = lottieComposition.value,
+                            iterations = LottieConstants.IterateForever,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(2f),
+                        )
+                    }
+                }
             }
         },
         state = tooltipState,
