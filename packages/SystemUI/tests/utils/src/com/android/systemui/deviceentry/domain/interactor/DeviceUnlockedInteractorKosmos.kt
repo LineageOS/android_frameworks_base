@@ -22,6 +22,7 @@ import com.android.systemui.flags.fakeSystemPropertiesHelper
 import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardEnabledInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.keyguardSoundInteractor
 import com.android.systemui.keyguard.domain.interactor.lockAfterDelayInteractor
 import com.android.systemui.keyguard.domain.interactor.trustInteractor
 import com.android.systemui.kosmos.Kosmos
@@ -55,6 +56,7 @@ val Kosmos.deviceUnlockedInteractor by Fixture {
             keyguardEnabledInteractor = keyguardEnabledInteractor,
             lockAfterDelayInteractor = lockAfterDelayInteractor,
             userSwitcherRepository = userSwitcherRepository,
+            keyguardSoundInteractor = { keyguardSoundInteractor },
         )
         .apply {
             if (SceneContainerFlag.isEnabled) {

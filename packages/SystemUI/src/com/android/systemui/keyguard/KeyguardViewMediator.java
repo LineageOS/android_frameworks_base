@@ -1826,39 +1826,42 @@ public class KeyguardViewMediator implements CoreStartable,
 
         mDeviceInteractive = mPM.isInteractive();
 
-        mLockSounds = new SoundPool.Builder()
-                .setMaxStreams(1)
-                .setAudioAttributes(
-                        new AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                .build())
-                .build();
-        String soundPath = Settings.Global.getString(cr, Settings.Global.LOCK_SOUND);
-        if (soundPath != null) {
-            mLockSoundId = mLockSounds.load(soundPath, 1);
-        }
-        if (soundPath == null || mLockSoundId == 0) {
-            Log.w(TAG, "failed to load lock sound from " + soundPath);
-        }
-        soundPath = Settings.Global.getString(cr, Settings.Global.UNLOCK_SOUND);
-        if (soundPath != null) {
-            mUnlockSoundId = mLockSounds.load(soundPath, 1);
-        }
-        if (soundPath == null || mUnlockSoundId == 0) {
-            Log.w(TAG, "failed to load unlock sound from " + soundPath);
-        }
-        soundPath = Settings.Global.getString(cr, Settings.Global.TRUSTED_SOUND);
-        if (soundPath != null) {
-            mTrustedSoundId = mLockSounds.load(soundPath, 1);
-        }
-        if (soundPath == null || mTrustedSoundId == 0) {
-            Log.w(TAG, "failed to load trusted sound from " + soundPath);
-        }
+        if (!(SceneContainerFlag.isEnabled()
+                && com.android.systemui.Flags.playKeyguardSoundsInFlexiglass())) {
+            mLockSounds = new SoundPool.Builder()
+                    .setMaxStreams(1)
+                    .setAudioAttributes(
+                            new AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                    .build())
+                    .build();
+            String soundPath = Settings.Global.getString(cr, Settings.Global.LOCK_SOUND);
+            if (soundPath != null) {
+                mLockSoundId = mLockSounds.load(soundPath, 1);
+            }
+            if (soundPath == null || mLockSoundId == 0) {
+                Log.w(TAG, "failed to load lock sound from " + soundPath);
+            }
+            soundPath = Settings.Global.getString(cr, Settings.Global.UNLOCK_SOUND);
+            if (soundPath != null) {
+                mUnlockSoundId = mLockSounds.load(soundPath, 1);
+            }
+            if (soundPath == null || mUnlockSoundId == 0) {
+                Log.w(TAG, "failed to load unlock sound from " + soundPath);
+            }
+            soundPath = Settings.Global.getString(cr, Settings.Global.TRUSTED_SOUND);
+            if (soundPath != null) {
+                mTrustedSoundId = mLockSounds.load(soundPath, 1);
+            }
+            if (soundPath == null || mTrustedSoundId == 0) {
+                Log.w(TAG, "failed to load trusted sound from " + soundPath);
+            }
 
-        int lockSoundDefaultAttenuation = mContext.getResources().getInteger(
-                com.android.internal.R.integer.config_lockSoundVolumeDb);
-        mLockSoundVolume = (float)Math.pow(10, (float)lockSoundDefaultAttenuation/20);
+            int lockSoundDefaultAttenuation = mContext.getResources().getInteger(
+                    com.android.internal.R.integer.config_lockSoundVolumeDb);
+            mLockSoundVolume = (float) Math.pow(10, (float) lockSoundDefaultAttenuation / 20);
+        }
 
         mHideAnimation = AnimationUtils.loadAnimation(mContext,
                 com.android.internal.R.anim.lock_screen_behind_enter);
@@ -3157,7 +3160,9 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void playSound(int soundId) {
-        if (soundId == 0) return;
+        if (soundId == 0
+                || (SceneContainerFlag.isEnabled()
+                        && com.android.systemui.Flags.playKeyguardSoundsInFlexiglass())) return;
         int lockscreenSoundsEnabled = mSystemSettings.getIntForUser(LOCKSCREEN_SOUNDS_ENABLED, 1,
                 mSelectedUserInteractor.getSelectedUserId());
         if (lockscreenSoundsEnabled == 1) {

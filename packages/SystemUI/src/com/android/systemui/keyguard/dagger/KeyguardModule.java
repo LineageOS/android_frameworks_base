@@ -68,6 +68,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionBootInteractor;
 import com.android.systemui.keyguard.domain.interactor.StartKeyguardTransitionModule;
+import com.android.systemui.keyguard.domain.startable.KeyguardSoundStartable;
 import com.android.systemui.keyguard.ui.binder.KeyguardChipbarViewBinder;
 import com.android.systemui.keyguard.ui.binder.SideFpsProgressBarViewBinder;
 import com.android.systemui.keyguard.ui.transitions.BlurConfig;
@@ -291,6 +292,12 @@ public interface KeyguardModule {
     @IntoMap
     @ClassKey(SideFpsProgressBarViewBinder.class)
     CoreStartable bindSideFpsProgressBarViewBinder(SideFpsProgressBarViewBinder impl);
+
+    /***/
+    @Binds
+    @IntoMap
+    @ClassKey(KeyguardSoundStartable.class)
+    CoreStartable bindsKeyguardSoundStartable(KeyguardSoundStartable startable);
 
     /***/
     @Binds

@@ -62,6 +62,7 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.flags.Flags
 import com.android.systemui.keyboard.data.repository.FakeKeyboardRepository
+import com.android.systemui.keyguard.domain.interactor.KeyguardSoundInteractorAsyncAdapter
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardDismissTransitionInteractor
@@ -98,8 +99,6 @@ import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.argThat
 import com.android.systemui.util.mockito.argumentCaptor
 import com.android.systemui.util.mockito.capture
-import com.android.systemui.util.mockito.mock
-import com.android.systemui.util.mockito.whenever
 import com.android.systemui.util.settings.GlobalSettings
 import com.android.systemui.util.time.FakeSystemClock
 import com.android.systemui.util.wrapper.LockPatternCheckerWrapper
@@ -124,12 +123,13 @@ import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
-import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.reset
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -179,6 +179,8 @@ class KeyguardSecurityContainerControllerTest : SysuiTestCase() {
     @Mock private lateinit var bouncerInteractor: BouncerInteractor
     @Mock private lateinit var lockPatternChecker: LockPatternCheckerWrapper
     @Mock private lateinit var mUiLatencyStatsManager: UiLatencyStatsManager
+    @Mock
+    private lateinit var keyguardSoundInteractorAsyncAdapter: KeyguardSoundInteractorAsyncAdapter
 
     @Captor
     private lateinit var keyguardUpdateMonitorCallbackCaptor:
@@ -315,6 +317,7 @@ class KeyguardSecurityContainerControllerTest : SysuiTestCase() {
                 { kosmos.windowRootViewBlurInteractor },
                 { bouncerInteractor },
                 { kosmos.secureLockDeviceInteractor },
+                { keyguardSoundInteractorAsyncAdapter },
             )
     }
 
@@ -332,6 +335,68 @@ class KeyguardSecurityContainerControllerTest : SysuiTestCase() {
                 eq(falsingA11yDelegate),
                 any(),
             )
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(AConfigFlags.FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
+    fun onTrustGranted_playsTrustedSound_sceneContainerEnabled() {
+        underTest.onInit()
+        val callback = registeredKeyguardUpdateMonitorCallback
+
+        val flags = mock<TrustGrantFlags>()
+        whenever(flags.isInitiatedByUser).thenReturn(true)
+
+        callback.onTrustGrantedForCurrentUser(
+            /* dismissKeyguard= */ false,
+            /* newlyUnlocked= */ false,
+            flags,
+            /* message= */ "test",
+        )
+
+        verify(viewMediatorCallback, never()).playTrustedSound()
+        verify(keyguardSoundInteractorAsyncAdapter).playTrustedSound()
+    }
+
+    @Test
+    @EnableSceneContainer
+    @DisableFlags(AConfigFlags.FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
+    fun onTrustGranted_playsTrustedSound_sceneContainerEnabled_flagDisabled() {
+        underTest.onInit()
+        val callback = registeredKeyguardUpdateMonitorCallback
+
+        val flags = mock<TrustGrantFlags>()
+        whenever(flags.isInitiatedByUser).thenReturn(true)
+
+        callback.onTrustGrantedForCurrentUser(
+            /* dismissKeyguard= */ false,
+            /* newlyUnlocked= */ false,
+            flags,
+            /* message= */ "test",
+        )
+
+        verify(viewMediatorCallback).playTrustedSound()
+        verify(keyguardSoundInteractorAsyncAdapter, never()).playTrustedSound()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun onTrustGranted_playsTrustedSound_sceneContainerDisabled() {
+        underTest.onInit()
+        val callback = registeredKeyguardUpdateMonitorCallback
+
+        val flags = mock<TrustGrantFlags>()
+        whenever(flags.isInitiatedByUser).thenReturn(true)
+
+        callback.onTrustGrantedForCurrentUser(
+            /* dismissKeyguard= */ false,
+            /* newlyUnlocked= */ false,
+            flags,
+            /* message= */ "test",
+        )
+
+        verify(viewMediatorCallback).playTrustedSound()
+        verify(keyguardSoundInteractorAsyncAdapter, never()).playTrustedSound()
     }
 
     @Test
@@ -1234,7 +1299,7 @@ class KeyguardSecurityContainerControllerTest : SysuiTestCase() {
     @Test
     @DisableSceneContainer
     fun testResetUserSwitcher() {
-        val userSwitcher = mock(View::class.java)
+        val userSwitcher = mock<View>()
         whenever(view.findViewById<View>(R.id.keyguard_bouncer_user_switcher))
             .thenReturn(userSwitcher)
 
