@@ -16,8 +16,10 @@
 
 package android.widget;
 
+import static android.Manifest.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS;
 import static android.appwidget.flags.Flags.FLAG_DRAW_DATA_PARCEL;
 import static android.appwidget.flags.Flags.FLAG_REMOTE_VIEWS_PROTO;
+import static android.appwidget.flags.Flags.FLAG_XR_WIDGETS_SUPPORT;
 import static android.appwidget.flags.Flags.drawDataParcel;
 import static android.appwidget.flags.Flags.enforceRemoteComposeLimits;
 import static android.content.res.Flags.FLAG_SELF_TARGETING_ANDROID_RESOURCE_FRRO;
@@ -40,9 +42,11 @@ import android.annotation.LayoutRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Px;
+import android.annotation.RequiresPermission;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
 import android.annotation.SuppressLint;
+import android.annotation.SystemApi;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
@@ -166,6 +170,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -8820,6 +8825,46 @@ public class RemoteViews implements Parcelable, Filter {
         return null;
     }
 
+    /**
+     * Returns the {@link DrawInstructions} associated with this RemoteViews, if any.
+     *
+     * <p>If this {@code RemoteViews} is a container holding multiple responsive layouts (such as
+     * sized layouts created for different screen dimensions or landscape/portrait variants), this
+     * method returns the draw instructions of the smallest child view (for sized layouts) or the
+     * portrait child view (for orientation layouts).
+     *
+     * <p>Note: As {@code RemoteViews} is a parcelable data container, the required permission
+     * {@code READ_REMOTEVIEWS_DRAW_INSTRUCTIONS} is enforced at the
+     * system service IPC boundary (such as within {@code AppWidgetService}). When an unprivileged
+     * caller receives or queries a {@code RemoteViews}, any attached draw instructions are
+     * stripped prior to IPC delivery.
+     *
+     * @return The {@link DrawInstructions} object, or {@code null} if this {@code RemoteViews} does
+     *         not contain draw instructions.
+     */
+    @Hide
+    @SystemApi
+    @FlaggedApi(FLAG_XR_WIDGETS_SUPPORT)
+    @RequiresPermission(value = READ_REMOTEVIEWS_DRAW_INSTRUCTIONS, conditional = true)
+    @Nullable
+    public DrawInstructions getDrawInstructions() {
+        if (hasSizedRemoteViews()) {
+            return findSmallestRemoteView().getDrawInstructions();
+        }
+        if (hasLandscapeAndPortraitLayouts()) {
+            return mPortrait.getDrawInstructions();
+        }
+        if (!mHasDrawInstructions || mActions == null) {
+            return null;
+        }
+        for (Action action : mActions) {
+            if (action instanceof SetDrawInstructionAction setDrawInstructionAction) {
+                return setDrawInstructionAction.mInstructions;
+            }
+        }
+        return null;
+    }
+
 
     /**
      * Inflates the view hierarchy represented by this object and applies
@@ -10840,6 +10885,24 @@ public class RemoteViews implements Parcelable, Filter {
             for (byte[] instruction : instructions) {
                 dest.writeBlob(instruction);
             }
+        }
+
+        /**
+         * Returns the list of serialized draw instructions.
+         *
+         * <p>Each element in the list is a standalone {@code byte[]} representing a separate
+         * serialized draw instruction payload.
+         */
+        @Hide
+        @SystemApi
+        @FlaggedApi(FLAG_XR_WIDGETS_SUPPORT)
+        @NonNull
+        public List<byte[]> getInstructionsBytes() {
+            final List<byte[]> copy = new ArrayList<>(mInstructions.size());
+            for (byte[] instruction : mInstructions) {
+                copy.add(instruction.clone());
+            }
+            return Collections.unmodifiableList(copy);
         }
 
         /**

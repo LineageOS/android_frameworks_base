@@ -126,6 +126,7 @@ flag {
 
 flag {
   name: "xr_widgets_support"
+  is_exported: true
   namespace: "app_widgets"
   description: "Adds a new API for XR widgets support (protected by a system permission)"
   bug: "514626551"
