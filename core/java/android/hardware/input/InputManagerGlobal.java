@@ -246,18 +246,7 @@ public final class InputManagerGlobal {
                 return null;
             }
 
-            InputDevice inputDevice = mInputDevices.valueAt(index);
-            if (inputDevice == null) {
-                try {
-                    inputDevice = mIm.getInputDevice(id);
-                } catch (RemoteException ex) {
-                    throw ex.rethrowFromSystemServer();
-                }
-                if (inputDevice != null) {
-                    mInputDevices.setValueAt(index, inputDevice);
-                }
-            }
-            return inputDevice;
+            return getInputDeviceAtIndexLocked(index);
         }
     }
 
@@ -495,25 +484,31 @@ public final class InputManagerGlobal {
 
             int numDevices = mInputDevices.size();
             for (int i = 0; i < numDevices; i++) {
-                InputDevice inputDevice = mInputDevices.valueAt(i);
-                if (inputDevice == null) {
-                    int id = mInputDevices.keyAt(i);
-                    try {
-                        inputDevice = mIm.getInputDevice(id);
-                    } catch (RemoteException ex) {
-                        throw ex.rethrowFromSystemServer();
-                    }
-                    if (inputDevice == null) {
-                        continue;
-                    }
-                    mInputDevices.setValueAt(i, inputDevice);
-                }
-                if (descriptor.equals(inputDevice.getDescriptor())) {
+                InputDevice inputDevice = getInputDeviceAtIndexLocked(i);
+                if (inputDevice != null && descriptor.equals(inputDevice.getDescriptor())) {
                     return inputDevice;
                 }
             }
             return null;
         }
+    }
+
+    @GuardedBy("mInputDeviceListeners")
+    private InputDevice getInputDeviceAtIndexLocked(int index) {
+        InputDevice inputDevice = mInputDevices.valueAt(index);
+        if (inputDevice != null) {
+            return inputDevice;
+        }
+        int id = mInputDevices.keyAt(index);
+        try {
+            inputDevice = mIm.getInputDevice(id);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+        if (inputDevice != null) {
+            mInputDevices.setValueAt(index, inputDevice);
+        }
+        return inputDevice;
     }
 
     /**
@@ -529,7 +524,7 @@ public final class InputManagerGlobal {
             populateInputDevicesLocked();
 
             for (int i = 0; i < mInputDevices.size(); i++) {
-                final InputDevice device = getInputDevice(mInputDevices.keyAt(i));
+                final InputDevice device = getInputDeviceAtIndexLocked(i);
                 if (device != null && device.getAssociatedDisplayId() == display.getDisplayId()) {
                     if (device.getHostUsiVersion() != null) {
                         return device.getHostUsiVersion();
