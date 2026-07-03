@@ -746,15 +746,12 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val task = wmHelper.currentState.wmState.getTaskForActivity(innerHelper)
             ?: error("Unable to find task for $innerHelper")
+        val startX = task.bounds.centerX()
+        // Click a little under the top to prevent opening the notification shade.
+        val startY = task.bounds.top + 30
 
-        val appHandles = device.wait(
-            Until.findObjects(By.res(SYSTEMUI_PACKAGE, HEADER_EMPTY_VIEW).displayId(displayId)),
-            TIMEOUT.toMillis()
-        ) ?: error("Unable to find app handles")
-        val appHandle = appHandles.find { task.bounds.contains(it.visibleBounds) }
-            ?: error("Unable to find app handle for $innerHelper")
-
-        appHandle.click()
+        // Click on the app handle coordinates.
+        device.click(startX, startY)
         wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
     }
 
