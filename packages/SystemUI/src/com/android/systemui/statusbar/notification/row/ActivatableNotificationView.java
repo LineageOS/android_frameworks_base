@@ -369,7 +369,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         return mIsBlurSupported && (!mOnKeyguard || isLockscreenBlurForNotificationsEnabled());
     }
 
-    private boolean shouldBlurBehind() {
+    protected boolean shouldBlurBehind() {
         return usesTransparentBackground() && mOnKeyguard;
     }
 
