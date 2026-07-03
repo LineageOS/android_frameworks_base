@@ -974,7 +974,7 @@ public class DisplayDeviceConfig {
      */
     private float mBrightnessCapForMinMode;
 
-    private boolean mVrrSupportEnabled;
+    private boolean mArrSupportEnabled;
 
     @Nullable
     private float[] mDozeBrightnessSensorValueToBrightness;
@@ -1808,10 +1808,10 @@ public class DisplayDeviceConfig {
     }
 
     /**
-     * @return true if display supports dvrr
+     * @return true if display supports arr
      */
-    public boolean isVrrSupportEnabled() {
-        return mVrrSupportEnabled;
+    public boolean isArrSupportEnabled() {
+        return mArrSupportEnabled;
     }
 
     /**
@@ -1947,7 +1947,7 @@ public class DisplayDeviceConfig {
                 + "mEvenDimmerBrightnessData:" + (mEvenDimmerBrightnessData != null
                 ? mEvenDimmerBrightnessData.toString() : "null")
                 + "\n"
-                + "mVrrSupported= " + mVrrSupportEnabled + "\n"
+                + "mArrSupported= " + mArrSupportEnabled + "\n"
                 + "mDozeBrightnessSensorValueToBrightness= "
                 + Arrays.toString(mDozeBrightnessSensorValueToBrightness) + "\n"
                 + "mDefaultDozeBrightness= " + mDefaultDozeBrightness + "\n"
@@ -2049,7 +2049,7 @@ public class DisplayDeviceConfig {
                 loadBrightnessCapForWearBedtimeMode(config);
                 loadIdleScreenRefreshRateTimeoutConfigs(config);
                 loadBrightnessCapForMinMode(config);
-                mVrrSupportEnabled = config.getSupportsVrr();
+                mArrSupportEnabled = config.getSupportsVrr();
                 loadDozeBrightness(config);
                 loadFrameRateVelocityMapping(config);
             } else {
