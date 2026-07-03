@@ -58,72 +58,69 @@ import com.android.systemui.statusbar.quickactions.ui.viewmodel.quickActionChips
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatusIconsViewModelFactory
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLogoutInteractor
-import com.android.wm.shell.windowdecor.WindowDecorations
-import java.util.Optional
+import com.android.systemui.wmshell.shellInterface
 
-var Kosmos.windowDecorations: Optional<WindowDecorations> by Kosmos.Fixture { Optional.empty() }
+var Kosmos.homeStatusBarViewBinder: HomeStatusBarViewBinder by Kosmos.Fixture {
+    HomeStatusBarViewBinderImpl()
+}
 
-var Kosmos.homeStatusBarViewBinder: HomeStatusBarViewBinder by
-    Kosmos.Fixture { HomeStatusBarViewBinderImpl() }
-
-var Kosmos.homeStatusBarViewModel: HomeStatusBarViewModel by
-    Kosmos.Fixture { homeStatusBarViewModelFactory.invoke(testableContext.displayId) }
+var Kosmos.homeStatusBarViewModel: HomeStatusBarViewModel by Kosmos.Fixture {
+    homeStatusBarViewModelFactory.invoke(testableContext.displayId)
+}
 
 var Kosmos.defaultDisplayHomeStatusBarViewModelFactory:
-    HomeStatusBarViewModel.HomeStatusBarViewModelFactory by
-    Kosmos.Fixture {
-        object : HomeStatusBarViewModel.HomeStatusBarViewModelFactory {
-            override fun create(): HomeStatusBarViewModel {
-                return homeStatusBarViewModelFactory.invoke(testableContext.displayId)
-            }
+    HomeStatusBarViewModel.HomeStatusBarViewModelFactory by Kosmos.Fixture {
+    object : HomeStatusBarViewModel.HomeStatusBarViewModelFactory {
+        override fun create(): HomeStatusBarViewModel {
+            return homeStatusBarViewModelFactory.invoke(testableContext.displayId)
         }
     }
+}
 
-var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by
-    Kosmos.Fixture {
-        { displayId ->
-            HomeStatusBarViewModelImpl(
-                displayId,
-                batteryViewModelBasedOnSettingFactory,
-                systemStatusIconsViewModelFactory,
-                statusBarBoundsViewModelFactory,
-                appHandlesViewModelFactory,
-                logBufferFactory,
-                tableLogBufferFactory,
-                mainResources,
-                homeStatusBarInteractor,
-                homeStatusBarIconBlockListInteractor,
-                lightsOutInteractor,
-                activeNotificationsInteractor,
-                desktopInteractor,
-                darkIconInteractor,
-                keyguardTransitionInteractor,
-                keyguardInteractor,
-                statusBarNotificationIconsInteractor,
-                homeStatusBarVisibilityInteractor,
-                statusBarOperatorNameViewModel,
-                sceneInteractor,
-                shadeInteractor,
-                shadeExpansionTargetDisplayInteractor,
-                displayAwareShadeElementToggleInteractor,
-                qsElement,
-                notificationElement,
-                imeIndicatorChipInteractor,
-                shareToAppChipViewModel,
-                ongoingActivityChipsViewModel,
-                quickActionChipsViewModelFactory,
-                systemStatusEventAnimationInteractor,
-                statusBarContentInsetsViewModel,
-                backgroundScope,
-                testDispatcher,
-                uiEventLogger = statusBarChipsUiEventLogger,
-                deviceProvisioningInteractor = deviceProvisioningInteractor,
-                userLogoutInteractor = userLogoutInteractor,
-                selectedUserInteractor = selectedUserInteractor,
-                scrollToTopInteractor = scrollToTopInteractor,
-                windowDecorations = windowDecorations,
-                launcherProxyService = launcherProxyService,
-                notificationSettingsInteractor = notificationSettingsInteractor,
-            )
-        }
+var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by Kosmos.Fixture {
+    { displayId ->
+        HomeStatusBarViewModelImpl(
+            displayId,
+            batteryViewModelBasedOnSettingFactory,
+            systemStatusIconsViewModelFactory,
+            statusBarBoundsViewModelFactory,
+            appHandlesViewModelFactory,
+            logBufferFactory,
+            tableLogBufferFactory,
+            mainResources,
+            homeStatusBarInteractor,
+            homeStatusBarIconBlockListInteractor,
+            lightsOutInteractor,
+            activeNotificationsInteractor,
+            desktopInteractor,
+            darkIconInteractor,
+            keyguardTransitionInteractor,
+            keyguardInteractor,
+            statusBarNotificationIconsInteractor,
+            homeStatusBarVisibilityInteractor,
+            statusBarOperatorNameViewModel,
+            sceneInteractor,
+            shadeInteractor,
+            shadeExpansionTargetDisplayInteractor,
+            displayAwareShadeElementToggleInteractor,
+            qsElement,
+            notificationElement,
+            imeIndicatorChipInteractor,
+            shareToAppChipViewModel,
+            ongoingActivityChipsViewModel,
+            quickActionChipsViewModelFactory,
+            systemStatusEventAnimationInteractor,
+            statusBarContentInsetsViewModel,
+            backgroundScope,
+            testDispatcher,
+            uiEventLogger = statusBarChipsUiEventLogger,
+            deviceProvisioningInteractor = deviceProvisioningInteractor,
+            userLogoutInteractor = userLogoutInteractor,
+            selectedUserInteractor = selectedUserInteractor,
+            scrollToTopInteractor = scrollToTopInteractor,
+            shellInterface = shellInterface,
+            launcherProxyService = launcherProxyService,
+            notificationSettingsInteractor = notificationSettingsInteractor,
+        )
     }
+}

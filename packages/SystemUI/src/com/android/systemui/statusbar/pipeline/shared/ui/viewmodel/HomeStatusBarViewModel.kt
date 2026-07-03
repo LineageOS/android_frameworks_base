@@ -97,10 +97,9 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatu
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.systemui.util.kotlin.pairwise
-import com.android.wm.shell.windowdecor.WindowDecorations
+import com.android.wm.shell.sysui.ShellInterface
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import java.util.Optional
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
@@ -351,7 +350,7 @@ constructor(
     private val userLogoutInteractor: UserLogoutInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val scrollToTopInteractor: ScrollToTopInteractor,
-    private val windowDecorations: Optional<WindowDecorations>,
+    private val shellInterface: ShellInterface,
     private val launcherProxyService: LauncherProxyService,
     private val notificationSettingsInteractor: NotificationSettingsInteractor,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
@@ -460,20 +459,21 @@ constructor(
 
     override val isNotificationsChipVisible: Boolean by
         if (SceneContainerFlag.isEnabled) {
-            combine(
-                desktopInteractor.useDesktopStatusBar,
-                keyguardTransitionInteractor.isCurrentlyIn(Scenes.Lockscreen, LOCKSCREEN),
-                notificationSettingsInteractor.isShowNotificationsOnLockScreenEnabled(),
-            ) { useDesktop, isKeyguardShowing, isShowNotificationsOnLockScreenEnabled ->
-                if (useDesktop) {
-                    !isKeyguardShowing || isShowNotificationsOnLockScreenEnabled
-                } else {
-                    true
+                combine(
+                    desktopInteractor.useDesktopStatusBar,
+                    keyguardTransitionInteractor.isCurrentlyIn(Scenes.Lockscreen, LOCKSCREEN),
+                    notificationSettingsInteractor.isShowNotificationsOnLockScreenEnabled(),
+                ) { useDesktop, isKeyguardShowing, isShowNotificationsOnLockScreenEnabled ->
+                    if (useDesktop) {
+                        !isKeyguardShowing || isShowNotificationsOnLockScreenEnabled
+                    } else {
+                        true
+                    }
                 }
+            } else {
+                flowOf(true)
             }
-        } else {
-            flowOf(true)
-        }.hydratedStateOf(initialValue = true)
+            .hydratedStateOf(initialValue = true)
 
     override val isNotificationsChipClickable: Boolean by
         deviceProvisioningInteractor.isDeviceProvisioned.hydratedStateOf(initialValue = false)
@@ -604,8 +604,9 @@ constructor(
         )
     }
 
-    private val hasOngoingActivityChips =
-        chipsVisibilityModel.map { it.chips.active.any { chip -> !chip.isHidden } }
+    private val hasOngoingActivityChips = chipsVisibilityModel.map {
+        it.chips.active.any { chip -> !chip.isHidden }
+    }
 
     private val isAnyChipVisible =
         combine(
@@ -797,7 +798,7 @@ constructor(
     }
 
     override fun onStatusBarHoverChanged(isHovering: Boolean, x: Float, y: Float) {
-        windowDecorations.ifPresent { it.onStatusBarHoverChanged(thisDisplayId, isHovering, x, y) }
+        shellInterface.onStatusBarHoverChanged(thisDisplayId, isHovering, x, y)
     }
 
     /** Inject this to create the display-dependent view model */

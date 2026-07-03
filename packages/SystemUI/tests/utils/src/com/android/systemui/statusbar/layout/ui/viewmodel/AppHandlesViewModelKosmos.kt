@@ -22,21 +22,21 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import java.util.Optional
 
-val Kosmos.fakeAppHandles by Kosmos.Fixture { FakeAppHandles() }
+val Kosmos.fakeWindowDecorations by Kosmos.Fixture { FakeWindowDecorations() }
 
-val Kosmos.appHandlesViewModel by
-    Kosmos.Fixture { appHandlesViewModelFactory.create(displayId = testableContext.displayId) }
+val Kosmos.appHandlesViewModel by Kosmos.Fixture {
+    appHandlesViewModelFactory.create(displayId = testableContext.displayId)
+}
 
-val Kosmos.appHandlesViewModelFactory: AppHandlesViewModel.Factory by
-    Kosmos.Fixture {
-        object : AppHandlesViewModel.Factory {
-            override fun create(displayId: Int): AppHandlesViewModel {
-                return AppHandlesViewModel(
-                    thisDisplayId = displayId,
-                    appHandles = Optional.of(fakeAppHandles),
-                    backgroundScope = backgroundScope,
-                    sysuiMainExecutor = fakeExecutor,
-                )
-            }
+val Kosmos.appHandlesViewModelFactory: AppHandlesViewModel.Factory by Kosmos.Fixture {
+    object : AppHandlesViewModel.Factory {
+        override fun create(displayId: Int): AppHandlesViewModel {
+            return AppHandlesViewModel(
+                thisDisplayId = displayId,
+                windowDecorations = Optional.of(fakeWindowDecorations),
+                backgroundScope = backgroundScope,
+                sysuiMainExecutor = fakeExecutor,
+            )
         }
     }
+}

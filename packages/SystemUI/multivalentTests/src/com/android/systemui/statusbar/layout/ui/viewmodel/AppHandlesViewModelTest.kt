@@ -55,174 +55,165 @@ class AppHandlesViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun appHandleBounds_noAppHandlesProvided_empty() =
-        kosmos.runTest {
-            val viewModelWithNoAppHandles =
-                AppHandlesViewModel(
-                    backgroundScope = backgroundScope,
-                    sysuiMainExecutor = fakeExecutor,
-                    appHandles = Optional.empty(),
-                    thisDisplayId = testableContext.displayId,
-                )
-
-            assertThat(viewModelWithNoAppHandles.appHandleBounds).isEmpty()
-        }
-
-    @Test
-    fun appHandleBounds_empty() =
-        kosmos.runTest {
-            fakeAppHandles.setAppHandles(emptyMap())
-
-            assertThat(underTest.appHandleBounds).isEmpty()
-        }
-
-    @Test
-    fun appHandleBounds_notForThisDisplay_empty() =
-        kosmos.runTest {
-            val taskId = 10
-            val rect = Rect(1, 2, 3, 4)
-            fakeAppHandles.setAppHandles(
-                mapOf(
-                    taskId to
-                        AppHandleIdentifier(
-                            rect = rect,
-                            displayId = testableContext.displayId + 2,
-                            taskId = taskId,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
-                        )
-                )
+    fun appHandleBounds_noAppHandlesProvided_empty() = kosmos.runTest {
+        val viewModelWithNoAppHandles =
+            AppHandlesViewModel(
+                backgroundScope = backgroundScope,
+                sysuiMainExecutor = fakeExecutor,
+                windowDecorations = Optional.empty(),
+                thisDisplayId = testableContext.displayId,
             )
 
-            assertThat(underTest.appHandleBounds).isEmpty()
-        }
+        assertThat(viewModelWithNoAppHandles.appHandleBounds).isEmpty()
+    }
 
     @Test
-    fun appHandleBounds_forThisDisplay_hasBounds() =
-        kosmos.runTest {
-            val taskId = 10
-            val rect = Rect(1, 2, 3, 4)
-            fakeAppHandles.setAppHandles(
-                mapOf(
-                    taskId to
-                        AppHandleIdentifier(
-                            rect = rect,
-                            displayId = testableContext.displayId,
-                            taskId = taskId,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
-                        )
-                )
+    fun appHandleBounds_empty() = kosmos.runTest {
+        fakeWindowDecorations.setAppHandles(emptyMap())
+
+        assertThat(underTest.appHandleBounds).isEmpty()
+    }
+
+    @Test
+    fun appHandleBounds_notForThisDisplay_empty() = kosmos.runTest {
+        val taskId = 10
+        val rect = Rect(1, 2, 3, 4)
+        fakeWindowDecorations.setAppHandles(
+            mapOf(
+                taskId to
+                    AppHandleIdentifier(
+                        rect = rect,
+                        displayId = testableContext.displayId + 2,
+                        taskId = taskId,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
+                    )
             )
+        )
 
-            assertThat(underTest.appHandleBounds).containsExactly(rect)
-        }
+        assertThat(underTest.appHandleBounds).isEmpty()
+    }
 
     @Test
-    fun appHandleBounds_multipleForThisDisplay_hasAll() =
-        kosmos.runTest {
-            val taskId1 = 10
-            val rect1 = Rect(1, 2, 3, 4)
-
-            val taskId2 = 20
-            val rect2 = Rect(10, 20, 30, 40)
-
-            fakeAppHandles.setAppHandles(
-                mapOf(
-                    taskId1 to
-                        AppHandleIdentifier(
-                            rect = rect1,
-                            displayId = testableContext.displayId,
-                            taskId = taskId1,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_BUBBLE,
-                        ),
-                    taskId2 to
-                        AppHandleIdentifier(
-                            rect = rect2,
-                            displayId = testableContext.displayId,
-                            taskId = taskId2,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_SPLIT_SCREEN,
-                        ),
-                )
+    fun appHandleBounds_forThisDisplay_hasBounds() = kosmos.runTest {
+        val taskId = 10
+        val rect = Rect(1, 2, 3, 4)
+        fakeWindowDecorations.setAppHandles(
+            mapOf(
+                taskId to
+                    AppHandleIdentifier(
+                        rect = rect,
+                        displayId = testableContext.displayId,
+                        taskId = taskId,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
+                    )
             )
+        )
 
-            assertThat(underTest.appHandleBounds).containsExactly(rect1, rect2)
-        }
-
-    @Test
-    fun touchableExclusionRegion_emptyRegionIfNoAppHandleBoundsReported() =
-        kosmos.runTest {
-            fakeAppHandles.setAppHandles(emptyMap())
-            assertThat(underTest.touchableExclusionRegion.isEmpty)
-        }
+        assertThat(underTest.appHandleBounds).containsExactly(rect)
+    }
 
     @Test
-    fun touchableExclusionRegion_regionContainsSingleAppHandleBounds() =
-        kosmos.runTest {
-            val taskId = 10
-            val rect = Rect(1, 2, 3, 4)
-            fakeAppHandles.setAppHandles(
-                mapOf(
-                    taskId to
-                        AppHandleIdentifier(
-                            rect = rect,
-                            displayId = testableContext.displayId,
-                            taskId = taskId,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
-                        )
-                )
+    fun appHandleBounds_multipleForThisDisplay_hasAll() = kosmos.runTest {
+        val taskId1 = 10
+        val rect1 = Rect(1, 2, 3, 4)
+
+        val taskId2 = 20
+        val rect2 = Rect(10, 20, 30, 40)
+
+        fakeWindowDecorations.setAppHandles(
+            mapOf(
+                taskId1 to
+                    AppHandleIdentifier(
+                        rect = rect1,
+                        displayId = testableContext.displayId,
+                        taskId = taskId1,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_BUBBLE,
+                    ),
+                taskId2 to
+                    AppHandleIdentifier(
+                        rect = rect2,
+                        displayId = testableContext.displayId,
+                        taskId = taskId2,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_SPLIT_SCREEN,
+                    ),
             )
+        )
 
-            underTest.touchableExclusionRegion.containsExactly(rect)
-        }
-
-    @Test
-    fun touchableExclusionRegion_regionContainsMultipleAppHandleBounds() =
-        kosmos.runTest {
-            val taskId1 = 10
-            val rect1 = Rect(1, 2, 3, 4)
-
-            val taskId2 = 20
-            val rect2 = Rect(5, 6, 7, 8)
-            fakeAppHandles.setAppHandles(
-                mapOf(
-                    taskId1 to
-                        AppHandleIdentifier(
-                            rect = rect1,
-                            displayId = testableContext.displayId,
-                            taskId = taskId1,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_SPLIT_SCREEN,
-                        ),
-                    taskId2 to
-                        AppHandleIdentifier(
-                            rect = rect2,
-                            displayId = testableContext.displayId,
-                            taskId = taskId2,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_SPLIT_SCREEN,
-                        ),
-                )
-            )
-
-            underTest.touchableExclusionRegion.containsExactly(rect1, rect2)
-        }
+        assertThat(underTest.appHandleBounds).containsExactly(rect1, rect2)
+    }
 
     @Test
-    fun touchableExclusionRegion_notForThisDisplay_empty() =
-        kosmos.runTest {
-            val taskId = 10
-            val rect = Rect(1, 2, 3, 4)
-            fakeAppHandles.setAppHandles(
-                mapOf(
-                    taskId to
-                        AppHandleIdentifier(
-                            rect = rect,
-                            displayId = testableContext.displayId + 2,
-                            taskId = taskId,
-                            windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
-                        )
-                )
-            )
+    fun touchableExclusionRegion_emptyRegionIfNoAppHandleBoundsReported() = kosmos.runTest {
+        fakeWindowDecorations.setAppHandles(emptyMap())
+        assertThat(underTest.touchableExclusionRegion.isEmpty)
+    }
 
-            assertThat(underTest.touchableExclusionRegion.isEmpty)
-        }
+    @Test
+    fun touchableExclusionRegion_regionContainsSingleAppHandleBounds() = kosmos.runTest {
+        val taskId = 10
+        val rect = Rect(1, 2, 3, 4)
+        fakeWindowDecorations.setAppHandles(
+            mapOf(
+                taskId to
+                    AppHandleIdentifier(
+                        rect = rect,
+                        displayId = testableContext.displayId,
+                        taskId = taskId,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
+                    )
+            )
+        )
+
+        underTest.touchableExclusionRegion.containsExactly(rect)
+    }
+
+    @Test
+    fun touchableExclusionRegion_regionContainsMultipleAppHandleBounds() = kosmos.runTest {
+        val taskId1 = 10
+        val rect1 = Rect(1, 2, 3, 4)
+
+        val taskId2 = 20
+        val rect2 = Rect(5, 6, 7, 8)
+        fakeWindowDecorations.setAppHandles(
+            mapOf(
+                taskId1 to
+                    AppHandleIdentifier(
+                        rect = rect1,
+                        displayId = testableContext.displayId,
+                        taskId = taskId1,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_SPLIT_SCREEN,
+                    ),
+                taskId2 to
+                    AppHandleIdentifier(
+                        rect = rect2,
+                        displayId = testableContext.displayId,
+                        taskId = taskId2,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_SPLIT_SCREEN,
+                    ),
+            )
+        )
+
+        underTest.touchableExclusionRegion.containsExactly(rect1, rect2)
+    }
+
+    @Test
+    fun touchableExclusionRegion_notForThisDisplay_empty() = kosmos.runTest {
+        val taskId = 10
+        val rect = Rect(1, 2, 3, 4)
+        fakeWindowDecorations.setAppHandles(
+            mapOf(
+                taskId to
+                    AppHandleIdentifier(
+                        rect = rect,
+                        displayId = testableContext.displayId + 2,
+                        taskId = taskId,
+                        windowingMode = APP_HANDLE_WINDOWING_MODE_FULLSCREEN,
+                    )
+            )
+        )
+
+        assertThat(underTest.touchableExclusionRegion.isEmpty)
+    }
 
     /** Checks that region is equal to the union of the given rects. */
     private fun Region.containsExactly(vararg rects: Rect) {

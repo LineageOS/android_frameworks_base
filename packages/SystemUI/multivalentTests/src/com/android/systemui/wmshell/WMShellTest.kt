@@ -56,7 +56,6 @@ import com.android.wm.shell.onehanded.OneHandedTransitionCallback
 import com.android.wm.shell.pip.Pip
 import com.android.wm.shell.recents.RecentTasks
 import com.android.wm.shell.splitscreen.SplitScreen
-import com.android.wm.shell.sysui.ShellInterface
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import java.util.concurrent.Executor
@@ -86,37 +85,37 @@ class WMShellTest : SysuiTestCase() {
     private val Kosmos.recentTasks by Kosmos.Fixture { mock<RecentTasks>() }
     private val Kosmos.screenLifecycle by Kosmos.Fixture { mock<ScreenLifecycle>() }
     private val Kosmos.displayTracker by Kosmos.Fixture { FakeDisplayTracker(context) }
-    private val Kosmos.shellInterface by Kosmos.Fixture { mock<ShellInterface>() }
-    private val Kosmos.perDisplayRepository by
-        Kosmos.Fixture { createPerDisplayInstanceSysUIStateRepository() }
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            WMShell(
-                /* context = */ context,
-                /* shell = */ shellInterface,
-                /* pipOptional = */ Optional.of(pip),
-                /* splitScreenOptional = */ Optional.of(mock<SplitScreen>()),
-                /* oneHandedOptional = */ Optional.of(oneHanded),
-                /* desktopMode = */ Optional.of(desktopMode),
-                /* recentTasks = */ Optional.of(recentTasks),
-                /* commandQueue = */ commandQueue,
-                /* commandRegistry = */ commandRegistry,
-                /* configurationController = */ configurationController,
-                /* keyguardStateController = */ keyguardStateController,
-                /* keyguardUpdateMonitor = */ keyguardUpdateMonitor,
-                /* screenLifecycle = */ screenLifecycle,
-                /* sysUiState = */ sysUiState,
-                /* wakefulnessLifecycle = */ wakefulnessLifecycle,
-                /* userTracker = */ userTracker,
-                /* displayTracker = */ displayTracker,
-                /* noteTaskInitializer = */ mock<NoteTaskInitializer>(),
-                /* communalTransitionViewModel = */ communalTransitionViewModel,
-                /* javaAdapter = */ javaAdapter,
-                /* sysUiMainExecutor = */ fakeExecutor,
-                /* perDisplayRepository= */ perDisplayRepository,
-            )
-        }
+    private val Kosmos.perDisplayRepository by Kosmos.Fixture {
+        createPerDisplayInstanceSysUIStateRepository()
+    }
+
+    private val Kosmos.underTest by Kosmos.Fixture {
+        WMShell(
+            /* context = */ context,
+            /* shell = */ shellInterface,
+            /* pipOptional = */ Optional.of(pip),
+            /* splitScreenOptional = */ Optional.of(mock<SplitScreen>()),
+            /* oneHandedOptional = */ Optional.of(oneHanded),
+            /* desktopMode = */ Optional.of(desktopMode),
+            /* recentTasks = */ Optional.of(recentTasks),
+            /* commandQueue = */ commandQueue,
+            /* commandRegistry = */ commandRegistry,
+            /* configurationController = */ configurationController,
+            /* keyguardStateController = */ keyguardStateController,
+            /* keyguardUpdateMonitor = */ keyguardUpdateMonitor,
+            /* screenLifecycle = */ screenLifecycle,
+            /* sysUiState = */ sysUiState,
+            /* wakefulnessLifecycle = */ wakefulnessLifecycle,
+            /* userTracker = */ userTracker,
+            /* displayTracker = */ displayTracker,
+            /* noteTaskInitializer = */ mock<NoteTaskInitializer>(),
+            /* communalTransitionViewModel = */ communalTransitionViewModel,
+            /* javaAdapter = */ javaAdapter,
+            /* sysUiMainExecutor = */ fakeExecutor,
+            /* perDisplayRepository= */ perDisplayRepository,
+        )
+    }
 
     @Before
     fun setUp() {
@@ -125,192 +124,172 @@ class WMShellTest : SysuiTestCase() {
     }
 
     @Test
-    fun initPip_registersCommandQueueCallback() =
-        kosmos.runTest {
-            underTest.initPip(pip)
-            verify(commandQueue).addCallback(any(CommandQueue.Callbacks::class.java))
-        }
+    fun initPip_registersCommandQueueCallback() = kosmos.runTest {
+        underTest.initPip(pip)
+        verify(commandQueue).addCallback(any(CommandQueue.Callbacks::class.java))
+    }
 
     @Test
-    fun initOneHanded_registersCallbacks() =
-        kosmos.runTest {
-            underTest.initOneHanded(oneHanded)
-            verify(commandQueue).addCallback(any(CommandQueue.Callbacks::class.java))
-            verify(screenLifecycle).addObserver(any(ScreenLifecycle.Observer::class.java))
-            verify(oneHanded)
-                .registerTransitionCallback(any(OneHandedTransitionCallback::class.java))
-            verify(oneHanded).registerEventCallback(any(OneHandedEventCallback::class.java))
-        }
+    fun initOneHanded_registersCallbacks() = kosmos.runTest {
+        underTest.initOneHanded(oneHanded)
+        verify(commandQueue).addCallback(any(CommandQueue.Callbacks::class.java))
+        verify(screenLifecycle).addObserver(any(ScreenLifecycle.Observer::class.java))
+        verify(oneHanded).registerTransitionCallback(any(OneHandedTransitionCallback::class.java))
+        verify(oneHanded).registerEventCallback(any(OneHandedEventCallback::class.java))
+    }
 
     @Test
-    fun initDesktopMode_registersListener() =
-        kosmos.runTest {
-            underTest.initDesktopMode(desktopMode)
-            verify(desktopMode)
-                .addDeskChangeListener(
-                    any(DesktopRepository.DeskChangeListener::class.java),
-                    any(Executor::class.java),
-                )
-        }
-
-    @Test
-    fun onActiveDeskChanged_enterDesktop_desktopStateIsActive() =
-        kosmos.runTest {
-            val displayId = Display.DEFAULT_DISPLAY
-            val displaySysUiState = perDisplayRepository[displayId]
-            underTest.initDesktopMode(desktopMode)
-            val listenerCaptor =
-                ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
-            verify(desktopMode)
-                .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
-            val listener = listenerCaptor.value
-            displaySysUiState
-                ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, false)
-                ?.commitUpdate()
-
-            listener.onActiveDeskChanged(
-                displayId,
-                newActiveDeskId = 1,
-                oldActiveDeskId = DesktopRepository.INVALID_DESK_ID,
+    fun initDesktopMode_registersListener() = kosmos.runTest {
+        underTest.initDesktopMode(desktopMode)
+        verify(desktopMode)
+            .addDeskChangeListener(
+                any(DesktopRepository.DeskChangeListener::class.java),
+                any(Executor::class.java),
             )
-            fakeExecutor.runAllReady()
-
-            assertThat(
-                    displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE)
-                )
-                .isTrue()
-        }
+    }
 
     @Test
-    fun onActiveDeskChanged_exitDesktop_desktopStateIsNotActive() =
-        kosmos.runTest {
-            val displayId = Display.DEFAULT_DISPLAY
-            val displaySysUiState = perDisplayRepository[displayId]
-            underTest.initDesktopMode(desktopMode)
-            val listenerCaptor =
-                ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
-            verify(desktopMode)
-                .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
-            val listener = listenerCaptor.value
-            displaySysUiState
-                ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, true)
-                ?.commitUpdate()
+    fun onActiveDeskChanged_enterDesktop_desktopStateIsActive() = kosmos.runTest {
+        val displayId = Display.DEFAULT_DISPLAY
+        val displaySysUiState = perDisplayRepository[displayId]
+        underTest.initDesktopMode(desktopMode)
+        val listenerCaptor =
+            ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
+        verify(desktopMode)
+            .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
+        val listener = listenerCaptor.value
+        displaySysUiState
+            ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, false)
+            ?.commitUpdate()
 
-            listener.onActiveDeskChanged(
-                displayId,
-                newActiveDeskId = DesktopRepository.INVALID_DESK_ID,
-                oldActiveDeskId = 1,
-            )
-            fakeExecutor.runAllReady()
+        listener.onActiveDeskChanged(
+            displayId,
+            newActiveDeskId = 1,
+            oldActiveDeskId = DesktopRepository.INVALID_DESK_ID,
+        )
+        fakeExecutor.runAllReady()
 
-            assertThat(
-                    displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE)
-                )
-                .isFalse()
-        }
+        assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE))
+            .isTrue()
+    }
 
     @Test
-    fun onActiveDeskChanged_stayInDesktop_desktopStateIsActive() =
-        kosmos.runTest {
-            val displayId = Display.DEFAULT_DISPLAY
-            val displaySysUiState = perDisplayRepository[displayId]
-            underTest.initDesktopMode(desktopMode)
-            val listenerCaptor =
-                ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
-            verify(desktopMode)
-                .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
-            val listener = listenerCaptor.value
-            displaySysUiState
-                ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, true)
-                ?.commitUpdate()
+    fun onActiveDeskChanged_exitDesktop_desktopStateIsNotActive() = kosmos.runTest {
+        val displayId = Display.DEFAULT_DISPLAY
+        val displaySysUiState = perDisplayRepository[displayId]
+        underTest.initDesktopMode(desktopMode)
+        val listenerCaptor =
+            ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
+        verify(desktopMode)
+            .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
+        val listener = listenerCaptor.value
+        displaySysUiState
+            ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, true)
+            ?.commitUpdate()
 
-            listener.onActiveDeskChanged(displayId, newActiveDeskId = 2, oldActiveDeskId = 1)
-            fakeExecutor.runAllReady()
+        listener.onActiveDeskChanged(
+            displayId,
+            newActiveDeskId = DesktopRepository.INVALID_DESK_ID,
+            oldActiveDeskId = 1,
+        )
+        fakeExecutor.runAllReady()
 
-            assertThat(
-                    displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE)
-                )
-                .isTrue()
-        }
-
-    @Test
-    fun onActiveDeskChanged_stayOutsideDesktop_desktopStateIsNotActive() =
-        kosmos.runTest {
-            val displayId = Display.DEFAULT_DISPLAY
-            val displaySysUiState = perDisplayRepository[displayId]
-            underTest.initDesktopMode(desktopMode)
-            val listenerCaptor =
-                ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
-            verify(desktopMode)
-                .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
-            val listener = listenerCaptor.value
-            displaySysUiState
-                ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, false)
-                ?.commitUpdate()
-
-            listener.onActiveDeskChanged(
-                displayId,
-                newActiveDeskId = DesktopRepository.INVALID_DESK_ID,
-                oldActiveDeskId = DesktopRepository.INVALID_DESK_ID,
-            )
-            fakeExecutor.runAllReady()
-
-            assertThat(
-                    displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE)
-                )
-                .isFalse()
-        }
+        assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE))
+            .isFalse()
+    }
 
     @Test
-    fun initRecentTasks_registersListener() =
-        kosmos.runTest {
-            underTest.initRecentTasks(recentTasks)
-            verify(recentTasks).addAnimationStateListener(any(Executor::class.java), any())
-        }
+    fun onActiveDeskChanged_stayInDesktop_desktopStateIsActive() = kosmos.runTest {
+        val displayId = Display.DEFAULT_DISPLAY
+        val displaySysUiState = perDisplayRepository[displayId]
+        underTest.initDesktopMode(desktopMode)
+        val listenerCaptor =
+            ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
+        verify(desktopMode)
+            .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
+        val listener = listenerCaptor.value
+        displaySysUiState
+            ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, true)
+            ?.commitUpdate()
+
+        listener.onActiveDeskChanged(displayId, newActiveDeskId = 2, oldActiveDeskId = 1)
+        fakeExecutor.runAllReady()
+
+        assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE))
+            .isTrue()
+    }
 
     @Test
-    fun init_ensureUserChangeCallback() =
-        kosmos.runTest {
-            val userId = userTracker.userId
+    fun onActiveDeskChanged_stayOutsideDesktop_desktopStateIsNotActive() = kosmos.runTest {
+        val displayId = Display.DEFAULT_DISPLAY
+        val displaySysUiState = perDisplayRepository[displayId]
+        underTest.initDesktopMode(desktopMode)
+        val listenerCaptor =
+            ArgumentCaptor.forClass(DesktopRepository.DeskChangeListener::class.java)
+        verify(desktopMode)
+            .addDeskChangeListener(listenerCaptor.capture(), any(Executor::class.java))
+        val listener = listenerCaptor.value
+        displaySysUiState
+            ?.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE, false)
+            ?.commitUpdate()
 
-            underTest.start()
+        listener.onActiveDeskChanged(
+            displayId,
+            newActiveDeskId = DesktopRepository.INVALID_DESK_ID,
+            oldActiveDeskId = DesktopRepository.INVALID_DESK_ID,
+        )
+        fakeExecutor.runAllReady()
 
-            verify(shellInterface)
-                .onUserChanged(eq(userId), argThat { context -> context.userId == userId })
-        }
+        assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE))
+            .isFalse()
+    }
+
+    @Test
+    fun initRecentTasks_registersListener() = kosmos.runTest {
+        underTest.initRecentTasks(recentTasks)
+        verify(recentTasks).addAnimationStateListener(any(Executor::class.java), any())
+    }
+
+    @Test
+    fun init_ensureUserChangeCallback() = kosmos.runTest {
+        val userId = userTracker.userId
+
+        underTest.start()
+
+        verify(shellInterface)
+            .onUserChanged(eq(userId), argThat { context -> context.userId == userId })
+    }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_PEEKING)
-    fun initDesktopMode_homeScreenPeekingEnabled_registersListener() =
-        kosmos.runTest {
-            underTest.initDesktopMode(desktopMode)
-            verify(desktopMode)
-                .addPeekStateListener(
-                    any(DesktopHomeScreenPeekState.OnPeekStateChangeListener::class.java)
-                )
-        }
+    fun initDesktopMode_homeScreenPeekingEnabled_registersListener() = kosmos.runTest {
+        underTest.initDesktopMode(desktopMode)
+        verify(desktopMode)
+            .addPeekStateListener(
+                any(DesktopHomeScreenPeekState.OnPeekStateChangeListener::class.java)
+            )
+    }
 
     @Test
     @EnableFlags(FLAG_ENABLE_HOME_SCREEN_PEEKING)
-    fun homeScreenPeekingStateChange_updatesSystemUiFlag() =
-        kosmos.runTest {
-            val displayId = Display.DEFAULT_DISPLAY
-            val displaySysUiState = perDisplayRepository[displayId]
-            underTest.initDesktopMode(desktopMode)
-            val listenerCaptor =
-                ArgumentCaptor.forClass(
-                    DesktopHomeScreenPeekState.OnPeekStateChangeListener::class.java
-                )
-            verify(desktopMode).addPeekStateListener(listenerCaptor.capture())
-            val listener = listenerCaptor.value
-            displaySysUiState?.setFlag(SYSUI_STATE_HOME_SCREEN_PEEKING, false)?.commitUpdate()
-            val deskId = 1
+    fun homeScreenPeekingStateChange_updatesSystemUiFlag() = kosmos.runTest {
+        val displayId = Display.DEFAULT_DISPLAY
+        val displaySysUiState = perDisplayRepository[displayId]
+        underTest.initDesktopMode(desktopMode)
+        val listenerCaptor =
+            ArgumentCaptor.forClass(
+                DesktopHomeScreenPeekState.OnPeekStateChangeListener::class.java
+            )
+        verify(desktopMode).addPeekStateListener(listenerCaptor.capture())
+        val listener = listenerCaptor.value
+        displaySysUiState?.setFlag(SYSUI_STATE_HOME_SCREEN_PEEKING, false)?.commitUpdate()
+        val deskId = 1
 
-            listener.onPeekStarted(deskId)
-            fakeExecutor.runAllReady()
+        listener.onPeekStarted(deskId)
+        fakeExecutor.runAllReady()
 
-            assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_HOME_SCREEN_PEEKING)).isTrue()
-        }
+        assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_HOME_SCREEN_PEEKING)).isTrue()
+    }
 
     private companion object {
         val MAIN_USER_INFO = UserInfo(0, "primary", UserInfo.FLAG_MAIN)
