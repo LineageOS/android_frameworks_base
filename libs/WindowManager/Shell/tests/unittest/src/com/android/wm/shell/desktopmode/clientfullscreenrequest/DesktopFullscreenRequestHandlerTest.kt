@@ -110,6 +110,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
         whenever(desktopUserRepositories.getProfile(USER_ID)).thenReturn(repository)
         handler =
             DesktopFullscreenRequestHandler(
+                mContext,
                 shellInit,
                 DesktopModeAnimationConfig(mContext, displayController),
                 desktopUserRepositories,
@@ -123,6 +124,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
                 desktopWallpaperActivityTokenProvider,
                 displayController,
                 Optional.of(clientFullscreenRequestController),
+                FakeDesktopConfig(),
             )
         handler.desktopTasksController = desktopTasksController
     }

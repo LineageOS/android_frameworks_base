@@ -16,6 +16,7 @@
 package com.android.wm.shell.desktopmode.clientfullscreenrequest
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.content.Context
 import android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_SUPPORTED
 import android.app.WindowConfiguration
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
@@ -48,6 +49,7 @@ import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
@@ -65,6 +67,7 @@ import kotlinx.coroutines.runBlocking
  * transient fullscreen state.
  */
 open class DesktopFullscreenRequestHandler(
+    private val context: Context,
     shellInit: ShellInit,
     private val animationConfig: DesktopModeAnimationConfig,
     private val desktopUserRepositories: DesktopUserRepositories,
@@ -74,10 +77,12 @@ open class DesktopFullscreenRequestHandler(
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val displayController: DisplayController,
     private val clientFullscreenRequestController: Optional<ClientFullscreenRequestController>,
+    private val desktopConfig: DesktopConfig,
     private val transactionSupplier: () -> SurfaceControl.Transaction,
 ) : FullscreenRequestHandler {
 
     constructor(
+        context: Context,
         shellInit: ShellInit,
         animationConfig: DesktopModeAnimationConfig,
         desktopUserRepositories: DesktopUserRepositories,
@@ -87,7 +92,9 @@ open class DesktopFullscreenRequestHandler(
         desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
         displayController: DisplayController,
         clientFullscreenRequestController: Optional<ClientFullscreenRequestController>,
+        desktopConfig: DesktopConfig,
     ) : this(
+        context = context,
         shellInit = shellInit,
         animationConfig = animationConfig,
         desktopUserRepositories = desktopUserRepositories,
@@ -97,6 +104,7 @@ open class DesktopFullscreenRequestHandler(
         desktopWallpaperActivityTokenProvider = desktopWallpaperActivityTokenProvider,
         displayController = displayController,
         clientFullscreenRequestController = clientFullscreenRequestController,
+        desktopConfig = desktopConfig,
         transactionSupplier = { SurfaceControl.Transaction() },
     )
 
@@ -418,14 +426,19 @@ open class DesktopFullscreenRequestHandler(
             requireNotNull(info.changes.firstOrNull { c -> c.taskInfo?.taskId == taskId }) {
                 "The task moving to fullscreen must exist in the transition"
             }
+        val rootLeash = TransitionUtil.getRootFor(change, info).leash
         DesktopToFullscreenTaskAnimator(
+                context,
                 animationConfig,
+                desktopConfig,
                 transactionSupplier,
                 onTaskResizeAnimationListener,
             )
             .animate(
                 change = change,
+                rootLeash = rootLeash,
                 startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
                 finishCallback = finishCallback,
             )
     }
