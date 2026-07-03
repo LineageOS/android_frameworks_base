@@ -4972,8 +4972,10 @@ class DesktopTasksController(
         }
 
         when {
-            // Moving to a new or different desk
-            sourceDeskId != targetDeskId -> desksOrganizer.moveTaskToDesk(wct, targetDeskId, task)
+            // Moving to a new or different desk, from a different desk organizer task
+            sourceDeskId != targetDeskId && deskIdFromOrganizer != targetDeskId -> {
+                desksOrganizer.moveTaskToDesk(wct, targetDeskId, task)
+            }
             // The tracked source desk is the same as the target desk, but the actual desk is
             // different. This can happen when the existing task is relaunched when another desk is
             // active.
