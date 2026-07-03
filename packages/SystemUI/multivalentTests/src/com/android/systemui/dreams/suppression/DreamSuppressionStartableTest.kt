@@ -18,9 +18,12 @@ package com.android.systemui.dreams.suppression
 
 import android.os.PowerManager
 import android.os.powerManager
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.Flags.FLAG_DISABLE_DREAM_SUPPRESSION_V2
 import com.android.systemui.dreams.suppression.data.repository.fakeActivityRecognitionRepository
 import com.android.systemui.dreams.suppression.shared.model.DreamSuppression
 import com.android.systemui.kosmos.Kosmos
@@ -54,6 +57,7 @@ class DreamSuppressionStartableTest : SysuiTestCase() {
         )
     }
 
+    @DisableFlags(FLAG_DISABLE_DREAM_SUPPRESSION_V2)
     @Test
     fun suppressDreamWhenInVehicleAndCharging() =
         kosmos.runTest {
@@ -75,6 +79,7 @@ class DreamSuppressionStartableTest : SysuiTestCase() {
             verify(powerManager).suppressAmbientDisplay(DreamSuppression.InVehicle.token, false)
         }
 
+    @DisableFlags(FLAG_DISABLE_DREAM_SUPPRESSION_V2)
     @Test
     fun noSuppressionWhenNotInVehicleAndCharging() =
         kosmos.runTest {
@@ -87,6 +92,7 @@ class DreamSuppressionStartableTest : SysuiTestCase() {
             verify(powerManager, never()).suppressAmbientDisplay(any<String>(), any<Int>())
         }
 
+    @DisableFlags(FLAG_DISABLE_DREAM_SUPPRESSION_V2)
     @Test
     fun noSuppressionWhenInVehicleAndNotCharging() =
         kosmos.runTest {
@@ -99,6 +105,7 @@ class DreamSuppressionStartableTest : SysuiTestCase() {
             verify(powerManager, never()).suppressAmbientDisplay(any<String>(), any<Int>())
         }
 
+    @DisableFlags(FLAG_DISABLE_DREAM_SUPPRESSION_V2)
     @Test
     fun unsuppressWhenNoLongerCharging() =
         kosmos.runTest {
@@ -114,6 +121,20 @@ class DreamSuppressionStartableTest : SysuiTestCase() {
             // When no longer charging, the dream should be unsuppressed
             setIsCharging(false)
             verify(powerManager).suppressAmbientDisplay(DreamSuppression.InVehicle.token, false)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DISABLE_DREAM_SUPPRESSION_V2)
+    fun startReturnsEarlyNoDreamSuppression() =
+        kosmos.runTest {
+            underTest.start()
+            setIsCharging(true)
+            fakeActivityRecognitionRepository.setInVehicle(true)
+
+            // Verify that powerManager is never called to suppress/unsuppress ambient display because
+            // the startable returned early and did not begin in-vehicle detection.
+            verify(powerManager, never()).suppressAmbientDisplay(any<String>(), any<Int>())
+            verify(powerManager, never()).suppressAmbientDisplay(any<String>(), any<Boolean>())
         }
 
     private fun Kosmos.setIsCharging(isCharging: Boolean) {

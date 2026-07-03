@@ -423,6 +423,16 @@ flag {
 }
 
 flag {
+    name: "disable_dream_suppression_v2"
+    namespace: "systemui"
+    description: "Disable suppression of dream when device is in a vehicle."
+    bug: "529727030"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "disable_status_bar_focus_restoration"
     namespace: "systemui"
     description: "Disable default focus restoration for the status bar window."
