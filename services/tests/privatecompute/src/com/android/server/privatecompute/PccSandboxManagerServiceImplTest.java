@@ -16,6 +16,7 @@
 
 package com.android.server.privatecompute;
 
+import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES;
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING;
 
 import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorService;
@@ -96,7 +97,7 @@ public class PccSandboxManagerServiceImplTest {
     private static final String TEST_SERVICE_CLASS = "com.example.foo.MigrationService";
     private static final long TEST_ELAPSED_REALTIME = 1000L;
 
-    @Rule(order= 0)
+    @Rule(order = 0)
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule(order = 1)
@@ -498,10 +499,10 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
-    public void testWriteToAuditLogInternal_auditModeToggledOff_clearsAllPreviousLogs() {
-        // This tests that when auditing is on for two users, then turned off, the following
-        // enable clears all previous logs, for all users.
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testAuditStop_clearsAllPreviousLogs() {
+        // This tests that when auditing is on for two users, then turned off via shell command,
+        // the cleanup is rescheduled and then clears logs.
         when(mInjector.auditModeEnabled()).thenReturn(true);
         when(mPackageManagerInternal.isSameApp(
                         eq(TEST_PACKAGE_NAME), anyInt(), anyInt()))
@@ -519,9 +520,15 @@ public class PccSandboxManagerServiceImplTest {
 
         clearInvocations(mAlarmManager);
 
-        // Disable audit mode - Logs are not cleared immediately, so they can be read.
-        when(mInjector.auditModeEnabled()).thenReturn(false);
-        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+        // Run "audit-stop"
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"audit-stop"},
+                null,
+                null);
 
         // Verify that deletion is deferred via a scheduled alarm instead of executing immediately.
         // The total number of deletion calls should remain at 1 (no additional calls made).
@@ -537,16 +544,51 @@ public class PccSandboxManagerServiceImplTest {
 
         // Now it should be called again (Call 2)
         verify(mInjector, times(2)).deleteAuditLogFilesAllUsers();
-
-        // Enable audit mode (and trigger the write call again): This should clear all past logs.
-        when(mInjector.auditModeEnabled()).thenReturn(true);
-        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
-
-        verify(mInjector, times(3)).deleteAuditLogFilesAllUsers();
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_auditModeDisabled_withUpdatesFlag_returnsFalse() {
+        when(mInjector.auditModeEnabled()).thenReturn(false);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+
+        assertFalse(mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME));
+        verify(mInjector, never()).deleteAuditLogFilesAllUsers();
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testAlarmListener_auditModeDisabled_withUpdatesFlag_doesNotReschedule() {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> listenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager, times(1))
+                .set(anyInt(), anyLong(), anyString(), listenerCaptor.capture(), any());
+        AlarmManager.OnAlarmListener listener = listenerCaptor.getValue();
+
+        clearInvocations(mAlarmManager);
+        when(mInjector.auditModeEnabled()).thenReturn(false);
+
+        listener.onAlarm();
+
+        verify(mInjector, times(2)).deleteAuditLogFilesAllUsers();
+        verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisableFlags({
+        FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
+        FLAG_ENABLE_PCC_AUDITABILITY_UPDATES
+    })
     public void testWriteToAuditLogInternal_auditModeToggledOff_clearsAllPreviousLogs_noFlag() {
         when(mInjector.auditModeEnabled()).thenReturn(true);
         when(mPackageManagerInternal.isSameApp(
