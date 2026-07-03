@@ -30,8 +30,10 @@ import android.graphics.fonts.FontFamily;
 import android.graphics.fonts.SystemFonts;
 import android.graphics.text.PositionedGlyphs;
 import android.graphics.text.TextRunShaper;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.FontConfig;
 import android.util.ArrayMap;
 
@@ -112,6 +114,9 @@ public class TypefaceSystemFallbackTest {
     @Rule
     public final CheckFlagsRule mCheckFlagsRule =
             DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() {
@@ -1101,5 +1106,40 @@ public class TypefaceSystemFallbackTest {
         assertEquals("a3em.ttf", getFontName(paint, "a"));
         assertEquals("fallback.ttf", getFontName(paint, "x"));
         assertEquals("fallback_capital.ttf", getFontName(paint, "A"));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_CLEANUP_DUPLICATE_FONT_FALLBACKS)
+    public void testBuildSystemFallback_DuplicateFallbackExcluded() {
+        final String xml = "<?xml version='1.0' encoding='UTF-8'?>"
+                + "<familyset>"
+                + "  <family name='sans-serif'>"
+                + "    <font weight='400' style='normal'>a3em.ttf</font>"
+                + "  </family>"
+                + "  <family name='test'>"
+                + "    <font weight='400' style='normal'>a3em.ttf</font>"
+                + "  </family>"
+                + "</familyset>";
+        final ArrayMap<String, Typeface> fontMap = new ArrayMap<>();
+        final ArrayMap<String, FontFamily[]> fallbackMap = new ArrayMap<>();
+
+        buildSystemFallback(xml, null, fontMap, fallbackMap);
+
+        FontFamily[] testFallback = fallbackMap.get("test");
+        assertNotNull(testFallback);
+
+        FontFamily[] sansFallback = fallbackMap.get("sans-serif");
+        assertNotNull(sansFallback);
+        FontFamily sansSerifFamily = sansFallback[0];
+
+        boolean containsSansSerif = false;
+        for (FontFamily family : testFallback) {
+            if (family == sansSerifFamily) {
+                containsSansSerif = true;
+                break;
+            }
+        }
+
+        assertFalse(containsSansSerif);
     }
 }

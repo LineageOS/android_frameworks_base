@@ -319,7 +319,8 @@ public final class SystemFonts {
 
     private static void appendNamedFamilyList(@NonNull FontConfig.NamedFamilyList namedFamilyList,
             @NonNull ArrayMap<String, ByteBuffer> bufferCache,
-            @NonNull ArrayMap<String, NativeFamilyListSet> fallbackListMap) {
+            @NonNull ArrayMap<String, NativeFamilyListSet> fallbackListMap,
+            @Nullable FontConfig.FontFamily firstXmlFamily) {
         final String familyName = namedFamilyList.getName();
         final NativeFamilyListSet familyListSet = new NativeFamilyListSet();
         final List<FontConfig.FontFamily> xmlFamilies = namedFamilyList.getFamilies();
@@ -337,6 +338,15 @@ public final class SystemFonts {
             }
             familyListSet.familyList.add(family);
             familyListSet.seenXmlFamilies.append(System.identityHashCode(xmlFamily), 1);
+            if (com.android.text.flags.Flags.cleanupDuplicateFontFallbacks()) {
+                // Mark firstXmlFamily as seen if it shares the same underlying font with the
+                // named family to skip appending the duplicate font family later.
+                if (firstXmlFamily != null
+                        && !shouldAddFirstFontAsFallback(xmlFamily, firstXmlFamily)) {
+                    familyListSet.seenXmlFamilies.append(
+                            System.identityHashCode(firstXmlFamily), 1);
+                }
+            }
         }
         familyListSet.customFallback = namedFamilyList.getFallback();
         fallbackListMap.put(familyName, familyListSet);
@@ -413,6 +423,27 @@ public final class SystemFonts {
     }
 
     /**
+     * Returns true if the firstXmlFamily (the default fallback font, usually sans-serif)
+     * should be added to the fallback list of the given xmlFamily.
+     *
+     * We should NOT add the firstXmlFamily as a fallback if the target xmlFamily already shares the
+     * same underlying font file as the firstXmlFamily (e.g. named families like "roboto" or
+     * "sans-serif-condensed" which both map to Roboto-Regular.ttf).
+     */
+    private static boolean shouldAddFirstFontAsFallback(@NonNull FontConfig.FontFamily xmlFamily,
+            @NonNull FontConfig.FontFamily firstXmlFamily) {
+        if (xmlFamily == firstXmlFamily) return false;
+        final List<FontConfig.Font> list1 = xmlFamily.getFontList();
+        final List<FontConfig.Font> list2 = firstXmlFamily.getFontList();
+        if (list1.size() != list2.size()) return true;
+        if (list1.isEmpty()) return false;
+        final File file1 = list1.getFirst().getFile();
+        final File file2 = list2.getFirst().getFile();
+        if (file1 == null || file2 == null) return true;
+        return !file1.equals(file2);
+    }
+
+    /**
      * Build the system fallback from FontConfig.
      */
     @Hide
@@ -436,15 +467,18 @@ public final class SystemFonts {
         final List<FontConfig.Customization.LocaleFallback> localeFallbacks =
                 fontConfig.getLocaleFallbackCustomizations();
 
+        final List<FontConfig.FontFamily> xmlFamilies = fontConfig.getFontFamilies();
+        final FontConfig.FontFamily firstXmlFamily = xmlFamilies.isEmpty()
+                ? null : xmlFamilies.get(0);
+
         final List<FontConfig.NamedFamilyList> namedFamilies = fontConfig.getNamedFamilyLists();
         for (int i = 0; i < namedFamilies.size(); ++i) {
             FontConfig.NamedFamilyList namedFamilyList = namedFamilies.get(i);
-            appendNamedFamilyList(namedFamilyList, outBufferCache, fallbackListMap);
+            appendNamedFamilyList(namedFamilyList, outBufferCache, fallbackListMap, firstXmlFamily);
         }
 
         // Then, add fallback fonts to the fallback map.
         final List<FontConfig.Customization.LocaleFallback> customizations = new ArrayList<>();
-        final List<FontConfig.FontFamily> xmlFamilies = fontConfig.getFontFamilies();
         final SparseIntArray seenCustomization = new SparseIntArray();
         for (int i = 0; i < xmlFamilies.size(); i++) {
             final FontConfig.FontFamily xmlFamily = xmlFamilies.get(i);
