@@ -44,7 +44,9 @@ import com.android.systemui.statusbar.notification.dagger.SilentHeader
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
 import com.android.systemui.statusbar.notification.stack.StackScrollAlgorithm.SectionProvider
+import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi
 import com.android.systemui.statusbar.policy.ConfigurationController
+import java.util.Optional
 import javax.inject.Inject
 
 /** Manages section headers in the NSSL. */
@@ -63,6 +65,7 @@ constructor(
     @param:AlertingHeader private val alertingHeaderController: SectionHeaderController,
     @param:SilentHeader private val silentHeaderController: SectionHeaderController,
     @param:HighlightsHeader private val highlightsHeaderController: SectionHeaderController,
+    private val sectionOverlayProvider: Optional<SectionOverlayProvider>,
 ) : SectionProvider {
 
     private val roundedClusterDisabledBuckets = buildSet {
@@ -109,11 +112,16 @@ constructor(
     val highlightsHeaderView: SectionHeaderView?
         get() = highlightsHeaderController.headerView
 
+    private var highlightsOverlay: SectionOverlay? = null
+
     /** Must be called before use. */
     fun initialize(parent: NotificationStackScrollLayout) {
         check(!initialized) { "NotificationSectionsManager already initialized" }
 
         createSectionsForBuckets()
+        highlightsOverlay =
+            if (HighlightsSectionUi.isEnabled) sectionOverlayProvider.get().get(parent.context)
+            else null
 
         initialized = true
         this.parent = parent
@@ -167,6 +175,10 @@ constructor(
             is ExpandableNotificationRow -> view.entryAdapter.sectionBucket
             else -> null
         }
+
+    fun getSectionOverlay(): SectionOverlay? {
+        return highlightsOverlay
+    }
 
     private sealed class SectionBounds {
 
