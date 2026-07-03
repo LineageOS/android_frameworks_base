@@ -365,7 +365,7 @@ constructor(
             notifAlignment: Alignment,
             modifier: Modifier = Modifier,
         ) {
-            // We overlap the notification stack with large clock region so that large clock is
+            // The notifications stack overlaps with large clock region so that large clock is
             // horizontally centered as expected. Since this layout should only be used when all
             // the notifications are on the shelf, these elements won't overlap visually in
             // practice outside of momentarily during certain transitions.
@@ -374,7 +374,10 @@ constructor(
                 contentAlignment = Alignment.Center,
             ) {
                 LockscreenElement(Region.Clock.Large)
-                Notifications(aodAlignment = notifAlignment)
+                Notifications(
+                    aodAlignment = notifAlignment,
+                    modifier = Modifier.align(notifAlignment),
+                )
             }
         }
 
