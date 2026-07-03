@@ -33,7 +33,6 @@ class ImmutabilityAnalyzerTest {
         val rawClass = TrackedType(classFqn = "com.example.MyClass")
         val rawField =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.MyClass",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -55,7 +54,6 @@ class ImmutabilityAnalyzerTest {
         val rawClass = TrackedType(classFqn = "com.example.MyClass")
         val rawField =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.MyClass",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -77,7 +75,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassB",
                 fieldName = "mField",
@@ -102,7 +99,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassB",
                 fieldName = "mField",
@@ -112,7 +108,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassB = TrackedType(classFqn = "com.example.ClassB")
         val rawFieldB =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassB",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -138,7 +133,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassB",
                 fieldName = "mField",
@@ -148,7 +142,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassB = TrackedType(classFqn = "com.example.ClassB")
         val rawFieldB =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassB",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -174,7 +167,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassB",
                 fieldName = "mField",
@@ -184,7 +176,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassB = TrackedType(classFqn = "com.example.ClassB")
         val rawFieldB =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassB",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -210,7 +201,6 @@ class ImmutabilityAnalyzerTest {
         val rawClass = TrackedType(classFqn = "com.example.MyClass")
         val rawField =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.MyClass",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -233,7 +223,6 @@ class ImmutabilityAnalyzerTest {
         val rawParent = TrackedType(classFqn = "com.example.ParentClass")
         val rawParentField =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ParentClass",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -244,7 +233,7 @@ class ImmutabilityAnalyzerTest {
             TrackedType(
                 classFqn = "com.example.ChildClass",
                 parentClassFqn = "com.example.ParentClass",
-                trackedParent = TrackedParent.Inlined(0),
+                trackedParent = TrackedParent.Inlined,
             )
 
         val graph = runAnalysis(listOf(rawParent, rawChild), listOf(rawParentField))
@@ -261,7 +250,6 @@ class ImmutabilityAnalyzerTest {
         val rawParent = TrackedType(classFqn = "com.example.ParentClass")
         val rawParentField =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ParentClass",
                 fieldTypeFqn = "int",
                 fieldName = "mField",
@@ -272,7 +260,7 @@ class ImmutabilityAnalyzerTest {
             TrackedType(
                 classFqn = "com.example.ChildClass",
                 parentClassFqn = "com.example.ParentClass",
-                trackedParent = TrackedParent.Inlined(0),
+                trackedParent = TrackedParent.Inlined,
             )
 
         val graph = runAnalysis(listOf(rawParent, rawChild), listOf(rawParentField))
@@ -293,7 +281,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.InterfaceB",
                 fieldName = "mField",
@@ -317,7 +304,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassA",
                 fieldName = "mField",
@@ -339,7 +325,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassA",
                 fieldName = "mField",
@@ -361,7 +346,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassB",
                 fieldName = "mFieldB",
@@ -371,7 +355,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassB = TrackedType(classFqn = "com.example.ClassB")
         val rawFieldB =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassB",
                 fieldTypeFqn = "com.example.ClassA",
                 fieldName = "mFieldA",
@@ -397,7 +380,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassB",
                 fieldName = "mFieldB",
@@ -406,7 +388,6 @@ class ImmutabilityAnalyzerTest {
             )
         val rawFieldAMutableInt =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "int",
                 fieldName = "mFieldMutableInt",
@@ -417,7 +398,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassB = TrackedType(classFqn = "com.example.ClassB")
         val rawFieldB =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassB",
                 fieldTypeFqn = "com.example.ClassA",
                 fieldName = "mFieldA",
@@ -450,7 +430,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassA = TrackedType(classFqn = "com.example.ClassA")
         val rawFieldA =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassA",
                 fieldTypeFqn = "com.example.ClassB",
                 fieldName = "mFieldB",
@@ -460,7 +439,6 @@ class ImmutabilityAnalyzerTest {
         val rawClassB = TrackedType(classFqn = "com.example.ClassB")
         val rawFieldB =
             TrackedField(
-                id = 0,
                 containingClassFqn = "com.example.ClassB",
                 fieldTypeFqn = "com.example.ClassA",
                 fieldName = "mFieldA",

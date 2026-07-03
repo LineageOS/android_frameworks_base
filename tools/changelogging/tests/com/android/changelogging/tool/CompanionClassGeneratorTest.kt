@@ -29,7 +29,6 @@ class CompanionClassGeneratorTest : TestBase() {
                 TrackedField(
                     "com.example.Insets",
                     "left",
-                    0,
                     "int",
                     proto = listOf("com.protos.Insets.LEFT"),
                     isFinal = true,
@@ -86,7 +85,6 @@ class CompanionClassGeneratorTest : TestBase() {
                 TrackedField(
                     "com.example.Insets",
                     "left",
-                    0,
                     "int",
                     proto = listOf("com.protos.Insets.LEFT"),
                 )
@@ -121,7 +119,6 @@ class CompanionClassGeneratorTest : TestBase() {
                 TrackedField(
                     "com.example.MutableClass",
                     "value",
-                    0,
                     "int",
                     proto = listOf("com.protos.Mutable.VALUE"),
                     isFinal = false,
@@ -157,6 +154,7 @@ class CompanionClassGeneratorTest : TestBase() {
             val psiFile = setUpTestEnvironment(originalCode)
             val graph = TrackedGraph(types, fields, nonInstrumentableClasses)
             ImmutabilityAnalyzer().analyze(graph)
+            DirtyBitAssigner().assign(graph)
             actualFiles = CompanionClassGenerator(graph).generate(psiFile)
         } finally {
             cleanUpTestEnvironment()
