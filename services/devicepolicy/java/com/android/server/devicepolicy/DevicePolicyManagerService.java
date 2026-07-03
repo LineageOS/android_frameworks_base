@@ -6384,7 +6384,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     new KeyPairAlias(
                             keySpec.getKeystoreAlias(), caller.getUserId(), scope);
             KeymasterCertificateChain result = keyChainLocalService.generateKeyPair(
-                    algorithm, keySpec, keyPairAlias);
+                    algorithm, keySpec, keyPairAlias, callerPackage,
+                    caller.getUserId());
             keyChainLocalService.setGrant(caller.getUid(), keyPairAlias, /* granted= */ true);
             return result;
         } catch (AssertionError e) {
