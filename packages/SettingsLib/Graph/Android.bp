@@ -7,7 +7,10 @@ android_library {
     defaults: [
         "SettingsLintDefaults",
     ],
-    srcs: ["src/**/*.kt"],
+    srcs: [
+        "src/**/*.kt",
+        "src/**/*.aidl",
+    ],
     static_libs: [
         "SettingsLibGraph-proto-lite",
         "SettingsLibIpc",
@@ -17,7 +20,9 @@ android_library {
         "androidx.annotation_annotation",
         "androidx.fragment_fragment",
         "androidx.preference_preference",
+        "kotlin-parcelize-runtime",
     ],
+    kotlin_plugins: ["kotlin-parcelize-compiler-plugin"],
     sdk_version: "system_current",
     min_sdk_version: "23",
     kotlincflags: ["-Xjvm-default=all"],

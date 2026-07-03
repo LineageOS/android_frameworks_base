@@ -95,7 +95,7 @@ class ParameterizationConfig {
      * @param name The unique name for the parameter.
      * @param purpose A human-readable purpose of the parameter.
      * @param required Whether this parameter must be provided. Defaults to `false`.
-     * @param type The type of the parameter, used to generate its possible values.
+     * @param type The type of the parameter, used to generate all its possible values.
      * @throws IllegalArgumentException if a parameter with the same name is already defined.
      */
     fun parameter(
