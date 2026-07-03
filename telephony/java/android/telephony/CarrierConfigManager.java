@@ -4521,8 +4521,12 @@ public class CarrierConfigManager {
     public static final String KEY_OPPORTUNISTIC_NETWORK_MAX_BACKOFF_TIME_LONG =
             "opportunistic_network_max_backoff_time_long";
 
-    @Hide
-    public static class OpportunisticNetwork {
+    /**
+     * Carrier configuration keys for opportunistic networks.
+     */
+    @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
+    public static final class OpportunisticNetwork {
+        private OpportunisticNetwork() {}
 
         /**
          * Prefix of all {@code OpportunisticNetwork.KEY_*} constants.
@@ -4538,7 +4542,7 @@ public class CarrierConfigManager {
          * <p>The value of {@link CellSignalStrengthNr#getSsRsrp()} will be compared with this
          * threshold.
          */
-        @Hide
+        @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
         public static final String KEY_ENTRY_THRESHOLD_SS_RSRP_INT =
                 PREFIX + "entry_threshold_ss_rsrp_int";
 
@@ -4751,7 +4755,7 @@ public class CarrierConfigManager {
     /**
      * Controls whether 4G opportunistic networks should be scanned for possible data switch.
      */
-    @Hide
+    @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
     public static final String KEY_ENABLE_4G_OPPORTUNISTIC_NETWORK_SCAN_BOOL =
             "enabled_4g_opportunistic_network_scan_bool";
 
