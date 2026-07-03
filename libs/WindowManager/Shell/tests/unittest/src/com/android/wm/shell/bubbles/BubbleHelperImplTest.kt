@@ -17,9 +17,7 @@
 package com.android.wm.shell.bubbles
 
 import android.app.ActivityManager
-import android.app.ActivityTaskManager
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.SurfaceControl
 import android.view.WindowManager
@@ -27,7 +25,6 @@ import android.window.TaskAppearedInfo
 import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -103,7 +100,7 @@ class BubbleHelperImplTest : ShellTestCase() {
             .isFalse()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK)
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun isAppBubble_parentTaskMatchesBubbleRootTask_returnsTrue() {
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 777)
@@ -113,7 +110,7 @@ class BubbleHelperImplTest : ShellTestCase() {
         assertThat(bubbleHelper.isAppBubbleTask(taskInfo)).isTrue()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK)
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun isAppBubble_parentTaskDoesNotMatchesBubbleRootTask_returnsFalse() {
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 123)
@@ -121,34 +118,6 @@ class BubbleHelperImplTest : ShellTestCase() {
         val taskInfo = ActivityManager.RunningTaskInfo().apply { parentTaskId = 456 }
 
         assertThat(bubbleHelper.isAppBubbleTask(taskInfo)).isFalse()
-    }
-
-    @DisableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
-    @Test
-    fun isAppBubble_taskIsSplitting_returnsFalse() {
-        val sideStageRootTask = 5
-        val taskInfo =
-            ActivityManager.RunningTaskInfo().apply {
-                // Task is running in split-screen mode.
-                parentTaskId = sideStageRootTask
-                // Even though the task was previously marked as an app bubble,
-                // it should not be considered a bubble when in split-screen mode.
-                isAppBubble = true
-            }
-
-        assertThat(bubbleHelper.isAppBubbleTask(taskInfo)).isFalse()
-    }
-
-    @DisableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
-    @Test
-    fun isAppBubble_isAppBubbleNotSplitting_returnsTrue() {
-        val taskInfo =
-            ActivityManager.RunningTaskInfo().apply {
-                isAppBubble = true
-                parentTaskId = ActivityTaskManager.INVALID_TASK_ID
-            }
-
-        assertThat(bubbleHelper.isAppBubbleTask(taskInfo)).isTrue()
     }
 
     @Test
@@ -214,7 +183,6 @@ class BubbleHelperImplTest : ShellTestCase() {
         assertThat(bubbleHelper.getEnterBubbleTask(info)).isEqualTo(bubble2)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
     @Test
     fun getEnterBubbleTask_filterForReparentToBubbleRootTask() {
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 123)

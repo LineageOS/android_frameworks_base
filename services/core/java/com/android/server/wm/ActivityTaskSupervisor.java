@@ -3043,8 +3043,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
 
         @Override
         public void accept(ActivityRecord r) {
-            if (r.mLaunchCookie != null && (!com.android.window.flags.Flags.enableBubbleRootTask()
-                    || !mCreatedByOrganizer)) {
+            if (r.mLaunchCookie != null && !mCreatedByOrganizer) {
                 mInfo.addLaunchCookie(r.mLaunchCookie);
             }
             if (r.finishing) {

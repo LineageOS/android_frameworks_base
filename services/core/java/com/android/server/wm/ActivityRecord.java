@@ -7884,13 +7884,9 @@ final class ActivityRecord extends WindowToken {
         if (com.android.wm.shell.Flags.enableCreateAnyBubble()) {
             final Task task = getTask();
             if (task != null) {
-                if (com.android.window.flags.Flags.enableBubbleRootTask()) {
-                    final Task rootTask = task.getRootTask();
-                    if (rootTask != null) {
-                        shouldApplyLegacyInsets &= !rootTask.shouldIgnoreInsets();
-                    }
-                } else {
-                    shouldApplyLegacyInsets &= !task.mLaunchNextToBubble;
+                final Task rootTask = task.getRootTask();
+                if (rootTask != null) {
+                    shouldApplyLegacyInsets &= !rootTask.shouldIgnoreInsets();
                 }
             }
         }

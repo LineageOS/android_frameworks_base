@@ -981,7 +981,6 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     public void getLaunchRootTask_launchFromDifferentDisplay_checksDisplayArea() {
         final Task rootTask = createTask(
                 mDisplayContent, WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD);
@@ -1046,7 +1045,6 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     public void getLaunchRootTask_bubbleRootTask_parentInSameTda_returnsParent() {
         final TaskDisplayArea tda = mDisplayContent.getDefaultTaskDisplayArea();
         final Task parentTask = createTask(tda, WINDOWING_MODE_MULTI_WINDOW,

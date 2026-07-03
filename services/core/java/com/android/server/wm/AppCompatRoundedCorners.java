@@ -138,18 +138,10 @@ class AppCompatRoundedCorners {
         if (com.android.wm.shell.Flags.enableCreateAnyBubble()) {
             final Task task = mActivityRecord.getTask();
             if (task != null) {
-                if (com.android.window.flags.Flags.enableBubbleRootTask()) {
-                    final Task rootTask = task.getRootTask();
-                    if (rootTask != null && rootTask.disableAppCompatRoundedCorners()) {
-                        return false;
-                    }
-                } else {
-                    if (task.mLaunchNextToBubble) {
-                        // Don't set rounded corners for letterboxed bubble'd apps for better UX.
-                        return false;
-                    }
+                final Task rootTask = task.getRootTask();
+                if (rootTask != null && rootTask.disableAppCompatRoundedCorners()) {
+                    return false;
                 }
-
             }
         }
         final AppCompatLetterboxOverrides letterboxOverrides = mActivityRecord

@@ -56,7 +56,7 @@ object BubbleTestUtils {
         }
 
         // Verify Change
-        if (isAppBubble && com.android.window.flags.Flags.enableBubbleRootTask()) {
+        if (isAppBubble) {
             assertThat(wct.changes[rootTaskToken]).isNotNull()
             val change = wct.changes[rootTaskToken]!!
             assertThat(change.windowSetMask and WindowConfiguration.WINDOW_CONFIG_BOUNDS)
@@ -109,24 +109,12 @@ object BubbleTestUtils {
         }
 
         // Verify Change
-        if (!com.android.window.flags.Flags.enableBubbleRootTask()) {
-            assertThat(wct.changes[taskToken]).isNotNull()
-            val change = wct.changes[taskToken]!!
-            assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_UNDEFINED)
-            assertThat(change.interceptBackPressed).isFalse()
-            assertThat(change.forceExcludedFromRecents).isFalse()
-            assertThat(change.disablePip).isFalse()
-            assertThat(change.launchNextToBubble).isFalse()
-            assertThat(change.disableLaunchAdjacent).isFalse()
+        assertThat(wct.changes[taskToken]).isNotNull()
+        val change = wct.changes[taskToken]!!
+        assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_UNDEFINED)
+        assertThat(change.interceptBackPressed).isFalse()
+        if (resetBounds) {
             assertThat(change.configuration.windowConfiguration.bounds).isEqualTo(Rect())
-        } else {
-            assertThat(wct.changes[taskToken]).isNotNull()
-            val change = wct.changes[taskToken]!!
-            assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_UNDEFINED)
-            assertThat(change.interceptBackPressed).isFalse()
-            if (resetBounds) {
-                assertThat(change.configuration.windowConfiguration.bounds).isEqualTo(Rect())
-            }
         }
     }
 }
