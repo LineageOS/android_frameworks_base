@@ -34,6 +34,7 @@ import com.android.systemui.flags.SystemPropertiesHelper
 import com.android.systemui.keyguard.domain.interactor.BiometricUnlockInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardSoundInteractor
 import com.android.systemui.keyguard.domain.interactor.LockAfterDelayInteractor
 import com.android.systemui.keyguard.domain.interactor.LockAfterDelayInteractor.LockType
 import com.android.systemui.keyguard.domain.interactor.TrustInteractor
@@ -95,6 +96,7 @@ constructor(
     private val keyguardEnabledInteractor: KeyguardEnabledInteractor,
     private val lockAfterDelayInteractor: LockAfterDelayInteractor,
     private val userSwitcherRepository: UserSwitcherRepository,
+    private val keyguardSoundInteractor: Lazy<KeyguardSoundInteractor>,
 ) : ExclusiveActivatable() {
     private val faceEnrolledAndEnabled = biometricSettingsInteractor.isFaceAuthEnrolledAndEnabled
     private val fingerprintEnrolledAndEnabled =
@@ -357,7 +359,11 @@ constructor(
         // Unlock the device when a new unlock source is detected.
         deviceUnlockSource.collect {
             Log.i(TAG, "unlocking due to \"$it\"")
+            val wasUnlocked = repository.deviceUnlockStatus.value.isUnlocked
             repository.deviceUnlockStatus.value = DeviceUnlockStatus(true, it)
+            if (Flags.playKeyguardSoundsInFlexiglass() && !wasUnlocked) {
+                keyguardSoundInteractor.get().playUnlockSound()
+            }
         }
     }
 
@@ -429,7 +435,16 @@ constructor(
         when (event) {
             is LockImmediately -> {
                 Log.i(TAG, "locking without delay due to \"$debugReason\"")
+                val wasUnlocked = repository.deviceUnlockStatus.value.isUnlocked
                 repository.deviceUnlockStatus.value = DeviceUnlockStatus(false, null)
+
+                val authFlags = biometricSettingsInteractor.authenticationFlags.value
+                // Avoid playing the lock sound during the initial login.
+                val isInitialLockState = authFlags.isPrimaryAuthRequiredAfterReboot
+
+                if (Flags.playKeyguardSoundsInFlexiglass() && wasUnlocked && !isInitialLockState) {
+                    keyguardSoundInteractor.get().playLockSound()
+                }
             }
 
             is ExpectLockWithDelay -> {

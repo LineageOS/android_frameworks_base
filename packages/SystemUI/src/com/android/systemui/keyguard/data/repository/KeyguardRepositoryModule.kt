@@ -20,6 +20,8 @@ import com.android.systemui.bouncer.data.repository.BouncerMessageRepository
 import com.android.systemui.bouncer.data.repository.BouncerMessageRepositoryImpl
 import com.android.systemui.bouncer.data.repository.KeyguardBouncerRepository
 import com.android.systemui.bouncer.data.repository.KeyguardBouncerRepositoryImpl
+import com.android.systemui.keyguard.data.source.SoundPoolFactory
+import com.android.systemui.keyguard.data.source.SoundPoolFactoryImpl
 import com.android.systemui.keyguard.shared.transition.KeyguardTransitionAnimationCallback
 import com.android.systemui.keyguard.shared.transition.KeyguardTransitionAnimationCallbackDelegator
 import dagger.Binds
@@ -83,4 +85,6 @@ interface KeyguardRepositoryModule {
     fun appLaunchQuickAffordanceRepository(
         impl: AppLaunchQuickAffordanceRepositoryImpl
     ): AppLaunchQuickAffordanceRepository
+
+    @Binds fun soundPoolFactory(impl: SoundPoolFactoryImpl): SoundPoolFactory
 }
