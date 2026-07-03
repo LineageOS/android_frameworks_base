@@ -874,6 +874,8 @@
     <color name="system_weather_temp_light">#4B5D8B</color>
     <!-- Background color for app widgets appearing in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_widget_background_light">#EEF0FF</color>
+    <!-- Color for Generative UX widgets in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_gen_widget_light">@color/system_accent1_300_light</color>
     <!-- Dynamic brand color 1 of 4 in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_a_dark">#B8C6EE</color>
     <!-- Dynamic brand color 2 of 4 in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
@@ -930,6 +932,8 @@
     <color name="system_weather_temp_dark">#B8C6EE</color>
     <!-- Background color for app widgets appearing in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_widget_background_dark">#2A3042</color>
+    <!-- Color for Generative UX widgets in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_gen_widget_dark">@color/system_accent1_400_dark</color>
 
     <color name="system_on_primary_fixed">@color/system_on_primary_fixed_light</color>
     <color name="system_on_primary_fixed_variant">@color/system_on_primary_fixed_variant_light</color>
