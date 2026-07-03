@@ -350,6 +350,9 @@ public class KeyChainSystemService extends SystemService {
                                         algorithm, new ParcelableKeyGenParameterSpec(keySpec));
                         if (generationResult != KeyChain.KEY_GEN_SUCCESS) {
                             switch (generationResult) {
+                                case KeyChain.KEY_GEN_CANNOT_ATTEST_IDS:
+                                    throw new UnsupportedOperationException(
+                                            "Device does not support Device ID attestation.");
                                 case KeyChain.KEY_GEN_NO_SUCH_ALGORITHM:
                                     throw new IllegalArgumentException(
                                             "Invalid algorithm: " + algorithm);
@@ -446,9 +449,8 @@ public class KeyChainSystemService extends SystemService {
             if (t instanceof KeyStoreException) {
                 if (((android.security.KeyStoreException) t).getErrorCode()
                         == ErrorCode.CANNOT_ATTEST_IDS) {
-                    throw new ServiceSpecificException(
-                            DevicePolicyManager.KEY_GEN_FAILURE,
-                            "Key attestation failed due to ID issues.");
+                    throw new UnsupportedOperationException(
+                            "Device does not support Device ID attestation.");
                 }
             }
             Slog.e(TAG, "Key generation failed in Keystore for alias: " + alias, e);
