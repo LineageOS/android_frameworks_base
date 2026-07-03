@@ -27,7 +27,6 @@ import static android.view.InsetsSource.FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR;
 import static android.view.MotionEvent.ACTION_CANCEL;
 import static android.view.MotionEvent.ACTION_DOWN;
 import static android.view.MotionEvent.ACTION_UP;
-import static android.view.WindowManager.TRANSIT_CHANGE;
 
 import static com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightId;
 import static com.android.wm.shell.common.split.SplitScreenUtils.shouldHideAppHandleInSplitPortrait;
@@ -581,18 +580,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         // After this line, mTaskInfo is up-to-date and should be used instead of taskInfo
 
         if (!wct.isEmpty()) {
-            if (mRelayoutParams.mShouldSetAppBounds) {
-                // When expanding from PiP to freeform, we need to start a Transition for applying
-                // the inset changes so that PiP receives the insets for the final bounds. This is
-                // because |mShouldSetAppBounds| applies the insets by modifying app bounds, which
-                // can cause a bounds offset that needs to be reported to transition handlers.
-                Trace.beginSection("DesktopModeWindowDecoration#relayout-startTransition");
-                mHandler.post(() -> mTransitions.startTransition(TRANSIT_CHANGE, wct,
-                        /* handler= */ null));
-            } else {
-                Trace.beginSection("DesktopModeWindowDecoration#relayout-applyWCT");
-                mBgExecutor.execute(() -> mTaskOrganizer.applyTransaction(wct));
-            }
+            Trace.beginSection("DesktopModeWindowDecoration#relayout-applyWCT");
+            mBgExecutor.execute(() -> mTaskOrganizer.applyTransaction(wct));
             Trace.endSection();
         }
 
@@ -1198,17 +1187,13 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 // even when the caption touchable region is not being limited.
                 relayoutParams.mInputFeatures |= WindowManager.LayoutParams.INPUT_FEATURE_SPY;
             } else {
-                if (shouldExcludeCaptionFromAppBounds) {
-                    relayoutParams.mShouldSetAppBounds = true;
-                } else {
+                if (!shouldExcludeCaptionFromAppBounds) {
                     // Force-consume the caption bar insets when the app tries to hide the
                     // caption. This improves app compatibility of immersive apps.
                     relayoutParams.mInsetSourceFlags |= FLAG_FORCE_CONSUMING;
                 }
             }
-            if (shouldExcludeCaptionFromAppBounds) {
-                relayoutParams.mShouldSetAppBounds = true;
-            } else {
+            if (!shouldExcludeCaptionFromAppBounds) {
                 // Always force-consume the caption bar insets for maximum app compatibility,
                 // including non-immersive apps that just don't handle caption insets properly.
                 relayoutParams.mInsetSourceFlags |= FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR;

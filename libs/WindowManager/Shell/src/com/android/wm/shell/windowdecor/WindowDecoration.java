@@ -508,7 +508,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         final WindowDecorationInsets newInsets =
                 com.android.window.flags.Flags.improveFluidResizingPerformance()
                         ? new WindowDecorationInsets(
-                                mTaskInfo.token, mOwner, captionInsetsRect, taskBounds,
+                                mTaskInfo.token, mOwner, captionInsetsRect,
                                 Collections.emptyList(),
                                 // Caption bounding rectangles: these are optional, and are used to
                                 // present finer insets than traditional |Insets| to apps about
@@ -518,10 +518,9 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                                         decorWindowContext,
                                         localCaptionBounds,
                                         params.mOccludingElementsCalculator.get()),
-                                params.mInsetSourceFlags, params.mIsInsetSource,
-                                params.mShouldSetAppBounds)
+                                params.mInsetSourceFlags, params.mIsInsetSource)
                         : new WindowDecorationInsets(
-                                mTaskInfo.token, mOwner, captionInsetsRect, taskBounds,
+                                mTaskInfo.token, mOwner, captionInsetsRect,
                                 // Caption bounding rectangles: these are optional, and are used to
                                 // present finer insets than traditional |Insets| to apps about
                                 // where their content is occluded.
@@ -531,8 +530,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                                         localCaptionBounds,
                                         params.mOccludingElementsCalculator.get()),
                                 Collections.emptyList(),
-                                params.mInsetSourceFlags, params.mIsInsetSource,
-                                params.mShouldSetAppBounds);
+                                params.mInsetSourceFlags, params.mIsInsetSource);
         if (!newInsets.equals(mWindowDecorationInsets)) {
             // Add or update this caption as an insets source.
             mWindowDecorationInsets = newInsets;
@@ -815,10 +813,10 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
 
         final Rect captionInsets = new Rect(0, 0, 0, captionHeight);
         final WindowDecorationInsets newInsets = new WindowDecorationInsets(mTaskInfo.token,
-                mOwner, captionInsets, null  /* taskFrame */,
+                mOwner, captionInsets,
                 Collections.emptyList() /* boundingRects */,
                 Collections.emptyList() /* insetsBoundingRects */, 0 /* flags */,
-                true /* shouldAddCaptionInset */, false /* excludedFromAppBounds */);
+                true /* shouldAddCaptionInset */);
         if (!newInsets.equals(mWindowDecorationInsets)) {
             mWindowDecorationInsets = newInsets;
             mWindowDecorationInsets.update(wct);
@@ -856,7 +854,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         boolean mApplyStartTransactionOnDraw;
         boolean mSetTaskVisibilityPositionAndCrop;
         boolean mHasGlobalFocus;
-        boolean mShouldSetAppBounds;
         boolean mShouldSetBackground;
 
         boolean mInSyncWithTransition;
@@ -885,7 +882,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             mWindowDecorConfig = null;
             mAsyncViewHost = false;
             mHasGlobalFocus = false;
-            mShouldSetAppBounds = false;
             mShouldSetBackground = false;
             mInSyncWithTransition = false;
         }

@@ -1017,7 +1017,6 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val relayoutParams =
             decoration.getRelayoutParams(taskInfo = task, shouldExcludeCaptionFromAppBounds = true)
 
-        assertTrue(relayoutParams.shouldSetAppBounds)
         assertFalse(relayoutParams.isInsetSource)
     }
 

@@ -25,7 +25,6 @@ import static android.view.InsetsSource.FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR;
 import static android.view.WindowInsets.Type.captionBar;
 import static android.view.WindowInsets.Type.statusBars;
 import static android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND;
-import static android.view.WindowManager.TRANSIT_CHANGE;
 
 import static com.android.wm.shell.MockSurfaceControlHelper.createMockSurfaceControlTransaction;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
@@ -705,14 +704,12 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         assertThat(
                 (relayoutParams.mInsetSourceFlags & FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR) == 0)
                 .isTrue();
-        // Exclude caption from app bounds is true.
-        assertThat(relayoutParams.mShouldSetAppBounds).isTrue();
         // The caption is not an inset source.
         assertThat(relayoutParams.mIsInsetSource).isFalse();
     }
 
     @Test
-    public void updateRelayoutParams_excludeCaptionFalse_forceConsumptionTrue() {
+    public void updateRelayoutParams_forceConsumptionTrue() {
         final ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(/* visible= */ true);
         taskInfo.configuration.windowConfiguration.setWindowingMode(WINDOWING_MODE_FREEFORM);
         taskInfo.taskDescription.setTopOpaqueSystemBarsAppearance(0);
@@ -744,8 +741,6 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         assertThat(
                 (relayoutParams.mInsetSourceFlags & FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR) != 0)
                 .isTrue();
-        // Exclude caption from app bounds is false.
-        assertThat(relayoutParams.mShouldSetAppBounds).isFalse();
     }
 
     @Test
@@ -1191,35 +1186,6 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
 
         verify(mMockTransaction, never()).apply();
         verify(mMockRootSurfaceControl).applyTransactionOnDraw(mMockTransaction);
-    }
-
-    @Test
-    public void relayout_excludeCaptionFromAppBounds_doesNotStartTransition() {
-        final ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(/* visible= */ true);
-        final DesktopModeWindowDecoration spyWindowDecor =
-                spy(createWindowDecoration(taskInfo, new FakeLayoutMenuFactory(), /* relayout= */
-                        false, mTestHandler));
-        taskInfo.configuration.windowConfiguration.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        when(mDesktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(taskInfo)).thenReturn(true);
-
-        spyWindowDecor.relayout(taskInfo, true /* hasGlobalFocus */, mExclusionRegion);
-
-        verify(mTransitions, never()).startTransition(eq(TRANSIT_CHANGE), any(), any());
-    }
-
-    @Test
-    public void relayout_shouldNotSetAppBounds_doesNotStartTransition() {
-        final ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(/* visible= */ true);
-        final DesktopModeWindowDecoration spyWindowDecor =
-                spy(createWindowDecoration(taskInfo, new FakeLayoutMenuFactory(), /* relayout= */
-                        false, mTestHandler));
-        taskInfo.configuration.windowConfiguration.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        when(mDesktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(taskInfo)).thenReturn(
-                false);
-
-        spyWindowDecor.relayout(taskInfo, true /* hasGlobalFocus */, mExclusionRegion);
-
-        verify(mTransitions, never()).startTransition(anyInt(), any(), any());
     }
 
     @Test
