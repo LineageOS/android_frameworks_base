@@ -21,8 +21,6 @@ import static android.view.PointerIcon.POINTER_ICON_VECTOR_STYLE_FILL_BLACK;
 import static android.view.PointerIcon.POINTER_ICON_VECTOR_STYLE_STROKE_WHITE;
 import static android.view.flags.Flags.enableVectorCursorA11ySettings;
 
-import static com.android.input.flags.Flags.rateLimitUserActivityPokeInDispatcher;
-
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -338,12 +336,10 @@ class InputSettingsObserver extends ContentObserver {
     }
 
     private void configureUserActivityPokeInterval() {
-        if (rateLimitUserActivityPokeInDispatcher()) {
-            final int intervalMillis = mContext.getResources().getInteger(
-                    com.android.internal.R.integer.config_minMillisBetweenInputUserActivityEvents);
-            Log.i(TAG, "Setting user activity interval (ms) of " + intervalMillis);
-            mNative.setMinTimeBetweenUserActivityPokes(intervalMillis);
-        }
+        final int intervalMillis = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_minMillisBetweenInputUserActivityEvents);
+        Log.i(TAG, "Setting user activity interval (ms) of " + intervalMillis);
+        mNative.setMinTimeBetweenUserActivityPokes(intervalMillis);
     }
 
     private void updateStylusPointerIconEnabled() {
