@@ -289,6 +289,13 @@ flag {
 }
 
 flag {
+    name: "context_menu_action_chip_branding_update"
+    namespace: "ailabs"
+    description: "Update text classifier branding"
+    bug: "480794951"
+}
+
+flag {
     name: "controls_unbind_after_inactivity"
     namespace: "systemui"
     description: "Unbind from the Controls Provider after 36h of inactivity. Also, do not keep a binding for panels."
@@ -2144,13 +2151,6 @@ flag {
     namespace: "systemui"
     description: "Enables all the sysui classic flags that are marked as being in teamfood"
     bug: "302578396"
-}
-
-flag {
-    name: "text_classifier_branding_update"
-    namespace: "ailabs"
-    description: "Update text classifier branding"
-    bug: "480794951"
 }
 
 flag {
