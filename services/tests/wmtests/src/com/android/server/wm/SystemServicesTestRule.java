@@ -402,7 +402,8 @@ public class SystemServicesTestRule implements TestRule {
 
         // AppCompatConfiguration
         mAppCompat = new AppCompatConfiguration(
-                ActivityThread.currentActivityThread().getSystemUiContext());
+                ActivityThread.currentActivityThread().getSystemUiContext(),
+                mock(PersisterQueue.class));
 
         // Create a fake WindowProcessController for the system process.
         final WindowProcessController wpc =
