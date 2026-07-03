@@ -64,7 +64,7 @@ constructor(
     private val currentUserHandle: UserHandle
         get() = userRepository.getSelectedUserInfo().userHandle
 
-    fun startSharedTransition(intent: Intent, user: UserHandle, overrideTransition: Boolean) {
+    fun startSharedTransition(intent: Intent, user: UserHandle) {
         isPendingSharedTransition = true
         viewProxy.fadeForSharedTransition()
         val windowTransition = createWindowTransition()
@@ -72,7 +72,6 @@ constructor(
             intentExecutor.launchIntent(
                 intent,
                 user,
-                overrideTransition,
                 windowTransition.first,
                 windowTransition.second,
             )

@@ -62,24 +62,21 @@ constructor(
      * launching.
      * - Dismiss the keyguard first
      * - If the userId is not the current user, proxy to a service running as that user to execute
-     * - After startActivity, optionally override the pending app transition.
      */
     fun launchIntentAsync(
         intent: Intent,
         user: UserHandle,
-        overrideTransition: Boolean,
         options: ActivityOptions?,
         transitionCoordinator: ExitTransitionCoordinator?,
     ) {
         applicationScope.launch("$TAG#launchIntentAsync") {
-            launchIntent(intent, user, overrideTransition, options, transitionCoordinator)
+            launchIntent(intent, user, options, transitionCoordinator)
         }
     }
 
     suspend fun launchIntent(
         intent: Intent,
         user: UserHandle,
-        overrideTransition: Boolean,
         options: ActivityOptions?,
         transitionCoordinator: ExitTransitionCoordinator?,
     ) {
@@ -97,16 +94,6 @@ constructor(
             }
         } else {
             launchCrossProfileIntent(user, intent, transitionOptions?.toBundle())
-        }
-
-        if (overrideTransition) {
-            val runner = RemoteAnimationAdapter(SCREENSHOT_REMOTE_RUNNER, 0, 0)
-            try {
-                checkNotNull(WindowManagerGlobal.getWindowManagerService())
-                    .overridePendingAppTransitionRemote(runner, displayTracker.defaultDisplayId)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error overriding screenshot app transition", e)
-            }
         }
     }
 
@@ -136,27 +123,3 @@ constructor(
 }
 
 private const val TAG: String = "ActionIntentExecutor"
-private const val SCREENSHOT_SHARE_SUBJECT_TEMPLATE = "Screenshot (%s)"
-
-/**
- * This is effectively a no-op, but we need something non-null to pass in, in order to successfully
- * override the pending activity entrance animation.
- */
-private val SCREENSHOT_REMOTE_RUNNER: IRemoteAnimationRunner.Stub =
-    object : IRemoteAnimationRunner.Stub() {
-        override fun onAnimationStart(
-            @WindowManager.TransitionOldType transit: Int,
-            apps: Array<RemoteAnimationTarget>,
-            wallpapers: Array<RemoteAnimationTarget>,
-            nonApps: Array<RemoteAnimationTarget>,
-            finishedCallback: IRemoteAnimationFinishedCallback,
-        ) {
-            try {
-                finishedCallback.onAnimationFinished()
-            } catch (e: RemoteException) {
-                Log.e(TAG, "Error finishing screenshot remote animation", e)
-            }
-        }
-
-        override fun onAnimationCancelled() {}
-    }

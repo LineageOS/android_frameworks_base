@@ -106,7 +106,6 @@ constructor(
                     actionExecutor.startSharedTransition(
                         actionIntentCreator.createEdit(result.uri),
                         result.user,
-                        true,
                     )
                 }
             }
@@ -134,7 +133,7 @@ constructor(
                         actionIntentCreator.createShareWithSubject(result.uri, result.subject)
                     }
 
-                actionExecutor.startSharedTransition(shareIntent, result.user, false)
+                actionExecutor.startSharedTransition(shareIntent, result.user)
             }
         }
 
@@ -170,7 +169,6 @@ constructor(
                     actionExecutor.startSharedTransition(
                         actionIntentCreator.createEdit(result.uri),
                         result.user,
-                        true,
                     )
                 }
             }
@@ -195,7 +193,7 @@ constructor(
                 onDeferrableActionTapped { result ->
                     val intent = actionIntentCreator.createOpenInFiles(result.uri)
                     if (intent != null) {
-                        actionExecutor.startSharedTransition(intent, result.user, false)
+                        actionExecutor.startSharedTransition(intent, result.user)
                     } else {
                         Log.e(TAG, "Failed to create Intent for mediaStoreUri: ${result.uri} ")
                     }
