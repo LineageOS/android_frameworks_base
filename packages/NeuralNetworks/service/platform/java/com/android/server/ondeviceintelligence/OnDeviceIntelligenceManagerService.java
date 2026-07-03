@@ -2246,6 +2246,20 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         }
     }
 
+    private boolean isTemporaryServicePackage(String packageName) {
+        synchronized (mLock) {
+            if (mTemporaryServiceNames != null) {
+                for (String serviceName : mTemporaryServiceNames) {
+                    ComponentName component = ComponentName.unflattenFromString(serviceName);
+                    if (component != null && component.getPackageName().equals(packageName)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /**
      * Package-private to allow triggering manual cache refreshes via the shell command executor
      * during testing/debugging.
@@ -2260,9 +2274,11 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                     continue;
                 }
                 ComponentName componentName = ri.serviceInfo.getComponentName();
-                if (pm.checkPermission(
-                        Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE,
-                        componentName.getPackageName()) == PackageManager.PERMISSION_GRANTED) {
+                if (isTemporaryServicePackage(componentName.getPackageName()) // for testing only
+                        || pm.checkPermission(
+                                Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE,
+                                componentName.getPackageName())
+                                    == PackageManager.PERMISSION_GRANTED) {
                     backends.add(componentName);
                 }
             }
