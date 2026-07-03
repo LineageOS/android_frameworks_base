@@ -19,6 +19,9 @@ package com.android.server.display;
 import android.annotation.Nullable;
 import android.hardware.display.DisplayTopology;
 
+import java.io.File;
+import java.io.PrintWriter;
+
 /**
  * Allows to save and restore {@link DisplayTopology}.
  * See implementation: {@link DisplayTopologyXmlStore}
@@ -29,5 +32,9 @@ interface DisplayTopologyStore {
     @Nullable
     DisplayTopology restoreTopology(DisplayTopology topology);
 
-    void reloadTopologies(int userId);
+    boolean containsTopology(DisplayTopology topology);
+
+    void reloadTopologies(File file);
+
+    void dump(PrintWriter pw);
 }

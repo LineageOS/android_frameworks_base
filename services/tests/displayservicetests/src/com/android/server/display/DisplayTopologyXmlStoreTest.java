@@ -19,10 +19,9 @@ package com.android.server.display;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -44,6 +43,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -51,7 +51,6 @@ import java.util.Map;
 
 /**
  * Tests for {@link DisplayTopologyXmlStore}
- * Run: atest PersistentTopologyStoreTest
  */
 @SmallTest
 @RunWith(TestParameterInjector.class)
@@ -180,6 +179,8 @@ public class DisplayTopologyXmlStoreTest {
     private AtomicFilePrintWriter mPrintWriter0;
     @Mock
     private AtomicFilePrintWriter mPrintWriter1;
+    @Mock
+    private File mFile;
 
     private DisplayTopology mTopology;
 
@@ -187,9 +188,7 @@ public class DisplayTopologyXmlStoreTest {
     @Before
     public void setup() throws IOException {
         MockitoAnnotations.initMocks(this);
-        configureTopologyFile(/*userId=*/ 0, NO_TOPOLOGIES, mPrintWriter0);
-        configureTopologyFile(/*userId=*/ 1, SIMPLE_TOPOLOGY, mPrintWriter1);
-        configureTopologyFile(/*userId=*/ 2, MULTIPLE_TOPOLOGIES, mPrintWriter1);
+        configureTopologyFile(NO_TOPOLOGIES, mPrintWriter0);
 
         when(mInjector.getDisplayIdToUniqueIdMapping()).thenReturn(generateIdToUniqueId());
         when(mInjector.getUniqueIdToDisplayIdMapping()).thenReturn(generateUniqueIdToId());
@@ -198,11 +197,14 @@ public class DisplayTopologyXmlStoreTest {
     }
 
     @Test
-    public void testSaveAndRestoreTopologyWithoutFileStreams() throws IOException {
+    public void testSaveAndRestoreTopology() {
         final float initialOffset = -560f;
         final float newOffset = -300f;
 
-        var store = new DisplayTopologyXmlStore(mInjector);
+        var store = new DisplayTopologyXmlStore(mInjector, "test", /* immutable= */ false);
+        store.reloadTopologies(mFile);
+        assertThat(store.containsTopology(mTopology)).isFalse();
+
         assertThat(store.saveTopology(mTopology)).isTrue();
         assertThat(mTopology.getRoot().getChildren().getFirst().getOffset())
                 .isEqualTo(initialOffset);
@@ -220,6 +222,7 @@ public class DisplayTopologyXmlStoreTest {
         assertThat(mTopology.getRoot().getChildren().getFirst().getOffset()).isEqualTo(newOffset);
 
         // Restore the topology, should apply saved offset, while keeping the current display sizes
+        assertThat(store.containsTopology(mTopology)).isTrue();
         mTopology = store.restoreTopology(mTopology);
 
         // Offset is taken from the persisted topology.
@@ -229,16 +232,16 @@ public class DisplayTopologyXmlStoreTest {
         // Size is taken from the current topology
         assertThat(mTopology.getRoot().getWidth()).isEqualTo(640f);
         assertThat(mTopology.getRoot().getHeight()).isEqualTo(480f);
-
-        // reloadTopologies was never called so, no file operations should have been performed.
-        verify(mInjector, never()).readUserTopologies(anyInt());
-        verify(mInjector, never()).getTopologyFilePrintWriter(anyInt());
     }
 
     @Test
     public void testSaveTopologyInPrintWriter() throws IOException {
-        var store = new DisplayTopologyXmlStore(mInjector);
-        store.reloadTopologies(/*userId=*/ 0);
+        var store = new DisplayTopologyXmlStore(mInjector, "test", /* immutable= */ false);
+        // Not loaded yet
+        assertThat(store.saveTopology(mTopology)).isFalse();
+
+        store.reloadTopologies(mFile);
+
         assertThat(store.saveTopology(mTopology)).isTrue();
         verify(mPrintWriter0).print(eq(SIMPLE_TOPOLOGY));
         verify(mPrintWriter0).markSuccess();
@@ -247,47 +250,54 @@ public class DisplayTopologyXmlStoreTest {
 
     @Test
     public void testRestoreTopology() {
-        var store = new DisplayTopologyXmlStore(mInjector);
-        store.reloadTopologies(/*userId=*/ 0);
+        var store = new DisplayTopologyXmlStore(mInjector, "test", /* immutable= */ false);
+
+        store.reloadTopologies(mFile);
         var restoredTopology = store.restoreTopology(mTopology);
 
         // Should return null because there was nothing persisted before.
+        assertThat(store.containsTopology(mTopology)).isFalse();
         assertThat(restoredTopology).isNull();
 
         // Persist topology
         assertThat(store.saveTopology(mTopology)).isTrue();
 
         // Should return new instance (restored), but equal.
+        assertThat(store.containsTopology(mTopology)).isTrue();
         var restoredTopologyAfterSave = store.restoreTopology(mTopology);
         assertThat(restoredTopologyAfterSave).isNotSameInstanceAs(mTopology);
         assertThat(restoredTopologyAfterSave).isEqualTo(mTopology);
     }
 
     @Test
-    public void testChangeUser() {
-        var store = new DisplayTopologyXmlStore(mInjector);
+    public void testReloadTopologies() throws IOException {
+        var store = new DisplayTopologyXmlStore(mInjector, "test", /* immutable= */ false);
         // Move display#1.
         mTopology.rearrange(Map.of(0, new PointF(0, 0),
                 1, new PointF(-10f, -1080f)));
         assertThat(mTopology.getRoot().getChildren().getFirst().getOffset()).isEqualTo(-10f);
 
-        store.reloadTopologies(/*userId=*/ 1);
+        configureTopologyFile(SIMPLE_TOPOLOGY, mPrintWriter1);
+        store.reloadTopologies(mFile);
         // Should return new instance (restored), with new offset.
+        assertThat(store.containsTopology(mTopology)).isTrue();
         var restoredTopology = store.restoreTopology(mTopology);
         assertThat(restoredTopology).isNotSameInstanceAs(mTopology);
         assertThat(restoredTopology.getRoot().getChildren().getFirst().getOffset())
                 .isEqualTo(-560f);
 
-        // Change user.
-        store.reloadTopologies(/*userId=*/ 0);
-        // Should return null because the topology is not found for user 0.
+        configureTopologyFile(NO_TOPOLOGIES, mPrintWriter0);
+        store.reloadTopologies(mFile);
+        // Should return null because the topology is not found.
+        assertThat(store.containsTopology(mTopology)).isFalse();
         assertThat(store.restoreTopology(mTopology)).isNull();
     }
 
     @Test
-    public void testMultipleUserTopologies() {
-        var store = new DisplayTopologyXmlStore(mInjector);
-        store.reloadTopologies(/*userId=*/ 2);
+    public void testMultipleTopologies() throws IOException {
+        configureTopologyFile(MULTIPLE_TOPOLOGIES, mPrintWriter1);
+        var store = new DisplayTopologyXmlStore(mInjector, "test", /* immutable= */ false);
+        store.reloadTopologies(mFile);
 
         var topology4Displays = new DisplayTopology();
         topology4Displays.addDisplay(0, 800, 600, 160);
@@ -295,6 +305,7 @@ public class DisplayTopologyXmlStoreTest {
         topology4Displays.addDisplay(2, 480, 640, 160);
         topology4Displays.addDisplay(3, 768, 1024, 160);
 
+        assertThat(store.containsTopology(topology4Displays)).isTrue();
         var restored = store.restoreTopology(topology4Displays);
         assertThat(restored).isNotNull();
         assertThat(restored.getPrimaryDisplayId()).isEqualTo(2);
@@ -329,60 +340,58 @@ public class DisplayTopologyXmlStoreTest {
 
     @Test
     public void testLimitNumberOfTopologies() {
-        var store = new DisplayTopologyXmlStore(mInjector);
-        store.reloadTopologies(/*userId=*/ 0);
+        var store = new DisplayTopologyXmlStore(mInjector, "test", /* immutable= */ false);
+        store.reloadTopologies(mFile);
         for (int i = 0; i < 110; i++) {
             assertThat(store.saveTopology(generateTopology(i, i + 1))).isTrue();
         }
 
-        assertThat(store.restoreTopology(generateTopology(110, 111))).isNull();
-        assertThat(store.restoreTopology(generateTopology(109, 110))).isNotNull();
-        assertThat(store.restoreTopology(generateTopology(10, 11))).isNotNull();
-        assertThat(store.restoreTopology(generateTopology(9, 10))).isNull();
+        var topology1 = generateTopology(110, 111);
+        assertThat(store.containsTopology(topology1)).isFalse();
+        assertThat(store.restoreTopology(topology1)).isNull();
+
+        var topology2 = generateTopology(109, 110);
+        assertThat(store.containsTopology(topology2)).isTrue();
+        assertThat(store.restoreTopology(topology2)).isNotNull();
+
+        var topology3 = generateTopology(10, 11);
+        assertThat(store.containsTopology(topology3)).isTrue();
+        assertThat(store.restoreTopology(topology3)).isNotNull();
+
+        var topology4 = generateTopology(9, 10);
+        assertThat(store.containsTopology(topology4)).isFalse();
+        assertThat(store.restoreTopology(topology4)).isNull();
+
         for (int i = 0; i < 100; i++) {
-            assertThat(store.restoreTopology(generateTopology(i + 10, i + 11))).isNotNull();
+            var topology = generateTopology(i + 10, i + 11);
+            assertThat(store.containsTopology(topology)).isTrue();
+            assertThat(store.restoreTopology(topology)).isNotNull();
         }
     }
 
     @Test
-    public void testVendorTopology() throws IOException {
-        configureVendorTopologyFile(IMMUTABLE_TOPOLOGY);
-        var store = new DisplayTopologyXmlStore(mInjector);
-        store.reloadTopologies(/*userId=*/ 0);
-        var restored = store.restoreTopology(generateTopology(10, 11));
+    public void testImmutableTopology() throws IOException {
+        doReturn(asInputStream(IMMUTABLE_TOPOLOGY)).when(mInjector).getFileInputStream(eq(mFile),
+                any());
+        var store = new DisplayTopologyXmlStore(mInjector, "test", /* immutable= */ true);
+        store.reloadTopologies(mFile);
+
+        var topology = generateTopology(10, 11);
+        assertThat(store.containsTopology(topology)).isTrue();
+        var restored = store.restoreTopology(topology);
         assertThat(restored).isNotNull();
         assertThat(store.saveTopology(restored)).isFalse();
 
         var userTopology = generateTopology(0, 1);
+        assertThat(store.containsTopology(userTopology)).isFalse();
         assertThat(store.restoreTopology(userTopology)).isNull();
-        assertThat(store.saveTopology(userTopology)).isTrue();
+        assertThat(store.saveTopology(userTopology)).isFalse();
     }
 
-    @Test
-    public void testProductTopology() throws IOException {
-        configureProductTopologyFile(IMMUTABLE_TOPOLOGY);
-        var store = new DisplayTopologyXmlStore(mInjector);
-        store.reloadTopologies(/*userId=*/ 0);
-        var restored = store.restoreTopology(generateTopology(10, 11));
-        assertThat(restored).isNotNull();
-        assertThat(store.saveTopology(restored)).isFalse();
-
-        var userTopology = generateTopology(0, 1);
-        assertThat(store.restoreTopology(userTopology)).isNull();
-        assertThat(store.saveTopology(userTopology)).isTrue();
-    }
-
-    private void configureTopologyFile(int userId, String initialFileContent,
+    private void configureTopologyFile(String initialFileContent,
             AtomicFilePrintWriter printWriter) throws IOException {
-        doReturn(asInputStream(initialFileContent)).when(mInjector).readUserTopologies(eq(userId));
-        doReturn(printWriter).when(mInjector).getTopologyFilePrintWriter(eq(userId));
-    }
-
-    private void configureVendorTopologyFile(String initialFileContent) throws IOException {
-        doReturn(asInputStream(initialFileContent)).when(mInjector).readVendorTopologies();
-    }
-
-    private void configureProductTopologyFile(String initialFileContent) throws IOException {
-        doReturn(asInputStream(initialFileContent)).when(mInjector).readProductTopologies();
+        doReturn(asInputStream(initialFileContent)).when(mInjector).getFileInputStream(eq(mFile),
+                any());
+        doReturn(printWriter).when(mInjector).getFilePrintWriter(eq(mFile));
     }
 }

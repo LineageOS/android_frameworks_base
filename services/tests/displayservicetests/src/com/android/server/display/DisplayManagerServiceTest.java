@@ -173,14 +173,14 @@ import android.util.SparseIntArray;
 import android.util.Spline;
 import android.view.ContentRecordingSession;
 import android.view.Display;
-import android.view.IWindowId;
-import android.view.WindowId;
 import android.view.DisplayAdjustments;
 import android.view.DisplayCutout;
 import android.view.DisplayEventReceiver;
 import android.view.DisplayInfo;
+import android.view.IWindowId;
 import android.view.Surface;
 import android.view.SurfaceControl;
+import android.view.WindowId;
 import android.window.DisplayWindowPolicyController;
 import android.window.InputTransferToken;
 
@@ -5830,11 +5830,10 @@ public class DisplayManagerServiceTest {
         when(topology.hasMultipleDisplays()).thenReturn(false);
 
         mDisplayManager.systemReady(/* safeMode= */ false);
-        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
-                /* isUserSwitching= */ anyBoolean());
+        verify(coordinator, never()).loadTopologies();
 
         flushHandlers();
-        verify(coordinator).reloadTopologies(UserHandle.USER_SYSTEM, /* isUserSwitching= */ false);
+        verify(coordinator).loadTopologies();
     }
 
     @Test
@@ -5860,7 +5859,7 @@ public class DisplayManagerServiceTest {
 
         mDisplayManager.systemReady(/* safeMode= */ false);
 
-        verify(coordinator).reloadTopologies(UserHandle.USER_SYSTEM, /* isUserSwitching= */ false);
+        verify(coordinator).loadTopologies();
     }
 
     @Test
@@ -5885,11 +5884,10 @@ public class DisplayManagerServiceTest {
         when(topology.hasMultipleDisplays()).thenReturn(true);
 
         mDisplayManager.systemReady(/* safeMode= */ false);
-        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
-                /* isUserSwitching= */ anyBoolean());
+        verify(coordinator, never()).loadTopologies();
 
         flushHandlers();
-        verify(coordinator).reloadTopologies(UserHandle.USER_SYSTEM, /* isUserSwitching= */ false);
+        verify(coordinator).loadTopologies();
     }
 
     @Test
@@ -5916,11 +5914,11 @@ public class DisplayManagerServiceTest {
                 new UserInfo(123, "user123", /* flags= */ 0));
 
         mDisplayManager.onUserUnlocked(user);
-        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+        verify(coordinator, never()).reloadUserTopologies(/* userId= */ anyInt(),
                 /* isUserSwitching= */ anyBoolean());
 
         flushHandlers();
-        verify(coordinator).reloadTopologies(123, /* isUserSwitching= */ true);
+        verify(coordinator).reloadUserTopologies(123, /* isUserSwitching= */ true);
     }
 
     @Test
@@ -5948,7 +5946,7 @@ public class DisplayManagerServiceTest {
 
         mDisplayManager.onUserUnlocked(user);
 
-        verify(coordinator).reloadTopologies(123, /* isUserSwitching= */ true);
+        verify(coordinator).reloadUserTopologies(123, /* isUserSwitching= */ true);
     }
 
     @Test
@@ -5975,11 +5973,11 @@ public class DisplayManagerServiceTest {
                 new UserInfo(123, "user123", /* flags= */ 0));
 
         mDisplayManager.onUserUnlocked(user);
-        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+        verify(coordinator, never()).reloadUserTopologies(/* userId= */ anyInt(),
                 /* isUserSwitching= */ anyBoolean());
 
         flushHandlers();
-        verify(coordinator).reloadTopologies(123, /* isUserSwitching= */ true);
+        verify(coordinator).reloadUserTopologies(123, /* isUserSwitching= */ true);
     }
 
     @Test
@@ -6009,11 +6007,11 @@ public class DisplayManagerServiceTest {
         when(mUserManager.isUserUnlockingOrUnlocked(456)).thenReturn(true);
 
         mDisplayManager.onUserSwitching(user1, user2);
-        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+        verify(coordinator, never()).reloadUserTopologies(/* userId= */ anyInt(),
                 /* isUserSwitching= */ anyBoolean());
 
         flushHandlers();
-        verify(coordinator).reloadTopologies(456, /* isUserSwitching= */ true);
+        verify(coordinator).reloadUserTopologies(456, /* isUserSwitching= */ true);
     }
 
     @Test
@@ -6044,7 +6042,7 @@ public class DisplayManagerServiceTest {
 
         mDisplayManager.onUserSwitching(user1, user2);
 
-        verify(coordinator).reloadTopologies(456, /* isUserSwitching= */ true);
+        verify(coordinator).reloadUserTopologies(456, /* isUserSwitching= */ true);
     }
 
     @Test
@@ -6074,11 +6072,11 @@ public class DisplayManagerServiceTest {
         when(mUserManager.isUserUnlockingOrUnlocked(456)).thenReturn(true);
 
         mDisplayManager.onUserSwitching(user1, user2);
-        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+        verify(coordinator, never()).reloadUserTopologies(/* userId= */ anyInt(),
                 /* isUserSwitching= */ anyBoolean());
 
         flushHandlers();
-        verify(coordinator).reloadTopologies(456, /* isUserSwitching= */ true);
+        verify(coordinator).reloadUserTopologies(456, /* isUserSwitching= */ true);
     }
 
     @Test
@@ -6109,7 +6107,7 @@ public class DisplayManagerServiceTest {
 
         mDisplayManager.onUserSwitching(user1, user2);
 
-        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+        verify(coordinator, never()).reloadUserTopologies(/* userId= */ anyInt(),
                 /* isUserSwitching= */ anyBoolean());
     }
 

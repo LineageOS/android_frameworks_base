@@ -24,7 +24,7 @@ import static java.util.Comparator.comparingInt;
 
 import android.annotation.Nullable;
 import android.hardware.display.DisplayTopology;
-import android.os.Environment;
+import android.text.TextUtils;
 import android.util.AtomicFile;
 import android.util.AtomicFilePrintWriter;
 import android.util.Slog;
@@ -47,6 +47,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -56,18 +57,16 @@ import java.util.Map;
 import javax.xml.datatype.DatatypeConfigurationException;
 
 /**
- * Saves and restores {@link DisplayTopology} to/from xml files with topologies for each
- * {@link DisplayTopologyXmlStore#mUserId} user.
+ * Saves and restores {@link DisplayTopology} to/from xml files.
  */
 class DisplayTopologyXmlStore implements DisplayTopologyStore {
-    private static final String TAG = "DisplayManager.DisplayTopologyXmlStore";
-    private static final String ETC_DIR = "etc";
-    private static final String DISPLAY_CONFIG_DIR = "displayconfig";
+    static final String FILE_NAME = "display_topology.xml";
+    private static final String TAG_PREFIX = "DisplayManager.DisplayTopologyXmlStore";
 
     // To enable these logs, run:
     // adb shell setprop persist.log.tag.DisplayManager.DisplayTopologyXmlStore DEBUG
     // adb reboot
-    private static final boolean DEBUG = DebugUtils.isDebuggable(TAG);
+    private static final boolean DEBUG = DebugUtils.isDebuggable(TAG_PREFIX);
 
     private static final int PERSISTENT_TOPOLOGY_VERSION = 1;
     /**
@@ -80,58 +79,26 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
     private static final int MIN_REORDER_WHICH_TRIGGERS_PERSISTENCE = 10;
     private static final int MAX_NUMBER_OF_TOPOLOGIES = 100;
 
-    static File getUserTopologyFile(int userId) {
-        return new File(Environment.getDataSystemCeDirectory(userId), "display_topology.xml");
-    }
-
-    private static File getVendorTopologyFile() {
-        return Environment.buildPath(Environment.getVendorDirectory(),
-                ETC_DIR, DISPLAY_CONFIG_DIR, "display_topology.xml");
-    }
-
-    private static File getProductTopologyFile() {
-        return Environment.buildPath(Environment.getProductDirectory(),
-                ETC_DIR, DISPLAY_CONFIG_DIR, "display_topology.xml");
-    }
-
-    private static List<Topology> readTopologiesFromInputStream(
-            @Nullable InputStream iStream)
-            throws DatatypeConfigurationException, XmlPullParserException, IOException {
-        if (null == iStream) {
-            if (DEBUG) {
-                Slog.d(TAG, "iStream is null");
-            }
-            return List.of();
-        }
-        // use parser automatically generated from display-topology.xsd
-        var topologyState = XmlParser.read(iStream);
-        if (topologyState.getVersion() > PERSISTENT_TOPOLOGY_VERSION) {
-            Slog.e(TAG, "Topology version=" + topologyState.getVersion()
-                    + " is not supported by DisplayTopologyXmlStore version="
-                    + PERSISTENT_TOPOLOGY_VERSION);
-            return List.of();
-        }
-        if (DEBUG) {
-            Slog.d(TAG, "readTopologiesFromInputStream: done");
-        }
-
-        var topologyList = topologyState.getTopology();
-        topologyList.sort(comparingInt(Topology::getOrder));
-        return topologyList;
-    }
-
     private static int getOrderOrDefault(@Nullable Topology topology, int defaultOrder) {
         return null != topology ? topology.getOrder() : defaultOrder;
     }
 
-    private final Injector mInjector;
-    private int mUserId = -1;
-    private final List<Topology> mImmutableTopologies = new ArrayList<>();
+    private final String mTag;
     private final Map<String, Topology> mTopologies = new HashMap<>();
+    private final Injector mInjector;
+    @Nullable
+    private File mFile;
+    /**
+     * If true, this store is read-only and no topologies can be saved in it.
+     * If false, it might still contain both mutable and immutable topologies.
+     */
+    private final boolean mImmutable;
+    private boolean mIsLoaded = false;
 
-    DisplayTopologyXmlStore(Injector injector) {
+    DisplayTopologyXmlStore(Injector injector, String name, boolean immutable) {
         mInjector = injector;
-        reloadImmutableTopologies();
+        mTag = TextUtils.formatSimple("%s(%s)", TAG_PREFIX, name);
+        mImmutable = immutable;
     }
 
     /**
@@ -141,23 +108,24 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
      */
     @Override
     public boolean saveTopology(DisplayTopology topology) {
-        String topologyId = getTopologyId(topology);
-        if (DEBUG) {
-            Slog.d(TAG, "saveTopology userId=" + mUserId + ", topologyId=" + topologyId);
+        if (!mIsLoaded || mImmutable) {
+            return false;
         }
+        String topologyId = getTopologyId(topology);
+        Slog.d(mTag, "saveTopology topologyId=" + topologyId);
         if (null == topologyId) {
-            Slog.w(TAG, "saveTopology cancelled: topology id is null for " + topology);
+            Slog.w(mTag, "saveTopology cancelled: topology id is null for " + topology);
             return false;
         }
 
         Topology topologyToPersist = convertTopologyForPersistence(topology, topologyId);
         if (null == topologyToPersist) {
-            Slog.w(TAG, "saveTopology cancelled: can't convert topology " + topology);
+            Slog.w(mTag, "saveTopology cancelled: can't convert topology " + topology);
             return false;
         }
 
         if (!prependTopology(topologyToPersist)) {
-            Slog.w(TAG, "saveTopology cancelled: can't prependTopology");
+            Slog.w(mTag, "saveTopology cancelled: can't prependTopology");
             return false;
         }
         saveTopologiesToFile();
@@ -177,10 +145,10 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
     public DisplayTopology restoreTopology(DisplayTopology topology) {
         String topologyId = getTopologyId(topology);
         if (DEBUG) {
-            Slog.d(TAG, "restoreTopology userId=" + mUserId + ", topologyId=" + topologyId);
+            Slog.d(mTag, "restoreTopology topologyId=" + topologyId);
         }
         if (null == topologyId) {
-            Slog.w(TAG, "restoreTopology cancelled: topology id is null for " + topology);
+            Slog.w(mTag, "restoreTopology cancelled: topology id is null for " + topology);
             return null;
         }
 
@@ -188,14 +156,14 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
         if (null == restoredTopology) {
             // Topology is not found in persistent storage.
             if (DEBUG) {
-                Slog.d(TAG, "restoreTopology userId=" + mUserId + ", topologyId=" + topologyId
+                Slog.d(mTag, "restoreTopology topologyId=" + topologyId
                         + " is not found");
             }
             return null;
         }
 
         // Reorder and save to file for significant changes in topologies order.
-        if (restoredTopology.getOrder() >= MIN_REORDER_WHICH_TRIGGERS_PERSISTENCE) {
+        if (!mImmutable && restoredTopology.getOrder() >= MIN_REORDER_WHICH_TRIGGERS_PERSISTENCE) {
             moveTopologyToHead(restoredTopology);
             saveTopologiesToFile();
         }
@@ -203,19 +171,72 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
                 mInjector.getUniqueIdToDisplayIdMapping());
     }
 
+    /**
+     * @return True if the given topology exists in the store.
+     */
     @Override
-    public void reloadTopologies(int userId) {
-        Slog.d(TAG, "reloadTopologies mUserId=" + mUserId + "->userId=" + userId);
-        if (mUserId != userId) {
-            mUserId = userId;
-            resetTopologies();
-        }
-        reloadTopologies();
+    public boolean containsTopology(DisplayTopology topology) {
+        String topologyId = getTopologyId(topology);
+        return topologyId != null && mTopologies.containsKey(topologyId);
     }
 
-    private void resetTopologies() {
+    @Override
+    public void reloadTopologies(File file) {
+        Slog.d(mTag, "reloadTopologies");
         mTopologies.clear();
-        appendTopologies(mImmutableTopologies);
+        mFile = file;
+        try (InputStream iStream = mInjector.getFileInputStream(mFile, mTag)) {
+            appendTopologies(readTopologiesFromInputStream(iStream));
+        } catch (IOException | XmlPullParserException | DatatypeConfigurationException e) {
+            Slog.e(mTag, "reloadTopologies failed", e);
+        }
+        if (mImmutable) {
+            for (var topology : mTopologies.values()) {
+                topology.setImmutable(true);
+            }
+        }
+        mIsLoaded = true;
+    }
+
+    /**
+     * Print the object's state and debug information into the given stream.
+     * @param pw The stream to dump information to.
+     */
+    @Override
+    public void dump(PrintWriter pw) {
+        pw.println(mTag);
+        pw.println("----------------------------------------");
+        pw.println("  mIsLoaded=" + mIsLoaded);
+    }
+
+    private List<Topology> readTopologiesFromInputStream(
+            @Nullable InputStream iStream)
+            throws DatatypeConfigurationException, XmlPullParserException, IOException {
+        if (null == iStream) {
+            if (DEBUG) {
+                Slog.d(mTag, "iStream is null");
+            }
+            return List.of();
+        }
+        // use parser automatically generated from display-topology.xsd
+        var topologyState = XmlParser.read(iStream);
+        if (topologyState == null) {
+            Slog.e(mTag, "Parsed topology state null");
+            return List.of();
+        }
+        if (topologyState.getVersion() > PERSISTENT_TOPOLOGY_VERSION) {
+            Slog.e(mTag, "Topology version=" + topologyState.getVersion()
+                    + " is not supported by DisplayTopologyXmlStore version="
+                    + PERSISTENT_TOPOLOGY_VERSION);
+            return List.of();
+        }
+        if (DEBUG) {
+            Slog.d(mTag, "readTopologiesFromInputStream: done");
+        }
+
+        var topologyList = topologyState.getTopology();
+        topologyList.sort(comparingInt(Topology::getOrder));
+        return topologyList;
     }
 
     /**
@@ -234,35 +255,6 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
         topology.setOrder(0);
     }
 
-    private void reloadImmutableTopologies() {
-        mImmutableTopologies.clear();
-        try (InputStream iStream = mInjector.readProductTopologies()) {
-            mImmutableTopologies.addAll(readTopologiesFromInputStream(iStream));
-        } catch (IOException | XmlPullParserException | DatatypeConfigurationException e) {
-            Slog.e(TAG, "reloadImmutableTopologies for product topologies failed", e);
-        }
-        try (InputStream iStream = mInjector.readVendorTopologies()) {
-            mImmutableTopologies.addAll(readTopologiesFromInputStream(iStream));
-        } catch (IOException | XmlPullParserException | DatatypeConfigurationException e) {
-            Slog.e(TAG, "reloadImmutableTopologies for vendor topologies failed", e);
-        }
-        for (var topology : mImmutableTopologies) {
-            topology.setImmutable(true);
-        }
-    }
-
-    private void reloadTopologies() {
-        if (mUserId < 0) {
-            Slog.e(TAG, "Can't reload topologies for userId=" + mUserId);
-            return;
-        }
-        try (InputStream iStream = mInjector.readUserTopologies(mUserId)) {
-            appendTopologies(readTopologiesFromInputStream(iStream));
-        } catch (IOException | XmlPullParserException | DatatypeConfigurationException e) {
-            Slog.e(TAG, "reloadTopologies failed", e);
-        }
-    }
-
     private void appendTopologies(List<Topology> topologyList) {
         for (var topology : topologyList) {
             appendTopology(topology);
@@ -272,7 +264,7 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
     private void appendTopology(Topology topology) {
         Topology restoredTopology = mTopologies.get(topology.getId());
         if (null != restoredTopology && restoredTopology.getImmutable()) {
-            Slog.w(TAG, "addTopology: can't override immutable topology "
+            Slog.w(mTag, "addTopology: can't override immutable topology "
                     + topology.getId());
             return;
         }
@@ -281,7 +273,7 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
         // (so we can't add more topologies), then skip this topology
         if (null == restoredTopology && mTopologies.size() >= MAX_NUMBER_OF_TOPOLOGIES) {
             if (DEBUG) {
-                Slog.d(TAG, "appendTopology: MAX_NUMBER_OF_TOPOLOGIES is reached,"
+                Slog.d(mTag, "appendTopology: MAX_NUMBER_OF_TOPOLOGIES is reached,"
                         + " can't append topology" + topology.getId());
             }
             return;
@@ -293,22 +285,22 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
     private boolean prependTopology(Topology topology) {
         Topology restoredTopology = mTopologies.get(topology.getId());
         if (null != restoredTopology && restoredTopology.getImmutable()) {
-            Slog.w(TAG, "prependTopology: can't override immutable topology "
+            Slog.w(mTag, "prependTopology: can't override immutable topology "
                     + topology.getId());
             return false;
         }
 
-        // If topology is not found, and we exceed the limit of topologies
+        // If topology is not found, and we exceed the limit of topologies,
         // remove the max order mutable topology.
         if (null == restoredTopology && mTopologies.size() >= MAX_NUMBER_OF_TOPOLOGIES) {
             Topology topologyToRemove = findMaxOrderMutableTopology();
             if (topologyToRemove == null) {
-                Slog.w(TAG, "prependTopology: can't find a topology to remove to free up space");
+                Slog.w(mTag, "prependTopology: can't find a topology to remove to free up space");
                 return false;
             }
             mTopologies.remove(topologyToRemove.getId());
             if (DEBUG) {
-                Slog.d(TAG, "prependTopology: remove topology " + topologyToRemove.getId());
+                Slog.d(mTag, "prependTopology: remove topology " + topologyToRemove.getId());
             }
         }
 
@@ -336,31 +328,29 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
     }
 
     private void saveTopologiesToFile() {
-        if (mUserId < 0) {
-            Slog.e(TAG, "Can't save topologies for userId=" + mUserId);
+        if (mImmutable) {
+            Slog.e(mTag, "Cannot overwrite immutable topologies file");
             return;
         }
         if (mTopologies.isEmpty()) {
             if (DEBUG) {
-                Slog.d(TAG, "No topologies to save for userId=" + mUserId);
+                Slog.d(mTag, "No topologies to save");
             }
             return;
         }
         var topologyState = new DisplayTopologyState();
         topologyState.setVersion(PERSISTENT_TOPOLOGY_VERSION);
         for (var topology : mTopologies.values()) {
-            if (!topology.getImmutable()) {
-                topologyState.getTopology().add(topology);
-            }
+            topologyState.getTopology().add(topology);
         }
 
-        try (var pw = mInjector.getTopologyFilePrintWriter(mUserId)) {
+        try (var pw = mInjector.getFilePrintWriter(mFile)) {
             // use writer automatically generated from display-topology.xsd
             XmlWriter.write(new XmlWriter(pw), topologyState);
             pw.markSuccess();
-            if (DEBUG) Slog.d(TAG, "saveTopologiesToFile " + pw);
+            if (DEBUG) Slog.d(mTag, "saveTopologiesToFile " + pw);
         } catch (IOException e) {
-            Slog.e(TAG, "saveTopologiesToFile failed", e);
+            Slog.e(mTag, "saveTopologiesToFile failed", e);
         }
     }
 
@@ -373,7 +363,7 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
         int primaryDisplayId = findPrimaryDisplayId(persistentDisplayTopology,
                 uniqueIdToDisplayIdMapping);
         if (primaryDisplayId == INVALID_DISPLAY) {
-            Slog.e(TAG, "Primary display id is not found in persistent topology");
+            Slog.e(mTag, "Primary display id is not found in persistent topology");
             primaryDisplayId = DEFAULT_DISPLAY;
         }
         return new DisplayTopology(rootNode, primaryDisplayId);
@@ -448,12 +438,12 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
             int primaryDisplayId,
             SparseArray<String> idsToUniqueIds) {
         if (null == node) {
-            Slog.e(TAG, "Can't convertTreeNodeForPersistence, node == null");
+            Slog.e(mTag, "Can't convertTreeNodeForPersistence, node == null");
             return null;
         }
         var uniqueId = idsToUniqueIds.get(node.getDisplayId());
         if (null == uniqueId) {
-            Slog.e(TAG, "Can't convertTreeNodeForPersistence,"
+            Slog.e(mTag, "Can't convertTreeNodeForPersistence,"
                     + " uniqueId is not found for " + node.getDisplayId());
             return null;
         }
@@ -540,39 +530,16 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
          */
         public abstract Map<String, Integer> getUniqueIdToDisplayIdMapping();
 
-        /**
-         * Reads vendor topologies, if configured.
-         * @return input stream with vendor-defined topologies, or null if not configured.
-         */
-        @Nullable
-        public InputStream readVendorTopologies() throws FileNotFoundException {
-            return getFileInputStream(getVendorTopologyFile());
-        }
-
-        /**
-         * Reads product topologies, if configured.
-         * @return input stream with product-defined topologies, or null if not configured.
-         */
-        @Nullable
-        public InputStream readProductTopologies() throws FileNotFoundException {
-            return getFileInputStream(getProductTopologyFile());
-        }
-
-        @Nullable
-        InputStream readUserTopologies(int userId) throws FileNotFoundException {
-            return getFileInputStream(getUserTopologyFile(userId));
-        }
-
-        AtomicFilePrintWriter getTopologyFilePrintWriter(int userId) throws IOException {
-            var atomicFile = new AtomicFile(getUserTopologyFile(userId),
-                    /*commitTag=*/ "topology-state");
+        AtomicFilePrintWriter getFilePrintWriter(File file) throws IOException {
+            var atomicFile = new AtomicFile(file, /* commitTag= */ "topology-state");
             return new AtomicFilePrintWriter(atomicFile, UTF_8);
         }
 
         @Nullable
-        private FileInputStream getFileInputStream(File file) throws FileNotFoundException {
+        InputStream getFileInputStream(File file, String tag)
+                throws FileNotFoundException {
             if (DEBUG) {
-                Slog.d(TAG, "File: " + file + " exists=" + file.exists());
+                Slog.d(tag, "File: " + file + " exists=" + file.exists());
             }
             return !file.exists() ? null : new FileInputStream(file);
         }
