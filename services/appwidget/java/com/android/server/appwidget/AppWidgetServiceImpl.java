@@ -2425,6 +2425,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
 
         // Make sure the package runs under the caller uid.
         mSecurityPolicy.enforceCallFromPackage(componentName.getPackageName());
+        // Make sure RemoteViews do not contain URIs that the caller cannot access.
+        checkRemoteViewsUris(views);
 
         synchronized (mLock) {
             ensureGroupStateLoadedLocked(userId);
@@ -5179,6 +5181,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
 
         // Make sure callers only set previews for their own package.
         mSecurityPolicy.enforceCallFromPackage(providerComponent.getPackageName());
+        // Make sure RemoteViews do not contain URIs that the caller cannot access.
+        checkRemoteViewsUris(preview);
 
         ensureWidgetCategoryCombinationIsValid(widgetCategories);
 

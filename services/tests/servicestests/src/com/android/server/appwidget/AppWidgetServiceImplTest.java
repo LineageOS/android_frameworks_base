@@ -66,6 +66,7 @@ import android.content.pm.ShortcutServiceInternal;
 import android.graphics.Bitmap;
 import android.graphics.Point;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -96,6 +97,7 @@ import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
+import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.appwidget.AppWidgetServiceImpl.Host;
 import com.android.server.appwidget.AppWidgetServiceImpl.Provider;
 import com.android.server.appwidget.AppWidgetServiceImpl.Widget;
@@ -833,6 +835,105 @@ public class AppWidgetServiceImplTest {
                 .isEqualTo(displayId);
         assertThat(bundle.getBoolean(AppWidgetManager.OPTION_APPWIDGET_RESTORE_COMPLETED))
                 .isEqualTo(restoreCompleted);
+    }
+
+    @Test
+    public void testUpdateAppWidgetById_contentUriPermissionDenied_throwsSecurityException() {
+        setupMockUriGrantsManager(/* canAccess= */ false);
+        int widgetId = setupHostAndWidget();
+
+        assertThrows(SecurityException.class,
+                () -> mManager.updateAppWidget(widgetId, createRemoteViewsWithContentUri()));
+    }
+
+    @Test
+    public void testUpdateAppWidgetById_contentUriPermissionAllowed_passes() {
+        UriGrantsManagerInternal mockUgm = setupMockUriGrantsManager(/* canAccess= */ true);
+        int widgetId = setupHostAndWidget();
+
+        mManager.updateAppWidget(widgetId, createRemoteViewsWithContentUri());
+
+        verify(mockUgm, times(1)).checkUriPermission(any(), anyInt(), anyInt(), eq(true));
+    }
+
+    @Test
+    public void testPartiallyUpdateAppWidgetById_uriPermissionDenied_throwsExp() {
+        setupMockUriGrantsManager(/* canAccess= */ false);
+        int widgetId = setupHostAndWidget();
+
+        assertThrows(SecurityException.class,
+                () -> mManager.partiallyUpdateAppWidget(widgetId,
+                        createRemoteViewsWithContentUri()));
+    }
+
+    @Test
+    public void testPartiallyUpdateAppWidgetById_contentUriPermissionAllowed_passes() {
+        UriGrantsManagerInternal mockUgm = setupMockUriGrantsManager(/* canAccess= */ true);
+        int widgetId = setupHostAndWidget();
+
+        mManager.partiallyUpdateAppWidget(widgetId, createRemoteViewsWithContentUri());
+
+        verify(mockUgm, times(1)).checkUriPermission(any(), anyInt(), anyInt(), eq(true));
+    }
+
+    @Test
+    public void testUpdateAppWidgetByProvider_contentUriPermissionDenied_throwsSecurityException() {
+        setupMockUriGrantsManager(/* canAccess= */ false);
+        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
+                .get(0).provider;
+
+        assertThrows(SecurityException.class,
+                () -> mManager.updateAppWidget(provider, createRemoteViewsWithContentUri()));
+    }
+
+    @Test
+    public void testUpdateAppWidgetByProvider_contentUriPermissionAllowed_passes() {
+        UriGrantsManagerInternal mockUgm = setupMockUriGrantsManager(/* canAccess= */ true);
+        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
+                .get(0).provider;
+
+        mManager.updateAppWidget(provider, createRemoteViewsWithContentUri());
+
+        verify(mockUgm, times(1)).checkUriPermission(any(), anyInt(), anyInt(), eq(true));
+    }
+
+    @Test
+    public void testSetWidgetPreview_contentUriPermissionDenied_throwsSecurityException() {
+        setupMockUriGrantsManager(/* canAccess= */ false);
+        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
+                .get(0).provider;
+
+        assertThrows(SecurityException.class, () -> mManager.setWidgetPreview(provider,
+                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+                createRemoteViewsWithContentUri()));
+    }
+
+    @Test
+    public void testSetWidgetPreview_contentUriPermissionAllowed_passes() {
+        UriGrantsManagerInternal mockUgm = setupMockUriGrantsManager(/* canAccess= */ true);
+        ComponentName provider = mManager.getInstalledProvidersForPackage(mPkgName, null)
+                .get(0).provider;
+
+        mManager.setWidgetPreview(provider,
+                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+                createRemoteViewsWithContentUri());
+
+        verify(mockUgm, times(1)).checkUriPermission(any(), anyInt(), anyInt(), eq(true));
+    }
+
+    private UriGrantsManagerInternal setupMockUriGrantsManager(boolean canAccess) {
+        UriGrantsManagerInternal mockUgm = mock(UriGrantsManagerInternal.class);
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
+        LocalServices.addService(UriGrantsManagerInternal.class, mockUgm);
+        when(mockUgm.checkUriPermission(any(), anyInt(), anyInt(), eq(true))).thenReturn(canAccess);
+        return mockUgm;
+    }
+
+    private RemoteViews createRemoteViewsWithContentUri() {
+        RemoteViews views = new RemoteViews(mPkgName, R.layout.widget_preview);
+        views.setImageViewUri(R.id.widget_preview,
+                Uri.parse("content://com.example.provider/image.png"));
+        return views;
     }
 
     /**
