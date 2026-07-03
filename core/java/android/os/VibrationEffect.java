@@ -1521,6 +1521,11 @@ public abstract class VibrationEffect implements Parcelable {
      * VibrationAttributes#FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION} flag is set in the attributes
      * when playing the vibration, no fallback will be provided.
      *
+     * <p>Note that fallback support is <b>not</b> provided for envelope effects created by
+     * {@link WaveformEnvelopeBuilder}, even when they are added to this builder. For such effects,
+     * if the device does not support PWLE effects or the requested frequencies, the vibration will
+     * not play.
+     *
      * <p>For more details about the background of haptics implementation and how OEMs support
      * these effects, see the <a href="https://source.android.com/docs/core/interaction/haptics/haptics-implement">
      * Android Haptics Implementation Guidelines</a>.
@@ -1679,6 +1684,12 @@ public abstract class VibrationEffect implements Parcelable {
          * well-defined, but care should still be taken with the {@code startTimeMillis}
          * to ensure correct sequencing with other elements.
          *
+         * <p><b>Fallback Support:</b> If the envelope is created using
+         * {@link WaveformEnvelopeBuilder}, fallback support is <b>not</b> provided. If the device
+         * does not support the envelope, the entire vibration effect may fail to play. Envelopes
+         * created using {@link BasicEnvelopeBuilder} or {@link Envelope.BeatingEnvelopeBuilder}
+         * will have fallback support.
+         *
          * @param startTimeMillis The time in milliseconds from the start of the composition
          *                        to start the envelope.
          * @param envelope The {@link Envelope} to add.
@@ -1826,6 +1837,11 @@ public abstract class VibrationEffect implements Parcelable {
          * continue adding more elements to it and generate more {@link VibrationEffect}s by
          * calling this method again.
          *
+         * <p>Automatic fallback will be supported for the built {@link VibrationEffect}.
+         * If the device does not support some of the composed haptic elements, they will be
+         * automatically mapped to fallback effects at runtime (except for elements that explicitly
+         * do not support fallback, such as envelopes from {@link WaveformEnvelopeBuilder}).
+         *
          * @return The resulting {@link VibrationEffect}.
          * @throws IllegalStateException if the composition is empty.
          * @throws IllegalArgumentException if the validation of the composed effect fails
@@ -1835,7 +1851,7 @@ public abstract class VibrationEffect implements Parcelable {
         @NonNull
         public VibrationEffect build() {
             if (mSegments.isEmpty()) {
-                throw new IllegalStateException("Composition must have at least one element.");
+                throw new IllegalStateException("Composition must have at least one event.");
             }
             VibrationEffect effect =
                     new Composed(mSegments, mRepeatIndex, mRepeatingDurationMillis);
@@ -2526,6 +2542,13 @@ public abstract class VibrationEffect implements Parcelable {
      * fall outside the device's supported range. It will also not attempt to correct or modify
      * these frequencies.
      *
+     * {@if (flag(Flags.FLAG_COMPOSITION_API))
+     * {<p><b>Fallback Support:</b> Effects built by this builder (or envelopes created from it
+     * and added to {@link VibrationEffect.Builder}) do not support automatic haptics fallback.
+     * If the device does not support PWLE effects or the requested frequencies, the vibration
+     * will not play.}
+     * }
+     *
      * <p>Therefore, it is strongly recommended that you design your haptic effects with the
      * device's frequency profile in mind. You can obtain the supported frequency range and other
      * relevant frequency-related information by getting the
@@ -3098,6 +3121,9 @@ public abstract class VibrationEffect implements Parcelable {
 
         /**
          * Creates a new haptic {@link Envelope} from the provided {@link WaveformEnvelopeBuilder}.
+         *
+         * <p>Note: Envelopes created from {@link WaveformEnvelopeBuilder} do not support haptics
+         * fallback.
          *
          * @param builder The builder used to define the envelope's waveform.
          * @return The created {@link Envelope}.
