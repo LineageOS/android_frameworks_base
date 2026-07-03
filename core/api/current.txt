@@ -49266,6 +49266,7 @@ package android.telephony {
     field public static final int UPDATE_AVAILABLE_NETWORKS_NO_OPPORTUNISTIC_SUB_AVAILABLE = 8; // 0x8
     field public static final int UPDATE_AVAILABLE_NETWORKS_REMOTE_SERVICE_EXCEPTION = 9; // 0x9
     field public static final int UPDATE_AVAILABLE_NETWORKS_SERVICE_IS_DISABLED = 10; // 0xa
+    field @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") public static final int UPDATE_AVAILABLE_NETWORKS_SIM_PORT_NOT_AVAILABLE = 11; // 0xb
     field public static final int UPDATE_AVAILABLE_NETWORKS_SUCCESS = 0; // 0x0
     field public static final int UPDATE_AVAILABLE_NETWORKS_UNKNOWN_FAILURE = 1; // 0x1
     field @FlaggedApi("com.android.internal.telephony.flags.restrict_send_ussd_request") public static final int USSD_ERROR_NOT_ALLOWED = -3; // 0xfffffffd
