@@ -2904,8 +2904,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     /**
      * Return a new limiter from the controller.
      */
-    protected MemoryLimiter.Limiter newMemoryLimiter() {
-        return mMemoryLimiter.newLimiter();
+    protected MemoryLimiter.Limiter newMemoryLimiter(ManifestMemoryBudgets budgets) {
+        return mMemoryLimiter.newLimiter(budgets);
     }
 
     /**

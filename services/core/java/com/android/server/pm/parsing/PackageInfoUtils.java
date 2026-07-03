@@ -914,7 +914,7 @@ public class PackageInfoUtils {
                     new ProcessInfo(proc.getName(), new ArraySet<>(proc.getDeniedPermissions()),
                             proc.getGwpAsanMode(), proc.getMemtagMode(),
                             proc.getNativeHeapZeroInitialized(), proc.isUseEmbeddedDex(),
-                            proc.isSingleUser()));
+                            proc.isSingleUser(), new ArrayList<>(proc.getMemoryBudgets())));
         }
         return retProcs;
     }
