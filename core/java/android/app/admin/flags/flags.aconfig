@@ -1088,6 +1088,16 @@ flag {
 }
 
 flag {
+  name: "allow_removing_last_non_headless_user"
+  namespace: "enterprise"
+  description: "Remove the check that prevents removing the last non-headless user in DPMS, deferring to UMS."
+  bug: "487953241"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "policy_streamlining_content_protection"
   is_exported: true
   namespace: "enterprise"
