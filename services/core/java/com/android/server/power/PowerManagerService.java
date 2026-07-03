@@ -16,6 +16,9 @@
 
 package com.android.server.power;
 
+import static android.app.DreamManager.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
+import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP;
+import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 import static android.hardware.display.DisplayManagerInternal.DisplayPowerRequest.policyToString;
 import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_CRITICAL;
 import static android.os.PowerManager.GO_TO_SLEEP_REASON_DISPLAY_GROUPS_TURNED_OFF;
@@ -32,9 +35,6 @@ import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
 import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.os.PowerManagerInternal.wakefulnessToString;
 import static android.service.dreams.Flags.dreamPolicyEnabled;
-import static android.app.DreamManager.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
-import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP;
-import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 
 import static com.android.internal.display.BrightnessUtils.INVALID_BRIGHTNESS_IN_CONFIG;
 import static com.android.internal.util.LatencyTracker.ACTION_TURN_ON_SCREEN;
@@ -81,7 +81,6 @@ import android.os.BatteryManagerInternal;
 import android.os.BatterySaverPolicyConfig;
 import android.os.Binder;
 import android.os.Build;
-import android.os.Flags;
 import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.IBinder;
@@ -162,6 +161,7 @@ import com.android.server.power.batterysaver.BatterySaverPolicy;
 import com.android.server.power.batterysaver.BatterySaverStateMachine;
 import com.android.server.power.batterysaver.BatterySavingStats;
 import com.android.server.power.feature.PowerManagerFlags;
+import com.android.server.power.feature.flags.Flags;
 import com.android.server.wm.WindowManagerInternal;
 
 import dalvik.annotation.optimization.NeverCompile;
@@ -748,7 +748,7 @@ public final class PowerManagerService extends SystemService
         }
 
         private void handleDreamStateChanged(@DreamManager.DreamStopReason int stopReason) {
-            if (com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
+            if (Flags.dreamManagerStateListenerEnabled()) {
                 synchronized (mLock) {
                     mLastDreamStopReason = stopReason;
                     scheduleSandmanLocked();
@@ -804,7 +804,7 @@ public final class PowerManagerService extends SystemService
         public void onDisplayRemoved(int displayId) {
             mNotifier.clearScreenTimeoutPolicyListeners(displayId);
 
-            if (com.android.server.power.feature.flags.Flags.lockOnPowerGroupDisconnect()) {
+            if (Flags.lockOnPowerGroupDisconnect()) {
                 return;
             }
             tryToLockNow();
@@ -869,7 +869,7 @@ public final class PowerManagerService extends SystemService
                 }
                 onPowerGroupEventLocked(DISPLAY_GROUP_REMOVED, mPowerGroups.get(groupId));
 
-                if (!com.android.server.power.feature.flags.Flags.lockOnPowerGroupDisconnect()) {
+                if (!Flags.lockOnPowerGroupDisconnect()) {
                     return;
                 }
                 tryToLockNow();
@@ -1528,8 +1528,6 @@ public final class PowerManagerService extends SystemService
                 // Shouldn't happen since in-process.
             }
 
-
-
             // Go.
             readConfigurationLocked();
             updateSettingsLocked();
@@ -1614,7 +1612,7 @@ public final class PowerManagerService extends SystemService
         filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
         mContext.registerReceiver(new BatteryReceiver(), filter, null, mHandler);
 
-        if (!com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
+        if (!Flags.dreamManagerStateListenerEnabled()) {
             filter = new IntentFilter();
             filter.addAction(Intent.ACTION_DREAMING_STARTED);
             filter.addAction(Intent.ACTION_DREAMING_STOPPED);
@@ -2461,7 +2459,7 @@ public final class PowerManagerService extends SystemService
             // tap to wake connected displays flag].
             // 3. The group is asleep, and no adjacent group exist
             boolean shouldSleep = (isDefaultAdjacentGroupInteractiveLocked()
-                    && !com.android.server.power.feature.flags.Flags.tapToWakeCd()) || (
+                    && !Flags.tapToWakeCd()) || (
                     powerGroup.getWakefulnessLocked() == WAKEFULNESS_ASLEEP
                             && !doAnyAdjacentGroupsExistLocked());
             if (shouldSleep && powerGroup.isDefaultOrAdjacentGroup()) {
@@ -2860,7 +2858,7 @@ public final class PowerManagerService extends SystemService
             return;
         }
 
-        if (com.android.server.power.feature.flags.Flags.faceDownDetectorWakelockBugfix()) {
+        if (Flags.faceDownDetectorWakelockBugfix()) {
             final PowerGroup defaultGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
             final boolean isStayAwakeWakelockActive = defaultGroup != null
                     && (defaultGroup.getWakeLockSummaryLocked()
@@ -3534,7 +3532,7 @@ public final class PowerManagerService extends SystemService
             timeout = Math.min(timeout,
                     mScreenTimeoutConstants.getMaximumScreenOffTimeoutFromDeviceAdminLocked());
         }
-        if (com.android.server.power.feature.flags.Flags.enforceAdminTimeoutForSecondaryUsers()
+        if (Flags.enforceAdminTimeoutForSecondaryUsers()
                 && UserManager.isHeadlessSystemUserMode()
                 && mUserId != UserHandle.USER_SYSTEM) {
             long userMaxTimeout = getMaximumScreenOffTimeoutForSecondaryUserLocked();
@@ -3797,9 +3795,10 @@ public final class PowerManagerService extends SystemService
     private void handleSandman(int groupId) { // runs on handler thread
         // Handle preconditions.
         final boolean canDream;
-        boolean startDreaming;
+        final boolean startDreaming;
         final boolean lastDreamStartFailed;
         final int wakefulness;
+        final boolean wasSandmanSummoned;
         PowerGroup powerGroup;
         synchronized (mLock) {
             mSandmanScheduled = false;
@@ -3811,6 +3810,7 @@ public final class PowerManagerService extends SystemService
             wakefulness = powerGroup.getWakefulnessLocked();
             canDream = canDreamLocked(powerGroup);
             lastDreamStartFailed  = DreamManager.isDreamStartFailure(mLastDreamStopReason);
+            wasSandmanSummoned = powerGroup.isSandmanSummonedLocked();
             if (powerGroup.isSandmanSummonedLocked() && powerGroup.isReadyLocked()) {
                 startDreaming = canDream || canDozeLocked(powerGroup);
                 powerGroup.setSandmanSummonedLocked(/* isSandmanSummoned= */ false);
@@ -3914,11 +3914,17 @@ public final class PowerManagerService extends SystemService
                         dozePowerGroupLocked(powerGroup, now,
                                 PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, Process.SYSTEM_UID, false);
                     }
-                } else if (
-                    com.android.server.power.feature.flags.Flags.dreamFailureFallbackEnabled()
-                        && startDreamingFailed) {
+                } else if (Flags.dreamFailureFallbackEnabled() && startDreamingFailed) {
+                    // Dream was requested but failed to start, go to doze.
                     dozePowerGroupLocked(powerGroup, now,
                             PowerManager.GO_TO_SLEEP_REASON_DREAM_FAILED, Process.SYSTEM_UID,
+                            false);
+                } else if (Flags.dreamSkipToDozeFallbackEnabled()
+                            && (wasSandmanSummoned && !canDream)) {
+                    // Dream was requested but dream conditions were not met (e.g. battery level is
+                    // too low, ambient display is suppressed, global wakefulness not dreaming).
+                    dozePowerGroupLocked(powerGroup, now,
+                            PowerManager.GO_TO_SLEEP_REASON_DREAM_SKIPPED, Process.SYSTEM_UID,
                             false);
                 } else {
                     wakePowerGroupLocked(powerGroup, now,
@@ -4023,7 +4029,7 @@ public final class PowerManagerService extends SystemService
         boolean allDefaultAdjacentGroupsNonInteractive =
                 (!com.android.server.display.feature.flags.Flags.separateTimeouts()
                         || !isDefaultAdjacentGroupInteractiveLocked())
-                        || com.android.server.power.feature.flags.Flags.tapToWakeCd();
+                        || Flags.tapToWakeCd();
         return powerGroup.supportsSandmanLocked()
                 && powerGroup.getWakefulnessLocked() == WAKEFULNESS_DOZING
                 && allDefaultAdjacentGroupsNonInteractive;
@@ -6559,8 +6565,7 @@ public final class PowerManagerService extends SystemService
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.DEVICE_POWER,
                     null);
 
-            if (!mSystemReady && com.android.server.power.feature.flags.Flags
-                    .registerTimeoutPolicyListenersWhenSystemReady()) {
+            if (!mSystemReady && Flags.registerTimeoutPolicyListenersWhenSystemReady()) {
                 synchronized (mLock) {
                     mPendingScreenTimeoutPolicyListeners.add(new Pair<>(displayId, listener));
                 }
@@ -7481,7 +7486,7 @@ public final class PowerManagerService extends SystemService
 
         @Override // Binder call
         public void suppressAmbientDisplay(@NonNull String token, boolean suppress) {
-            if (Flags.lowLightDreamBehavior()) {
+            if (android.os.Flags.lowLightDreamBehavior()) {
                 // Use flagged-based suppression if new behavior is available.
                 suppressAmbientDisplayBehavior(token, suppress
                         ? PowerManager.FLAG_AMBIENT_SUPPRESSION_ALL
@@ -7504,7 +7509,7 @@ public final class PowerManagerService extends SystemService
         @Override // Binder call
         public void suppressAmbientDisplayBehavior(@NonNull String token,
                 @FlagAmbientSuppression int flags) {
-            if (!Flags.lowLightDreamBehavior()) {
+            if (!android.os.Flags.lowLightDreamBehavior()) {
                 throw new IllegalArgumentException("suppressAmbientDisplayBehavior should only"
                         + "be called if lowLightDreamBehavior is enabled");
             }
