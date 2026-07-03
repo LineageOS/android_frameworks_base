@@ -16,6 +16,7 @@
 
 package com.android.settingslib.spaprivileged.model.enterprise
 
+import android.app.admin.PolicyIdentifier
 import android.content.Context
 import android.os.UserHandle
 import android.os.UserManager
@@ -24,6 +25,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.settingslib.RestrictedLockUtils.EnforcedAdmin
 import com.android.settingslib.RestrictedLockUtilsInternal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flow
@@ -32,33 +34,36 @@ import kotlinx.coroutines.flow.flowOn
 data class EnhancedConfirmation(
     val key: String,
     val packageName: String,
-    val isRestrictedSettingAllowed: Boolean?
+    val isRestrictedSettingAllowed: Boolean?,
 )
+
 data class Restrictions(
     val userId: Int = UserHandle.myUserId(),
-    val keys: List<String>,
+    val keys: List<String> = emptyList(),
+    val policyIdentifiers: List<PolicyIdentifier<*>> = emptyList(),
     val enhancedConfirmation: EnhancedConfirmation? = null,
 ) {
     fun isEmpty(): Boolean {
-        return keys.isEmpty() && enhancedConfirmation == null
+        return if (android.app.admin.flags.Flags.policyStreamliningCellularDataUsage()) {
+            keys.isEmpty() && policyIdentifiers.isEmpty() && enhancedConfirmation == null
+        } else {
+            keys.isEmpty() && enhancedConfirmation == null
+        }
     }
 }
 
 interface RestrictionsProvider {
-    @Composable
-    fun restrictedModeState(): State<RestrictedMode?>
+    @Composable fun restrictedModeState(): State<RestrictedMode?>
 }
 
 typealias RestrictionsProviderFactory = (Context, Restrictions) -> RestrictionsProvider
 
 @Composable
 internal fun RestrictionsProviderFactory.rememberRestrictedMode(
-    restrictions: Restrictions,
+    restrictions: Restrictions
 ): State<RestrictedMode?> {
     val context = LocalContext.current
-    val restrictionsProvider = remember(restrictions) {
-        this(context, restrictions)
-    }
+    val restrictionsProvider = remember(restrictions) { this(context, restrictions) }
     return restrictionsProvider.restrictedModeState()
 }
 
@@ -68,9 +73,7 @@ internal class RestrictionsProviderImpl(
 ) : RestrictionsProvider {
     private val userManager by lazy { UserManager.get(context) }
 
-    private val restrictedMode = flow {
-        emit(getRestrictedMode())
-    }.flowOn(Dispatchers.IO)
+    internal val restrictedMode = flow { emit(getRestrictedMode()) }.flowOn(Dispatchers.IO)
 
     @Composable
     override fun restrictedModeState() =
@@ -90,6 +93,23 @@ internal class RestrictionsProviderImpl(
                     enforcedAdmin = it,
                     userId = restrictions.userId
                 ) }
+        }
+
+        if (android.app.admin.flags.Flags.policyStreamliningCellularDataUsage()) {
+            for (policyId in restrictions.policyIdentifiers) {
+                RestrictedLockUtilsInternal.checkIfPolicyEnforced(
+                        context,
+                        policyId,
+                        restrictions.userId,
+                    )
+                    ?.let {
+                        return BlockedByAdminImpl(
+                            context = context,
+                            enforcedAdmin = EnforcedAdmin(it.componentName, it.userHandle),
+                            userId = restrictions.userId,
+                        )
+                    }
+            }
         }
 
         restrictions.enhancedConfirmation?.let { ec ->

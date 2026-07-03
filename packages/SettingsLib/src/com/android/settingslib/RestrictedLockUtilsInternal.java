@@ -22,7 +22,6 @@ import static android.app.admin.DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY
 import static android.app.admin.DevicePolicyManager.PROFILE_KEYGUARD_FEATURES_AFFECT_OWNER;
 import static android.app.admin.DpcAuthority.DPC_AUTHORITY;
 import static android.app.admin.flags.Flags.policyStreamlining;
-import static android.app.admin.flags.Flags.policyStreamliningSubscriptions;
 import static android.app.admin.flags.Flags.policyStreamliningWifiTetheringMinimumSecurityLevel;
 import static android.app.role.RoleManager.ROLE_FINANCED_DEVICE_KIOSK;
 
@@ -36,6 +35,7 @@ import android.app.admin.DevicePolicyManager;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.PackagePolicy;
 import android.app.admin.PolicyEnforcementInfo;
+import android.app.admin.PolicyIdentifier;
 import android.app.admin.SystemAuthority;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.ecm.EnhancedConfirmationManager;
@@ -1214,6 +1214,32 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             return admin;
         }
         return EnforcedAdmin.createDefaultEnforcedAdminWithRestriction(null);
+    }
+
+    /**
+     * Checks if the given policy is enforced by any admin.
+     *
+     * @param policyIdentifier Policy to check
+     * @param userId User which we need to check if policy is enforced on.
+     * @return EnforcingAdmin Object containing the enforced admin details, or {@code null} if not
+     *     enforced.
+     */
+    @Nullable
+    public static EnforcingAdmin checkIfPolicyEnforced(
+            @NonNull Context context, @NonNull PolicyIdentifier<?> policyIdentifier, int userId) {
+        if (!android.app.admin.flags.Flags.policyStreamliningCellularDataUsage()) {
+            return null;
+        }
+        final DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        if (dpm == null) {
+            return null;
+        }
+        PolicyEnforcementInfo info =
+                dpm.getEnforcingAdminsForPolicy(policyIdentifier, userId);
+        if (info == null || !info.shouldShowEnforcingAdminDetails()) {
+            return null;
+        }
+        return info.getMostImportantEnforcingAdmin();
     }
 
     /**
