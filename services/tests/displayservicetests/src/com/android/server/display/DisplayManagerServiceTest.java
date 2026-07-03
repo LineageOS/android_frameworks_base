@@ -88,6 +88,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.annotation.NonNull;
@@ -6232,6 +6233,7 @@ public class DisplayManagerServiceTest {
         mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
+        IBinder mockBinder = mock(IBinder.class);
 
         Function<SparseIntArray, SparseDoubleArray> overrideFn = (displayIdMap) -> {
             mPermissionEnforcer.grant(CONTROL_DISPLAY_BRIGHTNESS);
@@ -6242,7 +6244,8 @@ public class DisplayManagerServiceTest {
                             BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
                             .setMinBrightness(123f)
                             .setBrightnessUnit(BRIGHTNESS_UNIT_NITS)
-                            .build());
+                            .build(),
+                    mockBinder);
             expectedBrightnessMap.put(nitsDisplay, 123f);
 
             int percentageDisplay = displayIdMap.get(BRIGHTNESS_UNIT_PERCENTAGE);
@@ -6251,7 +6254,8 @@ public class DisplayManagerServiceTest {
                             BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
                             .setMinBrightness(35f)
                             .setBrightnessUnit(BRIGHTNESS_UNIT_PERCENTAGE)
-                            .build());
+                            .build(),
+                    mockBinder);
             expectedBrightnessMap.put(percentageDisplay, 35f);
 
             int rawDisplay = displayIdMap.get(BRIGHTNESS_UNIT_RAW);
@@ -6260,7 +6264,8 @@ public class DisplayManagerServiceTest {
                             BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
                             .setMinBrightness(0.456f)
                             .setBrightnessUnit(BRIGHTNESS_UNIT_RAW)
-                            .build());
+                            .build(),
+                    mockBinder);
             expectedBrightnessMap.put(rawDisplay, 0.456f);
             return expectedBrightnessMap;
         };
@@ -6271,14 +6276,70 @@ public class DisplayManagerServiceTest {
                             BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
                             .build();
             displayManagerBinderService.setBrightnessRangeOverride(
-                    displayIdMap.get(BRIGHTNESS_UNIT_NITS),
-                    clearRequest);
+                    displayIdMap.get(BRIGHTNESS_UNIT_NITS), clearRequest, mockBinder);
             displayManagerBinderService.setBrightnessRangeOverride(
-                    displayIdMap.get(BRIGHTNESS_UNIT_PERCENTAGE),
-                    clearRequest);
+                    displayIdMap.get(BRIGHTNESS_UNIT_PERCENTAGE), clearRequest, mockBinder);
             displayManagerBinderService.setBrightnessRangeOverride(
-                    displayIdMap.get(BRIGHTNESS_UNIT_RAW),
-                    clearRequest);
+                    displayIdMap.get(BRIGHTNESS_UNIT_RAW), clearRequest, mockBinder);
+        };
+
+        testDisplayOverrideThenResetBrightnessByUnits(overrideFn, resetFn);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
+    public void testBrightnessRangeOverride_binderDied_clearsAllOverrides() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        mDisplayManager.windowManagerAndInputReady();
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        DisplayManagerService.BinderService displayManagerBinderService =
+                mDisplayManager.new BinderService();
+        IBinder mockBinder = mock(IBinder.class);
+
+        Function<SparseIntArray, SparseDoubleArray> overrideFn = (displayIdMap) -> {
+            mPermissionEnforcer.grant(CONTROL_DISPLAY_BRIGHTNESS);
+            SparseDoubleArray expectedBrightnessMap = new SparseDoubleArray();
+            int nitsDisplay = displayIdMap.get(BRIGHTNESS_UNIT_NITS);
+            displayManagerBinderService.setBrightnessRangeOverride(nitsDisplay,
+                    new BrightnessRangeOverrideRequest.Builder(
+                            BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
+                            .setMinBrightness(123f)
+                            .setBrightnessUnit(BRIGHTNESS_UNIT_NITS)
+                            .build(),
+                    mockBinder);
+            expectedBrightnessMap.put(nitsDisplay, 123f);
+
+            int percentageDisplay = displayIdMap.get(BRIGHTNESS_UNIT_PERCENTAGE);
+            displayManagerBinderService.setBrightnessRangeOverride(percentageDisplay,
+                    new BrightnessRangeOverrideRequest.Builder(
+                            BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
+                            .setMinBrightness(35f)
+                            .setBrightnessUnit(BRIGHTNESS_UNIT_PERCENTAGE)
+                            .build(),
+                    mockBinder);
+            expectedBrightnessMap.put(percentageDisplay, 35f);
+
+            int rawDisplay = displayIdMap.get(BRIGHTNESS_UNIT_RAW);
+            displayManagerBinderService.setBrightnessRangeOverride(rawDisplay,
+                    new BrightnessRangeOverrideRequest.Builder(
+                            BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
+                            .setMinBrightness(0.456f)
+                            .setBrightnessUnit(BRIGHTNESS_UNIT_RAW)
+                            .build(),
+                    mockBinder);
+            expectedBrightnessMap.put(rawDisplay, 0.456f);
+            return expectedBrightnessMap;
+        };
+
+        Consumer<SparseIntArray> resetFn = (displayIdMap) -> {
+            try {
+                ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                        ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+                verify(mockBinder, times(3)).linkToDeath(deathRecipientCaptor.capture(), anyInt());
+                deathRecipientCaptor.getAllValues().forEach(IBinder.DeathRecipient::binderDied);
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
         };
 
         testDisplayOverrideThenResetBrightnessByUnits(overrideFn, resetFn);
@@ -6299,11 +6360,13 @@ public class DisplayManagerServiceTest {
         BrightnessRangeOverrideRequest.Builder requestBuilder =
                 new BrightnessRangeOverrideRequest.Builder(
                         BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION);
+        IBinder mockBinder = mock(IBinder.class);
 
         assertThrows(IllegalArgumentException.class,
                 () -> displayManagerBinderService.setBrightnessRangeOverride(
                         Display.DEFAULT_DISPLAY,
-                        requestBuilder.setMinBrightness(-2).build()));
+                        requestBuilder.setMinBrightness(-2).build(),
+                        mockBinder));
 
         assertThrows(IllegalArgumentException.class,
                 () -> displayManagerBinderService.setBrightnessRangeOverride(
@@ -6312,7 +6375,8 @@ public class DisplayManagerServiceTest {
                                 .setMinBrightness(0)
                                 .setMaxBrightness(101)
                                 .setBrightnessUnit(BRIGHTNESS_UNIT_PERCENTAGE)
-                                .build()));
+                                .build(),
+                        mockBinder));
 
         assertThrows(IllegalArgumentException.class,
                 () -> displayManagerBinderService.setBrightnessRangeOverride(
@@ -6321,7 +6385,8 @@ public class DisplayManagerServiceTest {
                                 .setMinBrightness(50)
                                 .setMaxBrightness(40)
                                 .setBrightnessUnit(BRIGHTNESS_UNIT_PERCENTAGE)
-                                .build()));
+                                .build(),
+                        mockBinder));
     }
 
     @Test
@@ -6336,6 +6401,7 @@ public class DisplayManagerServiceTest {
         initDisplayPowerController(localService);
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
+        IBinder mockBinder = mock(IBinder.class);
 
         assertThrows(IllegalArgumentException.class,
                 () -> displayManagerBinderService.setBrightnessRangeOverride(
@@ -6344,7 +6410,8 @@ public class DisplayManagerServiceTest {
                                 BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
                                 .setMinBrightness(0)
                                 .setBrightnessUnit(100) // Invalid unit
-                                .build()));
+                                .build(),
+                        mockBinder));
     }
 
     @Test
@@ -6359,13 +6426,15 @@ public class DisplayManagerServiceTest {
         initDisplayPowerController(localService);
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
+        IBinder mockBinder = mock(IBinder.class);
 
         assertThrows(SecurityException.class,
                 () -> displayManagerBinderService.setBrightnessRangeOverride(
                         Display.DEFAULT_DISPLAY,
                         new BrightnessRangeOverrideRequest.Builder(
                                 BrightnessRangeOverrideRequest.REASON_USER_AUTHENTICATION)
-                                .build()));
+                                .build(),
+                        mockBinder));
     }
 
     private void testDisplayOverrideThenResetBrightnessByUnits(

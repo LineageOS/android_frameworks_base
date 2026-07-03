@@ -25,17 +25,24 @@ import android.annotation.FloatRange;
 import android.hardware.display.BrightnessInfo;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.RemoteException;
+import android.util.Pair;
+import android.util.Slog;
+import android.util.SparseArray;
+import android.util.SparseBooleanArray;
 import android.util.SparseDoubleArray;
-import android.util.Log;
 import android.util.MathUtils;
 
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.DisplayBrightnessState;
+import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.brightness.clamper.BrightnessClamperController.ClamperChangeListener;
 import com.android.server.display.brightness.clamper.BrightnessClamperController.ModifiersAggregatedState;
 import com.android.server.display.brightness.clamper.BrightnessClamperController.StatefulModifier;
 
 import java.io.PrintWriter;
+import java.util.NoSuchElementException;
 
 /**
  * Modifier that applies brightness override in the form of a range, without modifying the overall
@@ -52,8 +59,7 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
     private static final String TAG = "BrightnessRangeOverrideModifier";
 
     private final Handler mHandler;
-    private final SparseDoubleArray mMinBrightnessMap = new SparseDoubleArray();
-    private final SparseDoubleArray mMaxBrightnessMap = new SparseDoubleArray();
+    private final SparseArray<ActiveOverride> mOverrides = new SparseArray<>();
     private final ClamperChangeListener mChangeListener;
 
     private float mMinBrightness = BRIGHTNESS_MIN;
@@ -88,22 +94,14 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
     @Override
     public void dump(PrintWriter writer) {
         writer.println("BrightnessRangeOverrideModifier:");
-        StringBuilder map = new StringBuilder("{");
-        for (int i = 0; i < mMinBrightnessMap.size(); i++) {
-            int reason = mMinBrightnessMap.keyAt(i);
-            map.append(reason)
-                    .append(":[")
-                    .append(mMinBrightnessMap.get(reason, BRIGHTNESS_MIN))
-                    .append(",")
-                    .append(mMaxBrightnessMap.get(reason, BRIGHTNESS_MAX))
-                    .append("],");
-        }
-        map.append("}");
-        writer.println("  mBrightnessRangeMap: " + map);
         writer.println("  mMinBrightness: " + mMinBrightness);
         writer.println("  mMaxBrightness: " + mMaxBrightness);
         writer.println("  mApplied: " + mApplied);
         writer.println("  mStopped: " + mStopped);
+        writer.println("  Overrides:");
+        for (int i = 0; i < mOverrides.size(); i++) {
+            writer.println("    " + mOverrides.valueAt(i));
+        }
     }
 
     @Override
@@ -128,51 +126,72 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
         }
     }
 
-    public void setBrightnessRange(
-            @FloatRange(from = 0f, to = 1f) float min,
-            @FloatRange(from = 0f, to = 1f) float max,
-            int reason) {
-        if (!isValidBrightnessValue(min) || !isValidBrightnessValue(max) || min > max) {
-            Log.e(TAG, "Bad value for range " + reason + ": [" + min + ", " + max + "]",
-                    new Exception());
+    public void setBrightnessRange(BrightnessRangeOverride request) {
+        if (!isValidBrightnessValue(request.minBrightness())
+                || !isValidBrightnessValue(request.maxBrightness())
+                || request.minBrightness() > request.maxBrightness()) {
+            Slog.e(TAG, "Bad brightness range override: " + request, new Exception());
             return;
         }
-
         mHandler.post(
                 () -> {
-                    float lastMin = mMinBrightness;
-                    float lastMax = mMaxBrightness;
-                    putBrightnessRange(min, max, reason);
+                    putRequest(request);
                     reconfigureBrightnessRange();
-                    if (!BrightnessSynchronizer.floatEquals(lastMin, mMinBrightness)
-                            || !BrightnessSynchronizer.floatEquals(lastMax, mMaxBrightness)) {
-                        mChangeListener.onChanged();
-                    }
                 });
     }
 
-    private void putBrightnessRange(float min, float max, int reason) {
-        if (BrightnessSynchronizer.floatEquals(min, BRIGHTNESS_MIN)
-                && BrightnessSynchronizer.floatEquals(max, BRIGHTNESS_MAX)) {
-            mMinBrightnessMap.delete(reason);
-            mMaxBrightnessMap.delete(reason);
-        } else {
-            mMinBrightnessMap.put(reason, min);
-            mMaxBrightnessMap.put(reason, max);
+    private void putRequest(BrightnessRangeOverride request) {
+        int reason = request.reason();
+        ActiveOverride oldOverride = mOverrides.get(reason);
+
+        if (!request.isFullBrightnessRange()
+                && oldOverride != null
+                && oldOverride.isSameToken(request)) {
+            // Same client is updating the override range, keep link to death and update request.
+            oldOverride.updateOverrideRequest(request);
+            return;
+        }
+
+        // If client is requesting full brightness range then remove it by setting it to null.
+        ActiveOverride newOverride =
+                request.isFullBrightnessRange() ? null : new ActiveOverride(request);
+
+        try {
+            // First try to link to new client token, request will be ignored if this fails.
+            if (newOverride != null) {
+                newOverride.linkToDeath();
+            }
+            // Unlink and remove old override for same reason, new request was successfully linked.
+            if (oldOverride != null) {
+                oldOverride.unlinkToDeath();
+                mOverrides.delete(reason);
+            }
+            // Save new override.
+            if (newOverride != null) {
+                mOverrides.put(reason, newOverride);
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to link to death, ignoring request " + newOverride, e);
         }
     }
 
     private void reconfigureBrightnessRange() {
-        mMaxBrightness = BRIGHTNESS_MAX;
-        for (int i = 0; i < mMaxBrightnessMap.size(); i++) {
-            mMaxBrightness = MathUtils.min(mMaxBrightness, (float) mMaxBrightnessMap.valueAt(i));
-        }
+        float lastMin = mMinBrightness;
+        float lastMax = mMaxBrightness;
         mMinBrightness = BRIGHTNESS_MIN;
-        for (int i = 0; i < mMinBrightnessMap.size(); i++) {
-            mMinBrightness = MathUtils.max(mMinBrightness, (float) mMinBrightnessMap.valueAt(i));
+        mMaxBrightness = BRIGHTNESS_MAX;
+        for (int i = 0; i < mOverrides.size(); i++) {
+            BrightnessRangeOverride override = mOverrides.valueAt(i).mRequest;
+            mMinBrightness = MathUtils.max(mMinBrightness, override.minBrightness());
+            mMaxBrightness = MathUtils.min(mMaxBrightness, override.maxBrightness());
         }
         // Prioritize the max brightness limit.
         mMinBrightness = MathUtils.min(mMinBrightness, mMaxBrightness);
+        // Notify if range has changed.
+        if (!BrightnessSynchronizer.floatEquals(lastMin, mMinBrightness)
+                || !BrightnessSynchronizer.floatEquals(lastMax, mMaxBrightness)) {
+            mChangeListener.onChanged();
+        }
     }
 
     private boolean shouldApply() {
@@ -185,5 +204,53 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
         // mMinBrightness < mMaxBrightness is always true so here we only need to check if the
         // at least one of the bounds is set and the brightness is outside the range.
         return shouldApply() && (brightness < mMinBrightness || brightness > mMaxBrightness);
+    }
+
+    /** Helper class to track active overrides and link to client token death. */
+    private final class ActiveOverride implements IBinder.DeathRecipient {
+        BrightnessRangeOverride mRequest;
+
+        ActiveOverride(BrightnessRangeOverride request) {
+            mRequest = request;
+        }
+
+        boolean isSameToken(BrightnessRangeOverride request) {
+            return mRequest.token().equals(request.token());
+        }
+
+        void updateOverrideRequest(BrightnessRangeOverride newRequest) {
+            mRequest = newRequest;
+        }
+
+        @Override
+        public void binderDied() {
+            mHandler.post(() -> {
+                final int reason = mRequest.reason();
+                ActiveOverride override = mOverrides.get(reason);
+                if (override == null || !override.isSameToken(mRequest)) {
+                    // Active override for this reason is no longer from the same client, ignore it.
+                    return;
+                }
+                mOverrides.delete(reason);
+                reconfigureBrightnessRange();
+            });
+        }
+
+        void linkToDeath() throws RemoteException {
+            mRequest.token().linkToDeath(this, 0);
+        }
+
+        void unlinkToDeath() {
+            try {
+                mRequest.token().unlinkToDeath(this, 0);
+            } catch (NoSuchElementException e) {
+                Slog.e(TAG, "Failed to unlink to death", e);
+            }
+        }
+
+        @Override
+        public String toString() {
+            return mRequest.toString();
+        }
     }
 }

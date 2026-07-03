@@ -1271,7 +1271,7 @@ public final class DisplayManagerGlobal {
     public void setBrightnessRangeOverride(int displayId,
             @NonNull BrightnessRangeOverrideRequest request) {
         try {
-            mDm.setBrightnessRangeOverride(displayId, request);
+            mDm.setBrightnessRangeOverride(displayId, request, mToken);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }

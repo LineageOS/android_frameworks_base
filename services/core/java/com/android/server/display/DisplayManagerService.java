@@ -4880,17 +4880,18 @@ public final class DisplayManagerService extends SystemService {
     }
 
     private void setBrightnessRangeOverrideInternal(int displayId,
-            @NonNull BrightnessRangeOverrideRequest request) {
+            @NonNull BrightnessRangeOverrideRequest request, @NonNull IBinder token) {
         if (!Flags.minBrightnessOverrideEnabled()) {
             return;
         }
         checkNotNull(request);
+        checkNotNull(token);
         DisplayPowerController dpc;
         synchronized (mSyncRoot) {
             dpc = mDisplayPowerControllers.get(displayId);
         }
         if (dpc != null) {
-            dpc.setBrightnessRangeOverrideRequest(toBrightnessRangeOverride(dpc, request));
+            dpc.setBrightnessRangeOverrideRequest(toBrightnessRangeOverride(dpc, request, token));
         }
     }
 
@@ -5006,7 +5007,7 @@ public final class DisplayManagerService extends SystemService {
     }
 
     private static BrightnessRangeOverride toBrightnessRangeOverride(
-            DisplayPowerController dpc, BrightnessRangeOverrideRequest request) {
+            DisplayPowerController dpc, BrightnessRangeOverrideRequest request, IBinder token) {
         float minBrightness = request.getMinBrightness();
         float maxBrightness = request.getMaxBrightness();
         int brightnessUnit = request.getBrightnessUnit();
@@ -5021,7 +5022,8 @@ public final class DisplayManagerService extends SystemService {
                     "Invalid brightness range: [" + minBrightness + ", " + maxBrightness + "] unit="
                             + brightnessUnitToString(brightnessUnit));
         }
-        return new BrightnessRangeOverride(rawMinBrightness, rawMaxBrightness, request.getReason());
+        return new BrightnessRangeOverride(rawMinBrightness, rawMaxBrightness, request.getReason(),
+                token);
     }
 
     private void checkBrightnessUnit(@DisplayManager.BrightnessUnit int unit, int pid, int uid) {
@@ -6568,9 +6570,9 @@ public final class DisplayManagerService extends SystemService {
         @EnforcePermission(CONTROL_DISPLAY_BRIGHTNESS)
         @Override // Binder call
         public void setBrightnessRangeOverride(int displayId,
-                BrightnessRangeOverrideRequest request) {
+                BrightnessRangeOverrideRequest request, IBinder token) {
             setBrightnessRangeOverride_enforcePermission();
-            setBrightnessRangeOverrideInternal(displayId, request);
+            setBrightnessRangeOverrideInternal(displayId, request, token);
         }
 
         @EnforcePermission(CONTROL_DISPLAY_BRIGHTNESS)

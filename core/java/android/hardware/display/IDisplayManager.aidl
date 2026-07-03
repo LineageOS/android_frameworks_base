@@ -175,7 +175,8 @@ interface IDisplayManager {
 
     // Set the display brightness range override.
     @EnforcePermission("CONTROL_DISPLAY_BRIGHTNESS")
-    void setBrightnessRangeOverride(int displayId, in BrightnessRangeOverrideRequest request);
+    void setBrightnessRangeOverride(int displayId,
+           in BrightnessRangeOverrideRequest request, in IBinder token);
 
     // Saves the display brightness.
     @EnforcePermission("CONTROL_DISPLAY_BRIGHTNESS")

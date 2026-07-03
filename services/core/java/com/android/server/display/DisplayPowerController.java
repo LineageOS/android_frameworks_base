@@ -824,8 +824,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     }
 
     public void setBrightnessRangeOverrideRequest(@NonNull BrightnessRangeOverride request) {
-        mBrightnessClamperController.setBrightnessRangeOverride(
-                request.minBrightness(), request.maxBrightness(), request.reason());
+        mBrightnessClamperController.setBrightnessRangeOverride(request);
     }
 
     public void setDisplayOffloadSession(DisplayOffloadSession session) {
