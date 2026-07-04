@@ -18,4 +18,4 @@ package com.android.systemui.kosmos.audio
 
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.audioManager: FakeAudioManager by Kosmos.Fixture { FakeAudioManager() }
+var Kosmos.audioManager: FakeAudioManager by Kosmos.Fixture { FakeAudioManager() }

@@ -46,14 +46,12 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField1",
-                    0,
                     "int",
                     isNested = false,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField3",
-                    1,
                     "String",
                     isNested = false,
                 ),
@@ -96,11 +94,10 @@ class FieldMutationInstrumentorTest : TestBase() {
     fun assignmentInConstructor() {
         val trackedFields =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false),
+                TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false),
                 TrackedField(
                     "com.example.MyClass",
                     "mList",
-                    1,
                     "Integer",
                     isNested = false,
                     collectionType = CollectionType.LIST,
@@ -108,7 +105,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField1",
-                    0,
                     "int",
                     isNested = false,
                 ),
@@ -153,8 +149,8 @@ class FieldMutationInstrumentorTest : TestBase() {
                     public MyClass(MyClass other, WindowState windowState) {
                         mTrackedField = 10;
                         mList.add(1);
-                        int ${'$'}ChangeLog_oldValue_0 = other.mTrackedField; other.mTrackedField = 10; if (${'$'}ChangeLog_oldValue_0 != other.mTrackedField) { other.${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); }
-                        other.${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); other.mList.add(1);
+                        int ${'$'}ChangeLog_oldValue_0 = other.mTrackedField; other.mTrackedField = 10; if (${'$'}ChangeLog_oldValue_0 != other.mTrackedField) { other.${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); }
+                        other.${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); other.mList.add(1);
                         int ${'$'}ChangeLog_oldValue_1 = windowState.mTrackedField1; windowState.mTrackedField1 = 10; if (${'$'}ChangeLog_oldValue_1 != windowState.mTrackedField1) { windowState.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); }
                     }
                 }
@@ -170,14 +166,12 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField1",
-                    0,
                     "int",
                     isNested = false,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField2",
-                    1,
                     "int",
                     isNested = false,
                 ),
@@ -220,18 +214,16 @@ class FieldMutationInstrumentorTest : TestBase() {
     fun chainedAssignments() {
         val trackedFields =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false),
+                TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField1",
-                    0,
                     "int",
                     isNested = false,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField2",
-                    1,
                     "int",
                     isNested = false,
                 ),
@@ -311,21 +303,18 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowContainer",
                     "mTrackedField0",
-                    0,
                     "int",
                     isNested = false,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowContainer",
                     "mTrackedField1",
-                    1,
                     "int",
                     isNested = false,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField1",
-                    0,
                     "int",
                     isNested = false,
                 ),
@@ -373,7 +362,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowContainer",
                     "mTrackedField1",
-                    1,
                     "int",
                     isNested = false,
                 )
@@ -400,7 +388,7 @@ class FieldMutationInstrumentorTest : TestBase() {
 
                 class MyClass {
                     void assign(WindowState windowState) {
-                        com.android.server.wm.WindowContainer ${'$'}ChangeLog_scope_0 = ((com.android.server.wm.WindowContainer) windowState); int ${'$'}ChangeLog_oldValue_1 = ${'$'}ChangeLog_scope_0.mTrackedField1; ${'$'}ChangeLog_scope_0.mTrackedField1 = 10; if (${'$'}ChangeLog_oldValue_1 != ${'$'}ChangeLog_scope_0.mTrackedField1) { ${'$'}ChangeLog_scope_0.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowContainer_setDirty(1); }
+                        com.android.server.wm.WindowContainer ${'$'}ChangeLog_scope_0 = ((com.android.server.wm.WindowContainer) windowState); int ${'$'}ChangeLog_oldValue_1 = ${'$'}ChangeLog_scope_0.mTrackedField1; ${'$'}ChangeLog_scope_0.mTrackedField1 = 10; if (${'$'}ChangeLog_oldValue_1 != ${'$'}ChangeLog_scope_0.mTrackedField1) { ${'$'}ChangeLog_scope_0.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowContainer_setDirty(0); }
                     }
                 }
                 """
@@ -411,7 +399,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test
     fun assignmentUsingThis() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "value", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "value", "int", isNested = false))
 
         val code =
             """
@@ -449,7 +437,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test
     fun assignmentWithExpression() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "bitset", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "bitset", "int", isNested = false))
 
         val code =
             """
@@ -497,7 +485,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test
     fun assignmentWithRhsSideEffects() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -547,21 +535,18 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField1",
-                    0,
                     "int",
                     isNested = false,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField2",
-                    1,
                     "int",
                     isNested = false,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mList1",
-                    2,
                     "Integer",
                     isNested = false,
                     collectionType = CollectionType.LIST,
@@ -569,7 +554,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mList2",
-                    3,
                     "Integer",
                     isNested = false,
                     collectionType = CollectionType.LIST,
@@ -621,23 +605,23 @@ class FieldMutationInstrumentorTest : TestBase() {
                     }
 
                     void simpleFieldAssignment() {
-                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_0 = getNextWindow(); int ${'$'}ChangeLog_oldValue_1 = ${'$'}ChangeLog_scope_0.mTrackedField1; ${'$'}ChangeLog_scope_0.mTrackedField1 = 10; if (${'$'}ChangeLog_oldValue_1 != ${'$'}ChangeLog_scope_0.mTrackedField1) { ${'$'}ChangeLog_scope_0.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); }
+                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_0 = getNextWindow(); int ${'$'}ChangeLog_oldValue_1 = ${'$'}ChangeLog_scope_0.mTrackedField1; ${'$'}ChangeLog_scope_0.mTrackedField1 = 10; if (${'$'}ChangeLog_oldValue_1 != ${'$'}ChangeLog_scope_0.mTrackedField1) { ${'$'}ChangeLog_scope_0.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(2); }
                     }
 
                     void chainedFieldAssignment() {
-                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_2 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_4 = getNextWindow(); int ${'$'}ChangeLog_oldValue_3 = ${'$'}ChangeLog_scope_2.mTrackedField1; int ${'$'}ChangeLog_oldValue_5 = ${'$'}ChangeLog_scope_4.mTrackedField2; ${'$'}ChangeLog_scope_2.mTrackedField1 = ${'$'}ChangeLog_scope_4.mTrackedField2 = 10; if (${'$'}ChangeLog_oldValue_3 != ${'$'}ChangeLog_scope_2.mTrackedField1) { ${'$'}ChangeLog_scope_2.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); } if (${'$'}ChangeLog_oldValue_5 != ${'$'}ChangeLog_scope_4.mTrackedField2) { ${'$'}ChangeLog_scope_4.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(1); }
+                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_2 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_4 = getNextWindow(); int ${'$'}ChangeLog_oldValue_3 = ${'$'}ChangeLog_scope_2.mTrackedField1; int ${'$'}ChangeLog_oldValue_5 = ${'$'}ChangeLog_scope_4.mTrackedField2; ${'$'}ChangeLog_scope_2.mTrackedField1 = ${'$'}ChangeLog_scope_4.mTrackedField2 = 10; if (${'$'}ChangeLog_oldValue_3 != ${'$'}ChangeLog_scope_2.mTrackedField1) { ${'$'}ChangeLog_scope_2.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(2); } if (${'$'}ChangeLog_oldValue_5 != ${'$'}ChangeLog_scope_4.mTrackedField2) { ${'$'}ChangeLog_scope_4.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(3); }
                     }
 
                     void simpleCollectionMutation() {
-                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_6 = getNextWindow(); ${'$'}ChangeLog_scope_6.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(2); ${'$'}ChangeLog_scope_6.mList1.remove(10);
+                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_6 = getNextWindow(); ${'$'}ChangeLog_scope_6.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); ${'$'}ChangeLog_scope_6.mList1.remove(10);
                     }
 
                     void multipleCollectionMutationsInSameStatement1() {
-                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_7 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_8 = getNextWindow(); ${'$'}ChangeLog_scope_7.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(2); ${'$'}ChangeLog_scope_8.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(3); ${'$'}ChangeLog_scope_7.mList1.remove(${'$'}ChangeLog_scope_8.mList2.remove(10));
+                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_7 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_8 = getNextWindow(); ${'$'}ChangeLog_scope_7.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); ${'$'}ChangeLog_scope_8.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(1); ${'$'}ChangeLog_scope_7.mList1.remove(${'$'}ChangeLog_scope_8.mList2.remove(10));
                     }
 
                     void multipleCollectionMutationsInSameStatement2() {
-                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_9 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_10 = getNextWindow(); ${'$'}ChangeLog_scope_9.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(2); ${'$'}ChangeLog_scope_10.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(3); boolean removed = ${'$'}ChangeLog_scope_9.mList1.remove(10) || ${'$'}ChangeLog_scope_10.mList2.remove(11);
+                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_9 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_10 = getNextWindow(); ${'$'}ChangeLog_scope_9.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); ${'$'}ChangeLog_scope_10.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(1); boolean removed = ${'$'}ChangeLog_scope_9.mList1.remove(10) || ${'$'}ChangeLog_scope_10.mList2.remove(11);
                     }
                 }
                 """
@@ -648,7 +632,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test
     fun compoundAssignment() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -686,7 +670,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test
     fun assignmentInUnaryOperator() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -726,7 +710,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test
     fun assignmentInBlockWithoutParenthesis() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -776,7 +760,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "android.content.res.Configuration",
                     "screenLayout",
-                    0,
                     "int",
                     isNested = false,
                 )
@@ -817,9 +800,9 @@ class FieldMutationInstrumentorTest : TestBase() {
     fun assignmentWithComment() {
         val trackedFields =
             listOf(
-                TrackedField("com.example.MyClass", "value0", 0, "int", isNested = false),
-                TrackedField("com.example.MyClass", "value1", 1, "int", isNested = false),
-                TrackedField("com.example.MyClass", "value2", 2, "int", isNested = false),
+                TrackedField("com.example.MyClass", "value0", "int", isNested = false),
+                TrackedField("com.example.MyClass", "value1", "int", isNested = false),
+                TrackedField("com.example.MyClass", "value2", "int", isNested = false),
             )
 
         val code =
@@ -872,7 +855,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mArray",
-                    2,
                     "int",
                     isNested = false,
                     collectionType = CollectionType.ARRAY,
@@ -880,7 +862,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mList",
-                    0,
                     "Integer",
                     isNested = false,
                     collectionType = CollectionType.LIST,
@@ -888,7 +869,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mSparseArray",
-                    1,
                     "Integer",
                     isNested = false,
                     collectionType = CollectionType.SPARSE_ARRAY,
@@ -959,42 +939,42 @@ class FieldMutationInstrumentorTest : TestBase() {
                     SparseArray<Integer> mSparseArray;
 
                     void mutateArray() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mArray[0] = 1;
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mArray[0]++;
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); ++mArray[0];
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mArray[0] = 1;
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mArray[0]++;
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ++mArray[0];
                     }
 
                     void mutateList() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.add();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.addAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.addFirst();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.addLast();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.addAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.clear();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.iterator();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.listIterator();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.remove();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.removeFirst();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.removeIf();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.removeLast();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.removeAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.replaceAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.retainAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.set();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mList.sort();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.add();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addAll();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addFirst();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addLast();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addAll();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.clear();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.iterator();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.listIterator();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.remove();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeFirst();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeIf();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeLast();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeAll();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.replaceAll();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.retainAll();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.set();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.sort();
                     }
 
                     void mutateSparseArray() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.append();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.clear();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.delete();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.put();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.remove();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.removeAt();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.removeAtRange();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.removeReturnOld();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.set();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mSparseArray.setValueAt();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.append();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.clear();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.delete();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.put();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.remove();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.removeAt();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.removeAtRange();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.removeReturnOld();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.set();
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.setValueAt();
                     }
                 }
                 """
@@ -1009,7 +989,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mList1",
-                    1,
                     "Integer",
                     isNested = false,
                     collectionType = CollectionType.LIST,
@@ -1017,7 +996,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mList2",
-                    2,
                     "Integer",
                     isNested = false,
                     collectionType = CollectionType.LIST,
@@ -1066,22 +1044,22 @@ class FieldMutationInstrumentorTest : TestBase() {
                     List<Integer> mList2;
 
                     boolean mutateAndUseReturnValue() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); boolean removed = mList1.remove(0);
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); boolean removed = mList1.remove(0);
                         if (removed) {
                             // do something
                         }
                     }
 
                     boolean mutateAndReturnResult() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); return mList1.remove(0);
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); return mList1.remove(0);
                     }
 
                     void multipleMutationsInSameStatement1() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); boolean removed = mList1.remove(mList2.remove(10));
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); boolean removed = mList1.remove(mList2.remove(10));
                     }
 
                     void multipleMutationsInSameStatement2() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); boolean removed = mList1.remove(10) || mList2.remove(11);
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); boolean removed = mList1.remove(10) || mList2.remove(11);
                     }
                 }
                 """
@@ -1096,7 +1074,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mTrackedField3",
-                    0,
                     "String",
                     isNested = false,
                 )
@@ -1120,7 +1097,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInMethodCallIsNotSupported() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -1145,7 +1122,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     fun assignmentInIfConditionIsNotSupported() {
         val trackedFields =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", 0, "boolean", isNested = false)
+                TrackedField("com.example.MyClass", "mTrackedField", "boolean", isNested = false)
             )
 
         val code =
@@ -1171,7 +1148,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     fun assignmentInWhileConditionIsNotSupported() {
         val trackedFields =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", 0, "boolean", isNested = false)
+                TrackedField("com.example.MyClass", "mTrackedField", "boolean", isNested = false)
             )
 
         val code =
@@ -1198,7 +1175,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInForControlBlockIsNotSupported1() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -1222,7 +1199,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInForControlBlockIsNotSupported2() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -1246,7 +1223,7 @@ class FieldMutationInstrumentorTest : TestBase() {
     @Test(expected = IllegalArgumentException::class)
     fun mutationWithinNonInstrumentableClassIsNotSupported() {
         val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", 0, "int", isNested = false))
+            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
 
         val code =
             """
@@ -1278,6 +1255,8 @@ class FieldMutationInstrumentorTest : TestBase() {
                     .distinct()
                     .map { TrackedType(classFqn = it) }
             val graph = TrackedGraph(inferredTypes, trackedFields, nonInstrumentableClasses)
+            ImmutabilityAnalyzer().analyze(graph)
+            DirtyBitAssigner().assign(graph)
             val instrumentor = FieldMutationInstrumentor(graph)
             val changes = instrumentor.instrument(psiFile)
             return CodeTransformer().transform(originalCode, changes).trim()

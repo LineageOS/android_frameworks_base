@@ -18,6 +18,7 @@ package com.android.server.security.keychain;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.os.UserHandle;
 import android.security.KeyChainManager;
 
 import java.util.Objects;
@@ -34,8 +35,25 @@ public final class KeyPairAlias {
     public KeyPairAlias(
             @NonNull String alias, int userId, @KeyChainManager.KeyPairScope int scope) {
         this.alias = Objects.requireNonNull(alias);
-        this.userId = userId;
+        this.userId = scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE ? UserHandle.USER_ALL : userId;
         this.scope = scope;
+    }
+
+    /**
+     * Creates a KeyPairAlias for a device-scoped key.
+     */
+    @NonNull
+    public static KeyPairAlias device(@NonNull String alias) {
+        return new KeyPairAlias(
+                alias, UserHandle.USER_ALL, KeyChainManager.KEYPAIR_SCOPE_DEVICE);
+    }
+
+    /**
+     * Creates a KeyPairAlias for a user-scoped key.
+     */
+    @NonNull
+    public static KeyPairAlias user(@NonNull String alias, int userId) {
+        return new KeyPairAlias(alias, userId, KeyChainManager.KEYPAIR_SCOPE_USER);
     }
 
     @Override

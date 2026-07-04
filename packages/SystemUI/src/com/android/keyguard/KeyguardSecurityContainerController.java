@@ -91,6 +91,7 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInt
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.flags.FeatureFlags;
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransitionInteractor;
+import com.android.systemui.keyguard.domain.interactor.KeyguardSoundInteractorAsyncAdapter;
 import com.android.systemui.log.SessionTracker;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
@@ -463,7 +464,12 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                         );
                     } else {
                         if (flags.isInitiatedByUser() || flags.dismissKeyguardRequested()) {
-                            mViewMediatorCallback.playTrustedSound();
+                            if (SceneContainerFlag.isEnabled()
+                                    && Flags.playKeyguardSoundsInFlexiglass()) {
+                                mKeyguardSoundInteractorAsyncAdapter.get().playTrustedSound();
+                            } else {
+                                mViewMediatorCallback.playTrustedSound();
+                            }
                         }
                     }
                 }
@@ -487,6 +493,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     private final Lazy<PrimaryBouncerInteractor> mPrimaryBouncerInteractor;
     private final Lazy<BouncerInteractor> mBouncerInteractor;
     private final Executor mBgExecutor;
+    private final Lazy<KeyguardSoundInteractorAsyncAdapter> mKeyguardSoundInteractorAsyncAdapter;
     @Nullable
     private Job mSceneTransitionCollectionJob;
     private Job mBlurEnabledCollectionJob;
@@ -526,7 +533,8 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
             Provider<DeviceEntryInteractor> deviceEntryInteractor,
             Lazy<WindowRootViewBlurInteractor> rootViewBlurInteractorProvider,
             Lazy<BouncerInteractor> bouncerInteractor,
-            Lazy<SecureLockDeviceInteractor> secureLockDeviceInteractor
+            Lazy<SecureLockDeviceInteractor> secureLockDeviceInteractor,
+            Lazy<KeyguardSoundInteractorAsyncAdapter> keyguardSoundInteractorAsyncAdapter
     ) {
         super(view);
         mRootViewBlurInteractor = rootViewBlurInteractorProvider;
@@ -560,6 +568,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
         mDeviceEntryInteractor = deviceEntryInteractor;
         mJavaAdapter = javaAdapter;
         mKeyguardDismissTransitionInteractor = keyguardDismissTransitionInteractor;
+        mKeyguardSoundInteractorAsyncAdapter = keyguardSoundInteractorAsyncAdapter;
         mDeviceProvisionedController = deviceProvisionedController;
         mPrimaryBouncerInteractor = primaryBouncerInteractor;
         mDevicePolicyManager = devicePolicyManager;

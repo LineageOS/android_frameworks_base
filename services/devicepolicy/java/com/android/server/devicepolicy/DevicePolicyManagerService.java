@@ -6384,7 +6384,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     new KeyPairAlias(
                             keySpec.getKeystoreAlias(), caller.getUserId(), scope);
             KeymasterCertificateChain result = keyChainLocalService.generateKeyPair(
-                    algorithm, keySpec, keyPairAlias);
+                    algorithm, keySpec, keyPairAlias, callerPackage,
+                    caller.getUserId());
             keyChainLocalService.setGrant(caller.getUid(), keyPairAlias, /* granted= */ true);
             return result;
         } catch (AssertionError e) {
@@ -7536,16 +7537,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 if (factoryReset) {
                     wipeDevice = true;
                 } else {
-                    Preconditions.checkState(!isSystemUser,
-                            "User %s is a system user and cannot be removed", userId);
-                    // TODO(b/419086491): refactor to use getUsers(filter);
-                    boolean isLastNonHeadlessUser = getUserInfo(userId).isFull()
-                            && mUserManager.getAliveUsers().stream()
-                            .filter((it) -> it.getUserHandle().getIdentifier() != userId)
-                            .noneMatch(UserInfo::isFull);
-                    Preconditions.checkState(!isLastNonHeadlessUser,
-                            "Removing user %s would leave the device without any active users. "
-                                    + "Consider factory resetting the device instead.", userId);
+                    if (!Flags.allowRemovingLastNonHeadlessUser()) {
+                        Preconditions.checkState(!isSystemUser,
+                                "User %s is a system user and cannot be removed", userId);
+                        // TODO(b/419086491): refactor to use getUsers(filter);
+                        boolean isLastNonHeadlessUser = getUserInfo(userId).isFull()
+                                && mUserManager.getAliveUsers().stream()
+                                .filter((it) -> it.getUserHandle().getIdentifier() != userId)
+                                .noneMatch(UserInfo::isFull);
+                        Preconditions.checkState(!isLastNonHeadlessUser,
+                                "Removing user %s would leave the device without any active users. "
+                                        + "Consider factory resetting the device instead.", userId);
+                    }
                     wipeDevice = false;
                 }
             }

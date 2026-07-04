@@ -21,6 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.contextualcursor.ui.viewmodel.ContextualCursorChipViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.shade.domain.interactor.DisplayAwareShadeElementToggleInteractor
+import com.android.systemui.shade.domain.interactor.QuickActionsShadeElement
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.statusbar.quickactions.assistant.StatusBarAssistantIcon
 import com.android.systemui.statusbar.quickactions.assistant.ui.viewmodel.AssistantIconViewModel
@@ -49,6 +52,8 @@ class StatusBarPopupChipsViewModel
 @AssistedInject
 constructor(
     @Assisted private val displayId: Int,
+    private val displayAwareShadeElementToggleInteractor: DisplayAwareShadeElementToggleInteractor,
+    private val sceneInteractor: SceneInteractor,
     private val quickActionsInteractor: QuickActionsInteractor,
     private val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     mediaControlChipFactory: MediaControlChipViewModel.Factory,
@@ -106,12 +111,16 @@ constructor(
                     chip.copy(
                         isPopupShown = chip.chipId == currentActiveQuickActionId,
                         togglePopup = { anchorBounds ->
-                            quickActionsInteractor.toggle(
+                            val panel =
                                 QuickActionPanelModel(
                                     chipId = chip.chipId,
                                     anchorBounds = anchorBounds,
                                     panelContentViewModelFactory = chip.popupViewModelFactory!!,
                                 )
+                            val element = QuickActionsShadeElement(panel, sceneInteractor)
+                            displayAwareShadeElementToggleInteractor.toggleShadeElement(
+                                element,
+                                displayId,
                             )
                         },
                     )

@@ -36,13 +36,17 @@ public abstract class KeyChainManagerInternal {
      * @param certificate DER-encoded user/leaf certificate bytes.
      * @param certificateChain Array of DER-encoded intermediate/CA certificates bytes, if any.
      * @param keyPairAlias The identity and scope for the new entry.
+     * @param installerPackage The package name of the installer.
+     * @param installerUserId The user ID of the installer.
      * @return true on success, false otherwise.
      */
     public abstract boolean installKeyPair(
             @NonNull byte[] pkcs8PrivateKey,
             @NonNull byte[] certificate,
             @Nullable byte[][] certificateChain,
-            @NonNull KeyPairAlias keyPairAlias);
+            @NonNull KeyPairAlias keyPairAlias,
+            @Nullable String installerPackage,
+            int installerUserId);
 
     /**
      * Generates a key pair within KeyChain for the specified scope.
@@ -50,13 +54,17 @@ public abstract class KeyChainManagerInternal {
      * @param algorithm The key algorithm (e.g., "RSA", "EC").
      * @param keySpec Parameters for key generation.
      * @param keyPairAlias The identity and scope for the key pair.
+     * @param installerPackage The package name of the installer.
+     * @param installerUserId The user ID of the installer.
      * @return The {@link KeymasterCertificateChain} for the generated key pair, or {@code null}
      *         if generation failed.
      */
     public abstract KeymasterCertificateChain generateKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            @NonNull KeyPairAlias keyPairAlias)
+            @NonNull KeyPairAlias keyPairAlias,
+            @Nullable String installerPackage,
+            int installerUserId)
             throws ServiceSpecificException;
 
     /**

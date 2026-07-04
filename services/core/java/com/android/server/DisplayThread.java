@@ -19,7 +19,6 @@ package com.android.server;
 import android.os.Handler;
 import android.os.Process;
 import android.os.Trace;
-import android.os.LooperDoctor;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -44,7 +43,6 @@ public final class DisplayThread extends ServiceThread {
             sInstance = new DisplayThread();
             sInstance.start();
             sInstance.getLooper().setTraceTag(Trace.TRACE_TAG_SYSTEM_SERVER);
-            LooperDoctor.install(sInstance);
             sHandler = makeSharedHandler(sInstance.getLooper());
         }
     }

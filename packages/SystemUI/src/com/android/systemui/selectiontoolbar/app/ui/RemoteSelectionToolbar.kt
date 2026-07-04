@@ -25,6 +25,7 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.Region
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.Drawable.ConstantState
 import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
@@ -99,9 +100,15 @@ class RemoteSelectionToolbar(
         )
     private val hostInputToken = InputTransferToken(showInfo.hostInputToken)
 
+    // Stores the default styling for panels in this toolbar so that they can be shown/hidden
+    // based on the overflow button state.
+    private var defaultPanelStyle: PanelStyle? = null
+
     /* View components */
     private val contentContainer =
         createContentContainer(context).apply {
+            defaultPanelStyle = PanelStyle(elevation, background?.constantState)
+            applyPanelStyle(this, null)
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                 updateFloatingToolbarRootContentRect()
             }
@@ -133,6 +140,7 @@ class RemoteSelectionToolbar(
     val contentHolder =
         FrameLayout(context).apply {
             addView(contentContainer)
+            clipChildren = false
             addOnAttachStateChangeListener(
                 object : View.OnAttachStateChangeListener {
                     override fun onViewAttachedToWindow(v: View) {
@@ -583,6 +591,8 @@ class RemoteSelectionToolbar(
     }
 
     private fun openOverflow() {
+        applyPanelStyle(contentContainer, defaultPanelStyle)
+        applyPanelStyle(mainPanel, null)
         val targetWidth = overflowPanelSize!!.width
         val targetHeight = overflowPanelSize!!.height
         val startWidth = contentContainer.width
@@ -758,8 +768,10 @@ class RemoteSelectionToolbar(
             // Set open state.
             val containerSize = overflowPanelSize
             setSize(contentContainer, containerSize!!)
+            applyPanelStyle(contentContainer, defaultPanelStyle)
             mainPanel.alpha = 0f
             mainPanel.visibility = View.INVISIBLE
+            applyPanelStyle(mainPanel, null)
             overflowPanel.alpha = 1f
             overflowPanel.visibility = View.VISIBLE
             overflowButton.setImageDrawable(arrow)
@@ -796,6 +808,9 @@ class RemoteSelectionToolbar(
             // Overflow not open. Set closed state.
             val containerSize = mainPanelSize
             setSize(contentContainer, containerSize!!)
+            applyPanelStyle(contentContainer, null)
+            val showMain = (mainPanelSize?.height ?: 0) > 0
+            applyPanelStyle(mainPanel, if (showMain) defaultPanelStyle else null)
             mainPanel.alpha = 1f
             mainPanel.visibility = View.VISIBLE
             overflowPanel.alpha = 0f
@@ -805,6 +820,8 @@ class RemoteSelectionToolbar(
                 context.getString(R.string.floating_toolbar_open_overflow_description)
 
             if (hasOverflow()) {
+                overflowButton.elevation = defaultPanelStyle?.elevation ?: 0f
+                overflowButton.bringToFront()
                 // Update x-coordinates depending on RTL state.
                 if (isInRtlMode()) {
                     contentContainer.x = marginHorizontal.toFloat() // align left
@@ -1116,6 +1133,18 @@ class RemoteSelectionToolbar(
                 (sqrt((w * w + h * h).toDouble()) /
                         contentContainer.context.resources.displayMetrics.density)
                     .toInt()
+        }
+    }
+
+    private fun applyPanelStyle(view: View, style: PanelStyle?) {
+        if (style != null) {
+            view.background = style.backgroundState?.newDrawable(view.context.resources)
+            view.elevation = style.elevation
+            view.clipToOutline = true
+        } else {
+            view.background = null
+            view.elevation = 0f
+            view.clipToOutline = false
         }
     }
 
@@ -1529,6 +1558,7 @@ class RemoteSelectionToolbar(
                 )
             contentContainer.tag = FloatingToolbar.FLOATING_TOOLBAR_TAG
             contentContainer.clipToOutline = true
+            contentContainer.clipChildren = false
             return contentContainer
         }
 
@@ -1597,3 +1627,5 @@ class RemoteSelectionToolbar(
         }
     }
 }
+
+private data class PanelStyle(val elevation: Float, val backgroundState: ConstantState?)

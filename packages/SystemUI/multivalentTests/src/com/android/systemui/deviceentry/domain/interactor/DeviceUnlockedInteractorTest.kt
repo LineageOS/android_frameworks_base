@@ -18,6 +18,7 @@ package com.android.systemui.deviceentry.domain.interactor
 
 import android.content.pm.UserInfo
 import android.os.PowerManager
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
@@ -26,6 +27,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_NOT_REQUIRED
 import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS
 import com.android.systemui.Flags.FLAG_STRONG_AUTH_REQUIRED_AFTER_SIGN_OUT_MESSAGE_FIX
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
@@ -44,9 +46,13 @@ import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.fakeTrustRepository
 import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardEnabledInteractor
+import com.android.systemui.keyguard.domain.interactor.keyguardSoundInteractor
 import com.android.systemui.keyguard.shared.model.AuthenticationFlags
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
@@ -71,6 +77,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -80,11 +89,14 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
     private val authenticationRepository by lazy { kosmos.fakeAuthenticationRepository }
+    private val keyguardSoundInteractor by lazy { kosmos.keyguardSoundInteractor }
 
     val underTest: DeviceUnlockedInteractor by lazy { kosmos.deviceUnlockedInteractor }
 
+
     @Before
     fun setup() {
+        kosmos.keyguardSoundInteractor = mock()
         kosmos.fakeUserRepository.setUserInfos(listOf(primaryUser, secondaryUser))
         kosmos.fakeUserRepository.setSelectedUserInfoBlocking(primaryUser)
     }
@@ -1475,6 +1487,98 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             // 4. Device should REMAIN locked because the auth result was for a different user
             assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
         }
+
+    @Test
+    @EnableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
+    fun playsUnlockSound() = kosmos.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        // Start locked.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+
+        // Unlock.
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+
+        verify(keyguardSoundInteractor).playUnlockSound()
+    }
+
+    @Test
+    @DisableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
+    fun noUnlockSoundWhenFlagDisabled() = kosmos.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        // Start locked.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+
+        // Unlock.
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+
+        verify(keyguardSoundInteractor, never()).playUnlockSound()
+    }
+
+    @Test
+    @EnableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
+    fun playsLockSound() = kosmos.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        // Start unlocked.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+        runCurrent()
+
+        // Lock.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        underTest.tryLockNow("test")
+        runCurrent()
+
+        verify(keyguardSoundInteractor).playLockSound()
+    }
+
+    @Test
+    @DisableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
+    fun noLockSoundWhenFlagDisabled() = kosmos.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        // Start unlocked.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+        runCurrent()
+
+        // Lock.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        underTest.tryLockNow("test")
+        runCurrent()
+
+        verify(keyguardSoundInteractor, never()).playLockSound()
+    }
+
+    @Test
+    @EnableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
+    fun noLockSoundWhenLockedAfterReboot() = kosmos.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        // Start unlocked.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+        runCurrent()
+
+        kosmos.fakeBiometricSettingsRepository.setAuthenticationFlags(
+            AuthenticationFlags(
+                userId = primaryUserId,
+                flag = LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_BOOT,
+            )
+        )
+        runCurrent()
+
+        // Lock.
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        underTest.tryLockNow("test")
+        runCurrent()
+
+        verify(keyguardSoundInteractor, never()).playLockSound()
+    }
 
     @Test
     fun lockNowRequestDoesNotOverrideTrustState() =

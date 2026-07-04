@@ -196,6 +196,12 @@ interface NotificationScrollView {
     /** Sets whether touch and animations on the stack are enabled. */
     fun setAnimationsEnabled(enabled: Boolean)
 
+    /**
+     * Requests an animation for the next stack height update, to animate from the constrained stack
+     * displayed on the lock screen, to the scrollable stack displayed in the expanded shade.
+     */
+    fun animateGoToFullShade()
+
     /** @return a callback to access the ExpandableNotificationRows to be manipulated. */
     fun getExpandHelperCallback(): SwipeToExpandCallback
 

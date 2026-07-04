@@ -44,9 +44,7 @@ class ShadeExpandedStateInteractorTest : SysuiTestCase() {
     fun expandedElement_qsExpanded_returnsQSElement() =
         kosmos.runTest {
             shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
-            val currentlyExpandedElement = underTest.currentlyExpandedElement
-
-            val element = currentlyExpandedElement.value
+            val element = underTest.currentlyExpandedElement
 
             assertThat(element)
                 .isInstanceOf(
@@ -64,7 +62,7 @@ class ShadeExpandedStateInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
 
-            val element = underTest.currentlyExpandedElement.value
+            val element = underTest.currentlyExpandedElement
 
             assertThat(element).isInstanceOf(NotificationShadeElement::class.java)
         }
@@ -74,7 +72,7 @@ class ShadeExpandedStateInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 0f)
 
-            val element = underTest.currentlyExpandedElement.value
+            val element = underTest.currentlyExpandedElement
 
             assertThat(element).isNull()
         }

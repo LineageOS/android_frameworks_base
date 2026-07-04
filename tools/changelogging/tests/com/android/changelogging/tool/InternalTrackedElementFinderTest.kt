@@ -44,7 +44,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mSimpleField0",
-                    0,
                     "int",
                     false,
                     proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD_0"),
@@ -52,7 +51,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mSimpleField1",
-                    1,
                     "int",
                     false,
                     proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD_1"),
@@ -83,7 +81,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mNestedField",
-                    0,
                     "com.android.server.wm.NestedType",
                     true,
                     proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
@@ -120,7 +117,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mField0",
-                    0,
                     "com.android.server.wm.NestedType",
                     proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
                     isNested = true,
@@ -130,7 +126,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mField1",
-                    1,
                     "com.android.server.wm.NestedType",
                     proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
                     isNested = true,
@@ -164,7 +159,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mScopedField",
-                    0,
                     "com.android.server.wm.OuterClass.InnerClass",
                     isNested = true,
                     collectionType = CollectionType.NONE,
@@ -211,7 +205,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mListObject",
-                    0,
                     "java.lang.Object",
                     isNested = true,
                     collectionType = CollectionType.LIST,
@@ -221,7 +214,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mArrayListObject",
-                    1,
                     "java.lang.Object",
                     isNested = true,
                     collectionType = CollectionType.LIST,
@@ -231,7 +223,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mArrayInt",
-                    2,
                     "int",
                     isNested = false,
                     collectionType = CollectionType.ARRAY,
@@ -241,7 +232,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mArrayObject",
-                    3,
                     "java.lang.Object",
                     isNested = true,
                     collectionType = CollectionType.ARRAY,
@@ -251,7 +241,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mSparseArrayObject",
-                    4,
                     "java.lang.Object",
                     isNested = true,
                     collectionType = CollectionType.SPARSE_ARRAY,
@@ -286,7 +275,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowContainer",
                     "mCollection",
-                    0,
                     "E",
                     true,
                     nullable = true,
@@ -320,7 +308,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mField",
-                    0,
                     "com.android.server.wm.NestedType",
                     true,
                     proto = emptyList(),
@@ -359,7 +346,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mAnimation1",
-                    0,
                     "com.android.server.wm.AnimationSpec",
                     true,
                     proto = listOf("android.protos.WindowStateProto.ANIMATION_SPEC"),
@@ -369,7 +355,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mAnimation2",
-                    1,
                     "com.android.server.wm.AnimationSpec",
                     true,
                     proto = emptyList(),
@@ -455,14 +440,13 @@ class InternalTrackedElementFinderTest : TestBase() {
                     "com.android.server.wm.WindowContainer",
                     trackedParent =
                         TrackedParent.Proto(
-                            0,
-                            listOf("android.protos.WindowStateProto.WINDOW_CONTAINER"),
+                            listOf("android.protos.WindowStateProto.WINDOW_CONTAINER")
                         ),
                 ),
                 TrackedType(
                     "com.android.server.wm.DerivedClassWithInlinedParentProto",
                     "com.android.server.wm.WindowContainer",
-                    trackedParent = TrackedParent.Inlined(0),
+                    trackedParent = TrackedParent.Inlined,
                 ),
                 TrackedType(
                     "com.android.server.wm.ClassWithEntryPointProto",
@@ -573,7 +557,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mSimpleField0",
-                    0,
                     "int",
                     false,
                     proto = listOf("android.protos.WindowStateProto.SIMPLE_PROTO_FIELD_0"),
@@ -604,7 +587,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mInlineField",
-                    0,
                     "com.android.server.wm.NestedType",
                     true,
                     proto = emptyList(),
@@ -681,7 +663,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mSimpleField0",
-                    1,
                     "int",
                     false,
                     proto =
@@ -704,11 +685,10 @@ class InternalTrackedElementFinderTest : TestBase() {
                     isPolymorphic = true,
                     trackedParent =
                         TrackedParent.Proto(
-                            0,
                             listOf(
                                 "android.protos.WindowStateProto.PARENT_WRAP",
                                 "android.protos.WindowStateProto.PARENT_FIELD",
-                            ),
+                            )
                         ),
                 )
             )
@@ -736,7 +716,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mObject",
-                    0,
                     "java.lang.Object",
                     isNested = false,
                     proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD"),
@@ -786,21 +765,18 @@ class InternalTrackedElementFinderTest : TestBase() {
                 TrackedField(
                     "com.example.OuterClass",
                     "mOuterField",
-                    0,
                     "int",
                     proto = listOf("android.protos.OuterClassProto.FIELD"),
                 ),
                 TrackedField(
                     "com.example.OuterClass.InnerClass",
                     "mInnerField1",
-                    0,
                     "int",
                     proto = listOf("android.protos.InnerClassProto.FIELD1"),
                 ),
                 TrackedField(
                     "com.example.OuterClass.InnerClass",
                     "mInnerField2",
-                    1,
                     "int",
                     proto = listOf("android.protos.InnerClassProto.FIELD2"),
                 ),

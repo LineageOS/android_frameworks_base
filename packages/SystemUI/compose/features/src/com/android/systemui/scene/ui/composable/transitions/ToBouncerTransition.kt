@@ -27,6 +27,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ElementKey
+import com.android.compose.animation.scene.ElementMatcher
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.UserActionDistance
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -49,55 +50,74 @@ fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewMode
     }
 
     fade(Bouncer.Elements.Background)
-    val delayFractionOfTransition =
-        viewModel.delayForPassiveAuth.inWholeMilliseconds.toFloat() /
-            (BOUNCER_CONTENTS_ALPHA_IN_ANIMATION_DURATION +
-                viewModel.delayForPassiveAuth.inWholeMilliseconds)
     if (viewModel.shouldDelayBouncerContent()) {
-        transformation(
-            Bouncer.Elements.Content,
-            DelayedPropertyTransformationFactory(
-                viewModel::awaitShowBouncerContents,
-                PropertyTransformation.Property.Alpha,
-                initialValue = { _, _ -> 0f },
-                targetValue = { _, _ -> 1f },
-                converter = Float.VectorConverter,
-                transitionProgressToValue = { _, progress ->
-                    progress.normalize(delayFractionOfTransition, 1f)
-                },
-                selectLessProgressed = ::minOf,
-            ),
-        )
+        val awaitDelay = viewModel::awaitShowBouncerContents
+        val delayFractionOfTransition =
+            viewModel.delayForPassiveAuth.inWholeMilliseconds.toFloat() /
+                (BOUNCER_CONTENTS_ALPHA_IN_ANIMATION_DURATION +
+                    viewModel.delayForPassiveAuth.inWholeMilliseconds)
 
-        transformation(
-            Bouncer.Elements.Content,
-            DelayedPropertyTransformationFactory(
-                viewModel::awaitShowBouncerContents,
-                PropertyTransformation.Property.Offset,
-                initialValue = { element, content ->
-                    val targetOffset = element.targetOffset(content) ?: Offset.Zero
-                    Offset(targetOffset.x, y = targetOffset.y + BOUNCER_INITIAL_TRANSLATION.toPx())
-                },
-                targetValue = { element, content -> element.targetOffset(content) ?: Offset.Zero },
-                converter = Offset.VectorConverter,
-                transitionProgressToValue = { targetValue, progress ->
-                    Offset(
-                        x = targetValue.x,
-                        y =
-                            targetValue.y +
-                                (1 -
-                                    FastOutSlowInEasing.transform(
-                                        progress.normalize(delayFractionOfTransition, 1f)
-                                    )) * BOUNCER_INITIAL_TRANSLATION.toPx(),
-                    )
-                },
-                selectLessProgressed = { u, v -> if (u.y > v.y) u else v },
-            ),
-        )
+        translateUpDelayed(Bouncer.Elements.Content, awaitDelay, delayFractionOfTransition)
+        fadeInDelayed(Bouncer.Elements.Content, awaitDelay, delayFractionOfTransition)
+        fadeInDelayed(Bouncer.Elements.BottomButtons, awaitDelay, delayFractionOfTransition)
     } else {
         translate(Bouncer.Elements.Content, y = BOUNCER_INITIAL_TRANSLATION)
         fade(Bouncer.Elements.Content)
+        fade(Bouncer.Elements.BottomButtons)
     }
+}
+
+private fun TransitionBuilder.translateUpDelayed(
+    matcher: ElementMatcher,
+    awaitDelay: suspend () -> Unit,
+    delayFractionOfTransition: Float,
+) {
+    transformation(
+        matcher,
+        DelayedPropertyTransformationFactory(
+            awaitDelay,
+            PropertyTransformation.Property.Offset,
+            initialValue = { element, content ->
+                val targetOffset = element.targetOffset(content) ?: Offset.Zero
+                Offset(targetOffset.x, y = targetOffset.y + BOUNCER_INITIAL_TRANSLATION.toPx())
+            },
+            targetValue = { element, content -> element.targetOffset(content) ?: Offset.Zero },
+            converter = Offset.VectorConverter,
+            transitionProgressToValue = { targetValue, progress ->
+                Offset(
+                    x = targetValue.x,
+                    y =
+                        targetValue.y +
+                            (1 -
+                                FastOutSlowInEasing.transform(
+                                    progress.normalize(delayFractionOfTransition, 1f)
+                                )) * BOUNCER_INITIAL_TRANSLATION.toPx(),
+                )
+            },
+            selectLessProgressed = { u, v -> if (u.y > v.y) u else v },
+        ),
+    )
+}
+
+private fun TransitionBuilder.fadeInDelayed(
+    matcher: ElementMatcher,
+    awaitDelay: suspend () -> Unit,
+    delayFractionOfTransition: Float,
+) {
+    transformation(
+        matcher,
+        DelayedPropertyTransformationFactory(
+            awaitDelay,
+            PropertyTransformation.Property.Alpha,
+            initialValue = { _, _ -> 0f },
+            targetValue = { _, _ -> 1f },
+            converter = Float.VectorConverter,
+            transitionProgressToValue = { _, progress ->
+                progress.normalize(delayFractionOfTransition, 1f)
+            },
+            selectLessProgressed = ::minOf,
+        ),
+    )
 }
 
 const val TO_BOUNCER_FADE_FRACTION = 0.5f

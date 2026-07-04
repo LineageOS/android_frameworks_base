@@ -18,6 +18,7 @@ package com.android.systemui.shade.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.shade.display.domain.interactor.shadeExpansionTargetDisplayInteractor
+import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 
 var Kosmos.displayAwareShadeElementToggleInteractor: DisplayAwareShadeElementToggleInteractor by
     Kosmos.Fixture {
@@ -25,5 +26,6 @@ var Kosmos.displayAwareShadeElementToggleInteractor: DisplayAwareShadeElementTog
             shadeInteractor = shadeInteractor,
             shadeExpansionTargetDisplayInteractor = shadeExpansionTargetDisplayInteractor,
             shadeDisplaysInteractor = shadeDisplaysInteractor,
+            quickActionsInteractor = quickActionsInteractor,
         )
     }

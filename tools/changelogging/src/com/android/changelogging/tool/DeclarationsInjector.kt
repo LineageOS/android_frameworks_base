@@ -54,8 +54,8 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
     }
 
     private fun generateClassCode(type: TrackedGraph.Type): String {
-        val bitsetIndices = type.fields.map { it.id }.toMutableList()
-        type.trackedParent?.let { bitsetIndices.add(it.id) }
+        val bitsetIndices = type.fields.mapNotNull { it.dirtyBitIndex }.toMutableList()
+        type.trackedParent?.dirtyBitIndex?.let { bitsetIndices.add(it) }
         val bitset =
             if (type.isImmutable || bitsetIndices.isEmpty()) {
                 null
@@ -124,7 +124,10 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
             "if (${InjectedNames.FORCE_DIRTY_VARIABLE}) { ${InjectedNames.BITSET_VARIABLE} |= ${bitset.setAllMask}; }"
         )
 
-        for (field in type.fields.sortedBy { it.id }) {
+        val mutableFields =
+            type.fields.filter { it.dirtyBitIndex != null }.sortedBy { it.dirtyBitIndex }
+        for (field in mutableFields) {
+            val dirtyBitIndex = requireNotNull(field.dirtyBitIndex)
             if (field.type.isNestedImmutable) {
                 continue
             }
@@ -132,7 +135,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                 if (field.collectionType == CollectionType.NONE) {
                     val forceDirtyVar = "\$ChangeLog_forceDirty_${field.name}"
                     val localCheck =
-                        "((${InjectedNames.BITSET_VARIABLE} & (1${bitset.suffix} << ${field.id})) != 0)"
+                        "((${InjectedNames.BITSET_VARIABLE} & (1${bitset.suffix} << $dirtyBitIndex)) != 0)"
                     dirtyChecks.add(
                         "boolean $forceDirtyVar = ${InjectedNames.FORCE_DIRTY_VARIABLE} || $localCheck;"
                     )
@@ -145,7 +148,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                         }
                     val nullCheck = if (field.isNullable) "${field.name} != null && " else ""
                     dirtyChecks.add(
-                        "if ($nullCheck${field.name}.$isDirtyExpr) { ${InjectedNames.BITSET_VARIABLE} |= (1${bitset.suffix} << ${field.id}); }"
+                        "if ($nullCheck${field.name}.$isDirtyExpr) { ${InjectedNames.BITSET_VARIABLE} |= (1${bitset.suffix} << $dirtyBitIndex); }"
                     )
                 } else {
                     val updateDirtyStateMethodCall =
@@ -162,10 +165,11 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                         )
                     val check =
                         """
-                    if (${field.name} != null) {
+                    if (${field.name} != null && (${InjectedNames.BITSET_VARIABLE} & (1${requireNotNull(bitset).suffix} << $dirtyBitIndex)) == 0) {
                         for (int ${InjectedNames.LOOP_VARIABLE} = 0; ${InjectedNames.LOOP_VARIABLE} < $loopBound; ++${InjectedNames.LOOP_VARIABLE}) {
                             if ($elementAccess.$updateDirtyStateMethodCall) {
-                                ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${field.id});
+                                ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << $dirtyBitIndex);
+                                break;
                             }
                         }
                     }
@@ -177,9 +181,9 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         }
 
         type.trackedParent?.let { parent ->
-            if (!parent.type.isImmutable) {
+            if (parent.dirtyBitIndex != null) {
                 dirtyChecks.add(
-                    "if (super.${InjectedNames.updateDirtyStateMethod(parent.type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE})) { ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${parent.id}); }"
+                    "if (super.${InjectedNames.updateDirtyStateMethod(parent.type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE})) { ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${parent.dirtyBitIndex}); }"
                 )
             }
         }
@@ -204,7 +208,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
             logAllStatements.add(parentLogAllWrapped)
         }
 
-        for (field in type.fields.sortedBy { it.id }) {
+        for (field in type.fields.sortedBy { it.name }) {
             logAllStatements.add(generateFieldLogBlock(field, isLogAll = true))
         }
 
@@ -219,13 +223,10 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
     }
 
     private fun generateLogChangesMethod(type: TrackedGraph.Type, bitset: BitsetInfo?): String {
-        val switchItems = mutableListOf<Pair<Int, String>>()
-        for (field in type.fields) {
-            val fieldBlock = generateFieldLogBlock(field, isLogAll = false)
-            switchItems.add(Pair(field.id, "case ${field.id}: $fieldBlock break;"))
-        }
+        val switchCases = mutableListOf<String>()
 
         type.trackedParent?.let { parent ->
+            val parentDirtyBitIndex = parent.dirtyBitIndex ?: return@let
             val parentLogMethod =
                 if (parent.type.isImmutable) {
                     "super.${InjectedNames.logAllMethod(parent.type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
@@ -233,13 +234,19 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                     "super.${InjectedNames.logChangesMethod(parent.type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
                 }
             val parentLogWrapped = wrapWithParentProtoSections(parentLogMethod, type)
-            switchItems.add(Pair(parent.id, "case ${parent.id}: $parentLogWrapped break;"))
+            switchCases.add("case $parentDirtyBitIndex: $parentLogWrapped break;")
         }
 
-        val sortedCases = switchItems.sortedBy { it.first }.map { it.second }
-        val switchBody = sortedCases.joinToString(" ")
+        val mutableFields =
+            type.fields.filter { it.dirtyBitIndex != null }.sortedBy { it.dirtyBitIndex }
+        for (field in mutableFields) {
+            val fieldBlock = generateFieldLogBlock(field, isLogAll = false)
+            switchCases.add("case ${requireNotNull(field.dirtyBitIndex)}: $fieldBlock break;")
+        }
 
-        val body =
+        val switchBody = switchCases.joinToString(" ")
+
+        val methodBody =
             if (bitset == null) {
                 ""
             } else {
@@ -259,7 +266,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         return """
             /** @hide */
             public final void ${InjectedNames.logChangesMethod(type.fqn)}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
-                $body
+                $methodBody
             }
         """
             .trimIndent()

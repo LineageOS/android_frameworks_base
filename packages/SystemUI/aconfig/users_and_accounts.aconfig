@@ -99,6 +99,16 @@ flag {
 }
 
 flag {
+    name: "play_keyguard_sounds_in_flexiglass"
+    namespace: "users_and_accounts"
+    description: "Trigger the keyguard sounds from flexiglass code."
+    bug: "443986974"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "press_any_key_to_access_bouncer_2"
     namespace: "users_and_accounts"
     description: "Allow user to press any key to get from keyguard to bouncer"

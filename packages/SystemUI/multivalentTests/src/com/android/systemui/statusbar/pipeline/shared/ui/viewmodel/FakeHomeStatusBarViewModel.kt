@@ -79,7 +79,7 @@ class FakeHomeStatusBarViewModel(
 
     override fun onNotificationIconChipClicked() {}
 
-    override fun onShadeExpansionIntent(eventX: Float, statusBarWidth: Int, isConsumed: Boolean) {}
+    override fun onShadeExpansionIntent(eventX: Float, statusBarWidth: Int) {}
 
     override val popupChips = emptyList<QuickActionChipModel.PopupChip>()
 

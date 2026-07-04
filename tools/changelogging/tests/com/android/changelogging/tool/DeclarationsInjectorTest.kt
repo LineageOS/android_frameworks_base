@@ -29,7 +29,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField0",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -37,7 +36,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField1",
-                    1,
                     "String",
                     false,
                     proto = listOf("com.protos.MyClass.FIELD_1"),
@@ -105,7 +103,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField2",
-                    0,
                     "com.example.AnotherClass",
                     true,
                     proto = listOf("com.protos.MyClass.FIELD_2"),
@@ -114,7 +111,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.AnotherClass",
                     "mAnotherField",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.AnotherClass.FIELD_0"),
@@ -193,7 +189,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mImmutableField",
-                    0,
                     "com.example.AnotherClass",
                     true,
                     proto = listOf("com.protos.MyClass.FIELD_2"),
@@ -203,7 +198,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mMutableField",
-                    1,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.FIELD_1"),
@@ -228,7 +222,7 @@ class DeclarationsInjectorTest : TestBase() {
             """
             /** @hide */
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
-                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
             /** @hide */
@@ -250,18 +244,13 @@ class DeclarationsInjectorTest : TestBase() {
                     ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
                     switch(${'$'}ChangeLog_fieldId) {
                         case 0:
-                            ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
-                            mImmutableField.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
-                            ${'$'}ChangeLog_writer.endSection();
-                            break;
-                        case 1:
                             ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mMutableField);
                             break;
                         default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
                     }
                 }
             }
-            private int ${'$'}ChangeLog_bitset = 0x3;
+            private int ${'$'}ChangeLog_bitset = 0x1;
             """
                 .trimIndent()
 
@@ -281,7 +270,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mImmutableFieldSimple",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -291,7 +279,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mImmutableFieldNested",
-                    1,
                     "com.example.AnotherClass",
                     true,
                     proto = listOf("com.protos.MyClass.FIELD_2"),
@@ -316,10 +303,10 @@ class DeclarationsInjectorTest : TestBase() {
             """
             /** @hide */
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mImmutableFieldSimple);
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
                 mImmutableFieldNested.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mImmutableFieldSimple);
             }
             """
                 .trimIndent()
@@ -341,7 +328,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mImmutableFieldSimple",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -393,7 +379,7 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
-                    trackedParent = TrackedParent.Inlined(0),
+                    trackedParent = TrackedParent.Inlined,
                 ),
             )
 
@@ -402,7 +388,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.ParentClass",
                     "mParentField",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.ParentClass.FIELD_0"),
@@ -412,7 +397,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.ChildClass",
                     "mChildField",
-                    1,
                     "int",
                     false,
                     proto = listOf("com.protos.ChildClass.FIELD_0"),
@@ -450,7 +434,7 @@ class DeclarationsInjectorTest : TestBase() {
             """
             /** @hide */
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
-                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
             /** @hide */
@@ -469,15 +453,12 @@ class DeclarationsInjectorTest : TestBase() {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
                     ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
                     switch(${'$'}ChangeLog_fieldId) {
-                        case 0:
-                            super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
-                            break;
-                        case 1: ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mChildField); break;
+                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mChildField); break;
                         default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
                     }
                 }
             }
-            private int ${'$'}ChangeLog_bitset = 0x3;
+            private int ${'$'}ChangeLog_bitset = 0x1;
             """
                 .trimIndent()
 
@@ -502,7 +483,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField3",
-                    0,
                     "com.example.AnotherClass",
                     true,
                     proto = emptyList(),
@@ -512,7 +492,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.AnotherClass",
                     "mAnotherField",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.AnotherClass.FIELD_0"),
@@ -587,7 +566,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mAnimation",
-                    0,
                     "com.example.AnimationAdapter",
                     true,
                     proto = emptyList(),
@@ -597,7 +575,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.AnimationAdapter",
                     "mAnotherField",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.AnimationAdapter.FIELD_0"),
@@ -672,7 +649,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mList",
-                    0,
                     "com.example.AnotherClass",
                     true,
                     collectionType = CollectionType.LIST,
@@ -681,7 +657,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mArray",
-                    1,
                     "com.example.AnotherClass",
                     true,
                     collectionType = CollectionType.ARRAY,
@@ -690,7 +665,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mSparseArray",
-                    2,
                     "com.example.AnotherClass",
                     true,
                     collectionType = CollectionType.SPARSE_ARRAY,
@@ -699,7 +673,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.AnotherClass",
                     "mAnotherField",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.AnotherClass.FIELD_0"),
@@ -724,24 +697,27 @@ class DeclarationsInjectorTest : TestBase() {
             /** @hide */
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x7; }
-                if (mList != null) {
-                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
-                        if (mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
-                            ${'$'}ChangeLog_bitset |= (1 << 0);
-                        }
-                    }
-                }
-                if (mArray != null) {
+                if (mArray != null && (${'$'}ChangeLog_bitset & (1 << 0)) == 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
                         if (mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
-                            ${'$'}ChangeLog_bitset |= (1 << 1);
+                            ${'$'}ChangeLog_bitset |= (1 << 0);
+                            break;
                         }
                     }
                 }
-                if (mSparseArray != null) {
+                if (mList != null && (${'$'}ChangeLog_bitset & (1 << 1)) == 0) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                        if (mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
+                            ${'$'}ChangeLog_bitset |= (1 << 1);
+                            break;
+                        }
+                    }
+                }
+                if (mSparseArray != null && (${'$'}ChangeLog_bitset & (1 << 2)) == 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mSparseArray.size(); ++${'$'}ChangeLog_i) {
                         if (mSparseArray.valueAt(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
                             ${'$'}ChangeLog_bitset |= (1 << 2);
+                            break;
                         }
                     }
                 }
@@ -754,17 +730,17 @@ class DeclarationsInjectorTest : TestBase() {
             /** @hide */
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
-                if (mList != null) {
-                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
-                        ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
-                        mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
-                        ${'$'}ChangeLog_writer.endSection();
-                    }
-                }
                 if (mArray != null) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
                         ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.ARRAY);
                         mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                        ${'$'}ChangeLog_writer.endSection();
+                    }
+                }
+                if (mList != null) {
+                    for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                        ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
+                        mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
                         ${'$'}ChangeLog_writer.endSection();
                     }
                 }
@@ -783,19 +759,19 @@ class DeclarationsInjectorTest : TestBase() {
                     ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
                     switch(${'$'}ChangeLog_fieldId) {
                         case 0:
-                            if (mList != null) {
-                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
-                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
-                                    mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                            if (mArray != null) {
+                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
+                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.ARRAY);
+                                    mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
                                     ${'$'}ChangeLog_writer.endSection();
                                 }
                             }
                             break;
                         case 1:
-                            if (mArray != null) {
-                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
-                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.ARRAY);
-                                    mArray[${'$'}ChangeLog_i].${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
+                            if (mList != null) {
+                                for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
+                                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.LIST);
+                                    mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
                                     ${'$'}ChangeLog_writer.endSection();
                                 }
                             }
@@ -833,7 +809,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField0",
-                    0,
                     "int",
                     isNested = false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -841,7 +816,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField1",
-                    1,
                     "String",
                     isNested = false,
                     proto = listOf("com.protos.MyClass.FIELD_1"),
@@ -849,7 +823,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField2",
-                    2,
                     "com.example.AnotherClass",
                     isNested = true,
                     proto = listOf("com.protos.MyClass.FIELD_2"),
@@ -858,7 +831,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mList",
-                    3,
                     "com.example.AnotherClass",
                     isNested = true,
                     collectionType = CollectionType.LIST,
@@ -867,7 +839,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.AnotherClass",
                     "mAnotherField",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.AnotherClass.FIELD_0"),
@@ -897,10 +868,11 @@ class DeclarationsInjectorTest : TestBase() {
                 if (mField2 != null && mField2.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(${'$'}ChangeLog_forceDirty_mField2)) {
                     ${'$'}ChangeLog_bitset |= (1 << 2);
                 }
-                if (mList != null) {
+                if (mList != null && (${'$'}ChangeLog_bitset & (1 << 3)) == 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
                         if (mList.get(${'$'}ChangeLog_i).${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_updateDirtyState(false)) {
                             ${'$'}ChangeLog_bitset |= (1 << 3);
+                            break;
                         }
                     }
                 }
@@ -976,7 +948,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField",
-                    0,
                     "int",
                     isNested = false,
                     proto = listOf("com.protos.MyClass.FIELD"),
@@ -984,7 +955,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass.MyNestedClass",
                     "mField",
-                    0,
                     "int",
                     isNested = false,
                     proto = listOf("com.protos.MyNestedClass.FIELD"),
@@ -1087,7 +1057,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass.MyNestedClass",
                     "mField",
-                    0,
                     "int",
                     isNested = false,
                     proto = listOf("com.protos.MyNestedClass.FIELD"),
@@ -1151,7 +1120,7 @@ class DeclarationsInjectorTest : TestBase() {
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(0, listOf("com.protos.ChildClass.PROTO")),
+                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PROTO")),
                 ),
             )
 
@@ -1189,7 +1158,7 @@ class DeclarationsInjectorTest : TestBase() {
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(0, listOf("com.protos.ChildClass.PROTO")),
+                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PROTO")),
                 ),
             )
 
@@ -1198,7 +1167,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     containingClassFqn = "com.example.ParentClass",
                     fieldName = "mField0",
-                    id = 0,
                     fieldTypeFqn = "int",
                     isNested = false,
                     proto = listOf("com.protos.ParentClass.FIELD_0"),
@@ -1260,7 +1228,7 @@ class DeclarationsInjectorTest : TestBase() {
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(0, listOf("com.protos.ChildClass.PARENT")),
+                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PARENT")),
                 ),
             )
 
@@ -1269,7 +1237,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     containingClassFqn = "com.example.ParentClass",
                     fieldName = "mParentField",
-                    id = 0,
                     fieldTypeFqn = "int",
                     isNested = false,
                     proto = listOf("com.protos.ParentClass.FIELD_0"),
@@ -1335,7 +1302,7 @@ class DeclarationsInjectorTest : TestBase() {
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(1, listOf("com.protos.ChildClass.PARENT")),
+                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PARENT")),
                 ),
             )
 
@@ -1344,7 +1311,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     containingClassFqn = "com.example.ParentClass",
                     fieldName = "mParentField",
-                    id = 0,
                     fieldTypeFqn = "int",
                     isNested = false,
                     proto = listOf("com.protos.ParentClass.FIELD_0"),
@@ -1352,7 +1318,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     containingClassFqn = "com.example.ChildClass",
                     fieldName = "mField0",
-                    id = 0,
                     fieldTypeFqn = "int",
                     isNested = false,
                     proto = listOf("com.protos.ChildClass.FIELD_0"),
@@ -1376,7 +1341,7 @@ class DeclarationsInjectorTest : TestBase() {
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
                 if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
-                    ${'$'}ChangeLog_bitset |= (1 << 1);
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
@@ -1398,12 +1363,12 @@ class DeclarationsInjectorTest : TestBase() {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
                     ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
                     switch(${'$'}ChangeLog_fieldId) {
-                        case 0: ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mField0); break;
-                        case 1:
+                        case 0:
                             ${'$'}ChangeLog_writer.startSection(com.protos.ChildClass.PARENT);
                             super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(${'$'}ChangeLog_writer);
                             ${'$'}ChangeLog_writer.endSection();
                             break;
+                        case 1: ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mField0); break;
                         default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
                     }
                 }
@@ -1425,7 +1390,7 @@ class DeclarationsInjectorTest : TestBase() {
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Inlined(0),
+                    trackedParent = TrackedParent.Inlined,
                 ),
             )
 
@@ -1434,7 +1399,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     containingClassFqn = "com.example.ParentClass",
                     fieldName = "mParentField",
-                    id = 0,
                     fieldTypeFqn = "int",
                     isNested = false,
                     proto = listOf("com.protos.ParentClass.FIELD_0"),
@@ -1498,11 +1462,10 @@ class DeclarationsInjectorTest : TestBase() {
                     isPolymorphic = false,
                     trackedParent =
                         TrackedParent.Proto(
-                            1,
                             listOf(
                                 "com.protos.MyClass.PARENT_WRAP1",
                                 "com.protos.MyClass.PARENT_WRAP2",
-                            ),
+                            )
                         ),
                 ),
             )
@@ -1512,7 +1475,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     containingClassFqn = "com.example.ParentClass",
                     fieldName = "mParentField",
-                    id = 0,
                     fieldTypeFqn = "int",
                     isNested = false,
                     proto = listOf("com.protos.ParentClass.FIELD_0"),
@@ -1520,7 +1482,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mSimpleField0",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.WRAP", "com.protos.MyClass.FIELD_0"),
@@ -1543,7 +1504,7 @@ class DeclarationsInjectorTest : TestBase() {
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
                 if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
-                    ${'$'}ChangeLog_bitset |= (1 << 1);
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
@@ -1570,15 +1531,15 @@ class DeclarationsInjectorTest : TestBase() {
                     ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
                     switch(${'$'}ChangeLog_fieldId) {
                         case 0:
-                            ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.WRAP);
-                            ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mSimpleField0);
-                            ${'$'}ChangeLog_writer.endSection();
-                            break;
-                        case 1:
                             ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PARENT_WRAP1);
                             ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PARENT_WRAP2);
                             super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(${'$'}ChangeLog_writer);
                             ${'$'}ChangeLog_writer.endSection();
+                            ${'$'}ChangeLog_writer.endSection();
+                            break;
+                        case 1:
+                            ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.WRAP);
+                            ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mSimpleField0);
                             ${'$'}ChangeLog_writer.endSection();
                             break;
                         default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
@@ -1609,7 +1570,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField0",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -1698,7 +1658,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField0",
-                    0,
                     "int",
                     false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -1814,7 +1773,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mObject",
-                    0,
                     "com.example.Object",
                     isNested = false,
                     proto = listOf("com.protos.MyClass.OBJECT"),
@@ -1824,7 +1782,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mArray",
-                    1,
                     "com.example.Object",
                     isNested = false,
                     collectionType = CollectionType.ARRAY,
@@ -1860,13 +1817,13 @@ class DeclarationsInjectorTest : TestBase() {
             /** @hide */
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
-                if (mObject != null) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.OBJECT, System.identityHashCode(mObject));
-                }
                 if (mArray != null) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
                         ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.ARRAY, System.identityHashCode(mArray[${'$'}ChangeLog_i]));
                     }
+                }
+                if (mObject != null) {
+                    ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.OBJECT, System.identityHashCode(mObject));
                 }
             }
             /** @hide */
@@ -1876,15 +1833,15 @@ class DeclarationsInjectorTest : TestBase() {
                     ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
                     switch(${'$'}ChangeLog_fieldId) {
                         case 0:
-                            if (mObject != null) {
-                                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.OBJECT, System.identityHashCode(mObject));
-                            }
-                            break;
-                        case 1:
                             if (mArray != null) {
                                 for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
                                     ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.ARRAY, System.identityHashCode(mArray[${'$'}ChangeLog_i]));
                                 }
+                            }
+                            break;
+                        case 1:
+                            if (mObject != null) {
+                                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.OBJECT, System.identityHashCode(mObject));
                             }
                             break;
                         default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
@@ -1906,110 +1863,53 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedType(classFqn = "com.example.ClassLongBitset"),
             )
 
-        val fields =
-            listOf(
+        // 32 mutable fields for ClassIntBitset (dirty bit indices 0..31 fit in int)
+        val intFields =
+            (0..31).map { i ->
                 TrackedField(
-                    "com.example.ClassIntBitset",
-                    "mField",
-                    31,
-                    "int",
-                    false,
-                    proto = listOf("com.protos.ClassIntBitset.FIELD"),
-                ),
+                    containingClassFqn = "com.example.ClassIntBitset",
+                    fieldName = "mField$i",
+                    fieldTypeFqn = "int",
+                    proto = listOf("com.protos.ClassIntBitset.FIELD_$i"),
+                )
+            }
+
+        // 33 mutable fields for ClassLongBitset (dirty bit indices 0..32 require a long)
+        val longFields =
+            (0..32).map { i ->
                 TrackedField(
-                    "com.example.ClassLongBitset",
-                    "mField",
-                    32,
-                    "int",
-                    false,
-                    proto = listOf("com.protos.ClassLongBitset.FIELD"),
-                ),
-            )
+                    containingClassFqn = "com.example.ClassLongBitset",
+                    fieldName = "mField$i",
+                    fieldTypeFqn = "int",
+                    proto = listOf("com.protos.ClassLongBitset.FIELD_$i"),
+                )
+            }
+
+        val fields = intFields + longFields
 
         val originalCode =
             """
             package com.example;
 
             class ClassIntBitset {
-                int mField;
                 // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
 
             class ClassLongBitset {
-                int mField;
                 // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
             """
                 .trimIndent()
 
-        val generatedCodeIntBitset =
-            """
-            /** @hide */
-            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
-                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x80000000; }
-                return ${'$'}ChangeLog_bitset != 0;
-            }
-            /** @hide */
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_setDirty(int fieldId) {
-                ${'$'}ChangeLog_bitset |= 1 << fieldId;
-            }
-            /** @hide */
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_bitset = 0;
-                ${'$'}ChangeLog_writer.logChange(com.protos.ClassIntBitset.FIELD, mField);
-            }
-            /** @hide */
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassIntBitset_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                while (${'$'}ChangeLog_bitset != 0) {
-                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
-                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
-                    switch(${'$'}ChangeLog_fieldId) {
-                        case 31: ${'$'}ChangeLog_writer.logChange(com.protos.ClassIntBitset.FIELD, mField); break;
-                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
-                    }
-                }
-            }
-            private int ${'$'}ChangeLog_bitset = 0x80000000;
-            """
-                .trimIndent()
+        val changes = generateCode(originalCode, fields, types)
 
-        val generatedCodeLongBitset =
-            """
-            /** @hide */
-            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
-                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x100000000L; }
-                return ${'$'}ChangeLog_bitset != 0;
-            }
-            /** @hide */
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_setDirty(int fieldId) {
-                ${'$'}ChangeLog_bitset |= 1L << fieldId;
-            }
-            /** @hide */
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_bitset = 0;
-                ${'$'}ChangeLog_writer.logChange(com.protos.ClassLongBitset.FIELD, mField);
-            }
-            /** @hide */
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ClassLongBitset_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                while (${'$'}ChangeLog_bitset != 0) {
-                    int ${'$'}ChangeLog_fieldId = Long.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
-                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
-                    switch(${'$'}ChangeLog_fieldId) {
-                        case 32: ${'$'}ChangeLog_writer.logChange(com.protos.ClassLongBitset.FIELD, mField); break;
-                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
-                    }
-                }
-            }
-            private long ${'$'}ChangeLog_bitset = 0x100000000L;
-            """
-                .trimIndent()
+        assertThat(changes).hasSize(2)
 
-        checkGeneratedCode(
-            originalCode,
-            fields,
-            types,
-            listOf(generatedCodeIntBitset, generatedCodeLongBitset),
-        )
+        val changesClassIntBitset = changes[0].newText
+        val changesClassLongBitset = changes[1].newText
+
+        assertThat(changesClassIntBitset).contains("private int \$ChangeLog_bitset")
+        assertThat(changesClassLongBitset).contains("private long \$ChangeLog_bitset")
     }
 
     @Test(expected = IllegalStateException::class)
@@ -2017,23 +1917,20 @@ class DeclarationsInjectorTest : TestBase() {
         val types = listOf(TrackedType(classFqn = "com.example.Class65BitsBitset"))
 
         val fields =
-            listOf(
+            (0..64).map { i ->
                 TrackedField(
-                    "com.example.Class65BitsBitset",
-                    "mField",
-                    64,
-                    "int",
-                    false,
-                    proto = listOf("com.protos.ClassIntBitset.FIELD"),
+                    containingClassFqn = "com.example.Class65BitsBitset",
+                    fieldName = "mField$i",
+                    fieldTypeFqn = "int",
+                    proto = listOf("com.protos.ClassIntBitset.FIELD_$i"),
                 )
-            )
+            }
 
         val originalCode =
             """
             package com.example;
 
             class Class65BitsBitset {
-                int mField;
                 // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
             }
             """
@@ -2051,7 +1948,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField0",
-                    0,
                     "int",
                     isNested = false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -2079,7 +1975,6 @@ class DeclarationsInjectorTest : TestBase() {
                 TrackedField(
                     "com.example.MyClass",
                     "mField0",
-                    0,
                     "int",
                     isNested = false,
                     proto = listOf("com.protos.MyClass.FIELD_0"),
@@ -2121,20 +2016,29 @@ class DeclarationsInjectorTest : TestBase() {
         expectedGeneratedCode: List<String>,
         nonInstrumentableClasses: List<String> = emptyList(),
     ) {
-        try {
-            val psiFile = setUpTestEnvironment(originalCode)
+        val changes = generateCode(originalCode, fields, types, nonInstrumentableClasses)
+        assertThat(changes.size).isEqualTo(expectedGeneratedCode.size)
+        changes.forEachIndexed { i, change ->
+            val actual = normalizeWhitespace(change.newText)
+            val expected = normalizeWhitespace(expectedGeneratedCode[i])
+            assertThat(actual).isEqualTo(expected)
+        }
+    }
 
+    private fun generateCode(
+        originalCode: String,
+        fields: List<TrackedField>,
+        types: List<TrackedType>,
+        nonInstrumentableClasses: List<String> = emptyList(),
+    ): List<CodeChange> {
+        try {
             val graph = TrackedGraph(types, fields, nonInstrumentableClasses)
             ImmutabilityAnalyzer().analyze(graph)
+            DirtyBitAssigner().assign(graph)
+            val psiFile = setUpTestEnvironment(originalCode)
             val changes = DeclarationsInjector(graph).inject(psiFile)
             val sortedChanges = changes.sortedBy { it.startOffset }
-
-            assertThat(sortedChanges.size).isEqualTo(expectedGeneratedCode.size)
-            for (i in sortedChanges.indices) {
-                val actual = normalizeWhitespace(sortedChanges[i].newText)
-                val expected = normalizeWhitespace(expectedGeneratedCode[i])
-                assertThat(actual).isEqualTo(expected)
-            }
+            return sortedChanges
         } finally {
             cleanUpTestEnvironment()
         }

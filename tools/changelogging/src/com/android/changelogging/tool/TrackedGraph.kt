@@ -38,7 +38,6 @@ class TrackedGraph(
 
     class Field(
         val name: String,
-        val id: Int,
         val type: FieldType,
         val collectionType: CollectionType,
         val proto: Proto,
@@ -49,15 +48,16 @@ class TrackedGraph(
     ) {
         lateinit var containingClass: Type
         var isImmutable = false
+        var dirtyBitIndex: Int? = null
 
         val isNested
             get() = type is FieldType.Nested
 
         override fun toString(): String =
-            "TrackedGraph.Field(containingClass=${containingClass.fqn}, type=${type.fqn}, name=$name, id=$id)"
+            "TrackedGraph.Field(containingClass=${containingClass.fqn}, type=${type.fqn}, name=$name)"
     }
 
-    data class TrackedParent(val id: Int, val type: Type, val proto: Proto)
+    data class TrackedParent(val type: Type, val proto: Proto, var dirtyBitIndex: Int? = null)
 
     sealed interface Proto {
         data object Inlined : Proto
@@ -126,7 +126,6 @@ class TrackedGraph(
                     val field =
                         Field(
                             name = rawField.fieldName,
-                            id = rawField.id,
                             type = fieldType,
                             collectionType = rawField.collectionType,
                             proto = proto,
@@ -177,7 +176,7 @@ class TrackedGraph(
                     is RawTrackedParent.Proto -> Proto.Path(parentRaw.protoPath)
                     else -> error("Unexpected raw tracked parent type")
                 }
-            type.trackedParent = TrackedParent(parentRaw.id, parentType, proto)
+            type.trackedParent = TrackedParent(parentType, proto)
         }
 
         // Field lookup map

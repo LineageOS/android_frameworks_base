@@ -69,7 +69,7 @@ class CompanionClassGenerator(private val graph: TrackedGraph) {
     private fun generateLogAllMethod(type: TrackedGraph.Type): String {
         val logStatements = mutableListOf<String>()
 
-        for (field in type.fields.sortedBy { it.id }) {
+        for (field in type.fields.sortedBy { it.name }) {
             require(field.type is TrackedGraph.FieldType.Simple) {
                 "Only simple (non nested) field supported"
             }

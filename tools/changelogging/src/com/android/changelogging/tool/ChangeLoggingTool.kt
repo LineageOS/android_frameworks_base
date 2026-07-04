@@ -96,6 +96,7 @@ object ChangeLoggingTool {
         // Build graph
         val graph = TrackedGraph(allTypes, allFields, NON_INSTRUMENTABLE_CLASSES)
         ImmutabilityAnalyzer().analyze(graph)
+        DirtyBitAssigner().assign(graph)
 
         // Process java files: inject declarations, instrument tracked field mutations
         val declarationsInjector = DeclarationsInjector(graph)

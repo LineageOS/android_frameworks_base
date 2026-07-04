@@ -97,7 +97,7 @@ public final class LooperDoctor {
     private static final long MESSAGE_DEADLINE_MS_DEFAULT = 5_000;
     private static final long MAX_QUEUE_LENGTH_DEFAULT = 1_000;
     private static final long MAX_HANDLER_RUNTIME_MS_DEFAULT = 500;
-    private static final long MIN_TRIGGER_INTERVAL_MS_DEFAULT = 60 * 60 * 1000L; // 1 hour
+    private static final long MIN_TRIGGER_INTERVAL_MS_DEFAULT = 6 * 60 * 60 * 1000L; // 6 hours
 
     private LooperDoctor(Builder builder) {
         mLateMessageThresholdMs = builder.mLateMessageThresholdMs;

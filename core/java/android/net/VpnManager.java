@@ -37,7 +37,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
-import android.net.platform.flags.Flags;
 import android.os.Build;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -106,7 +105,6 @@ public class VpnManager {
      * differentiate from other VPN types. The core networking stack will treat this VPN type
      * similarly to {@link #TYPE_VPN_SERVICE}.
      */
-    @FlaggedApi(Flags.FLAG_VPN_TYPE_OEM_SERVICE_AND_LEGACY)
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_OEM_SERVICE = 5;
 
@@ -115,7 +113,6 @@ public class VpnManager {
      * differentiate from other VPN types. The core networking stack will treat this VPN type
      * similarly to {@link #TYPE_VPN_LEGACY}.
      */
-    @FlaggedApi(Flags.FLAG_VPN_TYPE_OEM_SERVICE_AND_LEGACY)
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_OEM_LEGACY = 6;
 
