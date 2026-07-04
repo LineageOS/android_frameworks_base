@@ -48,6 +48,9 @@ interface BlurChoreographer {
     /** Apply the specific blur effect on a SurfaceControl Transaction */
     fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int)
 
+    /** Apply throttling on the blur applied to the root view. */
+    fun applyBlurThrottling(throttled: Boolean)
+
     /**
      * Set/reset early wakeup flag on SurfaceFlinger, the system compositor. Setting true will
      * switch SurfaceFlinger to a longer work duration until it is reset here. This should be set to
@@ -72,6 +75,8 @@ class NoopBlurChoreographer : BlurChoreographer {
     override fun applyBlur(blurEffect: BlurEffect) = Unit
 
     override fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int) = Unit
+
+    override fun applyBlurThrottling(throttled: Boolean) = Unit
 
     override fun setPersistentEarlyWakeup(persistentEarlyWakeup: Boolean) = Unit
 
@@ -198,6 +203,10 @@ class DefaultBlurChoreographer(
         if (surface?.isValid == true) {
             transaction.setBackgroundBlurRadius(surface, radius)
         }
+    }
+
+    override fun applyBlurThrottling(throttled: Boolean) {
+        blurUtils.applyBlurThrottling(rootView.viewRootImpl, throttled)
     }
 
     override fun setPersistentEarlyWakeup(persistentEarlyWakeup: Boolean) {

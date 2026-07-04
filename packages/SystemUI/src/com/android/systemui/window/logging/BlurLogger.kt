@@ -119,6 +119,15 @@ class BlurLogger @Inject constructor(@param:WindowBackgroundBlurLog private val 
         )
     }
 
+    fun logBlurThrottlingApplied(throttled: Boolean) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { bool1 = throttled },
+            { "applyBlurThrottling, throttled=$bool1" },
+        )
+    }
+
     companion object {
         private const val TAG = "WindowBackgroundBlur"
     }
