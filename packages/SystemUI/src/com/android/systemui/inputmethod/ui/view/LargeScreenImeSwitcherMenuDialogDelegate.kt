@@ -46,13 +46,14 @@ import com.android.systemui.statusbar.phone.create
 import com.android.systemui.util.Assert
 import com.android.systemui.util.dimens.dpToPx
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 
 /** Large-screen implementation of the IME Switcher Menu UI. */
 class LargeScreenImeSwitcherMenuDialogDelegate
 constructor(
     private val context: Context,
     @param:IMPickerEntryPoint private val entryPoint: Int,
-    private val buttonGravity: Int,
+    private val buttonGravity: StateFlow<Int>,
     private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
     private val sysuiDialogFactory: SystemUIDialogFactory,
     private val navigationModeController: NavigationModeController,
@@ -197,7 +198,7 @@ constructor(
                         Gravity.TOP or Gravity.END
                     }
                     InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR -> {
-                        buttonGravity
+                        buttonGravity.value
                     }
                     InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR -> {
                         Gravity.BOTTOM or Gravity.END
@@ -252,7 +253,7 @@ constructor(
         override fun create(
             context: Context,
             @IMPickerEntryPoint entryPoint: Int,
-            buttonGravity: Int,
+            buttonGravity: StateFlow<Int>,
             viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuUi {
             val useLargeScreenLayout =

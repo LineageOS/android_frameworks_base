@@ -31,6 +31,7 @@ import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
 import com.android.systemui.inputmethod.ui.composable.ImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.composable.LargeScreenImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
+import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
@@ -40,6 +41,7 @@ import com.android.systemui.util.dimens.dpToPx
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.StateFlow
 
 /** Default implementation of the IME Switcher Menu UI. */
 class ImeSwitcherMenuDialogDelegate
@@ -47,7 +49,7 @@ class ImeSwitcherMenuDialogDelegate
 constructor(
     @Assisted private val context: Context,
     @Assisted("entryPoint") @param:IMPickerEntryPoint private val entryPoint: Int,
-    @Assisted("buttonGravity") private val buttonGravity: Int,
+    @Assisted("buttonGravity") private val buttonGravity: StateFlow<Int>,
     @Assisted private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
     private val sysuiDialogFactory: SystemUIDialogFactory,
 ) : SystemUIDialog.Delegate, ImeSwitcherMenuUi {
@@ -85,8 +87,6 @@ constructor(
                     // token with other IME windows based on type vs. grouping based on whichever
                     // token happens to get selected by the system later on.
                     token = dialog.context.windowContextToken
-                    // TODO(b/447071845): Consider converting buttonGravity into state flow to
-                    // handle changes while dialog is open.
                     gravity = resolveGravity(entryPoint)
                     x = defaultOffset
                     y = defaultOffset
@@ -107,6 +107,20 @@ constructor(
 
         currentDialog = dialog
         return dialog
+    }
+
+    override fun onStart(dialog: SystemUIDialog) {
+        if (!Flags.imeSwitcherMenuPosition()) return
+
+        val window = dialog.window ?: return
+        window.decorView?.repeatWhenAttached {
+            buttonGravity.collect {
+                val resolvedGravity = resolveGravity(entryPoint)
+                if (window.attributes.gravity != resolvedGravity) {
+                    window.setGravity(resolvedGravity)
+                }
+            }
+        }
     }
 
     override fun onStop(dialog: SystemUIDialog?) {
@@ -153,7 +167,9 @@ constructor(
         val gravity =
             if (Flags.imeSwitcherMenuPosition()) {
                 when (entryPoint) {
-                    InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR -> buttonGravity
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR -> {
+                        buttonGravity.value
+                    }
                     InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR -> {
                         Gravity.BOTTOM or Gravity.END
                     }
@@ -175,7 +191,7 @@ constructor(
         override fun create(
             context: Context,
             @Assisted("entryPoint") @IMPickerEntryPoint entryPoint: Int,
-            @Assisted("buttonGravity") buttonGravity: Int,
+            @Assisted("buttonGravity") buttonGravity: StateFlow<Int>,
             viewModelFactory: (Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuDialogDelegate
     }

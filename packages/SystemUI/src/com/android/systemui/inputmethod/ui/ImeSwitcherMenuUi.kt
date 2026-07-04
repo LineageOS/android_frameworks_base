@@ -21,6 +21,7 @@ import android.util.IndentingPrintWriter
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
+import kotlinx.coroutines.flow.StateFlow
 
 /** Base interface for any IME Switcher Menu UI implementation. */
 interface ImeSwitcherMenuUi {
@@ -52,7 +53,7 @@ interface ImeSwitcherMenuUi {
         fun create(
             context: Context,
             @IMPickerEntryPoint entryPoint: Int,
-            buttonGravity: Int,
+            buttonGravity: StateFlow<Int>,
             viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuUi
     }
