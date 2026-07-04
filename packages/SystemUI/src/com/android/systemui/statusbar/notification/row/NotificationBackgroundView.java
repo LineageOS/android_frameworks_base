@@ -92,7 +92,20 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(
             combinedAlpha -> {
                 if (mBlurDrawable != null) {
-                    mBlurDrawable.setAlpha((int) (255 * combinedAlpha));
+                    int alpha = (int) (255 * combinedAlpha);
+                    boolean needsToRefresh = alpha > 0 && mBlurDrawable.getAlpha() == 0;
+
+                    mBlurDrawable.setAlpha(alpha);
+
+                    // Force invalidate so that BackgroundBlurDrawable can get its dummy
+                    // RenderNode to redraw and then trigger its internal position update
+                    // listener to get the render node bounds to send to SF. Without this,
+                    // the position update listener stops listening when alpha is set to 0.
+                    // Without any redraw that involves a position update, the internal bounds
+                    // don't get updated.
+                    if (needsToRefresh) {
+                        invalidate();
+                    }
                 }
             });
 
