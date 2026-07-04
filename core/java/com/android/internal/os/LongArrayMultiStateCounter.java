@@ -149,7 +149,10 @@ public final class LongArrayMultiStateCounter implements Parcelable {
             throw new IllegalArgumentException(
                     "State: " + state + ", outside the range: [0-" + (mStateCount - 1) + "]");
         }
-        checkArrayLength(values);
+        if (values.length != mLength) {
+            throw new IllegalArgumentException(
+                    "Invalid array length: " + values.length + ", expected: " + mLength);
+        }
         native_setValues(mNativeObject, state, values);
     }
 
@@ -158,10 +161,6 @@ public final class LongArrayMultiStateCounter implements Parcelable {
      * Null `values` parameter is interpreted as an array of zeros.
      */
     public void incrementValues(@Nullable long[] values, long timestampMs) {
-        if (values == null) {
-            return;
-        }
-        checkArrayLength(values);
         native_incrementValues(mNativeObject, values, timestampMs);
     }
 
@@ -171,7 +170,10 @@ public final class LongArrayMultiStateCounter implements Parcelable {
      * since the previous call to updateValues.
      */
     public void updateValues(long[] values, long timestampMs) {
-        checkArrayLength(values);
+        if (values.length != mLength) {
+            throw new IllegalArgumentException(
+                    "Invalid array length: " + values.length + ", expected: " + mLength);
+        }
         native_updateValues(mNativeObject, values, timestampMs);
     }
 
@@ -179,7 +181,10 @@ public final class LongArrayMultiStateCounter implements Parcelable {
      * Adds the supplied values to the current accumulated values in the counter.
      */
     public void addCounts(long[] counts) {
-        checkArrayLength(counts);
+        if (counts.length != mLength) {
+            throw new IllegalArgumentException(
+                    "Invalid array length: " + counts.length + ", expected: " + mLength);
+        }
         native_addCounts(mNativeObject, counts);
     }
 
@@ -197,17 +202,13 @@ public final class LongArrayMultiStateCounter implements Parcelable {
     public boolean getCounts(long[] counts, int state) {
         if (state < 0 || state >= mStateCount) {
             throw new IllegalArgumentException(
-                    "State: " + state + ", outside the range: [0-" + (mStateCount - 1) + "]");
+                    "State: " + state + ", outside the range: [0-" + mStateCount + "]");
         }
-        checkArrayLength(counts);
-        return native_getCounts(mNativeObject, counts, state);
-    }
-
-    private void checkArrayLength(long[] values) {
-        if (values.length != mLength) {
+        if (counts.length != mLength) {
             throw new IllegalArgumentException(
-                    "Invalid array length: " + values.length + ", expected: " + mLength);
+                    "Invalid array length: " + counts.length + ", expected: " + mLength);
         }
+        return native_getCounts(mNativeObject, counts, state);
     }
 
     @Override
