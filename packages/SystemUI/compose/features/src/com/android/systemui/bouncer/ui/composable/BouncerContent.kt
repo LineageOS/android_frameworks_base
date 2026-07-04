@@ -157,9 +157,7 @@ fun ContentScope.BouncerContentLayout(
     dialogFactory: SystemUIDialog.Factory,
     modifier: Modifier,
 ) {
-    BackHandler(enabled = viewModel.shouldSignOutOnGoBack) {
-        viewModel.onGoBack()
-    }
+    BackHandler(enabled = viewModel.shouldSignOutOnGoBack) { viewModel.onGoBack() }
 
     if (focusAnythingOnBouncer2()) {
         DisposableEffect(Unit) { onDispose { viewModel.onBouncerContentFocusChanged(false) } }
@@ -175,17 +173,34 @@ fun ContentScope.BouncerContentLayout(
                     Modifier.onFocusChanged { viewModel.onBouncerContentFocusChanged(it.hasFocus) }
                 }
     ) {
-        when (layout) {
-            BouncerOverlayLayout.STANDARD_BOUNCER -> StandardLayout(viewModel = viewModel)
-            BouncerOverlayLayout.BESIDE_USER_SWITCHER ->
-                BesideUserSwitcherLayout(viewModel = viewModel)
-            BouncerOverlayLayout.BELOW_USER_SWITCHER ->
-                BelowUserSwitcherLayout(viewModel = viewModel)
-            BouncerOverlayLayout.SPLIT_BOUNCER -> SplitLayout(viewModel = viewModel)
+        Box(modifier = Modifier.element(Bouncer.Elements.Content).fillMaxSize()) {
+            when (layout) {
+                BouncerOverlayLayout.STANDARD_BOUNCER -> StandardLayout(viewModel = viewModel)
+                BouncerOverlayLayout.BESIDE_USER_SWITCHER ->
+                    BesideUserSwitcherLayout(viewModel = viewModel)
+
+                BouncerOverlayLayout.BELOW_USER_SWITCHER ->
+                    BelowUserSwitcherLayout(viewModel = viewModel)
+
+                BouncerOverlayLayout.SPLIT_BOUNCER -> SplitLayout(viewModel = viewModel)
+            }
+
+            Dialog(bouncerViewModel = viewModel, dialogFactory = dialogFactory)
         }
 
-        Dialog(bouncerViewModel = viewModel, dialogFactory = dialogFactory)
+        BottomButtons(
+            viewModel,
+            Modifier.element(Bouncer.Elements.BottomButtons).align(Alignment.BottomStart),
+        )
+    }
+}
 
+@Composable
+private fun BottomButtons(
+    viewModel: BouncerOverlayContentViewModel,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxWidth()) {
         if (viewModel.showBackButton) {
             TextButton(
                 onClick = viewModel::onGoBack,
