@@ -185,6 +185,13 @@ flag {
 }
 
 flag {
+    name: "enable_color_filter"
+    namespace: "accessibility"
+    description: "Enables display color filter in Accessibility settings."
+    bug: "524746116"
+}
+
+flag {
     name: "enable_refresh_window_info"
     namespace: "accessibility"
     is_exported: true
