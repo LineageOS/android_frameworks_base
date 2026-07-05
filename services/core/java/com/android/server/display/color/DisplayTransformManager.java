@@ -60,6 +60,10 @@ public class DisplayTransformManager {
      */
     public static final int LEVEL_COLOR_MATRIX_GRAYSCALE = 200;
     /**
+     * Color transform level used to adjust the display color filter level.
+     */
+    public static final int LEVEL_COLOR_MATRIX_COLOR_FILTER = 225;
+    /**
      * Color transform level used by A11y services to reduce bright colors.
      */
     public static final int LEVEL_COLOR_MATRIX_REDUCE_BRIGHT_COLORS = 250;

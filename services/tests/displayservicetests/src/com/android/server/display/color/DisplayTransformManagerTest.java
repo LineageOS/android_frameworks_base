@@ -184,4 +184,12 @@ public class DisplayTransformManagerTest {
             assertThat(mDtm.mDaltonizerLevel).isEqualTo(0);
         }
     }
+
+    @Test
+    public void setColorMatrix_colorFilter() {
+        float[] matrix = new float[16];
+        mDtm.setColorMatrix(DisplayTransformManager.LEVEL_COLOR_MATRIX_COLOR_FILTER, matrix);
+        assertThat(mDtm.getColorMatrix(DisplayTransformManager.LEVEL_COLOR_MATRIX_COLOR_FILTER))
+                .isEqualTo(matrix);
+    }
 }

@@ -127,6 +127,7 @@ public final class ColorDisplayService extends SystemService {
     private static final int MSG_APPLY_DISPLAY_WHITE_BALANCE = 5;
     private static final int MSG_APPLY_REDUCE_BRIGHT_COLORS = 6;
     private static final int MSG_USER_STOPPING = 7;
+    private static final int MSG_APPLY_COLOR_FILTER = 8;
 
     /**
      * Return value if a setting has not been set.
@@ -180,6 +181,8 @@ public final class ColorDisplayService extends SystemService {
             new NightDisplayTintController();
     private final TintController mGlobalSaturationTintController =
             new GlobalSaturationTintController();
+    private final ColorFilterTintController mColorFilterTintController =
+            new ColorFilterTintController();
     private final ReduceBrightColorsTintController mReduceBrightColorsTintController;
 
     @VisibleForTesting
@@ -493,6 +496,16 @@ public final class ColorDisplayService extends SystemService {
                                 onReduceBrightColorsStrengthLevelChanged();
                                 mHandler.sendEmptyMessage(MSG_APPLY_REDUCE_BRIGHT_COLORS);
                                 break;
+                            case Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED:
+                                onColorFilterActivationChanged();
+                                mHandler.sendEmptyMessage(MSG_APPLY_COLOR_FILTER);
+                                break;
+                            case Secure.ACCESSIBILITY_COLOR_FILTER:
+                                onColorFilterChanged();
+                                if (mColorFilterTintController.isActivated()) {
+                                    mHandler.sendEmptyMessage(MSG_APPLY_COLOR_FILTER);
+                                }
+                                break;
                         }
                     }
                 }
@@ -523,6 +536,10 @@ public final class ColorDisplayService extends SystemService {
         cr.registerContentObserver(Secure.getUriFor(Secure.REDUCE_BRIGHT_COLORS_ACTIVATED),
                 false /* notifyForDescendants */, mContentObserver, mCurrentUser);
         cr.registerContentObserver(Secure.getUriFor(Secure.REDUCE_BRIGHT_COLORS_LEVEL),
+                false /* notifyForDescendants */, mContentObserver, mCurrentUser);
+        cr.registerContentObserver(Secure.getUriFor(Secure.ACCESSIBILITY_COLOR_FILTER),
+                false /* notifyForDescendants */, mContentObserver, mCurrentUser);
+        cr.registerContentObserver(Secure.getUriFor(Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED),
                 false /* notifyForDescendants */, mContentObserver, mCurrentUser);
         cr.registerContentObserver(
                 Secure.getUriFor(Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_SATURATION_LEVEL),
@@ -574,6 +591,15 @@ public final class ColorDisplayService extends SystemService {
             if (!reset) {
                 onReduceBrightColorsActivationChanged(/*userInitiated*/ false);
                 mHandler.sendEmptyMessage(MSG_APPLY_REDUCE_BRIGHT_COLORS);
+            }
+        }
+
+        if (mColorFilterTintController.isAvailable(getContext())) {
+            mColorFilterTintController.setUp(getContext(), dtm.needsLinearColorMatrix());
+            onColorFilterChanged();
+            onColorFilterActivationChanged();
+            if (mColorFilterTintController.isActivated()) {
+                mHandler.sendEmptyMessage(MSG_APPLY_COLOR_FILTER);
             }
         }
     }
@@ -636,6 +662,10 @@ public final class ColorDisplayService extends SystemService {
         if (mReduceBrightColorsTintController.isAvailable(getContext())) {
             mReduceBrightColorsTintController.setActivated(null);
         }
+
+        if (mColorFilterTintController.isAvailable(getContext())) {
+            mColorFilterTintController.setActivated(null);
+        }
     }
 
     // should be called in handler thread (same thread that started animation)
@@ -644,6 +674,7 @@ public final class ColorDisplayService extends SystemService {
         mNightDisplayTintController.cancelAnimator();
         mGlobalSaturationTintController.cancelAnimator();
         mReduceBrightColorsTintController.cancelAnimator();
+        mColorFilterTintController.cancelAnimator();
         mDisplayWhiteBalanceTintController.cancelAnimator();
     }
 
@@ -719,6 +750,7 @@ public final class ColorDisplayService extends SystemService {
         }
 
         mReduceBrightColorsTintController.cancelAnimator();
+        mColorFilterTintController.cancelAnimator();
         mNightDisplayTintController.cancelAnimator();
         mDisplayWhiteBalanceTintController.cancelAnimator();
 
@@ -737,6 +769,11 @@ public final class ColorDisplayService extends SystemService {
             onReduceBrightColorsStrengthLevelChanged(); // Trigger matrix recalc + updates
         }
 
+        if (mColorFilterTintController.isAvailable(getContext())) {
+            mColorFilterTintController.setUp(getContext(), dtm.needsLinearColorMatrix(mode));
+            onColorFilterChanged();
+        }
+
         // dtm.setColorMode() needs to be called before
         // updateDisplayWhiteBalanceStatus(), this is because the latter calls
         // DisplayTransformManager.needsLinearColorMatrix(), therefore it is dependent
@@ -744,6 +781,11 @@ public final class ColorDisplayService extends SystemService {
         dtm.setColorMode(mode, mNightDisplayTintController.getMatrix(),
                 mReduceBrightColorsTintController.getMatrix(),
                 getCompositionColorSpace(mode));
+
+        if (mColorFilterTintController.isAvailable(getContext())) {
+            dtm.setColorMatrix(mColorFilterTintController.getLevel(),
+                    mColorFilterTintController.getMatrix());
+        }
 
         if (mDisplayWhiteBalanceTintController.isAvailable(getContext())) {
             updateDisplayWhiteBalanceStatus();
@@ -853,6 +895,24 @@ public final class ColorDisplayService extends SystemService {
         if (mReduceBrightColorsListener != null) {
             mReduceBrightColorsListener.onReduceBrightColorsStrengthChanged(deviceRange);
         }
+    }
+
+    private void onColorFilterActivationChanged() {
+        if (mCurrentUser == UserHandle.USER_NULL) {
+            return;
+        }
+        final boolean enabled = Secure.getIntForUser(getContext().getContentResolver(),
+                Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED, 0, mCurrentUser) == 1;
+        mColorFilterTintController.setActivated(enabled);
+    }
+
+    private void onColorFilterChanged() {
+        if (mCurrentUser == UserHandle.USER_NULL) {
+            return;
+        }
+        int colorFilter = Secure.getIntForUser(getContext().getContentResolver(),
+                Secure.ACCESSIBILITY_COLOR_FILTER, 0, mCurrentUser);
+        mColorFilterTintController.setMatrix(colorFilter);
     }
 
     /**
@@ -1958,6 +2018,9 @@ public final class ColorDisplayService extends SystemService {
                     break;
                 case MSG_APPLY_REDUCE_BRIGHT_COLORS:
                     applyTint(mReduceBrightColorsTintController, true);
+                    break;
+                case MSG_APPLY_COLOR_FILTER:
+                    applyTint(mColorFilterTintController, true);
                     break;
                 case MSG_APPLY_NIGHT_DISPLAY_IMMEDIATE:
                     applyTint(mNightDisplayTintController, true);
