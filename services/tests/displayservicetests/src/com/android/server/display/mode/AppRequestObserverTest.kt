@@ -28,7 +28,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.internal.R
 import com.android.server.display.ModeRequestManager
 import com.android.server.display.feature.DisplayManagerFlags
-import com.android.server.display.feature.flags.Flags
 import com.android.server.display.mode.DisplayModeDirector.DisplayDeviceConfigProvider
 import com.android.server.display.mode.RefreshRateVote.RenderVote
 import com.android.server.testutils.TestHandler
@@ -65,7 +64,6 @@ class AppRequestObserverTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURE_APP_RESOLUTION_CHANGE)
     fun testAppRequestVotes(@TestParameter testCase: AppRequestTestCase) {
         mContext.getOrCreateTestableResources().addOverride(
             R.bool.config_appResolutionSwitchVoteDisabled,
@@ -149,7 +147,6 @@ class AppRequestObserverTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURE_APP_RESOLUTION_CHANGE)
     fun testAppResolutionSwitch_voteSizeAcknowledged_picksCorrectResolution() {
         mContext.getOrCreateTestableResources().addOverride(
             R.bool.config_appResolutionSwitchVoteDisabled,
@@ -178,7 +175,6 @@ class AppRequestObserverTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CONFIGURE_APP_RESOLUTION_CHANGE)
     fun testAppResolutionSwitch_voteSizeNotAcknowledged_appRequestIgnored() {
         mContext.getOrCreateTestableResources().addOverride(
             R.bool.config_appResolutionSwitchVoteDisabled,

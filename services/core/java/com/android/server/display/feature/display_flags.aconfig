@@ -217,13 +217,6 @@ flag {
 }
 
 flag {
-    name: "configure_app_resolution_change"
-    namespace: "display_manager"
-    description: "Enables app dynamic resolution change configuration"
-    bug: "414654227"
-}
-
-flag {
     name: "display_ids_cache"
     namespace: "display_manager"
     description: "Feature flag for cache of display ids in DisplayManagerGlobal"
