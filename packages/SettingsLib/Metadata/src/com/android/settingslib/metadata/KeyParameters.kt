@@ -159,7 +159,7 @@ data class ValidatedKeyParameters constructor(
  * @param schema A map from a parameter name to its definition.
  */
 class KeyParametersSchema private constructor(
-    private val schema: Map<String, ParameterDefinition>
+    val schema: Map<String, ParameterDefinition>
 ) {
     /**
      * Holds the definition and rules for a single parameter within the schema.
