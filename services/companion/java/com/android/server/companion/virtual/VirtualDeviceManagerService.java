@@ -16,7 +16,10 @@
 
 package com.android.server.companion.virtual;
 
+import static android.Manifest.permission.ACCESS_ALL_VIRTUAL_DEVICES;
 import static android.Manifest.permission.CAMERA;
+import static android.Manifest.permission.INTERACT_ACROSS_USERS;
+import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
 import static android.Manifest.permission.RECORD_AUDIO;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_DEFAULT;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALID;
@@ -447,10 +450,10 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     boolean removeVirtualDevice(int deviceId) {
         final VirtualDeviceImpl device;
         synchronized (mVirtualDeviceManagerLock) {
-            if (!mVirtualDevices.contains(deviceId)) {
+            device = mVirtualDevices.get(deviceId);
+            if (device == null) {
                 return false;
             }
-            device = mVirtualDevices.get(deviceId);
             mVirtualDevices.remove(deviceId);
         }
 
@@ -615,9 +618,16 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         if (device.getDeviceProfile() != VirtualDevice.DEVICE_PROFILE_COMPUTER_CONTROL) {
             return true;
         }
-        return getContext()
-                        .checkPermission("android.permission.ACCESS_ALL_VIRTUAL_DEVICES", -1, uid)
+        return getContext().checkPermission(ACCESS_ALL_VIRTUAL_DEVICES, -1, uid)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean callerHasCrossUserPermission() {
+        int uid = Binder.getCallingUid();
+        return getContext().checkPermission(INTERACT_ACROSS_USERS, -1, uid)
+                        == PackageManager.PERMISSION_GRANTED
+                || getContext().checkPermission(INTERACT_ACROSS_USERS_FULL, -1, uid)
+                        == PackageManager.PERMISSION_GRANTED;
     }
 
     class VirtualDeviceManagerImpl extends IVirtualDeviceManager.Stub {
@@ -1000,12 +1010,33 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             synchronized (mVirtualDeviceManagerLock) {
                 associationInfo = mActiveAssociations.get(persistentDeviceId);
             }
-            return associationInfo == null ? null : associationInfo.getDisplayName();
+            if (associationInfo == null) {
+                return null;
+            }
+            if (associationInfo.getUserId() == UserHandle.getUserId(Binder.getCallingUid())
+                    || callerHasCrossUserPermission()) {
+                return associationInfo.getDisplayName();
+            }
+            return null;
         }
 
         @Override // Binder call
         public @NonNull List<String> getAllPersistentDeviceIds() {
-            return new ArrayList<>(mLocalService.getAllPersistentDeviceIds());
+            if (callerHasCrossUserPermission()) {
+                synchronized (mVirtualDeviceManagerLock) {
+                    return new ArrayList<>(mActiveAssociations.keySet());
+                }
+            }
+            List<String> result = new ArrayList<>();
+            int userId = UserHandle.getUserId(Binder.getCallingUid());
+            synchronized (mVirtualDeviceManagerLock) {
+                for (int i = 0; i < mActiveAssociations.size(); ++i) {
+                    if (userId == mActiveAssociations.valueAt(i).getUserId()) {
+                        result.add(mActiveAssociations.keyAt(i));
+                    }
+                }
+            }
+            return result;
         }
 
         // Binder call

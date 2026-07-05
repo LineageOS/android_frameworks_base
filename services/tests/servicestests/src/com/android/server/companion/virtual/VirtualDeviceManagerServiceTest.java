@@ -80,6 +80,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.hardware.Sensor;
 import android.hardware.display.DisplayManager;
@@ -1004,6 +1005,51 @@ public class VirtualDeviceManagerServiceTest {
     }
 
     @Test
+    public void getAllPersistentDeviceIds_crossUser_notVisibleWithoutPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getAllPersistentDeviceIds()).isEmpty();
+    }
+
+    @Test
+    public void getAllPersistentDeviceIds_crossUser_visibleWithPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getAllPersistentDeviceIds()).containsExactly(
+                VirtualDeviceImpl.createPersistentDeviceId(2));
+    }
+
+    @Test
     public void getDisplayNameForPersistentDeviceId_nonExistentPeristentId_returnsNull() {
         assertThat(mVdm.getDisplayNameForPersistentDeviceId("nonExistentPersistentId")).isNull();
     }
@@ -1035,6 +1081,52 @@ public class VirtualDeviceManagerServiceTest {
                 mVdm.getDisplayNameForPersistentDeviceId(
                         VirtualDeviceImpl.createPersistentDeviceId(2));
         assertThat(persistentIdDisplayName.toString()).isEqualTo(displayName.toString());
+    }
+
+    @Test
+    public void getDisplayNameForPersistentDeviceId_crossUser_notVisibleWithoutPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getDisplayNameForPersistentDeviceId(
+                VirtualDeviceImpl.createPersistentDeviceId(2))).isNull();
+    }
+
+    @Test
+    public void getDisplayNameForPersistentDeviceId_crossUser_visibleWithPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getDisplayNameForPersistentDeviceId(
+                VirtualDeviceImpl.createPersistentDeviceId(2)).toString()).isEqualTo("Cross User");
     }
 
     @Test
