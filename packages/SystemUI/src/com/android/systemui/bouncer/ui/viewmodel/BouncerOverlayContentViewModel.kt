@@ -154,6 +154,13 @@ constructor(
      */
     val dialogViewModel: StateFlow<DialogViewModel?> = _dialogViewModel.asStateFlow()
 
+    /** Whether to show the "Forgot Password" button. */
+    val showForgetPasswordButton: Boolean
+        get() =
+            (authenticationMethod == AuthenticationMethodModel.Pin ||
+                authenticationMethod == AuthenticationMethodModel.Password) &&
+                android.app.lskfreset.flags.Flags.enableLskfResetManager()
+
     /**
      * The bouncer action button (Return to Call / Emergency Call). If `null`, the button should not
      * be shown.
@@ -544,6 +551,11 @@ constructor(
 
     fun onBouncerContentFocusChanged(hasFocus: Boolean) {
         authMethodViewModel?.onBouncerContentFocusChanged(hasFocus)
+    }
+
+    fun onForgetPasswordClicked() {
+        // TODO b/529851384 Implement the opening pop up
+        onIntentionalUserInput()
     }
 
     fun onActionButtonClicked(actionButtonModel: BouncerActionButtonModel) {

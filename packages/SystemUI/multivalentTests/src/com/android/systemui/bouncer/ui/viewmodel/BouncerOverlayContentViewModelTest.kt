@@ -16,6 +16,7 @@
 
 package com.android.systemui.bouncer.ui.viewmodel
 
+import android.app.lskfreset.flags.Flags.FLAG_ENABLE_LSKF_RESET_MANAGER
 import android.content.testableContext
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
@@ -244,6 +245,63 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
             fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
             runCurrent()
             assertThat(underTest.isFoldSplitRequired).isTrue()
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_LSKF_RESET_MANAGER)
+    fun showForgetPasswordButton_whenFlagEnabled() =
+        kosmos.runTest {
+            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isTrue()
+
+            fakeAuthenticationRepository.setAuthenticationMethod(Password)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isTrue()
+
+            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isFalse()
+
+            fakeAuthenticationRepository.setAuthenticationMethod(None)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isFalse()
+
+            fakeAuthenticationRepository.setAuthenticationMethod(Sim)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isFalse()
+        }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_LSKF_RESET_MANAGER)
+    fun showForgetPasswordButton_whenFlagDisabled() =
+        kosmos.runTest {
+            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isFalse()
+
+            fakeAuthenticationRepository.setAuthenticationMethod(Password)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isFalse()
+
+            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+            runCurrent()
+            assertThat(underTest.showForgetPasswordButton).isFalse()
+        }
+
+    @Test
+    fun onForgetPasswordClicked_doesNotShowDialog() =
+        kosmos.runTest {
+            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+            runCurrent()
+
+            val dialogViewModel by collectLastValue(underTest.dialogViewModel)
+            assertThat(dialogViewModel).isNull()
+
+            underTest.onForgetPasswordClicked()
+            runCurrent()
+
+            assertThat(dialogViewModel).isNull()
         }
 
     @Test
