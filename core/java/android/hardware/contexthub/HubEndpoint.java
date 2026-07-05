@@ -900,16 +900,12 @@ public class HubEndpoint {
             mServiceToken = serviceToken;
 
             synchronized (mNativeLock) {
-                if (Flags.fmcqImplementation()) {
-                    mNativeHandle =
-                            native_init(
-                                    mEpollLooper.getQueue(),
-                                    mJniCallback,
-                                    mAssignedHubEndpointInfo.getIdentifier().getHub(),
-                                    mAssignedHubEndpointInfo.getIdentifier().getEndpoint());
-                } else {
-                    mNativeHandle = 0;
-                }
+                mNativeHandle =
+                        native_init(
+                                mEpollLooper.getQueue(),
+                                mJniCallback,
+                                mAssignedHubEndpointInfo.getIdentifier().getHub(),
+                                mAssignedHubEndpointInfo.getIdentifier().getEndpoint());
             }
         } catch (RemoteException e) {
             Log.e(TAG, "registerEndpoint: failed to register endpoint", e);
@@ -1074,10 +1070,6 @@ public class HubEndpoint {
         } else if (minCapacity < elementSize || maxCapacity < elementSize) {
             throw new IllegalArgumentException(
                     "Capacity must be greater than or equal to the element size.");
-        }
-        if (!Flags.fmcqImplementation()) {
-            throw new UnsupportedOperationException(
-                    "Data flows are not supported on this platform.");
         }
 
         SharedDataRegion region = null;
