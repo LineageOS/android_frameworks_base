@@ -14,7 +14,7 @@
 # limitations under the License.
 
 from metrics_specs.tests.utils import trace_proto_builder
-from perfetto.protos.perfetto.trace.perfetto_trace_pb2 import Trace
+from protos.perfetto.trace.trace_pb2 import Trace
 from typing import Optional
 
 def add_dmabuf_alloc_event(builder, ts: int, buf_size: int, tid: int, inode: int, total_allocated: int):
