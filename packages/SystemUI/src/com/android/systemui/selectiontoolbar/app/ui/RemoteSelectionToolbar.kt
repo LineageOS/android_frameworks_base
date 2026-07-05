@@ -269,7 +269,7 @@ class RemoteSelectionToolbar(
                         tag.itemId == android.R.id.textAssist ||
                             tag.groupId == android.R.id.textAssist
                     ) {
-                        val intent = classificationPendingIntent
+                        val intent = classificationResult?.pendingIntent
                         if (intent != null) {
                             try {
                                 val options = android.app.ActivityOptions.makeBasic()
@@ -304,13 +304,16 @@ class RemoteSelectionToolbar(
     private var sequenceNumber = 0
     private var menuItems: MutableList<ToolbarMenuItem>? = null
     private var lastShowInfo: ShowInfo? = null
-    private var classificationPendingIntent: PendingIntent? = null
+    private var classificationResult: SelectionTextClassifier.ClassificationResult? = null
     private val textClassifier =
         SelectionTextClassifier(context, hostUid, handler) { result ->
-            classificationPendingIntent = result?.pendingIntent
+            classificationResult = result
             updateAssistMenuItem(result?.assistItem)
         }
     @VisibleForTesting var surfaceControlViewHost: SurfaceControlViewHost? = null
+    @VisibleForTesting
+    internal val assistMenuItem: ToolbarMenuItem?
+        get() = menuItems?.firstOrNull { it.itemId == android.R.id.textAssist }
     private var surfacePackage: SurfacePackage? = null
 
     /** @see preparePopupContent */
@@ -451,7 +454,9 @@ class RemoteSelectionToolbar(
         lastShowInfo = showInfo
 
         sequenceNumber = showInfo.sequenceNumber
-        menuItems = transformMenuItems(context, showInfo.menuItems)
+        val incomingItems = transformMenuItems(context, showInfo.menuItems)
+        classificationResult?.assistItem?.let { assist -> incomingItems.add(0, assist) }
+        menuItems = incomingItems
         viewPortOnScreen.set(showInfo.viewPortOnScreen)
 
         if (showInfo.layoutRequired) {
@@ -483,7 +488,7 @@ class RemoteSelectionToolbar(
     override fun dismiss(uid: Int) {
         debugLog("dismiss for uid: $uid")
         textClassifier.destroy()
-        classificationPendingIntent = null
+        classificationResult = null
         lastShowInfo = null
         if (state == TOOLBAR_STATE_DISMISSED) {
             return
@@ -1596,12 +1601,15 @@ class RemoteSelectionToolbar(
 
     override fun selectText(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
         debugLog("selectText for text: $text, start: $start, end: $end, locales: $locales")
+        classificationResult = null
+        updateAssistMenuItem(null)
         textClassifier.classify(text, start, end, locales)
     }
 
     override fun clearTextSelection() {
         debugLog("clearTextSelection")
         textClassifier.cancel()
+        classificationResult = null
         updateAssistMenuItem(null)
     }
 

@@ -238,21 +238,26 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
             )
         val classification =
             android.view.textclassifier.TextClassification.Builder().addAction(action).build()
-        `when`(mockTextClassifier.classifyText(any())).thenReturn(classification)
+        `when`(
+                mockTextClassifier.classifyText(
+                    any(android.view.textclassifier.TextClassification.Request::class.java)
+                )
+            )
+            .thenReturn(classification)
 
         toolbar.selectText("hello email@google.com", 6, 22, LocaleList.getDefault())
 
         val testableLooper = TestableLooper.get(this)
-        // Wait for onUpdated to be called
-        waitForLooper(testableLooper) { testCallback.updatedCalls.size == 1 }
+        // Wait for classification to finish and populate assistMenuItem
+        waitForLooper(testableLooper) { toolbar.assistMenuItem != null }
 
         val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
         assertThat(heightWithAssist).isGreaterThan(initialHeight)
 
         toolbar.clearTextSelection()
 
-        // Wait for onUpdated to be called again
-        waitForLooper(testableLooper) { testCallback.updatedCalls.size == 2 }
+        // Wait for clearTextSelection to clear assistMenuItem
+        waitForLooper(testableLooper) { toolbar.assistMenuItem == null }
 
         val heightAfterClear = testCallback.updatedWidgetInfo!!.contentRect.height()
         assertThat(heightAfterClear).isEqualTo(initialHeight)
@@ -292,6 +297,224 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
 
         // Verify methods were called
         assertThat(fakeInflater.createMenuItemButtonCalled).isTrue()
+    }
+
+    @Test
+    fun testShow_thenSelectText_asyncAssistItemAppears() {
+        val (toolbar, testCallback, spyContext, mockTextClassifier) =
+            createToolbarForClassificationTest()
+
+        val menuItem =
+            ToolbarMenuItem().apply {
+                itemId = 1
+                title = "Item 1"
+            }
+        val showInfo = createShowInfo(spyContext).apply { menuItems = listOf(menuItem) }
+
+        toolbar.show(showInfo)
+        assertThat(testCallback.shownWidgetInfo).isNotNull()
+        assertThat(toolbar.assistMenuItem).isNull()
+        val heightWithoutAssist = testCallback.shownWidgetInfo!!.contentRect.height()
+
+        val action = createRemoteAction("Action Title")
+        val classification =
+            android.view.textclassifier.TextClassification.Builder().addAction(action).build()
+        `when`(
+                mockTextClassifier.classifyText(
+                    any(android.view.textclassifier.TextClassification.Request::class.java)
+                )
+            )
+            .thenReturn(classification)
+
+        toolbar.selectText("hello email@google.com", 6, 22, LocaleList.getDefault())
+
+        val testableLooper = TestableLooper.get(this)
+        waitForLooper(testableLooper) { toolbar.assistMenuItem != null }
+
+        assertThat(testCallback.updatedWidgetInfo).isNotNull()
+        assertThat(toolbar.assistMenuItem).isNotNull()
+        assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
+        val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
+        assertThat(heightWithAssist).isGreaterThan(heightWithoutAssist)
+    }
+
+    @Test
+    fun testSelectText_thenShow_showsWithAssistItem() {
+        val (toolbar, testCallback, spyContext, mockTextClassifier) =
+            createToolbarForClassificationTest()
+
+        val menuItem =
+            ToolbarMenuItem().apply {
+                itemId = 1
+                title = "Item 1"
+            }
+        val showInfo = createShowInfo(spyContext).apply { menuItems = listOf(menuItem) }
+
+        toolbar.show(showInfo)
+        val heightWithoutAssist = testCallback.shownWidgetInfo!!.contentRect.height()
+
+        val action = createRemoteAction("Action Title")
+        val classification =
+            android.view.textclassifier.TextClassification.Builder().addAction(action).build()
+        `when`(
+                mockTextClassifier.classifyText(
+                    any(android.view.textclassifier.TextClassification.Request::class.java)
+                )
+            )
+            .thenReturn(classification)
+
+        toolbar.selectText("hello email@google.com", 6, 22, LocaleList.getDefault())
+
+        val testableLooper = TestableLooper.get(this)
+        waitForLooper(testableLooper) { toolbar.assistMenuItem != null }
+
+        assertThat(toolbar.assistMenuItem).isNotNull()
+        assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
+        val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
+        assertThat(heightWithAssist).isGreaterThan(heightWithoutAssist)
+
+        // Hide and re-show toolbar after classification completed
+        toolbar.hide(1000)
+        testCallback.shownWidgetInfo = null
+
+        val reshowInfo =
+            createShowInfo(spyContext).apply {
+                menuItems = listOf(menuItem)
+                contentRect = Rect(0, 100, 100, 150)
+                layoutRequired = true
+            }
+        toolbar.show(reshowInfo)
+
+        assertThat(testCallback.shownWidgetInfo).isNotNull()
+        assertThat(toolbar.assistMenuItem).isNotNull()
+        assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
+        val heightAfterReshow = testCallback.shownWidgetInfo!!.contentRect.height()
+        assertThat(heightAfterReshow).isEqualTo(heightWithAssist)
+    }
+
+    @Test
+    fun testSelectText_show_selectText_clearsCachedResult() {
+        val (toolbar, testCallback, spyContext, mockTextClassifier) =
+            createToolbarForClassificationTest()
+
+        val menuItem =
+            ToolbarMenuItem().apply {
+                itemId = 1
+                title = "Item 1"
+            }
+        val showInfo = createShowInfo(spyContext).apply { menuItems = listOf(menuItem) }
+
+        toolbar.show(showInfo)
+        val heightWithoutAssist = testCallback.shownWidgetInfo!!.contentRect.height()
+
+        val action = createRemoteAction("Action Title")
+        val classification =
+            android.view.textclassifier.TextClassification.Builder().addAction(action).build()
+        `when`(
+                mockTextClassifier.classifyText(
+                    any(android.view.textclassifier.TextClassification.Request::class.java)
+                )
+            )
+            .thenReturn(classification)
+
+        toolbar.selectText("hello email@google.com", 6, 22, LocaleList.getDefault())
+
+        val testableLooper = TestableLooper.get(this)
+        waitForLooper(testableLooper) { toolbar.assistMenuItem != null }
+
+        assertThat(toolbar.assistMenuItem).isNotNull()
+        assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
+        val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
+        assertThat(heightWithAssist).isGreaterThan(heightWithoutAssist)
+
+        // Reshow toolbar, confirming cached assist item is present
+        toolbar.hide(1000)
+        testCallback.shownWidgetInfo = null
+        val reshowInfo =
+            createShowInfo(spyContext).apply {
+                menuItems = listOf(menuItem)
+                contentRect = Rect(0, 100, 100, 150)
+                layoutRequired = true
+            }
+        toolbar.show(reshowInfo)
+        assertThat(toolbar.assistMenuItem).isNotNull()
+        assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
+        assertThat(testCallback.shownWidgetInfo!!.contentRect.height()).isEqualTo(heightWithAssist)
+
+        // Now call selectText for a new range where classifyText returns empty
+        `when`(
+                mockTextClassifier.classifyText(
+                    any(android.view.textclassifier.TextClassification.Request::class.java)
+                )
+            )
+            .thenReturn(android.view.textclassifier.TextClassification.EMPTY)
+
+        testCallback.updatedCalls.clear()
+        toolbar.selectText("hello", 0, 5, LocaleList.getDefault())
+
+        // Verify calling selectText immediately cleared the cached assist item
+        assertThat(toolbar.assistMenuItem).isNull()
+        assertThat(testCallback.updatedWidgetInfo!!.contentRect.height())
+            .isEqualTo(heightWithoutAssist)
+    }
+
+    private data class ToolbarTestEnvironment(
+        val toolbar: RemoteSelectionToolbar,
+        val testCallback: TestCallback,
+        val spyContext: Context,
+        val mockTextClassifier: android.view.textclassifier.TextClassifier,
+    )
+
+    private fun createToolbarForClassificationTest(): ToolbarTestEnvironment {
+        val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
+        val mockClassificationManager =
+            mock(android.view.textclassifier.TextClassificationManager::class.java)
+        `when`(mockClassificationManager.textClassifier).thenReturn(mockTextClassifier)
+
+        val mockUserContext = mock(Context::class.java)
+        `when`(
+                mockUserContext.getSystemService(
+                    android.view.textclassifier.TextClassificationManager::class.java
+                )
+            )
+            .thenReturn(mockClassificationManager)
+
+        val spyContext = spy(mContext)
+        doReturn(mockUserContext).`when`(spyContext).createContextAsUser(any(), anyInt())
+        doReturn(spyContext).`when`(spyContext).createConfigurationContext(any())
+
+        val mockSurfaceControlViewHost = mock(SurfaceControlViewHost::class.java)
+        val mockSurfacePackage = mock(SurfaceControlViewHost.SurfacePackage::class.java)
+        `when`(mockSurfaceControlViewHost.surfacePackage).thenReturn(mockSurfacePackage)
+
+        val showInfo = createShowInfo(spyContext)
+        val testCallback = TestCallback()
+        val mockPasteCallback = mock(OnPasteActionCallback::class.java)
+        val mockInflater = SelectionToolbarActionInflaterImpl()
+
+        val toolbar =
+            RemoteSelectionToolbar(
+                1000,
+                spyContext,
+                showInfo,
+                testCallback,
+                mockPasteCallback,
+                mockInflater,
+            )
+        toolbar.surfaceControlViewHost = mockSurfaceControlViewHost
+        return ToolbarTestEnvironment(toolbar, testCallback, spyContext, mockTextClassifier)
+    }
+
+    private fun createRemoteAction(title: String): android.app.RemoteAction {
+        return android.app.RemoteAction(
+            android.graphics.drawable.Icon.createWithResource(
+                mContext,
+                android.R.drawable.btn_star,
+            ),
+            title,
+            "Action Description",
+            mock(android.app.PendingIntent::class.java),
+        )
     }
 
     private class FakeSelectionToolbarActionInflater(private val context: Context) :
