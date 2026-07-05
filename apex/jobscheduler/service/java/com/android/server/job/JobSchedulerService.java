@@ -3147,7 +3147,7 @@ public class JobSchedulerService extends com.android.server.SystemService
 
         // Remove from store as well as controllers.
         final boolean removed = mJobs.remove(jobStatus, removeFromPersisted);
-        if (isSystemProxiedJob(jobStatus)) {
+        if (removed && isSystemProxiedJob(jobStatus)) {
             decrementProxiedJobCountLocked(
                 jobStatus.getSourceUid(), jobStatus.getSourcePackageName());
         }
@@ -6252,6 +6252,17 @@ public class JobSchedulerService extends com.android.server.SystemService
                             job.getSourceUid(), job.getSourcePackageName());
                 }
             });
+        }
+    }
+
+    @VisibleForTesting
+    int getProxiedJobCount(int uid, @NonNull String packageName) {
+        synchronized (mLock) {
+            final SparseIntArray uidCounts = mProxiedJobsCounts.get(packageName);
+            if (uidCounts == null) {
+                return 0;
+            }
+            return uidCounts.get(uid, 0);
         }
     }
 
