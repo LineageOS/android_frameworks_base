@@ -316,14 +316,6 @@ flag {
     description: "Remove a check for a hovered child that prevents touch events from being delegated to non-direct descendants"
     bug: "304770837"
 }
-
-flag {
-    name: "request_rectangle_migrate_legacy_apis"
-    namespace: "accessibility"
-    description: "Update calls to legacy requestRectangleOnScreen APIs to use the new API and pass a source parameter"
-    bug: "456809623"
-}
-
 flag {
     name: "restrict_viewgroup_accessibility_event_population"
     namespace: "accessibility"
