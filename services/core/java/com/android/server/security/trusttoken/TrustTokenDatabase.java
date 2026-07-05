@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustTokenUnavailableException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -55,7 +56,19 @@ abstract class TrustTokenDatabase {
     abstract int countTrustTokenSets(@TrustTokenSet.Type int type);
 
     /**
-     * Cleans up the stored tokens. It removes expired, invalid and excess tokens from the database.
+     * Counts the number of trust token sets of a specific type in the database that have not
+     * expired by the given time.
+     *
+     * @param type the type of the trust token sets to count.
+     * @param instant the time to check against expiration.
+     * @return the number of valid trust token sets.
+     */
+    abstract int countTrustTokenSetsValidAfter(
+            @TrustTokenSet.Type int type, @NonNull Instant instant);
+
+    /**
+     * Cleans up the stored tokens. It remqliteves expired, invalid and excess tokens from the
+     * database.
      *
      * @param type the token type to clean up.
      * @param maxTokenNum the maximum number of tokens to keep.
@@ -79,4 +92,10 @@ abstract class TrustTokenDatabase {
 
     /** Updates the incarnation of the master key. */
     abstract void updateMasterKeyIncarnation(@NonNull byte[] incarnation);
+
+    /** Gets the target inventory. */
+    abstract Integer getTargetInventory();
+
+    /** Updates the target inventory. */
+    abstract void updateTargetInventory(int inventory);
 }

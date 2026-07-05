@@ -84,7 +84,7 @@ import java.util.stream.Collectors;
 public class TrustTokenManagerService extends SystemService {
     private static final String TAG = "TrustTokenManagerService";
     private static final int MAX_TOKEN_NUM_PER_TYPE = 20000;
-    private static final int LOW_INVENTORY_THRESHOLD = 50;
+    private static final int LOW_INVENTORY_THRESHOLD = 10;
     private static final int MASTER_KEY_INCARNATION_BYTES = 8;
 
     @VisibleForTesting
@@ -228,6 +228,8 @@ public class TrustTokenManagerService extends SystemService {
         // The estimated number of available tokens. This is only used to facilitate the scheduling
         // of the refills. It's lightweight but inaccurate. Do not use it for other purposes.
         private final AtomicInteger mEstimatedTokenInventory = new AtomicInteger(0);
+        private boolean mEnableAdaptiveRefill = android.security.Flags.talismanAdaptiveRefill();
+        private final TrustTokenAdaptiveRefill mAdaptiveRefill;
 
         Impl(Context context) {
             this(
@@ -260,6 +262,11 @@ public class TrustTokenManagerService extends SystemService {
                 }
             }
             mMasterKey = masterKey;
+            if (mEnableAdaptiveRefill) {
+                mAdaptiveRefill = new TrustTokenAdaptiveRefill(clock, mDatabase);
+            } else {
+                mAdaptiveRefill = null;
+            }
             mClock = clock;
             mContext = context;
             mRefreshScheduler = new TrustTokenRefreshService.Scheduler(context, clock);
@@ -347,6 +354,9 @@ public class TrustTokenManagerService extends SystemService {
                     mMasterKeyReadLock.unlock();
                 }
                 logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
+                if (mEnableAdaptiveRefill) {
+                    mAdaptiveRefill.onTokenUsed();
+                }
                 if (mRefillOnLowInventory) {
                     if (mEstimatedTokenInventory.decrementAndGet() < LOW_INVENTORY_THRESHOLD) {
                         Binder.withCleanCallingIdentity(
@@ -431,6 +441,20 @@ public class TrustTokenManagerService extends SystemService {
             } finally {
                 mTrustAnchorReadLock.unlock();
             }
+        }
+
+        void adaptiveRefillTokens(
+                TrustTokenProvider provider,
+                CancellationSignal cancellation,
+                OutcomeReceiver<Void, Throwable> callback) {
+            if (!mEnableAdaptiveRefill) {
+                throw new UnsupportedOperationException("adaptive refill not enabled");
+            }
+            mAdaptiveRefill.refill(
+                    (num, adaptiveCallback) -> {
+                        refillTokens(provider, num, cancellation, adaptiveCallback);
+                    },
+                    callback);
         }
 
         void refillTokens(
@@ -866,6 +890,14 @@ public class TrustTokenManagerService extends SystemService {
 
     private final TrustTokenManagerInternal mInternal =
             new TrustTokenManagerInternal() {
+                @Override
+                public void adaptiveRefillTokens(
+                        TrustTokenProvider provider,
+                        CancellationSignal cancellation,
+                        OutcomeReceiver<Void, Throwable> callback) {
+                    impl().adaptiveRefillTokens(provider, cancellation, callback);
+                }
+
                 @Override
                 public void refillTokens(
                         TrustTokenProvider provider,

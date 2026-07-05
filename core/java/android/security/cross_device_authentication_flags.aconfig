@@ -38,3 +38,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "talisman_adaptive_refill"
+    namespace: "cross_device_authentication"
+    description: "Adaptively refill trust tokens."
+    bug: "530130876"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

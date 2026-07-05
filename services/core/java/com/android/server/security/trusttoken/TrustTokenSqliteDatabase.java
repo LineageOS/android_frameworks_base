@@ -99,6 +99,12 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
     }
 
     @Override
+    int countTrustTokenSetsValidAfter(@TrustTokenSet.Type int type, @NonNull Instant instant) {
+        DatabaseHelper db = getWritableDatabase();
+        return db.countTokensValidAfter(type, instant);
+    }
+
+    @Override
     int cleanUpTrustTokenSets(
             @TrustTokenSet.Type int type,
             int maxTokenNum,
@@ -111,7 +117,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
         deleted +=
                 db.runInTransaction(
                         () -> {
-                            int count = db.countTokens(type);
+                            int count = db.countTokensValidAfter(type, expiry);
                             if (count <= maxTokenNum) {
                                 return 0;
                             }
@@ -167,6 +173,23 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
     }
 
     @Override
+    Integer getTargetInventory() {
+        DatabaseHelper db = getWritableDatabase();
+        byte[] data = db.getMetadata(TARGET_INVENTORY);
+        if (data == null || data.length != 4) {
+            return null;
+        }
+        return java.nio.ByteBuffer.wrap(data).getInt();
+    }
+
+    @Override
+    void updateTargetInventory(int inventory) {
+        DatabaseHelper db = getWritableDatabase();
+        byte[] data = java.nio.ByteBuffer.allocate(4).putInt(inventory).array();
+        db.updateMetadata(TARGET_INVENTORY, data);
+    }
+
+    @Override
     @NonNull
     byte[] getMasterKeyIncarnation() {
         DatabaseHelper db = getWritableDatabase();
@@ -217,6 +240,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
 
     private static final String TRUST_CONFIGURATION = "trust_configuration";
     private static final String MASTER_KEY_INCARNATION = "master_key_incarnation";
+    private static final String TARGET_INVENTORY = "target_inventory";
 
     private DatabaseHelper getWritableDatabase() {
         try {
@@ -366,6 +390,23 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                     mDatabase.rawQuery(
                             "SELECT COUNT(0) FROM TrustToken WHERE type = ?",
                             new String[] {String.valueOf(type)});
+            try {
+                if (!cursor.moveToNext()) {
+                    return 0;
+                }
+                return cursor.getInt(0);
+            } finally {
+                cursor.close();
+            }
+        }
+
+        int countTokensValidAfter(@TrustTokenSet.Type int type, Instant instant) {
+            Cursor cursor =
+                    mDatabase.rawQuery(
+                            "SELECT COUNT(0) FROM TrustToken WHERE type = ? AND expireAt > ?",
+                            new String[] {
+                                String.valueOf(type), String.valueOf(instant.toEpochMilli())
+                            });
             try {
                 if (!cursor.moveToNext()) {
                     return 0;

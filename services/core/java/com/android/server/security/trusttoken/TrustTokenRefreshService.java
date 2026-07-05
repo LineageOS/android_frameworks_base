@@ -60,7 +60,6 @@ public class TrustTokenRefreshService extends JobService {
     @Override
     public void onCreate() {
         var internal = LocalServices.getService(TrustTokenManagerInternal.class);
-        mExecutorService = Executors.newSingleThreadExecutor(JobHelper.getThreadFactory(TAG));
         Context context = getBaseContext();
         ComponentName providerComponent = TrustTokenProvider.getServiceProvider(context);
         TrustTokenProvider provider = null;
@@ -75,6 +74,7 @@ public class TrustTokenRefreshService extends JobService {
     // For unit test.
     void onCreate(TrustTokenManagerInternal internal, TrustTokenProvider provider) {
         super.onCreate();
+        mExecutorService = Executors.newSingleThreadExecutor(JobHelper.getThreadFactory(TAG));
         mInternal = internal;
         mProvider = provider;
     }
@@ -112,22 +112,11 @@ public class TrustTokenRefreshService extends JobService {
         }
         mExecutorService.execute(
                 () -> {
-                    int num = 0;
-                    if (params.getJobId() == URGENT_REFRESH_JOB_ID) {
-                        num = 100;
-                    } else if (params.getJobId() == REGULAR_REFRESH_JOB_ID) {
-                        num = 1500;
-                    } else if (params.getJobId() == LOW_INVENTORY_REFRESH_JOB_ID) {
-                        num = 100;
-                    }
                     var cancellation = new CancellationSignal();
                     synchronized (mCancellations) {
                         mCancellations.put(params.getJobId(), cancellation);
                     }
-                    mInternal.refillTokens(
-                            mProvider,
-                            num,
-                            cancellation,
+                    var callback =
                             new OutcomeReceiver<Void, Throwable>() {
                                 @Override
                                 public void onResult(Void unused) {
@@ -159,7 +148,20 @@ public class TrustTokenRefreshService extends JobService {
                                             /* wantsReschedule= */ params.getJobId()
                                                     == REGULAR_REFRESH_JOB_ID);
                                 }
-                            });
+                            };
+                    if (android.security.Flags.talismanAdaptiveRefill()
+                            && (params.getJobId() == REGULAR_REFRESH_JOB_ID
+                                    || params.getJobId() == LOW_INVENTORY_REFRESH_JOB_ID)) {
+                        mInternal.adaptiveRefillTokens(mProvider, cancellation, callback);
+                    } else {
+                        int num = switch (params.getJobId()) {
+                                case URGENT_REFRESH_JOB_ID -> 100;
+                                case REGULAR_REFRESH_JOB_ID -> 1500;
+                                case LOW_INVENTORY_REFRESH_JOB_ID -> 100;
+                                default -> 0;
+                        };
+                        mInternal.refillTokens(mProvider, num, cancellation, callback);
+                    }
                 });
         return true;
     }
