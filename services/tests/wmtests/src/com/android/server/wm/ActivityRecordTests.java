@@ -1422,11 +1422,7 @@ public class ActivityRecordTests extends WindowTestsBase {
         activity.finishIfPossible("test", false /* oomAdj */);
 
         verify(activity).setVisibility(eq(false));
-        if (Flags.fallbackTransitionPlayer()) {
-            assertFalse(mAtm.getTransitionController().getCollectingTransition().allReady());
-        } else {
-            verify(activity.mDisplayContent, never()).executeAppTransition();
-        }
+        assertFalse(mAtm.getTransitionController().getCollectingTransition().allReady());
     }
 
     /**
@@ -1442,11 +1438,7 @@ public class ActivityRecordTests extends WindowTestsBase {
         activity.finishIfPossible("test", false /* oomAdj */);
 
         verify(activity, atLeast(1)).setVisibility(eq(false));
-        if (Flags.fallbackTransitionPlayer()) {
-            assertTrue(mAtm.getTransitionController().getCollectingTransition().allReady());
-        } else {
-            verify(activity.mDisplayContent).executeAppTransition();
-        }
+        assertTrue(mAtm.getTransitionController().getCollectingTransition().allReady());
     }
 
     /**

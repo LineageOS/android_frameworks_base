@@ -289,10 +289,8 @@ class TransitionController {
     void setWindowManager(WindowManagerService wms) {
         mHandler = mAtm.mH;
         mRemotePlayer = new RemotePlayer(mAtm, mHandler);
-        if (Flags.fallbackTransitionPlayer()) {
-            mTransitionPlayers.add(new TransitionPlayerRecord(new FallbackPlayer(mAtm, mHandler),
-                    null /* proc */));
-        }
+        mTransitionPlayers.add(new TransitionPlayerRecord(new FallbackPlayer(mAtm, mHandler),
+                null /* proc */));
         mSnapshotController = wms.mSnapshotController;
         mTransitionTracer = wms.mTransitionTracer;
         mIsWaitingForDisplayEnabled = !wms.mDisplayEnabled;
@@ -459,17 +457,12 @@ class TransitionController {
 
     void registerTransitionPlayer(@Nullable ITransitionPlayer player,
             @Nullable WindowProcessController playerProc) {
-        if (!mTransitionPlayers.isEmpty() || Flags.fallbackTransitionPlayer()) {
-            ProtoLog.v(WM_DEBUG_WINDOW_TRANSITIONS_MIN, "Registering transition "
-                    + "player %s over %d other players", player.asBinder(),
-                    mTransitionPlayers.size());
-            // flush currently running transitions so that the new player doesn't get
-            // intermediate state
-            flushRunningTransitions();
-        } else {
-            ProtoLog.v(WM_DEBUG_WINDOW_TRANSITIONS_MIN, "Registering transition "
-                    + "player %s ", player.asBinder());
-        }
+        ProtoLog.v(WM_DEBUG_WINDOW_TRANSITIONS_MIN, "Registering transition "
+                + "player %s over %d other players", player.asBinder(),
+                mTransitionPlayers.size());
+        // flush currently running transitions so that the new player doesn't get
+        // intermediate state
+        flushRunningTransitions();
         mTransitionPlayers.add(new TransitionPlayerRecord(player, playerProc));
         tryStartCollectFromQueue();
     }
@@ -506,7 +499,6 @@ class TransitionController {
     }
 
     @Nullable ITransitionPlayer getTransitionPlayer() {
-        if (!Flags.fallbackTransitionPlayer() && mTransitionPlayers.isEmpty()) return null;
         return mTransitionPlayers.getLast().mPlayer;
     }
 
@@ -515,7 +507,7 @@ class TransitionController {
     }
 
     boolean isShellTransitionsEnabled() {
-        return !mTransitionPlayers.isEmpty() || Flags.fallbackTransitionPlayer();
+        return true;
     }
 
     /** @return {@code true} if using shell-transitions rotation instead of fixed-rotation. */
@@ -919,9 +911,7 @@ class TransitionController {
             @WindowManager.TransitionFlags int flags, @Nullable WindowContainer trigger,
             @NonNull WindowContainer readyGroupRef, @NonNull ActionChain chain) {
         if (mTransitionPlayers.isEmpty()) {
-            if (Flags.fallbackTransitionPlayer()) {
-                Slog.wtfStack(TAG, "Somehow requesting transition while flushing");
-            }
+            Slog.wtfStack(TAG, "Somehow requesting transition while flushing");
             return null;
         }
         Transition newTransition = null;
@@ -1007,16 +997,6 @@ class TransitionController {
             @Nullable TransitionRequestInfo.UserChange userChange,
             @Nullable TransitionRequestInfo.WindowingLayerChange windowingLayerChange,
             @Nullable TransitionRequestInfo.FullscreenRequestChange fullscreenRequestChange) {
-        if (mIsWaitingForDisplayEnabled && !Flags.fallbackTransitionPlayer()) {
-            ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
-                    "Disabling player for transition #%d because display isn't enabled yet",
-                    transition.getSyncId());
-            transition.mIsPlayerEnabled = false;
-            transition.mLogger.mRequestTimeNs = SystemClock.elapsedRealtimeNanos();
-            mHandler.post(() -> mAtm.mWindowOrganizerController.startTransition(
-                    transition.getToken(), null));
-            return transition;
-        }
         if (isFlushing() || transition.isAborted()) {
             // Either flushing or already flushed, so abort here.
             if (transition.isCollecting()) {
@@ -1086,7 +1066,6 @@ class TransitionController {
      * @return the new transition if it was created for this request, `null` otherwise.
      */
     Transition requestCloseTransitionIfNeeded(@NonNull WindowContainer<?> wc) {
-        if (!Flags.fallbackTransitionPlayer() && mTransitionPlayers.isEmpty()) return null;
         if (isCollecting()) return null;
 
         if (!Transition.allowsInvisibleExistenceChange(wc) && !wc.isVisibleRequested()) return null;
@@ -1839,9 +1818,7 @@ class TransitionController {
     @Nullable
     Transition createAndStartCollecting(int type) {
         if (isFlushing()) {
-            if (Flags.fallbackTransitionPlayer()) {
-                Slog.wtf(TAG, "Trying to create a transition while flushing");
-            }
+            Slog.wtf(TAG, "Trying to create a transition while flushing");
             return null;
         }
         if (!mQueuedTransitions.isEmpty()) {
