@@ -567,6 +567,17 @@ class RemoteSelectionToolbar(
         val availableHeightThroughContentUp =
             (contentRectOnScreen.bottom - viewPortOnScreen.top + toolbarHeightWithVerticalMargin)
 
+        // When there's a stacked panel already, then the maximum potential height of is just the
+        // current height of the toolbar. When there's no stacked panel yet, then the maximum
+        // potential height is the current height with an extra stacked panel.
+        val potentialHeight =
+            if (stackedPanelSize.height > 0) {
+                toolbarHeightWithVerticalMargin
+            } else {
+                val potentialStackedHeight = lineHeight + marginVertical
+                lineHeight + potentialStackedHeight + margin
+            }
+
         return when {
             availableHeightAboveContent >= minimumOverflowHeightWithMargin -> {
                 // There is enough space at the top of the content rect for the overflow.
@@ -577,7 +588,7 @@ class RemoteSelectionToolbar(
                 contentRectOnScreen.top - popupHeight
             }
 
-            availableHeightAboveContent >= toolbarHeightWithVerticalMargin &&
+            availableHeightAboveContent >= potentialHeight &&
                 availableHeightThroughContentDown >= minimumOverflowHeightWithMargin -> {
                 // There is enough space at the top of the content rect for the main panel
                 // but not the overflow.
@@ -597,7 +608,7 @@ class RemoteSelectionToolbar(
                 contentRectOnScreen.bottom
             }
 
-            availableHeightBelowContent >= toolbarHeightWithVerticalMargin &&
+            availableHeightBelowContent >= potentialHeight &&
                 viewPortOnScreen.height() >= minimumOverflowHeightWithMargin -> {
                 // There is enough space at the bottom of the content rect for the main
                 // panel
@@ -625,15 +636,23 @@ class RemoteSelectionToolbar(
         toolbarHeightWithVerticalMargin: Int,
         availableHeightAboveContent: Int,
         availableHeightBelowContent: Int,
-    ): Int =
-        when {
-            availableHeightAboveContent >= toolbarHeightWithVerticalMargin -> {
+    ): Int {
+        val potentialHeight =
+            if (stackedPanelSize.height > 0) {
+                toolbarHeightWithVerticalMargin
+            } else {
+                val potentialStackedHeight = lineHeight + marginVertical
+                lineHeight + potentialStackedHeight + (2 * marginVertical)
+            }
+
+        return when {
+            availableHeightAboveContent >= potentialHeight -> {
                 // There is enough space at the top of the content.
                 isPositionedBelowSelection = false
                 contentRectOnScreen.top - toolbarHeightWithVerticalMargin
             }
 
-            availableHeightBelowContent >= toolbarHeightWithVerticalMargin -> {
+            availableHeightBelowContent >= potentialHeight -> {
                 // There is enough space at the bottom of the content.
                 isPositionedBelowSelection = true
                 contentRectOnScreen.bottom
@@ -651,6 +670,7 @@ class RemoteSelectionToolbar(
                 max(viewPortOnScreen.top, contentRectOnScreen.top - toolbarHeightWithVerticalMargin)
             }
         }
+    }
 
     private fun cancelDismissAndHideAnimations() {
         delayedHideAnimation.cancel()
