@@ -776,14 +776,15 @@ public final class ViewRootImpl implements ViewParent,
 
     // This is used to reduce the race between window focus changes being dispatched from
     // the window manager and input events coming through the input system.
-    @GuardedBy("this")
+    private final Object mWindowFocusLock = new Object();
+    @GuardedBy("mWindowFocusLock")
     boolean mWindowFocusChanged;
-    @GuardedBy("this")
+    @GuardedBy("mWindowFocusLock")
     boolean mUpcomingWindowFocus;
-    @GuardedBy("this")
+    @GuardedBy("mWindowFocusLock")
     @View.FocusDirection
     int mUpcomingFocusDirection;
-    @GuardedBy("this")
+    @GuardedBy("mWindowFocusLock")
     boolean mUpcomingInTouchMode;
     /**
      * Compatibility {@link OnBackInvokedCallback} for windowless window, to forward the back
@@ -5496,7 +5497,7 @@ public final class ViewRootImpl implements ViewParent,
     private void handleWindowFocusChanged() {
         final boolean hasWindowFocus;
         final @View.FocusDirection int direction;
-        synchronized (this) {
+        synchronized (mWindowFocusLock) {
             if (!mWindowFocusChanged) {
                 return;
             }
@@ -5558,7 +5559,7 @@ public final class ViewRootImpl implements ViewParent,
     // TODO(b/263094829): Investigate dispatching this for onPause as well
     public void dispatchCompatFakeFocus() {
         boolean aboutToHaveFocus = false;
-        synchronized (this) {
+        synchronized (mWindowFocusLock) {
             aboutToHaveFocus = mWindowFocusChanged && mUpcomingWindowFocus;
         }
         final boolean alreadyHaveFocus = mAttachInfo.mHasWindowFocus;
@@ -5620,7 +5621,7 @@ public final class ViewRootImpl implements ViewParent,
 
     private void handleWindowTouchModeChanged() {
         final boolean inTouchMode;
-        synchronized (this) {
+        synchronized (mWindowFocusLock) {
             inTouchMode = mUpcomingInTouchMode;
         }
         ensureTouchModeLocally(inTouchMode);
@@ -12067,7 +12068,7 @@ public final class ViewRootImpl implements ViewParent,
      */
     @Hide
     public void windowFocusChanged(boolean hasFocus, @View.FocusDirection int direction) {
-        synchronized (this) {
+        synchronized (mWindowFocusLock) {
             mWindowFocusChanged = true;
             mUpcomingWindowFocus = hasFocus;
             mUpcomingFocusDirection = direction;
@@ -12081,7 +12082,7 @@ public final class ViewRootImpl implements ViewParent,
      * Notifies this {@link ViewRootImpl} object that touch mode state has changed.
      */
     public void touchModeChanged(boolean inTouchMode) {
-        synchronized (this) {
+        synchronized (mWindowFocusLock) {
             mUpcomingInTouchMode = inTouchMode;
         }
         Message msg = Message.obtain();

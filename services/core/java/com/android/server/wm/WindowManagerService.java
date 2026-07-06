@@ -10485,7 +10485,7 @@ public class WindowManagerService extends IWindowManager.Stub
         if (topRunningActivity == null) {
             return false;
         }
-        topRunningActivity.getDisplayContent().mFocusDirection = direction;
+        topRunningActivity.mFocusDirection = direction;
         moveFocusToActivity(topRunningActivity);
         return !fromWin.isFocused();
     }
