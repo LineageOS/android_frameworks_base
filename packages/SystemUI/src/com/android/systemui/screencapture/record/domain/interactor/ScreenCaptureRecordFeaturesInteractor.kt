@@ -26,7 +26,7 @@ class ScreenCaptureRecordFeaturesInteractor
 @Inject
 constructor(private val screenCaptureDeviceStateRepository: ScreenCaptureDeviceStateRepository) {
 
-    private val isLargeScreen: Boolean
+    val isLargeScreen: Boolean
         get() = screenCaptureDeviceStateRepository.isLargeScreen.value
 
     val isSmallScreenRecordingEnabled: Boolean
@@ -35,13 +35,10 @@ constructor(private val screenCaptureDeviceStateRepository: ScreenCaptureDeviceS
     val isScreenReactionsEduEnabled: Boolean = Flags.screenReactionsNewEdu()
 
     fun isLargeScreenRecordingEnabled(isLargeScreen: Boolean): Boolean =
-        Flags.largeScreenScreencapture() && isLargeScreen && Flags.largeScreenRecording()
+        isLargeScreen && Flags.largeScreenRecording()
 
     val isLargeScreenRecordingEnabled: Boolean
         get() = isLargeScreenRecordingEnabled(isLargeScreen)
-
-    val isLargeScreenScreencaptureEnabled: Boolean
-        get() = Flags.largeScreenScreencapture() && isLargeScreen
 
     val shouldShowNewRecordingToolbar: Boolean
         get() = isSmallScreenRecordingEnabled || isLargeScreenRecordingEnabled

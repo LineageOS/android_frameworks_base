@@ -1056,13 +1056,6 @@ flag {
 }
 
 flag {
-    name: "large_screen_screencapture"
-    namespace: "systemui"
-    description: "Enables the pre and post capture UI and the Quick Settings button for the Large Screen screen capture feature."
-    bug: "412421893"
-}
-
-flag {
     name: "large_screen_screencapture_front_camera"
     namespace: "systemui"
     description: "Enables the front camera while screen recording and sharing."

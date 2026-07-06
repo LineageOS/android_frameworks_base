@@ -83,7 +83,7 @@ constructor(
             } else {
                 context
             }
-        val isLargeScreen = featuresInteractor.isLargeScreenScreencaptureEnabled
+        val isLargeScreen = featuresInteractor.isLargeScreen
         val dialog =
             dialogFactory.create(
                 context = dialogContext,
