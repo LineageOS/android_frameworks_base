@@ -91,6 +91,7 @@ public class LocalTransport extends BackupTransport {
     // Size quotas at reasonable values, similar to the current cloud-storage limits
     private static final long FULL_BACKUP_SIZE_QUOTA = 25 * 1024 * 1024;
     protected static final long KEY_VALUE_BACKUP_SIZE_QUOTA = 5 * 1024 * 1024;
+    private static final long D2D_FULL_BACKUP_SIZE_QUOTA = 2L * 1024 * 1024 * 1024; // 2GB
 
     private Context mContext;
     private File mDataDir;
@@ -359,14 +360,15 @@ public class LocalTransport extends BackupTransport {
         }
 
         // If our final size is over quota, report the failure
-        if (updatedSize > KEY_VALUE_BACKUP_SIZE_QUOTA) {
+        long quota = getBackupQuota(packageInfo.packageName, /* isFullBackup= */ false);
+        if (updatedSize > quota) {
             if (DEBUG) {
                 Log.i(
                         TAG,
                         "New datastore size "
                                 + updatedSize
                                 + " exceeds quota "
-                                + KEY_VALUE_BACKUP_SIZE_QUOTA);
+                                + quota);
             }
             return TRANSPORT_QUOTA_EXCEEDED;
         }
@@ -538,7 +540,7 @@ public class LocalTransport extends BackupTransport {
         // Decline zero-size "backups"
         if (size <= 0) {
             result = TRANSPORT_PACKAGE_REJECTED;
-        } else if (size > FULL_BACKUP_SIZE_QUOTA) {
+        } else if (size > getBackupQuota(null, /* isFullBackup= */ true)) {
             result = TRANSPORT_QUOTA_EXCEEDED;
         }
         if (result != TRANSPORT_OK) {
@@ -586,7 +588,7 @@ public class LocalTransport extends BackupTransport {
         }
 
         mFullBackupSize += numBytes;
-        if (mFullBackupSize > FULL_BACKUP_SIZE_QUOTA) {
+        if (mFullBackupSize > getBackupQuota(mFullTargetPackage, /* isFullBackup= */ true)) {
             return TRANSPORT_QUOTA_EXCEEDED;
         }
 
@@ -961,7 +963,24 @@ public class LocalTransport extends BackupTransport {
 
     @Override
     public long getBackupQuota(String packageName, boolean isFullBackup) {
-        return isFullBackup ? FULL_BACKUP_SIZE_QUOTA : KEY_VALUE_BACKUP_SIZE_QUOTA;
+        if (!com.android.localtransport.Flags.enableLocalTransportConfigurableQuota()) {
+            return isFullBackup ? FULL_BACKUP_SIZE_QUOTA : KEY_VALUE_BACKUP_SIZE_QUOTA;
+        }
+        if (isFullBackup) {
+            long quota = mParameters.getFullBackupQuotaBytes();
+            if (quota != -1) {
+                return quota;
+            }
+            return mParameters.isDeviceTransfer()
+                    ? D2D_FULL_BACKUP_SIZE_QUOTA
+                    : FULL_BACKUP_SIZE_QUOTA;
+        } else {
+            long quota = mParameters.getKeyValueQuotaBytes();
+            if (quota != -1) {
+                return quota;
+            }
+            return KEY_VALUE_BACKUP_SIZE_QUOTA;
+        }
     }
 
     @Override

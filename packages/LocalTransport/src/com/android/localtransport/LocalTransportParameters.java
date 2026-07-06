@@ -42,6 +42,8 @@ public class LocalTransportParameters extends KeyValueSettingObserver {
     // "com.package1;com.package2;com.package3". We can't use commas because the base class uses
     // commas to split Key/Value pairs.
     private static final String KEY_NO_RESTRICTED_MODE_PACKAGES = "no_restricted_mode_packages";
+    private static final String KEY_KEY_VALUE_QUOTA = "key_value_quota_bytes";
+    private static final String KEY_FULL_BACKUP_QUOTA = "full_backup_quota_bytes";
 
     private boolean mFakeEncryptionFlag;
     private boolean mIsNonIncrementalOnly;
@@ -50,6 +52,8 @@ public class LocalTransportParameters extends KeyValueSettingObserver {
     private boolean mIsCrossPlatformTransferIos;
     private boolean mLogAgentResults;
     private String mNoRestrictedModePackages;
+    private long mKeyValueQuotaBytes;
+    private long mFullBackupQuotaBytes;
 
     public LocalTransportParameters(Handler handler, ContentResolver resolver) {
         super(handler, resolver, Settings.Secure.getUriFor(SETTING));
@@ -79,6 +83,14 @@ public class LocalTransportParameters extends KeyValueSettingObserver {
         return mLogAgentResults;
     }
 
+    long getKeyValueQuotaBytes() {
+        return mKeyValueQuotaBytes;
+    }
+
+    long getFullBackupQuotaBytes() {
+        return mFullBackupQuotaBytes;
+    }
+
     List<String> noRestrictedModePackages() {
         if (mNoRestrictedModePackages == null) {
             return List.of();
@@ -103,6 +115,8 @@ public class LocalTransportParameters extends KeyValueSettingObserver {
                 parser.getBoolean(KEY_IS_CROSS_PLATFORM_TRANSFER_IOS, /* def= */ false);
         mLogAgentResults = parser.getBoolean(KEY_LOG_AGENT_RESULTS, /* def= */ false);
         mNoRestrictedModePackages = parser.getString(KEY_NO_RESTRICTED_MODE_PACKAGES, /* def */ "");
+        mKeyValueQuotaBytes = parser.getLong(KEY_KEY_VALUE_QUOTA, /* def= */ -1);
+        mFullBackupQuotaBytes = parser.getLong(KEY_FULL_BACKUP_QUOTA, /* def= */ -1);
     }
 
     @Override
@@ -121,6 +135,10 @@ public class LocalTransportParameters extends KeyValueSettingObserver {
                 + mLogAgentResults
                 + ", noRestrictedModePackages()="
                 + noRestrictedModePackages()
+                + ", mKeyValueQuotaBytes="
+                + mKeyValueQuotaBytes
+                + ", mFullBackupQuotaBytes="
+                + mFullBackupQuotaBytes
                 + "]";
     }
 }
