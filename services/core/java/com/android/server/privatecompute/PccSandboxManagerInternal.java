@@ -83,7 +83,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
 
 /**
  * Local interface for the PccSandboxManager that is used by other system services to interact with
@@ -93,9 +92,12 @@ import java.util.concurrent.Future;
 public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     private static final String TAG = "PccSandboxManagerInternal";
 
+    @VisibleForTesting
+    static final String REASON_PCC_ROLE_REVOKED = "PCC role revoked";
+
     private final PackageManagerInternal mPackageManagerInternal;
     private final ExecutorService mExecutor;
-    private final Future<?> mPopulateTrustedAndAllowedPackagesFuture;
+
 
     @VisibleForTesting
     @GuardedBy("mLock")
@@ -192,25 +194,24 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
         mPccSandboxManagerService = pccSandboxManagerService;
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mExecutor = pccSandboxManagerService.getExecutorService();
-        mPopulateTrustedAndAllowedPackagesFuture = mExecutor.submit(() -> {
-            populatePccTrustedPackages();
-            populatePccAllowedPackages();
-            populatePcsUids();
-        });
-        mPackageManagerInternal.getPackageList(new PackageReceiver());
 
-        RoleManager roleManager = mContext.getSystemService(RoleManager.class);
-        if (roleManager != null) {
-            roleManager.addOnRoleHoldersChangedListenerAsUser(mExecutor, this, UserHandle.ALL);
-        }
+        mPackageManagerInternal.getPackageList(new PackageReceiver());
     }
 
     /**
      * Waits for the list of trusted and allowed PCC packages to be populated.
      */
     void awaitPccInitialization() {
+        RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+        if (roleManager != null) {
+            roleManager.addOnRoleHoldersChangedListenerAsUser(mExecutor, this, UserHandle.ALL);
+        } else {
+            Slog.w(TAG, "RoleManager is null during PCC initialization");
+        }
         try {
-            mPopulateTrustedAndAllowedPackagesFuture.get();
+            populatePccTrustedPackages();
+            populatePccAllowedPackages();
+            populatePcsUids();
         } catch (Exception e) {
             Slog.e(TAG, "Error populating PCC packages", e);
         }
@@ -408,10 +409,38 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
             }
         }
 
+        Set<String> oldPackages;
         synchronized (mLock) {
+            oldPackages = mPccAllowedPackages.get(userId);
             mPccAllowedPackages.put(userId, rolePackages);
             Slog.d(TAG, "Updated allowed PCC Packages for user " + userId + ": " + rolePackages);
         }
+
+        if (Flags.enablePccAssistantEgress() && oldPackages != null) {
+            android.app.IActivityManager am = getActivityManager();
+            for (String oldPackage : oldPackages) {
+                if (!rolePackages.contains(oldPackage)) {
+                    int pccUid = mPackageManagerInternal.getPccUidForPackage(
+                            oldPackage, 0, userId);
+                    if (pccUid != Process.INVALID_UID) {
+                        try {
+                            am.killUid(
+                                    UserHandle.getAppId(pccUid),
+                                    userId,
+                                    REASON_PCC_ROLE_REVOKED);
+                        } catch (RemoteException e) {
+                            Slog.e(TAG, "Failed to kill PCC process for package: "
+                                    + oldPackage, e);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @VisibleForTesting
+    protected android.app.IActivityManager getActivityManager() {
+        return android.app.ActivityManager.getService();
     }
 
     @VisibleForTesting

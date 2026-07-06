@@ -158,4 +158,19 @@ public class PackageManagerServiceInternalTest {
         assertThat(parcelableException.getCause())
                 .isInstanceOf(PackageManager.NameNotFoundException.class);
     }
+
+    @Test
+    public void testGetPccUidForPackage() {
+        long flags = 0L;
+        int expectedUid = 10010;
+
+        when(mSnapshotComputer.getPackageUidInternal(eq(TEST_PACKAGE_NAME), eq(flags),
+                eq(TEST_USER_ID), eq(android.os.Process.SYSTEM_UID), eq(true /* forPcc */)))
+                .thenReturn(expectedUid);
+
+        int actualUid = mPackageManagerInternal.getPccUidForPackage(TEST_PACKAGE_NAME, flags,
+                TEST_USER_ID);
+
+        assertThat(actualUid).isEqualTo(expectedUid);
+    }
 }
