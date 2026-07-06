@@ -189,7 +189,8 @@ public class CompatUIControllerTest extends ShellTestCase {
                 mMockSyncQueue, mMockExecutor, mMockTransitionsLazy, mDockStateReader,
                 mCompatUIConfiguration, mCompatUIShellCommandHandler, mAccessibilityManager,
                 mCompatUIStatusManager, Optional.of(mDesktopUserRepositories),
-                mDesktopState, mActivityTransitionAnimatorLazy, mStartingWindowControllerLazy) {
+                mDesktopState, mActivityTransitionAnimatorLazy, mStartingWindowControllerLazy,
+                () -> Optional.empty()) {
             @Override
             CompatUIWindowManager createCompatUiWindowManager(Context context, TaskInfo taskInfo,
                     ShellTaskOrganizer.TaskListener taskListener) {

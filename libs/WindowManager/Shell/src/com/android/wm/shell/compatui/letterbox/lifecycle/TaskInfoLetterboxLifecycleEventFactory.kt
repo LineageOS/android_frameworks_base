@@ -33,6 +33,7 @@ class TaskInfoLetterboxLifecycleEventFactory(
     private val letterboxDependenciesHelper: LetterboxDependenciesHelper,
     private val letterboxTaskInfoRepository: LetterboxTaskInfoRepository,
     private val taskIdResolver: TaskIdResolver,
+    private val isAppBubbleRootTask: (Int) -> Boolean,
 ) : LetterboxLifecycleEventFactory {
     override fun canHandle(change: Change): Boolean = change.taskInfo != null
 
@@ -89,7 +90,7 @@ class TaskInfoLetterboxLifecycleEventFactory(
                     containerToken = item.containerToken,
                     taskLeash = item.containerLeash,
                     activityLeash = activityLeash,
-                    isBubble = ti.isAppBubble,
+                    isBubble = isAppBubbleRootTask(ti.parentTaskId),
                     isTranslucent = change.isTranslucent(),
                     supportsInput = shouldSupportInput,
                     mainWindowHasRoundedCorners = mainWindowHasRoundedCorners,
