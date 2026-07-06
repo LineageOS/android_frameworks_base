@@ -128,12 +128,14 @@ public class ViewTransformationHelper implements TransformableView,
 
             @Override
             public void onAnimationEnd(Animator animation) {
+                if (mViewTransformationAnimation == animation) {
+                    mViewTransformationAnimation = null;
+                }
                 if (!mCancelled) {
                     if (endRunnable != null) {
                         endRunnable.run();
                     }
                     setVisible(false);
-                    mViewTransformationAnimation = null;
                 } else {
                     abortTransformations();
                 }
@@ -181,6 +183,9 @@ public class ViewTransformationHelper implements TransformableView,
 
             @Override
             public void onAnimationEnd(Animator animation) {
+                if (mViewTransformationAnimation == animation) {
+                    mViewTransformationAnimation = null;
+                }
                 if (!mCancelled) {
                     setVisible(true);
                 } else {
