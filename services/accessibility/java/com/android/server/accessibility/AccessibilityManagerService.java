@@ -784,6 +784,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         return mVisibleBgUserIds;
     }
 
+    @GuardedBy("mLock")
+    @Override
+    public int getUserAssignedToDisplayLocked(int displayId) {
+        // TODO(b/433826890): Avoid calling mUmi under mLock by caching display-to-user
+        // mappings locally.
+        return mUmi.getUserAssignedToDisplay(displayId);
+    }
+
     @Override
     public boolean isAccessibilityButtonShown() {
         return mIsAccessibilityButtonShown;

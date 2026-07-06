@@ -56,6 +56,8 @@ import android.os.LocaleList;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.IWindow;
@@ -77,6 +79,7 @@ import org.hamcrest.Description;
 import org.hamcrest.TypeSafeMatcher;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -137,6 +140,9 @@ public class AccessibilityWindowManagerTest {
     // kept visible.
     // It's expected to be incremented by some amount everytime the value is used.
     private final SparseArray<Integer> mNextRegionOffsets = new SparseArray<>();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private WindowManagerInternal mMockWindowManagerInternal;
     @Mock private AccessibilityWindowManager.AccessibilityEventSender mMockA11yEventSender;
@@ -583,6 +589,24 @@ public class AccessibilityWindowManagerTest {
             remoteA11yConnection.binderDied();
             assertNull(mA11yWindowManager.getConnectionLocked(USER_SYSTEM_ID, windowId));
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void remoteAccessibilityConnection_binderDied_globalWindow_shouldNotCreateUserState()
+            throws Exception {
+        final IWindow token = addAccessibilityInteractionConnection(Display.DEFAULT_DISPLAY,
+                true, USER_SYSTEM_ID);
+        final int windowId = mA11yWindowManager.findWindowIdLocked(
+                USER_SYSTEM_ID, token.asBinder());
+        final RemoteAccessibilityConnection remoteA11yConnection =
+                mA11yWindowManager.getConnectionLocked(USER_SYSTEM_ID, windowId);
+        assertNotNull(remoteA11yConnection);
+
+        remoteA11yConnection.binderDied();
+        assertNull(mA11yWindowManager.getConnectionLocked(USER_SYSTEM_ID, windowId));
+
+        assertFalse(mA11yWindowManager.hasUserWindowsState(UserHandle.USER_ALL));
     }
 
     @Test
