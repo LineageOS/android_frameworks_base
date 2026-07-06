@@ -39,6 +39,7 @@ import android.telephony.emergency.EmergencyNumber;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.MediaQualityStatus;
 import android.telephony.satellite.NtnSignalStrength;
+import android.telephony.satellite.SatelliteEntitlementStatus;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.IPhoneStateListener;
@@ -1723,6 +1724,12 @@ public class PhoneStateListener {
 
         public final void onSatellitePurchaseModeChanged(int subId, boolean isEnabled,
                 @TelephonyManager.SatellitePurchaseModeState int purchaseModeState) {
+            // not supported on the deprecated interface - Use TelephonyCallback instead
+        }
+
+        @Override
+        public final void onSatelliteEntitlementStatusUpdated(int subId,
+                SatelliteEntitlementStatus status) {
             // not supported on the deprecated interface - Use TelephonyCallback instead
         }
     }

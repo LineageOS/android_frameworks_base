@@ -809,6 +809,44 @@ public final class SatelliteManager {
     public @interface SatelliteDataSupportMode {}
 
     /**
+     * Unknown or unsupported value for voice mode on satellite.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_VOICE_SUPPORT_UNKNOWN = -1;
+
+    /**
+     * Support only restricted voice usecases.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_VOICE_SUPPORT_RESTRICTED = 0;
+
+    /**
+     * Support constrained voice.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_VOICE_SUPPORT_CONSTRAINED = 1;
+
+    /**
+     * Support voice on satellite without any restrictions.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_VOICE_SUPPORT_UNCONSTRAINED = 2;
+
+    @Hide
+    @IntDef(prefix = {"SATELLITE_VOICE_SUPPORT_"}, value = {
+            SATELLITE_VOICE_SUPPORT_UNKNOWN,
+            SATELLITE_VOICE_SUPPORT_RESTRICTED,
+            SATELLITE_VOICE_SUPPORT_CONSTRAINED,
+            SATELLITE_VOICE_SUPPORT_UNCONSTRAINED,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SatelliteVoiceSupportMode {}
+
+    /**
      * The carrier roaming satellite emergency messaging provider is unknown.
      */
     @Hide
