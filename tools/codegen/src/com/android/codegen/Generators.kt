@@ -410,18 +410,7 @@ fun ClassPrinter.generateParcelable() {
     fields.forEachApply {
         if (sParcelling != null) {
             +GENERATED_MEMBER_HEADER
-            "static $Parcelling<$Type> $sParcelling =" {
-                "$Parcelling.Cache.get(" {
-                    +"$customParcellingClass.class"
-                } + ";"
-            }
-            "static {" {
-                "if ($sParcelling == null)" {
-                    "$sParcelling = $Parcelling.Cache.put(" {
-                        +"new $customParcellingClass()"
-                    } + ";"
-                }
-            }
+            +"static $Parcelling<$Type> $sParcelling = new $customParcellingClass();"
             +""
         }
     }
