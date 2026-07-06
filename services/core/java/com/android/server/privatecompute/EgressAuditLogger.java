@@ -30,10 +30,10 @@ import java.util.Objects;
 final class EgressAuditLogger {
     private static final String TAG = "EgressAuditLogger";
 
-    private final EgressValidationHelperService mService;
+    private final EgressValidationHelper mEgressValidationHelper;
 
-    EgressAuditLogger(final EgressValidationHelperService service) {
-        mService = service;
+    EgressAuditLogger(final EgressValidationHelper egressValidationHelper) {
+        mEgressValidationHelper = egressValidationHelper;
     }
 
     /**
@@ -45,7 +45,7 @@ final class EgressAuditLogger {
         Objects.requireNonNull(event, "event must not be null");
 
         final PccSandboxManagerInternal pccManager =
-                mService.mInjector.getPccSandboxManagerInternal();
+                mEgressValidationHelper.mInjector.getPccSandboxManagerInternal();
         if (pccManager == null) {
             Log.w(TAG, "writeEgressEventToAuditLog: PccSandboxManagerInternal not available.");
             return;

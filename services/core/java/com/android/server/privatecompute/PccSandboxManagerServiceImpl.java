@@ -64,6 +64,7 @@ import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
@@ -82,6 +83,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.service.personalcontext.UnderstanderSettings;
+import android.service.personalcontext.hint.BundleHint;
 import android.sysprop.PccProperties;
 import android.util.IntArray;
 import android.util.Log;
@@ -134,6 +136,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
     private final Context mContext;
     private final PackageManagerInternal mPackageManagerInternal;
+    private final EgressValidationHelperInternal mEgressValidationHelperInternal;
     private final Injector mInjector;
 
     private static final int SESSION_ID_CACHE_INITIAL_CAPACITY = 16;
@@ -201,16 +204,22 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     private final AuditLogDatabaseManager mDatabaseManager;
 
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-    public PccSandboxManagerServiceImpl(Context context) {
-        this(context, new Injector());
+    public PccSandboxManagerServiceImpl(
+            Context context,
+            EgressValidationHelperInternal egressValidationHelperInternal) {
+        this(context, egressValidationHelperInternal, new Injector());
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-    public PccSandboxManagerServiceImpl(Context context, Injector injector) {
+    public PccSandboxManagerServiceImpl(
+            Context context,
+            EgressValidationHelperInternal egressValidationHelperInternal,
+            Injector injector) {
         super(injector.getPermissionEnforcer(context));
         mContext = context;
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
+        mEgressValidationHelperInternal = egressValidationHelperInternal;
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
         mIoExecutorService = mInjector.getIoExecutorService();
@@ -526,7 +535,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     }
 
     /**
-     * Internal method with feedback to the caller, for testing. Returns true if the write was
+     * Internal method with feedback to the caller, for testing. Returns true if the writes was
      * successfully scheduled.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
@@ -538,7 +547,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     }
 
     /**
-     * Internal method with feedback to the caller, for testing. Returns true if the write was
+     * Internal method with feedback to the caller, for testing. Returns true if the writes was
      * successfully scheduled.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
@@ -716,7 +725,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
     private class Shell extends ShellCommand {
         @Override
-        @RequiresNoPermission
+        @RequiresPermission(anyOf = {
+                android.Manifest.permission.INTERACT_ACROSS_USERS,
+                android.Manifest.permission.INTERACT_ACROSS_USERS_FULL
+        })
         public int onCommand(String cmd) {
             if (cmd == null || "help".equals(cmd) || "-h".equals(cmd) || "--help".equals(cmd)) {
                 onHelp();
@@ -778,6 +790,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     return 0;
                 }
                 case "clear-egress-rate-limits" -> {
+                    if (!Flags.enablePccAssistantEgress()) {
+                        pw.println("Error: Egress validation is not enabled");
+                        return -1;
+                    }
                     final int callingUid = mInjector.getCallingUid();
                     if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
                         pw.println("Error: must be root or shell to use this command");
@@ -789,6 +805,36 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     }
                     pw.println("Cleared all egress rate limits");
                     return 0;
+                }
+                case "end-egress-validation-session" -> {
+                    if (!Flags.enablePccAssistantEgress()) {
+                        pw.println("Error: Egress validation is not enabled");
+                        return -1;
+                    }
+                    if (peekNextArg() == null) {
+                        pw.println("Error: Session ID is required.");
+                        return -1;
+                    }
+                    String sessionId = getNextArg();
+                    int userId;
+                    final String userIdArg = getNextArg();
+                    if (userIdArg != null) {
+                        try {
+                            userId = Integer.parseInt(userIdArg);
+                        } catch (NumberFormatException e) {
+                            pw.println("Error: Invalid userId format: " + userIdArg);
+                            return -1;
+                        }
+                    } else {
+                        userId = ActivityManager.getCurrentUser();
+                    }
+                    if (mEgressValidationHelperInternal != null) {
+                        mEgressValidationHelperInternal.endSession(userId, sessionId);
+                        pw.println("Ended session: " + sessionId);
+                        return 0;
+                    }
+                    pw.println("Error: EgressValidationHelperInternal not ready");
+                    return -1;
                 }
                 case "audit-all", "audit-start" -> {
                     transitionAuditModeStatus(PccSandboxManager.STATUS_ALL);
@@ -863,6 +909,36 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         pw.println("    Bundle: " + entry.getBundle().toString());
                     }
                     return 0;
+                }
+                case "setup-egress-validation-session" -> {
+                    if (!Flags.enablePccAssistantEgress()) {
+                        pw.println("Error: Egress validation is not enabled");
+                        return -1;
+                    }
+                    int userId;
+                    final String userIdArg = getNextArg();
+                    if (userIdArg != null) {
+                        try {
+                            userId = Integer.parseInt(userIdArg);
+                        } catch (NumberFormatException e) {
+                            pw.println("Error: Invalid userId format: " + userIdArg);
+                            return -1;
+                        }
+                    } else {
+                        userId = ActivityManager.getCurrentUser();
+                    }
+                    if (mEgressValidationHelperInternal != null) {
+                        String sessionId = mEgressValidationHelperInternal.startSession();
+                        BundleHint hint = new BundleHint.Builder()
+                                .setDataBundle(new Bundle()).build();
+                        mEgressValidationHelperInternal.streamHints(
+                                userId, sessionId, List.of(hint));
+                        pw.println(sessionId);
+                        return 0;
+                    } else {
+                        pw.println("Error: EgressValidationHelperInternal not ready");
+                        return -1;
+                    }
                 }
                 default -> {
                     return handleDefaultCommands(cmd);
@@ -1179,6 +1255,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             }
             logSessionIdConsumed(userId, sessionId);
         }
+
+        // Validate egress session.
+        if (mEgressValidationHelperInternal == null
+                || !mEgressValidationHelperInternal.validateSession(userId, sessionId)) {
+            throw new IllegalArgumentException(
+                    "Egress session validation failed for session: " + sessionId);
+        }
     }
 
     private void egressDataQueryAssistant(
@@ -1238,7 +1321,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             }
         }
 
-        bindAndForwardToProxy(targetPackage, request, callback, userId);
+        bindAndForwardToProxy(targetPackage, request, callback, callingUid, userId);
     }
 
     private boolean isSessionIdConsumed(int userId, @NonNull String sessionId) {
@@ -1342,11 +1425,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             @NonNull String targetPackage,
             @NonNull EgressRequest request,
             @NonNull IEgressCallback callback,
+            int callingUid,
             int userId) {
         final EgressReceiverServiceConnection connection =
                 EgressReceiverServiceConnection.getOrCreateConnection(
                         mContext, targetPackage, userId, this, mRateLimiter);
-        connection.enqueueRequest(request, callback);
+        connection.enqueueRequest(request, callback, callingUid);
     }
 
     static void notifyError(@NonNull IEgressCallback callback, @NonNull PccEgressException error) {
