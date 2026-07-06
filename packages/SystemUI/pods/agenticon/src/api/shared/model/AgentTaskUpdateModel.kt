@@ -29,8 +29,10 @@ data class AgentTaskStateModel(val icon: UntrustedIconModel, val clickAction: Pe
  * @param background a custom background for the event. Null if a default background should be used.
  */
 data class AgentTaskEventModel(
-    val text: String,
+    val text: String?,
     val background: UntrustedIconModel? = null,
-    val startIcon: UntrustedIconModel? = null,
+    val leadingIcons: List<UntrustedIconModel>,
+    val trailingIcons: List<UntrustedIconModel>,
     val clickAction: PendingIntent?,
+    val contentDescription: CharSequence? = null,
 )

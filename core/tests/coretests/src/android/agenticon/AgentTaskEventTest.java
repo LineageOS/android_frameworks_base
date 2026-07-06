@@ -38,6 +38,8 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.List;
+
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class AgentTaskEventTest {
@@ -91,7 +93,8 @@ public class AgentTaskEventTest {
     }
 
     @Test
-    public void testLargeBitmap_scaledDown() {
+    @Deprecated // Remove when API is removed
+    public void testLargeBitmap_scaledDown_deprecated() {
         int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
         int ratioBackground = 8; // MAX_ICON_SIZE_PX is a multiple of 8, so there won't be rounding
         int ratioIcon = 4;
@@ -122,7 +125,51 @@ public class AgentTaskEventTest {
     }
 
     @Test
-    public void testAllIconsAreChecked() {
+    public void testLargeBitmap_scaledDown() {
+        int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+        int ratioBackground = 8; // MAX_ICON_SIZE_PX is a multiple of 8, so there won't be rounding
+        int ratioIcon = 4;
+        Icon largeIconBackground = Icon.createWithBitmap(
+                Bitmap.createBitmap(maxSize * ratioBackground, maxSize, Bitmap.Config.ARGB_8888)
+        );
+        Icon largeLeadingIcon = Icon.createWithBitmap(
+                Bitmap.createBitmap(maxSize * ratioIcon, maxSize, Bitmap.Config.ARGB_8888)
+        );
+        Icon largeTrailingIcon = Icon.createWithBitmap(
+                Bitmap.createBitmap(maxSize * ratioIcon, maxSize, Bitmap.Config.ARGB_8888)
+        );
+
+
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
+                .setLeadingIcons(List.of(largeLeadingIcon))
+                .setTrailingIcons(List.of(largeTrailingIcon))
+                .setBackground(largeIconBackground)
+                .build();
+
+        Bitmap scaledBackgroundBitmap = event.getBackground().getBitmap();
+        assertTrue(scaledBackgroundBitmap.getWidth() <= maxSize);
+        assertTrue(scaledBackgroundBitmap.getHeight() <= maxSize);
+        assertEquals(
+                ratioBackground,
+                scaledBackgroundBitmap.getWidth() / scaledBackgroundBitmap.getHeight()
+        );
+
+        Bitmap scaledLeadingIconBitmap = event.getLeadingIcons().getFirst().getBitmap();
+        assertTrue(scaledLeadingIconBitmap.getWidth() <= maxSize);
+        assertTrue(scaledLeadingIconBitmap.getHeight() <= maxSize);
+        assertEquals(ratioIcon,
+                scaledLeadingIconBitmap.getWidth() / scaledLeadingIconBitmap.getHeight());
+
+        Bitmap scaledTrailingIconBitmap = event.getLeadingIcons().getFirst().getBitmap();
+        assertTrue(scaledTrailingIconBitmap.getWidth() <= maxSize);
+        assertTrue(scaledTrailingIconBitmap.getHeight() <= maxSize);
+        assertEquals(ratioIcon,
+                scaledTrailingIconBitmap.getWidth() / scaledTrailingIconBitmap.getHeight());
+    }
+
+    @Test
+    @Deprecated // Remove when API is removed
+    public void testAllIconsAreChecked_deprecated() {
         Icon backgroundIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
         Icon sideIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
 
@@ -135,5 +182,23 @@ public class AgentTaskEventTest {
         event.checkPermissionForIcons(consumer);
 
         assertThat(consumer.mAccepted).containsExactly(backgroundIcon, sideIcon);
+    }
+
+    @Test
+    public void testAllIconsAreChecked() {
+        Icon backgroundIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
+        Icon leadingIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
+        Icon trailingIcon = Icon.createWithResource(mContext, android.R.drawable.alert_light_frame);
+
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
+                .setBackground(backgroundIcon)
+                .setLeadingIcons(List.of(leadingIcon))
+                .setTrailingIcons(List.of(trailingIcon))
+                .build();
+
+        IconConsumer consumer = new IconConsumer();
+        event.checkPermissionForIcons(consumer);
+
+        assertThat(consumer.mAccepted).containsExactly(backgroundIcon, leadingIcon, trailingIcon);
     }
 }

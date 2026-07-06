@@ -107,6 +107,8 @@ constructor(
                 return AgentTaskEventModel(
                     text = text,
                     background = background,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
                     clickAction = createFakeClickAction(),
                 )
             }

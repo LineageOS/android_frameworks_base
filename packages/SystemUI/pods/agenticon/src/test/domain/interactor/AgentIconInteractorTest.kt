@@ -220,8 +220,18 @@ class AgentIconInteractorTest : SysuiTestCase() {
             enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
+            val leadingIcon = addIcon
+            val trailingIcon = editIcon
+
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = listOf(addIcon),
+                    trailingIcons = listOf(editIcon),
+                    contentDescription = "content description",
+                )
             val update = AgentTaskUpdateModel(state = null, event = event)
 
             val deferredResult = testScope.async { underTest.setAgentTask(update) }
@@ -232,6 +242,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(whisperSceneRepository.text).isEqualTo("Event Text")
             assertThat(whisperSceneRepository.background).isNull()
             assertThat(whisperSceneRepository.clickIntent).isEqualTo(fakeClickAction)
+            assertThat(whisperSceneRepository.leadingIcons).containsExactly(leadingIcon)
+            assertThat(whisperSceneRepository.trailingIcons).containsExactly(trailingIcon)
+            assertThat(whisperSceneRepository.contentDescription).isEqualTo("content description")
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
 
             advanceTimeBy(5.seconds)
@@ -259,6 +272,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     text = "Event Text",
                     background = background,
                     clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
                 )
             val update = AgentTaskUpdateModel(state = null, event = event)
 
@@ -277,7 +292,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
 
             // WHEN there's both a state & event in the same update
             val update = AgentTaskUpdateModel(state = state, event = event)
@@ -338,7 +359,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
             val update = AgentTaskUpdateModel(state = state, event = event)
 
             val deferredResult = testScope.async { underTest.setAgentTask(update) }
@@ -370,7 +397,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
 
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
             val update = AgentTaskUpdateModel(event = event, state = null)
 
             val firstDeferred = testScope.async { underTest.setAgentTask(update) }
@@ -389,6 +422,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     "Event Text #2",
                     background = null,
                     clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
                 )
             val newUpdate = AgentTaskUpdateModel(event = newEvent, state = null)
             val secondDeferred = testScope.async { underTest.setAgentTask(newUpdate) }
@@ -449,7 +484,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
             val update = AgentTaskUpdateModel(state = state, event = event)
 
             val firstDeferred = testScope.async { underTest.setAgentTask(update) }
@@ -504,7 +545,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
 
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
             val update = AgentTaskUpdateModel(state = null, event = event)
 
             val deferredResult = testScope.async { underTest.setAgentTask(update) }
@@ -547,7 +594,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
             val update = AgentTaskUpdateModel(state = state, event = event)
 
             val deferredResult = testScope.async { underTest.setAgentTask(update) }
@@ -591,7 +644,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
             val event =
-                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
+                AgentTaskEventModel(
+                    "Event Text",
+                    background = null,
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
 
             val firstUpdate = AgentTaskUpdateModel(state = state, event = event)
             val firstDeferred = testScope.async { underTest.setAgentTask(firstUpdate) }
@@ -610,6 +669,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     "Event Text #2",
                     background = null,
                     clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
                 )
             val newUpdate = AgentTaskUpdateModel(state = newState, event = newEvent)
             val secondDeferred = testScope.async { underTest.setAgentTask(newUpdate) }
@@ -721,6 +782,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     text = "On-demand task",
                     background = null,
                     clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
                 )
             val update = AgentTaskUpdateModel(state = state, event = event)
             testScope.async { underTest.setAgentTask(update) }
@@ -828,7 +891,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
             enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
-            val event = AgentTaskEventModel(text = "test", clickAction = null)
+            val event =
+                AgentTaskEventModel(
+                    text = "test",
+                    clickAction = null,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
             underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
 
             assertThat(whisperSceneRepository.text).isEqualTo("test")
@@ -864,7 +933,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             underTest.setDefaultAgentState(package1DefaultState)
 
-            val event = AgentTaskEventModel(text = "test", clickAction = fakeClickAction)
+            val event =
+                AgentTaskEventModel(
+                    text = "test",
+                    clickAction = fakeClickAction,
+                    leadingIcons = emptyList(),
+                    trailingIcons = emptyList(),
+                )
             underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
 
             assertThat(whisperSceneRepository.text).isEqualTo("test")
@@ -907,7 +982,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
-            val event = AgentTaskEventModel(text = "test", clickAction = fakeClickAction)
+            val event = AgentTaskEventModel(
+                text = "test",
+                clickAction = fakeClickAction,
+                leadingIcons = emptyList(),
+                trailingIcons = emptyList(),
+            )
             testScope.async {
                 underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
             }
