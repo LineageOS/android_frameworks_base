@@ -8319,7 +8319,6 @@ public class CarrierConfigManager {
          * The default value for this key is {@code false}.
          */
         @Hide
-        @FlaggedApi(Flags.FLAG_EMERGENCY_OVER_NR_REQUIRES_VONR_ENABLED)
         public static final String KEY_EMERGENCY_REQUIRES_VONR_ENABLED_BOOL =
                 KEY_PREFIX + "emergency_requires_vonr_enabled_bool";
 
