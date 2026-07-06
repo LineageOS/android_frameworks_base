@@ -45,7 +45,6 @@ import android.view.KeyboardShortcutInfo
 import android.view.flags.Flags.enableGlobalKeyboardWindowNavigation
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints
-import com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut
 import com.android.systemui.Flags.shortcutHelperKeyGlyph
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
@@ -263,10 +262,7 @@ constructor(
         }
         // Pull up Notes app for quick memo:
         //  - Meta + Ctrl + N
-        if (
-            enableNoteTakingKeyboardShortcut() &&
-                roleManager.isRoleAvailable(RoleManager.ROLE_NOTES)
-        ) {
+        if (roleManager.isRoleAvailable(RoleManager.ROLE_NOTES)) {
             add(
                 shortcutInfo(resources.getString(R.string.group_system_quick_memo)) {
                     command(META_META_ON or META_CTRL_ON, KEYCODE_N)
