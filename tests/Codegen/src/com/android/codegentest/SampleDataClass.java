@@ -551,24 +551,18 @@ public final class SampleDataClass implements Parcelable {
         this.mNum4 = num4;
         this.mName = name;
         this.mName2 = name2;
-        AnnotationValidations.validate(
-                NonNull.class, null, mName2);
+        Objects.requireNonNull(mName2);
         this.mName4 = name4;
-        AnnotationValidations.validate(
-                NonNull.class, null, mName4);
+        Objects.requireNonNull(mName4);
         this.mOtherParcelable = otherParcelable;
         this.mDate = date;
-        AnnotationValidations.validate(
-                NonNull.class, null, mDate);
+        Objects.requireNonNull(mDate);
         this.mPattern = pattern;
-        AnnotationValidations.validate(
-                NonNull.class, null, mPattern);
+        Objects.requireNonNull(mPattern);
         this.mLinkAddresses2 = linkAddresses2;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses2);
+        Objects.requireNonNull(mLinkAddresses2);
         this.mLinkAddresses = linkAddresses;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses);
+        Objects.requireNonNull(mLinkAddresses);
         this.mLinkAddresses4 = linkAddresses4;
         this.mStateName = stateName;
 
@@ -582,8 +576,7 @@ public final class SampleDataClass implements Parcelable {
                             + "STATE_NAME_OFF(" + STATE_NAME_OFF + ")");
         }
 
-        AnnotationValidations.validate(
-                NonNull.class, null, mStateName);
+        Objects.requireNonNull(mStateName);
         this.mFlags = flags;
 
         Preconditions.checkFlagsArgument(
@@ -604,12 +597,10 @@ public final class SampleDataClass implements Parcelable {
         }
 
         this.charSeq = charSeq;
-        AnnotationValidations.validate(
-                NonNull.class, null, charSeq);
+        Objects.requireNonNull(charSeq);
         this.mLinkAddresses5 = linkAddresses5;
         this.mLinkAddresses7 = linkAddresses7;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses7);
+        Objects.requireNonNull(mLinkAddresses7);
         this.mStringRes = stringRes;
         AnnotationValidations.validate(
                 StringRes.class, null, mStringRes);
@@ -622,16 +613,12 @@ public final class SampleDataClass implements Parcelable {
         AnnotationValidations.validate(
                 Size.class, null, mCoords.length,
                 "value", 2);
-        AnnotationValidations.validate(
-                NonNull.class, null, mCoords);
-        AnnotationValidations.validate(
-                Each.class, null, mCoords);
+        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 FloatRange.class, null, mCoords,
                 "from", 0f);
         this.mToken = token;
-        AnnotationValidations.validate(
-                NonNull.class, null, mToken);
+        Objects.requireNonNull(mToken);
         this.mIPCInterface = iPCInterface;
 
         onConstructed();
@@ -931,8 +918,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setName2(@NonNull String value) {
         mName2 = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mName2);
+        Objects.requireNonNull(mName2);
         return this;
     }
 
@@ -943,8 +929,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setName4(@NonNull String value) {
         mName4 = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mName4);
+        Objects.requireNonNull(mName4);
         return this;
     }
 
@@ -967,8 +952,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setDate(@NonNull Date value) {
         mDate = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mDate);
+        Objects.requireNonNull(mDate);
         return this;
     }
 
@@ -979,8 +963,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setPattern(@NonNull Pattern value) {
         mPattern = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mPattern);
+        Objects.requireNonNull(mPattern);
         return this;
     }
 
@@ -992,8 +975,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setLinkAddresses2(@NonNull List<LinkAddress> value) {
         mLinkAddresses2 = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses2);
+        Objects.requireNonNull(mLinkAddresses2);
         return this;
     }
 
@@ -1006,8 +988,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setLinkAddresses(@NonNull ArrayList<LinkAddress> value) {
         mLinkAddresses = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses);
+        Objects.requireNonNull(mLinkAddresses);
         return this;
     }
 
@@ -1044,8 +1025,7 @@ public final class SampleDataClass implements Parcelable {
                             + "STATE_NAME_OFF(" + STATE_NAME_OFF + ")");
         }
 
-        AnnotationValidations.validate(
-                NonNull.class, null, mStateName);
+        Objects.requireNonNull(mStateName);
         return this;
     }
 
@@ -1091,8 +1071,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setLinkAddresses7(@NonNull List<LinkAddress> value) {
         mLinkAddresses7 = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses7);
+        Objects.requireNonNull(mLinkAddresses7);
         return this;
     }
 
@@ -1148,10 +1127,7 @@ public final class SampleDataClass implements Parcelable {
         AnnotationValidations.validate(
                 Size.class, null, mCoords.length,
                 "value", 2);
-        AnnotationValidations.validate(
-                NonNull.class, null, mCoords);
-        AnnotationValidations.validate(
-                Each.class, null, mCoords);
+        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 FloatRange.class, null, mCoords,
                 "from", 0f);
@@ -1164,8 +1140,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setToken(@NonNull IBinder value) {
         mToken = value;
-        AnnotationValidations.validate(
-                NonNull.class, null, mToken);
+        Objects.requireNonNull(mToken);
         return this;
     }
 
@@ -1444,24 +1419,18 @@ public final class SampleDataClass implements Parcelable {
         this.mNum4 = num4;
         this.mName = name;
         this.mName2 = name2;
-        AnnotationValidations.validate(
-                NonNull.class, null, mName2);
+        Objects.requireNonNull(mName2);
         this.mName4 = name4;
-        AnnotationValidations.validate(
-                NonNull.class, null, mName4);
+        Objects.requireNonNull(mName4);
         this.mOtherParcelable = otherParcelable;
         this.mDate = date;
-        AnnotationValidations.validate(
-                NonNull.class, null, mDate);
+        Objects.requireNonNull(mDate);
         this.mPattern = pattern;
-        AnnotationValidations.validate(
-                NonNull.class, null, mPattern);
+        Objects.requireNonNull(mPattern);
         this.mLinkAddresses2 = linkAddresses2;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses2);
+        Objects.requireNonNull(mLinkAddresses2);
         this.mLinkAddresses = linkAddresses;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses);
+        Objects.requireNonNull(mLinkAddresses);
         this.mLinkAddresses4 = linkAddresses4;
         this.mStateName = stateName;
 
@@ -1475,8 +1444,7 @@ public final class SampleDataClass implements Parcelable {
                             + "STATE_NAME_OFF(" + STATE_NAME_OFF + ")");
         }
 
-        AnnotationValidations.validate(
-                NonNull.class, null, mStateName);
+        Objects.requireNonNull(mStateName);
         this.mFlags = flags;
 
         Preconditions.checkFlagsArgument(
@@ -1497,12 +1465,10 @@ public final class SampleDataClass implements Parcelable {
         }
 
         this.charSeq = _charSeq;
-        AnnotationValidations.validate(
-                NonNull.class, null, charSeq);
+        Objects.requireNonNull(charSeq);
         this.mLinkAddresses5 = linkAddresses5;
         this.mLinkAddresses7 = linkAddresses7;
-        AnnotationValidations.validate(
-                NonNull.class, null, mLinkAddresses7);
+        Objects.requireNonNull(mLinkAddresses7);
         this.mStringRes = stringRes;
         AnnotationValidations.validate(
                 StringRes.class, null, mStringRes);
@@ -1515,16 +1481,12 @@ public final class SampleDataClass implements Parcelable {
         AnnotationValidations.validate(
                 Size.class, null, mCoords.length,
                 "value", 2);
-        AnnotationValidations.validate(
-                NonNull.class, null, mCoords);
-        AnnotationValidations.validate(
-                Each.class, null, mCoords);
+        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 FloatRange.class, null, mCoords,
                 "from", 0f);
         this.mToken = token;
-        AnnotationValidations.validate(
-                NonNull.class, null, mToken);
+        Objects.requireNonNull(mToken);
         this.mIPCInterface = iPCInterface;
 
         onConstructed();
@@ -2051,7 +2013,7 @@ public final class SampleDataClass implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1783315734440L,
+            time = 1783316007815L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/SampleDataClass.java",
             inputSignatures = "public static final  java.lang.String STATE_NAME_UNDEFINED\npublic static final  java.lang.String STATE_NAME_ON\npublic static final  java.lang.String STATE_NAME_OFF\npublic static final  int STATE_ON\npublic static final  int STATE_OFF\npublic static final  int STATE_UNDEFINED\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_MANUAL_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_COMPATIBILITY_MODE_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_AUGMENTED_REQUEST\nprivate  int mNum\nprivate  int mNum2\nprivate  int mNum4\nprivate @android.annotation.Nullable java.lang.String mName\nprivate @android.annotation.NonNull java.lang.String mName2\nprivate @android.annotation.NonNull java.lang.String mName4\nprivate @android.annotation.Nullable android.view.accessibility.AccessibilityNodeInfo mOtherParcelable\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.codegentest.MyDateParcelling.class) @android.annotation.NonNull java.util.Date mDate\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForPattern.class) @android.annotation.NonNull java.util.regex.Pattern mPattern\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses2\nprivate @com.android.internal.util.DataClass.PluralOf(\"linkAddress\") @android.annotation.NonNull java.util.ArrayList<android.net.LinkAddress> mLinkAddresses\nprivate @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses4\nprivate @com.android.codegentest.SampleDataClass.StateName @android.annotation.NonNull java.lang.String mStateName\nprivate @com.android.codegentest.SampleDataClass.RequestFlags int mFlags\nprivate @com.android.codegentest.SampleDataClass.State int mState\npublic @android.annotation.NonNull java.lang.CharSequence charSeq\nprivate final @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses5\nprivate transient  android.net.LinkAddress[] mLinkAddresses6\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses7\ntransient  int[] mTmpStorage\nprivate @android.annotation.StringRes int mStringRes\nprivate @android.annotation.IntRange int mDayOfWeek\nprivate @android.annotation.Size @android.annotation.NonNull @com.android.internal.util.DataClass.Each @android.annotation.FloatRange float[] mCoords\nprivate @android.annotation.NonNull android.os.IBinder mToken\nprivate @android.annotation.Nullable android.companion.ICompanionDeviceManager mIPCInterface\nprivate static  java.lang.String defaultName4()\nprivate  int[] lazyInitTmpStorage()\npublic  android.net.LinkAddress[] getLinkAddresses4()\nprivate  boolean patternEquals(java.util.regex.Pattern)\nprivate  int patternHashCode()\nprivate  void onConstructed()\npublic  void dump(java.io.PrintWriter)\nclass SampleDataClass extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genConstructor=true, genEqualsHashCode=true, genToString=true, genForEachField=true, genSetters=true)")
