@@ -76,7 +76,7 @@ class RecordDetailsTargetInteractorParametersTest(private val testCase: TestCase
             listOf(
                 TestCase(
                     description = "default params - returns both options, EntireScreen selected",
-                    parameters = RecordingUiParameters(),
+                    parameters = recordingUiParameters(),
                     expectedTargetTypes = listOf(EntireScreen::class, SingleApp::class),
                     expectedSelectedIndex = 0,
                 ),
@@ -84,7 +84,7 @@ class RecordDetailsTargetInteractorParametersTest(private val testCase: TestCase
                     description =
                         "default target ENTIRE_SCREEN - returns both options, EntireScreen selected",
                     parameters =
-                        RecordingUiParameters(
+                        recordingUiParameters(
                             defaultRecordingTarget = RecordingTarget.ENTIRE_SCREEN
                         ),
                     expectedTargetTypes = listOf(EntireScreen::class, SingleApp::class),
@@ -94,7 +94,7 @@ class RecordDetailsTargetInteractorParametersTest(private val testCase: TestCase
                     description =
                         "default target SINGLE_APP - returns both options, SingleApp selected",
                     parameters =
-                        RecordingUiParameters(defaultRecordingTarget = RecordingTarget.SINGLE_APP),
+                        recordingUiParameters(defaultRecordingTarget = RecordingTarget.SINGLE_APP),
                     expectedTargetTypes = listOf(EntireScreen::class, SingleApp::class),
                     expectedSelectedIndex = 1,
                 ),
@@ -102,7 +102,7 @@ class RecordDetailsTargetInteractorParametersTest(private val testCase: TestCase
                     description =
                         "filter ENTIRE_SCREEN only, no default - returns EntireScreen option, EntireScreen selected",
                     parameters =
-                        RecordingUiParameters(
+                        recordingUiParameters(
                             recordingTargets = setOf(RecordingTarget.ENTIRE_SCREEN)
                         ),
                     expectedTargetTypes = listOf(EntireScreen::class),
@@ -112,7 +112,7 @@ class RecordDetailsTargetInteractorParametersTest(private val testCase: TestCase
                     description =
                         "filter SINGLE_APP only, no default - returns SingleApp option, SingleApp selected",
                     parameters =
-                        RecordingUiParameters(recordingTargets = setOf(RecordingTarget.SINGLE_APP)),
+                        recordingUiParameters(recordingTargets = setOf(RecordingTarget.SINGLE_APP)),
                     expectedTargetTypes = listOf(SingleApp::class),
                     expectedSelectedIndex = 0,
                 ),
@@ -120,7 +120,7 @@ class RecordDetailsTargetInteractorParametersTest(private val testCase: TestCase
                     description =
                         "explicit both targets, default SINGLE_APP - returns both options, SingleApp selected",
                     parameters =
-                        RecordingUiParameters(
+                        recordingUiParameters(
                             recordingTargets =
                                 setOf(RecordingTarget.ENTIRE_SCREEN, RecordingTarget.SINGLE_APP),
                             defaultRecordingTarget = RecordingTarget.SINGLE_APP,

@@ -30,10 +30,10 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiSource
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiState
+import com.android.systemui.screencapture.common.shared.model.recordingUiParameters
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 import com.android.systemui.screencapture.record.control.ICallback
 import com.android.systemui.screencapture.record.control.shared.model.RecordingTarget
-import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screencapture.record.control.shared.model.Status
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
@@ -57,38 +57,14 @@ class ScreenRecordingControlServiceInteractorTest : SysuiTestCase() {
     private val underTest by lazy { kosmos.screenRecordingControlServiceInteractor }
 
     @Test
-    fun showScreenRecordingUi_withNullParameters_showsUiWithDefaultParams() =
-        kosmos.runTest {
-            val uiState by
-                collectLastValue(screenCaptureUiInteractor.uiState(ScreenCaptureType.RECORD))
-
-            applicationCoroutineScope.launch { underTest.showScreenRecordingUi(null, callback) }
-
-            val expectedParams =
-                ScreenCaptureUiParameters.Record(
-                    recordingUiParameters = RecordingUiParameters(),
-                    largeScreenParameters =
-                        ScreenCaptureUiParameters.Record.LargeScreenCaptureUiParameters(
-                            defaultCaptureRegion = null
-                        ),
-                )
-            assertThat(uiState).isEqualTo(ScreenCaptureUiState.Visible(expectedParams))
-            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-            assertThat(uiEventLoggerFake.eventId(0)).isEqualTo(ScreenCaptureUiSource.API.event.id)
-            assertThat(callback.statusHistory).isEmpty()
-        }
-
-    @Test
-    fun showScreenRecordingUi_withParameters_showsUiWithMappedParams() =
-        kosmos.runTest {
-            val uiState by
-                collectLastValue(screenCaptureUiInteractor.uiState(ScreenCaptureType.RECORD))
-            val customParams =
-                RecordingUiParameters(
-                    isScreenshotAllowed = false,
-                    defaultRecordingTarget = RecordingTarget.SINGLE_APP,
-                    outputUri = "content://test".toUri(),
-                )
+    fun showScreenRecordingUi_withParameters_showsUiWithMappedParams() = kosmos.runTest {
+        val uiState by collectLastValue(screenCaptureUiInteractor.uiState(ScreenCaptureType.RECORD))
+        val customParams =
+            recordingUiParameters(
+                isScreenshotAllowed = false,
+                defaultRecordingTarget = RecordingTarget.SINGLE_APP,
+                outputUri = "content://test".toUri(),
+            )
 
             applicationCoroutineScope.launch {
                 underTest.showScreenRecordingUi(customParams, callback)
@@ -138,50 +114,50 @@ class ScreenRecordingControlServiceInteractorTest : SysuiTestCase() {
                 )
             )
 
-            applicationCoroutineScope.launch { underTest.showScreenRecordingUi(null, callback) }
+            applicationCoroutineScope.launch {
+                underTest.showScreenRecordingUi(recordingUiParameters(), callback)
+            }
 
-            assertThat(callback.statusHistory).containsExactly(Status.Cancelled)
+            assertThat(callback.statusHistory).containsExactly(Status.cancelled())
         }
 
     @Test
-    fun showScreenRecordingUi_withCallback_observesRecordingSaved() =
-        kosmos.runTest {
-            val recordingServiceStatus by collectLastValue(fakeScreenRecordingService.status)
-            val uri = "content://test".toUri()
-            // use testScope to timeout when showScreenRecordingUi doesn't finish for some reason
-            testScope.launch {
-                underTest.showScreenRecordingUi(RecordingUiParameters(outputUri = uri), callback)
-            }
-            screenRecordingServiceRepository.startRecording(
-                ScreenRecordingParameters(
-                    captureTarget = null,
-                    audioSource = ScreenRecordingAudioSource.NONE,
-                    displayId = 0,
-                    shouldShowTaps = false,
-                    outputUri = uri,
-                )
-            )
-            underTest.stopScreenRecording()
-
-            with(fakeScreenRecordingService.currentCallback!!) {
-                onSavingRecording(uri, 1)
-                onRecordingSaved(uri, mock {}, 1)
-            }
-
-            assertThat(callback.statusHistory)
-                .containsExactly(Status.Started, Status.Stopped, Status.Saved(uri))
-                .inOrder()
+    fun showScreenRecordingUi_withCallback_observesRecordingSaved() = kosmos.runTest {
+        val uri = "content://test".toUri()
+        // use testScope to timeout when showScreenRecordingUi doesn't finish for some reason
+        testScope.launch {
+            underTest.showScreenRecordingUi(recordingUiParameters(outputUri = uri), callback)
         }
+        screenRecordingServiceRepository.startRecording(
+            ScreenRecordingParameters(
+                captureTarget = null,
+                audioSource = ScreenRecordingAudioSource.NONE,
+                displayId = 0,
+                shouldShowTaps = false,
+                outputUri = uri,
+            )
+        )
+        underTest.stopScreenRecording()
+
+        with(fakeScreenRecordingService.currentCallback!!) {
+            onSavingRecording(uri, 1)
+            onRecordingSaved(uri, mock {}, 1)
+        }
+
+        assertThat(callback.statusHistory)
+            .containsExactly(Status.started(), Status.stopped(), Status.saved(uri))
+            .inOrder()
+    }
 
     @Test
     fun showScreenRecordingUi_withCallback_uiDismissedWithoutRecording_notifiesCancelled() =
         kosmos.runTest {
             // use testScope to timeout when showScreenRecordingUi doesn't finish for some reason
-            testScope.launch { underTest.showScreenRecordingUi(null, callback) }
+            testScope.launch { underTest.showScreenRecordingUi(recordingUiParameters(), callback) }
 
             screenCaptureUiInteractor.hide(ScreenCaptureType.RECORD)
 
-            assertThat(callback.statusHistory).containsExactly(Status.Cancelled).inOrder()
+            assertThat(callback.statusHistory).containsExactly(Status.cancelled()).inOrder()
         }
 
     private class FakeCallback : ICallback.Stub() {

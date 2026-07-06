@@ -30,7 +30,7 @@ class BooleanSettingTest : SysuiTestCase() {
 
     @Test
     fun parcelAndUnparcel_booleanSetting_isEqual() {
-        val original = BooleanSetting(isAllowed = true, isEnabled = true)
+        val original = BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true)
         val parcel = Parcel.obtain()
         val parceled =
             try {
@@ -41,10 +41,5 @@ class BooleanSettingTest : SysuiTestCase() {
                 parcel.recycle()
             }
         assertThat(parceled).isEqualTo(original)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun init_notAllowedButEnabled_throwsException() {
-        BooleanSetting(isAllowed = false, isEnabled = true)
     }
 }

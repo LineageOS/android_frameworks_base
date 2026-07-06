@@ -17,6 +17,20 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
+// This target doesn't depend on Kotlin and can be used in a java-only environment
+java_library {
+    name: "com.android.systemui.screencapture.record.control.aidl_external_api",
+    srcs: [
+        "src/api/**/*.java",
+        "src/api/**/*.aidl",
+    ],
+    visibility: ["//visibility:public"],
+    aidl: {
+        local_include_dirs: ["src/api"],
+    },
+}
+
+// The target to be used in System UI that fully adheres to the pod requirements
 java_library {
     name: "com.android.systemui.screencapture.record.control.aidl_api",
     defaults: ["sysui_api"],

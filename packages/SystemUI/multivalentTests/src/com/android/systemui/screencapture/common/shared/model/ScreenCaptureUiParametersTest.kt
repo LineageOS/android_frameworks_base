@@ -22,9 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters.Record.LargeScreenCaptureUiParameters
-import com.android.systemui.screencapture.record.control.shared.model.BooleanSetting
 import com.android.systemui.screencapture.record.control.shared.model.RecordingTarget
-import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureType
 import com.google.common.truth.Truth.assertThat
@@ -71,8 +69,8 @@ class ScreenCaptureUiParametersTest : SysuiTestCase() {
     @Test
     fun parcelAndUnparcel_record_withRecordingUiParameters_isEqual() {
         val recordingUiParameters =
-            RecordingUiParameters(
-                selfie = BooleanSetting(isAllowed = false, isEnabled = false),
+            recordingUiParameters(
+                selfie = booleanSetting(isAllowed = false, isEnabled = true),
                 isScreenshotAllowed = false,
                 recordingTargets = setOf(RecordingTarget.ENTIRE_SCREEN),
                 defaultRecordingTarget = RecordingTarget.ENTIRE_SCREEN,
