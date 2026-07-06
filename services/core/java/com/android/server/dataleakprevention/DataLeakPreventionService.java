@@ -125,8 +125,7 @@ public final class DataLeakPreventionService {
             for (int i = 0; i < clipData.getItemCount(); i++) {
                 ClipData.Item item = clipData.getItemAt(i);
                 if (isContentUri(item.getUri())
-                        || (item.getIntent() != null
-                            && isContentUri(item.getIntent().getData()))) {
+                        || (item.getIntent() != null && isContentUri(item.getIntent().getData()))) {
                     hasContentUri = true;
                     break;
                 }
@@ -152,8 +151,13 @@ public final class DataLeakPreventionService {
             int targetUserId = UserHandle.getUserId(targetUid);
             for (String sPkg : sourcePackages) {
                 for (String tPkg : targetPackages) {
-                    rule = evaluateDataLeakPrevention(sourceUserId, sPkg,
-                            targetUserId, tPkg, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                    rule =
+                            evaluateDataLeakPrevention(
+                                    sourceUserId,
+                                    sPkg,
+                                    targetUserId,
+                                    tPkg,
+                                    TransferAction.ACTION_TYPE_DATA_TRANSFER);
                     if (rule != null) {
                         // First match wins.
                         sourcePackage = sPkg;
@@ -214,7 +218,7 @@ public final class DataLeakPreventionService {
             // Fallback to AE policy. Currently AE policy causes WMS to redact the
             // window, so return redact verdict.
             if (sourceUids == null || sourceUids.isEmpty()) {
-                return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
+                return new DataLeakPreventionVerdictAllow();
             }
             List<Integer> redactedUids = new ArrayList<>();
             synchronized (getLockObject()) {
@@ -230,15 +234,9 @@ public final class DataLeakPreventionService {
                 }
             }
             if (!redactedUids.isEmpty()) {
-                DataLeakPreventionVerdictRedact redact = new DataLeakPreventionVerdictRedact();
-                int[] redactArray = new int[redactedUids.size()];
-                for (int i = 0; i < redactedUids.size(); i++) {
-                    redactArray[i] = redactedUids.get(i);
-                }
-                redact.redactAppUids = redactArray;
-                return DataLeakPreventionVerdict.redact(redact);
+                return new DataLeakPreventionVerdictRedact(redactedUids);
             }
-            return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
+            return new DataLeakPreventionVerdictAllow();
         }
 
         @Override
@@ -258,7 +256,7 @@ public final class DataLeakPreventionService {
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
             // TODO: b/522112506 - implement
-            return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
+            return new DataLeakPreventionVerdictAllow();
         }
 
         @Override
@@ -358,9 +356,7 @@ public final class DataLeakPreventionService {
     @VisibleForTesting
     @Nullable
     List<FastRule> preEvaluateDataLeakPrevention(
-            int userId,
-            @NonNull String sourcePkg,
-            @TransferAction.ActionType int actionType) {
+            int userId, @NonNull String sourcePkg, @TransferAction.ActionType int actionType) {
         PreEvaluationKey key = new PreEvaluationKey(sourcePkg, actionType);
         List<FastRule> activeRules;
         synchronized (getLockObject()) {
@@ -394,8 +390,11 @@ public final class DataLeakPreventionService {
         return matches;
     }
 
-    private void scheduleReportingClipboardEvent(DataLeakPreventionRule rule,
-            String sourcePackage, String targetPackage, ClipData data) {
+    private void scheduleReportingClipboardEvent(
+            DataLeakPreventionRule rule,
+            String sourcePackage,
+            String targetPackage,
+            ClipData data) {
         // TODO: Implement reporting.
     }
 
@@ -416,7 +415,7 @@ public final class DataLeakPreventionService {
 
     @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
     private Object getLockObject() {
-      if (Flags.enableDataLeakPrevention()) {
+        if (Flags.enableDataLeakPrevention()) {
             LockGuard.guard(LockGuard.INDEX_DATA_LEAK_PREVENTION);
         }
         return mLock;

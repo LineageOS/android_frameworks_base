@@ -17,6 +17,7 @@
 package android.app.admin.dataleakprevention;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertThrows;
 
 import android.os.Parcel;
@@ -77,7 +78,7 @@ public class DataLeakPreventionTest {
     @Test
     public void testDestinationMatcher_valid() {
         AppMatcher appMatcher = new AppMatcher(Arrays.asList(PACKAGE_1));
-        int[] trustedLevels = new int[] { DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF };
+        int[] trustedLevels = new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF};
         DestinationMatcher destMatcher = new DestinationMatcher(trustedLevels, appMatcher);
         assertThat(destMatcher.getDestinationTrustedManagedLevels()).isEqualTo(trustedLevels);
         assertThat(destMatcher.getAppMatcher()).isEqualTo(appMatcher);
@@ -86,22 +87,23 @@ public class DataLeakPreventionTest {
     @Test
     public void testDestinationMatcher_invalidTrustedLevel_throws() {
         AppMatcher appMatcher = new AppMatcher(Arrays.asList(PACKAGE_1));
-        assertThrows(IllegalArgumentException.class,
-                () -> new DestinationMatcher(new int[] { -1 }, appMatcher));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new DestinationMatcher(new int[] {-1}, appMatcher));
     }
 
     @Test
     public void testDestinationMatcher_nullTrustedLevels_throws() {
         AppMatcher appMatcher = new AppMatcher(Arrays.asList(PACKAGE_1));
-        assertThrows(NullPointerException.class,
-                () -> new DestinationMatcher(null, appMatcher));
+        assertThrows(NullPointerException.class, () -> new DestinationMatcher(null, appMatcher));
     }
 
     @Test
     public void testEnforcementAction_valid() {
-        EnforcementAction enforcement = new EnforcementAction(
-                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
         assertThat(enforcement.getAccessControl())
                 .isEqualTo(EnforcementAction.ACCESS_CONTROL_BLOCKED);
         assertThat(enforcement.getReporting()).isEqualTo(EnforcementAction.REPORTING_ENABLED);
@@ -109,9 +111,10 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testEnforcementAction_redacted_valid() {
-        EnforcementAction enforcement = new EnforcementAction(
-                EnforcementAction.ACCESS_CONTROL_REDACTED,
-                EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_REDACTED,
+                        EnforcementAction.REPORTING_ENABLED);
         assertThat(enforcement.getAccessControl())
                 .isEqualTo(EnforcementAction.ACCESS_CONTROL_REDACTED);
         assertThat(enforcement.getReporting()).isEqualTo(EnforcementAction.REPORTING_ENABLED);
@@ -119,13 +122,15 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testEnforcementAction_invalidAccessControl_throws() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new EnforcementAction(-1, EnforcementAction.REPORTING_ENABLED));
     }
 
     @Test
     public void testEnforcementAction_invalidReporting_throws() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new EnforcementAction(EnforcementAction.ACCESS_CONTROL_BLOCKED, -1));
     }
 
@@ -168,19 +173,20 @@ public class DataLeakPreventionTest {
     @Test
     public void testDataLeakPreventionRule_valid() {
         SourceMatcher sourceMatcher = new SourceMatcher(new AppMatcher(Arrays.asList(PACKAGE_1)));
-        DestinationMatcher destMatcher = new DestinationMatcher(
-                new int[0],
-                new AppMatcher(Arrays.asList(PACKAGE_2)));
+        DestinationMatcher destMatcher =
+                new DestinationMatcher(new int[0], new AppMatcher(Arrays.asList(PACKAGE_2)));
         TransferAction transferAction =
                 new TransferAction(TransferAction.ACTION_TYPE_DATA_TRANSFER);
         TransferActionMatcher transferActionMatcher =
                 new TransferActionMatcher(Arrays.asList(transferAction));
-        EnforcementAction enforcement = new EnforcementAction(
-                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
 
-        DataLeakPreventionRule rule = new DataLeakPreventionRule(RULE_ID, sourceMatcher,
-                destMatcher, transferActionMatcher, enforcement);
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule(
+                        RULE_ID, sourceMatcher, destMatcher, transferActionMatcher, enforcement);
 
         assertThat(rule.getRuleId()).isEqualTo(RULE_ID);
         assertThat(rule.getSourceMatcher()).isEqualTo(sourceMatcher);
@@ -191,38 +197,42 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testDataLeakPreventionRule_valid_emptyTransferActionMatcher() {
-        EnforcementAction enforcement = new EnforcementAction(
-                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
         TransferActionMatcher transferActionMatcher =
                 new TransferActionMatcher(Collections.emptyList());
 
-        DataLeakPreventionRule rule = new DataLeakPreventionRule(RULE_ID, null,
-                null, transferActionMatcher, enforcement);
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule(RULE_ID, null, null, transferActionMatcher, enforcement);
 
         assertThat(rule.getTransferActionMatcher().getTransferActions()).isEmpty();
     }
 
     @Test
     public void testDataLeakPreventionRule_valid_nullTransferActionMatcher() {
-        EnforcementAction enforcement = new EnforcementAction(
-                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
 
-        DataLeakPreventionRule rule = new DataLeakPreventionRule(RULE_ID, null,
-                null, null, enforcement);
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule(RULE_ID, null, null, null, enforcement);
 
         assertThat(rule.getTransferActionMatcher()).isNull();
     }
 
     @Test
     public void testDataLeakPreventionRule_emptyRuleId_throws() {
-        EnforcementAction enforcement = new EnforcementAction(
-                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
 
-        assertThrows(IllegalArgumentException.class, () -> new DataLeakPreventionRule("",
-                null, null, null, enforcement));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new DataLeakPreventionRule("", null, null, null, enforcement));
     }
 
     @Test
@@ -238,10 +248,8 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testDataLeakPrevention_parceling() {
-        DataLeakPrevention original = new DataLeakPrevention(
-                Arrays.asList(createDummyRule()));
-        DataLeakPrevention parceled = parcelAndUnparcel(original,
-                DataLeakPrevention.CREATOR);
+        DataLeakPrevention original = new DataLeakPrevention(Arrays.asList(createDummyRule()));
+        DataLeakPrevention parceled = parcelAndUnparcel(original, DataLeakPrevention.CREATOR);
         assertThat(original).isEqualTo(parceled);
     }
 
@@ -258,28 +266,200 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testDataLeakPreventionPolicyValue_parceling() {
-        DataLeakPreventionPolicyValue original = new DataLeakPreventionPolicyValue(
-                new DataLeakPrevention(Arrays.asList(createDummyRule())));
-        DataLeakPreventionPolicyValue parceled = parcelAndUnparcel(original,
-                DataLeakPreventionPolicyValue.CREATOR);
+        DataLeakPreventionPolicyValue original =
+                new DataLeakPreventionPolicyValue(
+                        new DataLeakPrevention(Arrays.asList(createDummyRule())));
+        DataLeakPreventionPolicyValue parceled =
+                parcelAndUnparcel(original, DataLeakPreventionPolicyValue.CREATOR);
         assertThat(original).isEqualTo(parceled);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictAllow_parceling() {
+        DataLeakPreventionVerdictAllow original = new DataLeakPreventionVerdictAllow();
+        DataLeakPreventionVerdict parceled =
+                parcelAndUnparcel(original, DataLeakPreventionVerdict.CREATOR);
+        assertThat(parceled).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictAllow_toString() {
+        DataLeakPreventionVerdictAllow verdict = new DataLeakPreventionVerdictAllow();
+        assertThat(verdict.toString()).isEqualTo("DataLeakPreventionVerdictAllow{}");
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictBlock_parceling() {
+        DataLeakPreventionVerdictBlock original = new DataLeakPreventionVerdictBlock();
+        DataLeakPreventionVerdict parceled =
+                parcelAndUnparcel(original, DataLeakPreventionVerdict.CREATOR);
+        assertThat(parceled).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictBlock_toString() {
+        DataLeakPreventionVerdictBlock verdict = new DataLeakPreventionVerdictBlock();
+        assertThat(verdict.toString()).isEqualTo("DataLeakPreventionVerdictBlock{}");
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_valid() {
+        int[] uids = new int[] {10001, 10002};
+        DataLeakPreventionVerdictRedact verdict = new DataLeakPreventionVerdictRedact(uids);
+        assertThat(verdict.getRedactAppUids()).isEqualTo(uids);
+
+        DataLeakPreventionVerdictRedact verdict2 = new DataLeakPreventionVerdictRedact(uids);
+        assertThat(verdict).isEqualTo(verdict2);
+        assertThat(verdict.hashCode()).isEqualTo(verdict2.hashCode());
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_listConstructor() {
+        List<Integer> uids = Arrays.asList(10001, 10002);
+        DataLeakPreventionVerdictRedact verdict = new DataLeakPreventionVerdictRedact(uids);
+        assertThat(verdict.getRedactAppUids()).isEqualTo(new int[] {10001, 10002});
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_parceling() {
+        int[] uids = new int[] {10001, 10002};
+        DataLeakPreventionVerdictRedact original = new DataLeakPreventionVerdictRedact(uids);
+
+        DataLeakPreventionVerdict parceled =
+                parcelAndUnparcel(original, DataLeakPreventionVerdict.CREATOR);
+        assertThat(parceled).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        assertThat(((DataLeakPreventionVerdictRedact) parceled).getRedactAppUids()).isEqualTo(uids);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_toString() {
+        DataLeakPreventionVerdictRedact verdict =
+                new DataLeakPreventionVerdictRedact(new int[] {1});
+        assertThat(verdict.toString())
+                .isEqualTo("DataLeakPreventionVerdictRedact{redactAppUids=[1]}");
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdict_invalidToken_throws() {
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeInt(0); // Invalid token
+            parcel.setDataPosition(0);
+            assertThrows(
+                    android.os.ParcelFormatException.class,
+                    () -> DataLeakPreventionVerdict.CREATOR.createFromParcel(parcel));
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictAllow_creatorParceling() {
+        DataLeakPreventionVerdictAllow original = new DataLeakPreventionVerdictAllow();
+        DataLeakPreventionVerdictAllow parceled =
+                parcelAndUnparcel(original, DataLeakPreventionVerdictAllow.CREATOR);
+        assertThat(parceled).isEqualTo(original);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictAllow_equalsAndHashCode() {
+        DataLeakPreventionVerdictAllow v1 = new DataLeakPreventionVerdictAllow();
+        DataLeakPreventionVerdictAllow v2 = new DataLeakPreventionVerdictAllow();
+        assertThat(v1).isEqualTo(v2);
+        assertThat(v1.hashCode()).isEqualTo(v2.hashCode());
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictAllow_describeContents() {
+        assertThat(new DataLeakPreventionVerdictAllow().describeContents()).isEqualTo(0);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictAllow_newArray() {
+        DataLeakPreventionVerdictAllow[] array = DataLeakPreventionVerdictAllow.CREATOR.newArray(5);
+        assertThat(array.length).isEqualTo(5);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictBlock_creatorParceling() {
+        DataLeakPreventionVerdictBlock original = new DataLeakPreventionVerdictBlock();
+        DataLeakPreventionVerdictBlock parceled =
+                parcelAndUnparcel(original, DataLeakPreventionVerdictBlock.CREATOR);
+        assertThat(parceled).isEqualTo(original);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictBlock_equalsAndHashCode() {
+        DataLeakPreventionVerdictBlock v1 = new DataLeakPreventionVerdictBlock();
+        DataLeakPreventionVerdictBlock v2 = new DataLeakPreventionVerdictBlock();
+        assertThat(v1).isEqualTo(v2);
+        assertThat(v1.hashCode()).isEqualTo(v2.hashCode());
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictBlock_describeContents() {
+        assertThat(new DataLeakPreventionVerdictBlock().describeContents()).isEqualTo(0);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictBlock_newArray() {
+        DataLeakPreventionVerdictBlock[] array = DataLeakPreventionVerdictBlock.CREATOR.newArray(5);
+        assertThat(array.length).isEqualTo(5);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_creatorParceling() {
+        int[] uids = new int[] {10001, 10002};
+        DataLeakPreventionVerdictRedact original = new DataLeakPreventionVerdictRedact(uids);
+        DataLeakPreventionVerdictRedact parceled =
+                parcelAndUnparcel(original, DataLeakPreventionVerdictRedact.CREATOR);
+        assertThat(parceled).isEqualTo(original);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_describeContents() {
+        assertThat(new DataLeakPreventionVerdictRedact(new int[] {10001}).describeContents())
+                .isEqualTo(0);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_newArray() {
+        DataLeakPreventionVerdictRedact[] array =
+                DataLeakPreventionVerdictRedact.CREATOR.newArray(5);
+        assertThat(array.length).isEqualTo(5);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_nullConstructorArguments_throws() {
+        assertThrows(
+                NullPointerException.class,
+                () -> new DataLeakPreventionVerdictRedact((int[]) null));
+        assertThrows(
+                NullPointerException.class,
+                () -> new DataLeakPreventionVerdictRedact((List<Integer>) null));
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdict_newArray() {
+        DataLeakPreventionVerdict[] array = DataLeakPreventionVerdict.CREATOR.newArray(5);
+        assertThat(array.length).isEqualTo(5);
     }
 
     private DataLeakPreventionRule createDummyRule() {
         SourceMatcher sourceMatcher = new SourceMatcher(new AppMatcher(Arrays.asList(PACKAGE_1)));
-        DestinationMatcher destMatcher = new DestinationMatcher(
-                new int[0],
-                new AppMatcher(Arrays.asList(PACKAGE_2)));
+        DestinationMatcher destMatcher =
+                new DestinationMatcher(new int[0], new AppMatcher(Arrays.asList(PACKAGE_2)));
         TransferAction transferAction =
                 new TransferAction(TransferAction.ACTION_TYPE_DATA_TRANSFER);
         TransferActionMatcher transferActionMatcher =
                 new TransferActionMatcher(Arrays.asList(transferAction));
-        EnforcementAction enforcement = new EnforcementAction(
-                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction enforcement =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
 
-        return new DataLeakPreventionRule(RULE_ID, sourceMatcher, destMatcher,
-                transferActionMatcher, enforcement);
+        return new DataLeakPreventionRule(
+                RULE_ID, sourceMatcher, destMatcher, transferActionMatcher, enforcement);
     }
 
     private <T> T parcelAndUnparcel(T obj, android.os.Parcelable.Creator<T> creator) {
