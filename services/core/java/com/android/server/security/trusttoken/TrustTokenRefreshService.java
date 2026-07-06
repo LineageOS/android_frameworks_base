@@ -29,12 +29,15 @@ import android.os.OutcomeReceiver;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.Clock;
 import com.android.server.LocalServices;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 // TODO(b/418280383): figure out a way to test this. It's not reliable to use a real JobScheduler.
 // It's prohibited to mock SDK. Robolectric JobScheduler doesn't support JobScheduler.forNamespace,
@@ -179,10 +182,22 @@ public class TrustTokenRefreshService extends JobService {
     }
 
     static class Scheduler {
-        JobScheduler mJobScheduler;
+        private static final Duration URGENT_REFILL_MINIMUM_INTERVAL = Duration.ofMinutes(5);
+        private static final Duration LOW_INVENTORY_REFILL_MINIMUM_INTERVAL =
+                Duration.ofMinutes(30);
 
-        Scheduler(Context context) {
+        private final JobScheduler mJobScheduler;
+        private final Clock mClock;
+
+        private final AtomicReference<Instant> mLastUrgentRefill =
+                new AtomicReference(Instant.EPOCH);
+        private final AtomicReference<Instant> mLastLowInventoryRefill =
+                new AtomicReference(Instant.EPOCH);
+        private final boolean mThrottleRefill = android.security.Flags.talismanThrottleRefill();
+
+        Scheduler(Context context, Clock clock) {
             mJobScheduler = context.getSystemService(JobScheduler.class).forNamespace(NAMESPACE);
+            mClock = clock;
         }
 
         void scheduleRegularRefresh() {
@@ -212,6 +227,20 @@ public class TrustTokenRefreshService extends JobService {
                 Slog.i(TAG, "An urgent trust token refresh is already enqueued. Do nothing.");
                 return;
             }
+            if (mThrottleRefill) {
+                Instant now = Instant.ofEpochMilli(mClock.currentTimeMillis());
+                Instant lastRefill = mLastUrgentRefill.get();
+                if (lastRefill.isBefore(now)
+                        && lastRefill.plus(URGENT_REFILL_MINIMUM_INTERVAL).isAfter(now)) {
+                    Slog.w(
+                            TAG,
+                            "Urgent refill throttled, last refill at "
+                                    + lastRefill
+                                    + ", now is "
+                                    + now);
+                    return;
+                }
+            }
             JobInfo.Builder jobInfo =
                     new JobInfo.Builder(URGENT_REFRESH_JOB_ID, REFRESH_SERVICE_COMPONENT)
                             .setExpedited(true)
@@ -219,10 +248,18 @@ public class TrustTokenRefreshService extends JobService {
                             // Refresh even when the phone is on battery
                             .setRequiresCharging(false);
             if (mJobScheduler.schedule(jobInfo.build()) == JobScheduler.RESULT_SUCCESS) {
+                if (mThrottleRefill) {
+                    mLastUrgentRefill.set(Instant.ofEpochMilli(mClock.currentTimeMillis()));
+                }
                 Slog.i(TAG, "Urgent trust token refresh scheduled.");
             } else {
                 Slog.e(TAG, "Urgent trust token refresh failed to schedule.");
             }
+        }
+
+        @VisibleForTesting
+        void setLastUrgentRefill(Instant instant) {
+            mLastUrgentRefill.set(instant);
         }
 
         void scheduleLowInventoryRefresh() {
@@ -233,20 +270,44 @@ public class TrustTokenRefreshService extends JobService {
                         "An low inventory trust token refresh is already enqueued. Do nothing.");
                 return;
             }
+            if (mThrottleRefill) {
+                Instant now = Instant.ofEpochMilli(mClock.currentTimeMillis());
+                Instant lastRefill = mLastLowInventoryRefill.get();
+                if (lastRefill.isBefore(now)
+                        && lastRefill.plus(LOW_INVENTORY_REFILL_MINIMUM_INTERVAL).isAfter(now)) {
+                    Slog.w(
+                            TAG,
+                            "Urgent refill throttled, last refill at "
+                                    + lastRefill
+                                    + ", now is "
+                                    + now);
+                    return;
+                }
+            }
             JobInfo.Builder jobInfo =
                     new JobInfo.Builder(LOW_INVENTORY_REFRESH_JOB_ID, REFRESH_SERVICE_COMPONENT)
                             .setRequiresDeviceIdle(true)
                             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                             // The low inventory refresh should run on battery to avoid the need for
                             // an urgent refresh.
-                            .setRequiresCharging(false)
-                            // Sets a minimum latency as a way of throttling.
-                            .setMinimumLatency(Duration.ofMinutes(5).toMillis());
+                            .setRequiresCharging(false);
+            if (!mThrottleRefill) {
+                // Sets a minimum latency as a way of throttling.
+                jobInfo.setMinimumLatency(Duration.ofMinutes(5).toMillis());
+            }
             if (mJobScheduler.schedule(jobInfo.build()) == JobScheduler.RESULT_SUCCESS) {
+                if (mThrottleRefill) {
+                    mLastLowInventoryRefill.set(Instant.ofEpochMilli(mClock.currentTimeMillis()));
+                }
                 Slog.i(TAG, "Low inventory trust token refresh scheduled.");
             } else {
                 Slog.e(TAG, "Low inventory trust token refresh failed to schedule.");
             }
+        }
+
+        @VisibleForTesting
+        void setLastLowInventoryRefill(Instant instant) {
+            mLastLowInventoryRefill.set(instant);
         }
     }
 }

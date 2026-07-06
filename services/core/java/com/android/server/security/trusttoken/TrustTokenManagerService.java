@@ -262,7 +262,7 @@ public class TrustTokenManagerService extends SystemService {
             mMasterKey = masterKey;
             mClock = clock;
             mContext = context;
-            mRefreshScheduler = new TrustTokenRefreshService.Scheduler(context);
+            mRefreshScheduler = new TrustTokenRefreshService.Scheduler(context, clock);
             mRefreshScheduler.scheduleRegularRefresh();
             mCleanUpScheduler = new TrustTokenCleanUpService.Scheduler(context);
             mCleanUpScheduler.scheduleRegularCleanUp();
