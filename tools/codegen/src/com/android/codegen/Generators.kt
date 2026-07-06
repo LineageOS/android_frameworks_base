@@ -924,6 +924,12 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
 }
 
 fun ClassPrinter.appendValidateCall(annotation: AnnotationExpr, valueToValidate: String) {
+    val annName = annotation.nameAsString
+    if (annName == "NonNull" || annName == "android.annotation.NonNull") {
+        val requireNonNull = memberRef("java.util.Objects.requireNonNull")
+        +"$requireNonNull($valueToValidate);"
+        return
+    }
     val validate = memberRef("com.android.internal.util.AnnotationValidations.validate")
     "$validate(" {
         !"${annotation.nameAsString}.class, null, $valueToValidate"
