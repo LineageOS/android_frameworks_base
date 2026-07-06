@@ -86,11 +86,11 @@ public abstract class SQLiteClosable implements Closeable {
      */
     public void acquireReference() {
         while (true) {
-            int refCount = mReferenceCount;
+            int refCount = (int) sRef.getOpaque(this);
             if (refCount <= 0) {
                 throw new IllegalStateException(
                         "attempt to re-open an already-closed object: " + this,
-                        mClosedBy);
+                        (Throwable) sClosedBy.getOpaque(this));
             }
             if (sRef.compareAndSet(this, refCount, refCount + 1)) {
                 break;
@@ -135,7 +135,7 @@ public abstract class SQLiteClosable implements Closeable {
      */
     public void close() {
         releaseReference();
-        if (mTrackClosure && mClosedBy == null) {
+        if (mTrackClosure && sClosedBy.getOpaque(this) == null) {
             String name = getClass().getName();
             sClosedBy.compareAndSet(
                     this, null, new Exception("closed by " + name + ".close()"));
