@@ -19,10 +19,10 @@ package com.android.server.personalcontext.component.builtin;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.HintInvalidationHint;
-import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.HintInvalidationInsight;
-import android.service.personalcontext.insight.InsightCollection;
+import android.service.personalcontext.insight.ListInsight;
+import android.service.personalcontext.insight.NoResultInsight;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 
@@ -31,7 +31,9 @@ import androidx.annotation.Nullable;
 
 import com.android.server.personalcontext.component.Understander;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -74,18 +76,38 @@ public class HintInvalidationUnderstander implements Understander {
 
     @Override
     public void understand(
-            @NonNull Set<ContextHint> inputHints,
+            @NonNull Set<ContextHint> hints,
             @NonNull Set<ContextDestination> destinations,
             @NonNull UnderstandCallback callback) {
-        final InsightCollection.Builder insightBuilder = new InsightCollection.Builder();
-        for (ContextHint hint : inputHints) {
-            insightBuilder.addInsight(new HintInvalidationInsight.Builder(
-                    new PublishedContextHint(hint)).build());
+        final List<HintInvalidationInsight> invalidationInsights = new ArrayList<>();
+        for (ContextHint hint : hints) {
+            if (hint instanceof HintInvalidationHint invalidationHint) {
+                invalidationInsights.add(
+                        new HintInvalidationInsight.Builder(invalidationHint).build());
+            }
         }
-        final InsightCollection insight = insightBuilder.build();
+
+        final ContextInsight resultInsight;
+        if (invalidationInsights.isEmpty()) {
+            // No insights? NoResultInsight.
+            resultInsight = new NoResultInsight.Builder().build();
+
+        } else if (invalidationInsights.size() == 1) {
+            // One insight? Return it directly.
+            resultInsight = invalidationInsights.get(0);
+
+        } else {
+            // Many insights? Wrap it in a ListInsight
+            final ListInsight.Builder insightBuilder = new ListInsight.Builder();
+            for (ContextInsight insight : invalidationInsights) {
+                insightBuilder.addInsight(insight);
+            }
+            resultInsight = insightBuilder.build();
+        }
+
         final Map<ContextDestination, ContextInsight> result = new HashMap<>();
         for (ContextDestination destination : destinations) {
-            result.put(destination, insight);
+            result.put(destination, resultInsight);
         }
         callback.accept(mComponentId, result);
     }
