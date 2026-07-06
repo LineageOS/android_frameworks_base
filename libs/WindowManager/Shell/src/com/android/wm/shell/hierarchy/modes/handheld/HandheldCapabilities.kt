@@ -20,8 +20,8 @@ import com.android.wm.shell.Flags
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.experimental.AlwaysOnTopMode
 import com.android.wm.shell.hierarchy.experimental.MultiContainerMode
+import com.android.wm.shell.splitscreen.SplitMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
-import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.PresentationState
@@ -55,10 +55,6 @@ class HandheldCapabilities(
         hierarchyUpdater.hierarchyUpdatedCallback = FormFactorHierarchyUpdaterCallback(this)
         pipMode.createSplitRequest = { displayId, container ->
             splitMode.createEnterModeTransaction(Mode.EnterModeParams(displayId, listOf(container)))
-        }
-
-        splitMode.createPipRequest = { displayId, container ->
-            pipMode.createEnterModeTransaction(Mode.EnterModeParams(displayId, listOf(container)))
         }
     }
 
