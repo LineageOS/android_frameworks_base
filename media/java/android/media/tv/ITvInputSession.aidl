@@ -62,6 +62,7 @@ oneway interface ITvInputSession {
     void timeShiftSetPlaybackParams(in PlaybackParams params);
     void timeShiftSetMode(int mode);
     void timeShiftEnablePositionTracking(boolean enable);
+    void timeShiftStop();
 
     void resumePlayback();
     void stopPlayback(int mode);

@@ -3612,6 +3612,24 @@ public final class TvInputManager {
         }
 
         /**
+         * Stops time shifting and returns to the live broadcast stream.
+         * The timeshift buffer will be cleared. This is served as a user/app command to stop
+         * timeshift. Resource management (conflict resolution, etc.) should be handled by the
+         * TvInputService and should not rely on this API.
+         */
+        void timeShiftStop() {
+            if (mToken == null) {
+                Log.w(TAG, "The session has been already released");
+                return;
+            }
+            try {
+                mService.timeShiftStop(mToken, mUserId);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
+        /**
          * Sets time shift mode.
          *
          * @param mode The time shift mode. The value is one of the following:
