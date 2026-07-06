@@ -116,14 +116,14 @@ package com.android.server.pm.pkg {
     method public int getBaseRevisionCode();
     method public int getCategory();
     method @Nullable public String getClassLoaderName();
-    method @Dimension(unit=android.annotation.Dimension.DP) public int getCompatibleWidthLimitDp();
+    method @Dimension(unit=0x0) public int getCompatibleWidthLimitDp();
     method @XmlRes public int getDataExtractionRulesResourceId();
     method @StringRes public int getDescriptionResourceId();
     method @XmlRes public int getFullBackupContentResourceId();
     method public int getGwpAsanMode();
     method @DrawableRes public int getIconResourceId();
     method @StringRes public int getLabelResourceId();
-    method @Dimension(unit=android.annotation.Dimension.DP) public int getLargestWidthLimitDp();
+    method @Dimension(unit=0x0) public int getLargestWidthLimitDp();
     method @NonNull public java.util.List<String> getLibraryNames();
     method @XmlRes public int getLocaleConfigResourceId();
     method @DrawableRes public int getLogoResourceId();
@@ -133,7 +133,7 @@ package com.android.server.pm.pkg {
     method public int getNativeHeapZeroInitialized();
     method @XmlRes public int getNetworkSecurityConfigResourceId();
     method @Nullable public String getRequiredAccountType();
-    method @Dimension(unit=android.annotation.Dimension.DP) public int getRequiresSmallestWidthDp();
+    method @Dimension(unit=0x0) public int getRequiresSmallestWidthDp();
     method @Nullable public String getRestrictedAccountType();
     method @DrawableRes public int getRoundIconResourceId();
     method @Nullable public String getSdkLibraryName();
