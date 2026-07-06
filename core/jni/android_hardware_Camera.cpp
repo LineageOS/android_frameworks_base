@@ -740,15 +740,7 @@ static void android_hardware_Camera_setPreviewSurface(JNIEnv *env, jobject thiz,
         surface = android_view_Surface_getSurface(env, jSurface);
     }
 
-#if WB_LIBCAMERASERVICE_WITH_DEPENDENCIES
     if (camera->setPreviewTarget(surface) != NO_ERROR) {
-#else
-    sp<IGraphicBufferProducer> gbp;
-    if (surface != NULL) {
-        gbp = surface->getIGraphicBufferProducer();
-    }
-    if (camera->setPreviewTarget(gbp) != NO_ERROR) {
-#endif
         jniThrowException(env, "java/io/IOException", "setPreviewTexture failed");
     }
 }
@@ -782,11 +774,7 @@ static void android_hardware_Camera_setPreviewTexture(JNIEnv *env,
 #endif
     }
 
-#if WB_LIBCAMERASERVICE_WITH_DEPENDENCIES
     if (camera->setPreviewTarget(surface) != NO_ERROR) {
-#else
-    if (camera->setPreviewTarget(producer) != NO_ERROR) {
-#endif
         jniThrowException(env, "java/io/IOException",
                 "setPreviewTexture failed");
     }
@@ -800,9 +788,6 @@ static void android_hardware_Camera_setPreviewCallbackSurface(JNIEnv *env,
     sp<Camera> camera = get_native_camera(env, thiz, &context);
     if (camera == 0) return;
 
-#if !WB_LIBCAMERASERVICE_WITH_DEPENDENCIES
-    sp<IGraphicBufferProducer> gbp;
-#endif
     sp<Surface> surface;
     if (jSurface) {
         surface = android_view_Surface_getSurface(env, jSurface);
@@ -811,21 +796,11 @@ static void android_hardware_Camera_setPreviewCallbackSurface(JNIEnv *env,
                               "android_view_Surface_getSurface failed");
             return;
         }
-
-#if !WB_LIBCAMERASERVICE_WITH_DEPENDENCIES
-        if (surface != NULL) {
-            gbp = surface->getIGraphicBufferProducer();
-        }
-#endif
     }
     // Clear out normal preview callbacks
     context->setCallbackMode(env, false, false);
     // Then set up callback surface
-#if WB_LIBCAMERASERVICE_WITH_DEPENDENCIES
     if (camera->setPreviewCallbackTarget(surface) != NO_ERROR) {
-#else
-    if (camera->setPreviewCallbackTarget(gbp) != NO_ERROR) {
-#endif
         jniThrowException(env, "java/io/IOException", "setPreviewCallbackTarget failed");
     }
 }
