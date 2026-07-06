@@ -1308,8 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"មិនធ្វើវិញ"</string>
     <string name="redo" msgid="7231448494008532233">"ធ្វើវិញ"</string>
     <string name="autofill" msgid="511224882647795296">"បំពេញ​ដោយស្វ័យ​ប្រវត្តិ"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"រកមើល"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"ការ​ជ្រើស​អត្ថបទ"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"បន្ថែម​ទៅ​វចនានុក្រម"</string>
     <string name="deleteText" msgid="4200807474529938112">"លុប"</string>
@@ -1939,8 +1938,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ការកំណត់"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"កំពុង​ប្ដូរ​ទៅ<xliff:g id="NAME">%1$s</xliff:g>…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"កំពុងប្ដូរទៅអ្នកប្រើប្រាស់ថ្មី…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"កំពុងប្ដូរទៅវគ្គភ្ញៀវ…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"កំពុងចេញពីគណនី…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ម្ចាស់"</string>
     <string name="guest_name" msgid="8502103277839834324">"ភ្ញៀវ"</string>
@@ -2220,10 +2218,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"កម្មវិធីដែលមានសិទ្ធិចូលប្រើរូបថតរបស់អ្នក"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"ឯកសាររបស់អ្នកអាចនៅតែបង្ហាញនៅក្នុងកម្មវិធីផ្សេងទៀត"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"កម្មវិធីដែលមានសិទ្ធិចូលប្រើឯកសាររបស់អ្នក"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"សាររបស់អ្នកអាចនៅតែបង្ហាញនៅក្នុងកម្មវិធីផ្សេងទៀត"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"កម្មវិធីដែលមានសិទ្ធិចូលប្រើសាររបស់អ្នក"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"មើលទាំងអស់"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"បន្ត"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ឥឡូវ អ្នកអាចបញ្ចូលការចាក់សោកម្មវិធីទៅកម្មវិធីច្រើនក្នុងពេលតែមួយក្នុង \"ការកំណត់\""</string>
@@ -2753,17 +2749,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"ចុច ដើម្បីពិនិត្យមើលគន្លឹះសម្រាប់កែលម្អបទពិសោធដោះសោរបស់អ្នក"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"កុំលោតភ្លឹបភ្លែត"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"ចុចប៊ូតុង​ថាមពលឱ្យយូរដើម្បីបិទទូរទស្សន៍"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"ព័ត៌មានថ្មីៗពីមាតាបិតារបស់អ្នក"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ត្រូវបានលុបចេញហើយឥឡូវនេះ"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"ឥឡូវនេះមាន <xliff:g id="APP_NAME">%1$s</xliff:g> ហើយ"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"បាន​ផ្អាកកម្មវិធី"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"អ្នកបានឈានដល់រយៈពេលកំណត់សម្រាប់ <xliff:g id="APP_NAME">%1$s</xliff:g> នៅថ្ងៃនេះនៅលើឧបករណ៍នេះ។ រយៈពេលកំណត់នេះត្រូវបានកំណត់ដោយមាតាបិតារបស់អ្នក ហើយនឹងចាប់ផ្ដើមម្ដងទៀតនៅថ្ងៃស្អែក។"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"មើលរយៈពេលកំណត់ក្នុងការប្រើប្រាស់កម្មវិធី"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"បញ្ជូនទៅអ្នកផ្សេង"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"ឧបករណ៍ភ្ជាប់តាម USB នឹងមិនដំណើរការទេ"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"ឧបករណ៍ដែលបានភ្ជាប់ប្រើស្តង់ដានៃការ​ភ្ជាប់តាម USB ដែលមិនអាចប្រើបាន។ សូមពិចារណាប្រើ Wi-Fi ជំនួសវិញ។"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"បន្ទាត់​ខណ្ឌ​ចែកដែលអាចអូសបាន"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"មិនអាចកែតម្រូវកម្រិតពន្លឺបានទេ ដោយសារវាកំពុងស្ថិតក្រោមការគ្រប់គ្រងរបស់កម្មវិធីខាងលើគេ"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"មិនអាចកែតម្រូវពន្លឺនៅលើផ្ទាំងអេក្រង់នេះបានទេ"</string>

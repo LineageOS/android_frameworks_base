@@ -1308,8 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"元に戻す"</string>
     <string name="redo" msgid="7231448494008532233">"やり直し"</string>
     <string name="autofill" msgid="511224882647795296">"自動入力"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"ルックアップ"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"テキスト選択"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"辞書に追加"</string>
     <string name="deleteText" msgid="4200807474529938112">"削除"</string>
@@ -1939,8 +1938,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"設定"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g> に切り替えています…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"新しいユーザーに切り替えています…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"ゲスト セッションに切り替えています…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"ログアウトしています…"</string>
     <string name="owner_name" msgid="8713560351570795743">"所有者"</string>
     <string name="guest_name" msgid="8502103277839834324">"ゲスト"</string>
@@ -2089,7 +2087,7 @@
     <string name="confirm_battery_saver" msgid="5247976246208245754">"OK"</string>
     <string name="battery_saver_description_with_learn_more" msgid="8969945879044849461">"バッテリー セーバーを ON にすると、ダークモードが ON になります。また、バックグラウンド アクティビティ、一部の視覚効果、特定の機能、一部のネットワーク接続が制限されるか OFF になります。"</string>
     <string name="battery_saver_description" msgid="2820475140307374570">"バッテリー セーバーを ON にすると、ダークモードが ON になります。また、バックグラウンド アクティビティ、一部の視覚効果、特定の機能、一部のネットワーク接続が制限されるか OFF になります。"</string>
-    <string name="data_saver_description" msgid="4995164271550590517">"データセーバーは、一部のアプリによるバックグラウンドでのデータ送受信を停止することでデータ使用量を抑制します。使用中のアプリからデータを送受信することはできますが、その頻度は低くなる場合があります。この影響として、たとえば画像はタップしないと表示されないようになります。"</string>
+    <string name="data_saver_description" msgid="4995164271550590517">"データセーバーは、一部のアプリによるバックグラウンドでのデータ送受信を停止することでデータ使用量を抑制します。使用中のアプリはデータを送受信できますが、その頻度は低くなる場合があります。この影響として、たとえば画像はタップしないと表示されないようになります。"</string>
     <string name="data_saver_enable_title" msgid="7080620065745260137">"データセーバーを ON にしますか？"</string>
     <string name="data_saver_enable_button" msgid="4399405762586419726">"ON にする"</string>
     <string name="zen_mode_duration_minutes_summary" msgid="4555514757230849789">"{count,plural, =1{1 分間（{formattedTime} まで）}other{# 分間（{formattedTime} まで）}}"</string>
@@ -2220,10 +2218,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"写真にアクセスする権限があるアプリ"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"ファイルは他のアプリでは表示される可能性があります"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"ファイルにアクセスする権限があるアプリ"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"メッセージは他のアプリにも表示されることがあります"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"メッセージにアクセスできるアプリ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"すべて表示"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"続行"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"[設定] でアプリのロックを複数のアプリにまとめて追加できるようになりました"</string>
@@ -2753,17 +2749,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"タップして、ロック解除の操作を改善するためのヒントをご確認ください"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"点滅なし"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"テレビの電源を切るには電源ボタンを長押しします"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"保護者の方による更新"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> は削除されました"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> が利用可能になりました"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"アプリを一時停止しました"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"このデバイスでの今日の <xliff:g id="APP_NAME">%1$s</xliff:g> の利用時間の上限に達しました。この上限は保護者の方が設定したもので、明日再びリセットされます。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"アプリの制限を表示"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"他にキャスト"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB テザリング デバイスは使用できません"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"接続されているデバイスは、サポートされていない USB テザリング規格を使用しています。代わりに Wi-Fi をご利用ください。"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ドラッグ可能な分割線"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"明るさはトップ アプリによって制御されているため、調整できません"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"このディスプレイでは明るさを調整できません"</string>

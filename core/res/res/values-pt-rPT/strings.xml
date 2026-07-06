@@ -1309,8 +1309,7 @@
     <string name="undo" msgid="3175318090002654673">"Anular"</string>
     <string name="redo" msgid="7231448494008532233">"Refazer"</string>
     <string name="autofill" msgid="511224882647795296">"Preenchimento automático"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"Pesquisar"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Selecção de texto"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Adicionar ao dicionário"</string>
     <string name="deleteText" msgid="4200807474529938112">"Eliminar"</string>
@@ -1940,8 +1939,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Definições"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"A mudar para <xliff:g id="NAME">%1$s</xliff:g>…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"A mudar para o novo utilizador…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"A mudar para a sessão de convidado…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"A terminar sessão…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Proprietário"</string>
     <string name="guest_name" msgid="8502103277839834324">"Convidado"</string>
@@ -2221,10 +2219,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps com acesso às suas fotos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Os seus ficheiros ainda podem ser apresentados noutras apps"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Apps com acesso aos seus ficheiros"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"As suas mensagens ainda podem ser apresentadas noutras apps"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Apps com acesso às suas mensagens"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Ver tudo"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continuar"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Já pode adicionar o bloqueio de apps a várias apps em simultâneo nas Definições"</string>
@@ -2754,17 +2750,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Toque para rever dicas para melhorar a sua experiência de desbloqueio"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Sem intermitência"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Mantenha premido o botão ligar/desligar para desligar a TV"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Atualização dos teus pais"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> foi removida por agora"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> já está disponível"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App pausada"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Atingiste o limite de tempo para a app <xliff:g id="APP_NAME">%1$s</xliff:g> hoje neste dispositivo. Este limite foi definido pelos teus pais e vai começar novamente amanhã."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Ver limites de apps"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmitir para outras pessoas"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"O dispositivo de ligação USB via telemóvel não vai funcionar"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"O dispositivo ligado usa um padrão de ligação USB via telemóvel incompatível. Em alternativa, considere usar o Wi-Fi."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"divisor arrastável"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Não é possível ajustar o brilho porque está a ser controlado pela app principal"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Não é possível ajustar o brilho neste ecrã"</string>

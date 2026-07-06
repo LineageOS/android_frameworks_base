@@ -1308,8 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"Hủy"</string>
     <string name="redo" msgid="7231448494008532233">"Làm lại"</string>
     <string name="autofill" msgid="511224882647795296">"Tự động điền"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"Tra cứu"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Lựa chọn văn bản"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Thêm vào từ điển"</string>
     <string name="deleteText" msgid="4200807474529938112">"Xóa"</string>
@@ -1939,8 +1938,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Cài đặt"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Đang chuyển sang <xliff:g id="NAME">%1$s</xliff:g>…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"Đang chuyển sang người dùng mới…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"Đang chuyển sang phiên khách…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Đang đăng xuất…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Chủ sở hữu"</string>
     <string name="guest_name" msgid="8502103277839834324">"Khách"</string>
@@ -2220,10 +2218,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Ứng dụng có quyền truy cập ảnh của bạn"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Tệp của bạn vẫn có thể xuất hiện trong các ứng dụng khác"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Ứng dụng có quyền truy cập tệp của bạn"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Tin nhắn của bạn vẫn có thể xuất hiện trong ứng dụng khác"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Ứng dụng có quyền truy cập vào tin nhắn"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Xem tất cả"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Tiếp tục"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Giờ bạn có thể thêm khoá ứng dụng vào nhiều ứng dụng cùng lúc trong phần Cài đặt"</string>
@@ -2753,17 +2749,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Nhấn để xem các mẹo giúp cải thiện trải nghiệm mở khoá"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Không nhấp nháy"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Nhấn và giữ nút Nguồn để tắt TV"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Cập nhật từ cha mẹ"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> đã bị xoá"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Hiện đã có <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Đã tạm dừng ứng dụng"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Bạn đã dùng hết giới hạn thời gian của ngày hôm nay cho <xliff:g id="APP_NAME">%1$s</xliff:g> trên thiết bị này. Giới hạn này do cha mẹ bạn thiết lập và sẽ bắt đầu lại vào ngày mai."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Xem giới hạn sử dụng ứng dụng"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Truyền tới thiết bị khác"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"Thiết bị chia sẻ Internet qua USB sẽ không hoạt động"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Thiết bị được kết nối sử dụng tiêu chuẩn Chia sẻ Internet qua USB không được hỗ trợ. Hãy cân nhắc dùng Wi-Fi."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"đường phân chia có thể kéo"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Không điều chỉnh được độ sáng do ứng dụng ở trên cùng đang điều khiển độ sáng"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Không điều chỉnh được độ sáng trên màn hình này"</string>
