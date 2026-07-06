@@ -211,7 +211,11 @@ internal constructor(
                     ScreenshotSavedResult(result.uri, screenshot.userHandle, result.timestamp)
                 actionsController.setCompletedScreenshot(requestId, savedScreenshot)
                 if (enableScreenshotListener()) {
-                    screenshotListenerManager.onScreenshotSaved(result.uri, screenshot.userHandle)
+                    screenshotListenerManager.onScreenshotSaved(
+                        result.uri,
+                        screenshot.userHandle,
+                        packageName
+                    )
                 }
             }
         }
