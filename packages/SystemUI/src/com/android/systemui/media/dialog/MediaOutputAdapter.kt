@@ -20,6 +20,8 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
 import android.text.BidiFormatter
 import android.util.Log
 import android.view.LayoutInflater
@@ -36,6 +38,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.recyclerview.widget.RecyclerView
 import com.android.settingslib.media.MediaDevice
+import com.android.systemui.Flags
 import com.android.systemui.FontStyles.GSF_TITLE_MEDIUM_EMPHASIZED
 import com.android.systemui.FontStyles.GSF_TITLE_SMALL
 import com.android.systemui.media.dialog.MediaItem.DeviceGroupMediaItem
@@ -50,6 +53,8 @@ import com.google.android.material.slider.Slider
 /** A RecyclerView adapter for the legacy UI media output dialog device list. */
 class MediaOutputAdapter(controller: MediaSwitchingController) :
     MediaOutputAdapterBase(controller) {
+
+    private val mHandler = Handler(Looper.getMainLooper())
 
     /** Refreshes the RecyclerView dataset and forces re-render. */
     fun updateItems() {
@@ -161,6 +166,7 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
 
         @VisibleForTesting var mSlider: Slider = view.requireViewById(R.id.volume_seekbar)
         private var mLatestUpdateVolume = NO_VOLUME_SET
+        private val mResetVolumeRunnable = Runnable { mLatestUpdateVolume = NO_VOLUME_SET }
 
         private val mInactivePadding =
             mContext.resources.getDimension(R.dimen.media_output_item_content_vertical_margin)
@@ -383,6 +389,9 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
         private fun tryResolveVolumeUserRequest(currentVolume: Int) {
             if (currentVolume == mLatestUpdateVolume) {
                 mLatestUpdateVolume = NO_VOLUME_SET
+                if (Flags.mediaOutputDialogVolumeLockupFix()) {
+                    mHandler.removeCallbacks(mResetVolumeRunnable)
+                }
             }
         }
 
@@ -392,6 +401,10 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
 
         private fun setLatestVolumeRequest(volume: Int) {
             mLatestUpdateVolume = volume
+            if (Flags.mediaOutputDialogVolumeLockupFix()) {
+                mHandler.removeCallbacks(mResetVolumeRunnable)
+                mHandler.postDelayed(mResetVolumeRunnable, VOLUME_UPDATE_TIMEOUT_DELAY_MS)
+            }
         }
 
         private fun initSeekbar(
@@ -713,5 +726,7 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
         private const val TAG = "MediaOutputAdapter"
         private const val DEVICE_ACTIVE_ALPHA = 1f
         private const val NO_VOLUME_SET = -1
+
+        @VisibleForTesting internal const val VOLUME_UPDATE_TIMEOUT_DELAY_MS = 300L
     }
 }

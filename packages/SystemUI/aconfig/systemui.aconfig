@@ -1210,6 +1210,16 @@ flag {
 }
 
 flag {
+    name: "media_output_dialog_volume_lockup_fix"
+    namespace: "systemui"
+    description: "Fix volume slider UI lock up by adding a timeout for volume updates"
+    bug: "529596952"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
    name: "media_projection_dialog_behind_lockscreen"
    namespace: "systemui"
    description: "Ensure MediaProjection Dialog appears behind the lockscreen"
@@ -2291,5 +2301,6 @@ flag {
     description: "Feature to use wireless displays as desktop mode extensions."
     bug: "481985012"
 }
+
 
 # go/keep-sorted end
