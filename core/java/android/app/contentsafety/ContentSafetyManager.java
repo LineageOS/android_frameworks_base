@@ -633,58 +633,6 @@ public final class ContentSafetyManager {
     public void requestContentClassification(
             @NonNull ClassifiableContent content,
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull OutcomeReceiver<ContentClassificationResult, Exception> callback) {
-
-        if (mRestrictionService == null) {
-            executor.execute(
-                    () ->
-                            callback.onError(
-                                    new IllegalStateException(
-                                            "ContentRestrictionService not available")));
-            return;
-        }
-
-        if (!isContentSafetyEnabled()) {
-            executor.execute(
-                    () ->
-                            callback.onResult(
-                                    new ContentClassificationResult(
-                                            content.getId(),
-                                            ContentClassificationResult.TYPE_UNCLASSIFIED)));
-            return;
-        }
-
-        try {
-            mRestrictionService.requestClassification(
-                    mContext.getUserId(),
-                    content,
-                    new ContentSafetyCallbackDelegate(executor, callback));
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Requests classification of the specified content.
-     *
-     * <p>When content safety is enabled, this method determines if the specified content is
-     * appropriate based on the user's settings.
-     *
-     * <p>If the content is classified, the result provided to the callback will have a
-     * classification type of {@link ContentClassificationResult#TYPE_ALLOWED}, {@link
-     * ContentClassificationResult#TYPE_WARNING}, or {@link
-     * ContentClassificationResult#TYPE_BLOCKED}. If the content could not be classified or if
-     * content safety is disabled, the classification type will be {@link
-     * ContentClassificationResult#TYPE_UNCLASSIFIED}.
-     *
-     * @param content the content to be classified
-     * @param executor the executor on which to run the callback
-     * @param callback the callback to receive the classification result
-     */
-    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
-    public void requestContentClassification(
-            @NonNull ClassifiableContent content,
-            @NonNull @CallbackExecutor Executor executor,
             @NonNull ContentClassificationCallback callback) {
 
         if (!isContentSafetyEnabled()) {
@@ -704,30 +652,6 @@ public final class ContentSafetyManager {
                     new ClassificationCallbackDelegate(executor, content.getId(), callback));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class ContentSafetyCallbackDelegate extends IContentSafetyCallback.Stub {
-        private final Executor mExecutor;
-        private final OutcomeReceiver<ContentClassificationResult, Exception> mCallback;
-
-        ContentSafetyCallbackDelegate(@NonNull Executor executor,
-                @NonNull OutcomeReceiver<ContentClassificationResult, Exception> callback) {
-            mExecutor = executor;
-            mCallback = callback;
-        }
-
-        @Override
-        public void onResult(ContentClassificationResult result) {
-            Binder.withCleanCallingIdentity(() ->
-                    mExecutor.execute(() -> mCallback.onResult(result)));
-        }
-
-        @Override
-        public void onError(int error, String message) {
-            Binder.withCleanCallingIdentity(() ->
-                    mExecutor.execute(
-                            () -> mCallback.onError(new IllegalStateException(message))));
         }
     }
 
