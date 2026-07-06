@@ -248,6 +248,7 @@ flag {
 
 flag {
   name: "forward_text_selection_to_systemui"
+  is_exported: true
   namespace: "toolkit"
   description: "Forward text selection to SysUI for TextClassification"
   bug: "494071416"

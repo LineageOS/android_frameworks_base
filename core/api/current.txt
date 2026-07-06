@@ -53557,6 +53557,7 @@ package android.view {
 
   public abstract class ActionMode {
     ctor public ActionMode();
+    method @FlaggedApi("android.view.flags.forward_text_selection_to_systemui") public void clearTextSelection();
     method public abstract void finish();
     method public abstract android.view.View getCustomView();
     method public abstract android.view.Menu getMenu();
@@ -53575,6 +53576,7 @@ package android.view {
     method public abstract void setSubtitle(@StringRes int);
     method public abstract void setSubtitle(CharSequence);
     method public void setTag(Object);
+    method @FlaggedApi("android.view.flags.forward_text_selection_to_systemui") public void setTextSelection(@Nullable CharSequence, int, int, @NonNull android.os.LocaleList);
     method public abstract void setTitle(@StringRes int);
     method public abstract void setTitle(CharSequence);
     method public void setTitleOptionalHint(boolean);

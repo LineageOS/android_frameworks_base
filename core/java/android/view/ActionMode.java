@@ -18,7 +18,6 @@ package android.view;
 
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -307,7 +306,6 @@ public abstract class ActionMode {
      * @param locales The locales of the texts/view/selection. If it is empty, a default/unknown
      *     locale will be used.
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI)
     public void setTextSelection(
             @Nullable CharSequence text, int start, int end, @NonNull LocaleList locales) {}
@@ -317,7 +315,6 @@ public abstract class ActionMode {
      * cleared. Calling it will also clear the actions resulted from previous text selection set by
      * setTextSelection.
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI)
     public void clearTextSelection() {}
 
