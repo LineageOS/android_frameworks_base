@@ -929,6 +929,15 @@ class ActivityClientController extends IActivityClientController.Stub {
                         transition.abort();
                         return;
                     }
+                    if (r.isVisible()) {
+                        // Collect the parent container to include any letterboxed area in the
+                        // transition snapshot.
+                        final WindowContainer<?> parent = r.getParent();
+                        transition.collect(parent);
+                        transition.setKnownConfigChanges(parent,
+                                ActivityInfo.CONFIG_WINDOW_CONFIGURATION);
+                        transition.collectVisibleChange(parent);
+                    }
                     r.mTransitionController.requestStartTransition(transition,
                             null /*startTask */, null /* remoteTransition */,
                             null /* displayChange */);
