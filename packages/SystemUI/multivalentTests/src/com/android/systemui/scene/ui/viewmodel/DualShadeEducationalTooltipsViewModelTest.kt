@@ -16,6 +16,7 @@
 
 package com.android.systemui.scene.ui.viewmodel
 
+import android.content.Intent
 import android.content.applicationContext
 import android.content.pm.UserInfo
 import android.platform.test.annotations.EnableFlags
@@ -34,6 +35,7 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.DualShadeEducationInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -48,6 +50,9 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -100,8 +105,13 @@ class DualShadeEducationalTooltipsViewModelTest(
             // Expected tooltip after the full delay.
             val tooltip = assertVisibleTooltip(tooltipText)
 
-            // UI reports impression and dismissal.
+            // UI reports impression, action click, and dismissal.
             tooltip.onShown()
+            tooltip.onActionButtonClick()
+            val intentCaptor = argumentCaptor<Intent>()
+            verify(activityStarter).startActivity(intentCaptor.capture(), eq(true))
+            assertThat(intentCaptor.lastValue.action)
+                .isEqualTo("com.android.settings.SHADE_SETTINGS")
             tooltip.onDismissed()
             assertNoTooltip()
 
