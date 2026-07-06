@@ -33,7 +33,6 @@ import java.util.concurrent.CompletableFuture;
  * Interface for validating that the caller has the correct privilege to call an AppFunctionManager
  * API.
  */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public interface CallerValidator {
     // TODO(b/357551503): Should we verify NOT instant app?
     // TODO(b/357551503): Verify that user have been unlocked.
