@@ -249,8 +249,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"הארגון שלך מנהל את המכשיר הזה והוא עשוי לנטר את התנועה ברשת. יש ללחוץ לקבלת פרטים."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"לאפליקציות יש הרשאת גישה למיקום שלך"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"‏יש לפנות למנהל ה-IT כדי לקבל מידע נוסף"</string>
-    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"‏האבטחה של נקודת ה-Wi-Fi לשיתוף אינטרנט עודכנה"</string>
-    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"‏האדמין ממחלקת ה-IT עדכן את דרישות האבטחה של נקודת ה-Wi-Fi לשיתוף אינטרנט."</string>
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"‏עודכנו הגדרות האבטחה של נקודת ה-Wi-Fi לשיתוף אינטרנט"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"‏אדמין ממחלקת ה-IT עדכן את דרישות האבטחה של נקודת ה-Wi-Fi לשיתוף אינטרנט."</string>
     <string name="geofencing_service" msgid="3826902410740315456">"שירות להגדרת גבולות וירטואליים"</string>
     <string name="country_detector" msgid="7023275114706088854">"גלאי מדינה"</string>
     <string name="location_service" msgid="2439187616018455546">"שירות מיקום"</string>
@@ -1309,8 +1309,7 @@
     <string name="undo" msgid="3175318090002654673">"ביטול"</string>
     <string name="redo" msgid="7231448494008532233">"ביצוע מחדש"</string>
     <string name="autofill" msgid="511224882647795296">"מילוי אוטומטי"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"חיפוש מהיר"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"בחירת טקסט"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"הוספה למילון"</string>
     <string name="deleteText" msgid="4200807474529938112">"מחיקה"</string>
@@ -1370,7 +1369,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"שימוש כברירת מחדל עבור הפעולה הזו."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"שימוש באפליקציה אחרת"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"‏צריך לנקות את הגדרת המחדל ב\'הגדרות מערכת\' &lt;‏ \'אפליקציות של Google‏\' &lt; \'הורדות\'."</string>
-    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"צריך לנקות את הגדרת המחדל ב\"הגדרות המערכת\", לאחר מכן ב\"אפליקציות\" ואז ב\"הורדות\"."</string>
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"צריך להיכנס אל \"הגדרות המערכת\", אז אל \"אפליקציות\" ואז אל \"הורדות\", ולנקות שם את הגדרת ברירת המחדל."</string>
     <string name="chooseActivity" msgid="8563390197659779956">"בחירת פעולה"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"‏בחירת אפליקציה עבור התקן ה-USB"</string>
     <string name="noApplications" msgid="1186909265235544019">"אין אפליקציות שיכולות לבצע את הפעולה הזו."</string>
@@ -1503,8 +1502,8 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"‏הרשת הסלולרית לא תהיה זמינה עד שתבוצע הפעלה מחדש עם כרטיס SIM חוקי."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"‏כרטיס ה-SIM של <xliff:g id="CARRIER">%1$s</xliff:g> נעול"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"‏כרטיס ה-SIM נעול"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"‏כרטיס ה-SIM שלך נעול. כדי להשתמש בו במכשיר אחר, צריך להזין את קוד האימות של כרטיס ה-SIM."</string>
-    <string name="sim_protection_view_pin" msgid="7225702397892970166">"הצגת קוד האימות"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"‏כרטיס ה-SIM שלך נעול. כדי להשתמש בו במכשיר אחר, צריך למלא את הקוד הסודי של הכרטיס."</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"מה הקוד הסודי?"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"סיום"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"‏נוסף כרטיס SIM"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"צריך להפעיל מחדש את המכשיר כדי לקבל גישה אל הרשת הסלולרית."</string>
@@ -1940,8 +1939,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"הגדרות"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"מעבר אל <xliff:g id="NAME">%1$s</xliff:g>…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"מתבצע מעבר למשתמש החדש…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"מתבצע מעבר לגלישה כאורח…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"בתהליך יציאה מהחשבון…"</string>
     <string name="owner_name" msgid="8713560351570795743">"בעלים"</string>
     <string name="guest_name" msgid="8502103277839834324">"אורח"</string>
@@ -2221,10 +2219,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"אפליקציות עם הרשאת גישה לתמונות שלך"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"הקבצים שלך עדיין יכולים להופיע באפליקציות אחרות"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"אפליקציות עם הרשאת גישה לקבצים שלך"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"ההודעות שלך עדיין יכולות להופיע באפליקציות אחרות"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"אפליקציות עם הרשאת גישה להודעות שלך"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"הצגת הכול"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"המשך"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"עכשיו אפשר להוסיף את נעילת האפליקציות לכמה אפליקציות בבת אחת בהגדרות"</string>
@@ -2754,17 +2750,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"אפשר ללחוץ כאן כדי לקבל טיפים לפתיחה נוחה יותר של המכשיר"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"ללא הבהוב"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"כדי לכבות את הטלוויזיה, צריך ללחוץ לחיצה ארוכה על כפתור ההפעלה"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"בוצע עדכון על ידי ההורה"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> הוסרה בינתיים"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> זמינה עכשיו"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"האפליקציה מושהית"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"הגעת למגבלת הזמן של <xliff:g id="APP_NAME">%1$s</xliff:g> להיום במכשיר הזה. המגבלה הזו הוגדרה על ידי ההורה שלך והיא תתאפס מחר."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"לצפייה במגבלות הזמן לשימוש באפליקציה"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"‏הפעלת Cast למכשירים אחרים"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"‏שיתוף אינטרנט ב-USB לא יפעל"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"‏המכשיר המחובר משתמש בתקן שיתוף אינטרנט ב-USB שלא נתמך. כדאי להשתמש ב-Wi-Fi במקום זאת."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"קו מפריד שניתן לגרירה"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"אי אפשר לשנות את הבהירות כי היא נקבעת על ידי האפליקציה העליונה"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"אי אפשר לשנות את הבהירות במסך הזה"</string>

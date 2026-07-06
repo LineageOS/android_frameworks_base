@@ -1308,8 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"చర్య రద్దు చేయండి"</string>
     <string name="redo" msgid="7231448494008532233">"చర్యను రిపీట్‌ చేయి"</string>
     <string name="autofill" msgid="511224882647795296">"ఆటోఫిల్"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"పైకి చూడండి"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"వచన ఎంపిక"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"డిక్షనరీకి జోడించండి"</string>
     <string name="deleteText" msgid="4200807474529938112">"తొలగించండి"</string>
@@ -1939,8 +1938,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"సెట్టింగ్‌లు"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g> యూజర్‌కు స్విచ్ అవుతోంది…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"కొత్త యూజర్‌కు మారుతోంది…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"గెస్ట్ సెషన్‌కు మారుతోంది…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"సైన్ అవుట్ చేస్తోంది…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ఓనర్"</string>
     <string name="guest_name" msgid="8502103277839834324">"గెస్ట్"</string>
@@ -2220,10 +2218,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"మీ ఫోటోలకు యాక్సెస్ ఉన్న యాప్‌లు"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"మీ ఫైల్స్ ఇప్పటికీ ఇతర యాప్‌లలో చూపబడవచ్చు"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"మీ ఫైల్స్‌కు యాక్సెస్ ఉన్న యాప్‌లు"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"అయినప్పటికీ మీ మెసేజ్‌లు ఇతర యాప్‌లలో కనబడవచ్చు"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"మీ మెసేజ్‌లకు యాక్సెస్ ఉన్న యాప్‌లు"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"అన్నింటినీ చూడండి"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"కొనసాగించండి"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ఇప్పుడు సెట్టింగ్‌లలో ఒకేసారి ఒకటి కంటే ఎక్కువ యాప్‌లకు యాప్ లాక్‌ను జోడించవచ్చు"</string>
@@ -2753,17 +2749,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"మీ అన్‌లాకింగ్ ఎక్స్‌పీరియన్స్‌ను మెరుగుపరిచేందుకు చిట్కాలను రివ్యూ చేయడానికి ట్యాప్ చేయండి"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"బ్లింక్ అవ్వకూడదు"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"పవర్ బటన్‌ను ఎక్కువసేపు నొక్కి, ఉంచి, టీవీని ఆఫ్ చేయండి"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"మీ పేరెంట్ నుండి అప్‌డేట్"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ప్రస్తుతానికి తీసివేయబడింది"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ఇప్పుడు అందుబాటులో ఉంది"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"యాప్ పాజ్ చేయబడింది"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ఈ డివైజ్‌లో <xliff:g id="APP_NAME">%1$s</xliff:g> కోసం ఈరోజు కేటాయించిన సమయ పరిమితి ముగిసింది. ఈ పరిమితిని మీ తల్లి/తండ్రి సెట్ చేశారు, రేపు మళ్లీ ప్రారంభమవుతుంది."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"యాప్‌లపై పరిమితులను చూడండి"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ఇతరులకు ప్రసారం చేయండి"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB టెథరింగ్ డివైజ్ పని చేయదు"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"కనెక్ట్ అయిన డివైజ్ సపోర్ట్ లేని USB టెథరింగ్ స్టాండర్డ్‌ను ఉపయోగిస్తోంది. దీనికి బదులుగా Wi-Fiని ఉపయోగించి చూడండి."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"డ్రాగ్ చేయగలిగే డివైడర్"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"దీనిని టాప్ యాప్ కంట్రోల్ చేస్తోంది కాబట్టి బ్రైట్‌నెస్‌ను సర్దుబాటు చేయడం సాధ్యం కాదు"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"ఈ డిస్‌ప్లేలో బ్రైట్‌నెస్‌ను అడ్జస్ట్ చేయడం సాధ్యపడదు"</string>

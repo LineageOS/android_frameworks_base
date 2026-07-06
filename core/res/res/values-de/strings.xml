@@ -1308,8 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"Rückgängig machen"</string>
     <string name="redo" msgid="7231448494008532233">"Wiederholen"</string>
     <string name="autofill" msgid="511224882647795296">"Autofill"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"Schnellrecherche"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Textauswahl"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Zum Wörterbuch hinzufügen"</string>
     <string name="deleteText" msgid="4200807474529938112">"Löschen"</string>
@@ -1402,7 +1401,7 @@
     <string name="unsupported_display_size_show" msgid="980129850974919375">"Immer anzeigen"</string>
     <string name="unsupported_compile_sdk_message" msgid="7326293500707890537">"<xliff:g id="APP_NAME">%1$s</xliff:g> ist mit der Version deines Android-Betriebssystems nicht kompatibel, wodurch ein unerwartetes Verhalten auftreten kann. Möglicherweise ist eine aktualisierte Version der App verfügbar."</string>
     <string name="unsupported_compile_sdk_show" msgid="1601210057960312248">"Immer anzeigen"</string>
-    <string name="unsupported_compile_sdk_check_update" msgid="1103639989147664456">"Auf Updates prüfen"</string>
+    <string name="unsupported_compile_sdk_check_update" msgid="1103639989147664456">"Nach Updates suchen"</string>
     <string name="smv_application" msgid="3775183542777792638">"Die App <xliff:g id="APPLICATION">%1$s</xliff:g> (Prozess <xliff:g id="PROCESS">%2$s</xliff:g>) hat gegen deine selbsterzwungene StrictMode-Richtlinie verstoßen."</string>
     <string name="smv_process" msgid="1398801497130695446">"Der Prozess <xliff:g id="PROCESS">%1$s</xliff:g> hat gegen seine selbsterzwungene StrictMode-Richtlinie verstoßen."</string>
     <string name="android_upgrading_title" product="default" msgid="7279077384220829683">"Smartphone wird aktualisiert…"</string>
@@ -1939,8 +1938,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Einstellungen"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Wechseln zu <xliff:g id="NAME">%1$s</xliff:g>…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"Zum neuen Nutzer wechseln…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"Wechsel zur Gastsitzung…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Abmeldung erfolgt…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Eigentümer"</string>
     <string name="guest_name" msgid="8502103277839834324">"Gast"</string>
@@ -2220,10 +2218,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps mit Zugriff auf deine Fotos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Deine Dateien können weiter in anderen Apps angezeigt werden"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Apps mit Zugriff auf deine Dateien"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Nachrichten können weiter in anderen Apps angezeigt werden"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Apps mit Zugriff auf deine Nachrichten"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Alle ansehen"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Weiter"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Du kannst jetzt in den Einstellungen die App-Sperre für mehrere Apps aktivieren"</string>
@@ -2261,7 +2257,7 @@
     <string name="app_streaming_blocked_message_for_settings_dialog" product="tablet" msgid="3286849551133045896">"Auf deinem <xliff:g id="DEVICE">%1$s</xliff:g> ist kein Zugriff möglich. Versuch es stattdessen auf deinem Tablet."</string>
     <string name="app_streaming_blocked_message_for_settings_dialog" product="default" msgid="6264287556598916295">"Auf deinem <xliff:g id="DEVICE">%1$s</xliff:g> ist kein Zugriff möglich. Versuch es stattdessen auf deinem Smartphone."</string>
     <string name="deprecated_target_sdk_message" msgid="5246906284426844596">"Diese App wurde für eine ältere Android-Version entwickelt. Sie funktioniert möglicherweise nicht richtig und enthält nicht die neuesten Sicherheits- und Datenschutzeinstellungen. Suche nach einem Update oder wende dich an den App-Entwickler."</string>
-    <string name="deprecated_target_sdk_app_store" msgid="8456784048558808909">"Auf Updates prüfen"</string>
+    <string name="deprecated_target_sdk_app_store" msgid="8456784048558808909">"Nach Updates suchen"</string>
     <string name="deprecated_abi_message" msgid="6820548011196218091">"Diese App ist nicht mit der neuesten Android-Version kompatibel. Suche nach einem Update oder wende dich an den App-Entwickler."</string>
     <string name="new_sms_notification_title" msgid="6528758221319927107">"Du hast neue Nachrichten"</string>
     <string name="new_sms_notification_content" msgid="3197949934153460639">"Zum Ansehen SMS-App öffnen"</string>
@@ -2753,17 +2749,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Tippe, um Tipps zur optimalen Nutzung der Entsperrung zu erhalten"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Nicht blinken"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Ein/Aus-Taste lange drücken, um den Fernseher auszuschalten"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Deine Eltern haben etwas geändert"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> wurde vorerst entfernt"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ist jetzt verfügbar"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App pausiert"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Du hast heute auf diesem Gerät das Zeitlimit für <xliff:g id="APP_NAME">%1$s</xliff:g> erreicht. Dieses Limit wurde von deinen Eltern festgelegt und wird morgen wieder zurückgesetzt."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"App-Limits ansehen"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Auf andere Geräte streamen"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB-Tethering-Gerät funktioniert nicht"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Das verbundene Gerät verwendet einen nicht unterstützten USB-Tethering-Standard. Verwende stattdessen WLAN."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ziehbarer Trennstrich"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Die Helligkeit kann nicht angepasst werden, weil sie von der obersten App gesteuert wird"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Die Helligkeit dieses Displays kann nicht angepasst werden"</string>

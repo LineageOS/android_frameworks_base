@@ -1308,8 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"पहले जैसा करें"</string>
     <string name="redo" msgid="7231448494008532233">"फिर से करें"</string>
     <string name="autofill" msgid="511224882647795296">"ऑटोमैटिक भरना"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"जानकारी खोजें"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"टेक्स्ट चुनें"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"शब्दकोश में जोड़ें"</string>
     <string name="deleteText" msgid="4200807474529938112">"मिटाएं"</string>
@@ -1939,8 +1938,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"सेटिंग"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g> पर स्विच किया जा रहा है…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"नई उपयोगकर्ता प्रोफ़ाइल पर स्विच किया जा रहा है…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"गेस्ट सेशन पर स्विच किया जा रहा है…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"साइन आउट किया जा रहा है…"</string>
     <string name="owner_name" msgid="8713560351570795743">"मालिक"</string>
     <string name="guest_name" msgid="8502103277839834324">"मेहमान"</string>
@@ -2220,10 +2218,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"वे ऐप जो फ़ोटो ऐक्सेस कर सकते हैं"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"अन्य ऐप्लिकेशन अब भी आपकी फ़ाइलें ऐक्सेस कर सकते हैं"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"वे ऐप जो आपकी फ़ाइलें ऐक्सेस कर सकते हैं"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"आपके मैसेज अब भी अन्य ऐप्लिकेशन में दिख सकते हैं"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"ऐसे ऐप्लिकेशन जो आपके मैसेज ऐक्सेस कर सकते हैं"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"सभी ऐप्लिकेशन देखें"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"जारी रखें"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"अब \'सेटिंग\' से, एक साथ कई ऐप्लिकेशन के लिए ऐप्लिकेशन लॉक सेट किया जा सकता है"</string>
@@ -2753,17 +2749,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"डिवाइस को अनलॉक करने का अनुभव बेहतर बनाने की सलाह देखने के लिए टैप करें"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"कर्सर ब्लिंक करने की सेटिंग बंद करें"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"टीवी बंद करने के लिए पावर बटन को दबाकर रखें"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"माता-पिता की ओर से किया गया अपडेट"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> को फ़िलहाल हटा दिया गया है"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> अब उपलब्ध है"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ऐप्लिकेशन रोका गया"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"आपने इस डिवाइस पर, <xliff:g id="APP_NAME">%1$s</xliff:g> को इस्तेमाल करने की तय समयसीमा पूरी कर ली है. यह सीमा आपके माता-पिता ने तय की है. कल यह समयसीमा फिर से शुरू होगी."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ऐप्लिकेशन इस्तेमाल करने की सीमा तय करने की सुविधा देखें"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिवाइसों पर कास्ट करें"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"यह यूएसबी टेदरिंग डिवाइस काम नहीं करेगा"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"कनेक्ट किया गया डिवाइस, यूएसबी टेदरिंग के ऐसे स्टैंडर्ड का इस्तेमाल करता है जो इस डिवाइस पर काम नहीं करता. इसके बजाय, वाई-फ़ाई का इस्तेमाल करें."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"खींचने और छोड़ने लायक डिवाइडर"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"स्क्रीन की रोशनी को अडजस्ट नहीं किया जा सकता, क्योंकि इसे टॉप ऐप्लिकेशन कंट्रोल कर रहा है"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"इस डिसप्ले की रोशनी में बदलाव नहीं किया जा सकता"</string>
