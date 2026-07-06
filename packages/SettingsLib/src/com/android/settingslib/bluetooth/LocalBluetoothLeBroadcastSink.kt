@@ -53,11 +53,17 @@ open class LocalBluetoothLeBroadcastSink(
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 Log.d(TAG, "Bluetooth service connected")
                 service = proxy as BluetoothLeBroadcastSink
-                isProfileReady = true
-                cachedCallbackExecutorMap.forEach { (callback, executor) ->
-                    service?.registerCallback(executor, callback)
+                if (!isProfileReady) {
+                    isProfileReady = true
+                    cachedCallbackExecutorMap.forEach { (callback, executor) ->
+                        try {
+                            service?.registerCallback(executor, callback)
+                        } catch (exception: IllegalArgumentException) {
+                            Log.w(TAG, "Callback already registered on connection", exception)
+                        }
+                    }
+                    profileManager.callServiceConnectedListeners()
                 }
-                profileManager.callServiceConnectedListeners()
             }
 
             override fun onServiceDisconnected(profile: Int) {
@@ -79,9 +85,13 @@ open class LocalBluetoothLeBroadcastSink(
      * @param callback Callback object to be registered
      */
     open fun registerCallback(executor: Executor, callback: BluetoothLeBroadcastSink.Callback) {
-        val isNew = cachedCallbackExecutorMap.put(callback, executor) == null
+        val isNew = cachedCallbackExecutorMap.putIfAbsent(callback, executor) == null
         if (isNew) {
-            service?.registerCallback(executor, callback)
+            try {
+                service?.registerCallback(executor, callback)
+            } catch (exception: IllegalArgumentException) {
+                Log.w(TAG, "Callback already registered", exception)
+            }
         }
     }
 
@@ -93,7 +103,11 @@ open class LocalBluetoothLeBroadcastSink(
     open fun unregisterCallback(callback: BluetoothLeBroadcastSink.Callback) {
         val removed = cachedCallbackExecutorMap.remove(callback) != null
         if (removed) {
-            service?.unregisterCallback(callback)
+            try {
+                service?.unregisterCallback(callback)
+            } catch (exception: IllegalArgumentException) {
+                Log.w(TAG, "Callback not registered on unregister", exception)
+            }
         }
     }
 
