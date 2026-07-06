@@ -40,7 +40,6 @@ import android.net.vcn.VcnUtils;
 import android.net.wifi.WifiInfo;
 import android.os.BatteryManager;
 import android.os.Build;
-import android.os.RemoteException;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -51,8 +50,6 @@ import android.telephony.NetworkRegistrationInfo;
 import android.telephony.ServiceState;
 import android.telephony.TelephonyManager;
 import android.util.Log;
-import android.webkit.IWebViewUpdateService;
-import android.webkit.WebViewFactory;
 import android.webkit.WebViewProviderInfo;
 import android.webkit.WebViewUpdateManager;
 
@@ -566,19 +563,8 @@ public class Utils {
 
         WebViewProviderInfo provider = null;
 
-        if (android.webkit.Flags.updateServiceIpcWrapper()) {
-            if (pm.hasSystemFeature(PackageManager.FEATURE_WEBVIEW)) {
-                provider = WebViewUpdateManager.getInstance().getDefaultWebViewPackage();
-            }
-        } else {
-            try {
-                IWebViewUpdateService service = WebViewFactory.getUpdateService();
-                if (service != null) {
-                    provider = service.getDefaultWebViewPackage();
-                }
-            } catch (RemoteException e) {
-                Log.e(TAG, "RemoteException when trying to fetch default WebView package Name", e);
-            }
+        if (pm.hasSystemFeature(PackageManager.FEATURE_WEBVIEW)) {
+            provider = WebViewUpdateManager.getInstance().getDefaultWebViewPackage();
         }
 
         if (provider != null) {
