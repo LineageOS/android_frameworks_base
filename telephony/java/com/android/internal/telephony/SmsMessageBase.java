@@ -18,8 +18,8 @@ package com.android.internal.telephony;
 
 import static com.android.internal.telephony.SmsConstants.ENCODING_UNKNOWN;
 
-import android.compat.annotation.UnsupportedAppUsage;
 import android.annotation.Nullable;
+import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.telephony.NetworkSecurityEvent;
 import android.telephony.SmsMessage;
@@ -38,9 +38,11 @@ import java.util.regex.Pattern;
  * @hide
  */
 public abstract class SmsMessageBase {
+    private static final int MAX_EMAIL_ADDRESS_LENGTH = 512;
+
     // Copied from Telephony.Mms.NAME_ADDR_EMAIL_PATTERN
     public static final Pattern NAME_ADDR_EMAIL_PATTERN =
-            Pattern.compile("\\s*(\"[^\"]*\"|[^<>\"]+)\\s*<([^<>]+)>\\s*");
+            Pattern.compile("\\s*+(\"[^\"]*+\"|[^<>\"]++)\\s*+<([^<>]++)>\\s*+");
 
     /** @hide The address of the SMSC. May be null */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -376,6 +378,9 @@ public abstract class SmsMessageBase {
     }
 
     private static String extractAddrSpec(String messageHeader) {
+        if (messageHeader == null || messageHeader.length() > MAX_EMAIL_ADDRESS_LENGTH) {
+            return messageHeader;
+        }
         Matcher match = NAME_ADDR_EMAIL_PATTERN.matcher(messageHeader);
 
         if (match.matches()) {
