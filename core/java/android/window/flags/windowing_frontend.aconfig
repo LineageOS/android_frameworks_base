@@ -149,6 +149,16 @@ flag {
 }
 
 flag {
+  name: "remove_below_back_gesture_flag"
+  namespace: "windowing_frontend"
+  description: "Remove FLAG_BELOW_BACK_GESTURE_ANIMATION to respect actual visibility"
+  bug: "530742050"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "fifo_priority_for_major_ui_processes"
   namespace: "windowing_frontend"
   description: "Use realtime priority for SystemUI and launcher"
