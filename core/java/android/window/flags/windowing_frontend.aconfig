@@ -359,13 +359,6 @@ flag {
     description: "Use a single binder for task-org/transition messaging to shell"
     bug: "410930250"
 }
-
-flag {
-    name: "fallback_transition_player"
-    namespace: "windowing_frontend"
-    description: "Use a fallback transition-player while sysui is starting or crashed."
-    bug: "365884835"
-}
 flag {
     name: "transit_invisible_existence_change_v2"
     namespace: "windowing_frontend"
