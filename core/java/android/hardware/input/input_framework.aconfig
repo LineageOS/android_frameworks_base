@@ -270,3 +270,11 @@ flag {
     description: "Enables the create virtual touchpad API"
     bug: "485664606"
 }
+
+flag {
+    name: "enable_new_26q4_keycodes"
+    namespace: "input"
+    description: "Enables new 26Q4 keycodes"
+    bug: "530306065"
+    is_exported: true
+}

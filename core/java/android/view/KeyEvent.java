@@ -1400,11 +1400,23 @@ public class KeyEvent extends InputEvent implements Parcelable {
     public static final int KEYCODE_CONTEXTUAL_QUERY = 341;
 
     /**
+     * Key code constant: Crown key on Wear devices.
+     * <p>
+     * This key is typically consumed by the system. However, foreground
+     * applications can intercept it and override its behavior if they have the
+     * {@link android.Manifest.permission#OVERRIDE_SYSTEM_KEY_BEHAVIOR_IN_FOCUSED_WINDOW}
+     * permission, which is only granted to platform-signed or privileged
+     * preinstalled system applications.
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_NEW_26Q4_KEYCODES)
+    public static final int KEYCODE_STEM_CROWN = 342;
+
+    /**
      * Integer value of the last KEYCODE. Increases as new keycodes are added to KeyEvent.
      */
     @TestApi
     @SuppressWarnings("FlaggedApi")
-    public static final int LAST_KEYCODE = KEYCODE_CONTEXTUAL_QUERY;
+    public static final int LAST_KEYCODE = KEYCODE_STEM_CROWN;
 
     @Hide
     @IntDef(prefix = {"KEYCODE_"}, value = {
@@ -1750,6 +1762,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
             KEYCODE_CONTEXTUAL_SEARCH,
             KEYCODE_CONTEXTUAL_INSERT,
             KEYCODE_CONTEXTUAL_QUERY,
+            KEYCODE_STEM_CROWN,
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface KeyCode {}
@@ -2943,6 +2956,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
             case KeyEvent.KEYCODE_CONTEXTUAL_SEARCH:
             case KeyEvent.KEYCODE_CONTEXTUAL_INSERT:
             case KeyEvent.KEYCODE_CONTEXTUAL_QUERY:
+            case KeyEvent.KEYCODE_STEM_CROWN:
                 return true;
         }
 
@@ -2960,6 +2974,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
             case KeyEvent.KEYCODE_STEM_3:
             case KeyEvent.KEYCODE_WAKEUP:
             case KeyEvent.KEYCODE_STEM_PRIMARY:
+            case KeyEvent.KEYCODE_STEM_CROWN:
                 return true;
         }
         return false;
