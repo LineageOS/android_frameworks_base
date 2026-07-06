@@ -261,7 +261,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         verify(reusableVH.viewHostAdapter).updateView(
             eq(rootView),
             eq(reusableVH.defaultLayoutParams),
-            any(),
+            eq(null),
             anyOrNull()
         )
     }
