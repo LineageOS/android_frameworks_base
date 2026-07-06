@@ -62,6 +62,7 @@ import android.os.CancellationSignal;
 import android.os.IBinder;
 import android.os.IBinder.DeathRecipient;
 import android.os.ICancellationSignal;
+import android.os.Handler;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -70,6 +71,7 @@ import android.util.SparseArray;
 import android.util.Slog;
 
 import com.android.internal.infra.AndroidFuture;
+import com.android.server.FgThread;
 import com.android.server.IoThread;
 import com.android.server.appfunctions.AppFunctionRequestResponseLogger;
 import com.android.server.appfunctions.AppFunctionsLoggerWrapper;
@@ -114,6 +116,9 @@ public final class AppFunctionSessionImpl extends IAppFunctionSession.Stub {
     private final AppFunctionRequestResponseLogger mRequestResponseLogger;
     private final ExecuteAppFunctionHelper mExecutionHelper;
 
+    private final Handler mHandler;
+    private final Runnable mTimeoutRunnable = this::close;
+
     public AppFunctionSessionImpl(
             @NonNull SessionIdentity sessionIdentity,
             @NonNull Context context,
@@ -123,6 +128,7 @@ public final class AppFunctionSessionImpl extends IAppFunctionSession.Stub {
             @NonNull AppFunctionMetadataReader appFunctionMetadataReader,
             @Nullable AppFunctionRequestResponseLogger requestResponseLogger,
             @NonNull ExecuteAppFunctionHelper executionHelper,
+            @NonNull ServiceConfig serviceConfig,
             @NonNull IAppFunctionSessionLifecycleCallback lifecycleCallback) {
         mSessionIdentity = Objects.requireNonNull(sessionIdentity);
         mLifecycleCallback = Objects.requireNonNull(lifecycleCallback);
@@ -133,6 +139,9 @@ public final class AppFunctionSessionImpl extends IAppFunctionSession.Stub {
         mAppFunctionMetadataReader = Objects.requireNonNull(appFunctionMetadataReader);
         mRequestResponseLogger = requestResponseLogger;
         mExecutionHelper = Objects.requireNonNull(executionHelper);
+
+        mHandler = FgThread.getHandler();
+        mHandler.postDelayed(mTimeoutRunnable, serviceConfig.getSessionTimeoutMillis());
 
         try {
             mLifecycleCallback.asBinder().linkToDeath(mDeathRecipient, 0);
@@ -437,6 +446,9 @@ public final class AppFunctionSessionImpl extends IAppFunctionSession.Stub {
         }
         if (mClosed.getAndSet(true)) {
             return;
+        }
+        if (mHandler != null) {
+            mHandler.removeCallbacks(mTimeoutRunnable);
         }
         try {
             mLifecycleCallback.asBinder().unlinkToDeath(mDeathRecipient, 0);

@@ -47,6 +47,17 @@ public class ServiceConfigImpl implements ServiceConfig {
             "app_function_allowlist_cache_size";
     static final int DEFAULT_APP_FUNCTION_ALLOWLIST_CACHE_SIZE = 5;
 
+    static final long DEFAULT_SESSION_TIMEOUT_MS = 60 * 60 * 1000L; // 1 hour
+
+    @Override
+    public long getSessionTimeoutMillis() {
+        long testTimeout = ServiceConfig.sTestSessionTimeoutMillis.get();
+        if (testTimeout > 0) {
+            return testTimeout;
+        }
+        return DEFAULT_SESSION_TIMEOUT_MS;
+    }
+
     @Override
     public long getExecuteAppFunctionCancellationTimeoutMillis() {
         return DeviceConfig.getLong(

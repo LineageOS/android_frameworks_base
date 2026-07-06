@@ -19,6 +19,7 @@ package com.android.server.appfunctions;
 import android.annotation.IntRange;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** This interface is used to expose configs to the AppFunctionManagerService. */
 public interface ServiceConfig {
@@ -30,6 +31,15 @@ public interface ServiceConfig {
      * ServiceConfig#getSearchAppFunctionInternalPageSize} when provided.
      */
     AtomicInteger sTestPageSize = new AtomicInteger(0);
+
+    /**
+     * The test session timeout that would be used by {@link ServiceConfig#getSessionTimeoutMillis}
+     * when provided.
+     */
+    AtomicLong sTestSessionTimeoutMillis = new AtomicLong(0);
+
+    /** Returns the maximum allowed session duration in milliseconds. */
+    long getSessionTimeoutMillis();
 
     /**
      * The minimum page size that would be returned by {@link
