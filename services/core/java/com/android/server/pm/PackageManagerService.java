@@ -7296,6 +7296,38 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             // TODO(b/452944332): implement allowlist validation
             return false;
         }
+
+        @Override
+        public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName) {
+            Objects.requireNonNull(packageName);
+            final int callingUid = Binder.getCallingUid();
+            final int callingAppId = UserHandle.getAppId(callingUid);
+            if (!PackageManagerServiceUtils.isSystemOrRoot(callingAppId)) {
+                throw new SecurityException("Caller must be the system or root.");
+            }
+            if (!android.permission.flags.Flags.registeredAppStore()) {
+                return false;
+            }
+            final int userId = UserHandle.getUserId(callingUid);
+            return mInstallerService.getRegisteredAppStoreController()
+                    .isRegisteredAppStoreGainedStatus(packageName, userId);
+        }
+
+        @Override
+        public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName) {
+            Objects.requireNonNull(packageName);
+            final int callingUid = Binder.getCallingUid();
+            final int callingAppId = UserHandle.getAppId(callingUid);
+            if (!PackageManagerServiceUtils.isSystemOrRoot(callingAppId)) {
+                throw new SecurityException("Caller must be the system or root.");
+            }
+            if (!android.permission.flags.Flags.registeredAppStore()) {
+                return false;
+            }
+            final int userId = UserHandle.getUserId(callingUid);
+            return mInstallerService.getRegisteredAppStoreController()
+                    .isRegisteredAppStoreLostStatus(packageName, userId);
+        }
     }
 
     @VisibleForTesting
