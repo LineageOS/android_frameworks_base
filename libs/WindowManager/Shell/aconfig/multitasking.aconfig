@@ -505,3 +505,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_desk_lm"
+    namespace: "multitasking"
+    description: "Enables the DeskLM prototype"
+    bug: "527914951"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
