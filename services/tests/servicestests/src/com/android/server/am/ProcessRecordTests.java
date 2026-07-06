@@ -25,6 +25,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -95,8 +97,7 @@ public class ProcessRecordTests {
 
             sService = mock(ActivityManagerService.class);
             final MemoryLimiter.Limiter limiter = mock(MemoryLimiter.Limiter.class);
-            doReturn(limiter).when(sService).newMemoryLimiter(
-                    new ManifestMemoryBudgets(new ApplicationInfo(), null));
+            doReturn(limiter).when(sService).newMemoryLimiter(anyInt(), anyString(), null);
             sService.mOomAdjuster = mock(OomAdjuster.class);
             sService.mConstants = new ActivityManagerConstants(sContext, sService,
                     new android.os.Handler(sContext.getMainLooper()));

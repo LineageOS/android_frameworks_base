@@ -18,7 +18,6 @@ package com.android.server.am;
 
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_FOREGROUND_SERVICE;
-import static android.os.Process.INVALID_UID;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
@@ -661,7 +660,8 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mErrorState = new ProcessErrorStateRecord(this);
         mWindowProcessController = new WindowProcessController(
                 mService.mActivityTaskManager, info, processName, uid, userId, this, this);
-        mMemoryLimiter = mService.newMemoryLimiter(new ManifestMemoryBudgets(info, processInfo));
+        mMemoryLimiter = mService.newMemoryLimiter(getApplicationUid(), info.packageName,
+                new ManifestMemoryBudgets(info, processInfo));
 
         mOptRecord = new ProcessCachedOptimizerRecord(this);
         final long now = SystemClock.uptimeMillis();
@@ -728,11 +728,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy({"mService", "mProcLock"})
     void setUidRecord(UidRecord uidRecord) {
         mUidRecord = uidRecord;
-        if (mUidRecord != null) {
-            mMemoryLimiter.setUid(mUidRecord.getUid(), info.packageName);
-        } else {
-            mMemoryLimiter.setUid(INVALID_UID, null);
-        }
     }
 
     PackageList getPkgList() {
