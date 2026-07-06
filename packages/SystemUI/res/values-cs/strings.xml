@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"Nesprávné heslo"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Příliš mnoho neplatných pokusů.\nZkuste to znovu za <xliff:g id="NUMBER">%d</xliff:g> s."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"Stav nouze"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Zkuste to znovu. Pokus <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> z <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Vaše data budou smazána"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Pokud při příštím pokusu zadáte nesprávné gesto, data v tomto zařízení budou smazána."</string>
@@ -1505,8 +1507,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Ověřte změnu v zařízení <xliff:g id="DEVICE">%s</xliff:g>"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Přejetím prstem zobrazíte další položky"</string>
     <string name="retry_face" msgid="416380073082560186">"Znovu zkusit ověření obličejem"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"Zkusit odemknutí obličejem znovu"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Načítání doporučení"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Média"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Skrýt toto ovládání médií pro aplikaci <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
@@ -1692,6 +1693,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Je k dispozici alespoň jedno zařízení nebo panel zařízení"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Vyberte výchozí aplikaci k psaní poznámek, ke které přidružíte zkratku pro poznámky"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Vybrat aplikaci"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Zkratka aplikace %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Spuštění aplikace"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Vytvoření zkratky pro spuštění aplikace"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Můžete vytvořit až %1$d zkratek pro spuštění aplikací. Můžete vytvořit ještě následující počet zkratrek: %2$d.\nKonfiguraci nebo odstranění provedete dlouhým stisknutím existující zkratky pro spuštění aplikace."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Bylo dosaženo maximálního počtu %1$d zkratek pro spuštění aplikací. Nejdříve smažte některou ze stávajících zkratek pro spuštění aplikace.\nKonfiguraci nebo odstranění provedete dlouhým stisknutím existující zkratky pro spuštění aplikace."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Vyberte aplikaci"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Nainstalované aplikace pro poznámky můžou umožňovat přístup ke stávajícím poznámkám na obrazovce uzamčení"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Poznámky na obrazovce uzamčení"</string>

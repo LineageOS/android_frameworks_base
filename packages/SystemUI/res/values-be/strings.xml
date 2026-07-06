@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"Няправільны пароль"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Занадта шмат няўдалых спроб.\nПаспрабуйце зноў праз <xliff:g id="NUMBER">%d</xliff:g> с."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"Экстранны выклік"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Паўтарыце спробу. Спроба <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> з <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Вашы даныя будуць выдалены"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Калі вы ўведзяце няправільны ўзор разблакіроўкі яшчэ раз, даныя з гэтай прылады будуць выдалены."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Пацвердзіце змяненне для прылады \"<xliff:g id="DEVICE">%s</xliff:g>\""</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Правядзіце пальцам, каб убачыць больш інфармацыі"</string>
     <string name="retry_face" msgid="416380073082560186">"Паўтарыць распазнаванне твару"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"Паўтарыць спробу разблакіроўкі тварам"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Загружаюцца рэкамендацыі"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Мультымедыя"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Схаваць гэту панэль мультымедыя для праграмы \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Даступная прынамсі адна прылада ці панэль прылады."</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Выберыце стандартную праграму для нататак, якая будзе адкрывацца пры націсканні на ярлык"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Выберыце праграму"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Ярлык праграмы %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Запуск праграмы"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Стварыць ярлык для запуску праграмы"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Максімальная колькасць ярлыкоў для запуску праграм, якую можна стварыць: %1$d . Вы можаце стварыць яшчэ некалькі (%2$d) ярлыкоў.\nКаб наладзіць або выдаліць існуючы ярлык для запуску праграмы, націсніце на яго і ўтрымлівайце."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Вы стварылі максімальную колькасць ярлыкоў для запуску праграм (%1$d). Спачатку выдаліце існуючы ярлык для запуску праграмы.\nКаб наладзіць або выдаліць існуючы ярлык для запуску праграмы, націсніце на яго і ўтрымлівайце."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Выбраць праграму"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Усталяваныя праграмы для нататак могуць дазваляць доступ да існуючых нататак на экране блакіроўкі"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ОК"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Нататкі на экране блакіроўкі"</string>

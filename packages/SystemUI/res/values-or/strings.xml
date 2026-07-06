@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"ଭୁଲ ପାସ୍‌ୱାର୍ଡ"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"ଅନେକ ଥର ଭୁଲ ଚେଷ୍ଟା। \n <xliff:g id="NUMBER">%d</xliff:g>ସେକେଣ୍ଡରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"ଜରୁରୀକାଳୀନ"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ। <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>ଟିରୁ <xliff:g id="ATTEMPTS_0">%1$d</xliff:g>ଟି ପ୍ରଚେଷ୍ଟା।"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"ଆପଣଙ୍କ ଡାଟାକୁ ଡିଲିଟ୍ କରିଦିଆଯିବ"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"ଆପଣ ପରବର୍ତ୍ତୀ ପ୍ରଚେଷ୍ଟାରେ ଏକ ଭୁଲ ପାଟର୍ନ ପ୍ରବେଶ କଲେ, ଏହି ଡିଭାଇସର ଡାଟାକୁ ଡିଲିଟ୍ କରିଦିଆଯିବ।"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> ପାଇଁ ପରିବର୍ତ୍ତନ ସୁନିଶ୍ଚିତ କରନ୍ତୁ"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"ଅଧିକ ଦେଖିବାକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ"</string>
     <string name="retry_face" msgid="416380073082560186">"ଫେସ ପ୍ରମାଣୀକରଣ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"ଫେସ ମାଧ୍ୟମରେ ଅନଲକ କରିବାକୁ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"ସୁପାରିଶଗୁଡ଼ିକ ଲୋଡ୍ କରାଯାଉଛି"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"ମିଡିଆ"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ପାଇଁ ଏହି ମିଡିଆ ନିୟନ୍ତ୍ରଣକୁ ଲୁଚାଇବେ?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• ଅତି କମରେ ଗୋଟିଏ ଡିଭାଇସ କିମ୍ବା ଡିଭାଇସ ପେନେଲ ଉପଲବ୍ଧ ଅଛି"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"ନୋଟଟେକିଂ ସର୍ଟକଟ ବ୍ୟବହାର କରିବାକୁ ଏକ ଡିଫଲ୍ଟ ନୋଟ୍ସ ଆପ୍ସ ଚୟନ କରନ୍ତୁ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ଆପ ଚୟନ କରନ୍ତୁ"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"ଆପ ସର୍ଟକଟ %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"ଆପ ଲଞ୍ଚ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"ଆପ ଲଞ୍ଚ ସର୍ଟକଟ ତିଆରି କରନ୍ତୁ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"ଆପଣ %1$d ପର୍ଯ୍ୟନ୍ତ ଆପ ଲଞ୍ଚ ସର୍ଟକଟ ତିଆରି କରିପାରିବେ। ଆପଣ %2$dରୁ ଅଧିକ ସର୍ଟକଟ(ଗୁଡ଼ିକ) ତିଆରି କରିପାରିବେ।\nକନଫିଗର କରିବା କିମ୍ବା କାଢ଼ି ଦେବା ପାଇଁ ପୂର୍ବରୁ ଥିବା ଏକ ଆପ ଲଞ୍ଚ ସର୍ଟକଟରେ ଲଙ୍ଗ ପ୍ରେସ କରନ୍ତୁ।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ଆପଣ ଆପ ଲଞ୍ଚ ସର୍ଟକଟର ସର୍ବାଧିକ ସୀମା %1$dରେ ପହଞ୍ଚି ଯାଇଛନ୍ତି। ଦୟାକରି ପ୍ରଥମେ ପୂର୍ବରୁ ଥିବା ଏକ ଆପ ଲଞ୍ଚ ସର୍ଟକଟକୁ ଡିଲିଟ କରନ୍ତୁ।\nକନଫିଗର କରିବା କିମ୍ବା କାଢ଼ି ଦେବାକୁ ପୂର୍ବରୁ ଥିବା ଏକ ଆପ ଲଞ୍ଚ ସର୍ଟକଟରେ ଲଙ୍ଗ ପ୍ରେସ କରନ୍ତୁ।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ଆପ ଚୟନ କରନ୍ତୁ"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ଇନଷ୍ଟଲ କରାଯାଇଥିବା ନୋଟ୍ସ ଆପ୍ସ ଲକ ସ୍କ୍ରିନରେ ଆପଣଙ୍କର ପୂର୍ବରୁ ଥିବା ନୋଟ୍ସକୁ ଆକ୍ସେସ କରିବା ପାଇଁ ଅନୁମତି ଦେଇପାରେ"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ଠିକ ଅଛି"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"ଲକ ସ୍କ୍ରିନରେ ନୋଟ୍ସ"</string>

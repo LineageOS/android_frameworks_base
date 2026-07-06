@@ -176,7 +176,7 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"הקלטה מהמיקרופון"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"אי אפשר לשנות את הגדרות האודיו בזמן ההקלטה"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"הצגת מצלמת הסלפי"</string>
-    <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"הצגת הרקע של המצלמה"</string>
+    <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"הצגת הרקע מהמצלמה"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"הצגת נגיעות"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"בחירת אפליקציה להקלטה"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"לפריט הבא"</string>
@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"סיסמה שגויה"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"יותר מדי ניסיונות שגויים.\nיש לנסות שוב בעוד <xliff:g id="NUMBER">%d</xliff:g> שניות."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"חירום"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"יש לנסות שוב. ניסיון <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> מתוך <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"הנתונים שלך יימחקו"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"הזנת קו ביטול נעילה שגוי בניסיון הבא תגרום למחיקת הנתונים במכשיר."</string>
@@ -490,7 +492,7 @@
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"בחירת מסך להרחבת תצוגת המסך"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"הצעות"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"מסכים"</string>
-    <string name="wireless_display_extending" msgid="2464931324766676242">"מתבצעת הרחבה של טווח החיבור"</string>
+    <string name="wireless_display_extending" msgid="2464931324766676242">"מופעלת תצוגה מורחבת"</string>
     <string name="wireless_display_connecting" msgid="915330261293218426">"מתבצעת התחברות"</string>
     <string name="wireless_display_failed" msgid="5151811181829282378">"החיבור נכשל"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"סיבוב אוטומטי של המסך"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"יש לאשר את השינוי עבור <xliff:g id="DEVICE">%s</xliff:g>"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"יש להחליק כדי להציג עוד פריטים"</string>
     <string name="retry_face" msgid="416380073082560186">"איך מנסים שוב לזהות את הפנים לצורך אימות"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"ניסיון חוזר לפתיחה בזיהוי פנים"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"ההמלצות נטענות"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"מדיה"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"להסתיר את בקר המדיה הזה לאפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• יש לפחות מכשיר אחד או פאנל מכשיר אחד זמינים"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"צריך לבחור אפליקציית פתקים שתיפתח כברירת מחדל כשייעשה שימוש במקש הקיצור לכתיבת פתקים"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"בחירת אפליקציה"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"‏קיצור דרך של אפליקציה %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"הפעלת האפליקציה"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"יצירת קיצור דרך להפעלת האפליקציה"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"‏אפשר ליצור עד %1$d קיצורי דרך להפעלת אפליקציות. אפשר ליצור עוד %2$d קיצורי דרך.\nכדי להגדיר או להסיר קיצור דרך קיים להפעלת אפליקציה, צריך ללחוץ עליו לחיצה ארוכה."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"‏הגעת למספר המקסימלי של קיצורי דרך להפעלת אפליקציות (%1$d). קודם צריך למחוק קיצור דרך קיים.\nכדי להגדיר או להסיר קיצור דרך קיים להפעלת אפליקציה, צריך ללחוץ עליו לחיצה ארוכה."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"בחירת אפליקציה"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"אם התקנת אפליקציות פתקים, יכול להיות שתהיה לך גישה לפתקים ממסך הנעילה"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"אישור"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"פתקים במסך הנעילה"</string>
