@@ -555,7 +555,7 @@
     <string name="enabled" msgid="3997122818554810678">"Habilitado"</string>
     <string name="external_source_trusted" msgid="1146522036773132905">"Autorizadas"</string>
     <string name="external_source_untrusted" msgid="5037891688911672227">"No autorizadas"</string>
-    <string name="install_other_apps" msgid="3232595082023199454">"Instalar apps desconocidas"</string>
+    <string name="install_other_apps" msgid="3232595082023199454">"Instalar aplicaciones desconocidas"</string>
     <string name="home" msgid="973834627243661438">"Página principal de ajustes"</string>
   <string-array name="battery_labels">
     <item msgid="7878690469765357158">"0 %"</item>
