@@ -89,6 +89,7 @@ android.accounts.IAccountManagerResponse
 android.accounts.NetworkErrorException
 android.accounts.OnAccountsUpdateListener
 android.accounts.OperationCanceledException
+android.aconfig.nano.Aconfig$FlagReference
 android.aconfig.nano.Aconfig$flag_declaration
 android.aconfig.nano.Aconfig$flag_declarations
 android.aconfig.nano.Aconfig$flag_value
@@ -260,6 +261,7 @@ android.app.ActivityOptions$2
 android.app.ActivityOptions$OnAnimationStartedListener
 android.app.ActivityOptions$SceneTransitionInfo$1
 android.app.ActivityOptions$SceneTransitionInfo
+android.app.ActivityOptions$SharedSurfaceAnimationInfo
 android.app.ActivityOptions$SourceInfo$1
 android.app.ActivityOptions$SourceInfo
 android.app.ActivityOptions
@@ -331,6 +333,7 @@ android.app.AppCompatTaskInfo
 android.app.AppComponentFactory
 android.app.AppDetailsActivity
 android.app.AppGlobals
+android.app.AppInteractionManager
 android.app.AppOpInfo$Builder
 android.app.AppOpInfo
 android.app.AppOpsManager$$ExternalSyntheticLambda2
@@ -911,6 +914,7 @@ android.app.SystemServiceRegistry$169
 android.app.SystemServiceRegistry$16
 android.app.SystemServiceRegistry$170
 android.app.SystemServiceRegistry$171
+android.app.SystemServiceRegistry$172
 android.app.SystemServiceRegistry$17
 android.app.SystemServiceRegistry$18
 android.app.SystemServiceRegistry$19
@@ -1073,7 +1077,6 @@ android.app.admin.DevicePolicyManager
 android.app.admin.DevicePolicyManagerInternal$OnCrossProfileWidgetProvidersChangeListener
 android.app.admin.DevicePolicyManagerInternal
 android.app.admin.DevicePolicyResourcesManager
-android.app.admin.DeviceStateCache
 android.app.admin.FactoryResetProtectionPolicy$1
 android.app.admin.FactoryResetProtectionPolicy
 android.app.admin.IAuditLogEventsCallback$Stub
@@ -1152,7 +1155,7 @@ android.app.backup.BackupHelper
 android.app.backup.BackupHelperDispatcher$Header
 android.app.backup.BackupHelperDispatcher-IA
 android.app.backup.BackupHelperDispatcher
-android.app.backup.BackupHelperWithLogger
+android.app.backup.BackupHelperInternal
 android.app.backup.BackupManager$BackupObserverWrapper$1
 android.app.backup.BackupManager$BackupObserverWrapper
 android.app.backup.BackupManager
@@ -1207,7 +1210,6 @@ android.app.cloudsearch.CloudSearchManager
 android.app.compat.ChangeIdStateCache
 android.app.compat.ChangeIdStateQuery
 android.app.compat.CompatChanges
-android.app.contentrestriction.ContentRestrictionManager
 android.app.contentsafety.ContentSafetyManager
 android.app.contentsuggestions.ClassificationsRequest$1
 android.app.contentsuggestions.ClassificationsRequest
@@ -1264,6 +1266,7 @@ android.app.job.JobServiceEngine
 android.app.job.JobWorkItem$1
 android.app.job.JobWorkItem
 android.app.modes.ContextualModeManager
+android.app.modes.IContextualModeManager
 android.app.people.IPeopleManager$Stub$Proxy
 android.app.people.IPeopleManager$Stub
 android.app.people.IPeopleManager
@@ -1504,6 +1507,7 @@ android.appwidget.AppWidgetProviderInfo$1
 android.appwidget.AppWidgetProviderInfo
 android.appwidget.PendingHostUpdate$1
 android.appwidget.PendingHostUpdate
+android.attention.AttentionManager
 android.attention.AttentionManagerInternal$AttentionCallbackInternal
 android.attention.AttentionManagerInternal
 android.audio.policy.configuration.V7_0.AudioUsage
@@ -1548,7 +1552,6 @@ android.content.AttributionSourceState$1
 android.content.AttributionSourceState
 android.content.AutofillOptions$1
 android.content.AutofillOptions
-android.content.BroadcastReceiver$PendingResult$1
 android.content.BroadcastReceiver$PendingResult
 android.content.BroadcastReceiver
 android.content.ClipData$1
@@ -1894,12 +1897,15 @@ android.content.pm.LauncherApps-IA
 android.content.pm.LauncherApps
 android.content.pm.LauncherUserInfo$1
 android.content.pm.LauncherUserInfo
+android.content.pm.MemoryBudget$1
+android.content.pm.MemoryBudget
 android.content.pm.ModuleInfo$1
 android.content.pm.ModuleInfo-IA
 android.content.pm.ModuleInfo
 android.content.pm.PackageInfo$1
 android.content.pm.PackageInfo-IA
 android.content.pm.PackageInfo
+android.content.pm.PackageInfoList$1
 android.content.pm.PackageInfoList
 android.content.pm.PackageInfoLite$1
 android.content.pm.PackageInfoLite
@@ -2042,6 +2048,7 @@ android.content.pm.SystemFeaturesCache
 android.content.pm.UserInfo$1
 android.content.pm.UserInfo-IA
 android.content.pm.UserInfo
+android.content.pm.UserPackage$1
 android.content.pm.UserPackage
 android.content.pm.UserProperties$1
 android.content.pm.UserProperties
@@ -2061,8 +2068,6 @@ android.content.pm.VersionedPackage
 android.content.pm.XmlSerializerAndParser
 android.content.pm.dex.ArtManager$SnapshotRuntimeProfileCallbackDelegate
 android.content.pm.dex.ArtManager
-android.content.pm.dex.ArtManagerInternal
-android.content.pm.dex.DexMetadataHelper
 android.content.pm.dex.IArtManager$Stub$Proxy
 android.content.pm.dex.IArtManager$Stub
 android.content.pm.dex.IArtManager
@@ -2072,6 +2077,9 @@ android.content.pm.dex.ISnapshotRuntimeProfileCallback
 android.content.pm.dex.PackageOptimizationInfo
 android.content.pm.overlay.OverlayPaths
 android.content.pm.parsing.ApkLite
+android.content.pm.parsing.ApkLiteParseUtils$ParsedActivityResult
+android.content.pm.parsing.ApkLiteParseUtils$ParsedReceiverResult
+android.content.pm.parsing.ApkLiteParseUtils$ParsedUsesPermissionResult
 android.content.pm.parsing.ApkLiteParseUtils$SplitNameComparator
 android.content.pm.parsing.ApkLiteParseUtils
 android.content.pm.parsing.FrameworkParsingPackageUtils
@@ -2187,6 +2195,7 @@ android.content.rollback.RollbackManagerFrameworkInitializer
 android.content.type.DefaultMimeMapFactory$$ExternalSyntheticLambda0
 android.content.type.DefaultMimeMapFactory
 android.credentials.CredentialManager
+android.credentials.GetCredentialRequest$1
 android.credentials.GetCredentialRequest
 android.credentials.GetCredentialResponse$1
 android.credentials.GetCredentialResponse
@@ -2320,7 +2329,6 @@ android.debug.IAdbTransport$Stub
 android.debug.IAdbTransport
 android.drm.DrmManagerClient
 android.graphics.BLASTBufferQueue$CornerRadiiCallback
-android.graphics.BLASTBufferQueue$TransactionHangCallback
 android.graphics.BLASTBufferQueue$WaitForBufferReleaseCallback
 android.graphics.BLASTBufferQueue
 android.graphics.BaseCanvas
@@ -2329,6 +2337,7 @@ android.graphics.Bitmap$1
 android.graphics.Bitmap$CompressFormat
 android.graphics.Bitmap$Config
 android.graphics.Bitmap
+android.graphics.BitmapCache
 android.graphics.BitmapFactory$Options
 android.graphics.BitmapFactory
 android.graphics.BitmapRegionDecoder
@@ -2455,6 +2464,7 @@ android.graphics.NinePatch
 android.graphics.Outline
 android.graphics.Paint$Align
 android.graphics.Paint$Cap
+android.graphics.Paint$ClassAttributesHolder
 android.graphics.Paint$FontMetrics
 android.graphics.Paint$FontMetricsInt
 android.graphics.Paint$Join
@@ -2594,6 +2604,7 @@ android.graphics.drawable.GradientDrawable$GradientState
 android.graphics.drawable.GradientDrawable$Orientation
 android.graphics.drawable.GradientDrawable-IA
 android.graphics.drawable.GradientDrawable
+android.graphics.drawable.Icon$$ExternalSyntheticLambda0
 android.graphics.drawable.Icon$1
 android.graphics.drawable.Icon$LoadDrawableTask
 android.graphics.drawable.Icon-IA
@@ -2717,6 +2728,10 @@ android.gsi.IGsiService$Stub
 android.gsi.IGsiService
 android.gui.EarlyWakeupInfo$1
 android.gui.EarlyWakeupInfo
+android.gui.ITransactionHangCallback$Stub
+android.gui.ITransactionHangCallback
+android.gui.ITransactionReadyCallback$Stub
+android.gui.ITransactionReadyCallback
 android.gui.StalledTransactionInfo$1
 android.gui.StalledTransactionInfo
 android.hardware.Camera$CameraInfo
@@ -2780,6 +2795,7 @@ android.hardware.SystemSensorManager$InjectEventQueue
 android.hardware.SystemSensorManager$SensorEventQueue
 android.hardware.SystemSensorManager$TriggerEventQueue
 android.hardware.SystemSensorManager
+android.hardware.TorchStatus
 android.hardware.TriggerEvent
 android.hardware.TriggerEventListener
 android.hardware.biometrics.BiometricAuthenticator$AuthenticationCallback
@@ -3162,6 +3178,7 @@ android.hardware.hdmi.HdmiControlManager
 android.hardware.hdmi.HdmiPlaybackClient$DisplayStatusCallback
 android.hardware.hdmi.HdmiRecordSources$OwnSource
 android.hardware.hdmi.HdmiRecordSources$RecordSource
+android.hardware.hid.HidManager
 android.hardware.input.HostUsiVersion$1
 android.hardware.input.HostUsiVersion
 android.hardware.input.IInputDevicesChangedListener$Stub$Proxy
@@ -3758,7 +3775,7 @@ android.icu.impl.ICUResourceBundleReader$IsAcceptable
 android.icu.impl.ICUResourceBundleReader$ReaderCache
 android.icu.impl.ICUResourceBundleReader$ReaderCacheKey
 android.icu.impl.ICUResourceBundleReader$ReaderValue
-android.icu.impl.ICUResourceBundleReader$ResourceCache$Level
+android.icu.impl.ICUResourceBundleReader$ResourceCache$$ExternalSyntheticLambda0
 android.icu.impl.ICUResourceBundleReader$ResourceCache
 android.icu.impl.ICUResourceBundleReader$Table1632
 android.icu.impl.ICUResourceBundleReader$Table16
@@ -3993,8 +4010,6 @@ android.icu.impl.UResource$Value
 android.icu.impl.UResource
 android.icu.impl.USerializedSet
 android.icu.impl.UTS46
-android.icu.impl.UnicodeRegex$1
-android.icu.impl.UnicodeRegex
 android.icu.impl.UnicodeSetStringSpan$OffsetList
 android.icu.impl.UnicodeSetStringSpan
 android.icu.impl.Utility
@@ -4061,28 +4076,6 @@ android.icu.impl.coll.TailoredSet
 android.icu.impl.coll.UTF16CollationIterator
 android.icu.impl.coll.UVector32
 android.icu.impl.coll.UVector64
-android.icu.impl.data.HolidayBundle
-android.icu.impl.data.HolidayBundle_da
-android.icu.impl.data.HolidayBundle_da_DK
-android.icu.impl.data.HolidayBundle_de
-android.icu.impl.data.HolidayBundle_de_AT
-android.icu.impl.data.HolidayBundle_de_DE
-android.icu.impl.data.HolidayBundle_el
-android.icu.impl.data.HolidayBundle_el_GR
-android.icu.impl.data.HolidayBundle_en
-android.icu.impl.data.HolidayBundle_en_CA
-android.icu.impl.data.HolidayBundle_en_GB
-android.icu.impl.data.HolidayBundle_en_US
-android.icu.impl.data.HolidayBundle_es
-android.icu.impl.data.HolidayBundle_es_MX
-android.icu.impl.data.HolidayBundle_fr
-android.icu.impl.data.HolidayBundle_fr_CA
-android.icu.impl.data.HolidayBundle_fr_FR
-android.icu.impl.data.HolidayBundle_it
-android.icu.impl.data.HolidayBundle_it_IT
-android.icu.impl.data.HolidayBundle_iw
-android.icu.impl.data.HolidayBundle_iw_IL
-android.icu.impl.data.HolidayBundle_ja_JP
 android.icu.impl.data.ResourceReader
 android.icu.impl.data.TokenIterator
 android.icu.impl.duration.BasicDurationFormat
@@ -4885,6 +4878,9 @@ android.icu.text.TransliteratorParser$RuleArray
 android.icu.text.TransliteratorParser$RuleBody
 android.icu.text.TransliteratorParser$RuleHalf
 android.icu.text.TransliteratorParser
+android.icu.text.TransliteratorRegistry$$ExternalSyntheticLambda0
+android.icu.text.TransliteratorRegistry$$ExternalSyntheticLambda1
+android.icu.text.TransliteratorRegistry$$ExternalSyntheticLambda2
 android.icu.text.TransliteratorRegistry$AliasEntry
 android.icu.text.TransliteratorRegistry$CompoundRBTEntry
 android.icu.text.TransliteratorRegistry$IDEnumeration
@@ -5004,19 +5000,10 @@ android.icu.util.DangiCalendar
 android.icu.util.DateInterval
 android.icu.util.DateRule
 android.icu.util.DateTimeRule
-android.icu.util.EasterHoliday
-android.icu.util.EasterRule
 android.icu.util.EthiopicCalendar
 android.icu.util.Freezable
-android.icu.util.GenderInfo$Cache
-android.icu.util.GenderInfo$Gender
-android.icu.util.GenderInfo$ListGenderStyle
-android.icu.util.GenderInfo
-android.icu.util.GlobalizationPreferences
 android.icu.util.GregorianCalendar
 android.icu.util.HebrewCalendar
-android.icu.util.HebrewHoliday
-android.icu.util.Holiday
 android.icu.util.ICUCloneNotSupportedException
 android.icu.util.ICUException
 android.icu.util.ICUInputTooLongException
@@ -5077,7 +5064,6 @@ android.icu.util.Region
 android.icu.util.RuleBasedTimeZone
 android.icu.util.STZInfo
 android.icu.util.SimpleDateRule
-android.icu.util.SimpleHoliday
 android.icu.util.SimpleTimeZone
 android.icu.util.StringTokenizer
 android.icu.util.StringTrieBuilder$BranchHeadNode
@@ -5108,6 +5094,7 @@ android.icu.util.ULocale$AvailableType
 android.icu.util.ULocale$Builder
 android.icu.util.ULocale$Category
 android.icu.util.ULocale$JDKLocaleHelper
+android.icu.util.ULocale$KnownLocalesHolder
 android.icu.util.ULocale$Minimize
 android.icu.util.ULocale$RegionValidateMap
 android.icu.util.ULocale$Type
@@ -6204,6 +6191,7 @@ android.os.Binder$NoImagePreloadHolder
 android.os.Binder$PropagateWorkSourceTransactListener
 android.os.Binder$ProxyTransactListener
 android.os.Binder
+android.os.BinderProxy$$ExternalSyntheticLambda0
 android.os.BinderProxy$BinderProxyMapSizeException
 android.os.BinderProxy$NoImagePreloadHolder
 android.os.BinderProxy$ProxyMap
@@ -6216,6 +6204,7 @@ android.os.Build$VERSION
 android.os.Build
 android.os.Bundle$1
 android.os.Bundle
+android.os.BundleMerger$1
 android.os.BundleMerger
 android.os.CancellationSignal$OnCancelListener
 android.os.CancellationSignal$Transport
@@ -6671,8 +6660,11 @@ android.os.UserHandle$1
 android.os.UserHandle
 android.os.UserManager$$ExternalSyntheticLambda0
 android.os.UserManager$$ExternalSyntheticLambda10
+android.os.UserManager$$ExternalSyntheticLambda11
 android.os.UserManager$$ExternalSyntheticLambda13
+android.os.UserManager$$ExternalSyntheticLambda14
 android.os.UserManager$$ExternalSyntheticLambda15
+android.os.UserManager$$ExternalSyntheticLambda16
 android.os.UserManager$$ExternalSyntheticLambda1
 android.os.UserManager$$ExternalSyntheticLambda3
 android.os.UserManager$$ExternalSyntheticLambda4
@@ -7078,6 +7070,7 @@ android.security.KeyChain$KeyChainConnection
 android.security.KeyChain
 android.security.KeyChainAliasCallback
 android.security.KeyChainException
+android.security.KeyChainManager
 android.security.KeyPairGeneratorSpec
 android.security.KeyStore2$$ExternalSyntheticLambda0
 android.security.KeyStore2$$ExternalSyntheticLambda1
@@ -7215,41 +7208,6 @@ android.security.keystore2.KeyStoreCryptoOperationChunkedStreamer
 android.security.keystore2.KeyStoreCryptoOperationStreamer
 android.security.keystore2.KeyStoreCryptoOperationUtils
 android.security.keystore2.KeymasterUtils
-android.security.net.config.ApplicationConfig
-android.security.net.config.CertificateSource
-android.security.net.config.CertificatesEntryRef
-android.security.net.config.ConfigNetworkSecurityPolicy
-android.security.net.config.ConfigSource
-android.security.net.config.DirectoryCertificateSource$1
-android.security.net.config.DirectoryCertificateSource$3
-android.security.net.config.DirectoryCertificateSource$CertSelector
-android.security.net.config.DirectoryCertificateSource
-android.security.net.config.Domain
-android.security.net.config.KeyStoreCertificateSource
-android.security.net.config.KeyStoreConfigSource
-android.security.net.config.ManifestConfigSource$DefaultConfigSource
-android.security.net.config.ManifestConfigSource
-android.security.net.config.NetworkSecurityConfig$$ExternalSyntheticLambda0
-android.security.net.config.NetworkSecurityConfig$1
-android.security.net.config.NetworkSecurityConfig$Builder
-android.security.net.config.NetworkSecurityConfig-IA
-android.security.net.config.NetworkSecurityConfig
-android.security.net.config.NetworkSecurityConfigProvider
-android.security.net.config.NetworkSecurityTrustManager
-android.security.net.config.Pin
-android.security.net.config.PinSet
-android.security.net.config.ResourceCertificateSource
-android.security.net.config.RootTrustManager
-android.security.net.config.RootTrustManagerFactorySpi
-android.security.net.config.SystemCertificateSource-IA
-android.security.net.config.SystemCertificateSource
-android.security.net.config.TrustAnchor
-android.security.net.config.TrustedCertificateStoreAdapter
-android.security.net.config.UserCertificateSource-IA
-android.security.net.config.UserCertificateSource
-android.security.net.config.WfaCertificateSource
-android.security.net.config.XmlConfigSource$ParserException
-android.security.net.config.XmlConfigSource
 android.security.trusttoken.TrustTokenManager
 android.service.appprediction.IPredictionService$Stub$Proxy
 android.service.appprediction.IPredictionService$Stub
@@ -7773,6 +7731,8 @@ android.telephony.INetworkService
 android.telephony.INetworkServiceCallback$Stub$Proxy
 android.telephony.INetworkServiceCallback$Stub
 android.telephony.INetworkServiceCallback
+android.telephony.ISignalStrengthOutcomeReceiver$Stub
+android.telephony.ISignalStrengthOutcomeReceiver
 android.telephony.IccOpenLogicalChannelResponse$1
 android.telephony.IccOpenLogicalChannelResponse
 android.telephony.ImsiEncryptionInfo$1
@@ -8447,6 +8407,7 @@ android.text.TextUtils$StringWithRemovedChars
 android.text.TextUtils$TruncateAt
 android.text.TextUtils
 android.text.TextWatcher
+android.text.format.DateFormat$CalendarFormat
 android.text.format.DateFormat
 android.text.format.DateIntervalFormat
 android.text.format.DateTimeFormat$FormatterCache
@@ -8914,8 +8875,6 @@ android.view.Display-IA
 android.view.Display
 android.view.DisplayAddress$Network$1
 android.view.DisplayAddress$Network
-android.view.DisplayAddress$Physical$1
-android.view.DisplayAddress$Physical
 android.view.DisplayAddress$StablePhysical$1
 android.view.DisplayAddress$StablePhysical
 android.view.DisplayAddress-IA
@@ -9146,6 +9105,7 @@ android.view.KeyEvent$1
 android.view.KeyEvent$Callback
 android.view.KeyEvent$DispatcherState
 android.view.KeyEvent
+android.view.KinematicScrollerSystem
 android.view.LayoutInflater$BlinkLayout$1
 android.view.LayoutInflater$BlinkLayout
 android.view.LayoutInflater$Factory2
@@ -9223,6 +9183,7 @@ android.view.SurfaceControl$1
 android.view.SurfaceControl$Builder
 android.view.SurfaceControl$CieXyz
 android.view.SurfaceControl$DesiredDisplayModeSpecs
+android.view.SurfaceControl$DisplayEventListenerWrapper
 android.view.SurfaceControl$DisplayMode
 android.view.SurfaceControl$DisplayPrimaries
 android.view.SurfaceControl$DynamicDisplayInfo
@@ -9267,7 +9228,6 @@ android.view.SurfaceView$$ExternalSyntheticLambda1
 android.view.SurfaceView$$ExternalSyntheticLambda2
 android.view.SurfaceView$$ExternalSyntheticLambda3
 android.view.SurfaceView$$ExternalSyntheticLambda4
-android.view.SurfaceView$$ExternalSyntheticLambda5
 android.view.SurfaceView$1
 android.view.SurfaceView$SurfaceControlViewHostParent
 android.view.SurfaceView$SurfaceViewPositionUpdateListener
@@ -9390,6 +9350,7 @@ android.view.ViewGroup$ViewLocationHolder
 android.view.ViewGroup
 android.view.ViewGroupOverlay
 android.view.ViewHierarchyEncoder
+android.view.ViewInvalidationTracer
 android.view.ViewManager
 android.view.ViewOutlineProvider$1
 android.view.ViewOutlineProvider$2
@@ -9425,6 +9386,7 @@ android.view.ViewRootImpl$$ExternalSyntheticLambda22
 android.view.ViewRootImpl$$ExternalSyntheticLambda23
 android.view.ViewRootImpl$$ExternalSyntheticLambda24
 android.view.ViewRootImpl$$ExternalSyntheticLambda25
+android.view.ViewRootImpl$$ExternalSyntheticLambda26
 android.view.ViewRootImpl$$ExternalSyntheticLambda2
 android.view.ViewRootImpl$$ExternalSyntheticLambda3
 android.view.ViewRootImpl$$ExternalSyntheticLambda4
@@ -9629,7 +9591,9 @@ android.view.animation.Animation$NoImagePreloadHolder
 android.view.animation.Animation
 android.view.animation.AnimationSet
 android.view.animation.AnimationUtils$1
+android.view.animation.AnimationUtils$2
 android.view.animation.AnimationUtils$AnimationState
+android.view.animation.AnimationUtils$AnimationTime
 android.view.animation.AnimationUtils-IA
 android.view.animation.AnimationUtils
 android.view.animation.AnticipateInterpolator
@@ -9715,6 +9679,7 @@ android.view.contentcapture.ContentCaptureManager$LocalDataShareAdapterResourceM
 android.view.contentcapture.ContentCaptureManager$StrippedContext
 android.view.contentcapture.ContentCaptureManager-IA
 android.view.contentcapture.ContentCaptureManager
+android.view.contentcapture.ContentCaptureNativeHelpers
 android.view.contentcapture.ContentCaptureSession
 android.view.contentcapture.ContentCaptureSessionId$1
 android.view.contentcapture.ContentCaptureSessionId
@@ -9796,8 +9761,6 @@ android.view.inputmethod.IInputMethodSessionInvoker$$ExternalSyntheticLambda5
 android.view.inputmethod.IInputMethodSessionInvoker$$ExternalSyntheticLambda6
 android.view.inputmethod.IInputMethodSessionInvoker$$ExternalSyntheticLambda8
 android.view.inputmethod.IInputMethodSessionInvoker
-android.view.inputmethod.ImeTracker$1$$ExternalSyntheticLambda0
-android.view.inputmethod.ImeTracker$1
 android.view.inputmethod.ImeTracker$Debug$$ExternalSyntheticLambda0
 android.view.inputmethod.ImeTracker$Debug$$ExternalSyntheticLambda1
 android.view.inputmethod.ImeTracker$Debug$$ExternalSyntheticLambda2
@@ -10301,6 +10264,7 @@ android.widget.ListView
 android.widget.MediaController$MediaPlayerControl
 android.widget.MultiAutoCompleteTextView$Tokenizer
 android.widget.MultiAutoCompleteTextView
+android.widget.OverScroller$$ExternalSyntheticLambda0
 android.widget.OverScroller$SplineOverScroller
 android.widget.OverScroller
 android.widget.PopupMenu$1
@@ -10351,20 +10315,20 @@ android.widget.RemoteViews$$ExternalSyntheticLambda5
 android.widget.RemoteViews$$ExternalSyntheticLambda6
 android.widget.RemoteViews$$ExternalSyntheticLambda7
 android.widget.RemoteViews$$ExternalSyntheticLambda8
+android.widget.RemoteViews$$ExternalSyntheticLambda9
 android.widget.RemoteViews$1
 android.widget.RemoteViews$2
 android.widget.RemoteViews$Action
 android.widget.RemoteViews$ActionException
-android.widget.RemoteViews$ApplicationInfoCache$$ExternalSyntheticLambda0
 android.widget.RemoteViews$ApplicationInfoCache
 android.widget.RemoteViews$AsyncApplyTask
 android.widget.RemoteViews$AttributeReflectionAction
 android.widget.RemoteViews$BaseReflectionAction
-android.widget.RemoteViews$ImageCache
-android.widget.RemoteViews$ImageReflectionAction
 android.widget.RemoteViews$ComplexUnitDimensionReflectionAction
 android.widget.RemoteViews$DrawInstructions
 android.widget.RemoteViews$HierarchyRootData
+android.widget.RemoteViews$ImageCache
+android.widget.RemoteViews$ImageReflectionAction
 android.widget.RemoteViews$InteractionHandler
 android.widget.RemoteViews$LayoutParamAction
 android.widget.RemoteViews$MethodArgs
@@ -10395,7 +10359,6 @@ android.widget.RemoteViews$SetPendingIntentTemplate
 android.widget.RemoteViews$SetRadioGroupCheckedAction
 android.widget.RemoteViews$SetRemoteCollectionItemListAdapterAction
 android.widget.RemoteViews$SetRemoteInputsAction
-android.widget.RemoteViews$SetRemoteViewsAdapterIntent
 android.widget.RemoteViews$SetRippleDrawableColor
 android.widget.RemoteViews$SetViewOutlinePreferredRadiusAction
 android.widget.RemoteViews$TextViewDrawableAction
@@ -10409,9 +10372,6 @@ android.widget.RemoteViews$ViewPaddingAction
 android.widget.RemoteViews$ViewTree
 android.widget.RemoteViews-IA
 android.widget.RemoteViews
-android.widget.RemoteViewsAdapter$AsyncRemoteAdapterAction
-android.widget.RemoteViewsAdapter$RemoteAdapterConnectionCallback
-android.widget.RemoteViewsAdapter
 android.widget.RemoteViewsService$RemoteViewsFactory
 android.widget.RemoteViewsService
 android.widget.RtlSpacingHelper
@@ -10571,18 +10531,7 @@ android.window.DesktopExperienceFlags$$ExternalSyntheticLambda25
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda26
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda27
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda28
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda29
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda2
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda30
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda31
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda32
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda33
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda34
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda35
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda36
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda37
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda38
-android.window.DesktopExperienceFlags$$ExternalSyntheticLambda39
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda3
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda4
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda5
@@ -10592,19 +10541,12 @@ android.window.DesktopExperienceFlags$$ExternalSyntheticLambda8
 android.window.DesktopExperienceFlags$$ExternalSyntheticLambda9
 android.window.DesktopExperienceFlags
 android.window.DesktopModeFlags$$ExternalSyntheticLambda0
-android.window.DesktopModeFlags$$ExternalSyntheticLambda10
-android.window.DesktopModeFlags$$ExternalSyntheticLambda11
-android.window.DesktopModeFlags$$ExternalSyntheticLambda12
-android.window.DesktopModeFlags$$ExternalSyntheticLambda13
 android.window.DesktopModeFlags$$ExternalSyntheticLambda1
 android.window.DesktopModeFlags$$ExternalSyntheticLambda2
 android.window.DesktopModeFlags$$ExternalSyntheticLambda3
 android.window.DesktopModeFlags$$ExternalSyntheticLambda4
 android.window.DesktopModeFlags$$ExternalSyntheticLambda5
 android.window.DesktopModeFlags$$ExternalSyntheticLambda6
-android.window.DesktopModeFlags$$ExternalSyntheticLambda7
-android.window.DesktopModeFlags$$ExternalSyntheticLambda8
-android.window.DesktopModeFlags$$ExternalSyntheticLambda9
 android.window.DesktopModeFlags$ToggleOverride
 android.window.DesktopModeFlags
 android.window.DisplayAreaAppearedInfo$1
@@ -10754,6 +10696,7 @@ android.window.WindowOnBackInvokedDispatcher$$ExternalSyntheticLambda2
 android.window.WindowOnBackInvokedDispatcher$$ExternalSyntheticLambda3
 android.window.WindowOnBackInvokedDispatcher$$ExternalSyntheticLambda4
 android.window.WindowOnBackInvokedDispatcher$$ExternalSyntheticLambda5
+android.window.WindowOnBackInvokedDispatcher$$ExternalSyntheticLambda6
 android.window.WindowOnBackInvokedDispatcher$Checker
 android.window.WindowOnBackInvokedDispatcher$OnBackInvokedCallbackWrapper$$ExternalSyntheticLambda0
 android.window.WindowOnBackInvokedDispatcher$OnBackInvokedCallbackWrapper$$ExternalSyntheticLambda1
@@ -10770,6 +10713,8 @@ android.window.WindowProvider
 android.window.WindowProviderService
 android.window.WindowTokenClient
 android.window.WindowTokenClientController
+android.window.sharedsurface.SharedAnimationController
+android.window.sharedsurface.SharedSurfaceDispatcher
 com.android.apex.ApexInfo
 com.android.apex.ApexInfoList
 com.android.apex.XmlParser
@@ -11499,7 +11444,6 @@ com.android.internal.config.appcloning.AppCloningDeviceConfigHelper
 com.android.internal.config.sysui.SystemUiSystemPropertiesFlags$DebugResolver
 com.android.internal.config.sysui.SystemUiSystemPropertiesFlags$Flag
 com.android.internal.config.sysui.SystemUiSystemPropertiesFlags$FlagResolver
-com.android.internal.config.sysui.SystemUiSystemPropertiesFlags$NotificationFlags
 com.android.internal.config.sysui.SystemUiSystemPropertiesFlags
 com.android.internal.content.F2fsUtils
 com.android.internal.content.LibraryAlignmentInfo$1
@@ -11535,6 +11479,7 @@ com.android.internal.dev.perfetto.sdk.PerfettoNativeMemoryCleaner
 com.android.internal.dev.perfetto.sdk.PerfettoTrace$Category
 com.android.internal.dev.perfetto.sdk.PerfettoTrace$Session
 com.android.internal.dev.perfetto.sdk.PerfettoTrace
+com.android.internal.dev.perfetto.sdk.PerfettoTrack
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder$$ExternalSyntheticLambda0
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder$$ExternalSyntheticLambda1
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder$$ExternalSyntheticLambda2
@@ -11556,6 +11501,7 @@ com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra$FieldContainer
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra$FieldNested
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra$Flow
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra$NamedTrack
+com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra$NestedTracks
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra$PerfettoPointer
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra$Proto
 com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra
@@ -11648,6 +11594,8 @@ com.android.internal.hidden_from_bootclasspath.android.telecom.flags.Flags
 com.android.internal.hidden_from_bootclasspath.android.tracing.Flags
 com.android.internal.hidden_from_bootclasspath.android.view.accessibility.Flags
 com.android.internal.hidden_from_bootclasspath.android.view.contentcapture.flags.Flags
+com.android.internal.hidden_from_bootclasspath.android.view.flags.FeatureFlags
+com.android.internal.hidden_from_bootclasspath.android.view.flags.FeatureFlagsImpl
 com.android.internal.hidden_from_bootclasspath.android.view.flags.Flags
 com.android.internal.hidden_from_bootclasspath.android.view.inputmethod.Flags
 com.android.internal.hidden_from_bootclasspath.android.webkit.Flags
@@ -11657,6 +11605,7 @@ com.android.internal.hidden_from_bootclasspath.android.xr.FeatureFlagsImpl
 com.android.internal.hidden_from_bootclasspath.android.xr.Flags
 com.android.internal.hidden_from_bootclasspath.com.android.graphics.flags.Flags
 com.android.internal.hidden_from_bootclasspath.com.android.graphics.hwui.flags.Flags
+com.android.internal.hidden_from_bootclasspath.com.android.graphics.libgui.flags.Flags
 com.android.internal.hidden_from_bootclasspath.com.android.graphics.surfaceflinger.flags.Flags
 com.android.internal.hidden_from_bootclasspath.com.android.hardware.input.Flags
 com.android.internal.hidden_from_bootclasspath.com.android.input.flags.Flags
@@ -11900,6 +11849,7 @@ com.android.internal.os.IShellCallback$Stub
 com.android.internal.os.IShellCallback
 com.android.internal.os.KernelAllocationStats$ProcessDmabuf
 com.android.internal.os.KernelAllocationStats$ProcessGpuMem
+com.android.internal.os.KernelAllocationStats$SlabCacheStats
 com.android.internal.os.KernelAllocationStats
 com.android.internal.os.KernelCpuBpfTracking
 com.android.internal.os.KernelCpuProcStringReader$ProcFileIterator
@@ -12085,6 +12035,7 @@ com.android.internal.protolog.PerfettoProtoLogImpl
 com.android.internal.protolog.ProtoLog$1
 com.android.internal.protolog.ProtoLog
 com.android.internal.protolog.ProtoLogCacheUpdater
+com.android.internal.protolog.ProtoLogConfigurationClient$LogcatToggleListener
 com.android.internal.protolog.ProtoLogController$$ExternalSyntheticLambda0
 com.android.internal.protolog.ProtoLogController$$ExternalSyntheticLambda1
 com.android.internal.protolog.ProtoLogController
@@ -12103,6 +12054,7 @@ com.android.internal.protolog.ProtoLogDataSource
 com.android.internal.protolog.ProtoLogGroup
 com.android.internal.protolog.ProtoLogImpl
 com.android.internal.protolog.ProtoLogNative$$ExternalSyntheticLambda0
+com.android.internal.protolog.ProtoLogNative$NativeDataSourceListener
 com.android.internal.protolog.ProtoLogNative
 com.android.internal.protolog.ProtoLogViewerConfigReader
 com.android.internal.protolog.UnprocessedPerfettoProtoLogImpl$$ExternalSyntheticLambda0
@@ -12496,6 +12448,7 @@ com.android.internal.telephony.PhoneSubInfoController$$ExternalSyntheticLambda9
 com.android.internal.telephony.PhoneSubInfoController$CallPhoneMethodHelper
 com.android.internal.telephony.PhoneSubInfoController$PermissionCheckHelper
 com.android.internal.telephony.PhoneSubInfoController
+com.android.internal.telephony.PremiumSmsPolicyStore
 com.android.internal.telephony.ProxyController$1
 com.android.internal.telephony.ProxyController
 com.android.internal.telephony.RIL$RadioProxyDeathRecipient
@@ -12555,7 +12508,6 @@ com.android.internal.telephony.Sms7BitEncodingTranslator
 com.android.internal.telephony.SmsAddress
 com.android.internal.telephony.SmsApplication$SmsApplicationData
 com.android.internal.telephony.SmsApplication$SmsPackageMonitor
-com.android.internal.telephony.SmsApplication$SmsRoleListener
 com.android.internal.telephony.SmsApplication
 com.android.internal.telephony.SmsBroadcastUndelivered$1
 com.android.internal.telephony.SmsBroadcastUndelivered$ScanRawTableThread
@@ -12583,7 +12535,6 @@ com.android.internal.telephony.SmsRawData
 com.android.internal.telephony.SmsResponse
 com.android.internal.telephony.SmsStorageMonitor$1
 com.android.internal.telephony.SmsStorageMonitor
-com.android.internal.telephony.SmsUsageMonitor$1
 com.android.internal.telephony.SmsUsageMonitor$SettingsObserver
 com.android.internal.telephony.SmsUsageMonitor$SettingsObserverHandler
 com.android.internal.telephony.SmsUsageMonitor$ShortCodePatternMatcher
@@ -13095,7 +13046,6 @@ com.android.internal.telephony.metrics.MetricsCollector$$ExternalSyntheticLambda
 com.android.internal.telephony.metrics.MetricsCollector$$ExternalSyntheticLambda7
 com.android.internal.telephony.metrics.MetricsCollector$$ExternalSyntheticLambda8
 com.android.internal.telephony.metrics.MetricsCollector$$ExternalSyntheticLambda9
-com.android.internal.telephony.metrics.MetricsCollector
 com.android.internal.telephony.metrics.ModemPowerMetrics$$ExternalSyntheticLambda0
 com.android.internal.telephony.metrics.ModemPowerMetrics
 com.android.internal.telephony.metrics.ModemRestartStats
@@ -13148,6 +13098,7 @@ com.android.internal.telephony.nano.PersistAtomsProto$ImsRegistrationServiceDesc
 com.android.internal.telephony.nano.PersistAtomsProto$ImsRegistrationStats
 com.android.internal.telephony.nano.PersistAtomsProto$ImsRegistrationTermination
 com.android.internal.telephony.nano.PersistAtomsProto$IncomingSms
+com.android.internal.telephony.nano.PersistAtomsProto$MessagingReadRestrictionEvent
 com.android.internal.telephony.nano.PersistAtomsProto$NetworkRequests
 com.android.internal.telephony.nano.PersistAtomsProto$NetworkRequestsV2
 com.android.internal.telephony.nano.PersistAtomsProto$OtpEvaluationEvent
@@ -13368,9 +13319,18 @@ com.android.internal.telephony.protobuf.nano.WireFormatNano
 com.android.internal.telephony.protobuf.nano.android.ParcelableExtendableMessageNano
 com.android.internal.telephony.protobuf.nano.android.ParcelableMessageNano
 com.android.internal.telephony.protobuf.nano.android.ParcelableMessageNanoCreator
+com.android.internal.telephony.satellite.AutoEnablementController
+com.android.internal.telephony.satellite.AutoModeConnectionController
+com.android.internal.telephony.satellite.ManualEnablementController
 com.android.internal.telephony.satellite.PointingAppController
+com.android.internal.telephony.satellite.SatelliteEnablementController
+com.android.internal.telephony.satellite.SatelliteEnablementStrategy
 com.android.internal.telephony.satellite.SatelliteModemInterface
 com.android.internal.telephony.satellite.SatelliteSessionController
+com.android.internal.telephony.satellite.UpsellNotificationController$1
+com.android.internal.telephony.satellite.UpsellNotificationController$2
+com.android.internal.telephony.satellite.UpsellNotificationController$3
+com.android.internal.telephony.satellite.UpsellNotificationController$SatelliteUpsellNotificationEligibility
 com.android.internal.telephony.satellite.UpsellNotificationController
 com.android.internal.telephony.security.NullCipherNotifier
 com.android.internal.telephony.subscription.SubscriptionManagerService$SubscriptionManagerServiceCallback
@@ -13565,6 +13525,7 @@ com.android.internal.transition.TransitionConstants
 com.android.internal.usb.DumpUtils
 com.android.internal.util.AnnotationValidations
 com.android.internal.util.ArrayUtils
+com.android.internal.util.ArtBinaryXmlPullParser
 com.android.internal.util.AsyncChannel$AsyncChannelConnection
 com.android.internal.util.AsyncChannel$DeathMonitor
 com.android.internal.util.AsyncChannel$SyncMessenger$SyncHandler
@@ -13848,6 +13809,7 @@ com.android.internal.widget.MessagingTextMessage
 com.android.internal.widget.NotificationActionListLayout$$ExternalSyntheticLambda0
 com.android.internal.widget.NotificationActionListLayout
 com.android.internal.widget.NotificationExpandButton
+com.android.internal.widget.NotificationFrameLayout
 com.android.internal.widget.NotificationOptimizedLinearLayout
 com.android.internal.widget.ObservableTextView
 com.android.internal.widget.PasswordValidationError
@@ -13872,6 +13834,7 @@ com.android.modules.expresslog.MetricIds
 com.android.modules.expresslog.StatsExpressLog
 com.android.modules.utils.BaseParceledListSlice
 com.android.modules.utils.BasicShellCommandHandler
+com.android.modules.utils.BinaryXmlPullParser
 com.android.modules.utils.BinaryXmlSerializer
 com.android.modules.utils.ParceledListSlice$1
 com.android.modules.utils.ParceledListSlice
@@ -15208,6 +15171,8 @@ java.lang.MatchException
 java.lang.Math$$ExternalSyntheticBackport0
 java.lang.Math$$ExternalSyntheticBackport1
 java.lang.Math$$ExternalSyntheticBackport2
+java.lang.Math$$ExternalSyntheticBackport3
+java.lang.Math$$ExternalSyntheticBackport4
 java.lang.Math$RandomNumberGeneratorHolder
 java.lang.Math
 java.lang.NegativeArraySizeException
@@ -15255,7 +15220,9 @@ java.lang.StackWalker$Option
 java.lang.StackWalker$StackFrame
 java.lang.StackWalker
 java.lang.StrictMath$$ExternalSyntheticBackport11
+java.lang.StrictMath$$ExternalSyntheticBackport13
 java.lang.StrictMath$$ExternalSyntheticBackport4
+java.lang.StrictMath$$ExternalSyntheticBackport5
 java.lang.StrictMath
 java.lang.String$$ExternalSyntheticBackport0
 java.lang.String$$ExternalSyntheticBackport1
@@ -16446,6 +16413,7 @@ java.util.TreeMap
 java.util.TreeSet
 java.util.Tripwire$$ExternalSyntheticLambda0
 java.util.Tripwire
+java.util.UUID$$ExternalSyntheticBackportWithForwarding0
 java.util.UUID$Holder
 java.util.UUID
 java.util.UnknownFormatConversionException
@@ -17307,7 +17275,6 @@ jdk.internal.math.FloatingDecimal$ASCIIToBinaryConverter
 jdk.internal.math.FloatingDecimal$BinaryToASCIIBuffer
 jdk.internal.math.FloatingDecimal$BinaryToASCIIConverter
 jdk.internal.math.FloatingDecimal$ExceptionalBinaryToASCIIBuffer
-jdk.internal.math.FloatingDecimal$HexFloatPattern
 jdk.internal.math.FloatingDecimal$PreparedASCIIToBinaryBuffer
 jdk.internal.math.FloatingDecimal
 jdk.internal.math.FormattedFPDecimal
@@ -17315,6 +17282,7 @@ jdk.internal.math.FormattedFloatingDecimal$1
 jdk.internal.math.FormattedFloatingDecimal$Form
 jdk.internal.math.FormattedFloatingDecimal
 jdk.internal.math.MathUtils
+jdk.internal.math.ToDecimal
 jdk.internal.misc.CarrierThreadLocal
 jdk.internal.misc.ScopedMemoryAccess$ScopedAccessError
 jdk.internal.misc.TerminatingThreadLocal$1
@@ -17329,6 +17297,7 @@ jdk.internal.ref.CleanerImpl
 jdk.internal.ref.PhantomCleanable
 jdk.internal.reflect.Reflection
 jdk.internal.util.ArraysSupport
+jdk.internal.util.ByteArrayLittleEndian
 jdk.internal.util.NullableKeyValueHolder
 jdk.internal.util.Preconditions$1
 jdk.internal.util.Preconditions$2
@@ -18002,6 +17971,7 @@ sun.util.logging.PlatformLogger
 [Landroid.graphics.drawable.RippleForeground;
 [Landroid.graphics.fonts.FontVariationAxis;
 [Landroid.hardware.CameraStatus;
+[Landroid.hardware.TorchStatus;
 [Landroid.hardware.biometrics.BiometricSourceType;
 [Landroid.hardware.camera2.CameraCharacteristics$Key;
 [Landroid.hardware.camera2.marshal.MarshalQueryable;
@@ -18144,9 +18114,6 @@ sun.util.logging.PlatformLogger
 [Landroid.icu.util.CodePointTrie$Type;
 [Landroid.icu.util.CodePointTrie$ValueWidth;
 [Landroid.icu.util.Currency$CurrencyUsage;
-[Landroid.icu.util.GenderInfo$Gender;
-[Landroid.icu.util.GenderInfo$ListGenderStyle;
-[Landroid.icu.util.Holiday;
 [Landroid.icu.util.IslamicCalendar$CalculationType;
 [Landroid.icu.util.LocaleMatcher$Demotion;
 [Landroid.icu.util.LocaleMatcher$Direction;
