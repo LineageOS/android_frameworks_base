@@ -617,12 +617,10 @@ public abstract class IContextHubWrapper {
                 /* HAL -> API Type conversion */
                 final HubInfo hubInfo;
                 boolean dataFlowsSupported = false;
-                if (Flags.fmcqImplementation()) {
-                    android.hardware.contexthub.SharedDataCapabilities capabilities =
-                            halHub.sharedDataCapabilities;
-                    dataFlowsSupported =
-                            capabilities != null ? capabilities.dataFlowsSupported : false;
-                }
+                android.hardware.contexthub.SharedDataCapabilities capabilities =
+                        halHub.sharedDataCapabilities;
+                dataFlowsSupported =
+                        capabilities != null ? capabilities.dataFlowsSupported : false;
                 switch (halHub.hubDetails.getTag()) {
                     case android.hardware.contexthub.HubInfo.HubDetails.contextHubInfo:
                         ContextHubInfo contextHubInfo =
