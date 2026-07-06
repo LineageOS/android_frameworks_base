@@ -20,10 +20,13 @@ import android.content.applicationContext
 import android.content.pm.UserInfo
 import android.platform.test.annotations.EnableFlags
 import androidx.test.filters.SmallTest
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowLayoutInfo
 import com.android.compose.animation.scene.OverlayKey
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.fold.data.repository.foldPostureRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.currentValue
@@ -40,6 +43,7 @@ import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.window.layout.FakeWindowInfoTracker
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -61,20 +65,21 @@ class DualShadeEducationalTooltipsViewModelTest(
     private lateinit var underTest: DualShadeEducationalTooltipsViewModel
 
     @Before
-    fun setUp() {
-        kosmos.enableDualShade()
-        kosmos.fakeUserRepository.setUserInfos(USER_INFOS)
-        overrideResource(R.string.dual_shade_educational_tooltip_notifs, NOTIFS_TOOLTIP)
-        overrideResource(R.string.dual_shade_educational_tooltip_qs, QS_TOOLTIP)
+    fun setUp() =
+        with(kosmos) {
+            enableDualShade()
+            fakeUserRepository.setUserInfos(USER_INFOS)
+            overrideResource(R.string.dual_shade_educational_tooltip_notifs, NOTIFS_TOOLTIP)
+            overrideResource(R.string.dual_shade_educational_tooltip_qs, QS_TOOLTIP)
 
-        underTest =
-            kosmos.dualShadeEducationalTooltipsViewModelFactory.create(
-                kosmos.applicationContext,
-                ignoreTestHarness = true,
-            )
-        underTest.activateIn(kosmos.testScope)
-        kosmos.runCurrent()
-    }
+            underTest =
+                dualShadeEducationalTooltipsViewModelFactory.create(
+                    applicationContext,
+                    ignoreTestHarness = true,
+                )
+            underTest.activateIn(testScope)
+            runCurrent()
+        }
 
     @Test
     fun visibleTooltip_initiallyNull() =
@@ -184,6 +189,25 @@ class DualShadeEducationalTooltipsViewModelTest(
 
             showOverlay(Overlays.Bouncer)
             assertThat(underTest.isImportantForAccessibility).isFalse()
+        }
+
+    @Test
+    fun isFoldableDevice_true() =
+        kosmos.runTest {
+            foldPostureRepository.layoutInfo =
+                FakeWindowInfoTracker.createWindowLayoutInfo(
+                    state = FoldingFeature.State.HALF_OPENED
+                )
+
+            assertThat(underTest.isFoldableDevice).isTrue()
+        }
+
+    @Test
+    fun isFoldableDevice_false() =
+        kosmos.runTest {
+            foldPostureRepository.layoutInfo = WindowLayoutInfo(emptyList())
+
+            assertThat(underTest.isFoldableDevice).isFalse()
         }
 
     /**
