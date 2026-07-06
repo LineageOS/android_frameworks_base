@@ -52,53 +52,32 @@ class QuitFocusedAppKeyGestureHandler(
 
     override fun handleKeyGestureEvent(event: KeyGestureEvent, focusedToken: IBinder?) {
         if (event.keyGestureType != KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK) {
-            logW("Unsupported key gesture received %s", event)
+            ProtoLog.w(WM_SHELL, "Unsupported key gesture received %s", event)
             return
         }
         if (event.action == KeyGestureEvent.ACTION_GESTURE_START || event.isCancelled) {
-            logV("Quit focused app gesture not complete or cancelled")
+            ProtoLog.v(WM_SHELL, "Quit focused app gesture not complete or cancelled")
             return
         }
         val handler = desktopModeKeyGestureHandler.orElse(null)
         if (handler != null && handler.quitFocusedDesktopTask()) {
-            logV("Closed focused desktop task")
+            ProtoLog.v(WM_SHELL, "Closed focused desktop task")
             return
         }
         if (lockTaskChangeListener.isTaskLocked) {
-            logW("Device in lock task mode: Unable to quit")
+            ProtoLog.w(WM_SHELL, "Device in lock task mode: Unable to quit")
             return
         }
         try {
             val focusedTaskId = focusTransitionObserver.globallyFocusedTaskId
             if (focusedTaskId == ActivityTaskManager.INVALID_TASK_ID) {
-                logW("The global focused task not found: Unable to quit")
+                ProtoLog.w(WM_SHELL, "The global focused task not found: Unable to quit")
                 return
             }
             activityTaskManagerService.removeTask(focusedTaskId)
         } catch (e: RemoteException) {
-            logE("Unable to quit focused task %s", e)
+            ProtoLog.e(WM_SHELL, "Unable to quit focused task %s", e)
         }
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logE(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.e(WM_SHELL, "%s: $msg", TAG, *arguments)
     }
 
     companion object {

@@ -57,7 +57,7 @@ class DesktopBackNavTransitionObserver(
     }
 
     fun onInit() {
-        logD("onInit")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onInit")
     }
 
     fun onTransitionReady(transition: IBinder, info: TransitionInfo) {
@@ -78,7 +78,7 @@ class DesktopBackNavTransitionObserver(
 
             val desktopRepository = desktopUserRepositories.getProfile(taskInfo.userId)
             if (desktopRepository.isExitingDesktopTask(change)) {
-                logD("removeTaskIfNeeded taskId=%d", taskInfo.taskId)
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "removeTaskIfNeeded taskId=%d", taskInfo.taskId)
                 desktopRepository.removeTask(taskInfo.taskId)
             }
         }
@@ -86,7 +86,7 @@ class DesktopBackNavTransitionObserver(
 
     private fun handleBackNavigation(transition: IBinder, info: TransitionInfo) {
         val taskToMinimize = findTaskToMinimize(info) ?: return
-        logD("handleBackNavigation taskToMinimize=%s", taskToMinimize)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleBackNavigation taskToMinimize=%s", taskToMinimize)
         val repository = desktopUserRepositories.getProfile(taskToMinimize.taskInfo.userId)
         repository.minimizeTaskInDesk(
             displayId = taskToMinimize.displayId,
@@ -255,13 +255,6 @@ class DesktopBackNavTransitionObserver(
 
     private fun TransitionInfo.taskChanges(): List<TransitionInfo.Change> {
         return changes.filter { change -> change.taskInfo != null && change.taskInfo?.taskId != -1 }
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {

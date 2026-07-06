@@ -159,9 +159,14 @@ class DesktopMixedTransitionHandler(
         dragEvent: DragEvent? = null,
     ): IBinder {
         if (exitingImmersiveTask == null) {
-            logV("Starting mixed launch transition for task#%d", taskId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Starting mixed launch transition for task#%d",
+                taskId,
+            )
         } else {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Starting mixed launch transition for task#%d with immersive exit of task#%d",
                 taskId,
                 exitingImmersiveTask,
@@ -230,7 +235,7 @@ class DesktopMixedTransitionHandler(
                     finishCallback,
                 )
         pendingMixedTransitions.remove(pending)
-        logV("Animating pending mixed transition: %s", pending)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Animating pending mixed transition: %s", pending)
         return when (pending) {
             is PendingMixedTransition.Close ->
                 animateCloseTransition(
@@ -367,7 +372,7 @@ class DesktopMixedTransitionHandler(
             )
             .also { animated ->
                 if (!animated) {
-                    logV("No pending desktop transition")
+                    ProtoLog.v(WM_SHELL_DESKTOP_MODE, "No pending desktop transition")
                 }
             }
     }
@@ -381,10 +386,14 @@ class DesktopMixedTransitionHandler(
     ): Boolean {
         val closeChange = findCloseDesktopTaskChange(info)
         if (closeChange == null) {
-            logW("Should have closing desktop task")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "Should have closing desktop task")
             return false
         }
-        logV("Animating mixed close transition task#%s", closeChange.taskInfo?.taskId.toString())
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "Animating mixed close transition task#%s",
+            closeChange.taskInfo?.taskId.toString(),
+        )
         if (isWallpaperActivityClosing(info)) {
             // If the wallpaper activity is closing then the desktop is closing, animate the closing
             // desktop by dispatching to other transition handlers.
@@ -422,17 +431,17 @@ class DesktopMixedTransitionHandler(
                 syncedFinishCallback,
             )
         ) {
-            logW("Close handler wasn't able to start the animation")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "Close handler wasn't able to start the animation")
             return false
         }
 
         // There may be other changes to process; let other handlers process them.
         info.changes.removeAll(closeChanges)
         if (info.changes.isEmpty()) {
-            logV("No changes remaining after closing the desktop task")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "No changes remaining after closing the desktop task")
             return true
         }
-        logV("Dispatch leftover changes after handling close change")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Dispatch leftover changes after handling close change")
         return dispatchToLeftoverHandler(
             transition,
             info,
@@ -463,7 +472,7 @@ class DesktopMixedTransitionHandler(
                 ?: findFullscreenTaskLaunchChange(info, pending.launchingTask)
         if (launchChange == null) {
             check(immersiveExitChange == null)
-            logV("No launch Change, returning")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "No launch Change, returning")
             return false
         }
 
@@ -477,7 +486,8 @@ class DesktopMixedTransitionHandler(
             finishCallback.onTransitionFinished(combinedWct)
         }
 
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "Animating mixed launch transition task#%d, " +
                 "closingTopTransparentTask#%s immersiveExitTask#%s",
             launchChange.taskInfo!!.taskId,
@@ -494,7 +504,8 @@ class DesktopMixedTransitionHandler(
         }
         if (closeTopTransparentFullscreenTaskChange != null) {
             systemModalsTransitionHandler.ifPresent { handler ->
-                logV(
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
                     "Animating system modal close: taskId=%s",
                     closeTopTransparentFullscreenTaskChange.taskInfo?.taskId.toString(),
                 )
@@ -569,7 +580,7 @@ class DesktopMixedTransitionHandler(
 
         // There's nothing to animate separately, so let the leftover handler animate
         // the entire transition.
-        logV("Dispatching launch transition to leftover handler")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Dispatching launch transition to leftover handler")
         subAnimationCount = 1 + topTransparentAnimationCount
         return dispatchToLeftoverHandler(
             transition,
@@ -590,11 +601,12 @@ class DesktopMixedTransitionHandler(
     ): Boolean {
         val fromDesktopChange = findTaskChange(info, pending.fromDesktopTask)
         if (fromDesktopChange == null) {
-            logV("No from-desktop change, returning")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "No from-desktop change, returning")
             return false
         }
 
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "Animating mixed client enter fullscreen transition task#%d",
             fromDesktopChange.taskInfo!!.taskId,
         )
@@ -625,7 +637,7 @@ class DesktopMixedTransitionHandler(
             }
         val toDesktopChange = findTaskChange(info, pending.toDesktopTask)
         if (toDesktopChange == null) {
-            logV("No to-desktop change, returning")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "No to-desktop change, returning")
             return false
         }
 
@@ -635,7 +647,8 @@ class DesktopMixedTransitionHandler(
         val syncedFinishCallback =
             createFinishCallback(animCount = 1 + (if (hasSystemModal) 1 else 0), finishCallback)
 
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "Animating mixed client exit fullscreen transition task#%d, " +
                 "closingTopTransparentTask#%d",
             toDesktopChange.taskInfo!!.taskId,
@@ -643,7 +656,8 @@ class DesktopMixedTransitionHandler(
         )
         if (closeTopTransparentFullscreenTaskChange != null) {
             systemModalsTransitionHandler.ifPresent { handler ->
-                logV(
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
                     "Animating system modal close: taskId=%d",
                     closeTopTransparentFullscreenTaskChange.taskInfo?.taskId,
                 )
@@ -683,10 +697,14 @@ class DesktopMixedTransitionHandler(
             pending.minimizingTasks.filter { taskId -> findTaskChange(info, taskId) != null }
 
         if (animatingTasks.isEmpty()) {
-            logW("No minimizing desktop tasks found to animate")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "No minimizing desktop tasks found to animate")
             return false
         }
-        logV("Animating mixed minimize transition tasks: %s", animatingTasks)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "Animating mixed minimize transition tasks: %s",
+            animatingTasks,
+        )
 
         val shouldDispatchAnimation =
             if (Flags.desktopMinimizeLastTaskBugfix()) {
@@ -727,7 +745,8 @@ class DesktopMixedTransitionHandler(
             desksTransitionObserver.findDeskToDeskTransition(transition) ?: return false
 
         with(deskToDesk) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Animating mixed desk switch transition from desk=%d to desk%d",
                 fromDeskId,
                 toDeskId,
@@ -764,7 +783,7 @@ class DesktopMixedTransitionHandler(
         return if (startedUnpeek) {
             true
         } else {
-            logW("Failed to start unpeek animation for desk switch")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "Failed to start unpeek animation for desk switch")
             deskSwitchTransitionHandler.startAnimation(
                 transition,
                 info,
@@ -783,7 +802,10 @@ class DesktopMixedTransitionHandler(
         finishCallback: TransitionFinishCallback,
         deskToDesk: DesksTransitionObserver.DeskToDeskTransition,
     ): Boolean {
-        logV("Desk switch initiating while peeking. Running unpeek first.")
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "Desk switch initiating while peeking. Running unpeek first.",
+        )
         desktopHomeScreenPeekTransitionHandler.markTransition(
             transition,
             isPeek = false,
@@ -794,7 +816,10 @@ class DesktopMixedTransitionHandler(
         val syncedFinishCallback = createFinishCallback(animCount = 2, finishCallback)
 
         val unpeekFinishCallback = TransitionFinishCallback { wct ->
-            logV("Unpeek finished, starting desk switch slide animation.")
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Unpeek finished, starting desk switch slide animation.",
+            )
             val success =
                 deskSwitchTransitionHandler.startAnimation(
                     transition,
@@ -807,7 +832,10 @@ class DesktopMixedTransitionHandler(
             if (success) {
                 syncedFinishCallback.onTransitionFinished(wct)
             } else {
-                logW("Failed to start desk switch animation after unpeek")
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Failed to start desk switch animation after unpeek",
+                )
                 finishCallback.onTransitionFinished(wct)
             }
         }
@@ -831,7 +859,10 @@ class DesktopMixedTransitionHandler(
         displayId: Int,
         deskId: Int,
     ): Boolean {
-        logV("Fullscreen launch initiating while peeking. Running unpeek first.")
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "Fullscreen launch initiating while peeking. Running unpeek first.",
+        )
         desktopHomeScreenPeekTransitionHandler.markTransition(
             transition,
             isPeek = false,
@@ -842,7 +873,10 @@ class DesktopMixedTransitionHandler(
         val syncedFinishCallback = createFinishCallback(animCount = 2, finishCallback)
 
         val unpeekFinishCallback = TransitionFinishCallback { wct ->
-            logV("Unpeek finished, starting slide-to-fullscreen animation.")
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Unpeek finished, starting slide-to-fullscreen animation.",
+            )
             val success =
                 slideInFromDeskToFullscreenHandler.startAnimation(
                     transition,
@@ -855,7 +889,10 @@ class DesktopMixedTransitionHandler(
             if (success) {
                 syncedFinishCallback.onTransitionFinished(wct)
             } else {
-                logW("Failed to start slide-to-fullscreen animation after unpeek")
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Failed to start slide-to-fullscreen animation after unpeek",
+                )
                 finishCallback.onTransitionFinished(wct)
             }
         }
@@ -880,7 +917,7 @@ class DesktopMixedTransitionHandler(
     ): Boolean {
         val unpeekChanges = desktopHomeScreenPeekTransitionHandler.getHandledChanges(info)
         if (unpeekChanges.isEmpty()) {
-            logW("No unpeek changes found for RemoteUnpeekTransition")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "No unpeek changes found for RemoteUnpeekTransition")
             return pending.remoteHandler.startAnimation(
                 transition,
                 info,
@@ -911,7 +948,7 @@ class DesktopMixedTransitionHandler(
             ) {
                 syncedFinishCallback
             } else {
-                logW("Peek handler wasn't able to start the animation")
+                ProtoLog.w(WM_SHELL_DESKTOP_MODE, "Peek handler wasn't able to start the animation")
                 // If peek handler did not run, remote handler should not use the synced callback.
                 finishCallback
             }
@@ -963,7 +1000,10 @@ class DesktopMixedTransitionHandler(
         if (!hasClosingFullscreen) {
             return false
         }
-        logV("Launch transition has closing fullscreen task, trying slide animation")
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "Launch transition has closing fullscreen task, trying slide animation",
+        )
         return slideToDeskFromFullscreenTransitionHandler.startAnimation(
             transition = transition,
             info = info,
@@ -986,7 +1026,10 @@ class DesktopMixedTransitionHandler(
         }
 
         if (launchingTask == null || !launchingTask.isFullscreen) {
-            logV("No fullscreen launch change found, not using a slide-in animation.")
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "No fullscreen launch change found, not using a slide-in animation.",
+            )
             return false
         }
 
@@ -1005,7 +1048,8 @@ class DesktopMixedTransitionHandler(
                 rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(launchingTask.displayId)
         val isDesktopShown = hasClosingActiveDesk || hasClosingEmptyDesk
         if (!isDesktopShown) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Desktop not shown hasClosingDesk=%b, isHomeClosing=%b, " +
                     "isDisplayDesktopFirst=%b, not using a slide-in",
                 hasClosingActiveDesk,
@@ -1025,7 +1069,8 @@ class DesktopMixedTransitionHandler(
             )
             .also {
                 if (it) {
-                    logV(
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
                         "Animating mixed launch transition#%s as a desk-to-fullscreen slide-in " +
                             "animation.",
                         transition,
@@ -1222,20 +1267,6 @@ class DesktopMixedTransitionHandler(
             override val transition: IBinder,
             val remoteHandler: OneShotRemoteHandler,
         ) : PendingMixedTransition()
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {

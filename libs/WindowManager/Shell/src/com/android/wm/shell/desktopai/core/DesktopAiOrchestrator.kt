@@ -54,8 +54,7 @@ class DesktopAiOrchestrator(
      *   file).
      */
     private fun onTriggerReceived(config: CujConfiguration, triggerEvent: TriggerEvent) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_AI, "$TAG: Processing triggerEvent: %s", triggerEvent)
+        ProtoLog.v(WM_SHELL_DESKTOP_AI, "Processing triggerEvent: %s", triggerEvent)
         // Iterate through all registered handlers for this CUJ and execute them.
         config.handlerIds.forEach { handlerId ->
             val handler = cujHandlerRegistry.get(handlerId)

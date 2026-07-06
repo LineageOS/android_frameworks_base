@@ -42,7 +42,7 @@ class DesktopModeUiEventLogger(
      */
     fun log(uid: Int, packageName: String, event: DesktopUiEventEnum) {
         if (packageName.isEmpty() || uid < 0) {
-            logD("Skip logging since package name is empty or bad uid")
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Skip logging since package name is empty or bad uid")
             return
         }
         uiEventLogger.log(event, uid, packageName)
@@ -52,7 +52,7 @@ class DesktopModeUiEventLogger(
     fun log(taskInfo: RunningTaskInfo, event: DesktopUiEventEnum) {
         val packageName = taskInfo.baseActivity?.packageName
         if (packageName == null) {
-            logD("Skip logging due to null base activity")
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Skip logging due to null base activity")
             return
         }
         val uid = getUid(packageName, taskInfo.userId)
@@ -78,7 +78,7 @@ class DesktopModeUiEventLogger(
         event: DesktopUiEventEnum,
     ) {
         if (packageName.isEmpty() || uid < 0) {
-            logD("Skip logging since package name is empty or bad uid")
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Skip logging since package name is empty or bad uid")
             return
         }
         uiEventLogger.logWithInstanceId(event, uid, packageName, instanceId)
@@ -90,13 +90,6 @@ class DesktopModeUiEventLogger(
         } catch (e: PackageManager.NameNotFoundException) {
             INVALID_PACKAGE_UID
         }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     /** Enums for logging desktop windowing mode UiEvents. */
     enum class DesktopUiEventEnum(private val mId: Int) : UiEventEnum {

@@ -114,7 +114,8 @@ class ClientFullscreenRequestController(
         @Activity.FullscreenModeRequest mode: Int,
         callback: IRemoteCallback?,
     ): WindowContainerTransaction? {
-        logV(
+        ProtoLog.v(
+            ShellProtoLogGroup.WM_SHELL,
             "handle mode=%s task=%d hasCallback=%b transition=%s",
             Activity.fullscreenModeRequestToString(mode),
             task.taskId,
@@ -136,7 +137,7 @@ class ClientFullscreenRequestController(
                 }
                 else -> error("Unexpected fullscreen request mode: $mode")
             }
-        logV("handle result=%s", result)
+        ProtoLog.v(ShellProtoLogGroup.WM_SHELL, "handle result=%s", result)
         reportResult(callback, result)
         return result.wct
     }
@@ -152,13 +153,18 @@ class ClientFullscreenRequestController(
     }
 
     private fun reportResult(callback: IRemoteCallback?, result: FullscreenRequestHandler.Result) {
-        logV("reportResult code=%s callback=%s", requestResultToString(result.resultCode), callback)
+        ProtoLog.v(
+            ShellProtoLogGroup.WM_SHELL,
+            "reportResult code=%s callback=%s",
+            requestResultToString(result.resultCode),
+            callback,
+        )
         if (callback == null) return
         val bundle = Bundle().apply { putInt(REMOTE_CALLBACK_RESULT_KEY, result.resultCode) }
         try {
             callback.sendResult(bundle)
         } catch (e: RemoteException) {
-            logW("Failed to send result to client: %s", e)
+            ProtoLog.w(ShellProtoLogGroup.WM_SHELL, "Failed to send result to client: %s", e)
         }
     }
 
@@ -190,26 +196,17 @@ class ClientFullscreenRequestController(
     }
 
     private fun saveRestorableState(taskId: Int, result: EnterResult.Approved) {
-        logV("saveRestorableState taskId=%d state=%s", taskId, result.restorableState)
+        ProtoLog.v(
+            ShellProtoLogGroup.WM_SHELL,
+            "saveRestorableState taskId=%d state=%s",
+            taskId,
+            result.restorableState,
+        )
         taskToRestorableState[taskId] = result.restorableState
     }
 
     private fun removeRestorableState(taskId: Int): RestorableState? {
         return taskToRestorableState.remove(taskId)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(ShellProtoLogGroup.WM_SHELL, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(ShellProtoLogGroup.WM_SHELL, "%s: $msg", TAG, *arguments)
     }
 
     /** A handler capable of handling fullscreen requests. */
@@ -396,7 +393,7 @@ class ClientFullscreenRequestController(
         /** Starts monitoring. */
         @OpenForTesting
         open fun start() {
-            logV("Starting monitor for taskId=%d", taskId)
+            ProtoLog.v(ShellProtoLogGroup.WM_SHELL, "Starting monitor for taskId=%d", taskId)
             transitions.registerObserver(this)
             shellTaskOrganizer.addTaskVanishedListener(this)
         }
@@ -404,7 +401,12 @@ class ClientFullscreenRequestController(
         /** Stops monitoring. */
         @OpenForTesting
         open fun close(reason: String) {
-            logV("Closing monitor for taskId=%d, reason=%s", taskId, reason)
+            ProtoLog.v(
+                ShellProtoLogGroup.WM_SHELL,
+                "Closing monitor for taskId=%d, reason=%s",
+                taskId,
+                reason,
+            )
             transitions.unregisterObserver(this)
             shellTaskOrganizer.removeTaskVanishedListener(this)
         }
@@ -439,7 +441,12 @@ class ClientFullscreenRequestController(
         }
 
         private fun invalidate(taskToken: WindowContainerToken, reason: String) {
-            logV("Invalidating exit for taskId=%d reason=%s", taskId, reason)
+            ProtoLog.v(
+                ShellProtoLogGroup.WM_SHELL,
+                "Invalidating exit for taskId=%d reason=%s",
+                taskId,
+                reason,
+            )
             val wct =
                 WindowContainerTransaction().apply {
                     setFullscreenRequestAllowMode(taskToken, REQUEST_ALLOW_MODE_INHERIT)
@@ -449,13 +456,6 @@ class ClientFullscreenRequestController(
 
         private fun TransitionInfo.findTaskChanges(taskId: Int): List<TransitionInfo.Change> {
             return changes.filter { it.taskInfo?.taskId == taskId }
-        }
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        private fun logV(msg: String, vararg arguments: Any?) {
-            // protolog:skip-transform
-            ProtoLog.v(ShellProtoLogGroup.WM_SHELL, "%s: $msg", TAG, *arguments)
         }
     }
 

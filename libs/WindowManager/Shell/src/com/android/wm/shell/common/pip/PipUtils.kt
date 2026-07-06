@@ -74,10 +74,9 @@ object PipUtils {
                 }
             }
         } catch (e: RemoteException) {
-            // protolog:skip-transform
             ProtoLog.w(
                 ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                "$TAG: Unable to get pinned stack.",
+                "Unable to get pinned stack.",
             )
         }
         return Pair(null, 0)

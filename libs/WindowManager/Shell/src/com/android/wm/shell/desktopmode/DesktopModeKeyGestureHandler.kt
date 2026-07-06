@@ -93,18 +93,18 @@ class DesktopModeKeyGestureHandler(
 
     override fun handleKeyGestureEvent(event: KeyGestureEvent, focusedToken: IBinder?) {
         if (keyguardManager.isKeyguardLocked) {
-            logV("Key gesture is ignored because keyguard is showing")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture is ignored because keyguard is showing")
             return
         }
 
         if (shellController.isOverviewVisible(focusTransitionObserver.globallyFocusedDisplayId)) {
-            logV("Key gesture is ignored because overview is visible")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture is ignored because overview is visible")
             return
         }
 
         when (event.keyGestureType) {
             KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_TO_NEXT_DISPLAY -> {
-                logV("Key gesture MOVE_TO_NEXT_DISPLAY is handled")
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture MOVE_TO_NEXT_DISPLAY is handled")
                 getGloballyFocusedTaskToMoveToNextDisplay()?.let {
                     mainExecutor.execute {
                         desktopTasksController
@@ -118,7 +118,7 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_SWITCH_TO_PREVIOUS_DESK -> {
-                logV("Key gesture SWITCH_TO_PREVIOUS_DESK is handled")
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture SWITCH_TO_PREVIOUS_DESK is handled")
                 mainExecutor.execute {
                     desktopTasksController
                         .get()
@@ -130,7 +130,7 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_SWITCH_TO_NEXT_DESK -> {
-                logV("Key gesture SWITCH_TO_NEXT_DESK is handled")
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture SWITCH_TO_NEXT_DESK is handled")
                 mainExecutor.execute {
                     desktopTasksController
                         .get()
@@ -142,7 +142,10 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK -> {
-                logV("Key gesture MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK is handled")
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Key gesture MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK is handled",
+                )
                 mainExecutor.execute {
                     getGloballyFocusedDesktopTask()?.let { taskInfo ->
                         val repository = desktopUserRepositories.current
@@ -162,7 +165,10 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK -> {
-                logV("Key gesture MOVE_FOCUSED_TASK_TO_NEXT_DESK is handled")
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Key gesture MOVE_FOCUSED_TASK_TO_NEXT_DESK is handled",
+                )
                 mainExecutor.execute {
                     getGloballyFocusedDesktopTask()?.let { taskInfo ->
                         val repository = desktopUserRepositories.current
@@ -181,7 +187,10 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_LEFT_FREEFORM_WINDOW -> {
-                logV("Key gesture SNAP_LEFT_FREEFORM_WINDOW is handled")
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Key gesture SNAP_LEFT_FREEFORM_WINDOW is handled",
+                )
                 getGloballyFocusedDesktopTask()?.let {
                     mainExecutor.execute {
                         desktopModeWindowDecorViewModel
@@ -196,7 +205,10 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_RIGHT_FREEFORM_WINDOW -> {
-                logV("Key gesture SNAP_RIGHT_FREEFORM_WINDOW is handled")
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Key gesture SNAP_RIGHT_FREEFORM_WINDOW is handled",
+                )
                 getGloballyFocusedDesktopTask()?.let {
                     mainExecutor.execute {
                         desktopModeWindowDecorViewModel
@@ -211,12 +223,19 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAXIMIZE_FREEFORM_WINDOW -> {
-                logV("Key gesture TOGGLE_MAXIMIZE_FREEFORM_WINDOW is handled")
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Key gesture TOGGLE_MAXIMIZE_FREEFORM_WINDOW is handled",
+                )
                 getGloballyFocusedDesktopTask()?.let { taskInfo ->
                     val displayId = taskInfo.displayId
                     val displayLayout = displayController.getDisplayLayout(displayId)
                     if (displayLayout == null) {
-                        logW("Display %d is not found, task displayId might be stale", displayId)
+                        ProtoLog.w(
+                            WM_SHELL_DESKTOP_MODE,
+                            "Display %d is not found, task displayId might be stale",
+                            displayId,
+                        )
                         return
                     }
                     mainExecutor.execute {
@@ -235,7 +254,7 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_MINIMIZE_FREEFORM_WINDOW -> {
-                logV("Key gesture MINIMIZE_FREEFORM_WINDOW is handled")
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture MINIMIZE_FREEFORM_WINDOW is handled")
                 getGloballyFocusedDesktopTask()?.let {
                     mainExecutor.execute {
                         handleA11y(a11yAnnounceTextMinimizing)
@@ -244,7 +263,10 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK -> {
-                logV("Key gesture KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK is handled")
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Key gesture KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK is handled",
+                )
                 val focusedTask = getGloballyFocusedTaskToClose() ?: return
                 mainExecutor.execute {
                     handleA11y(a11yAnnounceTextClosing)
@@ -253,7 +275,7 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN -> {
-                logV("Key gesture TOGGLE_FULLSCREEN is handled")
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture TOGGLE_FULLSCREEN is handled")
                 mainExecutor.execute {
                     desktopTasksController
                         .get()
@@ -265,7 +287,7 @@ class DesktopModeKeyGestureHandler(
                 }
             }
             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK -> {
-                logV("Key gesture TOGGLE_PEEK is handled")
+                ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Key gesture TOGGLE_PEEK is handled")
                 mainExecutor.execute {
                     val displayId = focusTransitionObserver.globallyFocusedDisplayId
                     if (desktopHomeScreenPeekController.isPeeking(displayId)) {
@@ -282,13 +304,18 @@ class DesktopModeKeyGestureHandler(
     public fun quitFocusedDesktopTask(): Boolean {
         val focusedTask = getGloballyFocusedDesktopTask()
         if (focusedTask == null) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Globally focused desktop task is not found to close. focusedDisplayId=%d",
                 focusTransitionObserver.globallyFocusedDisplayId,
             )
             return false
         }
-        logV("Found focused desktop task %d to close", focusedTask.taskId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "Found focused desktop task %d to close",
+            focusedTask.taskId,
+        )
         mainExecutor.execute { desktopModeWindowDecorViewModel.get().closeTask(focusedTask) }
         return true
     }
@@ -306,7 +333,8 @@ class DesktopModeKeyGestureHandler(
 
     private fun getGloballyFocusedTaskToMoveToNextDisplay(): RunningTaskInfo? {
         getGloballyFocusedDesktopTask()?.let { desktopTask ->
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "getGloballyFocusedTaskToMoveToNextDisplay: Found globally " +
                     "focused desktop task to move: %d",
                 desktopTask.taskId,
@@ -315,19 +343,21 @@ class DesktopModeKeyGestureHandler(
         }
 
         if (!desktopState.isProjectedMode()) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "getGloballyFocusedTaskToMoveToNextDisplay: Skip focusing " +
                     "fullscreen task because the device is not " +
-                    "in the projected mode"
+                    "in the projected mode",
             )
             return null
         }
 
         if (focusTransitionObserver.globallyFocusedDisplayId != DEFAULT_DISPLAY) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "getGloballyFocusedTaskToMoveToNextDisplay: Skip focusing " +
                     "fullscreen task because the focused " +
-                    "display is not default display"
+                    "display is not default display",
             )
             return null
         }
@@ -340,7 +370,8 @@ class DesktopModeKeyGestureHandler(
             )
             .find { it.windowingMode == WINDOWING_MODE_FULLSCREEN }
             ?.let { fullscreenTask ->
-                logV(
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
                     "getGloballyFocusedTaskToMoveToNextDisplay: Found globally " +
                         "focused fullscreen task to move: %d",
                     fullscreenTask.taskId,
@@ -348,7 +379,8 @@ class DesktopModeKeyGestureHandler(
                 return@getGloballyFocusedTaskToMoveToNextDisplay fullscreenTask
             }
 
-        logW(
+        ProtoLog.w(
+            WM_SHELL_DESKTOP_MODE,
             "No globally focused task to move: globallyFocusedTaskId=%d " +
                 "globallyFocusedDisplayId=%d",
             focusTransitionObserver.globallyFocusedTaskId,
@@ -359,7 +391,11 @@ class DesktopModeKeyGestureHandler(
 
     private fun getGloballyFocusedTaskToClose(): RunningTaskInfo? {
         getGloballyFocusedDesktopTask()?.let { desktopTask ->
-            logV("getGloballyFocusedTaskToClose: Found desktop task: %d", desktopTask.taskId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "getGloballyFocusedTaskToClose: Found desktop task: %d",
+                desktopTask.taskId,
+            )
             return@getGloballyFocusedTaskToClose desktopTask
         }
         val tasks =
@@ -371,7 +407,8 @@ class DesktopModeKeyGestureHandler(
                 )
         return when (tasks.size) {
             0 -> {
-                logW(
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
                     "getGloballyFocusedTaskToClose: Task not found to close: " +
                         "globallyFocusedTaskId=%d globallyFocusedDisplayId=%d",
                     focusTransitionObserver.globallyFocusedTaskId,
@@ -382,12 +419,17 @@ class DesktopModeKeyGestureHandler(
             1 -> {
                 val task = tasks.single()
                 if (task.windowingMode == WINDOWING_MODE_FULLSCREEN) {
-                    logV("getGloballyFocusedTaskToClose: Found fullscreen task: %d", task.taskId)
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
+                        "getGloballyFocusedTaskToClose: Found fullscreen task: %d",
+                        task.taskId,
+                    )
                     task
                 } else {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "getGloballyFocusedTaskToClose: Ignored focused single non-fullscreen " +
-                            "task."
+                            "task.",
                     )
                     null
                 }
@@ -395,18 +437,26 @@ class DesktopModeKeyGestureHandler(
             2 -> {
                 val task = DesktopTasksController.getSplitFocusedTask(tasks[0], tasks[1])
                 if (task.windowingMode == WINDOWING_MODE_MULTI_WINDOW) {
-                    logV("getGloballyFocusedTaskToClose: Found split screen task: %d", task.taskId)
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
+                        "getGloballyFocusedTaskToClose: Found split screen task: %d",
+                        task.taskId,
+                    )
                     task
                 } else {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "getGloballyFocusedTaskToClose: Ignored focused pair non-split-screen " +
-                            "tasks."
+                            "tasks.",
                     )
                     null
                 }
             }
             else -> {
-                logW("getGloballyFocusedTaskToClose: Ignored focused 3+ tasks.")
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "getGloballyFocusedTaskToClose: Ignored focused 3+ tasks.",
+                )
                 null
             }
         }
@@ -425,20 +475,6 @@ class DesktopModeKeyGestureHandler(
                 text.add(eventText)
             }
         accessibilityManager.sendAccessibilityEvent(event)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {
