@@ -124,6 +124,16 @@ public class GrammaticalInflectionService extends SystemService {
         @Override
         public void setRequestedApplicationGrammaticalGender(
                 String appPackageName, int userId, int gender) {
+            final int callingUid = Binder.getCallingUid();
+            userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(),
+                    callingUid, userId, false, false, "setRequestedApplicationGrammaticalGender",
+                    null);
+            if (mPackageManagerInternal.getPackageUid(appPackageName, 0, userId) != callingUid) {
+                throw new SecurityException("Caller does not own " + appPackageName);
+            }
+            if (!GrammaticalInflectionManager.VALID_GRAMMATICAL_GENDER_VALUES.contains(gender)) {
+                throw new IllegalArgumentException("Unknown grammatical gender");
+            }
             GrammaticalInflectionService.this.setRequestedApplicationGrammaticalGender(
                     appPackageName, userId, gender);
         }
