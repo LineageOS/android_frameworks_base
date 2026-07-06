@@ -22,11 +22,14 @@ import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.Mockito.when;
 
+import android.media.RingtoneManager;
 import android.media.Utils;
 import android.net.Uri;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorInfo;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 
 import androidx.test.filters.SmallTest;
@@ -35,6 +38,7 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.server.UiServiceTestCase;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -52,6 +56,9 @@ public class VibratorHelperTest extends UiServiceTestCase {
     private static final long[] CUSTOM_PATTERN = new long[] { 100, 200, 300, 400 };
     // (amplitude, frequency, duration) triples list
     private static final float[] PWLE_PATTERN = new float[] { 1, 120, 100 };
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private Vibrator mVibrator;
 
@@ -151,6 +158,35 @@ public class VibratorHelperTest extends UiServiceTestCase {
         when(mVibrator.hasFrequencyControl()).thenReturn(true);
         assertSingleVibration(mVibratorHelper.createDefaultVibration(/* insistent= */ false));
         assertSingleVibration(mVibratorHelper.createFallbackVibration(/* insistent= */ false));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFICATION_VIBRATION_IN_SOUND_URI)
+    public void createFallbackVibration_withVibrationUri_returnsCustomVibration()
+            throws IOException {
+        when(mVibrator.getInfo()).thenReturn(VibratorInfo.EMPTY_VIBRATOR_INFO);
+        Uri backupDefaultUri = RingtoneManager.getActualDefaultRingtoneUri(getContext(),
+                RingtoneManager.TYPE_NOTIFICATION);
+        Uri baseUri = backupDefaultUri != null
+                ? backupDefaultUri : Settings.System.DEFAULT_NOTIFICATION_URI;
+        Uri validUri = getVibrationUriAppended(baseUri);
+        RingtoneManager.setActualDefaultRingtoneUri(getContext(), RingtoneManager.TYPE_NOTIFICATION,
+                validUri);
+
+        try {
+            VibrationEffect fallbackVibration =
+                    mVibratorHelper.createFallbackVibration(/* insistent= */ false);
+            assertSingleVibration(fallbackVibration);
+            VibrationEffect expectedEffect =
+                    mVibratorHelper.createVibrationEffectFromSoundUri(
+                            validUri, /* insistent= */ false);
+            assertEquals(expectedEffect, fallbackVibration);
+        } finally {
+            // Restore the original backup
+            RingtoneManager.setActualDefaultRingtoneUri(getContext(),
+                    RingtoneManager.TYPE_NOTIFICATION,
+                    backupDefaultUri);
+        }
     }
 
     private void assertRepeatingVibration(VibrationEffect effect) {
