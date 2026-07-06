@@ -18,10 +18,12 @@ package com.android.systemui.scene.ui.viewmodel
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import androidx.window.layout.FoldingFeature
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.lifecycle.ExclusiveActivatable
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.DualShadeEducationInteractor
 import com.android.systemui.scene.domain.model.DualShadeEducationModel
@@ -38,6 +40,7 @@ constructor(
     @Assisted private val context: Context,
     @Assisted private val ignoreTestHarness: Boolean,
     perDisplayRepository: PerDisplayRepository<SystemUIDisplaySubcomponent>,
+    private val activityStarter: ActivityStarter,
 ) : ExclusiveActivatable() {
 
     /**
@@ -79,6 +82,7 @@ constructor(
                         anchorBounds = anchorBounds,
                         onShown = interactor::recordNotificationsShadeTooltipImpression,
                         onDismissed = interactor::dismissNotificationsShadeTooltip,
+                        onActionButtonClick = ::openShadeSettings,
                     )
                 }
 
@@ -95,6 +99,7 @@ constructor(
                         anchorBounds = anchorBounds,
                         onShown = interactor::recordQuickSettingsShadeTooltipImpression,
                         onDismissed = interactor::dismissQuickSettingsShadeTooltip,
+                        onActionButtonClick = ::openShadeSettings,
                     )
                 }
 
@@ -110,6 +115,13 @@ constructor(
 
     private val foldPostureInteractor =
         perDisplayRepository[context.displayId]?.foldPostureInteractor
+
+    private fun openShadeSettings() {
+        activityStarter.startActivity(
+            Intent("com.android.settings.SHADE_SETTINGS"),
+            /* dismissShade= */ true,
+        )
+    }
 
     @AssistedFactory
     interface Factory {

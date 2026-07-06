@@ -19,7 +19,9 @@
 package com.android.systemui.scene.ui.composable
 
 import androidx.annotation.RawRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,7 +29,11 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
@@ -42,6 +48,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -53,9 +61,9 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
-import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
+import com.android.systemui.scene.ui.composable.DualShadeEducationalTooltip.Dimensions.DefaultPadding
 import com.android.systemui.scene.ui.viewmodel.DualShadeEducationalTooltipsViewModel
 
 @Composable
@@ -93,6 +101,7 @@ fun DualShadeEducationalTooltips(
                     },
                 onShown = visibleTooltip?.onShown,
                 onDismissed = visibleTooltip?.onDismissed,
+                onActionButtonClick = visibleTooltip?.onActionButtonClick,
             )
         },
         modifier = modifier.fillMaxSize(),
@@ -121,6 +130,7 @@ private fun AnchoredTooltip(
     @RawRes illustrationId: Int?,
     onShown: (() -> Unit)?,
     onDismissed: (() -> Unit)?,
+    onActionButtonClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val tooltipState = rememberTooltipState(initialIsVisible = false, isPersistent = true)
@@ -140,6 +150,7 @@ private fun AnchoredTooltip(
     val caretHeight = with(density) { TooltipDefaults.caretSize.height.roundToPx() }
     val gapBetweenCaretAndAnchor = with(density) { 2.dp.roundToPx() }
     val displayCutoutTop = WindowInsets.displayCutout.getTop(density)
+
     TooltipBox(
         positionProvider =
             remember(caretHeight, gapBetweenCaretAndAnchor, displayCutoutTop) {
@@ -167,16 +178,33 @@ private fun AnchoredTooltip(
             },
         tooltip = {
             RichTooltip(
-                colors =
-                    TooltipDefaults.richTooltipColors(
-                        containerColor = LocalAndroidColorScheme.current.tertiaryFixed,
-                        contentColor = LocalAndroidColorScheme.current.onTertiaryFixed,
-                    ),
                 caretShape = TooltipDefaults.caretShape(),
+                shape = RoundedCornerShape(size = 28.dp),
                 shadowElevation = 2.dp,
+                action = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(all = DefaultPadding),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        OutlinedButton(onClick = { onActionButtonClick?.invoke() }) {
+                            Text(text = stringResource(id = R.string.qs_edit_settings))
+                        }
+                        Button(onClick = { onDismissed?.invoke() }) {
+                            Text(text = stringResource(id = R.string.close_dialog_button))
+                        }
+                    }
+                },
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = text ?: "", modifier = Modifier.padding(8.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.padding(horizontal = DefaultPadding).padding(top = 32.dp),
+                ) {
+                    Text(
+                        text = text ?: "",
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
                     if (lottieComposition != null) {
                         LottieAnimation(
                             composition = lottieComposition.value,
@@ -192,5 +220,11 @@ private fun AnchoredTooltip(
         modifier = modifier,
     ) {
         Spacer(modifier = Modifier.fillMaxSize())
+    }
+}
+
+object DualShadeEducationalTooltip {
+    object Dimensions {
+        val DefaultPadding = 16.dp
     }
 }

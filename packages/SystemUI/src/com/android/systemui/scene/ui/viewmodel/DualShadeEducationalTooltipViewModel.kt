@@ -29,6 +29,8 @@ data class DualShadeEducationalTooltipViewModel(
     val onShown: () -> Unit,
     /** Notifies that the tooltip has been dismissed by the user. The UI should call this. */
     val onDismissed: () -> Unit,
+    /** Notifies that the action button has been clicked by the user. The UI should call this. */
+    val onActionButtonClick: () -> Unit,
 )
 
 data class DualShadeEducationalIllustration(
