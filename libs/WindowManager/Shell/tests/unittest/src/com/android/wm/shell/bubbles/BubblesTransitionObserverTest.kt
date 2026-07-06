@@ -38,7 +38,6 @@ import com.android.testing.wm.util.MockToken
 import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.testing.wm.util.TransitionInfoBuilder.Companion.DEFAULT_DISPLAY_ID
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyExitBubbleTransaction
@@ -195,7 +194,6 @@ class BubblesTransitionObserverTest : ShellTestCase() {
         verify(bubbleData, never()).setExpanded(false)
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testOnTransitionReady_openTaskByBubble_doesNotCollapseStack() {
         val taskInfo = createTaskInfo(taskId = 2)
@@ -299,7 +297,6 @@ class BubblesTransitionObserverTest : ShellTestCase() {
         verify(bubbleData, never()).setExpanded(false)
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testOnTransitionReady_bubbleMovingToSplit_removeBubble() {
         val taskOrganizer = mock<ShellTaskOrganizer>()
@@ -331,7 +328,6 @@ class BubblesTransitionObserverTest : ShellTestCase() {
         )
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testOnTransitionReady_noBubbles_doesNotCheckForSplitState() {
         bubbleData.stub { on { hasBubbles() } doReturn false }

@@ -25,7 +25,6 @@ import androidx.test.core.app.ApplicationProvider.getApplicationContext
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.shared.bubbles.DragZoneFactory.BubbleBarPropertiesProvider
 import com.android.wm.shell.shared.bubbles.DragZoneFactory.Companion.EXPANDED_VIEW_DROP_TARGET_HEIGHT_LIMIT_SMALL_TABLET_DP
 import com.android.wm.shell.shared.bubbles.DragZoneFactory.Companion.EXPANDED_VIEW_DROP_TARGET_HEIGHT_LIMIT_TABLET_DP
@@ -40,7 +39,7 @@ import org.junit.runner.RunWith
 private typealias DragZoneVerifier = (dragZone: DragZone) -> Unit
 
 @SmallTest
-@EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+@EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
 @RunWith(AndroidJUnit4::class)
 /** Unit tests for [DragZoneFactory]. */
 class DragZoneFactoryTest {

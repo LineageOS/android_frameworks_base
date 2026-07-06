@@ -30,7 +30,6 @@ import androidx.test.filters.SmallTest
 import com.android.internal.protolog.ProtoLog
 import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
 import com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyExitBubbleTransaction
@@ -118,7 +117,7 @@ class BubbleTaskStackListenerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ANYTHING)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
     fun onActivityRestartAttempt_inStackAppBubbleToFullscreen_notifiesTaskRemoval() {
         val captionInsetsOwner = Binder()
         mockTaskView.stub { on { getCaptionInsetsOwner() } doReturn captionInsetsOwner }
@@ -144,7 +143,7 @@ class BubbleTaskStackListenerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ANYTHING)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
     fun onActivityRestartAttempt_inStackAppBubbleToFullscreen_collapsesStack() {
         val captionInsetsOwner = Binder()
         mockTaskView.stub { on { getCaptionInsetsOwner() } doReturn captionInsetsOwner }
@@ -165,7 +164,7 @@ class BubbleTaskStackListenerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ANYTHING)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
     fun onActivityRestartAttempt_inStackAppBubbleToSplit_doesNothing() {
         task.parentTaskId = 456
         bubbleData.stub { on { getBubbleInStackWithTaskId(bubbleTaskId) } doReturn bubble }
@@ -186,7 +185,7 @@ class BubbleTaskStackListenerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ANYTHING)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
     fun onTaskMovedToFront_inStackAppBubbleToFullscreen_notifiesTaskRemoval() {
         task.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         bubbleData.stub { on { getBubbleInStackWithTaskId(bubbleTaskId) } doReturn bubble }
@@ -205,7 +204,7 @@ class BubbleTaskStackListenerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ANYTHING)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
     fun onTaskMovedToFront_withActiveTransition_doesNothing() {
         task.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         val mockTransition = mock<BubbleTransitions.BubbleTransition>()

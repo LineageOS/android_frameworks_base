@@ -37,7 +37,6 @@ import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.taskview.TaskViewTaskController;
 import com.android.wm.shell.taskview.TaskViewTransitions;
 import com.android.wm.shell.transition.Transitions;
@@ -72,10 +71,8 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
             @NonNull SurfaceControl.Transaction startTransaction,
             @NonNull SurfaceControl.Transaction finishTransaction) {
         collapseBubbleIfNeeded(info);
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            if (TransitionUtil.isOpeningType(info.getType()) && mBubbleData.hasBubbles()) {
-                removeBubbleIfLaunchingToAnotherRootTask(info);
-            }
+        if (TransitionUtil.isOpeningType(info.getType()) && mBubbleData.hasBubbles()) {
+            removeBubbleIfLaunchingToAnotherRootTask(info);
         }
     }
 
@@ -122,8 +119,7 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
 
                 // If the opening task was launched by another bubble, skip collapsing the
                 // existing one since BubbleTransitions will start a new bubble for it.
-                if (BubbleFlagHelper.enableCreateAnyBubble()
-                        && mBubbleController.getBubbleHelper().isAppBubbleTask(taskInfo)) {
+                if (mBubbleController.getBubbleHelper().isAppBubbleTask(taskInfo)) {
                     ProtoLog.d(WM_SHELL_BUBBLES_NOISY,
                             "BubblesTransitionObserver.onTransitionReady(): "
                                     + "skipping app bubble for taskId=%d", taskInfo.taskId);

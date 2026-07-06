@@ -245,7 +245,7 @@ public class BubbleTransitions {
             @NonNull TransitionRequestInfo request) {
         final TransitionHandler transitionHandler = mEnterTransitions.get(transition);
         Transitions.RequestResult result = null;
-        if (BubbleFlagHelper.enableRootTaskForBubble() && transitionHandler != null) {
+        if (transitionHandler != null) {
             result =  transitionHandler.handleRequestOnly(transition, request);
             if (result != null) {
                 wct.merge(result.mWct, true /* transfer */);
@@ -651,8 +651,7 @@ public class BubbleTransitions {
             // inflation (the task view will be in the right bounds)
             mTaskViewTransitions.removePendingTransitions(tv.getController());
             mTaskViewTransitions.enqueueRunningExternal(tv.getController(), mTransition);
-            if (BubbleFlagHelper.enableRootTaskForBubble()
-                    && mBubble.getTaskView().isSurfaceCreated()) {
+            if (mBubble.getTaskView().isSurfaceCreated()) {
                 // In case the Bubble surface has already been created, trigger the surfaceCreated
                 // immediately
                 surfaceCreated();
@@ -724,8 +723,7 @@ public class BubbleTransitions {
                     //  is no snapshot, so fallback to the open transition for now
                     mPlayConvertTaskAnimation = false;
                     found = true;
-                } else if (BubbleFlagHelper.enableRootTaskForBubble() && taskInfo != null
-                        && mBubbleHelper.isAppBubbleTask(taskInfo)) {
+                } else if (taskInfo != null && mBubbleHelper.isAppBubbleTask(taskInfo)) {
                     // Starting a new bubble from an existing expanded bubble may immediately hide
                     // the currently expanded bubble in the same transition. Ensure the surfaces
                     // stays in the TaskView vs. under the transition root.
@@ -1297,10 +1295,6 @@ public class BubbleTransitions {
         @Override
         public Transitions.RequestResult handleRequestOnly(@NonNull IBinder transition,
                 @Nullable TransitionRequestInfo request) {
-            if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-                return null;
-            }
-
             final WindowContainerTransaction wct = new WindowContainerTransaction();
             final Rect bounds = new Rect();
             mPositioner.getTaskViewRestBounds(bounds);
@@ -1551,8 +1545,7 @@ public class BubbleTransitions {
                                         + "matching change=%s, new=%s", change, chg);
                     }
                     change = chg;
-                    if (BubbleFlagHelper.enableRootTaskForBubble()
-                            && chg.getMode() != TRANSIT_CHANGE) {
+                    if (chg.getMode() != TRANSIT_CHANGE) {
                         // Prepare to animate in. This is normally pre-set in
                         // Transitions#setupStartState, but after root Task for Bubble, the opening
                         // leaf Task can be considered as dependent.

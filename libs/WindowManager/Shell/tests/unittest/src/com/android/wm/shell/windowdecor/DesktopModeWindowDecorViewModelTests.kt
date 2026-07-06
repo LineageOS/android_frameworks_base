@@ -76,7 +76,6 @@ import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.DefaultWindowDecorationActions
@@ -88,7 +87,6 @@ import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
 import junit.framework.Assert.fail
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -1489,9 +1487,6 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testOnTaskOpening_startingAppBubbleTask_skipsWindowDecorationCreation() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-        assumeTrue(BubbleFlagHelper.enableRootTaskForBubble())
-
         val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
         bubbleHelper.stub { on { isAppBubbleTask(taskInfo) } doReturn true }
 
@@ -1531,8 +1526,6 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testOnTaskChanging_collapsedBubbleTask_skipsWindowDecorationCreation() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-
         val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
         bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
 
@@ -1549,8 +1542,6 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testOnTaskChanging_convertTaskToBubble_destroysWindowDecoration() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-
         val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
         bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
         val mockDecoration = mock<WindowDecorationWrapper>()
@@ -1933,8 +1924,6 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
     fun testOnTaskOpening_convertTaskToBubble_destroysWindowDecoration() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-
         val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
         bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
         val mockDecoration = mock<WindowDecorationWrapper>()

@@ -175,7 +175,6 @@ import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellDesktopThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
@@ -6193,14 +6192,9 @@ class DesktopTasksController(
         if (desktopConfig.useDesktopOverrideDensity) {
             wct.setDensityDpi(task.token, getDefaultDensityDpi())
         }
-        val tdaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)!!
-        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-            wct.reparent(task.token, tdaInfo.token, /* onTop= */ true)
-        } else {
-            // We still want to reorder the task to top so that if the task is not on top we can
-            // still switch to it using Alt+Tab.
-            wct.reorder(task.token, /* onTop= */ true)
-        }
+        // We still want to reorder the task to top so that if the task is not on top we can
+        // still switch to it using Alt+Tab.
+        wct.reorder(task.token, /* onTop= */ true)
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         val deskId =

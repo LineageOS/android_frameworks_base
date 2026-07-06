@@ -24,7 +24,6 @@ import androidx.annotation.VisibleForTesting
 import com.android.wm.shell.Flags
 import com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleMovedToAnotherRootTask
 import com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleToFullscreen
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.taskview.TaskView
 import java.util.concurrent.Executor
 
@@ -126,45 +125,34 @@ class BubbleTaskView(
             markTaskAsTrimmable(task)
         }
 
-        if (BubbleFlagHelper.enableRootTaskForBubble()) {
-            task?.let { t ->
-                val bubble = bubbleController.getBubble(t)
+        task?.let { t ->
+            val bubble = bubbleController.getBubble(t)
+            if (
+                bubble == null || bubble.isChat || bubbleController.bubbleHelper.isAppBubbleTask(t)
+            ) {
                 if (
-                    bubble == null ||
-                        bubble.isChat ||
-                        bubbleController.bubbleHelper.isAppBubbleTask(t)
+                    task.isBubbleToFullscreen() ||
+                        task.isBubbleMovedToAnotherRootTask(bubbleController.bubbleHelper)
                 ) {
-                    if (
-                        task.isBubbleToFullscreen() ||
-                            task.isBubbleMovedToAnotherRootTask(bubbleController.bubbleHelper)
-                    ) {
-                        taskView.unregisterTask()
-                    } else if (!isCreated) {
-                        // Task should be removed if cleanup is called before the task was created.
+                    taskView.unregisterTask()
+                } else if (!isCreated) {
+                    // Task should be removed if cleanup is called before the task was created.
+                    taskView.removeTask()
+                } else if (Flags.bugDontRemoveTaskBubble()) {
+                    if (taskShouldBeRemoved) {
                         taskView.removeTask()
-                    } else if (Flags.bugDontRemoveTaskBubble()) {
-                        if (taskShouldBeRemoved) {
-                            taskView.removeTask()
-                        } else {
-                            taskView.unregisterTask()
-                            taskView.release()
-                        }
                     } else {
-                        taskView.removeTask()
+                        taskView.unregisterTask()
+                        taskView.release()
                     }
                 } else {
-                    // Just unregister the task if the task is no longer a bubble, e.g. relaunched
-                    // into split-screen, or desktop.
-                    taskView.unregisterTask()
+                    taskView.removeTask()
                 }
+            } else {
+                // Just unregister the task if the task is no longer a bubble, e.g. relaunched
+                // into split-screen, or desktop.
+                taskView.unregisterTask()
             }
-        } else if (
-            task.isBubbleToFullscreen() ||
-                task.isBubbleMovedToAnotherRootTask(bubbleController.bubbleHelper)
-        ) {
-            taskView.unregisterTask()
-        } else {
-            taskView.removeTask()
         }
     }
 

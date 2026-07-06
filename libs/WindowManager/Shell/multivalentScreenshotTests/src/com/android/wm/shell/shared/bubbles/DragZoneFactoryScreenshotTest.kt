@@ -32,7 +32,6 @@ import androidx.core.graphics.red
 import androidx.core.graphics.toColorInt
 import androidx.test.core.app.ApplicationProvider.getApplicationContext
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.shared.bubbles.DragZoneFactory.BubbleBarPropertiesProvider
 import com.android.wm.shell.shared.bubbles.DragZoneFactory.DesktopWindowModeChecker
 import com.android.wm.shell.shared.bubbles.DragZoneFactory.SplitScreenModeChecker
@@ -49,7 +48,7 @@ import platform.test.screenshot.ViewScreenshotTestRule
 import platform.test.screenshot.ViewScreenshotTestRule.Mode
 import platform.test.screenshot.getEmulatedDevicePathConfig
 
-@EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+@EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
 @RunWith(ParameterizedAndroidJunit4::class)
 class DragZoneFactoryScreenshotTest(private val param: Param) {
     companion object {

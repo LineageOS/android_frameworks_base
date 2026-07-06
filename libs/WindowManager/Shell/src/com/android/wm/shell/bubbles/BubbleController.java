@@ -138,7 +138,6 @@ import com.android.wm.shell.shared.bubbles.BubbleBarLocation.UpdateSource;
 import com.android.wm.shell.shared.bubbles.BubbleBarUpdate;
 import com.android.wm.shell.shared.bubbles.BubbleDropTargetBoundsProvider;
 import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.bubbles.ContextUtils;
 import com.android.wm.shell.shared.bubbles.DeviceConfig;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
@@ -1387,10 +1386,8 @@ public class BubbleController implements ConfigurationChangeListener,
         mSysuiProxy.getShouldRestoredEntries(savedBubbleData.getKeys(), (entries) -> {
             mMainExecutor.execute(() -> {
                 for (BubbleEntry e : entries) {
-                    if (canLaunchInTaskView(mContext, e)) {
-                        boolean showInShade = savedBubbleData.isShownInShade(e.getKey());
-                        updateBubble(e, true /* suppressFlyout */, showInShade);
-                    }
+                    boolean showInShade = savedBubbleData.isShownInShade(e.getKey());
+                    updateBubble(e, true /* suppressFlyout */, showInShade);
                 }
             });
         });
@@ -1771,7 +1768,7 @@ public class BubbleController implements ConfigurationChangeListener,
      */
     public void expandStackAndSelectBubble(ShortcutInfo info,
             @Nullable EntryPoint entryPoint, @Nullable BubbleBarLocation bubbleBarLocation) {
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) return;
+
         Bubble b = mBubbleData.getOrCreateBubble(info); // Removes from overflow
         BubbleLog.v("BubbleController.expandStackAndSelectBubble() shortcutInfo=%s", info);
         UpdateLocationRequest updateLocationRequest =
@@ -1792,7 +1789,7 @@ public class BubbleController implements ConfigurationChangeListener,
      */
     public void expandStackAndSelectBubble(Intent intent, UserHandle user,
             @Nullable EntryPoint entryPoint, @Nullable BubbleBarLocation bubbleBarLocation) {
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) return;
+
         Bubble b = mBubbleData.getOrCreateBubble(intent, user); // Removes from overflow
         BubbleLog.v("BubbleController.expandStackAndSelectBubble() intent=%s", intent);
         UpdateLocationRequest updateLocationRequest =
@@ -1810,7 +1807,7 @@ public class BubbleController implements ConfigurationChangeListener,
      */
     public void expandStackAndSelectBubble(PendingIntent pendingIntent, UserHandle user,
             @Nullable EntryPoint entryPoint, @Nullable BubbleBarLocation bubbleBarLocation) {
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) return;
+
         Bubble b = mBubbleData.getOrCreateBubble(pendingIntent, user); // Removes from overflow
         BubbleLog.v("BubbleController.expandStackAndSelectBubble() pendingIntent=%s",
                 pendingIntent);
@@ -1828,7 +1825,7 @@ public class BubbleController implements ConfigurationChangeListener,
     private void expandStackAndSelectAppBubble(Bubble b,
             @Nullable EntryPoint entryPoint,
             @Nullable UpdateLocationRequest updateLocationRequest) {
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) return;
+
         if (entryPoint != null) {
             mLogger.logEntryPoint(isShowingAsBubbleBar(), entryPoint, b.getPackageName());
         }
@@ -1863,7 +1860,7 @@ public class BubbleController implements ConfigurationChangeListener,
      */
     public void expandStackAndSelectBubble(ActivityManager.RunningTaskInfo taskInfo,
             @Nullable BubbleTransitions.DragData dragData) {
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) return;
+
         if (taskInfo == null) {
             BubbleLog.w(
                     "BubbleController.expandStackAndSelectBubble() unexpectedly null taskInfo, so"
@@ -2466,11 +2463,9 @@ public class BubbleController implements ConfigurationChangeListener,
     }
 
     private void onEntryAdded(BubbleEntry entry) {
-        if (canLaunchInTaskView(mContext, entry)) {
-            mLogger.logEntryPoint(isShowingAsBubbleBar(), EntryPoint.NOTIFICATION,
-                    entry.getStatusBarNotification().getPackageName());
-            updateBubble(entry);
-        }
+        mLogger.logEntryPoint(isShowingAsBubbleBar(), EntryPoint.NOTIFICATION,
+                entry.getStatusBarNotification().getPackageName());
+        updateBubble(entry);
     }
 
     @VisibleForTesting
@@ -2479,11 +2474,10 @@ public class BubbleController implements ConfigurationChangeListener,
             return;
         }
         // shouldBubbleUp checks canBubble & for bubble metadata
-        boolean shouldBubble = shouldBubbleUp && canLaunchInTaskView(mContext, entry);
-        if (!shouldBubble && mBubbleData.hasAnyBubbleWithKey(entry.getKey())) {
+        if (!shouldBubbleUp && mBubbleData.hasAnyBubbleWithKey(entry.getKey())) {
             // It was previously a bubble but no longer a bubble -- lets remove it
             removeBubble(entry.getKey(), DISMISS_NO_LONGER_BUBBLE);
-        } else if (shouldBubble && entry.isBubble()) {
+        } else if (shouldBubbleUp && entry.isBubble()) {
             if (!mBubbleData.hasAnyBubbleWithKey(entry.getKey())) {
                 // only log the entry point if this is a newly promoted bubble
                 mLogger.logEntryPoint(isShowingAsBubbleBar(), EntryPoint.NOTIFICATION_BUBBLE_BUTTON,
@@ -3262,35 +3256,6 @@ public class BubbleController implements ConfigurationChangeListener,
             }
         }
         pw.println();
-    }
-
-    /**
-     * Whether an intent is properly configured to display in a
-     * {@link TaskView}.
-     *
-     * Keep checks in sync with BubbleExtractor#canLaunchInTaskView. Typically
-     * that should filter out any invalid bubbles, but should protect SysUI side just in case.
-     *
-     * @param context the context to use.
-     * @param entry   the entry to bubble.
-     */
-    boolean canLaunchInTaskView(Context context, BubbleEntry entry) {
-        if (BubbleFlagHelper.enableCreateAnyBubble()) return true;
-        PendingIntent intent = entry.getBubbleMetadata() != null
-                ? entry.getBubbleMetadata().getIntent()
-                : null;
-        if (entry.getBubbleMetadata() != null
-                && entry.getBubbleMetadata().getShortcutId() != null) {
-            return true;
-        }
-        if (intent == null) {
-            Log.w(TAG, "Unable to create bubble -- no intent: " + entry.getKey());
-            return false;
-        }
-        PackageManager packageManager = getPackageManagerForUser(
-                context, entry.getStatusBarNotification().getUser().getIdentifier());
-        return mResizabilityChecker.isResizableActivity(intent.getIntent(), packageManager,
-                entry.getKey());
     }
 
     /** Gets the {@link PackageManager} for the user's context. */
@@ -4077,30 +4042,27 @@ public class BubbleController implements ConfigurationChangeListener,
                     return;
                 }
             }
-            if (BubbleFlagHelper.enableCreateAnyBubble()) {
-                // When removing the last bubble, BubbleData has already removed the bubble from
-                // the stack before this call occurs. Without this check, the TO_BACK transition
-                // would trigger DesktopModeWindowDecorViewModel#onTaskChanging, which
-                // incorrectly creates desktop mode window decorations for the removed bubble task
-                // since AppHandleAndHeaderVisibilityHelper#allowedForTask can't find the task in
-                // the bubble stack anymore. These decorations then "leak" because the task will be
-                // closed in the subsequent CLOSE transition. See b/416655338 for more details.
-                if (!visible && !mBubbleData.hasBubbleInStackWithTaskView(taskView)) {
-                    return;
-                }
 
-                final WindowContainerTransaction wct = getTransactionToUpdateVisibility(taskView,
-                        visible);
-
-                // The transaction to hide the TaskView can be executed on the executor to avoid
-                // blocking the calling thread.
-                final boolean nonBlocking = !visible;
-                // Use reorder instead of always-on-top with hidden.
-                mBaseTransitions.setTaskViewVisible(taskView, visible, true /* reorder */,
-                        false /* toggleHiddenOnReorder */, nonBlocking, wct);
-            } else {
-                mBaseTransitions.setTaskViewVisible(taskView, visible);
+            // When removing the last bubble, BubbleData has already removed the bubble from
+            // the stack before this call occurs. Without this check, the TO_BACK transition
+            // would trigger DesktopModeWindowDecorViewModel#onTaskChanging, which
+            // incorrectly creates desktop mode window decorations for the removed bubble task
+            // since AppHandleAndHeaderVisibilityHelper#allowedForTask can't find the task in
+            // the bubble stack anymore. These decorations then "leak" because the task will be
+            // closed in the subsequent CLOSE transition. See b/416655338 for more details.
+            if (!visible && !mBubbleData.hasBubbleInStackWithTaskView(taskView)) {
+                return;
             }
+
+            final WindowContainerTransaction wct = getTransactionToUpdateVisibility(taskView,
+                    visible);
+
+            // The transaction to hide the TaskView can be executed on the executor to avoid
+            // blocking the calling thread.
+            final boolean nonBlocking = !visible;
+            // Use reorder instead of always-on-top with hidden.
+            mBaseTransitions.setTaskViewVisible(taskView, visible, true /* reorder */,
+                    false /* toggleHiddenOnReorder */, nonBlocking, wct);
         }
 
         /**
@@ -4110,9 +4072,7 @@ public class BubbleController implements ConfigurationChangeListener,
         @Nullable
         private WindowContainerTransaction getTransactionToUpdateVisibility(
                 TaskViewTaskController taskView, boolean visible) {
-            if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-                return null;
-            } else if (!mBubbleHelper.isAppBubbleTask(taskView.getTaskInfo())) {
+            if (!mBubbleHelper.isAppBubbleTask(taskView.getTaskInfo())) {
                 return null;
             }
 

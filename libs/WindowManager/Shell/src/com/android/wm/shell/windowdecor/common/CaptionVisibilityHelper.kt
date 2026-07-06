@@ -29,7 +29,6 @@ import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity.Companion.isWallpaperTask
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import java.util.Optional
@@ -132,17 +131,12 @@ class CaptionVisibilityHelper(
         // to the bottom to hide its task view. So, we need to explicitly check here to prevent
         // showing app handles for bubbles.
         fun ActivityManager.RunningTaskInfo.isBubble(): Boolean =
-            if (BubbleFlagHelper.enableCreateAnyBubble()) {
-                bubbleController
-                    .map { controller ->
-                        controller.hasStableBubbleForTask(taskId) ||
-                            (BubbleFlagHelper.enableRootTaskForBubble() &&
-                                controller.bubbleHelper.isAppBubbleTask(this))
-                    }
-                    .orElse(false)
-            } else {
-                false
-            }
+            bubbleController
+                .map { controller ->
+                    controller.hasStableBubbleForTask(taskId) ||
+                        controller.bubbleHelper.isAppBubbleTask(this)
+                }
+                .orElse(false)
 
         // When window decoration for all tasks is enabled, tasks without standard activity
         // types and wallpaper tasks should already be filtered out, so these do not need to

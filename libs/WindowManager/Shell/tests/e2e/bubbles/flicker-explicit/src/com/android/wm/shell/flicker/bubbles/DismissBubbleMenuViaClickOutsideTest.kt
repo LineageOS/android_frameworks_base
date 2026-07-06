@@ -18,7 +18,6 @@ package com.android.wm.shell.flicker.bubbles
 
 import android.platform.systemui_tapl.ui.Root
 import android.platform.test.annotations.Presubmit
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.NavBar
 import android.tools.helpers.SYSTEMUI_PACKAGE
 import androidx.test.filters.RequiresDevice
@@ -27,7 +26,6 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.android.server.wm.flicker.helpers.ChatBubbleActivityHelper
 import com.android.server.wm.flicker.helpers.LaunchBubbleHelper
-import com.android.wm.shell.Flags
 import com.android.wm.shell.Utils.testSetupRule
 import com.android.wm.shell.flicker.bubbles.testcase.BubbleAppShowsAtEndTestCases
 import com.android.wm.shell.flicker.bubbles.utils.AssumptionRule
@@ -49,7 +47,6 @@ import org.junit.runners.Parameterized.Parameters
  *
  * To run this test: `atest WMShellExplicitFlickerTestsBubbles:DismissBubbleMenuViaClickOutsideTest`
  */
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit

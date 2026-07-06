@@ -50,35 +50,18 @@ class BubbleFeatureConfigTest : ShellTestCase() {
         bubbleFeatureConfig = BubbleFeatureConfigImpl(context, desktopState)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun areAppBubblesSupported_lowRam() {
         whenever(activityManager.isLowRamDevice).thenReturn(true)
         assertThat(bubbleFeatureConfig.areAppBubblesSupported()).isFalse()
     }
 
-    @DisableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    @Test
-    fun areAppBubblesSupported_noFlag() {
-        assertThat(bubbleFeatureConfig.areAppBubblesSupported()).isFalse()
-    }
-
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun areAppBubblesSupported() {
         whenever(activityManager.isLowRamDevice).thenReturn(false)
         assertThat(bubbleFeatureConfig.areAppBubblesSupported()).isTrue()
     }
 
-    @DisableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    @EnableFlags(Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING)
-    @Test
-    fun areAppBubblesSupported_desktopWindowingSupported_appBubblesDisabled() {
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        assertThat(bubbleFeatureConfig.areAppBubblesSupported()).isFalse()
-    }
-
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @DisableFlags(Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING)
     @Test
     fun areAppBubblesSupported_desktopWindowingSupported_disableAppBubbleFlagDisabled() {
@@ -86,7 +69,6 @@ class BubbleFeatureConfigTest : ShellTestCase() {
         assertThat(bubbleFeatureConfig.areAppBubblesSupported()).isTrue()
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @EnableFlags(Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING)
     @Test
     fun areAppBubblesSupported_desktopWindowingEnabled() {
@@ -94,7 +76,6 @@ class BubbleFeatureConfigTest : ShellTestCase() {
         assertThat(bubbleFeatureConfig.areAppBubblesSupported()).isFalse()
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @EnableFlags(Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING)
     @Test
     fun areAppBubblesSupported_desktopWindowingDisabled() {

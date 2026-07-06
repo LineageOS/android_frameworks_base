@@ -1169,10 +1169,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun startDrag_noDesktop_layerOrder_taskOnHomeOnWallpaper() {
         mContext.orCreateTestableResources.addOverride(
             com.android.internal.R.bool.config_canInternalDisplayHostDesktops,

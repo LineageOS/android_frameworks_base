@@ -296,10 +296,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testDefaultIndicators_enableBubbleToFullscreen() {
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
         var result = visualIndicator.updateIndicatorType(PointF(10f, 1500f))
@@ -329,10 +326,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testDefaultIndicators_foldable_enableBubbleToFullscreen_dragFromFullscreen() {
         setUpFoldable()
 
@@ -363,10 +357,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING)
     fun testDefaultIndicators_foldable_enableBubbleToFullscreen_dragFromSplit() {
         setUpFoldable()
@@ -414,10 +405,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testDefaultIndicators_foldable_topBottomSplit() {
         setUpFoldable()
 
@@ -812,10 +800,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testBubbleLeftVisualIndicatorSize() {
         val dropTargetBounds = Rect(100, 100, 500, 1500)
         whenever(bubbleBoundsProvider.getBubbleBarExpandedViewDropTargetBounds(/* onLeft= */ true))
@@ -833,10 +818,7 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testBubbleRightVisualIndicatorSize() {
         val dropTargetBounds = Rect(1900, 100, 2300, 1500)
         whenever(bubbleBoundsProvider.getBubbleBarExpandedViewDropTargetBounds(/* onLeft= */ false))
