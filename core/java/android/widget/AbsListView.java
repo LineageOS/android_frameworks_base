@@ -265,6 +265,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      */
     private final Thread mOwnerThread;
 
+    private boolean mIsTracingDrag = false;
+
     /**
      * Controls if/how the user may choose/check items in the list
      */
@@ -4146,6 +4148,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                 mPositionScroller.stop();
             }
             mTouchMode = TOUCH_MODE_OVERSCROLL;
+            beginDragTrace();
             mMotionX = (int) ev.getX();
             mMotionY = (int) ev.getY();
             mLastY = mMotionY;
@@ -4162,6 +4165,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                     // Stopped a fling. It is a scroll.
                     createScrollingCache();
                     mTouchMode = TOUCH_MODE_SCROLL;
+                    beginDragTrace();
                     mMotionCorrection = 0;
                     motionPosition = findMotionRow(y);
                     if (mFlingRunnable != null) {
@@ -4271,6 +4275,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     }
 
     private void onTouchUp(MotionEvent ev) {
+        endDragTrace();
         switch (mTouchMode) {
             case TOUCH_MODE_DOWN:
             case TOUCH_MODE_TAP:
@@ -4527,6 +4532,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     }
 
     private void onTouchCancel() {
+        endDragTrace();
         switch (mTouchMode) {
         case TOUCH_MODE_OVERSCROLL:
             if (mFlingRunnable == null) {
@@ -4961,6 +4967,22 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
+    private void beginDragTrace() {
+        if (!mIsTracingDrag && mActivePointerId != INVALID_POINTER) {
+            Trace.asyncTraceBegin(
+                    Trace.TRACE_TAG_VIEW, "AbsListView#drag", System.identityHashCode(this));
+            mIsTracingDrag = true;
+        }
+    }
+
+    private void endDragTrace() {
+        if (mIsTracingDrag) {
+            Trace.asyncTraceEnd(
+                    Trace.TRACE_TAG_VIEW, "AbsListView#drag", System.identityHashCode(this));
+            mIsTracingDrag = false;
+        }
+    }
+
     /**
      * Fires an "on scroll state changed" event to the registered
      * {@link android.widget.AbsListView.OnScrollListener}, if any. The state change
@@ -4970,6 +4992,11 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123769710)
     void reportScrollStateChange(int newState) {
+        if (newState == OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) {
+            beginDragTrace();
+        } else {
+            endDragTrace();
+        }
         if (newState != mLastScrollState) {
             if (mOnScrollListener != null) {
                 mLastScrollState = newState;
