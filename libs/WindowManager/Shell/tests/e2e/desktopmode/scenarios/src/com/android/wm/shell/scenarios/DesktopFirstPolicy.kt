@@ -23,6 +23,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.platform.systemui_tapl.ui.Root
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.uiautomatorhelpers.DeviceHelpers
+import android.platform.uiautomatorhelpers.WaitUtils
 import android.tools.device.apphelpers.BrowserAppHelper
 import android.tools.device.apphelpers.SettingsHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -236,6 +237,8 @@ abstract class DesktopFirstPolicy(
                 Root.get().openNotificationShadeWithRetry()
                 val notification =
                     DeviceHelpers.waitForObj(By.text(NotificationAppHelper.NOTIFICATION_TEXT))
+                // Explicitly wait for the shade expansion animation to finish and bounds to settle
+                WaitUtils.waitForValueToSettle("Notification bounds") { notification.visibleBounds }
                 notification.click()
             }
         }
