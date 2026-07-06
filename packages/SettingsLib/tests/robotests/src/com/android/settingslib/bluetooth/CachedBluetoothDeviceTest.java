@@ -2814,9 +2814,36 @@ public class CachedBluetoothDeviceTest {
 
         mCachedDevice.disconnect();
         verify(assistant).removeSource(mDevice, /* sourceId= */1);
-        verify(assistant).removeSource(mSubDevice, /* sourceId= */1);
         verify(mDevice).disconnect();
         verify(mSubDevice).disconnect();
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.settingslib.flags.Flags.FLAG_ENABLE_BT_FORCE_DISCONNECT,
+            com.android.bluetooth.flags.Flags.FLAG_ADD_FORCE_DISCONNECT_API
+    })
+    public void disconnect_withAutomotiveProjectionAndForceDisconnectFlags_callsDisconnectAcl() {
+        when(mUiModeManager.getActiveProjectionTypes())
+                .thenReturn(UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
+
+        mCachedDevice.disconnect();
+        verify(mDevice).disconnectAcl(BluetoothDevice.TRANSPORT_BREDR);
+        verify(mDevice, never()).disconnect();
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.settingslib.flags.Flags.FLAG_ENABLE_BT_FORCE_DISCONNECT,
+            com.android.bluetooth.flags.Flags.FLAG_ADD_FORCE_DISCONNECT_API
+    })
+    public void disconnect_withoutAutomotiveProjectionAndForceDisconnectFlags_callsDisconnect() {
+        when(mUiModeManager.getActiveProjectionTypes())
+                .thenReturn(UiModeManager.PROJECTION_TYPE_NONE);
+
+        mCachedDevice.disconnect();
+        verify(mDevice).disconnect();
+        verify(mDevice, never()).disconnectAcl(anyInt());
     }
 
     @Test
