@@ -721,7 +721,6 @@ public final class InputManager {
      * @see KeyEvent#isGamepadButton(int)
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void remapControllerButton(@NonNull InputDeviceIdentifier identifier,
             @ControllerButton int fromButton, int toKeyCode) {
@@ -743,7 +742,6 @@ public final class InputManager {
      * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void removeControllerButtonRemapping(@NonNull InputDeviceIdentifier identifier,
             @ControllerButton int fromButton) {
@@ -761,7 +759,6 @@ public final class InputManager {
      * @param identifier The unique identifier for the device.
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void clearAllControllerButtonRemappings(@NonNull InputDeviceIdentifier identifier) {
         Objects.requireNonNull(identifier, "Device identifier must not be null");
@@ -779,7 +776,6 @@ public final class InputManager {
      * @return a {fromButton, toKeycode} map that contains the existing controller button remapping.
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @NonNull
     @SuppressWarnings("unchecked")
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
@@ -832,8 +828,7 @@ public final class InputManager {
      *     for the key.
      * @param toAxis The axis that it is mapped to.
      */
-    @TestApi // Effectively hidden, useful for being tested in isolation.
-    @SuppressWarnings("UnflaggedApi")
+    @TestApi
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void remapControllerButtonToAxis(
             @NonNull InputDeviceIdentifier identifier,
@@ -859,8 +854,7 @@ public final class InputManager {
      *     for the button.
      * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
      */
-    @TestApi // Effectively hidden, useful for being tested in isolation.
-    @SuppressWarnings("UnflaggedApi")
+    @TestApi
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void removeControllerButtonToAxisRemapping(
             @NonNull InputDeviceIdentifier identifier, @ControllerButton int fromButton) {
@@ -879,8 +873,7 @@ public final class InputManager {
      *
      * @param identifier The unique identifier for the device.
      */
-    @TestApi // Effectively hidden, useful for being tested in isolation.
-    @SuppressWarnings("UnflaggedApi")
+    @TestApi
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void clearAllControllerButtonToAxisRemappings(
             @NonNull InputDeviceIdentifier identifier) {
@@ -902,7 +895,6 @@ public final class InputManager {
      * @throws IllegalArgumentException if the provided fromAxis or toAxis is not a valid axis
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void remapControllerAxis(@NonNull InputDeviceIdentifier identifier,
             @MotionEvent.Axis int fromAxis, @MotionEvent.Axis int toAxis) {
@@ -923,7 +915,6 @@ public final class InputManager {
      * @throws IllegalArgumentException if the provided fromAxis is not a valid axis
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void removeControllerAxisRemapping(@NonNull InputDeviceIdentifier identifier,
             @MotionEvent.Axis int fromAxis) {
@@ -941,7 +932,6 @@ public final class InputManager {
      * @param identifier The unique identifier for the device.
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
     public void clearAllControllerAxisRemappings(@NonNull InputDeviceIdentifier identifier) {
         Objects.requireNonNull(identifier, "Device identifier must not be null");
@@ -960,7 +950,6 @@ public final class InputManager {
      * fromAxis and toAxis are {@link MotionEvent.Axis}.
      */
     @TestApi
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
     @NonNull
     @SuppressWarnings("unchecked")
     @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)

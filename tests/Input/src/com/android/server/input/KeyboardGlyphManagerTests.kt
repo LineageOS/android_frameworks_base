@@ -159,7 +159,7 @@ class KeyboardGlyphManagerTests {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_KEYBOARD_GLYPH_MAP, Flags.FLAG_CONTROLLER_REMAPPING)
+    @EnableFlags(Flags.FLAG_KEYBOARD_GLYPH_MAP)
     fun testGlyphMapCorrectlyLoaded() {
         val glyphMap = keyboardGlyphManager.getKeyGlyphMap(DEVICE_ID)
         // Test glyph map used in this test: {@see test_glyph_map.xml}
