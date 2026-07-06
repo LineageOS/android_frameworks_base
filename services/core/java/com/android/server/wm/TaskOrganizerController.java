@@ -867,6 +867,8 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
         }
         final Task task = builder.build();
 
+        task.setCanLeafTasksResizeFreely(properties.canLeafTasksResizeFreely());
+
         if (properties.isForceLeafTasksNonOccluding()) {
             task.setForceLeafTasksNonOccluding(true);
         }

@@ -17,9 +17,11 @@
 package com.android.server.wm;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
+import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.InsetsFrameProvider.SOURCE_ATTACHED_CONTAINER_BOUNDS;
 import static android.view.InsetsSource.ID_IME;
@@ -1427,6 +1429,47 @@ public class WindowStateTests extends WindowTestsBase {
                 win.getProcess().getThread().asBinder());
         WindowStateResizeItem ri = (WindowStateResizeItem) ct.getTransactionItems().getLast();
         assertTrue(ri.getSyncWithBuffersForTest());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testComputeDragResizing_flagDisabled() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FREEFORM)
+                .build();
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(rootTask)
+                .build();
+        final WindowState win = newWindowBuilder("win", TYPE_APPLICATION)
+                .setWindowToken(activity)
+                .build();
+        win.mAttrs.width = MATCH_PARENT;
+        win.mAttrs.height = MATCH_PARENT;
+        rootTask.setDragResizing(true);
+        assertTrue(win.computeDragResizing());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testComputeDragResizing_flagEnabled() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        rootTask.setCanLeafTasksResizeFreely(true);
+        final Task leafTask = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(leafTask)
+                .build();
+        final WindowState win = newWindowBuilder("win", TYPE_APPLICATION)
+                .setWindowToken(activity)
+                .build();
+        win.mAttrs.width = MATCH_PARENT;
+        win.mAttrs.height = MATCH_PARENT;
+        leafTask.setDragResizing(true);
+        assertTrue(win.computeDragResizing());
     }
 
     @Test

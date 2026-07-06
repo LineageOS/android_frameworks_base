@@ -248,6 +248,56 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeToBounds_flagDisabled() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FREEFORM)
+                .build();
+        final Rect bounds = new Rect(0, 0, 100, 200);
+        assertTrue(task.canResizeToBounds(bounds));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeToBounds_flagEnabled() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setCanLeafTasksResizeFreely(true);
+        final Rect bounds = new Rect(0, 0, 100, 200);
+        assertTrue(rootTask.canResizeToBounds(bounds));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeFreely_flagEnabled_fullscreen() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setCanLeafTasksResizeFreely(true);
+        final Task childTask = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        assertFalse(childTask.canResizeFreely());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeFreely_flagEnabled_multiWindow() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setCanLeafTasksResizeFreely(true);
+        final Task childTask = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        assertTrue(childTask.canResizeFreely());
+    }
+
+    @Test
     public void testReparent() {
         final Task taskController1 = createTask(mDisplayContent);
         final Task task = createTaskInRootTask(taskController1, 0 /* userId */);

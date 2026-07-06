@@ -687,6 +687,8 @@ class Task extends TaskFragment {
     /** @see #isInteractive() */
     private boolean mIsInteractive;
 
+    private boolean mCanLeafTasksResizeFreely;
+
     private Task(ActivityTaskManagerService atmService, int taskId, Intent intent,
             Intent affinityIntent, String affinity, String rootAffinity,
             ComponentName realActivity, ComponentName origActivity, boolean rootWasReset,
@@ -852,7 +854,10 @@ class Task extends TaskFragment {
         updateTaskDescription();
     }
 
-    boolean resize(Rect bounds, int resizeMode, boolean preserveWindow) {
+    /**
+     * Resizes the task to the given bounds with a specified resize mode.
+     */
+    void resize(Rect bounds, int resizeMode, boolean preserveWindow) {
         mAtmService.deferWindowLayout();
 
         try {
@@ -867,7 +872,7 @@ class Task extends TaskFragment {
                     // re-restore the task so it can have the proper root task association.
                     mTaskSupervisor.restoreRecentTaskLocked(this, null, !ON_TOP);
                 }
-                return true;
+                return;
             }
 
             if (!canResizeToBounds(bounds)) {
@@ -902,9 +907,7 @@ class Task extends TaskFragment {
                 }
             }
             saveLaunchingStateIfNeeded();
-
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-            return kept;
         } finally {
             mAtmService.continueWindowLayout();
         }
@@ -1098,7 +1101,7 @@ class Task extends TaskFragment {
         final int oldUserId = mUserId;
         mUserId = UserHandle.getUserId(info.getUid());
 
-        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+        if (Flags.restoreTaskStatePerDisplay()) {
             if (oldUserId != mUserId) {
                 getRootTask().updateBgUserVisibleTaskTracking(oldUserId);
             }
@@ -2068,15 +2071,20 @@ class Task extends TaskFragment {
         }
     }
 
+    // TODO(b/410687864): investigate if we should just check whether a task canResizeFreely or
+    // selfMovable in ATMS#resizeTask.
     /**
      * Check that a given bounds matches the application requested orientation.
+     * Note that the check only applies for {@link #canResizeFreely()} tasks. If a task can not be
+     * resized freely. The behavior is handled by WM policy.
      *
      * @param bounds The bounds to be tested.
      * @return True if the requested bounds are okay for a resizing request.
      */
-    private boolean canResizeToBounds(Rect bounds) {
-        if (bounds == null || !inFreeformWindowingMode()) {
-            // Note: If not on the freeform workspace, we ignore the bounds.
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    boolean canResizeToBounds(@Nullable Rect bounds) {
+        if (bounds == null || !canResizeFreely()) {
+            // If the task doesn't support resize freely, we ignore the bound check.
             return true;
         }
         final boolean landscape = bounds.width() > bounds.height();
@@ -3150,6 +3158,31 @@ class Task extends TaskFragment {
                 || mSupportsPictureInPicture;
     }
 
+    /**
+     * Returns whether this task can resize freely.
+     */
+    boolean canResizeFreely() {
+        if (!Flags.freeformDeprecationEnabled()) {
+            return inFreeformWindowingMode();
+        }
+        if (getWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
+            return false;
+        }
+        if (!isLeafTask()) {
+            return false;
+        }
+        final Task parentTask = getParent() != null ? getParent().asTask() : null;
+        final Task organizedParentTask = parentTask != null
+                ? parentTask.getCreatedByOrganizerTask() : null;
+        return organizedParentTask != null && organizedParentTask.mCanLeafTasksResizeFreely;
+    }
+
+    /**
+     * Sets whether the Task's child leaf tasks can resize freely.
+     */
+    void setCanLeafTasksResizeFreely(boolean canLeafTasksResizeFreely) {
+        mCanLeafTasksResizeFreely = canLeafTasksResizeFreely;
+    }
 
     /**
      * @return true if the activity that started this task has caption insets excluded from its

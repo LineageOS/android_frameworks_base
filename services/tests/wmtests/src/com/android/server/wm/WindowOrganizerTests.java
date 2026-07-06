@@ -93,6 +93,7 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -2736,6 +2737,20 @@ public class WindowOrganizerTests extends WindowTestsBase {
     @Test(expected = IllegalArgumentException.class)
     public void testTaskPropertiesRequest_setForceTranslucent_conflict() {
         new TaskPropertiesRequest().setForceOpaque(true).setForceTranslucent(true);
+    }
+
+    @Test(expected = UnsupportedOperationException.class)
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testTaskPropertiesRequest_setCanLeafTasksResizeFreely_flagDisabled() {
+        new TaskPropertiesRequest().setCanLeafTasksResizeFreely(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testTaskPropertiesRequest_setCanLeafTasksResizeFreely_flagEnabled() {
+        final TaskPropertiesRequest request = new TaskPropertiesRequest()
+                .setCanLeafTasksResizeFreely(true);
+        assertTrue(request.canLeafTasksResizeFreely());
     }
 
     @Test
