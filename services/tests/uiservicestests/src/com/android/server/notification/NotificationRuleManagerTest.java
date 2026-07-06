@@ -153,6 +153,11 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         mContext.setMockPackageManager(mPm);
         mContext.addMockSystemService(UserManager.class, mUm);
 
+        when(mUmInternal.exists(mUser.id)).thenReturn(true);
+        when(mUmInternal.exists(mUserSecondary.id)).thenReturn(true);
+        when(mUmInternal.exists(mUserProfile.id)).thenReturn(true);
+        when(mUmInternal.exists(mUserSecondaryProfile.id)).thenReturn(true);
+
         when(mUmInternal.getProfileParentId(mUser.id)).thenReturn(mUser.id);
         when(mUmInternal.getProfileParentId(mUserSecondary.id)).thenReturn(mUserSecondary.id);
         when(mUmInternal.getProfileParentId(mUserProfile.id)).thenReturn(mUser.id);
@@ -786,6 +791,25 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         assertThat(underTest.getNotificationRules(mUserSecondary.id))
                 .containsExactly(expectedRule1, expectedRule2, rule3User2).inOrder();
         assertThat(underTest.getNotificationRules(mUser.id)).isEmpty();
+    }
+
+    @Test
+    public void readWriteXml_invalidUser() throws Exception {
+        final String inputXml = "<notification-rules version=\"1\">\n"
+                + "<rules>\n"
+                + "<rule user=\"1000\" id=\"100\" "
+                + "enabled=\"true\" canBeDisabled=\"true\">\n"
+                + "<action primaryAction=\"3\" />\n"  // PRIMARY_ACTION_LOW
+                + "</rule>\n"
+                + "</rules>\n"
+                + "</notification-rules>";
+        StringReader reader = new StringReader(inputXml);
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        parser.setInput(reader);
+        parser.nextTag();
+        underTest.readXml(parser, /* forRestore=*/ false, USER_ALL, null);
+
+        assertThat(underTest.getNotificationRules(1000)).isEmpty();
     }
 
     @Test
