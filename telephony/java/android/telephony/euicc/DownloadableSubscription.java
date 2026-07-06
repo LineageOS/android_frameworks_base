@@ -32,6 +32,7 @@ import com.android.internal.util.Preconditions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Information about a subscription which is downloadable to an eUICC using
@@ -155,7 +156,7 @@ public final class DownloadableSubscription implements Parcelable {
          */
         @NonNull
         public Builder setEncodedActivationCode(@NonNull String value) {
-            encodedActivationCode = value;
+            encodedActivationCode = Objects.requireNonNull(value);
             return this;
         }
 
@@ -166,7 +167,7 @@ public final class DownloadableSubscription implements Parcelable {
          */
         @NonNull
         public Builder setConfirmationCode(@NonNull String value) {
-            confirmationCode = value;
+            confirmationCode = Objects.requireNonNull(value);
             return this;
         }
 
@@ -177,7 +178,7 @@ public final class DownloadableSubscription implements Parcelable {
         @NonNull
         @SystemApi
         public Builder setCarrierName(@NonNull String value) {
-            carrierName = value;
+            carrierName = Objects.requireNonNull(value);
             return this;
         }
 
@@ -188,7 +189,7 @@ public final class DownloadableSubscription implements Parcelable {
         @NonNull
         @SystemApi
         public Builder setAccessRules(@NonNull List<UiccAccessRule> value) {
-            accessRules = value;
+            accessRules = Objects.requireNonNull(value);
             return this;
         }
 
@@ -201,7 +202,7 @@ public final class DownloadableSubscription implements Parcelable {
         @SystemApi
         @FlaggedApi(Flags.FLAG_DOWNLOADABLE_SUBSCRIPTION_INCLUDE_CARRIER_IDENTIFIER)
         public Builder setCarrierIdentifier(@NonNull CarrierIdentifier value) {
-            carrierIdentifier = value;
+            carrierIdentifier = Objects.requireNonNull(value);
             return this;
         }
     }
