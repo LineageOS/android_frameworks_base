@@ -291,7 +291,10 @@ java_defaults {
     name: "android.jar_defaults",
     sdk_version: "none",
     system_modules: "core-public-stubs-system-modules",
-    java_version: "1.8",
+    java_version: select(release_flag("RELEASE_SDK_JAVA_VERSION"), {
+        any @ version: version,
+        default: "1.8",
+    }),
     compile_dex: true,
     visibility: ["//visibility:public"],
     is_stubs_module: true,
@@ -301,7 +304,10 @@ java_defaults {
     name: "android-non-updatable_defaults",
     sdk_version: "none",
     system_modules: "core-public-stubs-system-modules",
-    java_version: "1.8",
+    java_version: select(release_flag("RELEASE_SDK_JAVA_VERSION"), {
+        any @ version: version,
+        default: "1.8",
+    }),
     compile_dex: true,
     is_stubs_module: true,
 }
