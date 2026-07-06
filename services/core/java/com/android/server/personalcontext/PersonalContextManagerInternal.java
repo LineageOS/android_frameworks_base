@@ -21,6 +21,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.builtin.InlineAutofillData;
+import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.NotificationEvent;
 import android.view.textclassifier.TextClassification;
@@ -69,4 +71,16 @@ public abstract class PersonalContextManagerInternal {
      */
     public abstract boolean isPersonalContextServiceEnabledForPackage(
             String packageName, @UserIdInt int userId);
+
+    /**
+     * Publishes an augmented autofill hint along with the associated inline autofill data.
+     *
+     * @param hint the augmented autofill inline request hint
+     * @param data the inline autofill data needed by the renderer
+     * @param userId the user id
+     */
+    public abstract void publishAugmentedAutofillHint(
+            @NonNull AutofillInlineRequestHint hint,
+            @NonNull InlineAutofillData data,
+            int userId);
 }

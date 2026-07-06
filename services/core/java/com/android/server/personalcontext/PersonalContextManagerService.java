@@ -32,6 +32,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ServiceInfo;
 import android.database.ContentObserver;
 import android.os.Binder;
 import android.os.ParcelUuid;
@@ -52,7 +53,9 @@ import android.service.personalcontext.PersonalContextManagerMetadata;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.UnderstanderSettings;
+import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
+import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.NotificationEvent;
@@ -80,6 +83,7 @@ import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
@@ -197,6 +201,7 @@ public class PersonalContextManagerService extends SystemService {
             @NonNull EmbeddedInsightRenderer embeddedInsightRenderer,
             @Nullable TextClassificationActionRenderer textClassificationActionRenderer,
             @NonNull CatchAllRenderer catchAllRenderer,
+            @Nullable AugmentedAutofillRenderer augmentedAutofillRenderer,
             @NonNull SettingObserver observer,
             @NonNull AccessController accessController) {
         /** Unregisters the monitor and setting observer, cleaning up the user state. */
@@ -385,6 +390,27 @@ public class PersonalContextManagerService extends SystemService {
             final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
                     componentManager, mLogger, mExecutor);
 
+            final AugmentedAutofillRenderer augmentedAutofillRenderer;
+            if (Flags.enableAugmentedAutofillDestination()) {
+                ServiceInfo autofillServiceInfo =
+                        AugmentedAutofillRenderer.findAutofillConverterService(
+                                userContext, user.getUserHandle());
+                if (autofillServiceInfo != null) {
+                    augmentedAutofillRenderer =
+                            new AugmentedAutofillRenderer(
+                                    userContext,
+                                    accessController,
+                                    UUID.randomUUID(),
+                                    autofillServiceInfo,
+                                    user.getUserHandle(),
+                                    operatingModeProvider);
+                } else {
+                    augmentedAutofillRenderer = null;
+                }
+            } else {
+                augmentedAutofillRenderer = null;
+            }
+
             TextClassificationActionRenderer textClassificationActionRenderer;
             PersonalContextBridge tcPersonalContextBridge =
                     getLocalService(PersonalContextBridge.class);
@@ -412,6 +438,7 @@ public class PersonalContextManagerService extends SystemService {
                             embeddedInsightRenderer,
                             textClassificationActionRenderer,
                             catchAllRenderer,
+                            augmentedAutofillRenderer,
                             observer,
                             accessController));
         }
@@ -533,6 +560,9 @@ public class PersonalContextManagerService extends SystemService {
 
             if (userState.textClassificationActionRenderer != null) {
                 componentManager.register(userState.textClassificationActionRenderer());
+            }
+            if (userState.augmentedAutofillRenderer() != null) {
+                componentManager.register(userState.augmentedAutofillRenderer());
             }
 
             userState.embeddedInsightRenderer().onRegistered();
@@ -2105,6 +2135,52 @@ public class PersonalContextManagerService extends SystemService {
                         hints,
                         renderTokens,
                         Collections.emptySet());
+            }
+        }
+
+        public void handleAugmentedAutofillHint(
+                @NonNull AutofillInlineRequestHint hint,
+                @NonNull InlineAutofillData data,
+                int userId) {
+            if (!Flags.enableAugmentedAutofillDestination()) {
+                Slog.e(TAG, "Called publishAutofillHint with flag disabled");
+                return;
+            }
+
+            final UserState userState = getUserStateSynchronized(userId);
+            if (userState == null) {
+                Slog.e(TAG, "No user state for user " + userId);
+                return;
+            }
+
+            AugmentedAutofillRenderer
+                    augmentedAutofillRenderer = userState.augmentedAutofillRenderer();
+            if (augmentedAutofillRenderer == null) {
+                Slog.e(TAG, "No AutofillRenderer registered for user " + userId);
+                return;
+            }
+
+            startHintProcessingWorkflow(
+                    userId,
+                    Process.myUid(),
+                    SYSTEM_PACKAGE,
+                    Set.of(hint),
+                    Collections.emptySet(),
+                    Set.of(
+                            augmentedAutofillRenderer.mintSurface(data),
+                            userState.catchAllRenderer().getLegacySurface()),
+                    Collections.emptySet());
+        }
+
+        @Override
+        public void publishAugmentedAutofillHint(
+                @NonNull AutofillInlineRequestHint hint,
+                @NonNull InlineAutofillData data,
+                int userId) {
+            if (Flags.serviceExecutor()) {
+                mExecutor.execute(() -> handleAugmentedAutofillHint(hint, data, userId));
+            } else {
+                handleAugmentedAutofillHint(hint, data, userId);
             }
         }
     }

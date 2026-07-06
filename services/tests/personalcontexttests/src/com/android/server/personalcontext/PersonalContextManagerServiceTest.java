@@ -27,6 +27,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
@@ -47,6 +48,8 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.database.ContentObserver;
 import android.os.Bundle;
@@ -63,7 +66,9 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.PersonalContextManagerMetadata;
 import android.service.personalcontext.UnderstanderSettings;
+import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
+import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -79,6 +84,7 @@ import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
+import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.util.TestExecutorUtil;
@@ -89,6 +95,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentMatcher;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -278,6 +285,47 @@ public class PersonalContextManagerServiceTest {
                 systemManager.getRenderers().stream()
                         .anyMatch(renderer -> renderer instanceof CatchAllRenderer))
                 .isTrue();
+    }
+
+
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+            Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION
+    })
+    @Test
+    public void testOnUserUnlocked_augmentedAutofillFlagEnabled_registersRenderer() {
+        mockAutofillDestinationService();
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager componentManager = mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+
+        // Verify AutofillRenderer is registered.
+        assertThat(
+                componentManager.getRenderers().stream()
+                        .anyMatch(renderer -> renderer instanceof AugmentedAutofillRenderer))
+                .isTrue();
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags(Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION)
+    @Test
+    public void testOnUserUnlocked_augmentedAutofillFlagDisabled_doesNotRegisterRenderer() {
+        mockAutofillDestinationService();
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager componentManager = mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+
+        // Verify AutofillRenderer is NOT registered.
+        assertThat(
+                componentManager.getRenderers().stream()
+                        .anyMatch(renderer -> renderer instanceof AugmentedAutofillRenderer))
+                .isFalse();
     }
 
     @Test
@@ -1031,7 +1079,10 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @EnableFlags({
+            Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+            Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS
+    })
     public void testSetUnderstanderEnabled_permissionsDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
         mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
@@ -1110,6 +1161,50 @@ public class PersonalContextManagerServiceTest {
     }
 
 
+
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+            Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION
+    })
+    @Test
+    public void testLocalService_publishAugmentedAutofillHint_destinationEnabled() {
+        mockAutofillDestinationService();
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        AutofillInlineRequestHint mockHint = mock(AutofillInlineRequestHint.class);
+        InlineAutofillData mockData = mock(InlineAutofillData.class);
+
+        mLocalService.publishAugmentedAutofillHint(mockHint, mockData, USER_ID_1);
+
+        verify(mService)
+                .startHintProcessingWorkflow(
+                        eq(USER_ID_1),
+                        anyInt(),
+                        eq("android"),
+                        eq(Set.of(mockHint)),
+                        any(),
+                        any(),
+                        any());
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags(Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION)
+    @Test
+    public void testLocalService_publishAugmentedAutofillHint_destinationDisabled() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        AutofillInlineRequestHint mockHint = mock(AutofillInlineRequestHint.class);
+        InlineAutofillData mockData = mock(InlineAutofillData.class);
+
+        mLocalService.publishAugmentedAutofillHint(mockHint, mockData, USER_ID_1);
+
+        verify(mService, never())
+                .startHintProcessingWorkflow(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
     private static void assertSecureSetting(Context context, String key, int value) {
         assertWithMessage("%s should be %s", key, value)
                 .that(
@@ -1145,6 +1240,29 @@ public class PersonalContextManagerServiceTest {
         }
 
         assertThat(actualBroadcastReceivers).containsExactlyElementsIn(expectedBroadcastReceivers);
+    }
+
+    /** Mocks package manager returning a service for an IAutofillInsightConverterService. */
+    private void mockAutofillDestinationService() {
+        final ComponentName componentName =
+                ComponentName.unflattenFromString("test.autofill.package/test.autofill.service");
+
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = serviceInfo;
+
+        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
+        when(context.getString(
+                        com.android.internal.R.string.config_autofillInsightConverterComponent))
+                .thenReturn(componentName.flattenToString());
+
+        ArgumentMatcher<Intent> intentMatcher =
+                intent -> componentName.equals(intent.getComponent());
+
+        when(mPackageManager.queryIntentServicesAsUser(argThat(intentMatcher), anyInt(), anyInt()))
+                .thenReturn(List.of(resolveInfo));
     }
 
     private final class PersonalContextTestableContext extends TestableContext {
