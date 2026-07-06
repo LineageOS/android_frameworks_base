@@ -15,6 +15,7 @@
  */
 package com.android.server.multisensory;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -37,11 +38,20 @@ public class MultisensoryServiceTest {
     public void setUp() {
         Context testContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
         mUnderTest = new MultisensoryService(testContext);
-        mUnderTest.initialize();
     }
 
     @Test
     public void onInitialize_serviceInitializes() {
+        mUnderTest.initialize();
+
         assertTrue(mUnderTest.isInitialized());
+    }
+
+    @Test
+    public void onBootCompleted_whenNotInitialized_remainsUninitialized() {
+        assertFalse(mUnderTest.isInitialized());
+
+        mUnderTest.onBootCompleted();
+        assertFalse(mUnderTest.isInitialized());
     }
 }
