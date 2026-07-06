@@ -291,7 +291,8 @@ public class TrustTokenManagerService extends SystemService {
                 } catch (TrustTokenUnavailableException e) {
                     logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_EXHAUSTED)
                             .log();
-                    mRefreshScheduler.scheduleUrgentRefresh();
+                    Binder.withCleanCallingIdentity(
+                            () -> mRefreshScheduler.scheduleUrgentRefresh());
                     throw e;
                 }
                 mTrustAnchorReadLock.lock();
@@ -348,7 +349,8 @@ public class TrustTokenManagerService extends SystemService {
                 logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
                 if (mRefillOnLowInventory) {
                     if (mEstimatedTokenInventory.decrementAndGet() < LOW_INVENTORY_THRESHOLD) {
-                        mRefreshScheduler.scheduleLowInventoryRefresh();
+                        Binder.withCleanCallingIdentity(
+                                () -> mRefreshScheduler.scheduleLowInventoryRefresh());
                     }
                 }
                 return new TrustTokenWithChallenge(
@@ -409,7 +411,8 @@ public class TrustTokenManagerService extends SystemService {
                                             MetricsLogger.VerifyTokenCalled
                                                     .OUTCOME_ANCHOR_UNAVAILABLE)
                                     .log();
-                            mRefreshScheduler.scheduleUrgentRefresh();
+                            Binder.withCleanCallingIdentity(
+                                    () -> mRefreshScheduler.scheduleUrgentRefresh());
                         }
                         throw e;
                     }
