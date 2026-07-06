@@ -764,7 +764,6 @@ public abstract class VibrationEffect implements Parcelable {
      */
     @Hide
     public static long getEstimatedPredefinedDuration(int effectId) {
-        // TODO: Revisit the duration estimation for predefined effects here.
         return switch (effectId) {
             case EFFECT_TICK, EFFECT_CLICK, EFFECT_HEAVY_CLICK ->
                     getEstimatedPrimitiveDuration(Composition.PRIMITIVE_CLICK);
@@ -993,16 +992,17 @@ public abstract class VibrationEffect implements Parcelable {
 
         private List<VibrationEffectSegment> convertToPresetSegments(
                 List<VibrationEffectSegment> segments, long baseStartTime) {
-            // TODO(b/469962388): handle the legacy composition composed using hidden API
-            // addEffect() here, which might contain any kind of segments, not just
-            // PrimitiveSegment.
             ArrayList<VibrationEffectSegment> presetSegments = new ArrayList<>();
             long currentPrimAbsStartTime = baseStartTime;
             long lastPrimAbsEndTime = baseStartTime;
             long lastPrimAbsStartTime = baseStartTime;
 
             for (int i = 0; i < segments.size(); i++) {
-                PrimitiveSegment prim = (PrimitiveSegment) segments.get(i);
+                if (!(segments.get(i) instanceof PrimitiveSegment prim)) {
+                    // This should never happen in production.
+                    throw new IllegalStateException(
+                            "Only legacy primitive segments are supported here.");
+                }
 
                 if (i == 0) {
                     currentPrimAbsStartTime = baseStartTime;
@@ -1036,9 +1036,14 @@ public abstract class VibrationEffect implements Parcelable {
 
         private Event createEventFromSegments(List<VibrationEffectSegment> segments,
                 long eventStartTime) {
-            List<VibrationEffectSegment> segmentsForEvent = new ArrayList<>();
+            Class<?> segmentType = segments.get(0).getClass();
+            List<VibrationEffectSegment> segmentsForEvent = new ArrayList<>(segments.size());
             for (int i = 0; i < segments.size(); i++) {
                 VibrationEffectSegment currentSeg = segments.get(i);
+                if (currentSeg.getClass() != segmentType) {
+                    throw new IllegalStateException(
+                            "An Event must not contain heterogeneous segment types: " + segments);
+                }
                 // The first segment's start time is now represented by the Event's start time.
                 // We set the segment's internal start time to 0 so that it starts immediately
                 // when the new Composed effect is played independently.
@@ -1552,8 +1557,6 @@ public abstract class VibrationEffect implements Parcelable {
      * physical device, developers should still be mindful when sequencing elements with variable
      * durations to ensure the best alignment between the designed and actual playback timing.
      */
-    // TODO(b/469962388): Refine the definitions of fallbacks and priority levels when support for
-    // fallbacks is added.
     @FlaggedApi(Flags.FLAG_COMPOSITION_API)
     public static final class Builder {
         private final ArrayList<VibrationEffectSegment> mSegments = new ArrayList<>();
