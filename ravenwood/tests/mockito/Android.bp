@@ -46,6 +46,7 @@ android_test {
         "truth",
 
         "androidx.test.rules",
+        "platform-test-annotations",
 
         "ravenwood-junit",
 

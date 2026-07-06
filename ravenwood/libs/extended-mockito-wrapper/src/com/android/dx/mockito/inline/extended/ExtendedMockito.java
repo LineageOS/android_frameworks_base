@@ -156,6 +156,12 @@ public class ExtendedMockito extends Mockito {
                 throw new RavenwoodUnsupportedApiException()
                         .setReason("com.android.dx.mockito.inline.extended.ExtendedMockito#spyOn");
         }
+
+        // Register the spy in the active session for cleanup
+        StaticMockitoSession session = getSession();
+        if (session != null) {
+            session.addSpiedInstance(toSpy);
+        }
     }
 
 
@@ -207,7 +213,8 @@ public class ExtendedMockito extends Mockito {
             Object mockMaker = getMockMakerMethod.invoke(null);
 
             if (mockMaker.getClass().getName().equals(
-                    "org.mockito.internal.creation.bytebuddy.InlineByteBuddyMockMaker")) {
+                    "org.mockito.internal.creation.bytebuddy.InlineByteBuddyMockMaker")
+                    || mockMaker instanceof RavenwoodMockMaker) {
                 
                 java.lang.reflect.Method createMockTypeMethod = mockMaker.getClass().getMethod(
                         "createMockType", org.mockito.mock.MockCreationSettings.class);
@@ -241,23 +248,35 @@ public class ExtendedMockito extends Mockito {
                     throw new RuntimeException("Failed to create MockMethodInterceptor", e);
                 }
 
-                // 4. Get 'mocks' map from delegate
-                java.lang.reflect.Field delegateField = mockMaker.getClass().getDeclaredField(
-                        "inlineDelegateByteBuddyMockMaker");
-                delegateField.setAccessible(true);
-                Object delegate = delegateField.get(mockMaker);
+                // 4. Get 'mocks' map from delegate. Walk up the class hierarchy to locate
+                // inlineDelegateByteBuddyMockMaker when mockMaker is a subclass of
+                // InlineByteBuddyMockMaker.
+                Class<?> currClass = mockMaker.getClass();
+                while (currClass != null && currClass != Object.class) {
+                    try {
+                        java.lang.reflect.Field delegateField = currClass.getDeclaredField(
+                                "inlineDelegateByteBuddyMockMaker");
+                        delegateField.setAccessible(true);
+                        Object delegate = delegateField.get(mockMaker);
 
-                java.lang.reflect.Field mocksField = delegate.getClass().getDeclaredField("mocks");
-                mocksField.setAccessible(true);
-                Object mocksMap = mocksField.get(delegate);
+                        java.lang.reflect.Field mocksField = delegate.getClass()
+                                .getDeclaredField("mocks");
+                        mocksField.setAccessible(true);
+                        Object mocksMap = mocksField.get(delegate);
 
-                // 5. Put toSpy into mocks map
-                java.lang.reflect.Method putMethod = mocksMap.getClass().getMethod(
-                        "put", Object.class, Object.class);
-                putMethod.invoke(mocksMap, toSpy, interceptor);
+                        // 5. Put toSpy into mocks map
+                        java.lang.reflect.Method putMethod = mocksMap.getClass().getMethod(
+                                "put", Object.class, Object.class);
+                        putMethod.invoke(mocksMap, toSpy, interceptor);
+                        break;
+                    } catch (NoSuchFieldException e) {
+                        currClass = currClass.getSuperclass();
+                    }
+                }
             } else {
                 throw new UnsupportedOperationException(
-                        "spyOn is only supported with InlineByteBuddyMockMaker");
+                        "spyOn is only supported with InlineByteBuddyMockMaker, but got: "
+                        + (mockMaker == null ? "null" : mockMaker.getClass().getName()));
             }
         } catch (Exception e) {
             throw new RuntimeException("Failed to spy on " + clazz.getName(), e);
@@ -416,5 +435,47 @@ public class ExtendedMockito extends Mockito {
     @Deprecated
     public static void verifyZeroInteractions(Object... mocks) {
         verifyNoInteractions(mocks);
+    }
+
+    /**
+     * Releases a spied instance by removing it from the mock maker.
+     */
+    public static void releaseSpy(Object spy) {
+        try {
+            Class<?> pluginsClass = Class.forName(
+                    "org.mockito.internal.configuration.plugins.Plugins");
+            java.lang.reflect.Method getMockMakerMethod = pluginsClass.getMethod("getMockMaker");
+            Object mockMaker = getMockMakerMethod.invoke(null);
+            if (mockMaker instanceof RavenwoodMockMaker) {
+                ((RavenwoodMockMaker) mockMaker).removeSpy(spy);
+            } else if (mockMaker != null) {
+                // When using Mode 1 without RavenwoodMockMaker (e.g., standard
+                // InlineByteBuddyMockMaker), remove the spied instance from the internal
+                // mocks map via reflection to prevent memory leaks.
+                Class<?> currClass = mockMaker.getClass();
+                while (currClass != null && currClass != Object.class) {
+                    try {
+                        java.lang.reflect.Field delegateField = currClass.getDeclaredField(
+                                "inlineDelegateByteBuddyMockMaker");
+                        delegateField.setAccessible(true);
+                        Object delegate = delegateField.get(mockMaker);
+
+                        java.lang.reflect.Field mocksField = delegate.getClass()
+                                .getDeclaredField("mocks");
+                        mocksField.setAccessible(true);
+                        Object mocksMap = mocksField.get(delegate);
+
+                        java.lang.reflect.Method removeMethod = mocksMap.getClass().getMethod(
+                                "remove", Object.class);
+                        removeMethod.invoke(mocksMap, spy);
+                        break;
+                    } catch (NoSuchFieldException e) {
+                        currClass = currClass.getSuperclass();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
