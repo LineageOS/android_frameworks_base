@@ -19,7 +19,6 @@ package android.app.admin;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
@@ -111,55 +110,6 @@ public final class PolicyIdentifier<T> {
     public String toString() {
         return mId;
     }
-
-    /** Specifies that the user is allowed to transfer managed eSIMs from the device. */
-    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
-    public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1;
-
-    /** Specifies that the user is not allowed to transfer managed eSIMs from the device. */
-    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
-    public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2;
-
-    /** TODO: Document this properly. */
-    @Hide
-    @IntDef(
-            prefix = {"MANAGED_ESIM_OUTGOING_TRANSFER_"},
-            value = {
-                MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED,
-                MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED
-            })
-    @Retention(RetentionPolicy.SOURCE)
-    public @interface ManagedEsimOutgoingTransfer {}
-
-    /**
-     * Policy that controls whether outgoing transfer is allowed for managed embedded subscriptions.
-     */
-    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_DEVICE_WIDE,
-                            requiredPermission = MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = ManagedEsimOutgoingTransfer.class,
-            defaultValue = MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED,
-            resolutionMechanism =
-                    @EnumResolutionMechanism(
-                            mostRestrictive = {
-                                MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED,
-                                MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED
-                            }))
-    public static final PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER =
-            new PolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER");
 
     /** The device can connect to any Wi-Fi network. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
@@ -434,4 +384,29 @@ public final class PolicyIdentifier<T> {
     @NonNull
     public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
             new PolicyIdentifier<>("BLUETOOTH_SHARING");
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
+    public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
+    public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"MANAGED_ESIM_OUTGOING_TRANSFER_"},
+            value = {
+                MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED,
+                MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED
+            })
+    public @interface ManagedEsimOutgoingTransfer {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
+    @NonNull
+    public static final PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER =
+            new PolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER");
 }
