@@ -83,6 +83,7 @@ import android.os.IBinder;
 import android.os.PowerExemptionManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -1707,6 +1708,119 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
             assertTrue(queue.isActive());
             assertNotNull(queue.getActive());
             verifyScheduleReceiver(newApp, timezone);
+        } finally {
+            waitForIdle();
+        }
+    }
+
+    /**
+     * Verify that when a new process instance attaches to a queue that is already
+     * associated with a different (old) process instance, the old process is cleaned up
+     * and the active broadcast on it is failed.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_CLEANUP_ORPHANED_QUEUES_ON_ATTACHED)
+    public void testProcessReplacementWhileActive() throws Exception {
+        final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_RED).build();
+        final ProcessRecord oldApp = new ActiveProcBuilder(PACKAGE_GREEN)
+                .setBehavior(ProcessBehavior.WEDGE)
+                .build();
+
+        final Intent airplane = new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED);
+        final BroadcastRecord airplaneRecord = makeBroadcastRecord(airplane, callerApp,
+                List.of(makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN)));
+        try {
+            enqueueBroadcast(airplaneRecord);
+            waitForEvent("dispatch of " + airplane, () ->
+                    airplaneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
+
+            final BroadcastProcessQueue queue = ((BroadcastQueueImpl) mQueue)
+                    .getProcessQueue(PACKAGE_GREEN, getUidForPackage(PACKAGE_GREEN));
+            assertEquals(oldApp, queue.app);
+            assertTrue(queue.isActive());
+
+            // Kill the old process (removes it from active processes)
+            // but DO NOT call onApplicationCleanupLocked yet.
+            oldApp.killLocked(TAG, ApplicationExitInfo.REASON_OTHER, true);
+
+            // Create a new process record for the restarted process
+            final ProcessRecord newApp = new ActiveProcBuilder(PACKAGE_GREEN)
+                    .setBehavior(ProcessBehavior.NORMAL)
+                    .build();
+
+            // Simulate the new process attaching.
+            // This should trigger the cleanup of the old process because it is replacing it.
+            mQueue.onApplicationAttachedLocked(newApp);
+
+            // Verify that the queue's process is now the new app
+            assertEquals(newApp, queue.app);
+
+            // Verify that the active broadcast (which was on oldApp) was finished as failed
+            // because of the replacement cleanup.
+            assertEquals(BroadcastRecord.DELIVERY_FAILURE, airplaneRecord.getDeliveryState(0));
+
+            // Since it was finished, the queue should no longer be active
+            assertFalse(queue.isActive());
+
+            // Now call cleanup for the old app (which was delayed).
+            // It should be a no-op now.
+            mQueue.onApplicationCleanupLocked(oldApp);
+
+            // Verify everything is still clean
+            assertFalse(queue.isActive());
+            assertEquals(newApp, queue.app);
+
+        } finally {
+            waitForIdle();
+        }
+    }
+
+    /**
+     * Verify that when the flag is disabled, process replacement does not trigger cleanup of the
+     * old process, and the queue remains active with the pending broadcast.
+     */
+    @Test
+    @DisableFlags(Flags.FLAG_CLEANUP_ORPHANED_QUEUES_ON_ATTACHED)
+    public void testProcessReplacementWhileActive_flagDisabled() throws Exception {
+        final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_RED).build();
+        final ProcessRecord oldApp = new ActiveProcBuilder(PACKAGE_GREEN)
+                .setBehavior(ProcessBehavior.WEDGE)
+                .build();
+
+        final Intent airplane = new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED);
+        final BroadcastRecord airplaneRecord = makeBroadcastRecord(airplane, callerApp,
+                List.of(makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN)));
+        try {
+            enqueueBroadcast(airplaneRecord);
+            waitForEvent("dispatch of " + airplane, () ->
+                    airplaneRecord.getDeliveryState(0) == BroadcastRecord.DELIVERY_SCHEDULED);
+
+            final BroadcastProcessQueue queue = ((BroadcastQueueImpl) mQueue)
+                    .getProcessQueue(PACKAGE_GREEN, getUidForPackage(PACKAGE_GREEN));
+            assertEquals(oldApp, queue.app);
+            assertTrue(queue.isActive());
+
+            // Kill the old process
+            oldApp.killLocked(TAG, ApplicationExitInfo.REASON_OTHER, true);
+
+            // Create a new process record for the restarted process
+            final ProcessRecord newApp = new ActiveProcBuilder(PACKAGE_GREEN)
+                    .setBehavior(ProcessBehavior.NORMAL)
+                    .build();
+
+            // Simulate the new process attaching.
+            // With flag disabled, this should NOT trigger cleanup of the old process.
+            mQueue.onApplicationAttachedLocked(newApp);
+
+            // Verify that the queue's process is now the new app
+            assertEquals(newApp, queue.app);
+
+            // Verify that the active broadcast was NOT finished
+            assertEquals(BroadcastRecord.DELIVERY_SCHEDULED, airplaneRecord.getDeliveryState(0));
+
+            // Queue should still be active because the broadcast was not finished
+            assertTrue(queue.isActive());
+
         } finally {
             waitForIdle();
         }

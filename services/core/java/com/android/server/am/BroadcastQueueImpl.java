@@ -705,6 +705,14 @@ class BroadcastQueueImpl extends BroadcastQueue {
         // relevant per-process queue
         final BroadcastProcessQueue queue = getProcessQueue(app);
         if (queue != null) {
+            final ProcessRecord oldApp = queue.app;
+            if (Flags.cleanupOrphanedQueuesOnAttached()
+                    && oldApp != null && oldApp != app) {
+                logw("Process " + app + " attached to queue " + queue
+                        + " which is already associated with " + oldApp
+                        + ". Cleaning up old process.");
+                onApplicationCleanupLocked(oldApp);
+            }
             setQueueProcess(queue, app);
         }
 
