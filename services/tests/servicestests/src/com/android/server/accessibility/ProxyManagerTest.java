@@ -136,11 +136,12 @@ public class ProxyManagerTest {
                 .thenReturn(mFakePermissionEnforcer);
         when(mMockVirtualDeviceManagerInternal.getDeviceIdsForUid(anyInt())).thenReturn(
                 new ArraySet(Set.of(DEVICE_ID)));
+        when(mMockVirtualDeviceManagerInternal.getDeviceIdForDisplayId(anyInt())).thenReturn(
+                DEVICE_ID);
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
         LocalServices.addService(VirtualDeviceManagerInternal.class,
                 mMockVirtualDeviceManagerInternal);
 
-        when(mMockIVirtualDeviceManager.getDeviceIdForDisplayId(anyInt())).thenReturn(DEVICE_ID);
         final VirtualDeviceManager virtualDeviceManager =
                 new VirtualDeviceManager(mMockIVirtualDeviceManager, mMockContext);
         when(mMockContext.getSystemServiceName(VirtualDeviceManager.class)).thenReturn(
@@ -241,13 +242,8 @@ public class ProxyManagerTest {
      */
     @Test
     public void testUpdateProxyOfRunningAppsChange_changedUidIsStreamedApp_propagatesChange() {
-        final VirtualDeviceManagerInternal localVdm =
-                mock(VirtualDeviceManagerInternal.class);
-        when(localVdm.getDeviceIdsForUid(anyInt())).thenReturn(new ArraySet(Set.of(DEVICE_ID)));
-
-        mProxyManager.setLocalVirtualDeviceManager(localVdm);
         registerProxy(DISPLAY_ID);
-        verify(localVdm).registerAppsOnVirtualDeviceListener(any());
+        verify(mMockVirtualDeviceManagerInternal).registerAppsOnVirtualDeviceListener(any());
 
         final ArraySet<Integer> runningUids = new ArraySet(Set.of(STREAMED_CALLING_UID));
 
@@ -264,7 +260,7 @@ public class ProxyManagerTest {
         assertThat(mMessageCapturingHandler.hasMessages()).isTrue();
 
         mProxyManager.unregisterProxy(DISPLAY_ID);
-        verify(localVdm).unregisterAppsOnVirtualDeviceListener(any());
+        verify(mMockVirtualDeviceManagerInternal).unregisterAppsOnVirtualDeviceListener(any());
     }
 
     /**
