@@ -127,6 +127,17 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
 
     @After
     fun tearDown() {
+        val handler = Handler(mHandlerThread.looper)
+        handler.runWithScissors(
+            {
+                try {
+                    mReceiver.dispose()
+                } catch (ignored: IllegalStateException) {}
+            },
+            0,
+        )
+        mSender.dispose()
+
         mHandlerThread.quitSafely()
         mHandlerThread.join()
     }
@@ -189,6 +200,13 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
         receiverThread.setUncaughtExceptionHandler { thread, exception ->
             if (thread == receiverThread && exception is IllegalArgumentException) {
                 // do nothing - this is the exception that we need to ignore
+                // In a real app, the process would crash and the OS would clean up the receiver.
+                // However, because we are swallowing the exception to keep the test process alive,
+                // we must manually dispose of the receiver on the dying thread to satisfy the
+                // native
+                // ensureCalledOnLooperThread constraint and avoid leaking it into the
+                // FinalizerDaemon.
+                crashingReceiver.dispose()
             } else {
                 throw exception
             }

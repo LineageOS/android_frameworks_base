@@ -69,4 +69,10 @@ class UnresponsiveGestureMonitorActivity : Activity() {
             Process.myPid(),
         )
     }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        mInputEventReceiver.dispose()
+        mInputMonitor.dispose()
+    }
 }
