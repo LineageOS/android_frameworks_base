@@ -16,10 +16,14 @@
 
 package com.android.systemui.media
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 
@@ -81,4 +85,15 @@ fun ComposeTestRule.onLargestRoot(useUnmergedTree: Boolean = false): SemanticsNo
         },
         useUnmergedTree = useUnmergedTree,
     )
+}
+
+/** Finds a node with the given text resource ID. */
+fun AndroidComposeTestRule<*, *>.onNodeWithText(resId: Int): SemanticsNodeInteraction {
+    return onNodeWithText(activity.getString(resId))
+}
+
+/** Starts a long press at the given position (default is center) and waits for the timeout. */
+fun TouchInjectionScope.startLongPress(position: Offset = center, extraWaitMs: Long = 100L) {
+    down(position)
+    advanceEventTime(viewConfiguration.longPressTimeoutMillis + extraWaitMs)
 }

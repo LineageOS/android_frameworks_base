@@ -19,6 +19,7 @@ package com.android.systemui.integration.compose
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.testKosmos
@@ -39,4 +40,10 @@ open class IntegrationTestBase : SysuiTestCase() {
     @get:Rule
     val chain: RuleChain =
         RuleChain.outerRule(wakeUpRule).around(composeTestRule).around(screenshotRule)
+
+    /** Runs current coroutines on the test scheduler and waits for compose to be idle. */
+    protected fun runCurrentAndIdle() {
+        kosmos.runCurrent()
+        composeTestRule.waitForIdle()
+    }
 }
