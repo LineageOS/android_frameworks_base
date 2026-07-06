@@ -106,14 +106,9 @@ public final class TaskCreationParams implements Parcelable {
     @NonNull
     private TaskPropertiesRequest mTaskPropertiesRequest = new TaskPropertiesRequest();
 
-    // TODO(b/468029217) uncomment and remove setLaunchCookie after TaskOrganizer#createRootTask is
-    //  removed from @TestApi.
     // Suppress setter generation for mLaunchCookie that is not supposed to come from user input.
-    // @DataClass.Suppress("setLaunchCookie")
+    @DataClass.Suppress("setLaunchCookie")
     static abstract class BaseBuilder {
-
-        @Hide
-        abstract Builder setLaunchCookie(@NonNull IBinder value);
     }
 
 
@@ -475,19 +470,6 @@ public final class TaskCreationParams implements Parcelable {
         }
 
         /**
-         * The unique launch cookie associated with the new Task, which can be used to identify
-         * the Task from {@link android.app.TaskInfo#containsLaunchCookie}.
-         */
-        @DataClass.Generated.Member
-        @Override
-        @NonNull Builder setLaunchCookie(@NonNull IBinder value) {
-            checkNotUsed();
-            mBuilderFieldsSet |= 0x20;
-            mLaunchCookie = value;
-            return this;
-        }
-
-        /**
          * Whether the Task goes to the top or bottom of the parent.
          * When {@code true}, the child goes to the top of parent; otherwise it goes to
          * the bottom.
@@ -563,10 +545,10 @@ public final class TaskCreationParams implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1773285572032L,
+            time = 1779257759451L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/window/TaskCreationParams.java",
-            inputSignatures = "private @android.annotation.Nullable java.lang.String mName\nprivate  int mDisplayId\nprivate @android.annotation.Nullable android.window.WindowContainerToken mParentContainer\nprivate @android.app.WindowConfiguration.WindowingMode int mWindowingMode\nprivate  boolean mVisibilityBarrier\nprivate @android.annotation.NonNull android.os.IBinder mLaunchCookie\nprivate  boolean mOnTop\nprivate @android.annotation.NonNull android.window.TaskPropertiesRequest mTaskPropertiesRequest\nclass TaskCreationParams extends java.lang.Object implements [android.os.Parcelable]\nabstract  android.window.TaskCreationParams.Builder setLaunchCookie(android.os.IBinder)\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genParcelable=true, genToString=true, genBuilder=true)\nabstract  android.window.TaskCreationParams.Builder setLaunchCookie(android.os.IBinder)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "private @android.annotation.Nullable java.lang.String mName\nprivate  int mDisplayId\nprivate @android.annotation.Nullable android.window.WindowContainerToken mParentContainer\nprivate @android.app.WindowConfiguration.WindowingMode int mWindowingMode\nprivate  boolean mVisibilityBarrier\nprivate @android.annotation.NonNull android.os.IBinder mLaunchCookie\nprivate  boolean mOnTop\nprivate @android.annotation.NonNull android.window.TaskPropertiesRequest mTaskPropertiesRequest\nclass TaskCreationParams extends java.lang.Object implements [android.os.Parcelable]\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genParcelable=true, genToString=true, genBuilder=true)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 
