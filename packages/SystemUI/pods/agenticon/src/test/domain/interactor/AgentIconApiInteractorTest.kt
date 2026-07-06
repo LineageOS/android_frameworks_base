@@ -66,6 +66,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun start_flagDisabled_doesNotRegisterCallback() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
 
             assertThat(fakeCommandQueuePodInterface.callbacks).isEmpty()
@@ -75,6 +76,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun start_flagEnabled_registersCallback() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
 
             assertThat(fakeCommandQueuePodInterface.callbacks).hasSize(1)
@@ -84,6 +86,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_nullStateAndEvent_iconIsDefault_whisperIsNull() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -108,6 +111,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_nullStateAndEvent_afterStateSet_noChanges() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -148,6 +152,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withStateOnly_onlyIconRepoUpdated() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -187,6 +192,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_nullBackground() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -230,6 +236,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withBackground() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -264,6 +271,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withStartIcon() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -289,6 +297,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withStateAndEvent_bothReposUpdated_andBothOutcomeValuesTrue() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -323,6 +332,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_butNoDefault_callbackGetsError() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(null)
 
@@ -343,6 +353,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_null_revertsToDefault() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 

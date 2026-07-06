@@ -56,6 +56,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun start_flagEnabled_registersCommand() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
 
             assertThat(isCommandRegistered(AgentIconCommand.NAME)).isTrue()
@@ -65,6 +66,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun execute_textParam_setsWhisperState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -77,6 +79,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun execute_iconCake_setsIconState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -89,6 +92,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun execute_unknownIcon_keepsDefaultState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -101,6 +105,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun execute_noArgs_keepsDefaultState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -113,6 +118,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun execute_clearParam_goesBackToDefaultState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
@@ -134,6 +140,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun execute_bothParams_updatesBothStateAndEvent() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 

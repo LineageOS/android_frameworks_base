@@ -111,6 +111,34 @@ class AgentIconInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_settingDisabled_returnsError() =
+        kosmos.runTest {
+            disableAgentIconSetting()
+            val state = AgentTaskStateModel(addIcon, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = null)
+
+            val result = underTest.setAgentTask(update)
+
+            assertThat(result).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
+            with(result as SetAgentTaskResultModel.Error) {
+                assertThat(result.error).contains("SecureSettings.STATUS_BAR_AGENT_ICON_ENABLED")
+            }
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setDefaultAgentState_settingDisabled_doesNotSetDefaultState() =
+        kosmos.runTest {
+            disableAgentIconSetting()
+
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            assertThat(agentIconRepository.defaultState).isNull()
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        }
+
+    @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_flagOff_logsWtf() =
         kosmos.runTest {
@@ -124,6 +152,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_butNoDefault_returnsError_doesNotUpdate() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(null)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -141,6 +170,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_updatesStateRepositoryAndTransitionsScene() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -162,6 +192,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_null_resetsToDefault() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             // First set to non-default state
@@ -186,6 +217,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_updatesEventRepositoryAndTransitionsScene() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val event =
@@ -217,6 +249,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withWhisperBackground_updatesBackgroundRepository() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val bgIcon = Icon.createWithResource(context, android.R.drawable.ic_menu_edit)
@@ -239,6 +272,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withBothStateAndEvent_transitionsToWhisperFirst_thenState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -277,6 +311,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun clearAgentTask_resetsRepositoriesAndTransitionsBackToDefaultIcon() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -298,6 +333,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTaskWithWhisper_returnsToIconSceneAfter5Seconds() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -330,6 +366,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTaskWithWhisper_newWhisperBeforeOldWhisperDisappears_showsNewWhisper() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val event =
@@ -407,6 +444,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @Ignore("b/521089999")
     fun setAgentTaskWithWhisper_newStateBeforeWhisperDisappears_staysOnWhisper_andGoesToNewStateAfter() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -462,6 +500,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_eventOnly_newDefaultStateBeforeWhisperDisappears_staysOnWhisper_thenGoesToDefaultState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val event =
@@ -503,6 +542,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_stateAndEvent_newDefaultStateReceivedBeforeWhisperDisappears_staysOnWhisper_thenGoesToTaskState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -546,6 +586,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withBothStateAndEvent_twice_transitionsToSecondWhisperImmediately_andSecondStateAfter() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -617,6 +658,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_fromNullToNonNull_initializesWithDefaultState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             assertThat(agentIconRepository.defaultState).isNull()
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
 
@@ -632,6 +674,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_toNull_clearsStateAndTransitionsToGone() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
 
@@ -646,6 +689,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_toNull_whenShowingOnDemandTaskState_clearsAllAndTransitionsToGone() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(editIcon, fakeClickAction)
@@ -668,6 +712,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_toNull_whenShowingOnDemandTaskEvent_clearsAllAndTransitionsToGone() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val state = AgentTaskStateModel(addIcon, fakeClickAction)
@@ -699,6 +744,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_agentPackageChanged_clearsOnDemandAndShowsNewDefault() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
@@ -723,6 +769,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_sameAgentPackageButIconChanged_wasShowingDefault_updatesIcon() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
             assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
 
@@ -737,6 +784,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_sameAgentPackageButIconChanged_wasShowingOnDemand_stillShowsOnDemandIcon() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
@@ -760,6 +808,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTaskState_nullClickAction_clickable_replacedByDefaultAction() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
@@ -776,6 +825,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTaskEvent_nullClickAction_clickable_replacedByDefaultAction() =
         kosmos.runTest {
+            enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
 
             val event = AgentTaskEventModel(text = "test", clickAction = null)
@@ -791,6 +841,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun setAgentTaskState_nonNullClickAction_notClickable_madeNull() =
         kosmos.runTest {
             setAgentIconClickable(false)
+            enableAgentIconSetting()
 
             underTest.setDefaultAgentState(package1DefaultState)
 
@@ -809,6 +860,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun setAgentTaskEvent_nonNullClickAction_notClickable_madeNull() =
         kosmos.runTest {
             setAgentIconClickable(false)
+            enableAgentIconSetting()
 
             underTest.setDefaultAgentState(package1DefaultState)
 

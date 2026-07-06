@@ -17,12 +17,21 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.content.res.mainResources
+import android.platform.test.annotations.EnableFlags
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.R
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.domain.interactor.agentIconRepository
+import com.android.systemui.agenticon.domain.interactor.disableAgentIconSetting
+import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.testKosmos
+import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.testKosmosNew
+import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +40,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AgentIconRepositoryTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmosNew()
 
     @Test
     fun supportsClick_enabled() =
@@ -40,7 +49,16 @@ class AgentIconRepositoryTest : SysuiTestCase() {
                 R.bool.config_doesAgentTaskFeatureSupportLaunching,
                 true,
             )
-            assertThat(AgentIconRepository(mainResources).doesAgentIconSupportClicks).isTrue()
+            assertThat(
+                    AgentIconRepository(
+                            mainResources,
+                            fakeSettings,
+                            backgroundScope,
+                            testDispatcher,
+                        )
+                        .doesAgentIconSupportClicks
+                )
+                .isTrue()
         }
 
     @Test
@@ -50,6 +68,44 @@ class AgentIconRepositoryTest : SysuiTestCase() {
                 R.bool.config_doesAgentTaskFeatureSupportLaunching,
                 false,
             )
-            assertThat(AgentIconRepository(mainResources).doesAgentIconSupportClicks).isFalse()
+            assertThat(
+                    AgentIconRepository(
+                            mainResources,
+                            fakeSettings,
+                            backgroundScope,
+                            testDispatcher,
+                        )
+                        .doesAgentIconSupportClicks
+                )
+                .isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun agentIconSetting_enabled_repositorySettingValueTrue() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+
+            assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun agentIconSetting_disabled_repositorySettingValueFalse() =
+        kosmos.runTest {
+            disableAgentIconSetting()
+
+            assertThat(agentIconRepository.isAgentIconSettingEnabled).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun agentIconSetting_enabledAfterRepositoryStarts_repositorySettingValueTrue() =
+        kosmos.runTest {
+            disableAgentIconSetting()
+
+            fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)
+
+            assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
         }
 }

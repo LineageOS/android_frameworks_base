@@ -51,6 +51,7 @@ android_library {
         "com.android.systemui.statusbar.commandline_api",
         "com.android.systemui.user.data_api",
         "com.android.systemui.user.domain_api",
+        "com.android.systemui.util.settings_api",
         "com.android.systemui_api",
         "kotlinx_coroutines",
         // go/keep-sorted end
