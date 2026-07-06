@@ -18,8 +18,8 @@ package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
@@ -27,10 +27,10 @@ import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
@@ -108,7 +108,12 @@ public class AdvancedSecurityOverrides {
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             intDef = SafeBootValue.class,
             defaultValue = SAFE_BOOT_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                SAFE_BOOT_DISALLOWED,
+                                SAFE_BOOT_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> SAFE_BOOT = new PolicyIdentifier<>("SAFE_BOOT");
 
     /** Content protection is not applicable and the user can change it. */
@@ -230,7 +235,12 @@ public class AdvancedSecurityOverrides {
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             intDef = UntrustedAppsValue.class,
             defaultValue = UNTRUSTED_APPS_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                UNTRUSTED_APPS_DISALLOWED,
+                                UNTRUSTED_APPS_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> UNTRUSTED_APPS =
             new PolicyIdentifier<>("UNTRUSTED_APPS");
 
@@ -345,7 +355,12 @@ public class AdvancedSecurityOverrides {
                                             profileOwnerOnUser0 = ALLOWED)),
             intDef = VerifyAppsValue.class,
             defaultValue = VERIFY_APPS_USER_CHOICE,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                VERIFY_APPS_ENFORCED,
+                                VERIFY_APPS_USER_CHOICE,
+                            }))
     public static final PolicyIdentifier<Integer> VERIFY_APPS =
             new PolicyIdentifier<>("VERIFY_APPS");
 
@@ -396,7 +411,12 @@ public class AdvancedSecurityOverrides {
                                             financedDeviceOwner = ALLOWED)),
             intDef = DeveloperOptionsValue.class,
             defaultValue = DEVELOPER_OPTIONS_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                DEVELOPER_OPTIONS_DISALLOWED,
+                                DEVELOPER_OPTIONS_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> DEVELOPER_OPTIONS =
             new PolicyIdentifier<>("DEVELOPER_OPTIONS");
 }
