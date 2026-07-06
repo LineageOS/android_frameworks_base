@@ -662,7 +662,6 @@ public final class SampleDataClass implements Parcelable {
     }
 
     /**
-     * {@code @hide} javadoc annotation is also propagated, which can be used to adjust the
      * desired public API surface.
      *
      * @see #getNum4() is hidden
@@ -901,7 +900,6 @@ public final class SampleDataClass implements Parcelable {
     }
 
     /**
-     * {@code @hide} javadoc annotation is also propagated, which can be used to adjust the
      * desired public API surface.
      *
      * @see #getNum4() is hidden
@@ -1424,9 +1422,9 @@ public final class SampleDataClass implements Parcelable {
         Date date = sParcellingForDate.unparcel(in);
         Pattern pattern = sParcellingForPattern.unparcel(in);
         List<LinkAddress> linkAddresses2 = new ArrayList<>();
-        in.readParcelableList(linkAddresses2, LinkAddress.class.getClassLoader());
+        in.readParcelableList(linkAddresses2, LinkAddress.class.getClassLoader(), LinkAddress.class);
         ArrayList<LinkAddress> linkAddresses = new ArrayList<>();
-        in.readParcelableList(linkAddresses, LinkAddress.class.getClassLoader());
+        in.readParcelableList(linkAddresses, LinkAddress.class.getClassLoader(), LinkAddress.class);
         LinkAddress[] linkAddresses4 = (flg & 0x800) == 0 ? null : (LinkAddress[]) in.createTypedArray(LinkAddress.CREATOR);
         String stateName = in.readString();
         int flags = in.readInt();
@@ -1434,7 +1432,7 @@ public final class SampleDataClass implements Parcelable {
         CharSequence _charSeq = (CharSequence) in.readCharSequence();
         LinkAddress[] linkAddresses5 = (flg & 0x10000) == 0 ? null : (LinkAddress[]) in.createTypedArray(LinkAddress.CREATOR);
         List<LinkAddress> linkAddresses7 = new ArrayList<>();
-        in.readParcelableList(linkAddresses7, LinkAddress.class.getClassLoader());
+        in.readParcelableList(linkAddresses7, LinkAddress.class.getClassLoader(), LinkAddress.class);
         int stringRes = in.readInt();
         int dayOfWeek = in.readInt();
         float[] coords = in.createFloatArray();
@@ -1654,7 +1652,6 @@ public final class SampleDataClass implements Parcelable {
         }
 
         /**
-         * {@code @hide} javadoc annotation is also propagated, which can be used to adjust the
          * desired public API surface.
          *
          * @see #getNum4() is hidden
@@ -1876,7 +1873,8 @@ public final class SampleDataClass implements Parcelable {
             return this;
         }
 
-        /** @see #setLinkAddresses7 @hide */
+        /** @see #setLinkAddresses7 */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder addLinkAddresses7(@NonNull LinkAddress value) {
             // You can refine this method's name by providing item's singular name, e.g.:
@@ -2053,7 +2051,7 @@ public final class SampleDataClass implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1697693846352L,
+            time = 1783303349861L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/SampleDataClass.java",
             inputSignatures = "public static final  java.lang.String STATE_NAME_UNDEFINED\npublic static final  java.lang.String STATE_NAME_ON\npublic static final  java.lang.String STATE_NAME_OFF\npublic static final  int STATE_ON\npublic static final  int STATE_OFF\npublic static final  int STATE_UNDEFINED\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_MANUAL_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_COMPATIBILITY_MODE_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_AUGMENTED_REQUEST\nprivate  int mNum\nprivate  int mNum2\nprivate  int mNum4\nprivate @android.annotation.Nullable java.lang.String mName\nprivate @android.annotation.NonNull java.lang.String mName2\nprivate @android.annotation.NonNull java.lang.String mName4\nprivate @android.annotation.Nullable android.view.accessibility.AccessibilityNodeInfo mOtherParcelable\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.codegentest.MyDateParcelling.class) @android.annotation.NonNull java.util.Date mDate\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForPattern.class) @android.annotation.NonNull java.util.regex.Pattern mPattern\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses2\nprivate @com.android.internal.util.DataClass.PluralOf(\"linkAddress\") @android.annotation.NonNull java.util.ArrayList<android.net.LinkAddress> mLinkAddresses\nprivate @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses4\nprivate @com.android.codegentest.SampleDataClass.StateName @android.annotation.NonNull java.lang.String mStateName\nprivate @com.android.codegentest.SampleDataClass.RequestFlags int mFlags\nprivate @com.android.codegentest.SampleDataClass.State int mState\npublic @android.annotation.NonNull java.lang.CharSequence charSeq\nprivate final @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses5\nprivate transient  android.net.LinkAddress[] mLinkAddresses6\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses7\ntransient  int[] mTmpStorage\nprivate @android.annotation.StringRes int mStringRes\nprivate @android.annotation.IntRange int mDayOfWeek\nprivate @android.annotation.Size @android.annotation.NonNull @com.android.internal.util.DataClass.Each @android.annotation.FloatRange float[] mCoords\nprivate @android.annotation.NonNull android.os.IBinder mToken\nprivate @android.annotation.Nullable android.companion.ICompanionDeviceManager mIPCInterface\nprivate static  java.lang.String defaultName4()\nprivate  int[] lazyInitTmpStorage()\npublic  android.net.LinkAddress[] getLinkAddresses4()\nprivate  boolean patternEquals(java.util.regex.Pattern)\nprivate  int patternHashCode()\nprivate  void onConstructed()\npublic  void dump(java.io.PrintWriter)\nclass SampleDataClass extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genConstructor=true, genEqualsHashCode=true, genToString=true, genForEachField=true, genSetters=true)")
