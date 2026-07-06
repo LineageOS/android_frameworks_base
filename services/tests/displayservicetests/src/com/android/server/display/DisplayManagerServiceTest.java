@@ -220,7 +220,6 @@ import com.google.common.truth.Expect;
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
-
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Before;
@@ -6524,8 +6523,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeSimpleEvents() {
+    public void testAddEvent_mergeSimpleEvents() {
         // Add two different, simple, mergeable events for the same display.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6548,8 +6546,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_noMergeForDifferentDisplays() {
+    public void testAddEvent_noMergeForDifferentDisplays() {
         // Add events for two different displays.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6569,8 +6566,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeWithInterleavedEvents() {
+    public void testAddEvent_mergeWithInterleavedEvents() {
         // Add events for Display 1, then Display 2, then Display 1 again.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6599,8 +6595,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_noMergeForCriticalEvents() {
+    public void testAddEvent_noMergeForCriticalEvents() {
         // Add two different, non-mergeable events.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_ADDED);
@@ -6623,8 +6618,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeSimpleIntoCritical_criticalBeforeSimple() {
+    public void testAddEvent_mergeSimpleIntoCritical_criticalBeforeSimple() {
         // Add a simple event after a critical one.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_ADDED);
@@ -6647,8 +6641,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_noMergeCriticalIntoSimple_simpleBeforeCritical() {
+    public void testAddEvent_noMergeCriticalIntoSimple_simpleBeforeCritical() {
         // Add a critical event after a simple one.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6672,8 +6665,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeMultipleCombinedMasks() {
+    public void testAddEvent_mergeMultipleCombinedMasks() {
         // Add two events, both with combined masks of simple events.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED

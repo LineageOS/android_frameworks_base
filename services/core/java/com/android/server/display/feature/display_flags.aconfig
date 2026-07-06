@@ -248,13 +248,6 @@ flag {
 }
 
 flag {
-    name: "enable_display_event_merging"
-    namespace: "display_manager"
-    description: "Enable merging of display events"
-    bug: "378668902"
-}
-
-flag {
     name: "enable_global_default_work_durations"
     namespace: "display_manager"
     description: "Enable global default work durations in config_display.xml"
