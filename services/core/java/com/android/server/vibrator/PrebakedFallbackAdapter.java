@@ -62,8 +62,6 @@ final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
                     if (segment instanceof PrimitiveSegment) {
                         Slog.wtf(TAG, "Found PrimitiveSegment in fallback effect for "
                                 + "PrebakedSegment. This co-existence should not happen.");
-                        // TODO(b/469962388): Convert PrimitiveSegment to PresetSegment if there is
-                        // any.
                         continue;
                     }
                     long segmentStartTimeMillis = segment.getStartTimeMillis();
@@ -82,8 +80,6 @@ final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
                     if (fallbackSegments.get(j) instanceof PrimitiveSegment) {
                         Slog.wtf(TAG, "Found PrimitiveSegment in fallback effect for "
                                 + "PrebakedSegment. This co-existence should not happen.");
-                        // TODO(b/469962388): Convert PrimitiveSegment to PresetSegment if there is
-                        // any.
                         continue;
                     }
                     if (fallbackSegments.get(j).getStartTimeMillis() >= 0) {
