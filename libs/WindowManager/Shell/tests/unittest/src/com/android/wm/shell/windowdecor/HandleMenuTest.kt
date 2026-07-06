@@ -73,7 +73,9 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
 
 /**
@@ -441,6 +443,18 @@ class HandleMenuTest : ShellTestCase() {
         createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN)
         val handleMenu = createAndShowHandleMenu()
 
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val bubbleButton = handleMenuView.windowingPillView.findViewById<View>(R.id.floating_button)
+        assertThat(bubbleButton.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(WmShellFlags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    fun bubbleButton_flagOn_inSplitScreen_isHidden() = runTest {
+        createTaskInfo(WINDOWING_MODE_MULTI_WINDOW, SPLIT_POSITION_TOP_OR_LEFT)
+        splitScreenController.stub { on { isTaskInSplitScreen(anyInt()) } doReturn true }
+        handleMenu = createAndShowHandleMenu(SPLIT_POSITION_TOP_OR_LEFT)
         val handleMenuView =
             checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
         val bubbleButton = handleMenuView.windowingPillView.findViewById<View>(R.id.floating_button)
