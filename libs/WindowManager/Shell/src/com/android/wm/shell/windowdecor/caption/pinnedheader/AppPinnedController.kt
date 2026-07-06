@@ -124,6 +124,8 @@ class AppPinnedController(
             return relayoutParams
         }
 
+    override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
+
     override fun updateViewHolder(
         captionLayoutResult: CaptionRelayoutResult?,
         hasGlobalFocus: Boolean,

@@ -60,6 +60,11 @@ class TestCaptionController(
     var updateViewHolderParamHasGlobalFocus: Boolean = false
     var updateViewHolderParamAnimatingTaskResizeOrReposition: Boolean = false
     var onAnimatingTaskRepositioningOrResizeCalled = false
+    var shouldExcludeCaptionFromTaskSnapshotValue = true
+
+    override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean {
+        return shouldExcludeCaptionFromTaskSnapshotValue
+    }
 
     override fun createCaptionView(): TestWindowDecorationViewHolder {
         return TestWindowDecorationViewHolder()

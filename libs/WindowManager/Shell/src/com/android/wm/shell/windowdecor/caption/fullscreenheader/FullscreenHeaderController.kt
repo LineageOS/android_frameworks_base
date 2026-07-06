@@ -352,6 +352,8 @@ class FullscreenHeaderController(
             return captionLayout
         }
 
+    override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
+
     override fun getCaptionTopPadding(): Int {
         val displayInsetsState = displayController.getInsetsState(taskInfo.displayId)
         val taskBounds = taskInfo.configuration.windowConfiguration.bounds
