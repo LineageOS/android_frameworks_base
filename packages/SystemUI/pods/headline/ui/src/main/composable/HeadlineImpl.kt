@@ -97,6 +97,10 @@ import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import com.android.compose.animation.Expandable
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
@@ -706,6 +710,10 @@ fun HeadlineItemContents(
                         )
                     }
                 }
+
+                is HeadlineItemContent.AnimatedIconItem -> {
+                    AnimatedIcon(content)
+                }
             }
         }
     }
@@ -845,6 +853,67 @@ private fun StatusBarIcon(
             }
         },
     )
+}
+
+@Composable
+private fun AnimatedIcon(content: HeadlineItemContent.AnimatedIconItem) {
+    var state by remember { mutableStateOf(IconAnimationState.Idle) }
+    val isPlaying = content.isPlaying
+
+    val playingComposition by
+        rememberLottieComposition(LottieCompositionSpec.RawRes(content.playingRes))
+    val inComposition by rememberLottieComposition(LottieCompositionSpec.RawRes(content.inRes))
+    val outComposition by rememberLottieComposition(LottieCompositionSpec.RawRes(content.outRes))
+
+    LaunchedEffect(isPlaying) {
+        when {
+            isPlaying && state != IconAnimationState.Playing -> state = IconAnimationState.In
+            !isPlaying && state != IconAnimationState.Idle -> state = IconAnimationState.Out
+        }
+    }
+
+    when (state) {
+        IconAnimationState.Playing -> {
+            val progress by animateLottieCompositionAsState(playingComposition, iterations = 2)
+            LottieAnimation(
+                composition = playingComposition,
+                progress = { progress },
+                modifier = Modifier.size(IconSize),
+            )
+        }
+        IconAnimationState.In -> {
+            val animState = animateLottieCompositionAsState(inComposition, iterations = 1)
+            LaunchedEffect(animState.isAtEnd) {
+                if (animState.isAtEnd) {
+                    state = IconAnimationState.Playing
+                }
+            }
+            LottieAnimation(
+                composition = inComposition,
+                progress = { animState.progress },
+                modifier = Modifier.size(IconSize),
+            )
+        }
+        IconAnimationState.Out -> {
+            val animState = animateLottieCompositionAsState(outComposition, iterations = 1)
+            LaunchedEffect(animState.isAtEnd) {
+                if (animState.isAtEnd) {
+                    state = IconAnimationState.Idle
+                }
+            }
+            LottieAnimation(
+                composition = outComposition,
+                progress = { animState.progress },
+                modifier = Modifier.size(IconSize),
+            )
+        }
+        IconAnimationState.Idle -> {
+            Icon(
+                icon = Icon.Resource(content.idleRes, contentDescription = null),
+                modifier = Modifier.size(IconSize),
+            )
+        }
+    }
 }
 
 @Composable
@@ -993,4 +1062,11 @@ object HeadlineDefaults {
     val OverscrollMaxDistance: Dp = 4.dp
     const val OVERSCROLL_TILT: Float = 10f
     @IdRes val StatusBarIconViewId = View.generateViewId()
+}
+
+private enum class IconAnimationState {
+    Playing,
+    In,
+    Out,
+    Idle,
 }

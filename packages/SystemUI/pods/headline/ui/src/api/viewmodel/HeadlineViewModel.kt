@@ -17,6 +17,8 @@
 package com.android.systemui.headline.ui.viewmodel
 
 import android.annotation.CurrentTimeMillisLong
+import android.annotation.DrawableRes
+import android.annotation.RawRes
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.compose.ui.geometry.Rect
@@ -91,6 +93,14 @@ public sealed interface HeadlineItemContent {
     public data class ImageViewItem(
         val iconKey: String,
         val contentDescription: ContentDescription,
+    ) : HeadlineItemContent
+
+    public data class AnimatedIconItem(
+        @RawRes val playingRes: Int,
+        @RawRes val inRes: Int,
+        @RawRes val outRes: Int,
+        @DrawableRes val idleRes: Int,
+        val isPlaying: Boolean,
     ) : HeadlineItemContent
 }
 
