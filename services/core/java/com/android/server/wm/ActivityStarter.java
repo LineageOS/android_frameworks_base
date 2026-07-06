@@ -3458,85 +3458,65 @@ class ActivityStarter {
      * Notifies the client side that {@link #mStartActivity} cannot be embedded to
      * {@code taskFragment}.
      */
-    private void sendCanNotEmbedActivityError(TaskFragment taskFragment,
+    private void sendCanNotEmbedActivityError(@NonNull TaskFragment taskFragment,
             @EmbeddingCheckResult int result) {
-        final String errMsg;
-        boolean fatalError = true;
-        switch (result) {
-            case EMBEDDING_DISALLOWED_NEW_TASK: {
-                errMsg = "Cannot embed " + mStartActivity + " that launched on another task"
-                        + ",mLaunchMode=" + launchModeToString(mLaunchMode)
-                        + ",mLaunchFlag=" + Integer.toHexString(mLaunchFlags);
-                // This is a known possible scenario, which should not be a fatal error.
-                fatalError = false;
-                break;
-            }
-            case EMBEDDING_DISALLOWED_MIN_DIMENSION_VIOLATION: {
-                errMsg = "Cannot embed " + mStartActivity
-                        + ". TaskFragment's bounds:" + taskFragment.getBounds()
-                        + ", minimum dimensions:" + mStartActivity.getMinDimensions(
-                                taskFragment.getDisplayContent());
-                break;
-            }
-            case EMBEDDING_DISALLOWED_UNTRUSTED_HOST: {
-                errMsg = "The app:" + mCallingUid + "is not trusted to " + mStartActivity;
-                break;
-            }
-            default:
-                errMsg = "Unhandled embed result:" + result;
-        }
-        if (taskFragment.isOrganized()) {
-            mService.mWindowOrganizerController.sendTaskFragmentOperationFailure(
-                    taskFragment.getTaskFragmentOrganizer(), mRequest.errorCallbackToken,
-                    taskFragment, OP_TYPE_START_ACTIVITY_IN_TASK_FRAGMENT,
-                    fatalError ? new SecurityException(errMsg)
-                            : new OperationCanceledException(errMsg));
-        } else {
+        final String errMsg = switch (result) {
+            case EMBEDDING_DISALLOWED_NEW_TASK ->
+                    "Cannot embed " + mStartActivity + " that launched on another task,"
+                            + " mLaunchMode=" + launchModeToString(mLaunchMode) + ","
+                            + " mLaunchFlag=" + Integer.toHexString(mLaunchFlags);
+            case EMBEDDING_DISALLOWED_MIN_DIMENSION_VIOLATION ->
+                    "Cannot embed " + mStartActivity + "."
+                            + " TaskFragment's bounds:" + taskFragment.getBounds() + ","
+                            + " minimum dimensions:"
+                            + mStartActivity.getMinDimensions(taskFragment.getDisplayContent());
+            case EMBEDDING_DISALLOWED_UNTRUSTED_HOST ->
+                    "The app " + mCallingUid + " is not trusted to " + mStartActivity;
+            default -> "Unhandled embed result:" + result;
+        };
+
+        if (!taskFragment.isOrganized()) {
             // If the taskFragment is not organized, just dump error message as warning logs.
             Slog.w(TAG, errMsg);
+            return;
         }
+
+        // Launching on a new task is an expected, non-fatal scenario.
+        final boolean isFatalError = result != EMBEDDING_DISALLOWED_NEW_TASK;
+        final Throwable exception = isFatalError ? new SecurityException(errMsg)
+                : new OperationCanceledException(errMsg);
+        mService.mWindowOrganizerController.sendTaskFragmentOperationFailure(
+                taskFragment.getTaskFragmentOrganizer(), mRequest.errorCallbackToken,
+                taskFragment, OP_TYPE_START_ACTIVITY_IN_TASK_FRAGMENT, exception);
     }
 
-    private int adjustLaunchFlagsToDocumentMode(ActivityRecord r, boolean launchSingleInstance,
-            boolean launchSingleTask, int launchFlags) {
-        if ((launchFlags & Intent.FLAG_ACTIVITY_NEW_DOCUMENT) != 0 &&
-                (launchSingleInstance || launchSingleTask)) {
+    private int adjustLaunchFlagsToDocumentMode(@NonNull ActivityRecord r,
+            boolean launchSingleInstance, boolean launchSingleTask, int launchFlags) {
+        final boolean hasNewDocument = (launchFlags & Intent.FLAG_ACTIVITY_NEW_DOCUMENT) != 0;
+        final int clearNewDocAndTaskMask =
+                ~(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | FLAG_ACTIVITY_MULTIPLE_TASK);
+
+        if (hasNewDocument && (launchSingleInstance || launchSingleTask)) {
             // We have a conflict between the Intent and the Activity manifest, manifest wins.
             Slog.i(TAG, "Ignoring FLAG_ACTIVITY_NEW_DOCUMENT, launchMode is " +
                     "\"singleInstance\" or \"singleTask\"");
-            launchFlags &=
-                    ~(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | FLAG_ACTIVITY_MULTIPLE_TASK);
-        } else {
-            switch (r.info.documentLaunchMode) {
-                case ActivityInfo.DOCUMENT_LAUNCH_NONE:
-                    break;
-                case ActivityInfo.DOCUMENT_LAUNCH_INTO_EXISTING:
-                    launchFlags |= Intent.FLAG_ACTIVITY_NEW_DOCUMENT;
-                    break;
-                case ActivityInfo.DOCUMENT_LAUNCH_ALWAYS:
-                    launchFlags |= Intent.FLAG_ACTIVITY_NEW_DOCUMENT;
-                    break;
-                case ActivityInfo.DOCUMENT_LAUNCH_NEVER:
-                    if (mLaunchMode == LAUNCH_SINGLE_INSTANCE_PER_TASK) {
-                        // Remove MULTIPLE_TASK flag along with NEW_DOCUMENT only if NEW_DOCUMENT
-                        // is set, otherwise we still want to keep the MULTIPLE_TASK flag (if
-                        // any) for singleInstancePerTask that the multiple tasks can be created,
-                        // or a singleInstancePerTask activity is basically the same as a
-                        // singleTask activity when documentLaunchMode set to never.
-                        if ((launchFlags & Intent.FLAG_ACTIVITY_NEW_DOCUMENT) != 0) {
-                            launchFlags &= ~(Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-                                    | FLAG_ACTIVITY_MULTIPLE_TASK);
-                        }
-                    } else {
-                        // TODO(b/184903976): Should FLAG_ACTIVITY_MULTIPLE_TASK always be
-                        // removed for document-never activity?
-                        launchFlags &=
-                                ~(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | FLAG_ACTIVITY_MULTIPLE_TASK);
-                    }
-                    break;
-            }
+            return launchFlags & clearNewDocAndTaskMask;
         }
-        return launchFlags;
+
+        return switch (r.info.documentLaunchMode) {
+            case ActivityInfo.DOCUMENT_LAUNCH_INTO_EXISTING, ActivityInfo.DOCUMENT_LAUNCH_ALWAYS ->
+                    launchFlags | Intent.FLAG_ACTIVITY_NEW_DOCUMENT;
+
+            // Clear both flags for all launch modes, with one exception for singleInstancePerTask:
+            // If NEW_DOCUMENT is missing, keep MULTIPLE_TASK to allow multitasks creation. Else,
+            // singleInstancePerTask behaves like singleTask when documentLaunchMode is never.
+            case ActivityInfo.DOCUMENT_LAUNCH_NEVER ->
+                    (mLaunchMode != LAUNCH_SINGLE_INSTANCE_PER_TASK || hasNewDocument)
+                            ? launchFlags & clearNewDocAndTaskMask
+                            : launchFlags;
+
+            default -> launchFlags;
+        };
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
