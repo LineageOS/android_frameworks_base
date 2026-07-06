@@ -60,7 +60,6 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.graphics.Color;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -428,7 +427,6 @@ public class AccessibilityUserStateTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void isAccessibilityFeaturePermittedLocked_apmOff_returnTrue() {
         List<AccessibilityServiceInfo> installedServices = new ArrayList<>(
                 mUserState.getInstalledServices());
@@ -443,7 +441,6 @@ public class AccessibilityUserStateTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void isAccessibilityFeaturePermittedLocked_apmOn_returnFalse() {
         List<AccessibilityServiceInfo> installedServices = new ArrayList<>(
                 mUserState.getInstalledServices());
@@ -458,7 +455,6 @@ public class AccessibilityUserStateTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void isAccessibilityFeaturePermittedLocked_apmOn_permittedService_returnTrue() {
         // Setup: Add an installed service to the user state.
         List<AccessibilityServiceInfo> installedServices = new ArrayList<>(

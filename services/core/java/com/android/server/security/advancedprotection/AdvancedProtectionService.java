@@ -16,7 +16,6 @@
 
 package com.android.server.security.advancedprotection;
 
-import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_CELLULAR_2G;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_DEBUGGING_FEATURES;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES;
@@ -204,12 +203,10 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
             }
         }
 
-        if (android.security.Flags.extendAapmToA11yServices()) {
-            try {
-                mProviders.add(new AccessibilityServiceAdvancedProtectionProvider());
-            } catch (Exception e) {
-                Slog.e(TAG, "Failed to initialize extendAapmToA11yServices", e);
-            }
+        try {
+            mProviders.add(new AccessibilityServiceAdvancedProtectionProvider());
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to initialize AccessibilityServiceAdvancedProtectionProvider", e);
         }
     }
 
