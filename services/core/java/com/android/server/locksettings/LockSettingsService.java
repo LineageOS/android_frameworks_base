@@ -3815,9 +3815,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         }
 
         // Lock user's Keystore by wiping the user's super key cache.
-        if (com.android.server.flags.Flags.fixKeystoreMemoryCleanup()) {
-            lockKeystore(userId);
-        }
+        lockKeystore(userId);
 
         // Reset the user's strong auth flags.
         int strongAuthFlags = LockPatternUtils.StrongAuthTracker.getDefaultFlags(mContext);
