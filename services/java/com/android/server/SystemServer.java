@@ -2966,13 +2966,11 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
-            if (com.android.server.policy.Flags.wearKeyGestureHandling()) {
-                t.traceBegin("StartWearKeyGestureService");
-                try {
-                    mSystemServiceManager.startService(WEAR_INPUT_SERVICE_CLASS);
-                } finally {
-                    t.traceEnd();
-                }
+            t.traceBegin("StartWearKeyGestureService");
+            try {
+                mSystemServiceManager.startService(WEAR_INPUT_SERVICE_CLASS);
+            } finally {
+                t.traceEnd();
             }
         }
 
