@@ -91,7 +91,6 @@ import com.android.server.display.config.RefreshRateData;
 import com.android.server.display.config.SupportedModeData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
 import com.android.server.display.feature.DisplayManagerFlags;
-import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.AmbientFilter;
 import com.android.server.display.utils.AmbientFilterFactory;
 import com.android.server.display.utils.DeviceConfigParsingUtils;
@@ -1356,9 +1355,7 @@ public class DisplayModeDirector {
 
 
         AppRequestObserver(DisplayManagerFlags flags) {
-            // Enable size vote if the app resolution change feature is off, or if the feature is on
-            // but not disabled by the config.
-            mEnableSizeVote = !Flags.configureAppResolutionChange() || !mContext.getResources()
+            mEnableSizeVote = !mContext.getResources()
                     .getBoolean(com.android.internal.R.bool.config_appResolutionSwitchVoteDisabled);
             mEnableExternalDisplayBaseModeRefreshRateVote =
                     mContext.getResources().getBoolean(com.android.internal.R.bool
