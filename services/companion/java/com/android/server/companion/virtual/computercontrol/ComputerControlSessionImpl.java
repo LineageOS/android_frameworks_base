@@ -1637,8 +1637,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         for (int i = 0; i < packagesToRequest.size(); i++) {
             String packageName = packagesToRequest.valueAt(i);
-            if (!mAllowlistController.isPackageAutomatable(packageName, mIsTestSession,
-                    getOwnerPackageName(), getPackageManager(), getKeyguardManager())) {
+            if (!mAllowlistController.isPackageAutomatable(packageName, getOwnerUserId(),
+                    mIsTestSession, getOwnerPackageName(), getPackageManager(),
+                    getKeyguardManager())) {
                 Slog.e(TAG, "Cannot add package non-automatable " + packageName);
                 throw new IllegalArgumentException(
                         "Invalid target package for ComputerControl: " + packageName);

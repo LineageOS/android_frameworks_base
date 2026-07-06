@@ -1125,6 +1125,7 @@ public final class ComputerControlSession implements AutoCloseable {
         @NonNull private final List<String> mTargetPackageNames;
         @Nullable private final PendingIntent mPreviewIntent;
         @Nullable private final AppInteractionAttribution mAppInteractionAttribution;
+        @Nullable private final byte[] mRemoteDeviceAuthToken;
         @Nullable private final NotificationParams mNotificationParams;
 
         private Params(
@@ -1133,12 +1134,14 @@ public final class ComputerControlSession implements AutoCloseable {
                 @NonNull List<String> targetPackageNames,
                 @Nullable PendingIntent previewIntent,
                 @Nullable AppInteractionAttribution appInteractionAttribution,
+                @Nullable byte[] remoteDeviceAuthToken,
                 @Nullable NotificationParams notificationParams) {
             mContext = context;
             mName = name;
             mTargetPackageNames = targetPackageNames;
             mPreviewIntent = previewIntent;
             mAppInteractionAttribution = appInteractionAttribution;
+            mRemoteDeviceAuthToken = remoteDeviceAuthToken;
             mNotificationParams = notificationParams;
         }
 
@@ -1192,6 +1195,16 @@ public final class ComputerControlSession implements AutoCloseable {
             return mAppInteractionAttribution;
         }
 
+        /**
+         * Returns the remote device authentication token, or null if none is set.
+         *
+         * @see Builder#setRemoteDeviceAuthToken(byte[])
+         */
+        @Nullable
+        public byte[] getRemoteDeviceAuthToken() {
+            return mRemoteDeviceAuthToken == null ? null : mRemoteDeviceAuthToken.clone();
+        }
+
         /*
          * Returns the notification parameters for this session.
          */
@@ -1209,6 +1222,7 @@ public final class ComputerControlSession implements AutoCloseable {
             private List<String> mTargetPackageNames = Collections.emptyList();
             private PendingIntent mPreviewIntent;
             private AppInteractionAttribution mAppInteractionAttribution;
+            private byte[] mRemoteDeviceAuthToken;
             private NotificationParams mNotificationParams;
 
             /**
@@ -1264,6 +1278,19 @@ public final class ComputerControlSession implements AutoCloseable {
             }
 
             /**
+             * Sets the remote device authentication token, obtained via
+             * {@link android.security.authenticationpolicy.AuthenticationPolicyManager#createCrossDeviceAuthenticationRequest}
+             * on a remote device.
+             */
+            @NonNull
+            public Builder setRemoteDeviceAuthToken(
+                    @Nullable byte[] remoteDeviceAuthToken) {
+                mRemoteDeviceAuthToken =
+                        remoteDeviceAuthToken == null ? null : remoteDeviceAuthToken.clone();
+                return this;
+            }
+
+            /**
              * Sets the notification parameters for this session.
              *
              * <p>The notification gets posted when the session is created, and canceled when the
@@ -1295,6 +1322,7 @@ public final class ComputerControlSession implements AutoCloseable {
                         mTargetPackageNames,
                         mPreviewIntent,
                         mAppInteractionAttribution,
+                        mRemoteDeviceAuthToken,
                         mNotificationParams);
             }
         }

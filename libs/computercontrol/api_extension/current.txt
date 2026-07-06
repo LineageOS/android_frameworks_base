@@ -99,6 +99,7 @@ package com.android.extensions.computercontrol {
     method @NonNull public android.content.Context getContext();
     method @NonNull public String getName();
     method @Nullable public com.android.extensions.computercontrol.ComputerControlSession.NotificationParams getNotificationParams();
+    method @Nullable public byte[] getRemoteDeviceAuthToken();
     method @NonNull public java.util.List<String> getTargetPackageNames();
   }
 
@@ -109,6 +110,7 @@ package com.android.extensions.computercontrol {
     method @NonNull public com.android.extensions.computercontrol.ComputerControlSession.Params.Builder setName(@NonNull String);
     method @NonNull public com.android.extensions.computercontrol.ComputerControlSession.Params.Builder setNotificationParams(@Nullable com.android.extensions.computercontrol.ComputerControlSession.NotificationParams);
     method @NonNull public com.android.extensions.computercontrol.ComputerControlSession.Params.Builder setPreviewIntent(@Nullable android.app.PendingIntent);
+    method @NonNull public com.android.extensions.computercontrol.ComputerControlSession.Params.Builder setRemoteDeviceAuthToken(@Nullable byte[]);
     method @NonNull public com.android.extensions.computercontrol.ComputerControlSession.Params.Builder setTargetPackageNames(@NonNull java.util.List<String>);
   }
 

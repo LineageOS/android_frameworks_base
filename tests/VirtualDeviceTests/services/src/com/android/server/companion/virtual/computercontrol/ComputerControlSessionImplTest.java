@@ -440,8 +440,8 @@ public class ComputerControlSessionImplTest {
                 mVirtualAudioDevice);
         when(mVirtualAudioDevice.startAudioCapture(any())).thenReturn(mAudioCapture);
         when(mVirtualAudioDevice.startAudioInjection(any())).thenReturn(mAudioInjection);
-        when(mAllowlistController.isPackageAutomatable(anyString(), anyBoolean(), anyString(),
-                any(), any())).thenReturn(true);
+        when(mAllowlistController.isPackageAutomatable(
+                anyString(), anyInt(), anyBoolean(), anyString(), any(), any())).thenReturn(true);
         when(mOwnerPackageManager.getLaunchIntentForPackage(anyString()))
                 .thenAnswer(invocation -> {
                     String pkg = invocation.getArgument(0);
@@ -1568,8 +1568,8 @@ public class ComputerControlSessionImplTest {
     public void addPackagesForAutomation_success() throws Exception {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
-        when(mAllowlistController.isPackageAutomatable(eq(newPackage), anyBoolean(), anyString(),
-                any(), any()))
+        when(mAllowlistController.isPackageAutomatable(
+                eq(newPackage), anyInt(), anyBoolean(), anyString(), any(), any()))
                 .thenReturn(true);
         PendingIntent pendingIntent = Mockito.mock(PendingIntent.class);
         when(mPendingIntentFactory.create(any(), anyInt(), mIntentArgumentCaptor.capture()))
@@ -1617,8 +1617,8 @@ public class ComputerControlSessionImplTest {
     public void addPackagesForAutomation_nonAutomatable_throws() {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
-        when(mAllowlistController.isPackageAutomatable(eq(newPackage), anyBoolean(), anyString(),
-                any(), any()))
+        when(mAllowlistController.isPackageAutomatable(
+                eq(newPackage), anyInt(), anyBoolean(), anyString(), any(), any()))
                 .thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
@@ -3393,8 +3393,8 @@ public class ComputerControlSessionImplTest {
         // Ensure custom target packages are considered automatable by mocking the
         // allowlist controller
         for (String pkg : params.getTargetPackageNames()) {
-            when(mAllowlistController.isPackageAutomatable(eq(pkg), anyBoolean(), anyString(),
-                    any(), any())).thenReturn(true);
+            when(mAllowlistController.isPackageAutomatable(
+                eq(pkg), anyInt(), anyBoolean(), anyString(), any(), any())).thenReturn(true);
         }
     }
 
