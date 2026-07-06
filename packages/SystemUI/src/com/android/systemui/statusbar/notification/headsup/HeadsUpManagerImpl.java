@@ -774,6 +774,18 @@ public class HeadsUpManagerImpl
     }
 
     /**
+     * Called to notify the listeners that a HUN's animating away animation state has changed.
+     */
+    @Override
+    public void onAlertAnimatingAwayChanged(@NonNull ExpandableNotificationRow row) {
+        final AlertingAdapter adapter = getAlert(row.getEntryAdapter().getKey());
+        if (adapter == null) return;
+        for (OnHeadsUpChangedListener listener : mListeners) {
+            listener.onHeadsUpAnimatingAwayChanged(adapter);
+        }
+    }
+
+    /**
      * Called to notify the listeners that the HUN animating away animation has ended.
      */
     @Override

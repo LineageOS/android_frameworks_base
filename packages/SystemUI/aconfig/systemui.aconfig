@@ -570,6 +570,13 @@ flag {
 }
 
 flag {
+    name: "enable_desktop_heads_up_appearance_controller"
+    namespace: "systemui"
+    description: "Enable DesktopHeadsUpAppearanceController to manage heads-up notifications on desktop."
+    bug: "525459600"
+}
+
+flag {
     name: "enable_draft_message_app_function"
     namespace: "ailabs"
     description: "draft message app function"

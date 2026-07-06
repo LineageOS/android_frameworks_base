@@ -247,6 +247,8 @@ interface HeadsUpManager : Dumpable {
      */
     fun updateNotification(key: String, requestedPinnedStatus: PinnedStatus)
 
+    fun onAlertAnimatingAwayChanged(row: ExpandableNotificationRow)
+
     fun onAlertAnimatingAwayEnded(entry: NotificationEntry)
 }
 
@@ -354,6 +356,8 @@ class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
     override fun unpinAll(userUnPinned: Boolean, reason: String) {}
 
     override fun updateNotification(key: String, requestedPinnedStatus: PinnedStatus) {}
+
+    override fun onAlertAnimatingAwayChanged(row: ExpandableNotificationRow) {}
 
     override fun onAlertAnimatingAwayEnded(entry: NotificationEntry) {}
 }

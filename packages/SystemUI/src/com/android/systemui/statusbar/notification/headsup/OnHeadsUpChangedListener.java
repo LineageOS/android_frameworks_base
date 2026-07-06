@@ -48,6 +48,13 @@ public interface OnHeadsUpChangedListener {
     default void onHeadsUpStateChanged(@NonNull AlertModel alert, boolean isHeadsUp) {}
 
     /**
+     * Called when a heads-up notification starts or stops animating away.
+     *
+     * @param alert the alert whose animating-away state changed
+     */
+    default void onHeadsUpAnimatingAwayChanged(@NonNull AlertModel alert) {}
+
+    /**
      * Called on HUN disappearing animation ends
      */
     default void onHeadsUpAnimatingAwayEnded(@NonNull AlertModel alert) {}
