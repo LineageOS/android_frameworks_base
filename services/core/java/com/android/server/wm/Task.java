@@ -3560,6 +3560,11 @@ class Task extends TaskFragment {
         info.parentTaskId = parentTask != null && parentTask.mCreatedByOrganizer
                 ? parentTask.mTaskId
                 : INVALID_TASK_ID;
+        if (parentTask != null && parentTask.mCreatedByOrganizer) {
+            info.parentTaskHasNoContent = parentTask.getTopNonFinishingActivity() == null;
+        } else {
+            info.parentTaskHasNoContent = false;
+        }
         info.isFocused = isFocused();
         info.isInteractive = isInteractive();
         info.isVisible = hasVisibleChildren();
