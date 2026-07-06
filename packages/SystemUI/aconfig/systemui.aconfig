@@ -2130,6 +2130,13 @@ flag {
 }
 
 flag {
+    name: "supervision_lockscreen_scene"
+    namespace: "systemui"
+    description: "Enables the Supervision scene between lockscreen and gone when device supervision is active."
+    bug: "529890580"
+}
+
+flag {
     name: "sync_note_lockscreen_shortcut_with_app_selection"
     namespace: "note"
     description: "Refresh note task shortcut availability when default note app selection changes."
