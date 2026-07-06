@@ -41,7 +41,10 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -81,12 +84,18 @@ fun DualShadeEducationalTooltips(
     val isImportant = viewModel.isImportantForAccessibility
     LaunchedEffect(isImportant) { onImportantForAccessibilityChange(isImportant) }
 
-    val visibleTooltip = viewModel.visibleTooltip
+    val tooltipToShow = viewModel.visibleTooltip
+
+    // Cache the last non-null tooltip state, so it remains visible during animations.
+    var visibleTooltip by remember { mutableStateOf(tooltipToShow) }
+    if (tooltipToShow != null) {
+        visibleTooltip = tooltipToShow
+    }
 
     Layout(
         content = {
             AnchoredTooltip(
-                isVisible = visibleTooltip != null,
+                isVisible = tooltipToShow != null,
                 text = visibleTooltip?.text,
                 illustrationId =
                     visibleTooltip?.let {
