@@ -129,7 +129,7 @@ class ApiPreferenceAdapter<InternalType : Any, ExternalType : Any>(
     override val get: GetConfig<ExternalType> = GetConfig {
         v1Pref
             .storage(this@ApiPreferenceAdapter.context)
-            .getValue(v1Pref.key, v1Pref.valueType)
+            .getValue(v1Pref.storageKey, v1Pref.valueType)
             ?: error("Value missing for key: ${v1Pref.key}")
     }
 
@@ -161,7 +161,7 @@ class ApiPreferenceAdapter<InternalType : Any, ExternalType : Any>(
         return SetConfig(warning = warningConfig) { value ->
             v1Pref
                 .storage(this@ApiPreferenceAdapter.context)
-                .setValue(v1Pref.key, v1Pref.valueType, value)
+                .setValue(v1Pref.storageKey, v1Pref.valueType, value)
         }
     }
 

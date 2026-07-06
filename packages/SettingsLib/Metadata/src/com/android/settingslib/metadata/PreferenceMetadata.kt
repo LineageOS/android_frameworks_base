@@ -84,6 +84,10 @@ interface PreferenceMetadata {
     /** Preference key. */
     val key: String
 
+    /** Storage key. */
+    val storageKey: String
+        get() = key
+
     /** Key of the preference this preference delegates to, if any. */
     val delegateKey: String?
         get() = null
