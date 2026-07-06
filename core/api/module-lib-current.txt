@@ -552,6 +552,7 @@ package android.os {
   }
 
   @FlaggedApi("com.android.internal.telephony.flags.enable_phone_number_parsing_api") public final class TelephonyServiceManager {
+    method @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") @NonNull public android.os.TelephonyServiceManager.ServiceRegisterer getOpportunisticNetworkServiceRegisterer();
     method @NonNull public android.os.TelephonyServiceManager.ServiceRegisterer getPhoneNumberServiceRegisterer();
   }
 
