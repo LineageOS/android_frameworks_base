@@ -584,7 +584,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     private void checkCallerIsRecentsOrHomeRoleHolder() {
         final int callingUid = Binder.getCallingUid();
         final UserHandle userHandle = UserHandle.getUserHandleForUid(callingUid);
-        if (mActivityTaskManagerInternal.isCallerRecents(callingUid)) {
+        if (isCallerRecents(callingUid)) {
             return;
         }
         final long token = Binder.clearCallingIdentity();
@@ -611,18 +611,32 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 + userHandle.getIdentifier());
     }
 
-    private boolean isDeviceVisibleToUid(@Nullable VirtualDeviceImpl device, int uid) {
-        if (!Flags.normalizeComputerControl()) {
-            return true;
+    private boolean isCallerRecents(int callingUid) {
+        if (mActivityTaskManagerInternal == null) {
+            mActivityTaskManagerInternal =
+                    LocalServices.getService(ActivityTaskManagerInternal.class);
         }
+        return mActivityTaskManagerInternal.isCallerRecents(callingUid);
+    }
+
+    private boolean isDeviceVisibleToUid(@Nullable VirtualDeviceImpl device, int uid) {
         if (device == null) {
             return false;
+        }
+        if (!Flags.normalizeComputerControl()) {
+            return true;
         }
         if (device.getDeviceProfile() != VirtualDevice.DEVICE_PROFILE_COMPUTER_CONTROL) {
             return true;
         }
-        return getContext().checkPermission(ACCESS_ALL_VIRTUAL_DEVICES, -1, uid)
-                == PackageManager.PERMISSION_GRANTED;
+        if (getContext().checkPermission(ACCESS_ALL_VIRTUAL_DEVICES, -1, uid)
+                == PackageManager.PERMISSION_GRANTED) {
+            return true;
+        }
+        if (isCallerRecents(uid)) {
+            return true;
+        }
+        return false;
     }
 
     private boolean callerHasCrossUserPermission() {
@@ -985,25 +999,17 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             if (virtualDevice == null) {
                 return DEVICE_POLICY_INVALID;
             }
+            // TODO(b/514684555): Filter out the hidden devices from this API. Currently the
+            // hidden devices use a custom audio policy.
             return virtualDevice.getDevicePolicy(policyType);
-        }
-
-        @Override // Binder call
-        @VirtualDeviceParams.DevicePolicy
-        public int getDevicePolicyForDisplayId(int displayId,
-                @VirtualDeviceParams.PolicyType int policyType) {
-            final VirtualDeviceImpl virtualDevice = getVirtualDeviceForDisplayId(displayId);
-            // Do not return DEVICE_POLICY_INVALID here, because the display may exist but not
-            // owned by any virtual device, just like the default display.
-            if (virtualDevice == null) {
-                return DEVICE_POLICY_DEFAULT;
-            }
-            return virtualDevice.getDevicePolicyForDisplayId(displayId, policyType);
         }
 
         @Override // Binder call
         public int getDeviceIdForDisplayId(int displayId) {
             final VirtualDeviceImpl virtualDevice = getVirtualDeviceForDisplayId(displayId);
+            if (!isDeviceVisibleToUid(virtualDevice, Binder.getCallingUid())) {
+                return Context.DEVICE_ID_DEFAULT;
+            }
             return virtualDevice == null ? Context.DEVICE_ID_DEFAULT : virtualDevice.getDeviceId();
         }
 
@@ -1046,14 +1052,13 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         // Binder call
         @Override
         public boolean isValidVirtualDeviceId(int deviceId) {
-            synchronized (mVirtualDeviceManagerLock) {
-                return mVirtualDevices.contains(deviceId);
-            }
+            return isDeviceVisibleToUid(getVirtualDeviceForId(deviceId), Binder.getCallingUid());
         }
 
         @Override // Binder call
         public int getAudioPlaybackSessionId(int deviceId) {
             final VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
+            // TODO(b/514684555): Filter out the hidden devices from the audio API
             return virtualDevice != null
                     ? virtualDevice.getAudioPlaybackSessionId() : AUDIO_SESSION_ID_GENERATE;
         }
@@ -1061,6 +1066,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         @Override // Binder call
         public int getAudioRecordingSessionId(int deviceId) {
             final VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
+            // TODO(b/514684555): Filter out the hidden devices from the audio API
             return virtualDevice != null
                     ? virtualDevice.getAudioRecordingSessionId() : AUDIO_SESSION_ID_GENERATE;
         }
@@ -1068,6 +1074,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         @Override // Binder call
         public void playSoundEffect(int deviceId, int effectType) {
             final VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
+            // TODO(b/514684555): Filter out the hidden devices from the audio API
             if (virtualDevice != null) {
                 virtualDevice.playSoundEffect(effectType);
             }
@@ -1077,15 +1084,16 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         @Nullable
         public IBinder getAudioFocusEnvironment(int deviceId) {
             final VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
+            // TODO(b/514684555): Filter out the hidden devices from the audio API
             return virtualDevice != null ? virtualDevice.getAudioFocusEnvironment() : null;
         }
 
         @Override // Binder call
         public boolean isVirtualDeviceOwnedMirrorDisplay(int displayId) {
-            if (getDeviceIdForDisplayId(displayId) == Context.DEVICE_ID_DEFAULT) {
+            final VirtualDeviceImpl virtualDevice = getVirtualDeviceForDisplayId(displayId);
+            if (!isDeviceVisibleToUid(virtualDevice, Binder.getCallingUid())) {
                 return false;
             }
-
             DisplayManagerInternal displayManager = LocalServices.getService(
                     DisplayManagerInternal.class);
             return displayManager.getDisplayIdToMirror(displayId) != Display.INVALID_DISPLAY;
@@ -1423,13 +1431,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         @Override
         public int getDeviceIdForDisplayId(int displayId) {
-            return mImpl.getDeviceIdForDisplayId(displayId);
-        }
-
-        @Override
-        @Nullable
-        public VirtualDevice getVirtualDevice(int deviceId) {
-            return mImpl.getVirtualDevice(deviceId);
+            final VirtualDeviceImpl virtualDevice = getVirtualDeviceForDisplayId(displayId);
+            return virtualDevice == null ? Context.DEVICE_ID_DEFAULT : virtualDevice.getDeviceId();
         }
 
         @Override
@@ -1482,7 +1485,9 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         @Override
         public boolean isValidVirtualDeviceId(int deviceId) {
-            return mImpl.isValidVirtualDeviceId(deviceId);
+            synchronized (mVirtualDeviceManagerLock) {
+                return mVirtualDevices.contains(deviceId);
+            }
         }
 
         @Override
