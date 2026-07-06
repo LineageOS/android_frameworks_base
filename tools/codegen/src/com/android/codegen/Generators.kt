@@ -899,6 +899,8 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
     val perElementValidations = if (eachLine == null) emptyList() else fieldAst.annotations.filter {
         it.nameAsString != Each &&
                 it.range.orElse(null)?.begin?.line?.let { it >= eachLine } ?: false
+    }.filter { annotation ->
+        isValidatableAnnotation(annotation.nameAsString)
     }
 
     val Size = classRef("android.annotation.Size")
@@ -907,6 +909,8 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
                 || it.nameAsString in knownNonValidationAnnotations
                 || it in perElementValidations
                 || it.args.any { (_, value) -> value is ArrayInitializerExpr }
+    }.filter { annotation ->
+        isValidatableAnnotation(annotation.nameAsString)
     }.forEach { annotation ->
         appendValidateCall(annotation,
                 valueToValidate = if (annotation.nameAsString == Size) sizeExpr else name)
@@ -1003,5 +1007,25 @@ fun ClassPrinter.generateMetadata(file: File) {
     +""
     +"@Deprecated"
     +"private void __metadata() {}\n"
+}
+
+private val VALIDATABLE_ANNOTATIONS = setOf(
+    "UserIdInt", "android.annotation.UserIdInt",
+    "AppIdInt", "android.annotation.AppIdInt",
+    "IntRange", "android.annotation.IntRange",
+    "FloatRange", "android.annotation.FloatRange",
+    "Size", "android.annotation.Size",
+    "PermissionResult", "android.content.pm.PackageManager.PermissionResult",
+    "PackageInfoFlagsBits", "android.content.pm.PackageManager.PackageInfoFlagsBits",
+    "Intent.Flags", "android.content.Intent.Flags",
+    "ColorInt", "android.annotation.ColorInt"
+)
+
+private fun isValidatableAnnotation(name: String): Boolean {
+    if (name == "NonNull" || name == "android.annotation.NonNull") return true
+    if (name in VALIDATABLE_ANNOTATIONS) return true
+    val simpleName = name.substringAfterLast('.')
+    if (simpleName.endsWith("Res") || simpleName.endsWith("Long")) return true
+    return false
 }
 
