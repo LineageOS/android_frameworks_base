@@ -55,7 +55,7 @@ process_module() {
     fi
 
     # Exp-api call stas. We sum up all the lines.
-    out=/tmp/ravenwood-experimental-api-${m}-stats.csv
+    out=/tmp/ravenwood-experimental-api-${m}-stats.txt
     files=(/tmp/ravenwood-experimental-api-${m}-${marker}*.txt)
     if (( ${#files[@]} > 0 )); then
         rm -f "$out"
