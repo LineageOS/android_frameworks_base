@@ -181,6 +181,8 @@ public class SizeCompatTests extends WindowTestsBase {
 
     private ActivityRecord setUpApp(DisplayContent display, ActivityBuilder aBuilder,
             TaskBuilder tBuilder) {
+        display.getDisplayRotation().setFixedToUserRotation(
+                android.view.IWindowManager.FIXED_TO_USER_ROTATION_DISABLED);
         // Skip WAKE transition when adding a task to the empty display.
         display.setIsSleeping(false);
         // Use the real package name (com.android.frameworks.wmtests) so that
