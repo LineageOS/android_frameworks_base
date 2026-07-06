@@ -21,6 +21,7 @@ import static android.security.attestationverification.AttestationVerificationMa
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.ParcelFileDescriptor;
+import android.security.trusttoken.TrustTokenManager;
 import android.util.Slog;
 
 import com.android.server.companion.securechannel.AttestationVerificationException;
@@ -35,21 +36,27 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
 
     private volatile boolean mIsSecureChannelEstablished = false;
 
-    private static @SecureChannel.ProtocolVersion int secureChannelVersion() {
+    private static @SecureChannel.ProtocolVersion int secureChannelVersion(Context context) {
         if (!android.companion.Flags.forwardCompatibleSecureChannel()) {
             return SecureChannel.V1;
         }
         if (!android.companion.Flags.useTalismanAttestation()) {
             return SecureChannel.V2;
         }
-        return SecureChannel.V3;
+        TrustTokenManager trustTokenManager = context.getSystemService(TrustTokenManager.class);
+        if (trustTokenManager != null && trustTokenManager.canVerifyTokens()) {
+            return SecureChannel.V3;
+        } else {
+
+            return SecureChannel.V2;
+        }
     }
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context, int flags) {
         super(associationId, fd, context);
         mSecureChannel =
                 new SecureChannel(
-                        secureChannelVersion(), mRemoteIn, mRemoteOut, this, context, flags);
+                        secureChannelVersion(context), mRemoteIn, mRemoteOut, this, context, flags);
     }
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context,
@@ -57,7 +64,7 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
         super(associationId, fd, context);
         mSecureChannel =
                 new SecureChannel(
-                        secureChannelVersion(),
+                        secureChannelVersion(context),
                         mRemoteIn,
                         mRemoteOut,
                         this,

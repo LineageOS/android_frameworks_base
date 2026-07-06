@@ -309,4 +309,19 @@ public class TrustTokenManager {
             throw e.rethrowFromSystemServer();
         }
     }
+
+    /**
+     * Returns whether the service can verify the tokens from other devices.
+     *
+     * The service may not be able to verify the tokens when the system is too old and there lacks a
+     * mechanism to update the trust configuration.
+     */
+    @CheckResult
+    public boolean canVerifyTokens() {
+        try {
+            return mService.canVerifyTokens();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 }
