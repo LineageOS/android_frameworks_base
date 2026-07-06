@@ -30,11 +30,8 @@ import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputManager;
-import android.hardware.input.VirtualDpadConfig;
 import android.hardware.input.VirtualInputDeviceConfig;
-import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
-import android.hardware.input.VirtualRotaryEncoderConfig;
 import android.hardware.input.VirtualStylusConfig;
 import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.IBinder;
@@ -91,12 +88,12 @@ final class InputController {
         }
     }
 
-    IVirtualDpad createDpad(@NonNull IBinder token, @NonNull VirtualDpadConfig config)
+    IVirtualDpad createDpad(@NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config)
             throws RemoteException {
         IVirtualDpad device = mInputManagerInternal.createVirtualDpad(token, config);
         Counter.logIncrementWithUid("virtual_devices.value_virtual_dpad_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config);
+        addDevice(token, device.getInputDeviceId(), config, "dpad");
         return device;
     }
 
@@ -106,16 +103,16 @@ final class InputController {
         IVirtualKeyboard device = mInputManagerInternal.createVirtualKeyboard(token, config);
         Counter.logIncrementWithUid("virtual_devices.value_virtual_keyboard_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config.baseConfig);
+        addDevice(token, device.getInputDeviceId(), config.baseConfig, "keyboard");
         return device;
     }
 
-    IVirtualMouse createMouse(@NonNull IBinder token, @NonNull VirtualMouseConfig config)
+    IVirtualMouse createMouse(@NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config)
             throws RemoteException {
         IVirtualMouse device = mInputManagerInternal.createVirtualMouse(token, config);
         Counter.logIncrementWithUid("virtual_devices.value_virtual_mouse_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config);
+        addDevice(token, device.getInputDeviceId(), config, "mouse");
         return device;
     }
 
@@ -149,12 +146,12 @@ final class InputController {
     }
 
     IVirtualRotaryEncoder createRotaryEncoder(@NonNull IBinder token,
-            @NonNull VirtualRotaryEncoderConfig config) throws RemoteException {
+            @NonNull BaseVirtualInputDeviceConfig config) throws RemoteException {
         IVirtualRotaryEncoder device =
                 mInputManagerInternal.createVirtualRotaryEncoder(token, config);
         Counter.logIncrementWithUid("virtual_devices.value_virtual_rotary_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config);
+        addDevice(token, device.getInputDeviceId(), config, "rotaryEncoder");
         return device;
     }
 
@@ -191,9 +188,10 @@ final class InputController {
     }
 
     // TODO(b/448395394): use method for all devices once refactored with AIDL.
-    private void addDevice(IBinder token, int deviceId, BaseVirtualInputDeviceConfig config) {
+    private void addDevice(
+            IBinder token, int deviceId, BaseVirtualInputDeviceConfig config, String type) {
         synchronized (mLock) {
-            mInputDevices.put(token, new VirtualInputDevice(deviceId, config));
+            mInputDevices.put(token, new VirtualInputDevice(deviceId, config, type));
         }
     }
 
@@ -256,7 +254,7 @@ final class InputController {
         }
 
         // TODO(b/448395394): use constructor for all devices once refactored with AIDL.
-        VirtualInputDevice(int deviceId, BaseVirtualInputDeviceConfig config) {
+        VirtualInputDevice(int deviceId, BaseVirtualInputDeviceConfig config, String type) {
             if (config == null) {
                 throw new IllegalArgumentException("Missing baseConfig in AIDL structural payload");
             }
@@ -264,7 +262,7 @@ final class InputController {
             mDeviceId = deviceId;
             mName = config.inputDeviceName;
             mDisplayId = config.associatedDisplayId;
-            mType = "keyboard";
+            mType = type;
         }
 
         @Override
@@ -277,18 +275,12 @@ final class InputController {
         }
 
         private String getTypeFromConfig(VirtualInputDeviceConfig config) {
-            if (config instanceof VirtualDpadConfig) {
-                return "dpad";
-            } else if (config instanceof VirtualMouseConfig) {
-                return "mouse";
-            } else if (config instanceof VirtualTouchscreenConfig) {
+            if (config instanceof VirtualTouchscreenConfig) {
                 return "touchscreen";
             } else if (config instanceof VirtualNavigationTouchpadConfig) {
                 return "navigationTouchpad";
             } else if (config instanceof VirtualStylusConfig) {
                 return "stylus";
-            } else if (config instanceof VirtualRotaryEncoderConfig) {
-                return "rotaryEncoder";
             } else {
                 return "unknown";
             }

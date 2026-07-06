@@ -896,7 +896,7 @@ public class VirtualDeviceManagerServiceTest {
 
         assertThat(mLocalService.isInputDeviceOwnedByVirtualDevice(INPUT_DEVICE_ID)).isFalse();
 
-        mInputController.createMouse(BINDER, MOUSE_CONFIG);
+        mInputController.createMouse(BINDER, MOUSE_CONFIG.getAidlConfig());
         assertThat(mLocalService.isInputDeviceOwnedByVirtualDevice(INPUT_DEVICE_ID)).isTrue();
 
         mInputController.removeDeviceForTesting(BINDER);
@@ -1284,14 +1284,14 @@ public class VirtualDeviceManagerServiceTest {
     @Test
     public void createVirtualDpad_noDisplay_failsSecurityException() {
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualDpad(DPAD_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualDpad(DPAD_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
     public void createVirtualDpad_untrustedDisplay_failsSecurityException() {
         addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1);
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualDpad(DPAD_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualDpad(DPAD_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
@@ -1310,14 +1310,14 @@ public class VirtualDeviceManagerServiceTest {
     @Test
     public void createVirtualMouse_noDisplay_failsSecurityException() {
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualMouse(MOUSE_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualMouse(MOUSE_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
     public void createVirtualMouse_untrustedDisplay_failsSecurityException() {
         addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1);
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualMouse(MOUSE_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualMouse(MOUSE_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
@@ -1463,9 +1463,9 @@ public class VirtualDeviceManagerServiceTest {
                 .setProductId(PRODUCT_ID)
                 .build();
 
-        mDeviceImpl.createVirtualMouse(config1, BINDER);
-        mDeviceImpl.createVirtualMouse(config2, BINDER);
-        mDeviceImpl.createVirtualMouse(config3, BINDER);
+        mDeviceImpl.createVirtualMouse(config1.getAidlConfig(), BINDER);
+        mDeviceImpl.createVirtualMouse(config2.getAidlConfig(), BINDER);
+        mDeviceImpl.createVirtualMouse(config3.getAidlConfig(), BINDER);
         clearInvocations(mInputManagerInternalMock);
         mDeviceImpl.setShowPointerIcon(false);
 

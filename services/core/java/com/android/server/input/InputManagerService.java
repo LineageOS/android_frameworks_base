@@ -58,6 +58,7 @@ import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.AidlViewBehaviorConfig;
 import android.hardware.input.AidlVirtualKeyboardConfig;
+import android.hardware.input.BaseVirtualInputDeviceConfig;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.IInputDeviceBatteryListener;
@@ -92,11 +93,8 @@ import android.hardware.input.KeyboardLayout;
 import android.hardware.input.KeyboardLayoutSelectionResult;
 import android.hardware.input.TouchCalibration;
 import android.hardware.input.ViewBehaviorConfig;
-import android.hardware.input.VirtualDpadConfig;
 import android.hardware.input.VirtualGamepadConfig;
-import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
-import android.hardware.input.VirtualRotaryEncoderConfig;
 import android.hardware.input.VirtualStylusConfig;
 import android.hardware.input.VirtualTouchpadConfig;
 import android.hardware.input.VirtualTouchscreenConfig;
@@ -1184,10 +1182,10 @@ public class InputManagerService extends IInputManager.Stub
     @Override // Binder call
     @EnforcePermission(Manifest.permission.INJECT_EVENTS)
     public IVirtualMouse createVirtualMouse(
-            @NonNull IBinder token, @NonNull VirtualMouseConfig config) {
+            @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config) {
         super.createVirtualMouse_enforcePermission();
 
-        checkDisplayAssociationPermission(config.getAssociatedDisplayId(), Binder.getCallingUid());
+        checkDisplayAssociationPermission(config.associatedDisplayId, Binder.getCallingUid());
 
         return createVirtualMouseInternal(token, config);
     }
@@ -2101,6 +2099,15 @@ public class InputManagerService extends IInputManager.Stub
         return config == null || DEFAULT_VIEW_BEHAVIOR.equals(config);
     }
 
+    @Nullable
+    private static AidlViewBehaviorConfig toAidlViewBehaviorConfig(
+            @Nullable AidlViewBehaviorConfig config) {
+        return (android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
+                && !isDefaultViewBehavior(config))
+                ? new ViewBehaviorConfig(config).toAidl()
+                : null;
+    }
+
     @NonNull
     IVirtualTouchpad createVirtualTouchpadInternal(@NonNull IBinder token,
             @NonNull VirtualTouchpadConfig config) {
@@ -2125,10 +2132,7 @@ public class InputManagerService extends IInputManager.Stub
         Objects.requireNonNull(config.layoutType, "Layout type cannot be null");
 
         final AidlViewBehaviorConfig viewBehavior =
-                (android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
-                        && !isDefaultViewBehavior(config.baseConfig.viewBehaviorConfig))
-                        ? new ViewBehaviorConfig(config.baseConfig.viewBehaviorConfig).toAidl()
-                        : null;
+                toAidlViewBehaviorConfig(config.baseConfig.viewBehaviorConfig);
 
         return mVirtualInputDeviceController.createKeyboard(
                 config.baseConfig.inputDeviceName,
@@ -2151,14 +2155,15 @@ public class InputManagerService extends IInputManager.Stub
     }
 
     @NonNull
-    IVirtualMouse createVirtualMouseInternal(@NonNull IBinder token,
-            @NonNull VirtualMouseConfig config) {
-        return mVirtualInputDeviceController.createMouse(config.getInputDeviceName(),
-                config.getVendorId(), config.getProductId(), token,
-                config.getAssociatedDisplayId(),
-                android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
-                        ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null)
-                        : null);
+    IVirtualMouse createVirtualMouseInternal(
+            @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config) {
+        Objects.requireNonNull(config.inputDeviceName, "Virtual mouse name cannot be null");
+
+        final AidlViewBehaviorConfig viewBehavior =
+                toAidlViewBehaviorConfig(config.viewBehaviorConfig);
+
+        return mVirtualInputDeviceController.createMouse(config.inputDeviceName, config.vendorId,
+                config.productId, token, config.associatedDisplayId, viewBehavior);
     }
 
     @Override // Binder call
@@ -4631,8 +4636,8 @@ public class InputManagerService extends IInputManager.Stub
 
         @NonNull
         @Override
-        public IVirtualMouse createVirtualMouse(@NonNull IBinder token,
-                @NonNull VirtualMouseConfig config) {
+        public IVirtualMouse createVirtualMouse(
+                @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config) {
             return InputManagerService.this.createVirtualMouseInternal(token, config);
         }
 
@@ -4671,14 +4676,15 @@ public class InputManagerService extends IInputManager.Stub
 
         @NonNull
         @Override
-        public IVirtualDpad createVirtualDpad(@NonNull IBinder token,
-                @NonNull VirtualDpadConfig config) {
-            return mVirtualInputDeviceController.createDpad(config.getInputDeviceName(),
-                    config.getVendorId(), config.getProductId(), token,
-                    config.getAssociatedDisplayId(),
-                    android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
-                            ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null)
-                            : null);
+        public IVirtualDpad createVirtualDpad(
+                @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config) {
+            Objects.requireNonNull(config.inputDeviceName, "Virtual D-Pad name cannot be null");
+
+            final AidlViewBehaviorConfig viewBehavior =
+                    toAidlViewBehaviorConfig(config.viewBehaviorConfig);
+
+            return mVirtualInputDeviceController.createDpad(config.inputDeviceName, config.vendorId,
+                    config.productId, token, config.associatedDisplayId, viewBehavior);
         }
 
         @NonNull
@@ -4696,14 +4702,16 @@ public class InputManagerService extends IInputManager.Stub
         @NonNull
         @Override
         public IVirtualRotaryEncoder createVirtualRotaryEncoder(
-                @NonNull IBinder token,
-                @NonNull VirtualRotaryEncoderConfig config) {
-            return mVirtualInputDeviceController.createRotaryEncoder(config.getInputDeviceName(),
-                    config.getVendorId(), config.getProductId(), token,
-                    config.getAssociatedDisplayId(),
-                    android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
-                            ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null)
-                            : null);
+                @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config) {
+            Objects.requireNonNull(
+                    config.inputDeviceName, "Virtual rotary encoder name cannot be null");
+
+            final AidlViewBehaviorConfig viewBehavior =
+                    toAidlViewBehaviorConfig(config.viewBehaviorConfig);
+
+            return mVirtualInputDeviceController.createRotaryEncoder(config.inputDeviceName,
+                    config.vendorId, config.productId, token, config.associatedDisplayId,
+                    viewBehavior);
         }
 
         @Override

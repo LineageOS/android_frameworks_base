@@ -18,11 +18,11 @@ package com.android.server.accessibility
 
 import android.Manifest
 import android.content.Context
+import android.hardware.input.BaseVirtualInputDeviceConfig
 import android.hardware.input.IInputManager
 import android.hardware.input.IVirtualMouse
 import android.hardware.input.InputManager
 import android.hardware.input.InputManagerGlobal
-import android.hardware.input.VirtualMouseConfig
 import android.os.IBinder
 import android.os.RemoteException
 import android.os.test.TestLooper
@@ -110,7 +110,7 @@ class GamepadMouseInterceptorTest {
         Mockito.`when`(
             iInputManager.createVirtualMouse(
                 any(IBinder::class.java),
-                any(VirtualMouseConfig::class.java))
+                any(BaseVirtualInputDeviceConfig::class.java))
         )
             .thenReturn(mockVirtualMouse)
 

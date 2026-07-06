@@ -165,12 +165,19 @@ class VirtualInputDeviceController {
 
     IVirtualDpad createDpad(@NonNull String deviceName, int vendorId, int productId,
             @NonNull IBinder deviceToken, int displayId,
-            @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_DPAD);
         try {
+            // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
+            // input devices are refactored to use AIDL
+            ViewBehaviorConfig javaViewBehavior = null;
+            if (aidlViewBehaviorConfig != null) {
+                javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
+            }
+
             final InputDeviceDescriptor device = createDeviceInternal(
-                    InputDeviceDescriptor.TYPE_DPAD, deviceName, vendorId,
-                    productId, deviceToken, displayId, phys, viewBehaviorConfig,
+                    InputDeviceDescriptor.TYPE_DPAD, deviceName, vendorId, productId, deviceToken,
+                    displayId, phys, javaViewBehavior,
                     () -> mNativeWrapper.openUinputDpad(deviceName, vendorId, productId, phys));
             return new VirtualDpadDevice(device);
         } catch (DeviceCreationException e) {
@@ -238,12 +245,20 @@ class VirtualInputDeviceController {
 
     IVirtualMouse createMouse(@NonNull String deviceName, int vendorId, int productId,
             @NonNull IBinder deviceToken, int displayId,
-            @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_MOUSE);
+
+        // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
+        // input devices are refactored to use AIDL
+        ViewBehaviorConfig javaViewBehavior = null;
+        if (aidlViewBehaviorConfig != null) {
+            javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
+        }
+
         try {
             final InputDeviceDescriptor device = createDeviceInternal(
-                    InputDeviceDescriptor.TYPE_MOUSE, deviceName, vendorId,
-                    productId, deviceToken, displayId, phys, viewBehaviorConfig,
+                    InputDeviceDescriptor.TYPE_MOUSE, deviceName, vendorId, productId, deviceToken,
+                    displayId, phys, javaViewBehavior,
                     () -> mNativeWrapper.openUinputMouse(deviceName, vendorId, productId, phys));
             return new VirtualMouseDevice(device);
         } catch (DeviceCreationException e) {
@@ -301,14 +316,23 @@ class VirtualInputDeviceController {
 
     IVirtualRotaryEncoder createRotaryEncoder(@NonNull String deviceName, int vendorId,
             int productId, @NonNull IBinder deviceToken, int displayId,
-            @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_ROTARY_ENCODER);
+
+        // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
+        // input devices are refactored to use AIDL
+        ViewBehaviorConfig javaViewBehavior = null;
+        if (aidlViewBehaviorConfig != null) {
+            javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
+        }
+
         try {
-            final InputDeviceDescriptor device = createDeviceInternal(
-                    InputDeviceDescriptor.TYPE_ROTARY_ENCODER, deviceName,
-                    vendorId, productId, deviceToken, displayId, phys, viewBehaviorConfig,
-                    () -> mNativeWrapper.openUinputRotaryEncoder(deviceName, vendorId, productId,
-                            phys));
+            final InputDeviceDescriptor device =
+                    createDeviceInternal(InputDeviceDescriptor.TYPE_ROTARY_ENCODER, deviceName,
+                            vendorId, productId, deviceToken, displayId, phys, javaViewBehavior,
+                            ()
+                                    -> mNativeWrapper.openUinputRotaryEncoder(
+                                            deviceName, vendorId, productId, phys));
             return new VirtualRotaryEncoderDevice(device);
         } catch (DeviceCreationException e) {
             throw new IllegalArgumentException(e);

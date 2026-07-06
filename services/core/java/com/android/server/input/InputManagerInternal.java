@@ -24,6 +24,7 @@ import android.annotation.UserIdInt;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
 import android.hardware.input.AidlVirtualKeyboardConfig;
+import android.hardware.input.BaseVirtualInputDeviceConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -33,10 +34,7 @@ import android.hardware.input.IVirtualStylus;
 import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.KeyGestureEvent;
-import android.hardware.input.VirtualDpadConfig;
-import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
-import android.hardware.input.VirtualRotaryEncoderConfig;
 import android.hardware.input.VirtualStylusConfig;
 import android.hardware.input.VirtualTouchpadConfig;
 import android.hardware.input.VirtualTouchscreenConfig;
@@ -408,8 +406,8 @@ public abstract class InputManagerInternal {
      * @return the new virtual input device, or {@code null} if the creation failed.
      */
     @NonNull
-    public abstract IVirtualMouse createVirtualMouse(@NonNull IBinder token,
-            @NonNull VirtualMouseConfig config);
+    public abstract IVirtualMouse createVirtualMouse(
+            @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config);
 
     /**
      * Creates a new virtual touchpad.
@@ -453,8 +451,8 @@ public abstract class InputManagerInternal {
      * @return the new virtual input device, or {@code null} if the creation failed.
      */
     @NonNull
-    public abstract IVirtualDpad createVirtualDpad(@NonNull IBinder token,
-            @NonNull VirtualDpadConfig config);
+    public abstract IVirtualDpad createVirtualDpad(
+            @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config);
 
     /**
      * Creates a new virtual stylus.
@@ -475,8 +473,8 @@ public abstract class InputManagerInternal {
      * @return the new virtual input device, or {@code null} if the creation failed.
      */
     @NonNull
-    public abstract IVirtualRotaryEncoder createVirtualRotaryEncoder(@NonNull IBinder token,
-            @NonNull VirtualRotaryEncoderConfig config);
+    public abstract IVirtualRotaryEncoder createVirtualRotaryEncoder(
+            @NonNull IBinder token, @NonNull BaseVirtualInputDeviceConfig config);
 
     /**
      * Removes an input device with the given id.

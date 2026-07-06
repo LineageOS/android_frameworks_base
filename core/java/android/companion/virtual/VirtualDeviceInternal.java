@@ -420,7 +420,7 @@ public class VirtualDeviceInternal {
         try {
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualDpad:" + config.getInputDeviceName());
-            IVirtualDpad device = mVirtualDevice.createVirtualDpad(config, token);
+            IVirtualDpad device = mVirtualDevice.createVirtualDpad(config.getAidlConfig(), token);
             return new VirtualDpad(config, device);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -445,7 +445,7 @@ public class VirtualDeviceInternal {
         try {
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualMouse:" + config.getInputDeviceName());
-            IVirtualMouse device = mVirtualDevice.createVirtualMouse(config, token);
+            IVirtualMouse device = mVirtualDevice.createVirtualMouse(config.getAidlConfig(), token);
             return new VirtualMouse(config, device);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -482,7 +482,8 @@ public class VirtualDeviceInternal {
         try {
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualRotaryEncoder:" + config.getInputDeviceName());
-            IVirtualRotaryEncoder device = mVirtualDevice.createVirtualRotaryEncoder(config, token);
+            IVirtualRotaryEncoder device =
+                    mVirtualDevice.createVirtualRotaryEncoder(config.getAidlConfig(), token);
             return new VirtualRotaryEncoder(config, device);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

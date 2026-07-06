@@ -84,6 +84,7 @@ import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.hardware.display.VirtualDisplayConfig;
 import android.hardware.input.AidlVirtualKeyboardConfig;
+import android.hardware.input.BaseVirtualInputDeviceConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -91,10 +92,7 @@ import android.hardware.input.IVirtualNavigationTouchpad;
 import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
 import android.hardware.input.IVirtualTouchscreen;
-import android.hardware.input.VirtualDpadConfig;
-import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
-import android.hardware.input.VirtualRotaryEncoderConfig;
 import android.hardware.input.VirtualStylusConfig;
 import android.hardware.input.VirtualTouchscreenConfig;
 import android.media.AudioManager;
@@ -1251,12 +1249,12 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     }
 
     @Override // Binder call
-    public IVirtualDpad createVirtualDpad(@NonNull VirtualDpadConfig config,
-            @NonNull IBinder deviceToken) {
+    public IVirtualDpad createVirtualDpad(
+            @NonNull BaseVirtualInputDeviceConfig config, @NonNull IBinder deviceToken) {
         checkCallerIsDeviceOwner();
         Objects.requireNonNull(config);
         Objects.requireNonNull(deviceToken);
-        checkVirtualInputDeviceDisplayIdAssociation(config.getAssociatedDisplayId());
+        checkVirtualInputDeviceDisplayIdAssociation(config.associatedDisplayId);
         return Binder.withCleanCallingIdentity(() ->
                 mInputController.createDpad(deviceToken, config));
     }
@@ -1278,12 +1276,12 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     }
 
     @Override // Binder call
-    public IVirtualMouse createVirtualMouse(@NonNull VirtualMouseConfig config,
-            @NonNull IBinder deviceToken) {
+    public IVirtualMouse createVirtualMouse(
+            @NonNull BaseVirtualInputDeviceConfig config, @NonNull IBinder deviceToken) {
         checkCallerIsDeviceOwner();
         Objects.requireNonNull(config);
         Objects.requireNonNull(deviceToken);
-        checkVirtualInputDeviceDisplayIdAssociation(config.getAssociatedDisplayId());
+        checkVirtualInputDeviceDisplayIdAssociation(config.associatedDisplayId);
         return Binder.withCleanCallingIdentity(() ->
                 mInputController.createMouse(deviceToken, config));
     }
@@ -1323,11 +1321,11 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
 
     @Override // Binder call
     public IVirtualRotaryEncoder createVirtualRotaryEncoder(
-            @NonNull VirtualRotaryEncoderConfig config, @NonNull IBinder deviceToken) {
+            @NonNull BaseVirtualInputDeviceConfig config, @NonNull IBinder deviceToken) {
         checkCallerIsDeviceOwner();
         Objects.requireNonNull(config);
         Objects.requireNonNull(deviceToken);
-        checkVirtualInputDeviceDisplayIdAssociation(config.getAssociatedDisplayId());
+        checkVirtualInputDeviceDisplayIdAssociation(config.associatedDisplayId);
         return Binder.withCleanCallingIdentity(() ->
                 mInputController.createRotaryEncoder(deviceToken, config));
     }
