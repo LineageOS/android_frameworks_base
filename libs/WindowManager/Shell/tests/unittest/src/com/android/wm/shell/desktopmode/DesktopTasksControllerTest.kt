@@ -9170,6 +9170,22 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun onUnhandledDrag_crossDisplayDrag_succeedsOnFocusedDesktopWallpaperActivity() {
+        taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = SECOND_DISPLAY)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = SECOND_DISPLAY)
+        setUpFullscreenTask(displayId = SECOND_DISPLAY).apply {
+            baseIntent.component = DesktopWallpaperActivity.wallpaperActivityComponent
+            isFocused = true
+        }
+        testOnUnhandledDrag(
+            DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR,
+            PointF(1200f, 700f),
+            Rect(1100, 700, 1300, 900),
+            destinationDisplayId = SECOND_DISPLAY,
+        )
+    }
+
+    @Test
     fun onUnhandledDrag_crossDisplayDrag_noOpOnFocusedNonDesktopTask() {
         taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = SECOND_DISPLAY)
         taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = SECOND_DISPLAY)
