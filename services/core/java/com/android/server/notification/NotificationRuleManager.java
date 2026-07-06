@@ -1111,32 +1111,66 @@ public class NotificationRuleManager {
                 .build();
     }
 
-    public List<Pair<Integer,NotificationRule>> onPackageRemoved(int uid, String pkg) {
+    /**
+     * Handle any changes that need to occur to rules in response to packages changing.
+     *
+     * If a package is newly installed, this means finding any rules that hay have restored data
+     * involving this package, and resolving that information into the now-known UID.
+     *
+     * If a package is being removed, this means finding any rules whose filters include or exclude
+     * the package and remove the package from the filter.
+     *
+     * @return List of changed rules, mapping user ID -> modified NotificationRule.
+     */
+    public List<Pair<Integer, NotificationRule>> onPackagesChanged(boolean removingPackage,
+            String[] pkgList, int[] uidList) {
         List<Pair<Integer,NotificationRule>> updatedRules = new ArrayList<>();
-        final @UserIdInt int initialUserId = UserHandle.getUserId(uid);
-        final @UserIdInt int parentOrSelfId =
-                mUmInternal.getProfileParentId(initialUserId);
-        List<NotificationRule> rulesForUser =
-                mNotificationRules.getOrDefault(parentOrSelfId, new ArrayList<>());
-        for (NotificationRule rule : rulesForUser) {
-            if (rule.getFilters().isEmpty()) {
-                continue;
-            }
-            NotificationRule.Filter filter = rule.getFilters().getFirst();
-            boolean updated = false;
-            updated |= filter.getExcludedPackageUids().remove(Integer.valueOf(uid));
-            updated |= filter.getIncludedPackageUids().remove(Integer.valueOf(uid));
-            for (int i = filter.getShortcutIds().size() - 1; i >= 0; i--) {
-                if (filter.getShortcutIds().get(i).getUser().getIdentifier() == initialUserId
-                        && Objects.equals(filter.getShortcutIds().get(i).getPackageName(), pkg)) {
-                    filter.getShortcutIds().remove(i);
-                    updated = true;
+        if (pkgList == null || pkgList.length == 0) {
+            return updatedRules;
+        }
+
+        int size = Math.min(pkgList.length, uidList.length);
+        for (int i = 0; i < size; i++) {
+            final String pkg = pkgList[i];
+            final int uid = uidList[i];
+            final @UserIdInt int initialUserId = UserHandle.getUserId(uid);
+            final @UserIdInt int parentOrSelfId =
+                    mUmInternal.getProfileParentId(initialUserId);
+            synchronized (mLock) {
+                List<NotificationRule> rulesForUser =
+                        mNotificationRules.getOrDefault(parentOrSelfId, new ArrayList<>());
+                for (NotificationRule rule : rulesForUser) {
+                    if (rule.getFilters().isEmpty()) {
+                        continue;
+                    }
+                    NotificationRule.Filter filter = rule.getFilters().getFirst();
+                    boolean updated = false;
+                    if (removingPackage) {
+                        updated |= filter.getExcludedPackageUids().remove(Integer.valueOf(uid));
+                        updated |= filter.getIncludedPackageUids().remove(Integer.valueOf(uid));
+                        for (int si = filter.getShortcutIds().size() - 1; si >= 0; si--) {
+                            if (filter.getShortcutIds().get(si).getUser().getIdentifier()
+                                    == initialUserId
+                                    && Objects.equals(
+                                    filter.getShortcutIds().get(si).getPackageName(),
+                                    pkg)) {
+                                filter.getShortcutIds().remove(si);
+                                updated = true;
+                            }
+                        }
+                    } else {
+                        // Package install or upgrade; check filter for whether the package info
+                        // included in any of the restored-but-not-yet-installed package lists.
+                        updated |= filter.maybeRestorePackageInfo(pkg, uid, parentOrSelfId,
+                                mContext);
+                    }
+                    if (updated) {
+                        updatedRules.add(Pair.create(parentOrSelfId, rule));
+                    }
                 }
             }
-            if (updated) {
-                updatedRules.add(Pair.create(parentOrSelfId, rule));
-            }
         }
+
         return updatedRules;
     }
 }

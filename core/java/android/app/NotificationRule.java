@@ -1786,6 +1786,39 @@ public final class NotificationRule implements Parcelable {
             return mRestoredUnknownUsers;
         }
 
+        /**
+         * For a newly-added package, check whether the package name / user combination is in this
+         * filter's current set of not-yet-restored included or excluded packages. If so, add
+         * the package to the actual corresponding list.
+         *
+         * @return whether the filter was modified.
+         */
+        @Hide
+        public boolean maybeRestorePackageInfo(String pkgName, int pkgUid,
+                @UserIdInt int ruleUser, Context context) {
+            UserManager um = context.getSystemService(UserManager.class);
+            int userType = userTypeForId(UserHandle.getUserId(pkgUid), ruleUser, um);
+            if (userType < 0) {
+                // invalid or unknown
+                return false;
+            }
+
+            String pkgDesc = unrestoredPackageDescriptor(pkgName, userType);
+            boolean updated = false;
+            // Try removing this descriptor from each of the restored included & excluded package
+            // lists, and add the UID if it was present.
+            if (mIncludedPackagesWithoutUids.remove(pkgDesc)) {
+                mIncludedPackages.add(pkgUid);
+                updated = true;
+            }
+            if (mExcludedPackagesWithoutUids.remove(pkgDesc)) {
+                mExcludedPackages.add(pkgUid);
+                updated = true;
+            }
+
+            return updated;
+        }
+
         private long getCreationTime() {
             return mCreationTime;
         }
@@ -1906,7 +1939,8 @@ public final class NotificationRule implements Parcelable {
             dest.writeLong(mCreationTime);
         }
 
-        private static String unrestoredPackageDescriptor(String pkgName, int userType) {
+        @Hide
+        public static String unrestoredPackageDescriptor(String pkgName, int userType) {
             return pkgName + "|" + userType;
         }
 
@@ -2449,7 +2483,8 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            private Builder addIncludedPackageWithoutUid(String descriptor) {
+            @Hide
+            public Builder addIncludedPackageWithoutUid(String descriptor) {
                 mIncludedPackagesWithoutUids.add(descriptor);
                 return this;
             }
