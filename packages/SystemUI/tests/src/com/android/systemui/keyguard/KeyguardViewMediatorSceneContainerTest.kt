@@ -26,6 +26,7 @@ import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.view.View
 import android.view.ViewRootImpl
+import android.view.WindowManagerPolicyConstants
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLogger
 import com.android.internal.widget.lockPatternUtils
@@ -88,6 +89,7 @@ import java.util.Optional
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -101,230 +103,268 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidTestingRunner::class)
 @EnableSceneContainer
 class KeyguardViewMediatorSceneContainerTest : SysuiTestCase() {
-  companion object {
-    const val USER_ID = 10
-  }
+    companion object {
+        const val USER_ID = 10
+    }
 
-  private val kosmos =
-    testKosmos().useUnconfinedTestDispatcher().apply {
-      powerManager =
-        mock<PowerManager> {
-          on { newWakeLock(anyInt(), any()) } doReturn mock<PowerManager.WakeLock>()
+    private val kosmos =
+        testKosmos().useUnconfinedTestDispatcher().apply {
+            powerManager =
+                mock<PowerManager> {
+                    on { newWakeLock(anyInt(), any()) } doReturn mock<PowerManager.WakeLock>()
+                }
+            val mockViewRootImpl = mock<ViewRootImpl> { on { getView() } doReturn mock<View>() }
+            statusBarKeyguardViewManager =
+                mock<StatusBarKeyguardViewManager> { on { viewRootImpl } doReturn mockViewRootImpl }
         }
-      val mockViewRootImpl = mock<ViewRootImpl> { on { getView() } doReturn mock<View>() }
-      statusBarKeyguardViewManager =
-        mock<StatusBarKeyguardViewManager> { on { viewRootImpl } doReturn mockViewRootImpl }
+
+    private lateinit var testableLooper: TestableLooper
+
+    private val Kosmos.underTest by
+        Kosmos.Fixture {
+            KeyguardViewMediator(
+                mContext,
+                uiEventLogger,
+                sessionTracker,
+                userTracker,
+                falsingCollector,
+                lockPatternUtils,
+                broadcastDispatcher,
+                { statusBarKeyguardViewManager },
+                dismissCallbackRegistry,
+                keyguardUpdateMonitor,
+                dumpManager,
+                fakeExecutor,
+                powerManager,
+                trustManager,
+                userSwitcherController,
+                DeviceConfigProxy(),
+                navigationModeController,
+                keyguardDisplayManager,
+                dozeParameters,
+                statusBarStateController,
+                keyguardStateController,
+                { keyguardUnlockAnimationController },
+                screenOffAnimationController,
+                { notificationShadeDepthController },
+                mock<ScreenOnCoordinator>(),
+                mock<KeyguardTransitions>(),
+                interactionJankMonitor,
+                mock<DreamOverlayStateController>(),
+                javaAdapter,
+                wallpaperRepository,
+                { shadeController },
+                { notificationShadeWindowController },
+                { mock<ActivityTransitionAnimator>() },
+                { scrimController },
+                mock<IActivityTaskManager>(),
+                statusBarService,
+                featureFlagsClassic,
+                fakeSettings,
+                fakeSettings,
+                systemClock,
+                processWrapper,
+                testScope,
+                { dreamViewModel },
+                { communalTransitionViewModel },
+                systemPropertiesHelper,
+                { mock<WindowManagerLockscreenVisibilityManager>() },
+                selectedUserInteractor,
+                keyguardInteractor,
+                keyguardTransitionBootInteractor,
+                mock<WindowManagerOcclusionManager>(),
+                Optional.empty(),
+                { kosmos.sceneInteractor },
+                { kosmos.alternateBouncerInteractor },
+            )
+        }
+
+    @Before
+    fun setUp() {
+        testableLooper = TestableLooper.get(this)
+        kosmos.underTest.setShowingLocked(true, "test")
     }
 
-  private lateinit var testableLooper: TestableLooper
+    @Test
+    @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitching_secureUserWithFlag_dismissesKeyguardAndAwaitsBouncer() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
-  private val Kosmos.underTest by
-    Kosmos.Fixture {
-      KeyguardViewMediator(
-        mContext,
-        uiEventLogger,
-        sessionTracker,
-        userTracker,
-        falsingCollector,
-        lockPatternUtils,
-        broadcastDispatcher,
-        { statusBarKeyguardViewManager },
-        dismissCallbackRegistry,
-        keyguardUpdateMonitor,
-        dumpManager,
-        fakeExecutor,
-        powerManager,
-        trustManager,
-        userSwitcherController,
-        DeviceConfigProxy(),
-        navigationModeController,
-        keyguardDisplayManager,
-        dozeParameters,
-        statusBarStateController,
-        keyguardStateController,
-        { keyguardUnlockAnimationController },
-        screenOffAnimationController,
-        { notificationShadeDepthController },
-        mock<ScreenOnCoordinator>(),
-        mock<KeyguardTransitions>(),
-        interactionJankMonitor,
-        mock<DreamOverlayStateController>(),
-        javaAdapter,
-        wallpaperRepository,
-        { shadeController },
-        { notificationShadeWindowController },
-        { mock<ActivityTransitionAnimator>() },
-        { scrimController },
-        mock<IActivityTaskManager>(),
-        statusBarService,
-        featureFlagsClassic,
-        fakeSettings,
-        fakeSettings,
-        systemClock,
-        processWrapper,
-        testScope,
-        { dreamViewModel },
-        { communalTransitionViewModel },
-        systemPropertiesHelper,
-        { mock<WindowManagerLockscreenVisibilityManager>() },
-        selectedUserInteractor,
-        keyguardInteractor,
-        keyguardTransitionBootInteractor,
-        mock<WindowManagerOcclusionManager>(),
-        Optional.empty(),
-        { kosmos.sceneInteractor },
-        { kosmos.alternateBouncerInteractor },
-      )
-    }
+            // Trigger handleUserSwitching should dismiss keyguard, but not run the callback yet.
+            val callback = mock<Runnable>()
+            underTest.handleUserSwitching(USER_ID, callback)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
+            verify(callback, never()).run()
 
-  @Before
-  fun setUp() {
-    testableLooper = TestableLooper.get(this)
-    kosmos.underTest.setShowingLocked(true, "test")
-  }
+            // Update state to transitioning to Bouncer
+            kosmos.setSceneTransition(
+                ShowOverlay(overlay = Overlays.Bouncer, fromScene = Scenes.Lockscreen)
+            )
+            verify(callback, never()).run()
 
-  @Test
-  @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitching_secureUserWithFlag_dismissesKeyguardAndAwaitsBouncer() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
-      kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+            // Update state to Bouncer
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer)))
+            verify(callback).run()
+        }
 
-      // Trigger handleUserSwitching should dismiss keyguard, but not run the callback yet.
-      val callback = mock<Runnable>()
-      underTest.handleUserSwitching(USER_ID, callback)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
-      verify(callback, never()).run()
+    @Test
+    @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitching_secureUserWithFlag_dismissesKeyguardAndAwaitsAlternateBouncer() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
-      // Update state to transitioning to Bouncer
-      kosmos.setSceneTransition(
-        ShowOverlay(overlay = Overlays.Bouncer, fromScene = Scenes.Lockscreen)
-      )
-      verify(callback, never()).run()
+            // Trigger handleUserSwitching should dismiss keyguard, but not run the callback yet.
+            val callback = mock<Runnable>()
+            underTest.handleUserSwitching(USER_ID, callback)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
+            verify(callback, never()).run()
 
-      // Update state to Bouncer
-      kosmos.setSceneTransition(Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer)))
-      verify(callback).run()
-    }
+            // Update alternate bouncer state to visible
+            kosmos.fakeKeyguardBouncerRepository.setAlternateVisible(true)
+            testableLooper.processAllMessages()
+            verify(callback).run()
+        }
 
-  @Test
-  @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitching_secureUserWithFlag_dismissesKeyguardAndAwaitsAlternateBouncer() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
-      kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+    @Test
+    @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitching_secureUserWithoutFlag_immediatelyRunsCallback() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
-      // Trigger handleUserSwitching should dismiss keyguard, but not run the callback yet.
-      val callback = mock<Runnable>()
-      underTest.handleUserSwitching(USER_ID, callback)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
-      verify(callback, never()).run()
+            // Trigger handleUserSwitching should not dismiss keyguard and immediately run the
+            // callback.
+            val callback = mock<Runnable>()
+            underTest.handleUserSwitching(USER_ID, callback)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
+            verify(callback).run()
+        }
 
-      // Update alternate bouncer state to visible
-      kosmos.fakeKeyguardBouncerRepository.setAlternateVisible(true)
-      testableLooper.processAllMessages()
-      verify(callback).run()
-    }
+    @Test
+    @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitching_insecureUserWithFlag_dismissesKeyguardAndRunsCallbackImmediately() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
-  @Test
-  @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitching_secureUserWithoutFlag_immediatelyRunsCallback() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
-      kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+            // Trigger handleUserSwitching should dismiss keyguard and run the callback immediately.
+            val callback = mock<Runnable>()
+            underTest.handleUserSwitching(USER_ID, callback)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
+            verify(callback).run()
+        }
 
-      // Trigger handleUserSwitching should not dismiss keyguard and immediately run the
-      // callback.
-      val callback = mock<Runnable>()
-      underTest.handleUserSwitching(USER_ID, callback)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
-      verify(callback).run()
-    }
+    @Test
+    @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitching_insecureUserWithoutFlag_dismissesKeyguardAndRunsCallbackImmediately() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
+            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
-  @Test
-  @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitching_insecureUserWithFlag_dismissesKeyguardAndRunsCallbackImmediately() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
-      kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+            // Trigger handleUserSwitching should dismiss keyguard and run the callback immediately.
+            val callback = mock<Runnable>()
+            underTest.handleUserSwitching(USER_ID, callback)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
+            verify(callback).run()
+        }
 
-      // Trigger handleUserSwitching should dismiss keyguard and run the callback immediately.
-      val callback = mock<Runnable>()
-      underTest.handleUserSwitching(USER_ID, callback)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
-      verify(callback).run()
-    }
+    @Test
+    @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitchComplete_secureUserWithFlag_doesNotDismissKeyguard() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
 
-  @Test
-  @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitching_insecureUserWithoutFlag_dismissesKeyguardAndRunsCallbackImmediately() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
-      kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+            // Trigger handleUserSwitchComplete should not dismiss keyguard.
+            underTest.handleUserSwitchComplete(USER_ID)
+            testableLooper.moveTimeForward(600)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
+        }
 
-      // Trigger handleUserSwitching should dismiss keyguard and run the callback immediately.
-      val callback = mock<Runnable>()
-      underTest.handleUserSwitching(USER_ID, callback)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
-      verify(callback).run()
-    }
+    @Test
+    @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitchComplete_secureUserWithoutFlag_dismissesKeyguard() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
 
-  @Test
-  @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitchComplete_secureUserWithFlag_doesNotDismissKeyguard() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
+            // Trigger handleUserSwitchComplete should dismiss keyguard (after 500ms delay).
+            underTest.handleUserSwitchComplete(USER_ID)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
+            testableLooper.moveTimeForward(600)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
+        }
 
-      // Trigger handleUserSwitchComplete should not dismiss keyguard.
-      underTest.handleUserSwitchComplete(USER_ID)
-      testableLooper.moveTimeForward(600)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
-    }
+    @Test
+    @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitchComplete_insecureUserWithFlag_doesNotDismissKeyguard() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
 
-  @Test
-  @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitchComplete_secureUserWithoutFlag_dismissesKeyguard() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
+            // Trigger handleUserSwitchComplete should not dismiss keyguard.
+            underTest.handleUserSwitchComplete(USER_ID)
+            testableLooper.moveTimeForward(600)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
+        }
 
-      // Trigger handleUserSwitchComplete should dismiss keyguard (after 500ms delay).
-      underTest.handleUserSwitchComplete(USER_ID)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
-      testableLooper.moveTimeForward(600)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
-    }
+    @Test
+    @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+    fun handleUserSwitchComplete_insecureUserWithoutFlag_doesNotDismissKeyguard() =
+        kosmos.runTest {
+            whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
 
-  @Test
-  @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitchComplete_insecureUserWithFlag_doesNotDismissKeyguard() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
+            // Trigger handleUserSwitchComplete should not dismiss keyguard.
+            underTest.handleUserSwitchComplete(USER_ID)
+            testableLooper.moveTimeForward(600)
+            testableLooper.processAllMessages()
+            verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
+        }
 
-      // Trigger handleUserSwitchComplete should not dismiss keyguard.
-      underTest.handleUserSwitchComplete(USER_ID)
-      testableLooper.moveTimeForward(600)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
-    }
+    @Test
+    fun doNotResetWhenKeyguardIsDisabledByLockPatternUtils() =
+        kosmos.runTest {
+            whenever(
+                    lockPatternUtils.isLockScreenDisabled(
+                        selectedUserInteractor.getSelectedUserId()
+                    )
+                )
+                .thenReturn(true)
 
-  @Test
-  @DisableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
-  fun handleUserSwitchComplete_insecureUserWithoutFlag_doesNotDismissKeyguard() =
-    kosmos.runTest {
-      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(false)
+            // When the keyguard is disabled by LockPatternUtils, it should not set mPendingReset
+            // which
+            // would normally queue a handler message during onFinishedGoingToSleep
+            underTest.onStartedGoingToSleep(WindowManagerPolicyConstants.OFF_BECAUSE_OF_USER)
+            underTest.onFinishedGoingToSleep(
+                WindowManagerPolicyConstants.OFF_BECAUSE_OF_USER,
+                /* cameraGestureTriggered= */ false,
+            )
 
-      // Trigger handleUserSwitchComplete should not dismiss keyguard.
-      underTest.handleUserSwitchComplete(USER_ID)
-      testableLooper.moveTimeForward(600)
-      testableLooper.processAllMessages()
-      verify(kosmos.statusBarKeyguardViewManager, never()).dismissAndCollapse()
-    }
+            testableLooper.processAllMessages()
+
+            verify(statusBarKeyguardViewManager, never()).reset(anyBoolean())
+        }
+
+    @Test
+    fun doResetWhenGoingToSleep() =
+        kosmos.runTest {
+            underTest.onStartedGoingToSleep(WindowManagerPolicyConstants.OFF_BECAUSE_OF_USER)
+            underTest.onFinishedGoingToSleep(
+                WindowManagerPolicyConstants.OFF_BECAUSE_OF_USER,
+                /* cameraGestureTriggered= */ false,
+            )
+
+            testableLooper.processAllMessages()
+
+            verify(statusBarKeyguardViewManager).reset(anyBoolean())
+        }
 }
