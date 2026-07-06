@@ -17,7 +17,12 @@ package com.android.settingslib.media;
 
 import static com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_SELECTED;
 
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceCallback;
@@ -73,6 +78,18 @@ public final class InputRouteManager {
     private final Collection<InputDeviceCallback> mCallbacks = new CopyOnWriteArrayList<>();
     private final Object mCallbackLock = new Object();
 
+    private final BroadcastReceiver mBluetoothReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String action = intent.getAction();
+                    if (BluetoothDevice.ACTION_ALIAS_CHANGED.equals(action)) {
+                        Slog.v(TAG, "Received ACTION_ALIAS_CHANGED");
+                        dispatchInputDeviceListUpdate();
+                    }
+                }
+            };
+
     @VisibleForTesting
     final AudioDeviceCallback mAudioDeviceCallback =
             new AudioDeviceCallback() {
@@ -126,6 +143,9 @@ public final class InputRouteManager {
                 new HandlerExecutor(handler),
                 this::onPreferredDevicesForCapturePresetChangedListener);
 
+        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_ALIAS_CHANGED);
+        mContext.registerReceiver(mBluetoothReceiver, filter, null, handler);
+
         mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
     }
 
@@ -137,6 +157,7 @@ public final class InputRouteManager {
         mAudioManager.unregisterAudioDeviceCallback(mAudioDeviceCallback);
         mAudioManager.removeOnPreferredDevicesForCapturePresetChangedListener(
                 this::onPreferredDevicesForCapturePresetChangedListener);
+        mContext.unregisterReceiver(mBluetoothReceiver);
     }
 
     @VisibleForTesting
@@ -225,7 +246,7 @@ public final class InputRouteManager {
                             getCurrentInputGain(),
                             isInputGainFixed(),
                             isSelected,
-                            getProductNameFromAudioDeviceInfo(info));
+                            getDeviceName(info));
             if (mediaDevice != null) {
                 if (isSelected) {
                     mInfoMediaManager.setDeviceState(mediaDevice, STATE_SELECTED);
@@ -339,6 +360,34 @@ public final class InputRouteManager {
     public boolean isInputGainFixed() {
         // TODO (b/357123335): use real input gain implementation.
         return true;
+    }
+
+    private static boolean isBluetoothInputDevice(@AudioDeviceType int type) {
+        return type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                || type == AudioDeviceInfo.TYPE_BLE_HEARING_AID;
+    }
+
+    @Nullable
+    private String getDeviceName(AudioDeviceInfo info) {
+        if (isBluetoothInputDevice(info.getType())) {
+            String address = info.getAddress();
+            if (!TextUtils.isEmpty(address)) {
+                BluetoothAdapter btAdapter = BluetoothAdapter.getDefaultAdapter();
+                if (btAdapter != null) {
+                    try {
+                        BluetoothDevice btDevice = btAdapter.getRemoteDevice(address);
+                        String alias = btDevice.getAlias();
+                        if (!TextUtils.isEmpty(alias)) {
+                            return alias;
+                        }
+                    } catch (IllegalArgumentException e) {
+                        Slog.w(TAG, "Failed to get BT device for " + address, e);
+                    }
+                }
+            }
+        }
+        return getProductNameFromAudioDeviceInfo(info);
     }
 
     /** Callback for listening to input device changes. */
