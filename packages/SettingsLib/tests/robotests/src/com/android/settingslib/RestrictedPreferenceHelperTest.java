@@ -815,6 +815,54 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.getTrailingIcon()).isNull();
         assertThat(mHelper.getTrailingIconResourceId()).isEqualTo(0);
     }
+
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void onAttachedToHierarchy_usesStoredUserId() {
+        final String restriction = "restriction";
+        final int targetUserId = UserHandle.myUserId() + 10;
+        final EnforcingAdmin admin = new EnforcingAdmin(mPackage, DpcAuthority.DPC_AUTHORITY,
+                UserHandle.of(targetUserId));
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(
+                List.of(admin));
+
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction),
+                targetUserId)).thenReturn(policyEnforcementInfo);
+
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction),
+                UserHandle.myUserId())).thenReturn(null);
+
+        mHelper.checkRestrictionAndSetDisabled(restriction, targetUserId);
+        assertThat(mHelper.isDisabledByAdmin()).isTrue();
+
+        mHelper.onAttachedToHierarchy();
+        assertThat(mHelper.isDisabledByAdmin()).isTrue();
+    }
+
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void checkAdminRestrictionEnforced_usesStoredUserId() {
+        final String restriction = "restriction";
+        final int targetUserId = UserHandle.myUserId() + 10;
+        final EnforcingAdmin admin = new EnforcingAdmin(mPackage, DpcAuthority.DPC_AUTHORITY,
+                UserHandle.of(targetUserId));
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(
+                List.of(admin));
+
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction),
+                targetUserId)).thenReturn(policyEnforcementInfo);
+
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction),
+                UserHandle.myUserId())).thenReturn(null);
+
+        mHelper.checkRestrictionAndSetDisabled(restriction, targetUserId);
+
+        assertThat(mHelper.checkAdminRestrictionEnforced()).isEqualTo(admin);
+    }
 }
 
 
