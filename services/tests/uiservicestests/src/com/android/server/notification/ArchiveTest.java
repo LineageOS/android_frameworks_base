@@ -238,6 +238,8 @@ public class ArchiveTest extends UiServiceTestCase {
                     mArchive.removeChannelNotifications("pkg", USER_CURRENT, "test" + idx);
                 } catch (ConcurrentModificationException e) {
                     error.compareAndSet(false, true);
+                } finally {
+                    threadsDone.countDown();
                 }
             }).start();
         }
