@@ -21,7 +21,6 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 
@@ -149,6 +148,7 @@ public class TetherUtilTest {
 
             when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                     .thenReturn(mPolicyEnforcementInfo);
+            when(mPolicyEnforcementInfo.shouldShowEnforcingAdminDetails()).thenReturn(true);
             when(mPolicyEnforcementInfo.getAllAdmins()).thenReturn(List.of(mEnforcingAdmin));
             when(mPolicyEnforcementInfo.isOnlyEnforcedBySystem()).thenReturn(false);
             when(mPolicyEnforcementInfo.getMostImportantEnforcingAdmin())
