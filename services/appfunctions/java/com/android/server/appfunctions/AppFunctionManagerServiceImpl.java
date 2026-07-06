@@ -1061,6 +1061,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                             mAppFunctionMetadataReader,
                             logger,
                             mExecutionHelper,
+                            mServiceConfig,
                             lifecycleCallback);
             lifecycleCallback.onSessionCreated(session);
         } catch (RemoteException e) {
