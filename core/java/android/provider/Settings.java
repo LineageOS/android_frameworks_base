@@ -538,6 +538,21 @@ public final class Settings {
             "com.android.settings.ACCESSIBILITY_COLOR_SPACE_SETTINGS";
 
     /**
+     * Activity Action: Show settings to allow configuration of display color filter.
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you
+     * safeguard against this.
+     * <p>
+     * Input: Nothing.
+     * <p>
+     * Output: Nothing.
+     */
+    @Hide
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_ACCESSIBILITY_COLOR_FILTER_SETTINGS =
+            "com.android.settings.ACCESSIBILITY_COLOR_FILTER_SETTINGS";
+
+    /**
      * Activity Action: Show settings to allow configuration of Color inversion.
      * <p>
      * In some cases, a matching Activity may not exist, so ensure you
