@@ -27,6 +27,7 @@ import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.Build;
+import android.os.Trace;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -1351,6 +1352,7 @@ public final class ViewTreeObserver {
         final CopyOnWriteArray<WindowInsetsAnimationListener> listeners =
                 mWindowInsetsAnimationListeners;
         if (listeners != null && listeners.size() > 0) {
+            Trace.beginSection("VTO#dispatchOnWindowInsetsAnimationPrepare");
             CopyOnWriteArray.Access<WindowInsetsAnimationListener> access = listeners.start();
             try {
                 int count = access.size();
@@ -1359,6 +1361,7 @@ public final class ViewTreeObserver {
                 }
             } finally {
                 listeners.end();
+                Trace.endSection();
             }
         }
     }
@@ -1367,6 +1370,7 @@ public final class ViewTreeObserver {
         final CopyOnWriteArray<WindowInsetsAnimationListener> listeners =
                 mWindowInsetsAnimationListeners;
         if (listeners != null && listeners.size() > 0) {
+            Trace.beginSection("VTO#dispatchOnWindowInsetsAnimationEnd");
             CopyOnWriteArray.Access<WindowInsetsAnimationListener> access = listeners.start();
             try {
                 int count = access.size();
@@ -1375,6 +1379,7 @@ public final class ViewTreeObserver {
                 }
             } finally {
                 listeners.end();
+                Trace.endSection();
             }
         }
     }
