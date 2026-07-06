@@ -251,6 +251,7 @@ public class ContentProviderHelper {
                     if (mService.isSingleton(
                             cpi.processName, cpi.applicationInfo, cpi.name, cpi.flags)
                                 && mService.isValidSingletonCall(
+                                        cpi.processName,
                                         r == null ? callingUid : r.uid, cpr.mUid)) {
                         userId = UserHandle.USER_SYSTEM;
                         checkCrossUser = false;
@@ -410,6 +411,7 @@ public class ContentProviderHelper {
                 boolean singleton = mService.isSingleton(
                         cpi.processName, cpi.applicationInfo, cpi.name, cpi.flags)
                             && mService.isValidSingletonCall(
+                                    cpi.processName,
                                     r == null ? callingUid : r.uid, cpi.getUid());
                 if (singleton) {
                     userId = UserHandle.USER_SYSTEM;

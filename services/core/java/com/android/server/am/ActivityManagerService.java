@@ -15049,11 +15049,19 @@ public class ActivityManagerService extends IActivityManager.Stub
             if ((flags & ServiceInfo.FLAG_SINGLE_USER) != 0) {
                 if (ActivityManager.checkUidPermission(
                         INTERACT_ACROSS_USERS,
-                        aInfo.uid) != PackageManager.PERMISSION_GRANTED) {
+                        aInfo.uid) != PackageManager.PERMISSION_GRANTED
+                        && !isValidSingletonComponentInSingletonProcess(
+                                componentProcessName, aInfo.uid)) {
                     ComponentName comp = new ComponentName(aInfo.packageName, className);
                     String msg = "Permission Denial: Component " + comp.flattenToShortString()
                             + " requests FLAG_SINGLE_USER, but app does not hold "
-                            + INTERACT_ACROSS_USERS;
+                            + INTERACT_ACROSS_USERS
+                            + (android.multiuser.Flags.singletonProcessPermissionFeature()
+                                    ? " and does not meet "
+                                            + android.Manifest.permission
+                                                    .INTERACT_ACROSS_USERS_SINGLETON
+                                            + " constraints"
+                                    : "");
                     Slog.w(TAG, msg);
                     throw new SecurityException(msg);
                 }
@@ -15063,9 +15071,12 @@ public class ActivityManagerService extends IActivityManager.Stub
         } else if ("system".equals(componentProcessName)) {
             result = true;
         } else if ((flags & ServiceInfo.FLAG_SINGLE_USER) != 0) {
-            // Phone app and persistent apps are allowed to export singleuser providers.
+            // Phone app, persistent apps, and components running in designated singleton processes
+            // are allowed to export singleuser providers.
             result = UserHandle.isSameApp(aInfo.uid, PHONE_UID)
-                    || (aInfo.flags & ApplicationInfo.FLAG_PERSISTENT) != 0;
+                    || (aInfo.flags & ApplicationInfo.FLAG_PERSISTENT) != 0
+                    || isValidSingletonComponentInSingletonProcess(
+                            componentProcessName, aInfo.uid);
         }
         if (DEBUG_MU) Slog.v(TAG_MU,
                 "isSingleton(" + componentProcessName + ", " + aInfo + ", " + className + ", 0x"
@@ -15083,14 +15094,101 @@ public class ActivityManagerService extends IActivityManager.Stub
      * component, or the component is in a special app. It allows special apps
      * to export singleton components but prevents exporting singleton
      * components for regular apps.
+     *
+     * <p>Under {@code singletonProcessPermissionFeature} flag control, this also allows
+     * regular privileged apps that hold the {@code INTERACT_ACROSS_USERS_SINGLETON} permission
+     * to export singleton components, provided the target component is explicitly mapped
+     * to run inside the designated {@code singleUser} process.
      */
-    boolean isValidSingletonCall(int callingUid, int componentUid) {
+    boolean isValidSingletonCall(String componentProcessName, int callingUid, int componentUid) {
         int componentAppId = UserHandle.getAppId(componentUid);
         return UserHandle.isSameAppIdWithPcc(callingUid, componentUid)
                 || componentAppId == SYSTEM_UID
                 || componentAppId == PHONE_UID
                 || ActivityManager.checkUidPermission(INTERACT_ACROSS_USERS_FULL, componentUid)
-                        == PackageManager.PERMISSION_GRANTED;
+                        == PackageManager.PERMISSION_GRANTED
+                || isValidSingletonComponentInSingletonProcess(
+                        componentProcessName, componentUid);
+    }
+
+    /**
+     * Audits the target package manifest declarations to verify if the specified process name
+     * is explicitly marked as a singleton process via
+     * {@code <process android:singleUser="true" />}.
+     *
+     * <p>This provides process-level capability sandboxing, ensuring that even if a package UID
+     * is statically granted the {@code INTERACT_ACROSS_USERS_SINGLETON} permission, only components
+     * explicitly mapped to run inside the designated singleton process container are authorized
+     * to bypass standard multi-user boundary checks.
+     */
+    boolean isValidSingletonComponentInSingletonProcess(
+            String componentProcessName, int componentUid) {
+        if (!android.multiuser.Flags.singletonProcessPermissionFeature()) {
+            return false;
+        }
+
+        if (componentProcessName == null) {
+            Slog.w(TAG, "isValidSingletonComponentInSingletonProcess: "
+                    + "componentProcessName is null!");
+            return false;
+        }
+
+        // Check 1: Package holds the INTERACT_ACROSS_USERS_SINGLETON permission
+        final int permCheck = ActivityManager.checkUidPermission(
+                android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON, componentUid);
+        if (permCheck != PackageManager.PERMISSION_GRANTED) {
+            if (DEBUG_MU) {
+                Slog.v(TAG_MU, "isValidSingletonComponentInSingletonProcess: Uid "
+                        + componentUid + " does not hold "
+                        + android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+            }
+            return false;
+        }
+
+        // Check 2 & 3: Retrieve ProcessInfo and check singleUser and deniedPermissions
+        PackageManagerInternal pm = getPackageManagerInternal();
+        if (pm == null) {
+            Slog.w(TAG, "isValidSingletonComponentInSingletonProcess: "
+                    + "PackageManagerInternal is null!");
+            return false;
+        }
+        ArrayMap<String, ProcessInfo> processes = pm.getProcessesForUid(componentUid);
+        if (processes == null) {
+            Slog.w(TAG, "isValidSingletonComponentInSingletonProcess: "
+                    + "No processes found for Uid " + componentUid);
+            return false;
+        }
+        ProcessInfo procInfo = processes.get(componentProcessName);
+        if (procInfo == null) {
+            Slog.w(TAG, "isValidSingletonComponentInSingletonProcess: Process '"
+                    + componentProcessName + "' not found in manifest for Uid " + componentUid);
+            return false;
+        }
+
+        // Check 2: Is singleUser process true?
+        if (!procInfo.singleUser) {
+            Slog.w(TAG, "isValidSingletonComponentInSingletonProcess: Process '"
+                    + componentProcessName + "' is not marked as singleUser in manifest for Uid "
+                    + componentUid);
+            return false;
+        }
+
+        // Check 3: Does the process explicitly deny INTERACT_ACROSS_USERS_SINGLETON
+        if (procInfo.deniedPermissions != null
+                && procInfo.deniedPermissions.contains(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)) {
+            Slog.w(TAG, "isValidSingletonComponentInSingletonProcess: Process '"
+                    + componentProcessName
+                    + "' explicitly denies "
+                    + android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON + "!");
+            return false;
+        }
+
+        if (DEBUG_MU) {
+            Slog.v(TAG_MU, "isValidSingletonComponentInSingletonProcess: Process '"
+                    + componentProcessName + "' for Uid " + componentUid + " is authorized");
+        }
+        return true;
     }
 
     public int bindService(IApplicationThread caller, IBinder token, Intent service,
