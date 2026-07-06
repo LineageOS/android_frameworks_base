@@ -290,7 +290,7 @@ non_updatable_exportable_droidstubs {
 java_defaults {
     name: "android.jar_defaults",
     sdk_version: "none",
-    system_modules: "none",
+    system_modules: "core-public-stubs-system-modules",
     java_version: "1.8",
     compile_dex: true,
     visibility: ["//visibility:public"],
@@ -300,7 +300,7 @@ java_defaults {
 java_defaults {
     name: "android-non-updatable_defaults",
     sdk_version: "none",
-    system_modules: "none",
+    system_modules: "core-public-stubs-system-modules",
     java_version: "1.8",
     compile_dex: true,
     is_stubs_module: true,
@@ -563,11 +563,12 @@ java_library {
 
 java_defaults {
     name: "android-non-updatable_from_text_defaults",
-    defaults: ["android-non-updatable-stubs-libs-defaults"],
+    defaults: [
+        "android-non-updatable_defaults",
+        "android-non-updatable-stubs-libs-defaults",
+    ],
     static_libs: ["framework-res-package-jar"],
     libs: ["stub-annotations"],
-    sdk_version: "none",
-    system_modules: "none",
     previous_api: ":android.api.public.latest",
 }
 
