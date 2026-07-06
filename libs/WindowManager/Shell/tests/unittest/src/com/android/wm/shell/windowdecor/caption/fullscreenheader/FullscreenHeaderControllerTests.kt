@@ -1283,4 +1283,71 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             appToWebData = { !(it?.isBrowserApp ?: true) }
         )
     }
+
+    @Test
+    fun relayout_taskLosesFocus_closesMenus() = runTest {
+        val taskInfo = createFullscreenTask()
+        val controller = createFullscreenHeaderController(taskInfo)
+
+        // Start focused
+        val paramsFocused =
+            RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionType.FULLSCREEN_HEADER,
+                hasGlobalFocus = true,
+                isCaptionVisible = true,
+            )
+        controller.relayout(
+            paramsFocused,
+            decorationSurface,
+            mockDisplay,
+            context,
+            StubTransaction(),
+            StubTransaction(),
+            WindowContainerTransaction(),
+        )
+
+        // Open layout menu
+        val mockLayoutMenu = mock<LayoutMenu>()
+        whenever(
+                mockLayoutMenuFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(mockLayoutMenu)
+        controller.createLayoutMenu()
+        assertTrue(controller.isLayoutMenuActive)
+
+        // Lose focus
+        val paramsUnfocused =
+            RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionType.FULLSCREEN_HEADER,
+                hasGlobalFocus = false,
+                isCaptionVisible = true,
+            )
+        controller.relayout(
+            paramsUnfocused,
+            decorationSurface,
+            mockDisplay,
+            context,
+            StubTransaction(),
+            StubTransaction(),
+            WindowContainerTransaction(),
+        )
+
+        // Verify menu is closed
+        assertFalse(controller.isLayoutMenuActive)
+    }
 }
