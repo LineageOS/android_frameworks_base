@@ -44,7 +44,6 @@ constructor(private val editModeViewModel: EditModeViewModel) : UserActionsViewM
                 buildMap {
                     if (isEditing) {
                         // When editing, the back gesture is handled outside of this view-model.
-                        // TODO(b/418003378): Back should go back to the QS grid layout.
                         put(Swipe.Up(fromSource = BottomEdge), hideQuickSettings)
                     } else {
                         put(Back, hideQuickSettings)
