@@ -21,12 +21,6 @@ flag {
     }
 }
 
-flag {
-    name: "extend_huns_pinned_by_user"
-    namespace: "notifications"
-    description: "When a promoted notification is opened from the chip, even silent updates from the app will extend the heads up timeout, instead of shortening it."
-    bug: "448865271"
-}
 
 flag {
     name: "headline_alerting_backend"
