@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"Vale parool"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Liiga palju valesid katseid.\nProovige <xliff:g id="NUMBER">%d</xliff:g> sekundi pärast uuesti."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"Hädaabi"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Proovige uuesti. Katse <xliff:g id="ATTEMPTS_0">%1$d</xliff:g>/<xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Teie andmed kustutatakse"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Kui sisestate järgmisel katsel vale mustri, kustutatakse selle seadme andmed."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Kinnitage seadme <xliff:g id="DEVICE">%s</xliff:g> muudatus"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Pühkige sõrmega, et näha rohkem"</string>
     <string name="retry_face" msgid="416380073082560186">"Näo autentimise uuesti proovimine"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"Proovige uuesti näoga avamist"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Soovituste laadimine"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Meedia"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Kas peita see rakenduse <xliff:g id="APP_NAME">%1$s</xliff:g> meediajuhik?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Vähemalt üks seade või seadmepaneel on saadaval"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Valige märkmete tegemise vaikerakendus, et kasutada märkmete tegemise otseteed"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Valige rakendus"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Rakenduse otsetee %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Rakenduse käivitamine"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Rakenduse käivitamise otsetee loomine"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Saate luua kuni %1$d rakenduse käivitamise otseteed. Saate luua veel %2$d otsetee(d).\nSeadistamiseks või eemaldamiseks vajutage pikalt olemasolevat rakenduse käivitamise otseteed."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Olete saavutanud rakenduse käivitamise otseteede maksimaalse piirangu (%1$d). Kustutage esmalt olemasolev rakenduse käivitamise otsetee.\nSeadistamiseks või eemaldamiseks vajutage pikalt olemasolevat rakenduse käivitamise otseteed."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Valige rakendus"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Installitud märkmerakendused võivad lubada lukustuskuval juurdepääsu teie olemasolevatele märkmetele."</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Märkmed lukustuskuval"</string>

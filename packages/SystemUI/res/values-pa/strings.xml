@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"ਗਲਤ ਪਾਸਵਰਡ"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"ਬਹੁਤ ਸਾਰੀਆਂ ਗ਼ਲਤ ਕੋਸ਼ਿਸ਼ਾਂ।\n<xliff:g id="NUMBER">%d</xliff:g> ਸਕਿੰਟਾਂ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"ਐਮਰਜੈਂਸੀ"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> ਵਿੱਚੋਂ <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> ਕੋਸ਼ਿਸ਼।"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"ਤੁਹਾਡਾ ਡਾਟਾ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"ਜੇ ਤੁਸੀਂ ਅਗਲੀ ਕੋਸ਼ਿਸ਼ ਵਿੱਚ ਕੋਈ ਗਲਤ ਪੈਟਰਨ ਦਾਖਲ ਕਰਦੇ ਹੋ, ਤਾਂ ਇਸ ਡੀਵਾਈਸ ਦਾ ਡਾਟਾ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ।"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> ਲਈ ਤਬਦੀਲੀ ਦੀ ਤਸਦੀਕ ਕਰੋ"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"ਹੋਰ ਦੇਖਣ ਲਈ ਸਵਾਈਪ ਕਰੋ"</string>
     <string name="retry_face" msgid="416380073082560186">"ਚਿਹਰਾ ਪ੍ਰਮਾਣੀਕਰਨ ਦੀ ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਕਰੋ"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"ਚਿਹਰੇ ਨਾਲ ਅਣਲਾਕ ਕਰਨ ਦੀ ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਕਰੋ"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"ਸਿਫ਼ਾਰਸ਼ਾਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"ਮੀਡੀਆ"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"ਕੀ <xliff:g id="APP_NAME">%1$s</xliff:g> ਲਈ ਇਹ ਮੀਡੀਆ ਕੰਟਰੋਲ ਲੁਕਾਉਣਾ ਹੈ?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• ਘੱਟੋ-ਘੱਟ ਇੱਕ ਡੀਵਾਈਸ ਜਾਂ ਡੀਵਾਈਸ ਪੈਨਲ ਉਪਲਬਧ ਹੈ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"ਨੋਟ ਬਣਾਉਣ ਵਾਲੇ ਸ਼ਾਰਟਕੱਟ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਨੋਟ ਐਪ ਚੁਣੋ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ਐਪ ਚੁਣੋ"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"ਐਪ ਸ਼ਾਰਟਕੱਟ %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"ਐਪ ਲਾਂਚ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"ਐਪ ਲਾਂਚ ਸ਼ਾਰਟਕੱਟ ਬਣਾਓ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"ਤੁਸੀਂ ਵੱਧੋ-ਵੱਧ %1$d ਐਪ ਲਾਂਚ ਸ਼ਾਰਟਕੱਟ ਬਣਾ ਸਕਦੇ ਹੋ। ਤੁਸੀਂ %2$d ਹੋਰ ਸ਼ਾਰਟਕੱਟ ਬਣਾ ਸਕਦੇ ਹੋ।\nਸੰਰੂਪਣ ਕਰਨ ਜਾਂ ਹਟਾਉਣ ਲਈ ਕਿਸੇ ਮੌਜੂਦਾ ਐਪ ਲਾਂਚ ਸ਼ਾਰਟਕੱਟ ਨੂੰ ਦਬਾਈ ਰੱਖੋ।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ਤੁਸੀਂ ਐਪ ਲਾਂਚ ਸ਼ਾਰਟਕੱਟਾਂ ਦੀ ਵੱਧੋ-ਵੱਧ ਸੀਮਾ %1$d ਤੱਕ ਪਹੁੰਚ ਗਏ ਹੋ। ਕਿਰਪਾ ਕਰਕੇ ਪਹਿਲਾਂ ਕਿਸੇ ਮੌਜੂਦਾ ਐਪ ਲਾਂਚ ਸ਼ਾਰਟਕੱਟ ਨੂੰ ਮਿਟਾਓ।\nਸੰਰੂਪਣ ਕਰਨ ਜਾਂ ਹਟਾਉਣ ਲਈ ਕਿਸੇ ਮੌਜੂਦਾ ਐਪ ਲਾਂਚ ਸ਼ਾਰਟਕੱਟ ਨੂੰ ਦਬਾਈ ਰੱਖੋ।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ਐਪ ਚੁਣੋ"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ਸਥਾਪਤ ਕੀਤੀਆਂ ਨੋਟਸ ਐਪਾਂ ਲਾਕ ਸਕ੍ਰੀਨ \'ਤੇ ਤੁਹਾਡੇ ਮੌਜੂਦਾ ਨੋਟਸ ਤੱਕ ਪਹੁੰਚ ਕਰਨ ਦੀ ਆਗਿਆ ਦੇ ਸਕਦੀਆਂ ਹਨ"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ਠੀਕ ਹੈ"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"ਲਾਕ ਸਕ੍ਰੀਨ \'ਤੇ ਨੋਟਸ"</string>

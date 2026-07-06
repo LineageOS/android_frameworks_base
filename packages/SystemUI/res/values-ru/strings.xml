@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"Неверный пароль."</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Слишком много неудачных попыток.\nПовторите через <xliff:g id="NUMBER">%d</xliff:g> сек."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"Экстренный вызов"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Попробуйте ещё раз. Попытка <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> из <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Осталась одна попытка"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Если вы неправильно введете графический ключ ещё раз, с устройства будут удалены все данные."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Подтвердите изменения для устройства \"<xliff:g id="DEVICE">%s</xliff:g>\""</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Проведите по экрану, чтобы увидеть больше"</string>
     <string name="retry_face" msgid="416380073082560186">"Повторить распознавание лица"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"Повторно разблокировать с помощью фейсконтроля"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Загрузка рекомендаций…"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Мультимедиа"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Скрыть этот элемент в приложении \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Доступно по крайней мере одно устройство или панель устройства."</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Выберите стандартное приложение для заметок, которое будет открываться при нажатии на ярлык."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Выбрать приложение"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Ярлык приложения \"%1$d\""</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Запуск приложения"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Создать ярлык для запуска приложения"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Максимальное количество ярлыков для запуска приложений: %1$d. Вы можете добавить ещё %2$d.\nЧтобы настроить или удалить ярлык, нажмите на него и удерживайте."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Вы достигли лимита на количество ярлыков для запуска приложений (%1$d). Чтобы добавить новый, удалите один из существующих.\nЧтобы настроить или удалить ярлык, нажмите на него и удерживайте."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Выбрать приложение"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Установленные приложения для заметок могут предоставлять доступ к вашим заметкам на заблокированном экране."</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ОК"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Заметки на заблокированном экране"</string>

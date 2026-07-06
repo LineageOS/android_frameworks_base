@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"Εσφαλμένος κωδικός πρόσβασης"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Πάρα πολλές αποτυχημένες προσπάθειες.\nΔοκιμάστε ξανά σε <xliff:g id="NUMBER">%d</xliff:g> δευτερόλεπτα."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"Έκτακτη ανάγκη"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Προσπαθήστε ξανά. Προσπάθεια <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> από <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Τα δεδομένα σας θα διαγραφούν"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Εάν εισαγάγετε εσφαλμένο μοτίβο στην επόμενη προσπάθεια, τα δεδομένα αυτής της συσκευής θα διαγραφούν."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Επιβεβαίωση αλλαγής για <xliff:g id="DEVICE">%s</xliff:g>"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Σύρετε για να δείτε περισσότερα."</string>
     <string name="retry_face" msgid="416380073082560186">"Επανάληψη ελέγχου ταυτότητας προσώπου"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"Επανάληψη ξεκλειδώματος με το πρόσωπο"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Φόρτωση προτάσεων"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Μέσα"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Απόκρυψη στοιχ. ελέγχου μέσων για <xliff:g id="APP_NAME">%1$s</xliff:g>;"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Διατίθεται τουλάχιστον μία συσκευή ή ένα πλαίσιο συσκευής"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Επιλέξτε μια προεπιλεγμένη εφαρμογή σημειώσεων για να χρησιμοποιήσετε τη συντόμευση δημιουργίας σημειώσεων"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Επιλογή εφαρμογής"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Συντόμευση εφαρμογής %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Εκκίνηση εφαρμογής"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Δημιουργία συντόμευσης εκκίνησης εφαρμογής"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Μπορείτε να δημιουργήσετε έως και %1$d συντομεύσεις εκκίνησης εφαρμογών. Μπορείτε να δημιουργήσετε %2$d ακόμη συντομεύσεις.\nΠατήστε παρατεταμένα μια υπάρχουσα συντόμευση εκκίνησης εφαρμογής για διαμόρφωση ή κατάργηση."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Έχετε συμπληρώσει το μέγιστο όριο των %1$d συντομεύσεων εκκίνησης εφαρμογών. Διαγράψτε πρώτα μια υπάρχουσα συντόμευση εκκίνησης εφαρμογής.\nΠατήστε παρατεταμένα μια υπάρχουσα συντόμευση εκκίνησης εφαρμογής για διαμόρφωση ή κατάργηση."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Επιλογή εφαρμογής"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Οι εγκατεστημένες εφαρμογές σημειώσεων ενδέχεται να επιτρέπουν την πρόσβαση στις υπάρχουσες σημειώσεις σας στην οθόνη κλειδώματος"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ΟΚ"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Σημειώσεις στην οθόνη κλειδώματος"</string>

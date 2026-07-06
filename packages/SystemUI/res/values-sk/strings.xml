@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"Nesprávne heslo"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Príliš veľa nesprávnych pokusov. \nSkúste to znova o <xliff:g id="NUMBER">%d</xliff:g> s."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"Tieseň"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Skúste to znova. <xliff:g id="ATTEMPTS_0">%1$d</xliff:g>. z <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> pokusov."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Vaše dáta budú odstránené"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Ak pri ďalšom pokuse zadáte nesprávny vzor, dáta tohto zariadenia budú odstránené."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Potvrdenie zmeny zariadenia <xliff:g id="DEVICE">%s</xliff:g>"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Potiahnutím zobrazíte ďalšie položky"</string>
     <string name="retry_face" msgid="416380073082560186">"Znova skúsiť overenie tvárou"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"Znova skúsiť odomknúť tvárou"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Načítavajú sa odporúčania"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Médiá"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Chcete tento ovládač médií pre <xliff:g id="APP_NAME">%1$s</xliff:g> skryť?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• K dispozícii je minimálne jedno zariadenie alebo panel zariadenia"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Ak chcete používať odkaz na písanie poznámok, vyberte predvolenú aplikáciu na písanie poznámok"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Výber aplikácie"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Odkaz do aplikácie %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Spustenie aplikácie"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Vytvorenie odkazu na spustenie aplikácie"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Môžete vytvoriť maximálne tento počet odkazov na spustenie aplikácie: %1$d. Môžete vytvoriť ešte ďalšie odkazy (%2$d).\nAk chcete existujúci odkaz na spustenie aplikácie nakonfigurovať alebo odstrániť, dlho ju stlačte."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Dosiahli ste maximálny počet odkazov na spustenie aplikácie, ktorý je %1$d. Najprv odstráňte existujúci odkaz na spustenie aplikácie.\nAk chcete existujúci odkaz na spustenie aplikácie nakonfigurovať alebo odstrániť, dlho ju stlačte."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Vybrať aplikáciu"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Nainštalované aplikácie na poznámky môžu umožňovať prístup k existujúcim poznámkam na uzamknutej obrazovke"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Poznámky na uzamknutej obrazovke"</string>

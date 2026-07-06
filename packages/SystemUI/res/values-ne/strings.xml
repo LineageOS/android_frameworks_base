@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"पासवर्ड मिलेन"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"अत्यन्तै धेरै पटक गलत प्रयास गरिए। \n <xliff:g id="NUMBER">%d</xliff:g>सेकेन्ड पछि पुनः प्रयास गर्नुहोस्।"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"आपत्‌कालीन"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"फेरि प्रयास गर्नुहोस्। <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> मध्ये <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> प्रयास।"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"तपाईंको डेटा मेटाइने छ"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"तपाईंले अर्को पटक पनि गलत ढाँचा प्रविष्टि गर्नुभयो भने यो डिभाइसको डेटा मेटाइने छ।"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> का हकमा गरिएको परिवर्तन पुष्टि गर्नुहोस्"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"थप हेर्न स्वाइप गर्नुहोस्"</string>
     <string name="retry_face" msgid="416380073082560186">"फेरि अनुहारमार्फत प्रमाणीकरण गरी हेर्नुहोस्"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"अनुहार प्रयोग गरी अनलक गर्ने सुविधा फेरि प्रयोग गरी हेर्नुहोस्"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"सिफारिसहरू लोड गर्दै"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"मिडिया"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> का हकमा यो मिडिया कन्ट्रोल लुकाउने हो?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• कम्तीमा एउटा डिभाइस वा डिभाइस प्यानल उपलब्ध छ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"नोट बनाउनेसम्बन्धी सर्टकट प्रयोग गर्न नोट बनाउने डिफल्ट एप चयन गर्नुहोस्"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"एप चयन गर्नुहोस्"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"एपको सर्टकट %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"एप लन्च"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"एप लन्च गर्ने सर्टकट बनाउनुहोस्"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"तपाईं एप लन्च गर्ने बढीमा %1$d वटा सर्टकट बनाउन सक्नुहुन्छ। तपाईं थप %2$d वटा सर्टकट बनाउन सक्नुहुन्छ।\nएप लन्च गर्ने हालको सर्टकट कन्फिगर गर्न वा हटाउन उक्त सर्टकटमा केही बेर थिच्नुहोस्।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"तपाईंले एप लन्च गर्ने जति वटा सर्टकट बनाउन मिल्ने हो त्यति वटा सर्टकट बनाइसक्नुभएको छ। कृपया सर्वप्रथम एप लन्च गर्ने हालको सर्टकट मेटाउनुहोस्।\nएप लन्च गर्ने हालको सर्टकट कन्फिगर गर्न वा हटाउन उक्त सर्टकटमा केही बेर थिच्नुहोस्।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"एप चयन गर्नुहोस्"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"इन्स्टल गरिएका नोट एपहरूले तपाईंलाई लक स्क्रिनबाटै आफ्ना हालका नोटहरू एक्सेस गर्न दिन सक्छन्"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ठिक छ"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"लक स्क्रिनमा देखिने नोटहरू"</string>

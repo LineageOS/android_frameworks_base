@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"தவறான கடவுச்சொல்"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"பல தவறான முயற்சிகள்.\n<xliff:g id="NUMBER">%d</xliff:g> வினாடிகளில் மீண்டும் முயலவும்."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"அவசர அழைப்பு"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"மீண்டும் முயலவும். <xliff:g id="ATTEMPTS_0">%1$d</xliff:g>/<xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> முறை முயன்றுவிட்டீர்கள்."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"உங்கள் தரவு நீக்கப்படும்"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"அடுத்த முறை தவறான பேட்டர்னை வரைந்தால் இந்தச் சாதனத்தின் தரவு நீக்கப்படும்."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> ஐ மாற்றுவதை உறுதிப்படுத்தவும்"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"மேலும் பார்க்க ஸ்வைப் செய்யவும்"</string>
     <string name="retry_face" msgid="416380073082560186">"முக அங்கீகரிப்பை மீண்டும் முயலலாம்"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"முகம் காட்டி அன்லாக் செய்தலை மீண்டும் முயல்க"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"பரிந்துரைகளை ஏற்றுகிறது"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"மீடியா"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கான இந்த மீடியா கட்டுப்பாடுகளை மறைக்கவா?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• குறைந்தபட்சம் ஒரு சாதனம் அல்லது சாதனப் பேனலாவது இருக்கிறது"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"குறிப்பெடுத்தல் ஷார்ட்கட்டைப் பயன்படுத்த, குறிப்பெடுப்பதற்கான இயல்புநிலை ஆப்ஸைத் தேர்ந்தெடுக்கவும்"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ஆப்ஸைத் தேர்ந்தெடு"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"ஆப்ஸ் ஷார்ட்கட் %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"ஆப்ஸைத் திறத்தல்"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"ஆப்ஸைத் திறப்பதற்கான ஷார்ட்கட்டை உருவாக்குதல்"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"ஆப்ஸைத் திறப்பதற்கான %1$d ஷார்ட்கட்கள் வரை நீங்கள் உருவாக்கலாம். நீங்கள் இன்னும் %2$d ஷார்ட்கட்களை உருவாக்கலாம்.\nஆப்ஸைத் திறப்பதற்கான தற்போதைய ஒரு ஷார்ட்கட்டை அழுத்திப் பிடித்து அதை உள்ளமைக்கலாம் அல்லது அகற்றலாம்."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ஆப்ஸைத் திறப்பதற்கான %1$d ஷார்ட்கட்கள் என்ற அதிகபட்ச வரம்பை அடைந்துவிட்டீர்கள். ஆப்ஸைத் திறப்பதற்கான தற்போதைய ஒரு ஷார்ட்கட்டை முதலில் நீக்குங்கள்.\nஆப்ஸைத் திறப்பதற்கான தற்போதைய ஒரு ஷார்ட்கட்டை அழுத்திப் பிடித்து அதை உள்ளமைக்கலாம் அல்லது அகற்றலாம்."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ஆப்ஸைத் தேர்ந்தெடு"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"நிறுவப்பட்ட குறிப்புகள் ஆப்ஸ் பூட்டுத் திரையில் ஏற்கெனவே உள்ள உங்கள் குறிப்புகளுக்கான அணுகலை வழங்கலாம்"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"சரி"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"பூட்டுத் திரையில் குறிப்புகள்"</string>

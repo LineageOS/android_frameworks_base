@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"የተሳሳተ የይለፍ ቃል"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"ከልክ በላይ ብዙ የተሳሳቱ ሙከራዎች።\nበ<xliff:g id="NUMBER">%d</xliff:g> ሰከንዶች ውስጥ እንደገና ይሞክሩ።"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"ድንገተኛ አደጋ"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"እንደገና ይሞክሩ። ሙከራ <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> ከ<xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>።"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"የእርስዎ ውሂብ ይሰረዛል"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"በሚቀጥለው ሙከራ ላይ ትክክል ያልሆነ ሥርዓተ ጥለት ካስገቡ የዚህ መሣሪያ ውሂብ ይሰረዛል።"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"ለ<xliff:g id="DEVICE">%s</xliff:g> ለውጥን ያረጋግጡ"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"ተጨማሪ ለማየት ያንሸራትቱ"</string>
     <string name="retry_face" msgid="416380073082560186">"የመልክ ማረጋገጫን እንደገና ይሞክሩ"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"በመልክ መክፈትን እንደገና ሞክር"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"ምክሮችን በመጫን ላይ"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"ሚዲያ"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"ለ<xliff:g id="APP_NAME">%1$s</xliff:g> የዚህ ሚዲያ መቆጣጠሪያ ይደበቅ?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• ቢያንስ እንድ መሣሪያ ወይም የመሣሪያ ፓነል ይገኛል"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"የማስታወሻ አያያዝ አቋራጭን ለመጠቀም ነባሪ የማስታወሻ መተግበሪያ ይምረጡ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"መተግበሪያ ይምረጡ"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"የመተግበሪያ አቋራጭ %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"የመተግበሪያ ማስጀመር"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"የመተግበሪያ ማስጀመሪያ አቋራጭ ይፍጠሩ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"እስከ %1$d የመተግበሪያ ማስጀመሪያ አቋራጮች መፍጠር ይችላሉ። %2$d ተጨማሪ አቋራጭ(ጮች) መፍጠር ይችላሉ።\nለማዋቀር ወይም ለማስወገድ ነባር የመተግበሪያ ማስጀመሪያ አቋራጭ ላይ በረጅሙ ይጫኑ።"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ከፍተኛው የ%1$d የመተግበሪያ ማስጀመሪያ አቋራጮች ገደብ ላይ ደርሰዋል። እባክዎ መጀመሪያ ነባር የመተግበሪያ ማስጀመሪያ አቋራጭን ይሰርዙ።\nለማዋቀር ወይም ለማስወገድ ነባር የመተግበሪያ ማስጀመሪያ አቋራጭ ላይ በረጅሙ ይጫኑ።"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"መተግበሪያ ምረጥ"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"የተጫኑ የማስታወሻዎች መተግበሪያዎች በማያ ገጽ ቁልፍ ላይ ለነባር ማስታወሻዎችዎ መዳረሻ ሊፈቅዱ ይችላሉ"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"እሺ"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"በማያ ገጽ ቁልፍ ላይ ያሉ ማስታወሻዎች"</string>

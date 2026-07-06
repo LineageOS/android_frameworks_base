@@ -117,7 +117,7 @@
     <string name="screenshot_window_title" msgid="6928680903770799009">"スクリーンショットのプレビュー"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"共有"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"スクリーンショットを共有"</string>
-    <string name="screenshot_scroll_label" msgid="2930198809899329367">"キャプチャ範囲を拡大"</string>
+    <string name="screenshot_scroll_label" msgid="2930198809899329367">"追加で撮影する"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"スクリーンショットを閉じます"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"仕事用プロファイルのメッセージを閉じます"</string>
     <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"表示"</string>
@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"パスワードが正しくありません"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"試行回数が上限に達しました。\n<xliff:g id="NUMBER">%d</xliff:g> 秒後にもう一度お試しください。"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"緊急通報"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"もう一度お試しください。入力回数: <xliff:g id="ATTEMPTS_0">%1$d</xliff:g>/<xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> 回"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"データが削除されます"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"パターンをあと 1 回間違えると、このデバイスのデータが削除されます。"</string>
@@ -1225,7 +1227,7 @@
     <string name="right_keycode" msgid="2480715509844798438">"右キーコード"</string>
     <string name="left_icon" msgid="5036278531966897006">"左アイコン"</string>
     <string name="right_icon" msgid="1103955040645237425">"右アイコン"</string>
-    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"並べ替えとサイズ変更するタイルを選択"</string>
+    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"並べ替えたりサイズを変更したりするタイルを選択します"</string>
     <string name="drag_to_reorder" msgid="7513498847205344152">"ドラッグしてレイアウトを並べ替える"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"編集"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"レイアウト"</string>
@@ -1234,7 +1236,7 @@
     <string name="qs_layout_brightness" msgid="3700981025322140301">"明るさ調整スライダー"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"タップしてタイルを配置"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"タップしてコンポーネントを配置します"</string>
-    <string name="qs_edit_tiles" msgid="2105215324060865035">"タイルを編集する"</string>
+    <string name="qs_edit_tiles" msgid="2105215324060865035">"タイルを編集"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"クイック設定タイルのサイズを変更します"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"設定"</string>
     <string name="qs_edit_menu_content_description" msgid="4420651071119623791">"オプション"</string>
@@ -1505,8 +1507,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g>の変更を確認する"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"スワイプすると他の構造が表示されます"</string>
     <string name="retry_face" msgid="416380073082560186">"顔認証を再試行"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"顔認証によるロック解除を再試行"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"候補を読み込んでいます"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"メディア"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> のこのコントロールを非表示にしますか？"</string>
@@ -1692,6 +1693,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• 利用できるデバイスまたはデバイスパネルが 1 つ以上あります"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"メモのショートカットを使用するデフォルトのメモアプリを選択してください"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"アプリを選択"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"アプリのショートカット %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"アプリの起動"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"アプリ起動ショートカットの作成"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"アプリ起動ショートカットは %1$d 個まで作成できます。あと %2$d 個のショートカットを作成できます。\n作成済みのアプリ起動ショートカットを長押しすると、設定や削除ができます。"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"アプリ起動ショートカットの数が上限の %1$d 個に達しました。新しいアプリ起動ショートカットを作成するには、作成済みのショートカットを先に削除してください。\n作成済みのアプリ起動ショートカットを長押しすると、設定や削除ができます。"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"アプリを選択"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"インストール済みのメモアプリでは、ロック画面から既存のメモへのアクセスが許可される場合があります"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"ロック画面上のメモ"</string>

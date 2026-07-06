@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"غلط پاس ورڈ"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"کافی زیادہ غلط کوششیں کی گئیں۔\n <xliff:g id="NUMBER">%d</xliff:g> سیکنڈ بعد دوبارہ کوشش کریں۔"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"ایمرجنسی"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"دوبارہ کوشش کریں۔ کوشش <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> از <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>۔"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"آپ کا ڈیٹا حذف کر دیا جائے گا"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"اگر آپ نے اگلی کوشش میں غلط پیٹرن درج کیا تو اس آلے کا ڈیٹا حذف کر دیا جائے گا۔"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> کی تبدیلی کی توثیق کریں"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"مزید دیکھنے کیلئے سوائپ کریں"</string>
     <string name="retry_face" msgid="416380073082560186">"چہرے سے تصدیق کی دوبارہ کوشش کریں"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"چہرہ دکھا کر غیر مقفل کرنے کی دوبارہ کوشش کریں"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"تجاویز لوڈ ہو رہی ہیں"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"میڈیا"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> کے لیے اس میڈیا کنٹرول کو چھپائیں؟"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• کم از کم ایک آلہ یا آلے کا پینل دستیاب ہے"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"نوٹ لینے والے شارٹ کٹ کا استعمال کرنے کے لیے ڈیفالٹ نوٹس ایپ منتخب کریں"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ایپ منتخب کریں"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"‏ایپ شارٹ کٹ %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"ایپ لانچ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"ایپ لانچ شارٹ کٹ تخلیق کریں"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"‏آپ ایپ لانچ کے %1$d تک شارٹ کٹس تخلیق کر سکتے ہیں۔ آپ %2$d مزید شارٹ کٹ(شارٹ کٹس) تخلیق کر سکتے ہیں۔\nکنفیگر کرنے یا ہٹانے کے لیے موجودہ ایپ لانچ شارٹ کٹ پر دیر تک دبائے رکھیں۔"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"‏آپ ایپ لانچ شارٹ کٹس کی زیادہ سے زیادہ حد %1$d تک پہنچ گئے ہیں۔ براہ کرم پہلے موجودہ ایپ لانچ شارٹ کٹ کو حذف کریں۔\nکنفیگر کرنے یا ہٹانے کے لیے موجودہ ایپ لانچ شارٹ کٹ پر دیر تک دبائے رکھیں۔"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ایپ منتخب کریں"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"انسٹال کردہ نوٹس ایپس مقفل اسکرین پر آپ کے موجودہ نوٹس تک رسائی کی اجازت دے سکتی ہیں"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ٹھیک ہے"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"مقفل اسکرین پر نوٹس"</string>
@@ -1894,7 +1901,7 @@
     <string name="volume_slider_disabled_message_template" msgid="1305088816797803460">"<xliff:g id="STREAM_NAME">%1$s</xliff:g>، <xliff:g id="DISABLED_MESSAGE">%2$s</xliff:g>"</string>
     <string name="underlay_close_button_content_description" msgid="6518481455548869894">"بند کریں"</string>
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"ايمبيئنٹ تجاویز کا آئیکن"</string>
-    <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"اطلاعات کو کھولنے کے لیے اوپر دائیں طرف سے سوائپ کریں"</string>
+    <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"اطلاعات کو کھولنے کے لیے اوپر بائیں طرف سے سوائپ کریں"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"فوری ترتیبات کو کھولنے کے لیے اوپر بائیں طرف سے سوائپ کریں"</string>
     <string name="bouncer_username_fallback" msgid="7823159498553611743">"(صارف نام)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"پیچھے"</string>
