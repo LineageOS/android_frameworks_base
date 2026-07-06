@@ -29,6 +29,8 @@ android_library {
     resource_dirs: ["res"],
     use_resource_processor: true,
     flags_packages: ["android.view.accessibility.flags-aconfig"],
+    // Required to invoke hidden telemetry APIs in AccessibilityInteractionClient
+    platform_apis: true,
 
     kotlincflags: ["-Xjvm-default=all"],
     static_libs: [

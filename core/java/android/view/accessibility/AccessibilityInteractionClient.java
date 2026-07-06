@@ -1772,6 +1772,46 @@ public final class AccessibilityInteractionClient
     }
 
     /**
+     * Reports that the accessibility service UI has been drawn.
+     *
+     * @param connectionId The connection id.
+     */
+    @Hide
+    public void reportUiDrawn(int connectionId) {
+        if (!Flags.newShortcutLifecycle()) {
+            return;
+        }
+        try {
+            IAccessibilityServiceConnection connection = getConnection(connectionId);
+            if (connection != null) {
+                connection.reportUiDrawn();
+            }
+        } catch (RemoteException re) {
+            Log.w(LOG_TAG, "Error while calling reportUiDrawn", re);
+        }
+    }
+
+    /**
+     * Reports that the accessibility service has completed initialization and is ready.
+     *
+     * @param connectionId The connection id.
+     */
+    @Hide
+    public void reportServiceReady(int connectionId) {
+        if (!Flags.newShortcutLifecycle()) {
+            return;
+        }
+        try {
+            IAccessibilityServiceConnection connection = getConnection(connectionId);
+            if (connection != null) {
+                connection.reportServiceReady();
+            }
+        } catch (RemoteException re) {
+            Log.w(LOG_TAG, "Error while calling reportServiceReady", re);
+        }
+    }
+
+    /**
      * Starts a new active interaction to be tracked.
      * Make sure that any code path that starts an interaction eventually calls
      * {@link AccessibilityInteractionClient#clearInteraction}, otherwise it will leak memory.
