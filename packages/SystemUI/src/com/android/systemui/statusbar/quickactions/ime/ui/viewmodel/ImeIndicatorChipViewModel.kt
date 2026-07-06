@@ -31,10 +31,10 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import com.android.systemui.statusbar.quickactions.ime.domain.interactor.ImeIndicatorChipInteractor
 import com.android.systemui.statusbar.quickactions.ime.shared.model.ImeIndicatorChipModel
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipViewModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -50,7 +50,7 @@ constructor(
     private val sceneInteractor: SceneInteractor,
     private val quickActionsInteractor: QuickActionsInteractor,
     private val imeIndicatorChipInteractor: ImeIndicatorChipInteractor,
-) : StatusBarPopupChipViewModel, HydratedActivatable() {
+) : QuickActionChipViewModel, HydratedActivatable() {
 
     override suspend fun onActivated() {
         coroutineScope {

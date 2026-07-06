@@ -25,11 +25,11 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.ui.compose.ChipColors
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.map
@@ -40,7 +40,7 @@ class AvControlsChipViewModel
 constructor(
     @DisplayAware avControlsChipInteractor: AvControlsChipInteractor,
     private val popupViewModelFactory: AvControlsPopupViewModel.Factory,
-) : StatusBarPopupChipViewModel, HydratedActivatable() {
+) : QuickActionChipViewModel, HydratedActivatable() {
     companion object {
         val CAMERA_DRAWABLE: Int = R.drawable.av_controls_chip_camera
         val MICROPHONE_DRAWABLE: Int = R.drawable.av_controls_chip_mic

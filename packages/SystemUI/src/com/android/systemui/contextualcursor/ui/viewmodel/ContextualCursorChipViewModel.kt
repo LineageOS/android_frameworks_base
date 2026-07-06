@@ -22,10 +22,10 @@ import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.EntryPointType
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.StatusIconState
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.Optional
@@ -35,7 +35,7 @@ import kotlin.jvm.optionals.getOrNull
 class ContextualCursorChipViewModel
 @AssistedInject
 constructor(private val optionalContextualCursorInteractor: Optional<ContextualCursorInteractor>) :
-    StatusBarPopupChipViewModel {
+    QuickActionChipViewModel {
 
     override val chip: QuickActionChipModel
         get() =
