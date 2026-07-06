@@ -33,6 +33,7 @@ import android.content.IntentFilter;
 import android.graphics.Point;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.hardware.display.VirtualDisplayConfig;
+import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -155,7 +156,7 @@ interface IVirtualDevice {
     /**
      * Creates a new keyboard and registers it with the input framework with the given token.
      */
-    IVirtualKeyboard createVirtualKeyboard(in VirtualKeyboardConfig config, IBinder token);
+    IVirtualKeyboard createVirtualKeyboard(in AidlVirtualKeyboardConfig config, IBinder token);
 
     /**
      * Creates a new mouse and registers it with the input framework with the given token.

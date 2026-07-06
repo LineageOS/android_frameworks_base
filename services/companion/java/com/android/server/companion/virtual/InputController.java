@@ -20,6 +20,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.AttributionSource;
 import android.content.Context;
+import android.hardware.input.AidlVirtualKeyboardConfig;
+import android.hardware.input.BaseVirtualInputDeviceConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -30,7 +32,6 @@ import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputManager;
 import android.hardware.input.VirtualDpadConfig;
 import android.hardware.input.VirtualInputDeviceConfig;
-import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
 import android.hardware.input.VirtualRotaryEncoderConfig;
@@ -99,12 +100,13 @@ final class InputController {
         return device;
     }
 
-    IVirtualKeyboard createKeyboard(@NonNull IBinder token, @NonNull VirtualKeyboardConfig config)
+    IVirtualKeyboard createKeyboard(@NonNull IBinder token,
+                                    @NonNull AidlVirtualKeyboardConfig config)
             throws RemoteException {
         IVirtualKeyboard device = mInputManagerInternal.createVirtualKeyboard(token, config);
         Counter.logIncrementWithUid("virtual_devices.value_virtual_keyboard_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config);
+        addDevice(token, device.getInputDeviceId(), config.baseConfig);
         return device;
     }
 
@@ -181,7 +183,15 @@ final class InputController {
         }
     }
 
+    // TODO(b/448395394): remove once all devices are refactored with AIDL.
     private void addDevice(IBinder token, int deviceId, VirtualInputDeviceConfig config) {
+        synchronized (mLock) {
+            mInputDevices.put(token, new VirtualInputDevice(deviceId, config));
+        }
+    }
+
+    // TODO(b/448395394): use method for all devices once refactored with AIDL.
+    private void addDevice(IBinder token, int deviceId, BaseVirtualInputDeviceConfig config) {
         synchronized (mLock) {
             mInputDevices.put(token, new VirtualInputDevice(deviceId, config));
         }
@@ -233,36 +243,51 @@ final class InputController {
 
     private static final class VirtualInputDevice {
         private final int mDeviceId;
-        private final VirtualInputDeviceConfig mConfig;
+        private final String mName;
+        private final int mDisplayId;
+        private final String mType;
 
+        // TODO(b/448395394): remove constructor once all devices are refactored with AIDL.
         VirtualInputDevice(int deviceId, VirtualInputDeviceConfig config) {
             mDeviceId = deviceId;
-            mConfig = config;
+            mName = config.getInputDeviceName();
+            mDisplayId = config.getAssociatedDisplayId();
+            mType = getTypeFromConfig(config);
+        }
+
+        // TODO(b/448395394): use constructor for all devices once refactored with AIDL.
+        VirtualInputDevice(int deviceId, BaseVirtualInputDeviceConfig config) {
+            if (config == null) {
+                throw new IllegalArgumentException("Missing baseConfig in AIDL structural payload");
+            }
+
+            mDeviceId = deviceId;
+            mName = config.inputDeviceName;
+            mDisplayId = config.associatedDisplayId;
+            mType = "keyboard";
         }
 
         @Override
         public String toString() {
             return "VirtualInputDevice("
-                    + " name=" + mConfig.getInputDeviceName()
+                    + " name=" + mName
                     + " inputDeviceId=" + mDeviceId
-                    + " associatedDisplayId=" + mConfig.getAssociatedDisplayId()
-                    + " type=" + getTypeFromConfig() + ")";
+                    + " associatedDisplayId=" + mDisplayId
+                    + " type=" + mType + ")";
         }
 
-        private String getTypeFromConfig() {
-            if (mConfig instanceof VirtualDpadConfig) {
+        private String getTypeFromConfig(VirtualInputDeviceConfig config) {
+            if (config instanceof VirtualDpadConfig) {
                 return "dpad";
-            } else if (mConfig instanceof VirtualKeyboardConfig) {
-                return "keyboard";
-            } else if (mConfig instanceof VirtualMouseConfig) {
+            } else if (config instanceof VirtualMouseConfig) {
                 return "mouse";
-            } else if (mConfig instanceof VirtualTouchscreenConfig) {
+            } else if (config instanceof VirtualTouchscreenConfig) {
                 return "touchscreen";
-            } else if (mConfig instanceof VirtualNavigationTouchpadConfig) {
+            } else if (config instanceof VirtualNavigationTouchpadConfig) {
                 return "navigationTouchpad";
-            } else if (mConfig instanceof VirtualStylusConfig) {
+            } else if (config instanceof VirtualStylusConfig) {
                 return "stylus";
-            } else if (mConfig instanceof VirtualRotaryEncoderConfig) {
+            } else if (config instanceof VirtualRotaryEncoderConfig) {
                 return "rotaryEncoder";
             } else {
                 return "unknown";

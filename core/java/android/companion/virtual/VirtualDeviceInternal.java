@@ -432,7 +432,8 @@ public class VirtualDeviceInternal {
         try {
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualKeyboard:" + config.getInputDeviceName());
-            IVirtualKeyboard device = mVirtualDevice.createVirtualKeyboard(config, token);
+            IVirtualKeyboard device = mVirtualDevice.createVirtualKeyboard(
+                    config.getAidlConfig(), token);
             return new VirtualKeyboard(config, device);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
