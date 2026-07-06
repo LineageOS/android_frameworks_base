@@ -566,9 +566,9 @@ public final class SampleDataClass implements Parcelable {
         this.mLinkAddresses4 = linkAddresses4;
         this.mStateName = stateName;
 
-        if (!(Objects.equals(mStateName, STATE_NAME_UNDEFINED))
-                && !(Objects.equals(mStateName, STATE_NAME_ON))
-                && !(Objects.equals(mStateName, STATE_NAME_OFF))) {
+        if (!(mStateName.equals(STATE_NAME_UNDEFINED))
+                && !(mStateName.equals(STATE_NAME_ON))
+                && !(mStateName.equals(STATE_NAME_OFF))) {
             throw new java.lang.IllegalArgumentException(
                     "stateName was " + mStateName + " but must be one of: "
                             + "STATE_NAME_UNDEFINED(" + STATE_NAME_UNDEFINED + "), "
@@ -1015,9 +1015,9 @@ public final class SampleDataClass implements Parcelable {
     public @NonNull SampleDataClass setStateName(@StateName @NonNull String value) {
         mStateName = value;
 
-        if (!(Objects.equals(mStateName, STATE_NAME_UNDEFINED))
-                && !(Objects.equals(mStateName, STATE_NAME_ON))
-                && !(Objects.equals(mStateName, STATE_NAME_OFF))) {
+        if (!(mStateName.equals(STATE_NAME_UNDEFINED))
+                && !(mStateName.equals(STATE_NAME_ON))
+                && !(mStateName.equals(STATE_NAME_OFF))) {
             throw new java.lang.IllegalArgumentException(
                     "stateName was " + mStateName + " but must be one of: "
                             + "STATE_NAME_UNDEFINED(" + STATE_NAME_UNDEFINED + "), "
@@ -1203,24 +1203,24 @@ public final class SampleDataClass implements Parcelable {
                 && mNum2 == that.mNum2
                 && mNum4 == that.mNum4
                 && Objects.equals(mName, that.mName)
-                && Objects.equals(mName2, that.mName2)
-                && Objects.equals(mName4, that.mName4)
+                && mName2.equals(that.mName2)
+                && mName4.equals(that.mName4)
                 && Objects.equals(mOtherParcelable, that.mOtherParcelable)
-                && Objects.equals(mDate, that.mDate)
+                && mDate.equals(that.mDate)
                 && patternEquals(that.mPattern)
-                && Objects.equals(mLinkAddresses2, that.mLinkAddresses2)
-                && Objects.equals(mLinkAddresses, that.mLinkAddresses)
+                && mLinkAddresses2.equals(that.mLinkAddresses2)
+                && mLinkAddresses.equals(that.mLinkAddresses)
                 && java.util.Arrays.equals(mLinkAddresses4, that.mLinkAddresses4)
-                && Objects.equals(mStateName, that.mStateName)
+                && mStateName.equals(that.mStateName)
                 && mFlags == that.mFlags
                 && mState == that.mState
-                && Objects.equals(charSeq, that.charSeq)
+                && charSeq.equals(that.charSeq)
                 && java.util.Arrays.equals(mLinkAddresses5, that.mLinkAddresses5)
-                && Objects.equals(mLinkAddresses7, that.mLinkAddresses7)
+                && mLinkAddresses7.equals(that.mLinkAddresses7)
                 && mStringRes == that.mStringRes
                 && mDayOfWeek == that.mDayOfWeek
                 && java.util.Arrays.equals(mCoords, that.mCoords)
-                && Objects.equals(mToken, that.mToken)
+                && mToken.equals(that.mToken)
                 && Objects.equals(mIPCInterface, that.mIPCInterface);
     }
 
@@ -1235,24 +1235,24 @@ public final class SampleDataClass implements Parcelable {
         _hash = 31 * _hash + mNum2;
         _hash = 31 * _hash + mNum4;
         _hash = 31 * _hash + Objects.hashCode(mName);
-        _hash = 31 * _hash + Objects.hashCode(mName2);
-        _hash = 31 * _hash + Objects.hashCode(mName4);
+        _hash = 31 * _hash + mName2.hashCode();
+        _hash = 31 * _hash + mName4.hashCode();
         _hash = 31 * _hash + Objects.hashCode(mOtherParcelable);
-        _hash = 31 * _hash + Objects.hashCode(mDate);
+        _hash = 31 * _hash + mDate.hashCode();
         _hash = 31 * _hash + patternHashCode();
-        _hash = 31 * _hash + Objects.hashCode(mLinkAddresses2);
-        _hash = 31 * _hash + Objects.hashCode(mLinkAddresses);
+        _hash = 31 * _hash + mLinkAddresses2.hashCode();
+        _hash = 31 * _hash + mLinkAddresses.hashCode();
         _hash = 31 * _hash + java.util.Arrays.hashCode(mLinkAddresses4);
-        _hash = 31 * _hash + Objects.hashCode(mStateName);
+        _hash = 31 * _hash + mStateName.hashCode();
         _hash = 31 * _hash + mFlags;
         _hash = 31 * _hash + mState;
-        _hash = 31 * _hash + Objects.hashCode(charSeq);
+        _hash = 31 * _hash + charSeq.hashCode();
         _hash = 31 * _hash + java.util.Arrays.hashCode(mLinkAddresses5);
-        _hash = 31 * _hash + Objects.hashCode(mLinkAddresses7);
+        _hash = 31 * _hash + mLinkAddresses7.hashCode();
         _hash = 31 * _hash + mStringRes;
         _hash = 31 * _hash + mDayOfWeek;
         _hash = 31 * _hash + java.util.Arrays.hashCode(mCoords);
-        _hash = 31 * _hash + Objects.hashCode(mToken);
+        _hash = 31 * _hash + mToken.hashCode();
         _hash = 31 * _hash + Objects.hashCode(mIPCInterface);
         return _hash;
     }
@@ -1316,26 +1316,10 @@ public final class SampleDataClass implements Parcelable {
     }
 
     @DataClass.Generated.Member
-    static Parcelling<Date> sParcellingForDate =
-            Parcelling.Cache.get(
-                    MyDateParcelling.class);
-    static {
-        if (sParcellingForDate == null) {
-            sParcellingForDate = Parcelling.Cache.put(
-                    new MyDateParcelling());
-        }
-    }
+    static Parcelling<Date> sParcellingForDate = new MyDateParcelling();
 
     @DataClass.Generated.Member
-    static Parcelling<Pattern> sParcellingForPattern =
-            Parcelling.Cache.get(
-                    Parcelling.BuiltIn.ForPattern.class);
-    static {
-        if (sParcellingForPattern == null) {
-            sParcellingForPattern = Parcelling.Cache.put(
-                    new Parcelling.BuiltIn.ForPattern());
-        }
-    }
+    static Parcelling<Pattern> sParcellingForPattern = new Parcelling.BuiltIn.ForPattern();
 
     @Override
     @DataClass.Generated.Member
@@ -1343,13 +1327,13 @@ public final class SampleDataClass implements Parcelable {
         // You can override field parcelling by defining methods like:
         // void parcelFieldName(Parcel dest, int flags) { ... }
 
-        long flg = 0;
+        int flg = 0;
         if (mName != null) flg |= 0x8;
         if (mOtherParcelable != null) flg |= 0x40;
         if (mLinkAddresses4 != null) flg |= 0x800;
         if (mLinkAddresses5 != null) flg |= 0x10000;
         if (mIPCInterface != null) flg |= 0x400000;
-        dest.writeLong(flg);
+        dest.writeInt(flg);
         dest.writeInt(mNum);
         dest.writeInt(mNum2);
         dest.writeInt(mNum4);
@@ -1386,7 +1370,7 @@ public final class SampleDataClass implements Parcelable {
         // You can override field unparcelling by defining methods like:
         // static FieldType unparcelFieldName(Parcel in) { ... }
 
-        long flg = in.readLong();
+        int flg = in.readInt();
         int num = in.readInt();
         int num2 = in.readInt();
         int num4 = in.readInt();
@@ -1434,9 +1418,9 @@ public final class SampleDataClass implements Parcelable {
         this.mLinkAddresses4 = linkAddresses4;
         this.mStateName = stateName;
 
-        if (!(Objects.equals(mStateName, STATE_NAME_UNDEFINED))
-                && !(Objects.equals(mStateName, STATE_NAME_ON))
-                && !(Objects.equals(mStateName, STATE_NAME_OFF))) {
+        if (!(mStateName.equals(STATE_NAME_UNDEFINED))
+                && !(mStateName.equals(STATE_NAME_ON))
+                && !(mStateName.equals(STATE_NAME_OFF))) {
             throw new java.lang.IllegalArgumentException(
                     "stateName was " + mStateName + " but must be one of: "
                             + "STATE_NAME_UNDEFINED(" + STATE_NAME_UNDEFINED + "), "
@@ -2013,7 +1997,7 @@ public final class SampleDataClass implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1783316007815L,
+            time = 1783320341075L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/SampleDataClass.java",
             inputSignatures = "public static final  java.lang.String STATE_NAME_UNDEFINED\npublic static final  java.lang.String STATE_NAME_ON\npublic static final  java.lang.String STATE_NAME_OFF\npublic static final  int STATE_ON\npublic static final  int STATE_OFF\npublic static final  int STATE_UNDEFINED\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_MANUAL_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_COMPATIBILITY_MODE_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_AUGMENTED_REQUEST\nprivate  int mNum\nprivate  int mNum2\nprivate  int mNum4\nprivate @android.annotation.Nullable java.lang.String mName\nprivate @android.annotation.NonNull java.lang.String mName2\nprivate @android.annotation.NonNull java.lang.String mName4\nprivate @android.annotation.Nullable android.view.accessibility.AccessibilityNodeInfo mOtherParcelable\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.codegentest.MyDateParcelling.class) @android.annotation.NonNull java.util.Date mDate\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForPattern.class) @android.annotation.NonNull java.util.regex.Pattern mPattern\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses2\nprivate @com.android.internal.util.DataClass.PluralOf(\"linkAddress\") @android.annotation.NonNull java.util.ArrayList<android.net.LinkAddress> mLinkAddresses\nprivate @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses4\nprivate @com.android.codegentest.SampleDataClass.StateName @android.annotation.NonNull java.lang.String mStateName\nprivate @com.android.codegentest.SampleDataClass.RequestFlags int mFlags\nprivate @com.android.codegentest.SampleDataClass.State int mState\npublic @android.annotation.NonNull java.lang.CharSequence charSeq\nprivate final @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses5\nprivate transient  android.net.LinkAddress[] mLinkAddresses6\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses7\ntransient  int[] mTmpStorage\nprivate @android.annotation.StringRes int mStringRes\nprivate @android.annotation.IntRange int mDayOfWeek\nprivate @android.annotation.Size @android.annotation.NonNull @com.android.internal.util.DataClass.Each @android.annotation.FloatRange float[] mCoords\nprivate @android.annotation.NonNull android.os.IBinder mToken\nprivate @android.annotation.Nullable android.companion.ICompanionDeviceManager mIPCInterface\nprivate static  java.lang.String defaultName4()\nprivate  int[] lazyInitTmpStorage()\npublic  android.net.LinkAddress[] getLinkAddresses4()\nprivate  boolean patternEquals(java.util.regex.Pattern)\nprivate  int patternHashCode()\nprivate  void onConstructed()\npublic  void dump(java.io.PrintWriter)\nclass SampleDataClass extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genConstructor=true, genEqualsHashCode=true, genToString=true, genForEachField=true, genSetters=true)")

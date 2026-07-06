@@ -399,29 +399,22 @@ fun ClassPrinter.generateParcelable() {
     val nonBooleanFields = fields - booleanFields
 
 
+    // Note: We skip "short" (16-bit) because:
+    // 1. Parcel does not have writeShort/readShort APIs.
+    // 2. Parcel aligns everything to 4 bytes anyway (no size savings).
+    // 3. Java promotes short to int for bitwise operations, adding cast overhead.
     val flagStorageType = when (fields.size) {
         in 0..7 -> "byte"
-        in 8..15 -> "int"
-        in 16..31 -> "long"
-        else -> throw NotImplementedError("32+ field classes not yet supported")
+        in 8..31 -> "int"
+        in 32..63 -> "long"
+        else -> throw NotImplementedError("64+ field classes not yet supported")
     }
     val FlagStorageType = flagStorageType.capitalize()
 
     fields.forEachApply {
         if (sParcelling != null) {
             +GENERATED_MEMBER_HEADER
-            "static $Parcelling<$Type> $sParcelling =" {
-                "$Parcelling.Cache.get(" {
-                    +"$customParcellingClass.class"
-                } + ";"
-            }
-            "static {" {
-                "if ($sParcelling == null)" {
-                    "$sParcelling = $Parcelling.Cache.put(" {
-                        +"new $customParcellingClass()"
-                    } + ";"
-                }
-            }
+            +"static $Parcelling<$Type> $sParcelling = new $customParcellingClass();"
             +""
         }
     }
@@ -674,7 +667,11 @@ fun ClassPrinter.generateEqualsHashcode() {
                     Type == "int" || Type == "byte" -> +"$internalGetter;"
                     Type in PRIMITIVE_TYPES -> +"${Type.capitalize()}.hashCode($internalGetter);"
                     isArray -> +"${memberRef("java.util.Arrays.hashCode")}($internalGetter);"
-                    else -> +"${memberRef("java.util.Objects.hashCode")}($internalGetter);"
+                    else -> if (!mayBeNull) {
+                        +"$internalGetter.hashCode();"
+                    } else {
+                        +"${memberRef("java.util.Objects.hashCode")}($internalGetter);"
+                    }
                 }
             }
             +"return _hash;"
