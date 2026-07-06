@@ -20,8 +20,10 @@ import android.content.Context
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.hardware.biometrics.BiometricFingerprintConstants
+import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.hardware.biometrics.Flags.embeddedBpApi
+import android.hardware.biometrics.Flags.promptAuthPurpose
 import android.hardware.biometrics.PromptContentView
 import android.text.TextPaint
 import android.util.Log
@@ -112,6 +114,23 @@ constructor(
 
     /** The set of modalities available for this prompt */
     val modalities: Flow<BiometricModalities> = promptSelectorInteractor.modalities
+
+    /** The authentication purpose for the prompt. */
+    val authenticationPurpose: StateFlow<Int> =
+        promptSelectorInteractor.prompt
+            .map {
+                if (promptAuthPurpose()) {
+                    it?.authenticationPurpose ?: BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN
+                } else {
+                    BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN
+                }
+            }
+            .distinctUntilChanged()
+            .stateIn(
+                scope = applicationScope,
+                started = SharingStarted.Eagerly,
+                initialValue = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
+            )
 
     /** Whether the shade is being interacted with */
     val isShadeInteracted = shadeInteractor.isUserInteracting
@@ -439,17 +458,28 @@ constructor(
 
     /** State of the positive (right) button */
     val positiveButtonState: Flow<PositiveButtonState> =
-        combine(size, isPendingConfirmation, canTryAgainNow, modalities) {
+        combine(size, isPendingConfirmation, canTryAgainNow, modalities, authenticationPurpose) {
                 size,
                 isPendingConfirmation,
                 canTryAgain,
-                modalities ->
+                modalities,
+                authenticationPurpose ->
                 when {
                     // Try again only on face failures
                     canTryAgain && modalities.hasFaceOnly -> PositiveButtonState.TryAgain
 
                     // Confirm when authed and confirmation needed
-                    size.isNotSmall && isPendingConfirmation -> PositiveButtonState.Confirm
+                    size.isNotSmall && isPendingConfirmation -> {
+                        val label =
+                            when (authenticationPurpose) {
+                                BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT ->
+                                    context.getString(R.string.biometric_dialog_confirm_payment)
+                                BiometricManager.AUTHENTICATION_PURPOSE_LOGIN ->
+                                    context.getString(R.string.biometric_dialog_confirm_login)
+                                else -> context.getString(R.string.biometric_dialog_confirm)
+                            }
+                        PositiveButtonState.Confirm(label)
+                    }
 
                     else -> PositiveButtonState.Gone
                 }
@@ -485,7 +515,7 @@ constructor(
                     NegativeButtonState.Gone
                 } else if (authState.isAuthenticated) {
                     // Hide negative button if authed and confirmation not needed
-                    if (positiveState == PositiveButtonState.Confirm) {
+                    if (positiveState is PositiveButtonState.Confirm) {
                         NegativeButtonState.Cancel(context.getString(android.R.string.cancel))
                     } else {
                         NegativeButtonState.Gone
