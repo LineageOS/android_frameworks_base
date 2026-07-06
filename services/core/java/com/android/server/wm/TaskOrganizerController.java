@@ -809,6 +809,9 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
         }
     }
 
+    /**
+     * Creates a task with the given parameters.
+     */
     @VisibleForTesting
     @Nullable
     Task createTaskInner(@NonNull TaskCreationParams params) {
@@ -868,6 +871,7 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
         final Task task = builder.build();
 
         task.setCanLeafTasksResizeFreely(properties.canLeafTasksResizeFreely());
+        task.setIsTaskMoveAllowed(properties.isTaskMoveAllowed());
 
         if (properties.isForceLeafTasksNonOccluding()) {
             task.setForceLeafTasksNonOccluding(true);

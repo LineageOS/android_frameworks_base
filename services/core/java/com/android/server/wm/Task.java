@@ -3185,6 +3185,52 @@ class Task extends TaskFragment {
     }
 
     /**
+     * Returns whether this Task allows holding self-movable tasks.
+     * This Task must be a root Task created by organizer.
+     */
+    @Override
+    boolean canHoldSelfMovableTasks() {
+        return mCreatedByOrganizer && isRootTask();
+    }
+
+    /**
+     * Returns whether tasks inside this container are allowed to be moved.
+     */
+    @Override
+    boolean getIsTaskMoveAllowed() {
+        if (!Flags.freeformDeprecationEnabled()) {
+            return inFreeformWindowingMode();
+        }
+        return mCreatedByOrganizer && super.getIsTaskMoveAllowed();
+    }
+
+    /**
+     * Returns whether this task is self-movable.
+     * Only leaf tasks can be self-movable.
+     */
+    boolean isSelfMovable() {
+        final int selfMovable = getSelfMovable();
+        if (selfMovable == TaskInfo.SELF_MOVABLE_ALLOWED) {
+            return true;
+        }
+        if (selfMovable != TaskInfo.SELF_MOVABLE_DEFAULT) {
+            return false;
+        }
+        if (!Flags.freeformDeprecationEnabled()) {
+            return inFreeformWindowingMode();
+        }
+        if (getWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
+            return false;
+        }
+        if (!isLeafTask()) {
+            return false;
+        }
+        final Task parentTask = getParent() != null ? getParent().asTask() : null;
+        final Task rootTask = parentTask != null ? parentTask.getRootTask() : null;
+        return rootTask != null && rootTask.getIsTaskMoveAllowed();
+    }
+
+    /**
      * @return true if the activity that started this task has caption insets excluded from its
      * app bounds.
      */

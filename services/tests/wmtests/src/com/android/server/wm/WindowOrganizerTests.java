@@ -2753,6 +2753,20 @@ public class WindowOrganizerTests extends WindowTestsBase {
         assertTrue(request.canLeafTasksResizeFreely());
     }
 
+    @Test(expected = UnsupportedOperationException.class)
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testTaskPropertiesRequest_setIsTaskMoveAllowed_flagDisabled() {
+        new TaskPropertiesRequest().setIsTaskMoveAllowed(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testTaskPropertiesRequest_setIsTaskMoveAllowed_flagEnabled() {
+        final TaskPropertiesRequest request = new TaskPropertiesRequest()
+                .setIsTaskMoveAllowed(true);
+        assertTrue(request.isTaskMoveAllowed());
+    }
+
     @Test
     public void testBoundsChange_withWindowingModeChange_resetLeafTaskBoundsFromOptions() {
         final Task task = new TaskBuilder(mSupervisor)

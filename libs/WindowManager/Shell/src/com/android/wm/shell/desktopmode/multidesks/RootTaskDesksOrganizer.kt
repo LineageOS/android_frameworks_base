@@ -243,6 +243,7 @@ class RootTaskDesksOrganizer(
                 )
         if (Flags.freeformDeprecationEnabled()) {
             taskProperties.setCanLeafTasksResizeFreely(true)
+            taskProperties.setIsTaskMoveAllowed(true)
         }
         val params =
             TaskCreationParams.Builder()
