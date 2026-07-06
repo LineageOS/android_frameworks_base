@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -968,7 +969,8 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    public void testPopulatePccAllowedPackages_AssistantRole_WithPermission_IsAllowed() {
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testPopulatePccAllowedPackages_AssistantRole_WithPerm_IsAllowed_FlagDisabled() {
         String assistantPackage = "com.example.assistant";
 
         when(mMockRoleManager.getRoleHoldersAsUser(
@@ -982,12 +984,13 @@ public class PccSandboxManagerInternalTest {
 
         mPccSandboxManagerInternal.populatePccAllowedPackages();
 
-        assertTrue("Assistant package with permission should be allowed",
+        assertTrue("Assistant package with permission should be allowed when flag disabled",
                 mPccSandboxManagerInternal.isPccAllowedPackage(assistantPackage, USER_ID_1));
     }
 
     @Test
-    public void testPopulatePccAllowedPackages_AssistantRole_NoPermission_IsDenied() {
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testPopulatePccAllowedPackages_AssistantRole_NoPermission_IsDenied_FlagDisabled() {
         String assistantPackage = "com.example.assistant.noperm";
 
         when(mMockRoleManager.getRoleHoldersAsUser(
@@ -1002,8 +1005,28 @@ public class PccSandboxManagerInternalTest {
 
         mPccSandboxManagerInternal.populatePccAllowedPackages();
 
-        assertFalse("Assistant package without permission should be denied",
+        assertFalse("Assistant package without permission should be denied when flag disabled",
                 mPccSandboxManagerInternal.isPccAllowedPackage(assistantPackage, USER_ID_1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testPopulatePccAllowedPackages_AssistantRole_NoPermission_IsAllowed_FlagEnabled() {
+        String assistantPackage = "com.example.assistant.noperm";
+
+        when(mMockRoleManager.getRoleHoldersAsUser(
+                eq(android.app.role.RoleManager.ROLE_ASSISTANT), any(UserHandle.class)))
+                .thenReturn(Collections.singletonList(assistantPackage));
+
+        mPccSandboxManagerInternal.populatePccAllowedPackages();
+
+        assertTrue("Assistant package without permission should be allowed when flag enabled",
+                mPccSandboxManagerInternal.isPccAllowedPackage(assistantPackage, USER_ID_1));
+
+        verify(mPccSandboxManagerInternal, never()).checkPermission(
+                eq(android.Manifest.permission.MANAGE_HOTWORD_DETECTION),
+                eq(assistantPackage),
+                eq(USER_ID_1));
     }
 
     @Test

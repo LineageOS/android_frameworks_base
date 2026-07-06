@@ -372,7 +372,7 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
                 try {
                     List<String> holders = roleManager.getRoleHoldersAsUser(role, user);
                     if (holders != null) {
-                        if (ROLE_ASSISTANT.equals(role)) {
+                        if (ROLE_ASSISTANT.equals(role) && !Flags.enablePccAssistantEgress()) {
                             // Assistants must hold MANAGE_HOTWORD_DETECTION permission to be
                             // allowed to use PCC.
                             for (String holder : holders) {
@@ -384,7 +384,8 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
                                     rolePackages.add(holder);
                                 } else {
                                     Slog.d(TAG, "Package " + holder + " is not qualified for"
-                                            + " hotword detection and can't start a PCC Process");
+                                            + " hotword detection and can't start a PCC"
+                                            + " Process");
                                 }
                             }
                         } else {
