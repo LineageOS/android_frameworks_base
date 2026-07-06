@@ -1552,7 +1552,6 @@ public class DisplayRotationTests {
     // Tests for laptop state auto-rotate override
     // ====================================================
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_AUTO_ROTATE_ON_SLATE_STATE)
     public void testUpdatesRotationWhenSensorUpdatesInLaptopStates() throws Exception {
         mBuilder.setIsLaptop(true);
         mBuilder.build();
@@ -1576,7 +1575,6 @@ public class DisplayRotationTests {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_AUTO_ROTATE_ON_SLATE_STATE)
     public void testUpdateRotationOnlyInSlateState() throws Exception {
         WindowTestsBase.setFieldValue(sMockWm, "mIsPc", true);
 
@@ -1613,8 +1611,7 @@ public class DisplayRotationTests {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_AUTO_ROTATE_ON_SLATE_STATE,
-            Flags.FLAG_FORCE_LAPTOP_MODE_LANDSCAPE_ROTATION})
+    @EnableFlags(Flags.FLAG_FORCE_LAPTOP_MODE_LANDSCAPE_ROTATION)
     public void testLaptopModeForcesLandscapeOnPc() throws Exception {
         WindowTestsBase.setFieldValue(sMockWm, "mIsPc", true);
 
@@ -1643,7 +1640,6 @@ public class DisplayRotationTests {
 
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_AUTO_ROTATE_ON_SLATE_STATE)
     public void testRestoreSettings_updatesLaptopMode() throws Exception {
         mBuilder.setIsLaptop(true);
         mBuilder.build();
