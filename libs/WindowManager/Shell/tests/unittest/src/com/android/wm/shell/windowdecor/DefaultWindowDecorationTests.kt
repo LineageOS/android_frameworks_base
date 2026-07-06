@@ -994,9 +994,9 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         displayExclusionRegion: Region = Region.obtain(),
         shouldExcludeCaptionFromAppBounds: Boolean = false,
         inSyncWithTransition: Boolean = false,
-    ): WindowDecoration2.RelayoutParams =
-        getRelayoutParams(
-            targetTaskInfo = taskInfo,
+    ): WindowDecoration2.RelayoutParams {
+        this.taskInfo = taskInfo
+        return getRelayoutParams(
             splitScreenController = mockSplitScreenController,
             applyStartTransactionOnDraw = applyStartTransactionOnDraw,
             shouldSetTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
@@ -1006,6 +1006,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             desktopConfig = desktopConfig,
             inSyncWithTransition = inSyncWithTransition,
         )
+    }
 
     @Test
     @EnableFlags(
