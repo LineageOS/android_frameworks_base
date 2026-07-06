@@ -20,6 +20,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -164,7 +165,8 @@ private fun HubOnboardingBottomSheetContent(onButtonClicked: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(32.dp))
         Button(
-            modifier = Modifier.align(Alignment.End),
+            modifier =
+                Modifier.align(Alignment.End).defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = colors.primary,
