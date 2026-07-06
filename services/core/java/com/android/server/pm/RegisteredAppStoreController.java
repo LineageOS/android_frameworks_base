@@ -19,6 +19,7 @@ package com.android.server.pm;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.pm.PackageInstaller;
@@ -31,10 +32,15 @@ import android.util.ArrayMap;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.ArrayUtils;
+import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -220,5 +226,52 @@ public class RegisteredAppStoreController {
     public PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(
             @NonNull String packageName) {
         return mAllowlistConnector.getRegisteredAppStoreInfo(packageName);
+    }
+
+    /**
+     * Checks if the package being installed is a registered app store candidate and allowlisted,
+     * and grants the REGISTERED_APP_STORE role to it for all newly installed users if so.
+     */
+    @SuppressLint("MissingPermission") // This can only be called by system server
+    public void maybeUpdateRegisteredAppStoreRole(
+            InstallRequest installRequest, Executor executor, Runnable callback) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            executor.execute(callback);
+            return;
+        }
+
+        final int[] userIds = installRequest.getNewUsers();
+
+        boolean shouldGrant = mRoleManager != null
+                && !ArrayUtils.isEmpty(userIds)
+                && isAllowlistedCandidate(installRequest);
+
+        if (!shouldGrant) {
+            executor.execute(callback);
+            return;
+        }
+
+        final AtomicInteger remainingUsers = new AtomicInteger(userIds.length);
+        for (int i = 0; i < userIds.length; i++) {
+            final int userId = userIds[i];
+            Consumer<Boolean> consumer = (result) -> {
+                if (remainingUsers.decrementAndGet() == 0) {
+                    executor.execute(callback);
+                }
+            };
+            mRoleManager.addRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE,
+                    installRequest.getPkg().getPackageName(), /* flags= */ 0, UserHandle.of(userId),
+                    executor, consumer);
+        }
+    }
+
+    private boolean isAllowlistedCandidate(@NonNull InstallRequest installRequest) {
+        // installRequest.getPkg() is non-null for both install-existing
+        // and standard installs when successful.
+        final AndroidPackage pkg = installRequest.getPkg();
+        if (pkg == null || !pkg.isRegisteredAppStoreCandidate()) {
+            return false;
+        }
+        return isPackageAllowlisted(pkg.getPackageName(), pkg.getSigningDetails());
     }
 }

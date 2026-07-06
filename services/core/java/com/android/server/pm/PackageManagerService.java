@@ -9094,6 +9094,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         return mInjector.getSystemConfig().getSystemAppUpdateOwnerPackageName(packageName);
     }
 
+    void performAdditionalRoleUpdates(InstallRequest request, Executor executor,
+            Runnable callback) {
+        if (!isSystemReady()) {
+            callback.run();
+            return;
+        }
+        mInstallerService.getRegisteredAppStoreController()
+                .maybeUpdateRegisteredAppStoreRole(request, executor, callback);
+    }
+
     /**
      * Wrapper for {@link AppLockPackageHelper#isPackageAppLockEnabled} passing Process.myUid().
      * This is for internal usage only and should be used with caution as it bypasses the calling

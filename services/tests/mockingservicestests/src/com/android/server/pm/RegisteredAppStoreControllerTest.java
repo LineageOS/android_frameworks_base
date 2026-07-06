@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -52,6 +53,7 @@ import android.platform.test.annotations.Presubmit;
 import android.util.PackageUtils;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.pm.pkg.PackageUserStateInternal;
 
@@ -68,6 +70,7 @@ import org.mockito.quality.Strictness;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -391,6 +394,42 @@ public class RegisteredAppStoreControllerTest {
         verify(mConnector).addListener(any(), any());
 
         verify(mRoleManager, never()).getRoleHoldersAsUser(any(), any());
+    }
+
+    @Test
+    public void testMaybeUpdateRegisteredAppStoreRole_allowlistedCandidate_grantsRole()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize();
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallExistingForUser()).thenReturn(false);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getScannedPackageSetting()).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+        doReturn(true).when(mConnector).isAllowlisted(eq(ALLOWED_PACKAGE_NAME), any());
+
+        ArgumentCaptor<Consumer<Boolean>> consumerCaptor = ArgumentCaptor.forClass(Consumer.class);
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        Runnable callback = () -> callbackRun.set(true);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, callback);
+
+        verify(mRoleManager).addRoleHolderAsUser(eq(RoleManager.ROLE_REGISTERED_APP_STORE),
+                eq(ALLOWED_PACKAGE_NAME), eq(0), eq(UserHandle.of(0)), any(),
+                consumerCaptor.capture());
+
+        consumerCaptor.getValue().accept(true);
+        assertThat(callbackRun.get()).isTrue();
     }
 
     private SigningDetails mockSigningDetails(SignedPackage pkg) {
