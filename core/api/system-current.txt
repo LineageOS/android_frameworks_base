@@ -6738,7 +6738,7 @@ package android.hardware.display {
     method @Nullable @RequiresPermission(android.Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS) public android.hardware.display.BrightnessConfiguration getDefaultBrightnessConfiguration();
     method public android.util.Pair<float[], float[]> getMinimumBrightnessCurve();
     method public android.graphics.Point getStableDisplaySize();
-    method @FlaggedApi("com.android.server.display.feature.flags.is_always_on_available_api") public boolean isAlwaysOnDisplayCurrentlyAvailable();
+    method public boolean isAlwaysOnDisplayCurrentlyAvailable();
     method @RequiresPermission(android.Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS) public void setBrightnessConfiguration(android.hardware.display.BrightnessConfiguration);
     method @RequiresPermission(android.Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS) public void setBrightnessConfigurationForDisplay(@NonNull android.hardware.display.BrightnessConfiguration, @NonNull String);
     method @Deprecated @RequiresPermission(android.Manifest.permission.CONTROL_DISPLAY_SATURATION) public void setSaturationLevel(float);
@@ -14375,7 +14375,7 @@ package android.security.advancedprotection {
     field public static final int FEATURE_ID_DISALLOW_USB = 2; // 0x2
     field public static final int FEATURE_ID_DISALLOW_WEP = 3; // 0x3
     field public static final int FEATURE_ID_ENABLE_MTE = 4; // 0x4
-    field @FlaggedApi("android.security.extend_aapm_to_a11y_services") public static final int FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES = 6; // 0x6
+    field public static final int FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES = 6; // 0x6
   }
 
 }
@@ -18346,7 +18346,7 @@ package android.telephony {
     method @FlaggedApi("android.security.auto_sim_pin_management") @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void getAutoManagedPinForSim(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<String, android.telephony.TelephonyManager.SimAutoPinManagementException>);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public void getCallForwarding(int, @NonNull java.util.concurrent.Executor, @NonNull android.telephony.TelephonyManager.CallForwardingInfoCallback);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public void getCallWaitingStatus(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
-    method @FlaggedApi("com.android.internal.telephony.flags.carrier_id_from_carrier_identifier") @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) @WorkerThread public int getCarrierIdFromCarrierIdentifier(@NonNull android.service.carrier.CarrierIdentifier);
+    method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) @WorkerThread public int getCarrierIdFromCarrierIdentifier(@NonNull android.service.carrier.CarrierIdentifier);
     method @Nullable @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public android.telephony.ImsiEncryptionInfo getCarrierInfoForImsiEncryption(int);
     method public java.util.List<String> getCarrierPackageNamesForIntent(android.content.Intent);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public java.util.List<String> getCarrierPackageNamesForIntentAndPhone(android.content.Intent, int);
@@ -21187,6 +21187,10 @@ package android.telephony.satellite {
     field public static final int SATELLITE_RESULT_SERVICE_NOT_PROVISIONED = 13; // 0xd
     field public static final int SATELLITE_RESULT_SERVICE_PROVISION_IN_PROGRESS = 14; // 0xe
     field public static final int SATELLITE_RESULT_SUCCESS = 0; // 0x0
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_VOICE_SUPPORT_CONSTRAINED = 1; // 0x1
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_VOICE_SUPPORT_RESTRICTED = 0; // 0x0
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_VOICE_SUPPORT_UNCONSTRAINED = 2; // 0x2
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_VOICE_SUPPORT_UNKNOWN = -1; // 0xffffffff
   }
 
   public static class SatelliteManager.SatelliteException extends Exception {
@@ -22066,7 +22070,7 @@ package android.webkit {
     field public final android.content.pm.Signature[] signatures;
   }
 
-  @Deprecated @FlaggedApi("android.webkit.update_service_ipc_wrapper") public final class WebViewUpdateService {
+  @Deprecated public final class WebViewUpdateService {
     method @Deprecated public static android.webkit.WebViewProviderInfo[] getAllWebViewPackages();
     method @Deprecated public static String getCurrentWebViewPackageName();
     method @Deprecated @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public static android.webkit.WebViewProviderInfo[] getValidWebViewPackages();

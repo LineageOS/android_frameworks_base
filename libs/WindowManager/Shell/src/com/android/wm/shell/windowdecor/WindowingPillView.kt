@@ -272,7 +272,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         val isBubbleFeatureSupported =
             BubbleFlagHelper.enableBubbleToFullscreen() &&
                 bubbleFeatureConfig.areAppBubblesSupported()
-        if (!isBubbleFeatureSupported || taskInfo.isFreeform) {
+        if (!isBubbleFeatureSupported || taskInfo.isFreeform || isInSplitScreen) {
             bubbleBtn.visibility = View.GONE
         }
 

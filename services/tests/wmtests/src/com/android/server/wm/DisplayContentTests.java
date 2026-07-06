@@ -2174,42 +2174,6 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
-    public void testRemoteRotation() {
-        // Shell-transitions version is tested in testRemoteRotationWhenTransitionCombine
-        assumeTrue(!Flags.fallbackTransitionPlayer());
-        final DisplayRotation dr = mDisplayContent.getDisplayRotation();
-        spyOn(dr);
-        doReturn((dr.getRotation() + 2) % 4).when(dr).rotationForOrientation(anyInt(), anyInt());
-        final boolean[] continued = new boolean[1];
-        doAnswer(invocation -> {
-            continued[0] = true;
-            mDisplayContent.mWaitingForConfig = false;
-            mAtm.addWindowLayoutReasons(ActivityTaskManagerService.LAYOUT_REASON_CONFIG_CHANGED);
-            return true;
-        }).when(mDisplayContent).updateDisplayOverrideConfigurationLocked();
-        final boolean[] called = new boolean[1];
-        mWm.mDisplayChangeController = new IDisplayChangeWindowController.Stub() {
-            @Override
-            public void onDisplayChange(int displayId, int fromRotation, int toRotation,
-                    DisplayAreaInfo newDisplayAreaInfo, IDisplayChangeWindowCallback callback) {
-                called[0] = true;
-
-                try {
-                    callback.continueDisplayChange(null);
-                } catch (RemoteException e) {
-                    fail();
-                }
-            }
-        };
-
-        mWm.updateRotation(true /* alwaysSendConfiguration */, false /* forceRelayout */);
-
-        assertTrue(called[0]);
-        waitUntilHandlersIdle();
-        assertTrue(continued[0]);
-    }
-
-    @Test
     public void testRemoteRotationWhenTransitionCombine() {
         // Create 2 visible activities to verify that they can both receive the new configuration.
         final ActivityRecord activity1 = new ActivityBuilder(mAtm).setCreateTask(true).build();

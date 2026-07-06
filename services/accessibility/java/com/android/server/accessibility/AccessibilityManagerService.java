@@ -1052,16 +1052,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         if (phase == SystemService.PHASE_BOOT_COMPLETED) {
             mDevicePolicyManager = mContext.getSystemService(DevicePolicyManager.class);
             boolean callbackRegistered = false;
-            if (android.security.Flags.extendAapmToA11yServices()) {
-                mAdvancedProtectionManager =
-                        mContext.getSystemService(AdvancedProtectionManager.class);
-                if (mAdvancedProtectionManager != null) {
-                    mAdvancedProtectionManager.registerAdvancedProtectionFeatureCallback(
-                            new int[]{FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES},
-                            new HandlerExecutor(BackgroundThread.getHandler()),
-                            this::handleAdvancedProtectionModeStateChanged);
-                    callbackRegistered = true;
-                }
+            mAdvancedProtectionManager =
+                    mContext.getSystemService(AdvancedProtectionManager.class);
+            if (mAdvancedProtectionManager != null) {
+                mAdvancedProtectionManager.registerAdvancedProtectionFeatureCallback(
+                        new int[]{FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES},
+                        new HandlerExecutor(BackgroundThread.getHandler()),
+                        this::handleAdvancedProtectionModeStateChanged);
+                callbackRegistered = true;
             }
 
             if (!callbackRegistered) {
@@ -4421,10 +4419,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 userState.getShortcutTargetsLocked(shortcutType);
         currentTargets.removeIf(
                 name -> !userState.isShortcutTargetInstalledLocked(name));
-        if (android.security.Flags.extendAapmToA11yServices()) {
-            currentTargets.removeIf(
-                    name -> !userState.isAccessibilityFeaturePermittedLocked(name));
-        }
+        currentTargets.removeIf(
+                name -> !userState.isAccessibilityFeaturePermittedLocked(name));
         if (shortcutType == QUICK_SETTINGS) {
             // Add the target if the a11y service is enabled and the tile exist in QS panel
             Set<ComponentName> enabledServices = userState.getEnabledServicesLocked();
@@ -7642,10 +7638,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
     Set<String> getPermittedAccessibilityServicePackages(
             @Nullable List<String> adminPermittedServices, int userId) {
-
-        if (!android.security.Flags.extendAapmToA11yServices()) {
-            return getPermittedServicesLegacy(adminPermittedServices, userId);
-        }
 
         // If an Enterprise Admin explicitly set an allowlist, Admin intent overrides AAPM.
         if (adminPermittedServices != null) {

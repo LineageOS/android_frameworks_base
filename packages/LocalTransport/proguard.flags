@@ -1,0 +1,6 @@
+# Keep aconfig-generated classes which are accessed via reflection in tests (e.g. by SetFlagsRule)
+-keep class com.android.localtransport.Flags { *; }
+-keep class com.android.localtransport.FeatureFlags { *; }
+-keep class com.android.localtransport.FeatureFlagsImpl { *; }
+-keep class com.android.localtransport.FakeFeatureFlagsImpl { *; }
+-keep class com.android.localtransport.CustomFeatureFlags { *; }

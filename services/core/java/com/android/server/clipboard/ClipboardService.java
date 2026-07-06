@@ -1146,7 +1146,7 @@ public class ClipboardService extends SystemService {
                 return null;
             }
             if (deviceId != DEVICE_ID_DEFAULT
-                    && mVdm != null && !mVdm.isValidVirtualDeviceId(deviceId)) {
+                    && mVdmInternal != null && !mVdmInternal.isValidVirtualDeviceId(deviceId)) {
                 Slog.w(TAG, "getClipboardLocked called with invalid (possibly released) deviceId "
                         + deviceId);
                 return null;
@@ -1661,11 +1661,11 @@ public class ClipboardService extends SystemService {
     }
 
     private boolean isVirtualDeviceAndUidFocused(int intendingDeviceId, int uid) {
-        if (intendingDeviceId == DEVICE_ID_DEFAULT || mVdm == null) {
+        if (intendingDeviceId == DEVICE_ID_DEFAULT || mVdmInternal == null) {
             return false;
         }
         int topFocusedDisplayId = mWm.getTopFocusedDisplayId();
-        int focusedDeviceId = mVdm.getDeviceIdForDisplayId(topFocusedDisplayId);
+        int focusedDeviceId = mVdmInternal.getDeviceIdForDisplayId(topFocusedDisplayId);
         return (focusedDeviceId == intendingDeviceId) && mWm.isUidFocused(uid);
     }
 

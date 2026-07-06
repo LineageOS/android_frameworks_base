@@ -37,6 +37,7 @@ import android.telephony.ServiceState;
 import android.telephony.SignalStrength;
 import android.telephony.emergency.EmergencyNumber;
 import android.telephony.ims.MediaQualityStatus;
+import android.telephony.satellite.SatelliteEntitlementStatus;
 
 import com.android.internal.telephony.ICarrierConfigChangeListener;
 import com.android.internal.telephony.ICarrierPrivilegesCallback;
@@ -144,4 +145,6 @@ interface ITelephonyRegistry {
             int phoneId, int subId, in List<NetworkSecurityEvent> events);
     void notifySatellitePurchaseModeChanged(int subId, in boolean inProgress,
             in int purchaseModeState);
+    void notifySatelliteEntitlementStatusUpdated(int subId,
+            in SatelliteEntitlementStatus status);
 }

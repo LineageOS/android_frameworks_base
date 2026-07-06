@@ -25,12 +25,12 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.MediaControlChipInteractor
 import com.android.systemui.statusbar.quickactions.media.shared.model.MediaControlChipModel
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
 import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipStyle
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.delay
@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 
 /**
- * [StatusBarPopupChipViewModel] for a media control chip in the status bar. This view model is
+ * [QuickActionChipViewModel] for a media control chip in the status bar. This view model is
  * responsible for converting the [MediaControlChipModel] to a [QuickActionChipModel] that can be
  * used to display a media control chip.
  */
@@ -49,7 +49,7 @@ constructor(
     @Application private val applicationContext: Context,
     mediaControlChipInteractor: MediaControlChipInteractor,
     private val popupViewModelFactory: MediaControlPopupViewModel.Factory,
-) : StatusBarPopupChipViewModel, HydratedActivatable() {
+) : QuickActionChipViewModel, HydratedActivatable() {
 
     /**
      * A snapshot [State] of the current [QuickActionChipModel]. This emits a new

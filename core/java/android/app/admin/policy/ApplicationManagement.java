@@ -93,7 +93,12 @@ public class ApplicationManagement {
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = AppInstallValue.class,
             defaultValue = APP_INSTALL_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                APP_INSTALL_DISALLOWED,
+                                APP_INSTALL_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> APP_INSTALL =
             new PolicyIdentifier<>("APP_INSTALL");
 
@@ -137,7 +142,12 @@ public class ApplicationManagement {
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = AppUninstallValue.class,
             defaultValue = APP_UNINSTALL_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                APP_UNINSTALL_DISALLOWED,
+                                APP_UNINSTALL_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> APP_UNINSTALL =
             new PolicyIdentifier<>("APP_UNINSTALL");
 

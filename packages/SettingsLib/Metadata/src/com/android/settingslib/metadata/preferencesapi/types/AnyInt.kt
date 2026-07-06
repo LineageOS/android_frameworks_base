@@ -17,12 +17,8 @@
 package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
-import androidx.annotation.StringRes
-import com.android.settingslib.metadata.KeyParameters
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.R
-import com.android.settingslib.metadata.ValidatedKeyParameters
-import com.android.settingslib.metadata.preferencesapi.types.EType
 
 /** Any int value. */
 open class AnyInt(private val unitOfMeasurement: String? = null): DirectApiType<Int> {

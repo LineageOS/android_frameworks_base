@@ -2258,60 +2258,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @DisableFlags("android.security.extend_aapm_to_a11y_services")
-    public void bootComplete_flagOff_initializesPermittedServicesCache() throws Exception {
-        // Unregister observers of the default service to avoid conflicts (like key gesture handler)
-        mA11yms.unregisterObservers();
-
-        // Remove the service registered by setUp() to avoid "already registered" error
-        LocalServices.removeServiceForTest(AccessibilityManagerInternal.class);
-
-        // Re-create AMS to simulate early boot (before PHASE_BOOT_COMPLETED)
-        AccessibilityManagerService testAms = new AccessibilityManagerService(
-                mTestableContext,
-                mHandler,
-                mMockPackageManager,
-                mMockSecurityPolicy,
-                mMockSystemActionPerformer,
-                mMockA11yWindowManager,
-                mTestDisplayManagerWrapper,
-                mMockMagnificationController,
-                mInputFilter,
-                mProxyManager,
-                mFakePermissionEnforcer,
-                mMockHearingDevicePhoneCallNotificationController);
-
-        // Simulate early user switch (happens before PHASE_BOOT_COMPLETED)
-        int userId = mTestableContext.getUserId();
-        doReturn(userId).when(mMockSecurityPolicy).resolveProfileParentLocked(anyInt());
-        testAms.switchUser(userId);
-        mTestableLooper.processAllMessages();
-
-        // At this point, the cache should be null (allow all).
-        AccessibilityUserState userState = testAms.mUserStates.get(userId);
-        assertThat(userState.isAccessibilityFeaturePermittedLocked(
-                "com.example.package/com.example.package.Service")).isTrue();
-
-        // Mock DPM to return a restricted list that does NOT include our test service.
-        List<String> permittedServices = new ArrayList<>();
-        permittedServices.add("some.other.package");
-        when(mDevicePolicyManager.getPermittedAccessibilityServices(eq(userId)))
-                .thenReturn(permittedServices);
-
-        // Call onBootPhase(PHASE_BOOT_COMPLETED)
-        testAms.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
-        flushBackgroundThread();
-        mTestableLooper.processAllMessages();
-
-        // The cache should now be updated to the restricted list
-        // (which blocks "com.example.package").
-        assertThat(userState.isAccessibilityFeaturePermittedLocked(
-                "com.example.package/com.example.package.Service")).isFalse();
-    }
-
-    @Test
-    @EnableFlags("android.security.extend_aapm_to_a11y_services")
-    public void bootComplete_flagOn_ApmUnavailable() throws Exception {
+    public void bootComplete_ApmUnavailable() throws Exception {
         // Unregister observers of the default service to avoid conflicts (like key gesture handler)
         mA11yms.unregisterObservers();
 
@@ -3442,8 +3389,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_MANAGER_LIFECYCLE_USER_CHANGE,
-            android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES})
+    @EnableFlags(Flags.FLAG_MANAGER_LIFECYCLE_USER_CHANGE)
     public void getAccessibilityShortcutTargets_userCurrent_getsCurrentTargets() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         mFakePermissionEnforcer.grant(Manifest.permission.QUERY_ADMIN_POLICY);
@@ -3527,7 +3473,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void testApmOff_clearsRestrictionAndDoesNotChangeUserState() {
         AccessibilityManagerService spyAms = spy(mA11yms);
         doNothing().when(spyAms).onUserStateChangedLocked(any(AccessibilityUserState.class));
@@ -3546,7 +3491,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void testApmOn_addsRestrictionAndChangesUserState() {
         AccessibilityManagerService spyAms = spy(mA11yms);
         doNothing().when(spyAms).onUserStateChangedLocked(any(AccessibilityUserState.class));
@@ -3566,34 +3510,8 @@ public class AccessibilityManagerServiceTest {
         verify(spyAms).onUserStateChangedLocked(any(AccessibilityUserState.class));
     }
 
-    @Test
-    @DisableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
-    public void testGetPermittedA11yServices_withPolicy_apmOn_returnAdminAllowedWithSystemApp() {
-        final int userId = mA11yms.mCurrentUserId;
-        setupApmUserRestriction(userId, true);
-        List<String> adminPermittedServices = List.of("com.admin.allowed");
-
-        List<AccessibilityServiceInfo> installedServices = new ArrayList<>();
-        installedServices.add(mockAccessibilityServiceInfo(
-                new ComponentName("com.admin.allowed", "ServiceA"),
-                /* isSystemApp= */ false, /* isAlwaysOnService= */ false, /* isTool= */ false));
-        installedServices.add(mockAccessibilityServiceInfo(
-                new ComponentName("com.system.app", "ServiceB"),
-                /* isSystemApp= */ true, /* isAlwaysOnService= */ false, /* isTool= */ false));
-        installedServices.add(mockAccessibilityServiceInfo(
-                new ComponentName("com.other.app", "ServiceC"),
-                /* isSystemApp= */ false, /* isAlwaysOnService= */ false, /* isTool= */ false));
-        setUpMockInstalledServices(installedServices);
-
-        Set<String> permitted = mA11yms.getPermittedAccessibilityServicePackages(
-                adminPermittedServices, userId);
-
-        assertThat(permitted).containsExactly("com.admin.allowed", "com.system.app");
-    }
-
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void testGetPermittedA11yServices_noPolicy_apmOn_returnPackageWithAllToolService() {
         final int userId = mA11yms.mCurrentUserId;
         setupApmUserRestriction(userId, true);
@@ -3623,7 +3541,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void testGetPermittedA11yServices_withPolicy_apmOn_adminOverridesApm() {
         final int userId = mA11yms.mCurrentUserId;
         setupApmUserRestriction(userId, true);
@@ -3660,7 +3577,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void testGetPermittedA11yServices_noPolicy_apmOff_returnNull() {
         final int userId = mA11yms.mCurrentUserId;
         setupApmUserRestriction(userId, false);
@@ -3690,7 +3606,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void testGetPermittedA11yServices_withPolicy_apmOff_returnAdminAllowedWithSystemApp() {
         final int userId = mA11yms.mCurrentUserId;
         setupApmUserRestriction(userId, false);
@@ -3725,7 +3640,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void getA11yFeatureRestrictedCounts_calculatesStatsCorrectly() {
         mTestableContext.mIgnoreBindService = true;
         final int userId = mA11yms.mCurrentUserId;
@@ -3797,7 +3711,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public void getA11yFeatureRestrictedCounts_apmOff_returnsZero() {
         // 1. Mock DPM to allow nothing (shouldn't matter if APM is off)
         when(mDevicePolicyManager.getPermittedAccessibilityServices(anyInt()))

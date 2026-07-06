@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,16 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.settingslib.graph
 
-package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
+import android.content.Intent
 
-import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
 
-/**
- * Interface for a view model that knows the display requirements for a single type of status bar
- * popup chip.
- */
-interface StatusBarPopupChipViewModel {
-    /** A snapshot [State] modeling the popup chip that should be shown (or not shown). */
-    val chip: QuickActionChipModel
-}
+@Parcelize
+data class Screen(
+    val params: Parameters?,
+    val intent: Intent? = null
+) : Parcelable

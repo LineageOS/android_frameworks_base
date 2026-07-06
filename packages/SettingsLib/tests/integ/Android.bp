@@ -49,6 +49,7 @@ android_test {
 
     static_libs: [
         "SettingsLibDeviceStateRotationLock",
+        "SettingsLibGraph",
         "SettingsLibSettingsSpinner",
         "SettingsLibUsageProgressBarPreference",
         "androidx.test.core",

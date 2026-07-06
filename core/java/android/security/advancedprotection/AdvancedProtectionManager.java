@@ -126,7 +126,6 @@ public final class AdvancedProtectionManager {
      * by this restriction.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_EXTEND_AAPM_TO_A11Y_SERVICES)
     public static final int FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES = 6;
 
     /**

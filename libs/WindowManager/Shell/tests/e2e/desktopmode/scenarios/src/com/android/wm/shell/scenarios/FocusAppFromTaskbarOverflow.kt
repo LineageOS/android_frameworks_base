@@ -20,8 +20,8 @@ import android.app.Instrumentation
 import android.tools.Rotation
 import android.tools.device.apphelpers.BrowserAppHelper
 import android.tools.device.apphelpers.CalculatorAppHelper
+import android.tools.device.apphelpers.CameraAppHelper
 import android.tools.device.apphelpers.ClockAppHelper
-import android.tools.device.apphelpers.MessagingAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -50,7 +50,7 @@ abstract class FocusAppFromTaskbarOverflow(val rotation: Rotation = Rotation.ROT
     private val firstApp = DesktopModeAppHelper(CalculatorAppHelper(instrumentation))
     private val secondApp = DesktopModeAppHelper(ClockAppHelper())
     private val thirdApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
-    private val fourthApp = DesktopModeAppHelper(MessagingAppHelper(instrumentation))
+    private val fourthApp = DesktopModeAppHelper(CameraAppHelper(instrumentation))
 
     @Before
     fun setup() {

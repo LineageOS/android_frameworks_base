@@ -767,7 +767,6 @@ public class InputMethodService extends AbstractInputMethodService {
 
         private boolean mSystemCallingShowSoftInput;
         private boolean mSystemCallingHideSoftInput;
-        private boolean mSimultaneousStylusAndTouchEnabled;
 
         /**
          * {@inheritDoc}
@@ -1117,8 +1116,6 @@ public class InputMethodService extends AbstractInputMethodService {
             mShowInputRequested = false;
 
             mInkWindow.show();
-            mSimultaneousStylusAndTouchEnabled =
-                    com.android.input.flags.Flags.enableMultiDeviceInput();
 
             // create receiver for channel
             final InputEventReceiver eventReceiver = new InputEventReceiver(
@@ -1154,9 +1151,6 @@ public class InputMethodService extends AbstractInputMethodService {
 
         private void deliverStylusHandwritingMotionEvent(MotionEvent motionEvent) {
             onStylusHandwritingMotionEvent(motionEvent);
-            if (!mSimultaneousStylusAndTouchEnabled) {
-                return;
-            }
             switch (motionEvent.getAction()) {
                 case MotionEvent.ACTION_DOWN:
                 case MotionEvent.ACTION_HOVER_ENTER:

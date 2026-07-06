@@ -50,6 +50,7 @@ import static android.service.notification.Adjustment.TYPE_PROMOTION;
 import static android.service.notification.Adjustment.TYPE_SOCIAL_MEDIA;
 
 import static com.android.server.notification.ManagedServices.ATT_USER_ID;
+import static com.android.server.notification.NotificationManagerService.DBG;
 import static com.android.server.notification.NotificationManagerService.NotificationAssistants.ATT_DENIED_KEY;
 import static com.android.server.notification.NotificationManagerService.NotificationAssistants.ATT_DENIED_KEY_APPS;
 import static com.android.server.notification.NotificationManagerService.NotificationAssistants.ATT_USER_LIST;
@@ -192,24 +193,30 @@ public class NotificationRuleManager {
                     int ruleUser = parser.getAttributeInt(null, USER_ATTR, USER_ALL);
                     int targetUser = forRestore ? userId : ruleUser;
                     if (targetUser != USER_ALL) {
-                        try {
-                            NotificationRule rule = NotificationRule.readXml(parser, forRestore,
-                                    userId, mClock.millis(), mContext);
-                            List<NotificationRule> rulesForUser =
-                                    mNotificationRules.getOrDefault(targetUser, new ArrayList<>());
-                            // the static bundle rule might already exist if we're upgrading
-                            // since the policy xml is read before the rules xml. update it with
-                            // the latest info if so.
-                            if (RESERVED_ID_STATIC_BUNDLES == rule.getId() &&
-                                    doesStaticBundleRuleExist(targetUser)) {
-                                updateNotificationRule(targetUser, rule);
-                            } else {
-                                rulesForUser.add(rule);
-                                mNotificationRules.put(targetUser, rulesForUser);
+                        if (mUmInternal.exists(targetUser)) {
+                            try {
+                                NotificationRule rule = NotificationRule.readXml(parser, forRestore,
+                                        userId, mClock.millis(), mContext);
+                                List<NotificationRule> rulesForUser =
+                                        mNotificationRules.getOrDefault(targetUser,
+                                                new ArrayList<>());
+                                // the static bundle rule might already exist if we're upgrading
+                                // since the policy xml is read before the rules xml. update it with
+                                // the latest info if so.
+                                if (RESERVED_ID_STATIC_BUNDLES == rule.getId() &&
+                                        doesStaticBundleRuleExist(targetUser)) {
+                                    updateNotificationRule(targetUser, rule);
+                                } else {
+                                    rulesForUser.add(rule);
+                                    mNotificationRules.put(targetUser, rulesForUser);
+                                }
+                                successfulReads++;
+                            } catch (Exception e) {
+                                Slog.d(TAG, "failed to restore rule", e);
+                                unsuccessfulReads++;
                             }
-                            successfulReads++;
-                        } catch (Exception e) {
-                            Slog.d(TAG, "failed to restore rule", e);
+                        } else {
+                            Slog.d(TAG, "failed to restore rule, bad user " + targetUser);
                             unsuccessfulReads++;
                         }
                     } else {
@@ -423,6 +430,10 @@ public class NotificationRuleManager {
     private void readLegacyClassificationAdjustmentStateTags(TypedXmlPullParser parser) {
         final int user = XmlUtils.readIntAttribute(parser, ATT_USER_ID,
                 mContext.getUserId());
+        if (!mUmInternal.exists(user)) {
+            Slog.d(TAG, "Skipping TAG_DENIED for non-existent user " + user);
+            return;
+        }
         final String keys = XmlUtils.readStringAttribute(parser, ATT_TYPES);
         synchronized (mLock) {
             boolean disabled = Arrays.asList(keys.split(",")).contains(KEY_TYPE);
@@ -439,6 +450,10 @@ public class NotificationRuleManager {
     private void readAllowedClassificationTypes(TypedXmlPullParser parser) {
         final int user = XmlUtils.readIntAttribute(parser, ATT_USER_ID,
                 mContext.getUserId());
+        if (!mUmInternal.exists(user)) {
+            Slog.d(TAG, "Skipping TAG_ENABLED_TYPES for non-existent user " + user);
+            return;
+        }
         final String types = XmlUtils.readStringAttribute(parser, ATT_TYPES);
         synchronized (mLock) {
             if (nmContextualDisplayLaunch()) {
@@ -485,7 +500,10 @@ public class NotificationRuleManager {
             if (nmContextualDisplayLaunch()) {
                 List<Integer> userSet = new ArrayList<>();
                 for (String userIdString : Arrays.asList(users.split(","))) {
-                    userSet.add(Integer.parseInt(userIdString));
+                    int user = Integer.parseInt(userIdString);
+                    if (mUmInternal.exists(user)) {
+                        userSet.add(user);
+                    }
                 }
                 for (UserInfo user : mUmInternal.getUsers(USER_FILTER_WITH_DYING_USERS)) {
                     if (user.isManagedProfile() && !userSet.contains(user.id)) {
@@ -522,6 +540,10 @@ public class NotificationRuleManager {
     private void readClassificationDeniedPkgsTag(TypedXmlPullParser parser) {
         final int user = XmlUtils.readIntAttribute(parser, ATT_USER_ID,
                 mContext.getUserId());
+        if (!mUmInternal.exists(user)) {
+            Slog.d(TAG, "Skipping TAG_DENIED_KEY for non-existent user " + user);
+            return;
+        }
         final String key = XmlUtils.readStringAttribute(parser, ATT_DENIED_KEY);
         final String pkgs = XmlUtils.readStringAttribute(parser, ATT_DENIED_KEY_APPS);
         if (!TextUtils.isEmpty(key) && !TextUtils.isEmpty(pkgs)) {

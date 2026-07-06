@@ -28,12 +28,12 @@ import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServic
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.EventTime
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
 import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.ui.compose.ChipColors
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipViewModel
 import com.android.systemui.util.time.SystemClock
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -51,7 +51,7 @@ constructor(
     private val popupViewModelFactory: LargeScreenStopRecordingPopupViewModel.Factory,
     private val systemClock: SystemClock,
     private val uiEventLogger: UiEventLogger,
-) : StatusBarPopupChipViewModel, HydratedActivatable() {
+) : QuickActionChipViewModel, HydratedActivatable() {
 
     // A flow that emits a long (count down or timer base time) according to the recording status
     private val timerContent: Flow<Long?> =

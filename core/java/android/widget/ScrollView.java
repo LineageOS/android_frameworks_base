@@ -36,6 +36,7 @@ import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.StrictMode;
+import android.os.Trace;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.FocusFinder;
@@ -177,6 +178,23 @@ public class ScrollView extends FrameLayout {
      */
     @UnsupportedAppUsage
     private boolean mIsBeingDragged = false;
+    private boolean mIsTracingDrag = false;
+
+    private void beginDragTrace() {
+        if (!mIsTracingDrag) {
+            Trace.asyncTraceBegin(
+                    Trace.TRACE_TAG_VIEW, "ScrollView#drag", System.identityHashCode(this));
+            mIsTracingDrag = true;
+        }
+    }
+
+    private void endDragTrace() {
+        if (mIsTracingDrag) {
+            Trace.asyncTraceEnd(
+                    Trace.TRACE_TAG_VIEW, "ScrollView#drag", System.identityHashCode(this));
+            mIsTracingDrag = false;
+        }
+    }
 
     /**
      * Determines speed during touch scrolling
@@ -723,6 +741,7 @@ public class ScrollView extends FrameLayout {
                 final int yDiff = Math.abs(y - mLastMotionY);
                 if (yDiff > mTouchSlop && (getNestedScrollAxes() & SCROLL_AXIS_VERTICAL) == 0) {
                     mIsBeingDragged = true;
+                    beginDragTrace();
                     mLastMotionY = y;
                     initVelocityTrackerIfNotExists();
                     mVelocityTracker.addMovement(ev);
@@ -742,6 +761,7 @@ public class ScrollView extends FrameLayout {
                 final int y = (int) ev.getY();
                 if (!inChild((int) ev.getX(), (int) y)) {
                     mIsBeingDragged = false;
+                    endDragTrace();
                     recycleVelocityTracker();
                     break;
                 }
@@ -770,6 +790,11 @@ public class ScrollView extends FrameLayout {
 
                 mIsBeingDragged = !mScroller.isFinished() || !mEdgeGlowBottom.isFinished()
                     || !mEdgeGlowTop.isFinished();
+                if (mIsBeingDragged) {
+                    beginDragTrace();
+                } else {
+                    endDragTrace();
+                }
                 // Catch the edge effect if it is active.
                 if (!mEdgeGlowTop.isFinished()) {
                     mEdgeGlowTop.onPullDistance(0f, ev.getX() / getWidth());
@@ -788,6 +813,7 @@ public class ScrollView extends FrameLayout {
             case MotionEvent.ACTION_UP:
                 /* Release the drag */
                 mIsBeingDragged = false;
+                endDragTrace();
                 mActivePointerId = INVALID_POINTER;
                 recycleVelocityTracker();
                 if (mScroller.springBack(mScrollX, mScrollY, 0, 0, 0, getScrollRange())) {
@@ -875,6 +901,7 @@ public class ScrollView extends FrameLayout {
                         parent.requestDisallowInterceptTouchEvent(true);
                     }
                     mIsBeingDragged = true;
+                    beginDragTrace();
                     if (deltaY > 0) {
                         deltaY -= mTouchSlop;
                     } else {
@@ -2058,6 +2085,7 @@ public class ScrollView extends FrameLayout {
     @UnsupportedAppUsage
     private void endDrag() {
         mIsBeingDragged = false;
+        endDragTrace();
 
         recycleVelocityTracker();
 

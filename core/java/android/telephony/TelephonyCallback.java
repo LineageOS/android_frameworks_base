@@ -33,6 +33,7 @@ import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.MediaQualityStatus;
 import android.telephony.ims.MediaThreshold;
 import android.telephony.satellite.NtnSignalStrength;
+import android.telephony.satellite.SatelliteEntitlementStatus;
 import android.util.ArraySet;
 import android.util.Log;
 
@@ -695,6 +696,16 @@ public class TelephonyCallback {
     @RequiresPermission(Manifest.permission.READ_BASIC_PHONE_STATE)
     public static final int EVENT_SATELLITE_PURCHASE_MODE_CHANGED = 50;
 
+    /**
+     * Event for listening to satellite entitlement status updates.
+     *
+     * @see SatelliteEntitlementStatusListener#onSatelliteEntitlementStatusUpdated
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION)
+    public static final int EVENT_SATELLITE_ENTITLEMENT_STATUS_CHANGED = 51;
+
     @Hide
     @IntDef(prefix = {"EVENT_"}, value = {
             EVENT_SERVICE_STATE_CHANGED,
@@ -746,7 +757,8 @@ public class TelephonyCallback {
             EVENT_CELLULAR_IDENTIFIER_DISCLOSED_CHANGED,
             EVENT_NETWORK_SECURITY_EVENTS,
             EVENT_DOMAIN_SELECTION_EMERGENCY_MODE_CHANGED,
-            EVENT_SATELLITE_PURCHASE_MODE_CHANGED
+            EVENT_SATELLITE_PURCHASE_MODE_CHANGED,
+            EVENT_SATELLITE_ENTITLEMENT_STATUS_CHANGED
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface TelephonyEvent {
@@ -1938,6 +1950,21 @@ public class TelephonyCallback {
     }
 
     /**
+     * Interface for satellite entitlement status listener.
+     */
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public interface SatelliteEntitlementStatusListener {
+        /**
+         * Callback invoked when satellite entitlement status updated.
+         *
+         * @param subId subscription ID.
+         * @param status Satellite entitlement status.
+         */
+        void onSatelliteEntitlementStatusUpdated(int subId,
+                @NonNull SatelliteEntitlementStatus status);
+    }
+
+    /**
      * The callback methods need to be called on the handler thread where
      * this object was created.  If the binder did that for us it'd be nice.
      * <p>
@@ -2461,6 +2488,19 @@ public class TelephonyCallback {
             Binder.withCleanCallingIdentity(() -> mExecutor.execute(
                     () -> listener.onSatellitePurchaseModeChanged(
                             subId, isEnabled, purchaseModeState)));
+        }
+
+        @Override
+        public void onSatelliteEntitlementStatusUpdated(int subId,
+                SatelliteEntitlementStatus status) {
+            if (!Flags.satelliteUpsell26q4()) return;
+
+            SatelliteEntitlementStatusListener listener =
+                    (SatelliteEntitlementStatusListener) mTelephonyCallbackWeakRef.get();
+            if (listener == null) return;
+
+            Binder.withCleanCallingIdentity(() -> mExecutor.execute(
+                    () -> listener.onSatelliteEntitlementStatusUpdated(subId, status)));
         }
     }
 }

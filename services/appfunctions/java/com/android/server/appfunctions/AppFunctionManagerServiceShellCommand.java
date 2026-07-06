@@ -16,7 +16,6 @@
 
 package com.android.server.appfunctions;
 
-
 import static com.android.server.appfunctions.AppSearchDataJsonConverter.convertGenericDocumentToJson;
 import static com.android.server.appfunctions.AppSearchDataJsonConverter.convertJsonToGenericDocument;
 import static com.android.server.appfunctions.AppSearchDataJsonConverter.searchResultToJsonObject;
@@ -61,6 +60,8 @@ import android.permission.flags.Flags;
 import android.util.Log;
 
 import com.android.server.appfunctions.allowlist.SystemAppFunctionAllowlistReader;
+import com.android.internal.os.BackgroundThread;
+import android.os.Handler;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -74,6 +75,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import org.xmlpull.v1.XmlPullParser;
 
@@ -106,10 +108,12 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 "    --package <PACKAGE_NAME> (optional): Package name to list functions for. "
                         + "Defaults to all packages.");
         pw.println();
-        pw.println("  get-app-function-states --package <PACKAGE_NAME> "
-                + "--function <FUNCTION_ID> [--user <USER_ID>]");
-        pw.println("    Gets the runtime state (enabled state, active activity IDs) "
-                + "for the specified app function in JSON.");
+        pw.println(
+                "  get-app-function-states --package <PACKAGE_NAME> "
+                        + "--function <FUNCTION_ID> [--user <USER_ID>]");
+        pw.println(
+                "    Gets the runtime state (enabled state, active activity IDs) "
+                        + "for the specified app function in JSON.");
         pw.println("    --package <PACKAGE_NAME>: The target package name.");
         pw.println("    --function <FUNCTION_ID>: The target function ID.");
         pw.println("    --user <USER_ID> (optional): The user ID. Defaults to the current user.");
@@ -169,10 +173,17 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         pw.println("    Purges the allowlist cache.");
         if (Flags.allowlistV2ChangesEnabled()) {
             pw.println("  set-temporary-caller <PACKAGE_NAME>");
-            pw.println("    Sets a temporary caller package that bypasses"
-                    + " privileged/known-signer checks.");
+            pw.println(
+                    "    Sets a temporary caller package that bypasses"
+                            + " privileged/known-signer checks.");
             pw.println("  clear-temporary-caller");
             pw.println("    Clears the temporary caller package.");
+        }
+        if (Flags.appInteractionAccessControlEnabled()) {
+            pw.println("  set-test-session-timeout --timeout <TIMEOUT_MS>");
+            pw.println("    Sets the session timeout for testing.");
+            pw.println("  reset-test-session-timeout");
+            pw.println("    Resets the session timeout for testing.");
         }
 
         pw.println();
@@ -215,6 +226,16 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                         return handleDefaultCommands(cmd);
                     }
                     return clearTemporaryCaller();
+                case "set-test-session-timeout":
+                    if (!Flags.appInteractionAccessControlEnabled()) {
+                        return handleDefaultCommands(cmd);
+                    }
+                    return setTestSessionTimeout();
+                case "reset-test-session-timeout":
+                    if (!Flags.appInteractionAccessControlEnabled()) {
+                        return handleDefaultCommands(cmd);
+                    }
+                    return resetTestSessionTimeout();
                 default:
                     return handleDefaultCommands(cmd);
             }
@@ -710,16 +731,14 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             pw.println("Error: Package name required");
             return -1;
         }
-        SystemAppFunctionAllowlistReader.getInstance(mContext)
-                .setTemporaryCaller(packageName);
+        SystemAppFunctionAllowlistReader.getInstance(mContext).setTemporaryCaller(packageName);
         pw.println("Set temporary caller to: " + packageName);
         return 0;
     }
 
     private int clearTemporaryCaller() {
         final PrintWriter pw = getOutPrintWriter();
-        SystemAppFunctionAllowlistReader.getInstance(mContext)
-                .setTemporaryCaller(null);
+        SystemAppFunctionAllowlistReader.getInstance(mContext).setTemporaryCaller(null);
         pw.println("Cleared temporary caller");
         return 0;
     }
@@ -729,18 +748,62 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         return 0;
     }
 
+    private int setTestSessionTimeout() {
+        final PrintWriter pw = getOutPrintWriter();
+        long timeout = -1;
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            if (opt.equals("--timeout")) {
+                try {
+                    timeout = Long.parseLong(getNextArgRequired());
+                } catch (NumberFormatException e) {
+                    pw.println("Fail to parse timeout");
+                    return -1;
+                }
+            } else {
+                pw.println("Unknown option: " + opt);
+                return -1;
+            }
+        }
+        if (timeout <= 0) {
+            pw.println("Invalid timeout of " + timeout);
+            return -1;
+        }
+        setTestOverrideWithTimeout(ServiceConfig.sTestSessionTimeoutMillis, timeout);
+        pw.println("Set test session timeout to " + timeout);
+        return 0;
+    }
+
+    private int resetTestSessionTimeout() {
+        ServiceConfig.sTestSessionTimeoutMillis.set(0);
+        BackgroundThread.getHandler()
+                .removeCallbacksAndMessages(ServiceConfig.sTestSessionTimeoutMillis);
+        return 0;
+    }
+
+    private void setTestOverrideWithTimeout(AtomicLong target, long value) {
+        target.set(value);
+        Handler handler = BackgroundThread.getHandler();
+        handler.removeCallbacksAndMessages(target);
+        handler.postDelayed(
+                () -> {
+                    target.compareAndSet(value, 0);
+                },
+                target,
+                10 * 60 * 1000L);
+    }
+
     @Nullable
     private AppFunctionActivityId resolveActivityId(
             @NonNull String packageName,
             @NonNull String functionId,
             int userId,
-            @NonNull String activityIdTarget) throws Exception {
+            @NonNull String activityIdTarget)
+            throws Exception {
         List<AppFunctionName> targets = List.of(new AppFunctionName(packageName, functionId));
         CountDownLatch latch = new CountDownLatch(1);
-        final AtomicReference<AppFunctionStateList> resultRef =
-                new AtomicReference<>(null);
-        final AtomicReference<Exception> errorRef =
-                new AtomicReference<>(null);
+        final AtomicReference<AppFunctionStateList> resultRef = new AtomicReference<>(null);
+        final AtomicReference<Exception> errorRef = new AtomicReference<>(null);
 
         IGetAppFunctionStatesCallback callback =
                 new IGetAppFunctionStatesCallback.Stub() {
@@ -761,8 +824,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
 
         mService.getAppFunctionStates(targets, getCallingPackage(), userId, callback);
         if (!latch.await(5, TimeUnit.SECONDS)) {
-            throw new TimeoutException(
-                    "Timed out waiting to retrieve app function states.");
+            throw new TimeoutException("Timed out waiting to retrieve app function states.");
         }
         if (errorRef.get() != null) {
             throw errorRef.get();
@@ -835,8 +897,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                             JSONArray jsonArray = new JSONArray();
                             for (AppFunctionState state : list) {
                                 JSONObject jsonState = new JSONObject();
-                                jsonState.put("functionName",
-                                        state.getFunctionName().getQualifiedId());
+                                jsonState.put(
+                                        "functionName", state.getFunctionName().getQualifiedId());
                                 jsonState.put("isEnabled", state.isEnabled());
 
                                 JSONArray jsonActivityIds = new JSONArray();

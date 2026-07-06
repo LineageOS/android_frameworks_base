@@ -25,6 +25,8 @@ import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 
 /**
@@ -58,8 +60,9 @@ public final class LooperDoctor {
         try {
             MethodHandles.Lookup l = MethodHandles.lookup();
             sMaxQueueLength = l.findVarHandle(LooperDoctor.class, "mMaxQueueLength", long.class);
-            sThreadRef = l.findStaticVarHandle(LooperDoctor.class, "sThreadRefValue",
-                    LooperDoctorThread.class);
+            // TODO(b/531073835): Revert this hack once the compiler bug is fixed.
+            // sThreadRef = l.findStaticVarHandle(LooperDoctor.class, "sThreadRefValue",
+            //        LooperDoctorThread.class);
             sLastTriggerTimeMs = l.findVarHandle(LooperDoctor.class, "mLastTriggerTimeMs",
                     long.class);
         } catch (ReflectiveOperationException e) {
@@ -316,7 +319,7 @@ public final class LooperDoctor {
      * @param alarm The LooperDoctorAlarm returned from startMonitorThread()
      */
     public void startMessageTimer(LooperDoctorAlarm alarm) {
-        LooperDoctorThread doctorThread = sThreadRefValue;
+        LooperDoctorThread doctorThread = sThreadRefValue.get();
         if (doctorThread == null) {
             // Thread not allocated yet, should be a rare case
             return;
@@ -366,21 +369,23 @@ public final class LooperDoctor {
         static final String THREAD_NAME = "LooperDoctorThread";
 
         static final CopyOnWriteArrayList<LooperDoctorAlarm> sList = new CopyOnWriteArrayList<>();
-        static final VarHandle sAlarmThreadCount;
-        static volatile long sAlarmThreadCountValue;
+        // TODO(b/531073835): Revert this hack once the compiler bug is fixed.
+        // static final VarHandle sAlarmThreadCount;
+        // static volatile long sAlarmThreadCountValue;
+        static final AtomicLong sAlarmThreadCountValue = new AtomicLong(0);
         static final long WAKEUP_NEVER = Long.MAX_VALUE;
         volatile long mNextWakeup = WAKEUP_NEVER;
         volatile boolean mShutdown = false;
 
-        static {
-            try {
-                MethodHandles.Lookup l = MethodHandles.lookup();
-                sAlarmThreadCount = l.findStaticVarHandle(LooperDoctor.LooperDoctorThread.class,
-                        "sAlarmThreadCountValue", long.class);
-            } catch (ReflectiveOperationException e) {
-                throw new ExceptionInInitializerError(e);
-            }
-        }
+        // static {
+        //     try {
+        //         MethodHandles.Lookup l = MethodHandles.lookup();
+        //         sAlarmThreadCount = l.findStaticVarHandle(LooperDoctor.LooperDoctorThread.class,
+        //                 "sAlarmThreadCountValue", long.class);
+        //     } catch (ReflectiveOperationException e) {
+        //         throw new ExceptionInInitializerError(e);
+        //     }
+        // }
 
         LooperDoctorThread() {
             super(THREAD_NAME);
@@ -463,8 +468,10 @@ public final class LooperDoctor {
      * Must eventually call maybeStopLooperDoctorThread() to release the reference.
      */
     private void maybeStartLooperDoctorThread() {
-        long count = (long) LooperDoctorThread.sAlarmThreadCount
-                .getAndAddAcquire(1L);
+        // TODO(b/531073835): Revert this hack once the compiler bug is fixed.
+        // long count = (long) LooperDoctorThread.sAlarmThreadCount
+        //         .getAndAddAcquire(1L);
+        long count = LooperDoctorThread.sAlarmThreadCountValue.getAndAdd(1L);
         if (count == 0) {
             // First ref starts the thread
             // New refs are fine to race as we are careful to check for nullness of sThreadRef in
@@ -479,7 +486,7 @@ public final class LooperDoctor {
             }
 
             LooperDoctorThread thread = new LooperDoctorThread();
-            sThreadRefValue = thread;
+            sThreadRefValue.set(thread);
             thread.start();
         }
     }
@@ -491,9 +498,11 @@ public final class LooperDoctor {
     private void maybeStopLooperDoctorThread() {
         // Keep a copy of sThreadRef because if the count goes to zero it can be clobbered
         // by the next caller of maybeStartLooperDoctorThread()
-        LooperDoctorThread thread = sThreadRefValue;
-        long count = (long) LooperDoctorThread.sAlarmThreadCount
-                .getAndAdd(-1L);
+        LooperDoctorThread thread = sThreadRefValue.get();
+        // TODO(b/531073835): Revert this hack once the compiler bug is fixed.
+        // long count = (long) LooperDoctorThread.sAlarmThreadCount
+        //         .getAndAdd(-1L);
+        long count = LooperDoctorThread.sAlarmThreadCountValue.getAndAdd(-1L);
 
         if (count == 1) {
             // Last ref stops the thread.
@@ -506,7 +515,7 @@ public final class LooperDoctor {
             // Swap out the reference for a null pointer so this can be gc'd
             // We don't care if this fails as it means another (starting) thread already made
             // the reference unreachable by overwriting it with a fresh thread.
-            sThreadRef.compareAndExchange(thread, (LooperDoctorThread) null);
+            sThreadRefValue.compareAndSet(thread, null);
 
             thread.mShutdown = true;
             LockSupport.unpark(thread);
@@ -522,6 +531,9 @@ public final class LooperDoctor {
         return PerfettoCategories.MQ_CATEGORY.isEnabled();
     }
 
-    private static final VarHandle sThreadRef;
-    private static volatile LooperDoctorThread sThreadRefValue;
+    // TODO(b/531073835): Revert this hack once the compiler bug is fixed.
+    // private static final VarHandle sThreadRef;
+    // private static volatile LooperDoctorThread sThreadRefValue;
+    private static final AtomicReference<LooperDoctorThread> sThreadRefValue =
+            new AtomicReference<>(null);
 }

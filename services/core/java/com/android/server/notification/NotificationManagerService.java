@@ -2745,7 +2745,11 @@ public class NotificationManagerService extends SystemService {
                 mAssistants.onUserRemoved(userId);
                 mHistoryManager.onUserRemoved(userId);
                 mPreferencesHelper.syncHasPriorityChannels();
+                if (nmContextualDisplayLaunch()) {
+                    mNotificationRuleManager.onUserRemoved(userId);
+                }
                 handleSavePolicyFile();
+                handleSaveRulesFile();
             } else if (action.equals(Intent.ACTION_USER_UNLOCKED)) {
                 final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
                 mUserProfiles.updateCache(context);
@@ -13998,9 +14002,6 @@ public class NotificationManagerService extends SystemService {
         // for classification only, but named a bit more generally in case this ever gets expanded
         static final String TAG_SET_BY_USERS = "adjustment_pref_set_by_users";
         static final String ATT_USER_LIST = "users";
-        private static final String TAG_BUNDLE = "bundle";
-        private static final String ATT_TYPE = "type";
-        private static final String ATT_NAME = "name";
 
         private final Object mLock = new Object();
 
@@ -14161,6 +14162,16 @@ public class NotificationManagerService extends SystemService {
         protected String getRequiredPermission() {
             // only signature/privileged apps can be bound.
             return android.Manifest.permission.REQUEST_NOTIFICATION_ASSISTANT_SERVICE;
+        }
+
+        @Override
+        public void onUserRemoved(int user) {
+            super.onUserRemoved(user);
+            if (nmContextualDisplayLaunch()) {
+                mDeniedAdjustments.remove(user);
+                mNasUnsupported.remove(user);
+                mAdjustmentKeyDeniedPackages.remove(user);
+            }
         }
 
         @Override
@@ -14820,6 +14831,11 @@ public class NotificationManagerService extends SystemService {
         @Override
         protected void readExtraAttributes(String tag, TypedXmlPullParser parser,
                 @UserIdInt int approvedUserId) throws IOException {
+            if (nmContextualDisplayLaunch() && !mUmInternal.exists(approvedUserId)) {
+                Slog.d(TAG, "Skipping unsupported_adjustments load for non-existent user "
+                        + approvedUserId);
+                return;
+            }
             if (ManagedServices.TAG_MANAGED_SERVICES.equals(tag)) {
                 final String types = XmlUtils.readStringAttribute(parser, ATT_NAS_UNSUPPORTED);
                 synchronized (mLock) {
@@ -14888,20 +14904,24 @@ public class NotificationManagerService extends SystemService {
                 // default to current context user if this XML pre-dates user-specific settings.
                 final int user = XmlUtils.readIntAttribute(parser, ATT_USER_ID,
                         mContext.getUserId());
-                final String keys = XmlUtils.readStringAttribute(parser, ATT_TYPES);
-                synchronized (mLock) {
-                    Set<String> userDeniedAdjustments = mDeniedAdjustments.getOrDefault(user,
-                            new ArraySet<>());
-                    userDeniedAdjustments.clear();
-                    if (!TextUtils.isEmpty(keys)) {
-                        userDeniedAdjustments.addAll(Arrays.asList(keys.split(",")));
-                        if (nmContextualDisplayLaunch()) {
-                            userDeniedAdjustments.remove(KEY_TYPE);
+                if (mUmInternal.exists(user) || !nmContextualDisplayLaunch()) {
+                    final String keys = XmlUtils.readStringAttribute(parser, ATT_TYPES);
+                    synchronized (mLock) {
+                        Set<String> userDeniedAdjustments = mDeniedAdjustments.getOrDefault(user,
+                                new ArraySet<>());
+                        userDeniedAdjustments.clear();
+                        if (!TextUtils.isEmpty(keys)) {
+                            userDeniedAdjustments.addAll(Arrays.asList(keys.split(",")));
+                            if (nmContextualDisplayLaunch()) {
+                                userDeniedAdjustments.remove(KEY_TYPE);
+                            }
+                            mDeniedAdjustments.put(user, userDeniedAdjustments);
+                        } else {
+                            mDeniedAdjustments.put(user, new ArraySet<>());
                         }
-                        mDeniedAdjustments.put(user, userDeniedAdjustments);
-                    } else {
-                        mDeniedAdjustments.put(user, new ArraySet<>());
                     }
+                } else {
+                    Slog.d(TAG, "Skipping TAG_DENIED load for non-existent user " + user);
                 }
             } else if (TAG_ENABLED_TYPES.equals(tag) || TAG_SET_BY_USERS.equals(tag)) {
                 mNotificationRuleManager.readLegacyBundleStorageTag(parser, tag);
@@ -14909,18 +14929,23 @@ public class NotificationManagerService extends SystemService {
                 final int user = XmlUtils.readIntAttribute(parser, ATT_USER_ID,
                         mContext.getUserId());
                 final String key = XmlUtils.readStringAttribute(parser, ATT_DENIED_KEY);
-
-                if (KEY_TYPE.equals(key)) {
-                    mNotificationRuleManager.readLegacyBundleStorageTag(parser, tag);
-                } else {
-                    final String pkgs = XmlUtils.readStringAttribute(parser, ATT_DENIED_KEY_APPS);
-                    if (!TextUtils.isEmpty(key) && !TextUtils.isEmpty(pkgs)) {
-                        Map<String, Set<String>> userDeniedPackages =
-                                mAdjustmentKeyDeniedPackages.getOrDefault(user, new ArrayMap<>());
-                        List<String> pkgList = Arrays.asList(pkgs.split(","));
-                        userDeniedPackages.put(key, new ArraySet<>(pkgList));
-                        mAdjustmentKeyDeniedPackages.put(user, userDeniedPackages);
+                if (mUmInternal.exists(user) || !nmContextualDisplayLaunch()) {
+                    if (KEY_TYPE.equals(key)) {
+                        mNotificationRuleManager.readLegacyBundleStorageTag(parser, tag);
+                    } else {
+                        final String pkgs = XmlUtils.readStringAttribute(parser,
+                                ATT_DENIED_KEY_APPS);
+                        if (!TextUtils.isEmpty(key) && !TextUtils.isEmpty(pkgs)) {
+                            Map<String, Set<String>> userDeniedPackages =
+                                    mAdjustmentKeyDeniedPackages.getOrDefault(user,
+                                            new ArrayMap<>());
+                            List<String> pkgList = Arrays.asList(pkgs.split(","));
+                            userDeniedPackages.put(key, new ArraySet<>(pkgList));
+                            mAdjustmentKeyDeniedPackages.put(user, userDeniedPackages);
+                        }
                     }
+                } else {
+                    Slog.d(TAG, "Skipping TAG_DENIED_KEY load for non-existent user " + user);
                 }
             }
         }

@@ -31,7 +31,6 @@ import java.util.Objects;
  * All input gestures are of type Trigger -> Action(Key gesture type, app data). And currently types
  * of triggers supported are:
  * - KeyTrigger (Keycode + modifierState)
- * - TODO(b/365064144): Add Touchpad gesture based trigger
  * </p>
  */
 @Hide

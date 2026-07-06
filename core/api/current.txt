@@ -48890,6 +48890,10 @@ package android.telephony {
     method @RequiresPermission(allOf={android.Manifest.permission.READ_PRECISE_PHONE_STATE, android.Manifest.permission.ACCESS_FINE_LOCATION}) public void onRegistrationFailed(@NonNull android.telephony.CellIdentity, @NonNull String, int, int, int);
   }
 
+  @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static interface TelephonyCallback.SatelliteEntitlementStatusListener {
+    method public void onSatelliteEntitlementStatusUpdated(int, @NonNull android.telephony.satellite.SatelliteEntitlementStatus);
+  }
+
   public static interface TelephonyCallback.ServiceStateListener {
     method public void onServiceStateChanged(@NonNull android.telephony.ServiceState);
   }
@@ -50379,6 +50383,23 @@ package android.telephony.satellite {
     field public static final int NTN_SIGNAL_STRENGTH_MODERATE = 2; // 0x2
     field public static final int NTN_SIGNAL_STRENGTH_NONE = 0; // 0x0
     field public static final int NTN_SIGNAL_STRENGTH_POOR = 1; // 0x1
+  }
+
+  @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public final class SatelliteEntitlementStatus implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getDataMode();
+    method public int getVoiceStatus();
+    method public boolean isEnabled();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.telephony.satellite.SatelliteEntitlementStatus> CREATOR;
+  }
+
+  @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final class SatelliteEntitlementStatus.Builder {
+    ctor public SatelliteEntitlementStatus.Builder();
+    method @NonNull public android.telephony.satellite.SatelliteEntitlementStatus build();
+    method @NonNull public android.telephony.satellite.SatelliteEntitlementStatus.Builder setDataMode(int);
+    method @NonNull public android.telephony.satellite.SatelliteEntitlementStatus.Builder setEnabled(boolean);
+    method @NonNull public android.telephony.satellite.SatelliteEntitlementStatus.Builder setVoiceStatus(int);
   }
 
   public final class SatelliteManager {

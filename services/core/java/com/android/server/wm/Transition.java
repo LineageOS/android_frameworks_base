@@ -681,6 +681,10 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
     /** Set a transition to be a back gesture animation. */
     void setBackGestureAnimation(@NonNull WindowContainer wc, boolean isTop) {
+        if (!isTop && com.android.window.flags.Flags.removeBelowBackGestureFlag()) {
+            // TODO(b/530742050): Remove all callers which uses isTop=false.
+            return;
+        }
         final ChangeInfo info = mChanges.get(wc);
         if (info == null) return;
         info.mFlags = info.mFlags | (isTop ? ChangeInfo.FLAG_BACK_GESTURE_ANIMATION

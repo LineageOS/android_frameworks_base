@@ -28,7 +28,25 @@ android_app {
     defaults: ["platform_app_defaults"],
     srcs: ["src/**/*.java"],
     libs: ["keepanno-annotations"],
+    static_libs: [
+        "local_transport_flags_lib",
+    ],
     platform_apis: true,
     certificate: "platform",
     privileged: true,
+    optimize: {
+        proguard_flags_files: ["proguard.flags"],
+    },
+}
+
+aconfig_declarations {
+    name: "local_transport_flags",
+    package: "com.android.localtransport",
+    container: "system",
+    srcs: ["flags.aconfig"],
+}
+
+java_aconfig_library {
+    name: "local_transport_flags_lib",
+    aconfig_declarations: "local_transport_flags",
 }

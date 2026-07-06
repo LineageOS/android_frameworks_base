@@ -147,7 +147,9 @@ public class RestrictedPreferenceHelper {
     //  mEnforcingAdmin.
     EnforcedAdmin mEnforcedAdmin;
     @VisibleForTesting
+    // TODO: Refactor to use a stateful helper object for mRestriction and mUserForRestriction.
     Restriction mRestriction = null;
+    private int mUserForRestriction = UserHandle.myUserId();
     private boolean mDisabledSummary = false;
 
     private boolean mDisabledByEcm;
@@ -388,7 +390,7 @@ public class RestrictedPreferenceHelper {
     public void onAttachedToHierarchy() {
         // mRestriction will be set as a user restriction if it's passed in xml.
         if (mRestriction != null && mRestriction.isUserRestriction()) {
-            checkRestrictionAndSetDisabled(mRestriction.getRestriction(), UserHandle.myUserId());
+            checkRestrictionAndSetDisabled(mRestriction.getRestriction(), mUserForRestriction);
         }
     }
 
@@ -406,6 +408,7 @@ public class RestrictedPreferenceHelper {
         updateSupervisionState(userRestriction);
         if (Flags.policyTransparencyRefactorEnabled()) {
             mRestriction = Restriction.ofUserRestriction(userRestriction);
+            mUserForRestriction = userId;
             setDisabledByEnforcingAdmin(checkAdminRestrictionEnforced(mRestriction, userId));
             return;
         }
@@ -423,6 +426,7 @@ public class RestrictedPreferenceHelper {
     public void checkPolicyAndSetDisabled(@NonNull String policyIdentifier, int userId) {
         Objects.requireNonNull(policyIdentifier);
         mRestriction = Restriction.ofPolicyIdentifier(policyIdentifier);
+        mUserForRestriction = userId;
         setDisabledByEnforcingAdmin(checkAdminRestrictionEnforced(mRestriction, userId));
     }
 
@@ -489,7 +493,7 @@ public class RestrictedPreferenceHelper {
         if (mRestriction == null) {
             return null;
         }
-        return checkAdminRestrictionEnforced(mRestriction, UserHandle.myUserId());
+        return checkAdminRestrictionEnforced(mRestriction, mUserForRestriction);
     }
 
     /**

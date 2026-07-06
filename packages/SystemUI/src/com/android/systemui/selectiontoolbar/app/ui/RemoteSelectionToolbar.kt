@@ -76,8 +76,8 @@ import kotlin.math.sqrt
 
 /**
  * This class is responsible for rendering/animation of the selection toolbar in the remote system
- * process. It holds 2 panels (i.e. main panel and overflow panel) and an overflow button to
- * transition between panels.
+ * process. It holds 3 panels (i.e. main panel, stacked panel, and overflow panel) and an overflow
+ * button to transition between panels.
  *
  * @hide
  */
@@ -122,18 +122,32 @@ class RemoteSelectionToolbar(
             info.contentInsets.setEmpty()
             info.visibleInsets.setEmpty()
             val mainPanelSize = mainPanelSize ?: return@OnComputeInternalInsetsListener
-            val width: Int
-            val height: Int
-            if (isOverflowOpen && overflowPanelSize != null) {
-                width = overflowPanelSize!!.width
-                height = overflowPanelSize!!.height
-            } else {
-                width = mainPanelSize.width
-                height = mainPanelSize.height
-            }
             val x = contentContainer.x.toInt()
             val y = contentContainer.y.toInt()
-            info.touchableRegion.set(x, y, x + width, y + height)
+            if (isOverflowOpen && overflowPanelSize != null) {
+                info.touchableRegion.set(
+                    x,
+                    y,
+                    x + overflowPanelSize!!.width,
+                    y + overflowPanelSize!!.height,
+                )
+            } else {
+                val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
+                info.touchableRegion.set(
+                    x,
+                    y,
+                    x + stackedPanelSize.width,
+                    y + stackedPanelSize.height,
+                )
+                info.touchableRegion.union(
+                    Rect(
+                        x,
+                        y + stackedPanelSize.height + gapHeight,
+                        x + mainPanelSize.width,
+                        y + stackedPanelSize.height + gapHeight + mainPanelSize.height,
+                    )
+                )
+            }
             info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
         }
     @VisibleForTesting
@@ -197,6 +211,7 @@ class RemoteSelectionToolbar(
     private val overflowButton = createOverflowButton() // opens/closes the overflow.
     private val overflowButtonSize = measure(overflowButton)
     private val mainPanel = createMainPanel() // holds menu items that are initially displayed.
+    private val stackedPanel = createStackedPanel() // holds the primary text assist item.
     private val overflowPanelViewHelper = OverflowPanelViewHelper(context, iconTextSpacing)
     private val overflowPanel = createOverflowPanel()
 
@@ -281,6 +296,7 @@ class RemoteSelectionToolbar(
 
     private var overflowPanelSize: Size? = null // Should be null when there is no overflow.
     private var mainPanelSize: Size? = null
+    private var stackedPanelSize: Size = Size(0, 0)
 
     private var openOverflowUpwards = false // Whether the overflow opens upwards or downwards.
     private var isOverflowOpen = false
@@ -375,7 +391,10 @@ class RemoteSelectionToolbar(
         cancelOverflowAnimations()
         clearPanels()
 
-        layoutMainPanelItems(menuItems, getAdjustedToolbarWidth(suggestedWidth)).let {
+        val toolbarWidth = getAdjustedToolbarWidth(suggestedWidth)
+        val mainMenuItems = layoutStackedPanelItems(menuItems, toolbarWidth)
+
+        layoutMainPanelItems(mainMenuItems, toolbarWidth).let {
             if (it.isNotEmpty()) {
                 // Add remaining items to the overflow.
                 layoutOverflowPanelItems(it)
@@ -465,7 +484,8 @@ class RemoteSelectionToolbar(
         val availableHeightBelowContent = viewPortOnScreen.bottom - contentRectOnScreen.bottom
 
         val margin = 2 * marginVertical
-        val toolbarHeightWithVerticalMargin = lineHeight + margin
+        val stackedHeight = if (stackedPanelSize.height > 0) lineHeight + marginVertical else 0
+        val toolbarHeightWithVerticalMargin = lineHeight + stackedHeight + margin
 
         val y =
             if (hasOverflow()) {
@@ -593,6 +613,7 @@ class RemoteSelectionToolbar(
     private fun openOverflow() {
         applyPanelStyle(contentContainer, defaultPanelStyle)
         applyPanelStyle(mainPanel, null)
+        applyPanelStyle(stackedPanel, null)
         val targetWidth = overflowPanelSize!!.width
         val targetHeight = overflowPanelSize!!.height
         val startWidth = contentContainer.width
@@ -610,6 +631,7 @@ class RemoteSelectionToolbar(
 
                         // Lock the panels in place.
                         mainPanel.x = 0f
+                        stackedPanel.x = 0f
                         overflowPanel.x = 0f
                     } else {
                         contentContainer.x = right - contentContainer.width
@@ -617,6 +639,7 @@ class RemoteSelectionToolbar(
                         // Offset the panels' positions so they look like they're locked in place
                         // on the screen.
                         mainPanel.x = (contentContainer.width - startWidth).toFloat()
+                        stackedPanel.x = (contentContainer.width - startWidth).toFloat()
                         overflowPanel.x = (contentContainer.width - targetWidth).toFloat()
                     }
                 }
@@ -668,6 +691,13 @@ class RemoteSelectionToolbar(
             .setInterpolator(linearOutSlowInInterpolator)
             .setDuration(250)
             .start()
+        stackedPanel
+            .animate()
+            .alpha(0f)
+            .withLayer()
+            .setInterpolator(linearOutSlowInInterpolator)
+            .setDuration(250)
+            .start()
         overflowPanel.alpha = 1f // fadeIn in 0ms.
     }
 
@@ -686,6 +716,7 @@ class RemoteSelectionToolbar(
 
                         // Lock the panels in place.
                         mainPanel.x = 0f
+                        stackedPanel.x = 0f
                         overflowPanel.x = 0f
                     } else {
                         contentContainer.x = right - contentContainer.width
@@ -693,6 +724,7 @@ class RemoteSelectionToolbar(
                         // Offset the panels' positions so they look like they're locked in place
                         // on the screen.
                         mainPanel.x = (contentContainer.width - targetWidth).toFloat()
+                        stackedPanel.x = (contentContainer.width - targetWidth).toFloat()
                         overflowPanel.x = (contentContainer.width - startWidth).toFloat()
                     }
                 }
@@ -747,6 +779,13 @@ class RemoteSelectionToolbar(
             .setInterpolator(fastOutLinearInInterpolator)
             .setDuration(100)
             .start()
+        stackedPanel
+            .animate()
+            .alpha(1f)
+            .withLayer()
+            .setInterpolator(fastOutLinearInInterpolator)
+            .setDuration(100)
+            .start()
         overflowPanel
             .animate()
             .alpha(0f)
@@ -772,6 +811,9 @@ class RemoteSelectionToolbar(
             mainPanel.alpha = 0f
             mainPanel.visibility = View.INVISIBLE
             applyPanelStyle(mainPanel, null)
+            stackedPanel.alpha = 0f
+            stackedPanel.visibility = View.INVISIBLE
+            applyPanelStyle(stackedPanel, null)
             overflowPanel.alpha = 1f
             overflowPanel.visibility = View.VISIBLE
             overflowButton.setImageDrawable(arrow)
@@ -806,13 +848,17 @@ class RemoteSelectionToolbar(
             }
         } else {
             // Overflow not open. Set closed state.
-            val containerSize = mainPanelSize
-            setSize(contentContainer, containerSize!!)
+            val containerSize = getContainerSize()
+            setSize(contentContainer, containerSize)
             applyPanelStyle(contentContainer, null)
             val showMain = (mainPanelSize?.height ?: 0) > 0
             applyPanelStyle(mainPanel, if (showMain) defaultPanelStyle else null)
+            val showStacked = stackedPanelSize.height > 0
+            applyPanelStyle(stackedPanel, if (showStacked) defaultPanelStyle else null)
             mainPanel.alpha = 1f
             mainPanel.visibility = View.VISIBLE
+            stackedPanel.alpha = 1f
+            stackedPanel.visibility = View.VISIBLE
             overflowPanel.alpha = 0f
             overflowPanel.visibility = View.INVISIBLE
             overflowButton.setImageDrawable(overflow)
@@ -820,43 +866,56 @@ class RemoteSelectionToolbar(
                 context.getString(R.string.floating_toolbar_open_overflow_description)
 
             if (hasOverflow()) {
+                // Stretch primary pill panel to full containerWidth to enclose overflow button
+                setWidth(mainPanel, containerSize.width)
                 overflowButton.elevation = defaultPanelStyle?.elevation ?: 0f
                 overflowButton.bringToFront()
                 // Update x-coordinates depending on RTL state.
                 if (isInRtlMode()) {
                     contentContainer.x = marginHorizontal.toFloat() // align left
                     mainPanel.x = 0f // align left
+                    stackedPanel.x = 0f
                     overflowButton.x = 0f // align left
                     overflowPanel.x = 0f // align left
                 } else {
                     contentContainer.x =
                         (popupWidth - containerSize.width - marginHorizontal).toFloat()
                     mainPanel.x = 0f // align left
+                    stackedPanel.x = 0f
                     overflowButton.x = (containerSize.width - overflowButtonSize.width).toFloat()
                     overflowPanel.x = (containerSize.width - overflowPanelSize!!.width).toFloat()
                 }
 
                 // Update y-coordinates depending on overflow's open direction.
+                val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
+
                 if (openOverflowUpwards) {
                     contentContainer.y =
                         (marginVertical + overflowPanelSize!!.height - containerSize.height)
                             .toFloat()
-                    mainPanel.y = 0f // align top
-                    overflowButton.y = 0f // align top
+                    stackedPanel.y = 0f // align top
+                    mainPanel.y = (stackedPanelSize.height + gapHeight).toFloat()
+                    overflowButton.y = mainPanel.y
                     overflowPanel.y = (containerSize.height - overflowPanelSize!!.height).toFloat()
                 } else {
                     // opens downwards.
                     contentContainer.y = marginVertical.toFloat() // align top
-                    mainPanel.y = 0f // align top
-                    overflowButton.y = 0f // align top
-                    overflowPanel.y = overflowButtonSize.height.toFloat() // align bottom
+                    stackedPanel.y = 0f // align top
+                    mainPanel.y = (stackedPanelSize.height + gapHeight).toFloat()
+                    overflowButton.y = mainPanel.y
+                    overflowPanel.y = (mainPanelSize!!.height + overflowButtonSize.height).toFloat()
                 }
             } else {
                 // No overflow.
+                setWidth(mainPanel, mainPanelSize!!.width)
+
                 contentContainer.x = marginHorizontal.toFloat() // align left
                 contentContainer.y = marginVertical.toFloat() // align top
+                stackedPanel.x = 0f
+                stackedPanel.y = 0f
+                val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
                 mainPanel.x = 0f // align left
-                mainPanel.y = 0f // align top
+                mainPanel.y = (stackedPanelSize.height + gapHeight).toFloat()
             }
         }
     }
@@ -877,10 +936,19 @@ class RemoteSelectionToolbar(
                     overflowButton.y -= deltaHeight
                 }
             } else {
-                setSize(contentContainer, mainPanelSize!!)
+                val containerSize = getContainerSize()
+                setSize(contentContainer, containerSize)
+                setWidth(mainPanel, containerSize.width)
             }
             updatePopupSize()
         }
+    }
+
+    private fun getContainerSize(): Size {
+        val width = max(mainPanelSize!!.width, stackedPanelSize.width)
+        val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
+        val height = mainPanelSize!!.height + stackedPanelSize.height + gapHeight
+        return Size(width, height)
     }
 
     private fun updatePopupSize() {
@@ -889,6 +957,11 @@ class RemoteSelectionToolbar(
         if (mainPanelSize != null) {
             width = max(width, mainPanelSize!!.width)
             height = max(height, mainPanelSize!!.height)
+        }
+        if (stackedPanelSize.height > 0) {
+            width = max(width, stackedPanelSize.width)
+            val gapHeight = if (mainPanelSize != null) marginVertical else 0
+            height += stackedPanelSize.height + gapHeight
         }
         if (overflowPanelSize != null) {
             width = max(width, overflowPanelSize!!.width)
@@ -1045,6 +1118,7 @@ class RemoteSelectionToolbar(
         if (hasOverflow()) {
             contentContainer.addView(overflowPanel)
         }
+        contentContainer.addView(stackedPanel)
         contentContainer.addView(mainPanel)
         if (hasOverflow()) {
             contentContainer.addView(overflowButton)
@@ -1065,6 +1139,8 @@ class RemoteSelectionToolbar(
         isOverflowOpen = false
         mainPanelSize = null
         mainPanel.removeAllViews()
+        stackedPanelSize = Size(0, 0)
+        stackedPanel.removeAllViews()
         overflowPanelSize = null
         val overflowPanelAdapter = overflowPanel.adapter as ArrayAdapter<ToolbarMenuItem>
         overflowPanelAdapter.clear()
@@ -1074,6 +1150,7 @@ class RemoteSelectionToolbar(
 
     private fun positionContentYCoordinatesIfOpeningOverflowUpwards() {
         if (openOverflowUpwards) {
+            stackedPanel.y = 0f
             mainPanel.y = (contentContainer.height - mainPanelSize!!.height).toFloat()
             overflowButton.y = (contentContainer.height - overflowButton.height).toFloat()
             overflowPanel.y = (contentContainer.height - overflowPanelSize!!.height).toFloat()
@@ -1168,6 +1245,26 @@ class RemoteSelectionToolbar(
         }
     }
 
+    private fun createStackedPanel(): ViewGroup {
+        return object : LinearLayout(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                var widthMeasureSpec = widthMeasureSpec
+                if (isOverflowAnimating()) {
+                    // Update widthMeasureSpec to make sure that this view is not clipped
+                    // as we offset its coordinates with respect to its parent.
+                    widthMeasureSpec =
+                        MeasureSpec.makeMeasureSpec(stackedPanelSize.width, MeasureSpec.EXACTLY)
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+
+            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+                // Intercept the touch event while the overflow is animating.
+                return isOverflowAnimating()
+            }
+        }
+    }
+
     private fun createOverflowButton(): ImageButton {
         val overflowButton =
             LayoutInflater.from(context).inflate(R.layout.floating_popup_overflow_button, null)
@@ -1238,6 +1335,7 @@ class RemoteSelectionToolbar(
                 // Ensure both panels have visibility turned on when the overflow animation
                 // starts.
                 mainPanel.visibility = View.VISIBLE
+                stackedPanel.visibility = View.VISIBLE
                 overflowPanel.visibility = View.VISIBLE
             }
 
@@ -1440,12 +1538,14 @@ class RemoteSelectionToolbar(
 
         private fun setWidth(view: View, width: Int) {
             val params = view.layoutParams
-            setSize(view, width, params.height)
+            val height = params?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT
+            setSize(view, width, height)
         }
 
         private fun setHeight(view: View, height: Int) {
             val params = view.layoutParams
-            setSize(view, params.width, height)
+            val width = params?.width ?: ViewGroup.LayoutParams.WRAP_CONTENT
+            setSize(view, width, height)
         }
 
         private fun transformMenuItems(
@@ -1625,6 +1725,13 @@ class RemoteSelectionToolbar(
                 Log.d(TAG, message)
             }
         }
+    }
+
+    private fun layoutStackedPanelItems(
+        menuItems: List<ToolbarMenuItem>,
+        toolbarWidth: Int,
+    ): List<ToolbarMenuItem> {
+        return menuItems
     }
 }
 

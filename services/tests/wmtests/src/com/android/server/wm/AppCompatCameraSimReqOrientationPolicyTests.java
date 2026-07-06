@@ -82,7 +82,6 @@ import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.view.OrientationEventListener;
 import android.view.Surface;
 
 import androidx.test.filters.SmallTest;
@@ -519,9 +518,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
             // Setup external display and the activity on it.
             robot.configureActivityAndDisplay(SCREEN_ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
                     WINDOWING_MODE_FREEFORM, TYPE_EXTERNAL);
-            // Sensor rotation is continuous, and counted in the opposite direction from display
-            // rotation: 360 - 100 = 260, and 260 is closest to ROTATION_270.
-            robot.setSensorOrientation(100);
+            robot.setSensorRotation(ROTATION_270);
 
             robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
 
@@ -668,9 +665,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
                     WINDOWING_MODE_FREEFORM, TYPE_EXTERNAL);
             robot.setupSupportedRotateAndCropModes(new int[]{SCALER_ROTATE_AND_CROP_NONE,
                     SCALER_ROTATE_AND_CROP_AUTO});
-            // Sensor rotation is continuous, and counted in the opposite direction from display
-            // rotation: 360 - 100 = 260, and 260 is closest to ROTATION_270.
-            robot.setSensorOrientation(100);
+            robot.setSensorRotation(ROTATION_270);
 
             robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
 
@@ -696,9 +691,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
             // Setup external display and the activity on it.
             robot.configureActivityAndDisplay(SCREEN_ORIENTATION_FULL_USER, ORIENTATION_PORTRAIT,
                     WINDOWING_MODE_FREEFORM, TYPE_EXTERNAL);
-            // Sensor rotation is continuous, and counted in the opposite direction from display
-            // rotation: 360 - 100 = 260, and 260 is closest to ROTATION_270.
-            robot.setSensorOrientation(100);
+            robot.setSensorRotation(ROTATION_270);
 
             robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
 
@@ -1193,11 +1186,11 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
             return testBase().mWm.mAppCompatCameraPolicy.mSimReqOrientationPolicy;
         }
 
-        void setSensorOrientation(int orientation) {
-            final OrientationEventListener orientationEventListener = cameraCompatFreeformPolicy()
+        void setSensorRotation(@Surface.Rotation int rotation) {
+            final WindowOrientationListener orientationEventListener = cameraCompatFreeformPolicy()
                     .mCameraDisplayRotationProvider.mOrientationEventListener;
             if (orientationEventListener != null) {
-                orientationEventListener.onOrientationChanged(orientation);
+                orientationEventListener.onProposedRotationChanged(rotation);
             }
         }
 

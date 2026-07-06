@@ -23,5 +23,5 @@ import android.os.UserHandle
  * Listener interface for screenshot save events.
  */
 interface ScreenshotListener {
-    fun onScreenshotSaved(uri: Uri, user: UserHandle)
+    fun onScreenshotSaved(uri: Uri, user: UserHandle, packageName: String)
 }

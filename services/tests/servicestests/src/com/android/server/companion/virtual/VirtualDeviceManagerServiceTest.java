@@ -23,7 +23,6 @@ import static android.app.admin.DevicePolicyManager.NEARBY_STREAMING_SAME_MANAGE
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_CUSTOM;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_DEFAULT;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALID;
-import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_ACTIVITY;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_RECENTS;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_SENSORS;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_THERMAL;
@@ -80,6 +79,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.hardware.Sensor;
 import android.hardware.display.DisplayManager;
@@ -133,6 +133,7 @@ import com.android.server.companion.virtual.camera.VirtualCameraController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.power.thermal.ThermalManagerInternal;
 import com.android.server.sensors.SensorManagerInternal;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import com.google.android.collect.Sets;
 
@@ -184,6 +185,7 @@ public class VirtualDeviceManagerServiceTest {
     private static final int FLAG_CANNOT_DISPLAY_ON_REMOTE_DEVICES = 0x00000;
     private static final int VIRTUAL_DEVICE_ID_1 = 42;
     private static final int VIRTUAL_DEVICE_ID_2 = 43;
+    private static final int COMPUTER_CONTROL_DEVICE_ID = 44;
 
     private static final VirtualDpadConfig DPAD_CONFIG =
             new VirtualDpadConfig.Builder()
@@ -271,6 +273,8 @@ public class VirtualDeviceManagerServiceTest {
     private UiModeManagerInternal mUiModeManagerInternalMock;
     @Mock
     private ThermalManagerInternal mThermalManagerInternalMock;
+    @Mock
+    private ActivityTaskManagerInternal mActivityTaskManagerInternalMock;
     @Mock
     private VirtualSensorCallback mSensorCallback;
     @Mock
@@ -361,6 +365,10 @@ public class VirtualDeviceManagerServiceTest {
         LocalServices.removeServiceForTest(ThermalManagerInternal.class);
         LocalServices.addService(ThermalManagerInternal.class, mThermalManagerInternalMock);
 
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.addService(ActivityTaskManagerInternal.class,
+                mActivityTaskManagerInternalMock);
+
         final DisplayInfo displayInfo = new DisplayInfo();
         displayInfo.uniqueId = UNIQUE_ID;
         doReturn(displayInfo).when(mDisplayManagerInternalMock).getDisplayInfo(anyInt());
@@ -438,6 +446,67 @@ public class VirtualDeviceManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void getDeviceIdForDisplayId_computerControlDevice_withoutPermission_returnsDefault() {
+        VirtualDeviceImpl device = createComputerControlVirtualDevice();
+        addVirtualDisplay(device, DISPLAY_ID_1);
+
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+
+        assertThat(mVdm.getDeviceIdForDisplayId(DISPLAY_ID_1)).isEqualTo(Context.DEVICE_ID_DEFAULT);
+        assertThat(mLocalService.getDeviceIdForDisplayId(DISPLAY_ID_1))
+                .isEqualTo(device.getDeviceId());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void getDeviceIdForDisplayId_computerControlDevice_withPermission_returnsDeviceId() {
+        VirtualDeviceImpl device = createComputerControlVirtualDevice();
+        addVirtualDisplay(device, DISPLAY_ID_1);
+
+        doReturn(PackageManager.PERMISSION_GRANTED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+
+        assertThat(mVdm.getDeviceIdForDisplayId(DISPLAY_ID_1)).isEqualTo(device.getDeviceId());
+        assertThat(mLocalService.getDeviceIdForDisplayId(DISPLAY_ID_1))
+                .isEqualTo(device.getDeviceId());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void getDeviceIdForDisplayId_computerControlDevice_recents_returnsDeviceId() {
+        VirtualDeviceImpl device = createComputerControlVirtualDevice();
+        addVirtualDisplay(device, DISPLAY_ID_1);
+
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+        doReturn(true).when(mActivityTaskManagerInternalMock).isCallerRecents(anyInt());
+
+        assertThat(mVdm.getDeviceIdForDisplayId(DISPLAY_ID_1)).isEqualTo(device.getDeviceId());
+        assertThat(mLocalService.getDeviceIdForDisplayId(DISPLAY_ID_1))
+                .isEqualTo(device.getDeviceId());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void getDeviceIdForDisplayId_computerControlDevice_flagDisabled_returnsDeviceId() {
+        VirtualDeviceImpl device = createComputerControlVirtualDevice();
+        addVirtualDisplay(device, DISPLAY_ID_1);
+
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+
+        assertThat(mVdm.getDeviceIdForDisplayId(DISPLAY_ID_1)).isEqualTo(device.getDeviceId());
+        assertThat(mLocalService.getDeviceIdForDisplayId(DISPLAY_ID_1))
+                .isEqualTo(device.getDeviceId());
+    }
+
+    @Test
     public void isDeviceIdValid_invalidDeviceId_returnsFalse() {
         assertThat(mVdm.isValidVirtualDeviceId(DEVICE_ID_INVALID)).isFalse();
         assertThat(mLocalService.isValidVirtualDeviceId(DEVICE_ID_INVALID)).isFalse();
@@ -459,6 +528,62 @@ public class VirtualDeviceManagerServiceTest {
     public void isDeviceIdValid_nonExistentDeviceId_returnsFalse() {
         assertThat(mVdm.isValidVirtualDeviceId(mDeviceImpl.getDeviceId() + 1)).isFalse();
         assertThat(mLocalService.isValidVirtualDeviceId(mDeviceImpl.getDeviceId() + 1)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void isDeviceIdValid_computerControlDevice_withoutPermission_returnsFalse() {
+        VirtualDeviceImpl device = createComputerControlVirtualDevice();
+
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+
+        // The public API should hide the device
+        assertThat(mVdm.isValidVirtualDeviceId(device.getDeviceId())).isFalse();
+        // The internal local service should still consider it valid
+        assertThat(mLocalService.isValidVirtualDeviceId(device.getDeviceId())).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void isDeviceIdValid_computerControlDevice_withPermission_returnsTrue() {
+        VirtualDeviceImpl device = createComputerControlVirtualDevice();
+        doReturn(PackageManager.PERMISSION_GRANTED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+
+        assertThat(mVdm.isValidVirtualDeviceId(device.getDeviceId())).isTrue();
+        assertThat(mLocalService.isValidVirtualDeviceId(device.getDeviceId())).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void isDeviceIdValid_computerControlDevice_recents_returnsTrue() {
+        VirtualDeviceImpl device = createComputerControlVirtualDevice();
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+        doReturn(true).when(mActivityTaskManagerInternalMock).isCallerRecents(anyInt());
+
+        assertThat(mVdm.isValidVirtualDeviceId(device.getDeviceId())).isTrue();
+        assertThat(mLocalService.isValidVirtualDeviceId(device.getDeviceId())).isTrue();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_NORMALIZE_COMPUTER_CONTROL)
+    public void isDeviceIdValid_computerControlDevice_flagDisabled_returnsTrue() {
+        // Verifies that the device is visible when the normalization flag is disabled
+        VirtualDeviceImpl ccDevice = createVirtualDevice(VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_1,
+                new VirtualDeviceParams.Builder().setBlockedActivities(BLOCKED_ACTIVITIES).build(),
+                VirtualDevice.DEVICE_PROFILE_COMPUTER_CONTROL);
+
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkPermission(eq("android.permission.ACCESS_ALL_VIRTUAL_DEVICES"),
+                        anyInt(), anyInt());
+
+        assertThat(mVdm.isValidVirtualDeviceId(ccDevice.getDeviceId())).isTrue();
+        assertThat(mLocalService.isValidVirtualDeviceId(ccDevice.getDeviceId())).isTrue();
     }
 
     @Test
@@ -545,71 +670,6 @@ public class VirtualDeviceManagerServiceTest {
         GenericWindowPolicyController gwpc =
                 mDeviceImpl.getDisplayWindowPolicyControllerForTest(DISPLAY_ID_1);
         assertThat(gwpc.canShowTasksInHostDeviceRecents()).isTrue();
-    }
-
-    @Test
-    public void getDevicePolicyForDisplayId() {
-        VirtualDeviceParams params = new VirtualDeviceParams.Builder()
-                .setDevicePolicy(POLICY_TYPE_RECENTS, DEVICE_POLICY_CUSTOM)
-                .setDevicePolicy(POLICY_TYPE_ACTIVITY, DEVICE_POLICY_CUSTOM)
-                .setDevicePolicy(POLICY_TYPE_SENSORS, DEVICE_POLICY_CUSTOM)
-                .build();
-        mDeviceImpl.close();
-        mDeviceImpl = createVirtualDevice(VIRTUAL_DEVICE_ID_1, DEVICE_OWNER_UID_1, params);
-        addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1, Display.FLAG_TRUSTED);
-
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_1, POLICY_TYPE_RECENTS))
-                .isEqualTo(DEVICE_POLICY_CUSTOM);
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_1, POLICY_TYPE_ACTIVITY))
-                .isEqualTo(DEVICE_POLICY_CUSTOM);
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_1, POLICY_TYPE_SENSORS))
-                .isEqualTo(DEVICE_POLICY_CUSTOM);
-
-        mDeviceImpl.setDevicePolicyForDisplay(
-            DISPLAY_ID_1, POLICY_TYPE_RECENTS, DEVICE_POLICY_DEFAULT);
-        mDeviceImpl.setDevicePolicyForDisplay(
-            DISPLAY_ID_1, POLICY_TYPE_ACTIVITY, DEVICE_POLICY_DEFAULT);
-
-        // Device-level policy is unchanged.
-        assertThat(mVdm.getDevicePolicy(mDeviceImpl.getDeviceId(), POLICY_TYPE_RECENTS))
-                .isEqualTo(DEVICE_POLICY_CUSTOM);
-        assertThat(mVdm.getDevicePolicy(mDeviceImpl.getDeviceId(), POLICY_TYPE_ACTIVITY))
-                .isEqualTo(DEVICE_POLICY_CUSTOM);
-
-        // Display-level policy is changed.
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_1, POLICY_TYPE_RECENTS))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_1, POLICY_TYPE_ACTIVITY))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_1, POLICY_TYPE_SENSORS))
-                .isEqualTo(DEVICE_POLICY_CUSTOM);
-    }
-
-    @Test
-    public void getDevicePolicyForDisplayId_unownedDisplay() {
-        VirtualDeviceParams params = new VirtualDeviceParams.Builder()
-                .setDevicePolicy(POLICY_TYPE_RECENTS, DEVICE_POLICY_CUSTOM)
-                .setDevicePolicy(POLICY_TYPE_ACTIVITY, DEVICE_POLICY_CUSTOM)
-                .setDevicePolicy(POLICY_TYPE_SENSORS, DEVICE_POLICY_CUSTOM)
-                .build();
-        mDeviceImpl.close();
-        mDeviceImpl = createVirtualDevice(VIRTUAL_DEVICE_ID_1, DEVICE_OWNER_UID_1, params);
-        addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1, Display.FLAG_TRUSTED);
-
-        assertThat(mVdm.getDevicePolicyForDisplayId(Display.DEFAULT_DISPLAY, POLICY_TYPE_RECENTS))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
-        assertThat(mVdm.getDevicePolicyForDisplayId(Display.DEFAULT_DISPLAY, POLICY_TYPE_ACTIVITY))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
-        assertThat(mVdm.getDevicePolicyForDisplayId(Display.DEFAULT_DISPLAY, POLICY_TYPE_SENSORS))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
-
-        // Non-existent display.
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_2, POLICY_TYPE_RECENTS))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_2, POLICY_TYPE_ACTIVITY))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
-        assertThat(mVdm.getDevicePolicyForDisplayId(DISPLAY_ID_2, POLICY_TYPE_SENSORS))
-                .isEqualTo(DEVICE_POLICY_DEFAULT);
     }
 
     @Test
@@ -1004,6 +1064,51 @@ public class VirtualDeviceManagerServiceTest {
     }
 
     @Test
+    public void getAllPersistentDeviceIds_crossUser_notVisibleWithoutPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getAllPersistentDeviceIds()).isEmpty();
+    }
+
+    @Test
+    public void getAllPersistentDeviceIds_crossUser_visibleWithPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getAllPersistentDeviceIds()).containsExactly(
+                VirtualDeviceImpl.createPersistentDeviceId(2));
+    }
+
+    @Test
     public void getDisplayNameForPersistentDeviceId_nonExistentPeristentId_returnsNull() {
         assertThat(mVdm.getDisplayNameForPersistentDeviceId("nonExistentPersistentId")).isNull();
     }
@@ -1035,6 +1140,52 @@ public class VirtualDeviceManagerServiceTest {
                 mVdm.getDisplayNameForPersistentDeviceId(
                         VirtualDeviceImpl.createPersistentDeviceId(2));
         assertThat(persistentIdDisplayName.toString()).isEqualTo(displayName.toString());
+    }
+
+    @Test
+    public void getDisplayNameForPersistentDeviceId_crossUser_notVisibleWithoutPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getDisplayNameForPersistentDeviceId(
+                VirtualDeviceImpl.createPersistentDeviceId(2))).isNull();
+    }
+
+    @Test
+    public void getDisplayNameForPersistentDeviceId_crossUser_visibleWithPermission() {
+        AssociationInfo crossUserAssociation = new AssociationInfo.Builder(
+                2, /* userId= */ 10, /* packageName= */ null)
+                .setDeviceMacAddress(MacAddress.BROADCAST_ADDRESS)
+                .setDisplayName("Cross User")
+                .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_APP_STREAMING)
+                .setSelfManaged(true)
+                .build();
+        mVdms.onCdmAssociationsChanged(List.of(crossUserAssociation));
+        TestableLooper.get(this).processAllMessages();
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        eq(-1), anyInt());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                        eq(-1), anyInt());
+
+        assertThat(mVdm.getDisplayNameForPersistentDeviceId(
+                VirtualDeviceImpl.createPersistentDeviceId(2)).toString()).isEqualTo("Cross User");
     }
 
     @Test
@@ -1649,6 +1800,12 @@ public class VirtualDeviceManagerServiceTest {
         verify(mViewConfigurationControllerMock).close();
     }
 
+    private VirtualDeviceImpl createComputerControlVirtualDevice() {
+        return createVirtualDevice(COMPUTER_CONTROL_DEVICE_ID, DEVICE_OWNER_UID_1,
+                new VirtualDeviceParams.Builder().build(),
+                VirtualDevice.DEVICE_PROFILE_COMPUTER_CONTROL);
+    }
+
     private VirtualDeviceImpl createVirtualDevice(int virtualDeviceId, int ownerUid) {
         VirtualDeviceParams params = new VirtualDeviceParams.Builder()
                 .setBlockedActivities(BLOCKED_ACTIVITIES)
@@ -1658,6 +1815,12 @@ public class VirtualDeviceManagerServiceTest {
 
     private VirtualDeviceImpl createVirtualDevice(int virtualDeviceId, int ownerUid,
             VirtualDeviceParams params) {
+        return createVirtualDevice(virtualDeviceId, ownerUid, params,
+                VirtualDevice.DEVICE_PROFILE_APP_STREAMING);
+    }
+
+    private VirtualDeviceImpl createVirtualDevice(int virtualDeviceId, int ownerUid,
+            VirtualDeviceParams params, int deviceProfile) {
         VirtualDeviceImpl virtualDeviceImpl =
                 new VirtualDeviceImpl(
                         mContext,
@@ -1668,7 +1831,7 @@ public class VirtualDeviceManagerServiceTest {
                         new AttributionSource(
                                 ownerUid, VIRTUAL_DEVICE_OWNER_PACKAGE, "virtualdevice"),
                         virtualDeviceId,
-                        VirtualDevice.DEVICE_PROFILE_APP_STREAMING,
+                        deviceProfile,
                         mInputController,
                         mCameraAccessController,
                         mPendingTrampolineCallback,

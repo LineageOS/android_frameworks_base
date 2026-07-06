@@ -468,9 +468,10 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                 removeBroadcastSource(ImmutableSet.of(mDevice));
             }
             if (Flags.enableBtForceDisconnect()
-                    && com.android.bluetooth.flags.Flags.addForceDisconnectApi()) {
-                Log.d(TAG, "disconnect: calling mDevice.disconnectAcl()");
-                mDevice.disconnectAcl(BluetoothDevice.TRANSPORT_AUTO);
+                    && com.android.bluetooth.flags.Flags.addForceDisconnectApi()
+                    && isAutomotiveProjection()) {
+                Log.d(TAG, "disconnect: calling mDevice.disconnectAcl(TRANSPORT_BREDR)");
+                mDevice.disconnectAcl(BluetoothDevice.TRANSPORT_BREDR);
             } else {
                 Log.d(TAG, "disconnect: calling mDevice.disconnect()");
                 mDevice.disconnect();
@@ -2680,6 +2681,20 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         mLocalAdapter = bluetoothAdapter;
     }
 
+    @VisibleForTesting
+    boolean isAutomotiveProjection() {
+        UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
+        if (uiModeManager != null) {
+            int projectionType = uiModeManager.getActiveProjectionTypes();
+            boolean isAutomotive = (projectionType == UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
+            Log.d(TAG, "isAutomotiveProjection: projectionType=" + projectionType
+                    + ", isAutomotive=" + isAutomotive);
+            return isAutomotive;
+        }
+        Log.w(TAG, "isAutomotiveProjection: uiModeManager is null, returning false");
+        return false;
+    }
+
     public boolean isAndroidAuto() {
         try {
             ParcelUuid[] uuids = mDevice.getUuids();
@@ -2689,13 +2704,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         } catch (RuntimeException e) {
             Log.w(TAG, "Fail to check isAndroidAuto for " + this);
         }
-        UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
-        int projectionType = uiModeManager.getActiveProjectionTypes();
-        Log.d(TAG, "Check isAndroidAuto, android auto projection type = " + projectionType);
-        if (projectionType == UiModeManager.PROJECTION_TYPE_AUTOMOTIVE) {
-            return true;
-        }
-        return false;
+        return isAutomotiveProjection();
     }
 
     private void registerMainDeviceBatteryMetadataListener() {

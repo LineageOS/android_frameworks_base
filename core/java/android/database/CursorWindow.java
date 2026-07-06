@@ -31,6 +31,9 @@ import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import dalvik.annotation.optimization.CriticalNative;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
+
 import dalvik.annotation.optimization.FastNative;
 import dalvik.system.CloseGuard;
 
@@ -57,7 +60,18 @@ public class CursorWindow extends SQLiteClosable implements Parcelable {
      */
     @Hide
     @UnsupportedAppUsage
-    public long mWindowPtr;
+    public volatile long mWindowPtr;
+
+    private static final VarHandle sWindowPtr;
+
+    static {
+        try {
+            MethodHandles.Lookup l = MethodHandles.lookup();
+            sWindowPtr = l.findVarHandle(CursorWindow.class, "mWindowPtr", long.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 
     private int mStartPos;
     private final String mName;
@@ -207,9 +221,9 @@ public class CursorWindow extends SQLiteClosable implements Parcelable {
             if (mCloseGuard != null) {
                 mCloseGuard.close();
             }
-            if (mWindowPtr != 0) {
-                nativeDispose(mWindowPtr);
-                mWindowPtr = 0;
+            long ptr = (long) sWindowPtr.getAndSet(this, 0L);
+            if (ptr != 0) {
+                nativeDispose(ptr);
             }
         } finally {
             reachabilityFence(this);

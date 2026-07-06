@@ -49,6 +49,7 @@ import android.telephony.ims.ImsCallSession;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.MediaQualityStatus;
 import android.telephony.satellite.NtnSignalStrength;
+import android.telephony.satellite.SatelliteEntitlementStatus;
 import android.telephony.satellite.SatelliteStateChangeListener;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -1198,6 +1199,22 @@ public class TelephonyRegistryManager {
         }
     }
 
+    /**
+     * Notify satellite entitlement status updated.
+     *
+     * @param subId subscription ID.
+     * @param status Satellite entitlement status.
+     */
+    @Hide
+    public void notifySatelliteEntitlementStatusUpdated(int subId,
+            @NonNull SatelliteEntitlementStatus status) {
+        try {
+            sRegistry.notifySatelliteEntitlementStatusUpdated(subId, status);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
    /**
      * Notify external listeners that the radio security algorithms have changed.
      * @param slotIndex for the phone object that got updated
@@ -1468,6 +1485,10 @@ public class TelephonyRegistryManager {
 
         if (telephonyCallback instanceof TelephonyCallback.NetworkSecurityEventsListener) {
             eventList.add(TelephonyCallback.EVENT_NETWORK_SECURITY_EVENTS);
+        }
+
+        if (telephonyCallback instanceof TelephonyCallback.SatelliteEntitlementStatusListener) {
+            eventList.add(TelephonyCallback.EVENT_SATELLITE_ENTITLEMENT_STATUS_CHANGED);
         }
 
         return eventList;

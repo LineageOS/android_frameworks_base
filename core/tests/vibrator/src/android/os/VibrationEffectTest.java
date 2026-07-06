@@ -2201,6 +2201,17 @@ public class VibrationEffectTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testGetEvents_heterogeneousSegmentsInEvent_throwsException() {
+        List<VibrationEffectSegment> segments = Arrays.asList(
+                new StepSegment(0.5f, 0, 10).applyStartTime(0),
+                new PrebakedSegment(VibrationEffect.EFFECT_CLICK, false, 1)
+        );
+        VibrationEffect.Composed effect = new VibrationEffect.Composed(segments, -1);
+        assertThrows(IllegalStateException.class, effect::getEvents);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testGetEvents_legacyPrimitiveComposition() {
         VibrationEffect effect = VibrationEffect.startComposition()
                 .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK) // 12ms estimate

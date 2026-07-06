@@ -38,7 +38,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /* Validates that caller has the correct privilege to call an AppFunctionManager Api. */
-class CallerValidatorImpl implements CallerValidator {
+public class CallerValidatorImpl implements CallerValidator {
     private final Context mContext;
 
     private final UserManager mUserManager;

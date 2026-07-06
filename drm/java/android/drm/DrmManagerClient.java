@@ -188,10 +188,15 @@ public class DrmManagerClient implements AutoCloseable {
             Object thisReference, int uniqueId, int infoType, String message) {
         DrmManagerClient instance = (DrmManagerClient)((WeakReference)thisReference).get();
 
-        if (null != instance && null != instance.mInfoHandler) {
-            Message m = instance.mInfoHandler.obtainMessage(
-                InfoHandler.INFO_EVENT_TYPE, uniqueId, infoType, message);
-            instance.mInfoHandler.sendMessage(m);
+        if (null != instance) {
+            if (null == instance.mInfoHandler) {
+                instance.createEventThreads();
+            }
+            if (null != instance.mInfoHandler) {
+                Message m = instance.mInfoHandler.obtainMessage(
+                        InfoHandler.INFO_EVENT_TYPE, uniqueId, infoType, message);
+                instance.mInfoHandler.sendMessage(m);
+            }
         }
     }
 
@@ -256,7 +261,6 @@ public class DrmManagerClient implements AutoCloseable {
      */
     public DrmManagerClient(Context context) {
         mContext = context;
-        createEventThreads();
 
         // save the unique id
         mUniqueId = _initialize();
@@ -528,6 +532,9 @@ public class DrmManagerClient implements AutoCloseable {
             throw new IllegalArgumentException("Given drmInfo is invalid/null");
         }
         int result = ERROR_UNKNOWN;
+        if (null == mEventHandler) {
+            createEventThreads();
+        }
         if (null != mEventHandler) {
             Message msg = mEventHandler.obtainMessage(ACTION_PROCESS_DRM_INFO, drmInfo);
             result = (mEventHandler.sendMessage(msg)) ? ERROR_NONE : result;
@@ -755,6 +762,9 @@ public class DrmManagerClient implements AutoCloseable {
      */
     public int removeAllRights() {
         int result = ERROR_UNKNOWN;
+        if (null == mEventHandler) {
+            createEventThreads();
+        }
         if (null != mEventHandler) {
             Message msg = mEventHandler.obtainMessage(ACTION_REMOVE_ALL_RIGHTS);
             result = (mEventHandler.sendMessage(msg)) ? ERROR_NONE : result;

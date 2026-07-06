@@ -220,6 +220,7 @@ public class BubbleBarLayerView extends FrameLayout
                         final boolean isBubbleLeft = to instanceof DragZone.Bubble.Left;
                         final boolean isBubbleRight = to instanceof DragZone.Bubble.Right;
                         final boolean inDismissZone = to instanceof DragZone.Dismiss;
+                        final boolean inFullscreenZone = to instanceof DragZone.FullScreen;
 
                         if (isBubbleLeft && mBubbleBarLocation != BubbleBarLocation.LEFT) {
                             mBubbleBarLocation = BubbleBarLocation.LEFT;
@@ -227,7 +228,7 @@ public class BubbleBarLayerView extends FrameLayout
                         } else if (isBubbleRight && mBubbleBarLocation != BubbleBarLocation.RIGHT) {
                             mBubbleBarLocation = BubbleBarLocation.RIGHT;
                             mBubbleController.animateBubbleBarLocation(BubbleBarLocation.RIGHT);
-                        } else if (inDismissZone) {
+                        } else if (inDismissZone || inFullscreenZone) {
                             final boolean lastBubbleLocationDifferentFromInitial =
                                     BubbleBarLocation.isDifferentSides(
                                             mBubbleBarLocation, mInitialLocation,

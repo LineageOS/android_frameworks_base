@@ -256,6 +256,11 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         doNothing().when(mContext).sendBroadcastAsUser(any(), any(), any());
         doNothing().when(mContext).sendBroadcastMultiplePermissions(any(), any(), any(), any());
 
+        when(mUmInternal.exists(mZero.id)).thenReturn(true);
+        when(mUmInternal.exists(mZeroProfile.id)).thenReturn(true);
+        when(mUmInternal.exists(mZeroManagedProfile.id)).thenReturn(true);
+        when(mUmInternal.exists(mSecondary.id)).thenReturn(true);
+
         mContext.ensureTestableResources();
 
         List<ResolveInfo> approved = new ArrayList<>();

@@ -48,6 +48,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
+import android.view.accessibility.AccessibilityInteractionClient;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -119,9 +120,9 @@ public class A11yMenuOverlayLayout {
     public A11yMenuOverlayLayout(AccessibilityMenuService service, int initialPage) {
         mService = service;
         mDisplayManager = mService.getSystemService(DisplayManager.class);
-        configureLayout(initialPage);
         mHandler = new Handler(Looper.getMainLooper());
         mAccessibilityManager = mService.getSystemService(AccessibilityManager.class);
+        configureLayout(initialPage);
     }
 
     /** Creates Accessibility menu layout and configure layout parameters. */
@@ -158,6 +159,8 @@ public class A11yMenuOverlayLayout {
         mA11yMenuViewPager = new A11yMenuViewPager(mService);
         mA11yMenuViewPager.configureViewPagerAndFooter(mLayout, createShortcutList(), pageIndex);
         windowManager.addView(mLayout, mLayoutParameter);
+        AccessibilityInteractionClient.getInstance(mService).reportUiDrawn(
+                mService.getConnectionId());
         mLayout.setVisibility(lastVisibilityState);
         mA11yMenuViewPager.updateFooterState();
 

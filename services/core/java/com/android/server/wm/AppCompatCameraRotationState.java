@@ -19,8 +19,6 @@ package com.android.server.wm;
 import static android.app.WindowConfiguration.ROTATION_UNDEFINED;
 import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_180;
-import static android.view.Surface.ROTATION_270;
-import static android.view.Surface.ROTATION_90;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_CAMERA_COMPAT;
 import static com.android.server.wm.AppCompatCameraPolicy.TAG_CAMERA_COMPAT;
@@ -28,11 +26,11 @@ import static com.android.server.wm.AppCompatCameraPolicy.TAG_CAMERA_COMPAT;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.view.Display;
-import android.view.OrientationEventListener;
 import android.view.Surface;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
+import com.android.window.flags.Flags;
 
 /**
  * Provider for the camera rotation and sensor orientation info used to setup camera compat mode.
@@ -49,7 +47,7 @@ import com.android.internal.protolog.ProtoLog;
 class AppCompatCameraRotationState {
     @Nullable
     @VisibleForTesting
-    OrientationEventListener mOrientationEventListener;
+    WindowOrientationListener mOrientationEventListener;
 
     @NonNull
     private final WindowManagerService mWmService;
@@ -64,36 +62,49 @@ class AppCompatCameraRotationState {
         mCameraStateMonitor = cameraStateMonitor;
     }
 
-
-    /** Sets up listening to the orientation of the primary device if on an external display. */
-    void start() {
-        // TODO(b/495372418): start the listener only while external display is connected.
-        // Listen to orientation changes of the host device.
-        // TODO(b/497656545): enable listener and use wake lock more efficiently.
-        // setupSensorOrientationListener();
+    void dispose() {
+        disableSensorListener();
     }
 
-    /** Disables {@link OrientationEventListener} if set up. */
-    void dispose() {
+    void enableSensorListener() {
+        if (!Flags.cameraCompatConnectedDisplayTreatmentReenable()) {
+            return;
+        }
+        if (mOrientationEventListener != null) {
+            return;
+        }
+        mOrientationEventListener = new WindowOrientationListener(mWmService.mContext,
+                mWmService.mH, Surface.ROTATION_0) {
+            @Override
+            public void onProposedRotationChanged(@Surface.Rotation int rotation) {
+                synchronized (mWmService.mGlobalLock) {
+                    if (rotation != mDisplayRotationIfExternal) {
+                        mDisplayRotationIfExternal = rotation;
+                        AppCompatCameraPolicy.onCameraRotatedForExternalDisplay(mWmService,
+                                mDisplayRotationIfExternal);
+                    }
+                }
+            }
+
+            @Override
+            boolean isRotationResolverEnabled() {
+                return false; // Disable face detection
+            }
+
+            @Override
+            public boolean isKeyguardShowingAndNotOccluded() {
+                return mWmService.isKeyguardShowingAndNotOccluded();
+            }
+        };
+        mOrientationEventListener.enable();
+    }
+
+    void disableSensorListener() {
         if (mOrientationEventListener != null) {
             mOrientationEventListener.disable();
             mOrientationEventListener = null;
+            mDisplayRotationIfExternal = ROTATION_UNDEFINED;
         }
-    }
-
-    /** Creates and enables {@link OrientationEventListener}.  */
-    void setupSensorOrientationListener() {
-        mOrientationEventListener = new OrientationEventListener(mWmService.mContext) {
-            @Override
-            public void onOrientationChanged(int orientation) {
-                synchronized (mWmService.mGlobalLock) {
-                    mDisplayRotationIfExternal = transformSensorOrientationToDisplayRotation(
-                            orientation);
-                }
-            }
-        };
-
-        mOrientationEventListener.enable();
     }
 
     /**
@@ -126,11 +137,12 @@ class AppCompatCameraRotationState {
      *<p>This is the offset that apps should use to rotate the camera preview. Difference in this
      * value and what the app expects given their requested orientation informs camera compat setup.
      */
-    @Surface.Rotation
     int getCameraDeviceRotation(@NonNull DisplayContent displayContent) {
-        return (isExternalDisplay(displayContent)
-                && mDisplayRotationIfExternal != ROTATION_UNDEFINED)
-                ? mDisplayRotationIfExternal : displayContent.getRotation();
+        if (!Flags.cameraCompatConnectedDisplayTreatmentReenable()
+                || !isExternalDisplay(displayContent)) {
+            return displayContent.getRotation();
+        }
+        return mDisplayRotationIfExternal;
     }
 
     // TODO(b/425599049): support external cameras.
@@ -151,25 +163,6 @@ class AppCompatCameraRotationState {
         // `isPortraitCamera XOR !isDisplayInItsNaturalOrientation`.
         return isCameraDeviceNaturalOrientationPortrait(activity)
                 ^ !isDisplayInItsNaturalOrientation;
-    }
-
-    @Surface.Rotation
-    private int transformSensorOrientationToDisplayRotation(int orientation) {
-        // Sensor rotation is continuous, and counted in the opposite direction from display
-        // rotation.
-        final int displayRotationInt = ((360 - orientation) + 360) % 360;
-        // Choose the closest display rotation. When using the `OrientationEventListener`, this is
-        // the recommended way in developer documentation for apps to orient the preview or a
-        // captured image.
-        if (displayRotationInt > 45 && displayRotationInt <= 135) {
-            return ROTATION_90;
-        } else if (displayRotationInt > 135 && displayRotationInt <= 225) {
-            return ROTATION_180;
-        } else if (displayRotationInt > 225 && displayRotationInt <= 315) {
-            return ROTATION_270;
-        } else {
-            return ROTATION_0;
-        }
     }
 
     boolean isExternalDisplay(@NonNull DisplayContent displayContent) {

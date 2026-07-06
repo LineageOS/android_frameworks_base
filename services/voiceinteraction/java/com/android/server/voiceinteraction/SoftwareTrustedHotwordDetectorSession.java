@@ -229,7 +229,6 @@ final class SoftwareTrustedHotwordDetectorSession extends DetectorSession {
     @Override
     @SuppressWarnings("GuardedBy")
     void informRestartProcessLocked() {
-        // TODO(b/244598068): Check HotwordAudioStreamManager first
         Slog.v(TAG, "informRestartProcessLocked");
         mUpdateStateAfterStartFinished.set(false);
 

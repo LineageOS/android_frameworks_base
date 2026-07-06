@@ -9,6 +9,7 @@ package {
 
 android_test {
     name: "audiopolicytest",
+    team: "trendy_team_media_framework_audio",
     srcs: ["**/*.java"],
     static_libs: [
         "androidx.test.ext.junit",

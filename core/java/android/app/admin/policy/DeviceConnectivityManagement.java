@@ -475,7 +475,12 @@ public class DeviceConnectivityManagement {
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = BluetoothSharingValue.class,
             defaultValue = BLUETOOTH_SHARING_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                BLUETOOTH_SHARING_DISALLOWED,
+                                BLUETOOTH_SHARING_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
             new PolicyIdentifier<>("BLUETOOTH_SHARING");
 

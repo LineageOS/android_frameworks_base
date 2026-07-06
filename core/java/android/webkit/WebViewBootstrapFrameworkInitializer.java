@@ -15,7 +15,6 @@
  */
 package android.webkit;
 
-import android.annotation.FlaggedApi;
 import android.annotation.SystemApi;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
@@ -23,7 +22,6 @@ import android.content.Context;
 /**
  * Class for performing registration for webviewupdate service.
  */
-@FlaggedApi(Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class WebViewBootstrapFrameworkInitializer {
     private WebViewBootstrapFrameworkInitializer() {}
