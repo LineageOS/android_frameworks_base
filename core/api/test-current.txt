@@ -2239,6 +2239,7 @@ package android.media {
     method @FlaggedApi("android.media.audio.focus_freeze_test_api") @RequiresPermission("android.permission.QUERY_AUDIO_STATE") public long getFocusFadeOutDurationForTest();
     method @FlaggedApi("android.media.audio.focus_freeze_test_api") @RequiresPermission("android.permission.QUERY_AUDIO_STATE") public long getFocusUnmuteDelayAfterFadeOutForTest();
     method @Nullable public static android.media.AudioHalVersionInfo getHalVersion();
+    method @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public int getModeSessionSupport();
     method public static final int[] getPublicStreamTypes();
     method @NonNull public java.util.List<android.media.audiopolicy.AudioMix> getRegisteredPolicyMixes();
     method @NonNull public java.util.List<Integer> getReportedSurroundFormats();
@@ -2260,6 +2261,8 @@ package android.media {
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public void setVolumeControllerLongPressTimeoutEnabled(boolean);
     method @FlaggedApi("android.media.audio.focus_exclusive_with_recording") @RequiresPermission(android.Manifest.permission.QUERY_AUDIO_STATE) public boolean shouldNotificationSoundPlay(@NonNull android.media.AudioAttributes);
     method public void waitForAudioHandlerBarrier();
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int MODE_SESSION_SUPPORT_CONCURRENT = 2; // 0x2
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int MODE_SESSION_SUPPORT_MULTI_DEVICE = 1; // 0x1
   }
 
   public static final class AudioRecord.MetricsConstants {

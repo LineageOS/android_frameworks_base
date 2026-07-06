@@ -91,6 +91,7 @@ import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 import static com.android.media.audio.Flags.ringMyCar;
 import static com.android.media.audio.Flags.ringerModeAffectsAlarm;
 import static com.android.media.audio.Flags.streamAssistantNotAliasedToMusic;
+import static com.android.media.audio.Flags.callCentralizationImpl;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_HARDENING_REPORTED__API_TYPE__AUDIO_HARDENING_API_TYPE_PLAYBACK;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_DISCOURAGED_API_USAGE_REPORTED__API_CATEGORY__AUDIO_API_VOLUME;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_DISCOURAGED_API_USAGE_REPORTED__API_CATEGORY__AUDIO_API_MUTE_STREAM;
@@ -12493,6 +12494,17 @@ public class AudioService extends IAudioService.Stub
         Objects.requireNonNull(callback);
 
         return mDeviceBroker.createAudioModeSession(request, callback);
+    }
+
+    @Override
+    @android.annotation.EnforcePermission(android.Manifest.permission.MODIFY_PHONE_STATE)
+    public int getModeSessionSupport() {
+        super.getModeSessionSupport_enforcePermission();
+        int support = 0;
+        if (callCentralizationImpl()) {
+            support |= AudioManager.MODE_SESSION_SUPPORT_MULTI_DEVICE;
+        }
+        return support;
     }
 
     /** only public for mocking/spying, do not call outside of AudioService */
