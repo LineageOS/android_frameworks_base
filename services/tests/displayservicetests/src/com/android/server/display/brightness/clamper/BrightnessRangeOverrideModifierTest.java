@@ -16,9 +16,14 @@
 
 package com.android.server.display.brightness.clamper;
 
+import static android.hardware.display.BrightnessRangeOverrideRequest.ANIMATION_DURATION_UNSET;
 import static android.os.PowerManager.BRIGHTNESS_MAX;
 import static android.os.PowerManager.BRIGHTNESS_MIN;
+
+import static com.android.server.display.DisplayBrightnessState.CUSTOM_ANIMATION_DURATION_NOT_SET;
+
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
@@ -27,10 +32,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import android.hardware.display.BrightnessInfo;
 import android.hardware.display.BrightnessRangeOverrideRequest;
 import android.os.IBinder;
-import android.os.PowerManager;
 import android.os.RemoteException;
 import android.testing.TestableContext;
 
@@ -44,10 +47,8 @@ import com.android.server.testutils.TestHandler;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.mockito.ArgumentMatchers;
-import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
+import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
@@ -288,11 +289,167 @@ public class BrightnessRangeOverrideModifierTest {
         mModifier.apply(/* request= */ null, stateBuilder);
         assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f);
 
-        setBrightnessRange(PowerManager.BRIGHTNESS_MIN, PowerManager.BRIGHTNESS_MAX);
+        setBrightnessRange(BRIGHTNESS_MIN, BRIGHTNESS_MAX);
 
         stateBuilder.setBrightness(0.9f);
         mModifier.apply(/* request= */ null, stateBuilder);
         assertThat(stateBuilder.getBrightness()).isEqualTo(0.9f);
+    }
+
+    @Test
+    public void apply_activationWithUnsetAnimationDuration_setsFastChangeOnlyOnActivation() {
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        setBrightnessRange(0.2f, 0.8f, REASON, ANIMATION_DURATION_UNSET);
+
+        stateBuilder.setIsSlowChange(true);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f); // range applied
+        assertThat(stateBuilder.isSlowChange()).isFalse(); // fast change applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis())
+                .isEqualTo(CUSTOM_ANIMATION_DURATION_NOT_SET);
+
+        stateBuilder.setIsSlowChange(true);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f); // range still applied
+        assertThat(stateBuilder.isSlowChange()).isTrue(); // fast change NOT applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis())
+                .isEqualTo(CUSTOM_ANIMATION_DURATION_NOT_SET);
+    }
+
+    @Test
+    public void apply_activationWithCustomAnimationDuration_setsDurationOnlyOnActivation() {
+        long animationDuration = 500;
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        setBrightnessRange(0.2f, 0.8f, REASON, animationDuration);
+
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f);
+        assertThat(stateBuilder.getCustomAnimationDurationMillis()).isEqualTo(animationDuration);
+
+        stateBuilder.setCustomAnimationDurationMillis(CUSTOM_ANIMATION_DURATION_NOT_SET);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f); // range still applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis())
+                .isEqualTo(CUSTOM_ANIMATION_DURATION_NOT_SET); // custom duration NOT applied
+    }
+
+    @Test
+    public void apply_deactivationWithUnsetAnimationDuration_setsFastChangeOnlyOnDeactivation() {
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+
+        // Activate override range.
+        setBrightnessRange(0.2f, 0.8f, REASON, ANIMATION_DURATION_UNSET);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+
+        // Deactivate override range.
+        setBrightnessRange(BRIGHTNESS_MIN, BRIGHTNESS_MAX, REASON, ANIMATION_DURATION_UNSET);
+        stateBuilder.setIsSlowChange(true);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.9f); // range not applied
+        assertThat(stateBuilder.isSlowChange()).isFalse(); // fast change applied
+
+        stateBuilder.setIsSlowChange(true);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.9f); // range not applied
+        assertThat(stateBuilder.isSlowChange()).isTrue(); // fast change NOT applied
+    }
+
+    @Test
+    public void apply_deactivationWithCustomAnimationDuration_setsDurationOnlyOnDeactivation() {
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+
+        // Activate override range.
+        setBrightnessRange(0.2f, 0.8f, REASON, ANIMATION_DURATION_UNSET);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+
+        // Deactivate override range with custom duration.
+        long animationDuration = 500;
+        setBrightnessRange(BRIGHTNESS_MIN, BRIGHTNESS_MAX, REASON, animationDuration);
+        stateBuilder.setBrightness(0.9f);
+        stateBuilder.setCustomAnimationDurationMillis(CUSTOM_ANIMATION_DURATION_NOT_SET);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.9f);
+        assertThat(stateBuilder.getCustomAnimationDurationMillis()).isEqualTo(animationDuration);
+
+        // Next time the override is not applied the custom animation duration is not set.
+        stateBuilder.setCustomAnimationDurationMillis(CUSTOM_ANIMATION_DURATION_NOT_SET);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.9f); // range not applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis())
+                .isEqualTo(CUSTOM_ANIMATION_DURATION_NOT_SET); // custom duration NOT applied
+    }
+
+    @Test
+    public void apply_multipleRequestsWithCustomAnimationDuration_lastRequestToUpdateRangeWins() {
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        stateBuilder.setBrightness(0.9f);
+        stateBuilder.setCustomAnimationDurationMillis(CUSTOM_ANIMATION_DURATION_NOT_SET);
+
+        setBrightnessRange(0.2f, 0.8f, REASON, 100L, mToken);
+        setBrightnessRange(0.2f, 0.7f, REASON, 200L, mToken); // last to update range wins.
+        setBrightnessRange(0.2f, 0.7f, REASON, 300L, mToken);
+
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getCustomAnimationDurationMillis()).isEqualTo(200L);
+    }
+
+    @Test
+    public void apply_rangeUnchangedWithCustomAnimationDuration_doesNotApplyNewDuration() {
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        long animationDuration = 100;
+        setBrightnessRange(0.2f, 0.8f, REASON, animationDuration);
+
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f); // range applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis()).isEqualTo(animationDuration);
+
+        // Same range with new duration, duration ignored
+        long newAnimationDuration = 200;
+        setBrightnessRange(0.2f, 0.8f, REASON + 1, newAnimationDuration, mToken);
+        stateBuilder.setCustomAnimationDurationMillis(CUSTOM_ANIMATION_DURATION_NOT_SET);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f); // range applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis())
+                .isEqualTo(CUSTOM_ANIMATION_DURATION_NOT_SET); // custom duration NOT applied
+
+        // Wider range with new duration, duration ignored
+        setBrightnessRange(0.1f, 0.9f, REASON + 1, newAnimationDuration, mToken);
+        stateBuilder.setCustomAnimationDurationMillis(CUSTOM_ANIMATION_DURATION_NOT_SET);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f); // range applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis())
+                .isEqualTo(CUSTOM_ANIMATION_DURATION_NOT_SET); // custom duration NOT applied
+    }
+
+    @Test
+    public void apply_rangeUpdatedWithCustomAnimationDuration_appliesNewDuration() {
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        long animationDuration = 100;
+        setBrightnessRange(0.2f, 0.8f, REASON, animationDuration);
+
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.8f); // range applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis()).isEqualTo(animationDuration);
+
+        // Smaller range with new duration, duration applied
+        long newAnimationDuration = 200;
+        setBrightnessRange(0.2f, 0.7f, REASON + 1, newAnimationDuration, mToken);
+        stateBuilder.setCustomAnimationDurationMillis(CUSTOM_ANIMATION_DURATION_NOT_SET);
+        stateBuilder.setBrightness(0.9f);
+        mModifier.apply(/* request= */ null, stateBuilder);
+        assertThat(stateBuilder.getBrightness()).isEqualTo(0.7f); // new range applied
+        assertThat(stateBuilder.getCustomAnimationDurationMillis()).isEqualTo(newAnimationDuration);
     }
 
     @Test
@@ -316,8 +473,8 @@ public class BrightnessRangeOverrideModifierTest {
         setBrightnessRange(0.5f, 0.6f, REASON);
         state = new BrightnessClamperController.ModifiersAggregatedState();
         mModifier.applyStateChange(state);
-        assertThat(state.mMinOverrideBrightness).isEqualTo(PowerManager.BRIGHTNESS_MIN);
-        assertThat(state.mMaxOverrideBrightness).isEqualTo(PowerManager.BRIGHTNESS_MAX);
+        assertThat(state.mMinOverrideBrightness).isEqualTo(BRIGHTNESS_MIN);
+        assertThat(state.mMaxOverrideBrightness).isEqualTo(BRIGHTNESS_MAX);
     }
 
     @Test
@@ -345,7 +502,18 @@ public class BrightnessRangeOverrideModifierTest {
     }
 
     private void setBrightnessRange(float min, float max, int reason, IBinder token) {
-        mModifier.setBrightnessRange(new BrightnessRangeOverride(min, max, reason, token));
+        setBrightnessRange(min, max, reason, ANIMATION_DURATION_UNSET, token);
+    }
+
+    private void setBrightnessRange(float min, float max, int reason,
+            long animationDurationMillis) {
+        setBrightnessRange(min, max, reason, animationDurationMillis, mToken);
+    }
+
+    private void setBrightnessRange(float min, float max, int reason, long animationDurationMillis,
+            IBinder token) {
+        mModifier.setBrightnessRange(new BrightnessRangeOverride(min, max, reason,
+                animationDurationMillis, token));
         mTestHandler.flush();
     }
 

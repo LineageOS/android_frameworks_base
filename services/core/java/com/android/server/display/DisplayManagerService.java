@@ -5046,7 +5046,11 @@ public final class DisplayManagerService extends SystemService {
                     "Invalid brightness range: [" + minBrightness + ", " + maxBrightness + "] unit="
                             + brightnessUnitToString(brightnessUnit));
         }
-        return new BrightnessRangeOverride(rawMinBrightness, rawMaxBrightness, request.getReason(),
+        return new BrightnessRangeOverride(
+                rawMinBrightness,
+                rawMaxBrightness,
+                request.getReason(),
+                request.getAnimationDurationMillis(),
                 token);
     }
 
