@@ -546,12 +546,15 @@ public class DisplayWhiteBalanceController implements
         float ambientBrightness = mBrightnessFilter.getEstimate(time);
         mLatestAmbientBrightness = ambientBrightness;
 
-        if (ambientColorTemperature != -1.0f && ambientBrightness != -1.0f
-                && lowLightAmbientBrightnessToBiasSpline != null) {
+        if (ambientBrightness != -1.0f && lowLightAmbientBrightnessToBiasSpline != null) {
             float bias = lowLightAmbientBrightnessToBiasSpline.interpolate(ambientBrightness);
-            ambientColorTemperature =
-                    bias * ambientColorTemperature + (1.0f - bias)
-                    * lowLightAmbientColorTemperature;
+            if (ambientColorTemperature != -1.0f) {
+                ambientColorTemperature =
+                        bias * ambientColorTemperature + (1.0f - bias)
+                        * lowLightAmbientColorTemperature;
+            } else if (bias == 0.0f) {
+                ambientColorTemperature = lowLightAmbientColorTemperature;
+            }
             mLatestLowLightBias = bias;
         }
         if (ambientColorTemperature != -1.0f && ambientBrightness != -1.0f
