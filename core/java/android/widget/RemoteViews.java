@@ -16,7 +16,6 @@
 
 package android.widget;
 
-import static android.Manifest.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS;
 import static android.appwidget.flags.Flags.FLAG_DRAW_DATA_PARCEL;
 import static android.appwidget.flags.Flags.FLAG_REMOTE_VIEWS_PROTO;
 import static android.appwidget.flags.Flags.FLAG_XR_WIDGETS_SUPPORT;
@@ -42,7 +41,6 @@ import android.annotation.LayoutRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Px;
-import android.annotation.RequiresPermission;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
 import android.annotation.SuppressLint;
@@ -8835,19 +8833,10 @@ public class RemoteViews implements Parcelable, Filter {
      * method returns the draw instructions of the smallest child view (for sized layouts) or the
      * portrait child view (for orientation layouts).
      *
-     * <p>Note: As {@code RemoteViews} is a parcelable data container, the required permission
-     * {@code READ_REMOTEVIEWS_DRAW_INSTRUCTIONS} is enforced at the
-     * system service IPC boundary (such as within {@code AppWidgetService}). When an unprivileged
-     * caller receives or queries a {@code RemoteViews}, any attached draw instructions are
-     * stripped prior to IPC delivery.
-     *
      * @return The {@link DrawInstructions} object, or {@code null} if this {@code RemoteViews} does
      *         not contain draw instructions.
      */
-    @Hide
-    @SystemApi
     @FlaggedApi(FLAG_XR_WIDGETS_SUPPORT)
-    @RequiresPermission(value = READ_REMOTEVIEWS_DRAW_INSTRUCTIONS, conditional = true)
     @Nullable
     public DrawInstructions getDrawInstructions() {
         if (hasSizedRemoteViews()) {
@@ -10894,12 +10883,17 @@ public class RemoteViews implements Parcelable, Filter {
          *
          * <p>Each element in the list is a standalone {@code byte[]} representing a separate
          * serialized draw instruction payload.
+         *
+         * <p>Note: This method is used to retrieve the raw byte payloads of the draw instructions
+         * (e.g. for custom rendering by passing them to a RemoteCompose player) rather than
+         * using the high-level RemoteViews inflation mechanism.
+         *
+         * @return The list of serialized draw instructions, where each element is a
+         *         standalone {@code byte[]} representing a separate serialized draw instruction.
          */
-        @Hide
-        @SystemApi
         @FlaggedApi(FLAG_XR_WIDGETS_SUPPORT)
         @NonNull
-        public List<byte[]> getInstructionsBytes() {
+        public List<byte[]> getDrawInstructionsBytes() {
             final List<byte[]> copy = new ArrayList<>(mInstructions.size());
             for (byte[] instruction : mInstructions) {
                 copy.add(instruction.clone());
