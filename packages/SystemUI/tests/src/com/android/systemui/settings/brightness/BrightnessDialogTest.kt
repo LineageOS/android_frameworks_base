@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.timeout
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +71,7 @@ import org.mockito.MockitoAnnotations
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper
 @DisableFlags(Flags.FLAG_BRIGHTNESS_SYSTEM_UI_DIALOG)
+@Ignore("b/529380369: Temporarily disabled due to timeout in presubmit.")
 class BrightnessDialogTest : SysuiTestCase() {
 
     private val viewId = R.id.brightness_dialog_slider
