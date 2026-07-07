@@ -23,6 +23,7 @@ import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.Flags
+import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
 import com.android.systemui.dump.util.printSection
@@ -45,7 +46,8 @@ class ImeSwitcherMenuDialogDelegate
 @AssistedInject
 constructor(
     @Assisted private val context: Context,
-    @Assisted @param:IMPickerEntryPoint private val entryPoint: Int,
+    @Assisted("entryPoint") @param:IMPickerEntryPoint private val entryPoint: Int,
+    @Assisted("buttonGravity") private val buttonGravity: Int,
     @Assisted private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
     private val sysuiDialogFactory: SystemUIDialogFactory,
 ) : SystemUIDialog.Delegate, ImeSwitcherMenuUi {
@@ -83,11 +85,9 @@ constructor(
                     // token with other IME windows based on type vs. grouping based on whichever
                     // token happens to get selected by the system later on.
                     token = dialog.context.windowContextToken
-                    gravity =
-                        Gravity.getAbsoluteGravity(
-                            Gravity.BOTTOM or Gravity.END,
-                            dialog.context.resources.configuration.layoutDirection,
-                        )
+                    // TODO(b/447071845): Consider converting buttonGravity into state flow to
+                    // handle changes while dialog is open.
+                    gravity = resolveGravity(entryPoint, buttonGravity)
                     x = defaultOffset
                     y = defaultOffset
                     privateFlags =
@@ -150,6 +150,23 @@ constructor(
     val isShowing: Boolean
         get() = currentDialog?.isShowing == true
 
+    /** Resolves the gravity for the IME Switcher Menu. */
+    private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int, buttonGravity: Int): Int {
+        val gravity =
+            if (Flags.imeSwitcherMenuPosition()) {
+                when (entryPoint) {
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR -> buttonGravity
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR -> {
+                        Gravity.BOTTOM or Gravity.END
+                    }
+                    else -> Gravity.CENTER
+                }
+            } else {
+                Gravity.BOTTOM or Gravity.END
+            }
+        return Gravity.getAbsoluteGravity(gravity, context.resources.configuration.layoutDirection)
+    }
+
     override fun dump(pw: IndentingPrintWriter, description: String) {
         pw.run { printSection("$TAG $description") { println("isShowing: $isShowing") } }
     }
@@ -159,7 +176,8 @@ constructor(
 
         override fun create(
             context: Context,
-            @IMPickerEntryPoint entryPoint: Int,
+            @Assisted("entryPoint") @IMPickerEntryPoint entryPoint: Int,
+            @Assisted("buttonGravity") buttonGravity: Int,
             viewModelFactory: (Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuDialogDelegate
     }

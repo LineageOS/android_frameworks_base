@@ -4471,6 +4471,14 @@ public class InputMethodService extends AbstractInputMethodService {
     }
 
     /**
+     * Called when the IME switch button was long clicked from the client.
+     */
+    @Hide
+    final void onImeSwitchButtonLongClickFromClient() {
+        mPrivOps.onImeSwitchButtonLongClickFromClient(getDisplayId());
+    }
+
+    /**
      * Used to inject custom {@link InputMethodServiceInternal}.
      *
      * @return the {@link InputMethodServiceInternal} to be used.
@@ -4744,6 +4752,11 @@ public class InputMethodService extends AbstractInputMethodService {
         @Override
         public void onImeSwitchButtonClickFromClient() {
             InputMethodService.this.onImeSwitchButtonClickFromClient();
+        }
+
+        @Override
+        public void onImeSwitchButtonLongClickFromClient() {
+            InputMethodService.this.onImeSwitchButtonLongClickFromClient();
         }
 
         @Override

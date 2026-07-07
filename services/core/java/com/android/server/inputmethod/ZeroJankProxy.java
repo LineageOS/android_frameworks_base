@@ -223,8 +223,8 @@ final class ZeroJankProxy implements IInputMethodManagerImpl.Callback {
 
     @Override
     public void showInputMethodPickerFromClient(IInputMethodClient client,
-            int auxiliarySubtypeMode) {
-        mInner.showInputMethodPickerFromClient(client, auxiliarySubtypeMode);
+            int auxiliarySubtypeMode, @IMPickerEntryPoint int entryPoint) {
+        mInner.showInputMethodPickerFromClient(client, auxiliarySubtypeMode, entryPoint);
     }
 
     @IInputMethodManagerImpl.PermissionVerified(allOf = {

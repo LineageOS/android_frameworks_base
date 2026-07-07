@@ -46,7 +46,6 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController.Appearance;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -160,6 +159,11 @@ public final class NavigationBarController implements Window.DecorCallback,
          * Callback when the IME switcher button in the navigation bar is clicked.
          */
         void onImeSwitchButtonClickFromClient();
+
+        /**
+         * Callback when the IME switcher button in the navigation bar is long clicked.
+         */
+        void onImeSwitchButtonLongClickFromClient();
 
         /**
          * Callback to notify the delegate whether a custom IME switcher button should be
@@ -608,7 +612,7 @@ public final class NavigationBarController implements Window.DecorCallback,
 
     @Override
     public boolean onImeSwitchButtonLongClick(View v) {
-        v.getContext().getSystemService(InputMethodManager.class).showInputMethodPicker();
+        mDelegate.onImeSwitchButtonLongClickFromClient();
         return true;
     }
 

@@ -4224,7 +4224,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
     @Override
     public void showInputMethodPickerFromClient(IInputMethodClient client,
-            int auxiliarySubtypeMode) {
+            int auxiliarySubtypeMode, @IMPickerEntryPoint int entryPoint) {
         if (mConcurrentMultiUserModeEnabled) {
             Slog.w(TAG, "showInputMethodPickerFromClient is not enabled on automotive");
             return;
@@ -4244,8 +4244,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     ? userData.mCurClient.mSelfReportedDisplayId : DEFAULT_DISPLAY;
             mHandler.post(() -> {
                 synchronized (ImfLock.class) {
-                    showInputMethodPickerLocked(auxiliarySubtypeMode,
-                            InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT, displayId, userId);
+                    showInputMethodPickerLocked(auxiliarySubtypeMode, entryPoint, displayId,
+                            userId);
                 }
             });
         }
@@ -4313,7 +4313,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             final int userId = resolveImeUserIdFromDisplayIdLocked(displayId);
             final var userData = getUserData(userId);
 
-            onImeSwitchButtonClickLocked(displayId, userData);
+            onImeSwitchButtonClickLocked(displayId,
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR, userData);
         }
     }
 
@@ -4322,19 +4323,35 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      * this will either switch to the next IME/subtype, or show the input method picker dialog.
      *
      * @param displayId The ID of the display where the input method picker dialog should be shown.
+     * @param entryPoint The entry point from which the button was clicked.
      * @param userData  The data of the user for which to switch IMEs or show the picker dialog.
      */
     @BinderThread
     @GuardedBy("ImfLock.class")
-    private void onImeSwitchButtonClickLocked(int displayId, @NonNull UserData userData) {
+    private void onImeSwitchButtonClickLocked(int displayId,
+            @IMPickerEntryPoint int entryPoint, @NonNull UserData userData) {
         final int userId = userData.mUserId;
         if (hasMultipleSubtypesForSwitcher(true /* nonAuxOnly */, userId)) {
             switchToNextInputMethodLocked(false /* onlyCurrentIme */, userData);
         } else {
             showInputMethodPickerFromSystem(
                     InputMethodManager.SHOW_IM_PICKER_MODE_INCLUDE_AUXILIARY_SUBTYPES,
-                    InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT, displayId);
+                    entryPoint, displayId);
         }
+    }
+
+    /**
+     * Handles a long-click on the IME switch button generated in the navigation bar owned by Input
+     * Method Service.
+     *
+     * @param displayId The ID of the display where the input method picker dialog should be shown.
+     * @param userData  The data of the user for which to switch IMEs or show the picker dialog.
+     */
+    @GuardedBy("ImfLock.class")
+    private void onImeSwitchButtonLongClickLocked(int displayId, @NonNull UserData userData) {
+        showInputMethodPickerFromSystem(
+                InputMethodManager.SHOW_IM_PICKER_MODE_INCLUDE_AUXILIARY_SUBTYPES,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR, displayId);
     }
 
     /**
@@ -6977,7 +6994,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 if (!calledWithValidTokenLocked(mToken, mUserData)) {
                     return;
                 }
-                mImms.onImeSwitchButtonClickLocked(displayId, mUserData);
+                mImms.onImeSwitchButtonClickLocked(displayId,
+                        InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR, mUserData);
+            }
+        }
+
+        @BinderThread
+        @Override
+        public void onImeSwitchButtonLongClickFromClient(int displayId) {
+            synchronized (ImfLock.class) {
+                if (!calledWithValidTokenLocked(mToken, mUserData)) {
+                    return;
+                }
+                mImms.onImeSwitchButtonLongClickLocked(displayId, mUserData);
             }
         }
 

@@ -8,6 +8,7 @@ import com.android.app.displaylib.DisplaysWithDecorationsRepositoryCompat
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.inputmethod.ui.binder.ImeSwitcherMenuBinder
 import com.android.systemui.model.SysUiState
 import com.android.systemui.navigationbar.gestural.EdgeBackGestureHandler
 import com.android.systemui.plugins.statusbar.StatusBarStateController
@@ -65,7 +66,9 @@ class TaskbarDelegateTest : SysuiTestCase() {
     @Mock lateinit var mStatusBarStateController: StatusBarStateController
     @Mock lateinit var mDisplayTracker: DisplayTracker
     @Mock lateinit var mHandler: Handler
-    @Mock lateinit var mDisplaysWithDecorationsRepositoryCompat: DisplaysWithDecorationsRepositoryCompat
+    @Mock lateinit var mImeSwitcherMenuBinder: ImeSwitcherMenuBinder
+    @Mock
+    lateinit var mDisplaysWithDecorationsRepositoryCompat: DisplaysWithDecorationsRepositoryCompat
     @Mock lateinit var mCoroutineDispatcher: CoroutineDispatcher
 
     @Before
@@ -87,6 +90,7 @@ class TaskbarDelegateTest : SysuiTestCase() {
                 mLightBarControllerFactory,
                 mStatusBarKeyguardViewManager,
                 mStatusBarStateController,
+                mImeSwitcherMenuBinder,
                 mHandler,
             )
         mTaskbarDelegate.setDependencies(

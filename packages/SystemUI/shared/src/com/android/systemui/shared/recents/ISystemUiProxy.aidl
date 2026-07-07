@@ -201,5 +201,11 @@ interface ISystemUiProxy {
      */
     oneway void onOverviewHidden(int displayId) = 62;
 
-    // Next id = 63
+    /**
+     * Notifies SystemUI that the IME switcher button position has changed.
+     * @param buttonGravity Gravity value describing the position (e.g. Gravity.BOTTOM | Gravity.END).
+     */
+    oneway void notifyImeSwitcherButtonPositionChanged(int buttonGravity) = 63;
+
+    // Next id = 64
 }
