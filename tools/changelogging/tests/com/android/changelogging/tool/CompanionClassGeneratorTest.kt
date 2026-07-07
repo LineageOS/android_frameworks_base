@@ -153,6 +153,7 @@ class CompanionClassGeneratorTest : TestBase() {
         try {
             val psiFile = setUpTestEnvironment(originalCode)
             val graph = TrackedGraph(types, fields, nonInstrumentableClasses)
+            PolymorphismAnalyzer().analyze(graph)
             ImmutabilityAnalyzer().analyze(graph)
             DirtyBitAssigner().assign(graph)
             actualFiles = CompanionClassGenerator(graph).generate(psiFile)

@@ -91,21 +91,29 @@ class ExternalTrackedElementFinder(private val project: Project) : AbstractTrack
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "left",
                                 fieldTypeFqn = "int",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.LEFT"),
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "top",
                                 fieldTypeFqn = "int",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.TOP"),
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "right",
                                 fieldTypeFqn = "int",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.RIGHT"),
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "bottom",
                                 fieldTypeFqn = "int",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.BOTTOM"),
                             ),
                         ),
                     ),
@@ -116,11 +124,15 @@ class ExternalTrackedElementFinder(private val project: Project) : AbstractTrack
                                 containingClassFqn = "android.graphics.Point",
                                 fieldName = "x",
                                 fieldTypeFqn = "int",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Point.PointProto.X"),
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Point",
                                 fieldName = "y",
                                 fieldTypeFqn = "int",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Point.PointProto.Y"),
                             ),
                         ),
                     ),

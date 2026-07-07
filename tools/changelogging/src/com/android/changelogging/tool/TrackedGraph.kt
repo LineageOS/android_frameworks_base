@@ -17,6 +17,7 @@
 package com.android.changelogging.tool
 
 import com.android.changelogging.tool.TrackedParent as RawTrackedParent
+import kotlin.properties.Delegates
 
 class TrackedGraph(
     rawTypes: List<TrackedType>,
@@ -26,7 +27,7 @@ class TrackedGraph(
     class Type(
         val fqn: String,
         val entryPointProto: List<String>,
-        val isPolymorphic: Boolean,
+        var isPolymorphic: Boolean,
         val isInstrumentable: Boolean,
     ) {
         lateinit var fields: List<Field>
@@ -42,19 +43,21 @@ class TrackedGraph(
         val collectionType: CollectionType,
         val proto: Proto,
         val transform: TransformType,
-        val isPolymorphic: Boolean,
         val isNullable: Boolean,
         val isFinal: Boolean,
     ) {
         lateinit var containingClass: Type
         var isImmutable = false
         var dirtyBitIndex: Int? = null
+        var isPolymorphic: Boolean by Delegates.notNull()
 
         val isNested
             get() = type is FieldType.Nested
 
         override fun toString(): String =
             "TrackedGraph.Field(containingClass=${containingClass.fqn}, type=${type.fqn}, name=$name)"
+
+        fun toUserFacingString(): String = "${containingClass.fqn}#$name"
     }
 
     data class TrackedParent(val type: Type, val proto: Proto, var dirtyBitIndex: Int? = null)
@@ -131,7 +134,6 @@ class TrackedGraph(
                             proto = proto,
                             isNullable = rawField.nullable,
                             transform = rawField.transform,
-                            isPolymorphic = rawField.isPolymorphic,
                             isFinal = rawField.isFinal,
                         )
                     rawField to field

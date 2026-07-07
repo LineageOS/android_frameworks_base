@@ -286,9 +286,8 @@ class ImmutabilityAnalyzerTest {
                 fieldName = "mField",
                 isNested = true,
                 isFinal = true,
-                isPolymorphic = true,
             )
-        val rawInterfaceB = TrackedType(classFqn = "com.example.InterfaceB")
+        val rawInterfaceB = TrackedType(classFqn = "com.example.InterfaceB", isPolymorphic = true)
 
         val graph = runAnalysis(listOf(rawClassA, rawInterfaceB), listOf(rawFieldA))
 
@@ -461,6 +460,7 @@ class ImmutabilityAnalyzerTest {
 
     private fun runAnalysis(types: List<TrackedType>, fields: List<TrackedField>): TrackedGraph {
         val graph = TrackedGraph(types, fields)
+        PolymorphismAnalyzer().analyze(graph)
         ImmutabilityAnalyzer().analyze(graph)
         return graph
     }
