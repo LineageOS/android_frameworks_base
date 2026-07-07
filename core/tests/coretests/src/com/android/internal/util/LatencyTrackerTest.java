@@ -25,7 +25,6 @@ import static com.android.internal.util.LatencyTracker.STATSD_ACTION;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
-import android.platform.test.annotations.DisabledOnRavenwood;
 import android.provider.DeviceConfig;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -50,7 +49,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @RunWith(AndroidJUnit4.class)
-@DisabledOnRavenwood(blockedBy = DeviceConfig.class)
 public class LatencyTrackerTest {
 
     private static final String ENUM_NAME_PREFIX = "UIACTION_LATENCY_REPORTED__ACTION__";
@@ -72,7 +70,9 @@ public class LatencyTrackerTest {
 
     @After
     public void tearDown() throws Exception {
-        mLatencyTracker.stopListeningForLatencyTrackerConfigChanges();
+        if (mLatencyTracker != null) {
+            mLatencyTracker.stopListeningForLatencyTrackerConfigChanges();
+        }
         DeviceConfig.setProperties(
                 new DeviceConfig.Properties.Builder(NAMESPACE_LATENCY_TRACKER).build());
         DeviceConfig.setSyncDisabledMode(mInitialSyncDisabledMode);
