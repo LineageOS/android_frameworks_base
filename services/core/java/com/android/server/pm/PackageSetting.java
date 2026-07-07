@@ -56,7 +56,6 @@ import android.util.Slog;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
 
-import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.LibraryAlignmentInfo;
 import com.android.internal.pm.parsing.pkg.AndroidPackageInternal;
@@ -221,7 +220,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     @NonNull
     private PackageKeySetData keySetData = new PackageKeySetData();
 
-    @GuardedBy("mUserStates")
+    // TODO: Access is not locked.
     @NonNull
     private final SparseArray<PackageUserStateImpl> mUserStates = new SparseArray<>();
 
@@ -444,11 +443,9 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
      */
     public PackageSetting setFirstInstallTime(long firstInstallTime, int userId) {
         if (userId == UserHandle.USER_ALL) {
-            synchronized (mUserStates) {
-                int userStateCount = mUserStates.size();
-                for (int i = 0; i < userStateCount; i++) {
-                    mUserStates.valueAt(i).setFirstInstallTimeMillis(firstInstallTime);
-                }
+            int userStateCount = mUserStates.size();
+            for (int i = 0; i < userStateCount; i++) {
+                mUserStates.valueAt(i).setFirstInstallTimeMillis(firstInstallTime);
             }
         } else {
             modifyUserState(userId).setFirstInstallTimeMillis(firstInstallTime);
@@ -923,20 +920,14 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                 ? Arrays.copyOf(other.usesStaticLibrariesVersions,
                 other.usesStaticLibrariesVersions.length) : null;
 
-        // Retrieve a clone of other's user states first to avoid nested locking on
-        // other.mUserStates and this.mUserStates, preventing potential deadlocks.
-        final var otherStates = other.getUserStates();
-        synchronized (mUserStates) {
-            for (int i = 0; i < otherStates.size(); i++) {
-                final int userId = otherStates.keyAt(i);
-                final PackageUserStateImpl userState =
-                        (PackageUserStateImpl) otherStates.valueAt(i);
-                if (sealedSnapshot) {
-                    mUserStates.put(userId, userState.snapshot());
-                } else {
-                    userState.setWatchable(this);
-                    mUserStates.put(userId, userState);
-                }
+        for (int i = 0; i < other.mUserStates.size(); i++) {
+            if (sealedSnapshot) {
+                mUserStates.put(other.mUserStates.keyAt(i),
+                        other.mUserStates.valueAt(i).snapshot());
+            } else {
+                var userState = other.mUserStates.valueAt(i);
+                userState.setWatchable(this);
+                mUserStates.put(other.mUserStates.keyAt(i), userState);
             }
         }
 
@@ -952,37 +943,31 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
 
     @VisibleForTesting
     PackageUserStateImpl modifyUserState(int userId) {
-        synchronized (mUserStates) {
-            PackageUserStateImpl state = mUserStates.get(userId);
-            if (state == null) {
-                state = new PackageUserStateImpl(this);
-                mUserStates.put(userId, state);
-                onChanged();
-            }
-            return state;
+        PackageUserStateImpl state = mUserStates.get(userId);
+        if (state == null) {
+            state = new PackageUserStateImpl(this);
+            mUserStates.put(userId, state);
+            onChanged();
         }
+        return state;
     }
 
     public PackageUserStateImpl getOrCreateUserState(@UserIdInt int userId) {
-        synchronized (mUserStates) {
-            PackageUserStateImpl state = mUserStates.get(userId);
-            if (state == null) {
-                state = new PackageUserStateImpl(this);
-                mUserStates.put(userId, state);
-            }
-            return state;
+        PackageUserStateImpl state = mUserStates.get(userId);
+        if (state == null) {
+            state = new PackageUserStateImpl(this);
+            mUserStates.put(userId, state);
         }
+        return state;
     }
 
     @NonNull
     public PackageUserStateInternal readUserState(int userId) {
-        synchronized (mUserStates) {
-            PackageUserStateInternal state = mUserStates.get(userId);
-            if (state == null) {
-                return PackageUserStateInternal.DEFAULT;
-            }
-            return state;
+        PackageUserStateInternal state = mUserStates.get(userId);
+        if (state == null) {
+            return PackageUserStateInternal.DEFAULT;
         }
+        return state;
     }
 
     void setEnabled(int state, int userId, String callingPackage) {
@@ -1401,23 +1386,19 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     void removeUser(int userId) {
-        synchronized (mUserStates) {
-            mUserStates.delete(userId);
-        }
+        mUserStates.delete(userId);
         onChanged();
     }
 
     public int[] getNotInstalledUserIds() {
-        synchronized (mUserStates) {
-            int userStateCount = mUserStates.size();
-            IntArray notInstalledUsers = new IntArray(userStateCount);
-            for (int i = 0; i < userStateCount; i++) {
-                if (!mUserStates.valueAt(i).isInstalled()) {
-                    notInstalledUsers.add(mUserStates.keyAt(i));
-                }
+        int userStateCount = mUserStates.size();
+        IntArray notInstalledUsers = new IntArray(userStateCount);
+        for (int i = 0; i < userStateCount; i++) {
+            if (!mUserStates.valueAt(i).isInstalled()) {
+                notInstalledUsers.add(mUserStates.keyAt(i));
             }
-            return notInstalledUsers.toArray();
         }
+        return notInstalledUsers.toArray();
     }
 
     /**
@@ -1444,12 +1425,11 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     protected void writeUsersInfoToProto(ProtoOutputStream proto, long fieldId) {
-        final var userStates = getUserStates();
-        int count = userStates.size();
+        int count = mUserStates.size();
         for (int i = 0; i < count; i++) {
             final long userToken = proto.start(fieldId);
-            final int userId = userStates.keyAt(i);
-            final PackageUserStateInternal state = userStates.valueAt(i);
+            final int userId = mUserStates.keyAt(i);
+            final PackageUserStateInternal state = mUserStates.valueAt(i);
             proto.write(PackageProto.UserInfoProto.ID, userId);
             final int installType;
             if (state.isInstantApp()) {
@@ -1863,9 +1843,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
 
     @NonNull
     public SparseArray<? extends PackageUserStateInternal> getUserStates() {
-        synchronized (mUserStates) {
-            return mUserStates.clone();
-        }
+        return mUserStates;
     }
 
     public PackageSetting addMimeTypes(String mimeGroup, Set<String> mimeTypes) {
