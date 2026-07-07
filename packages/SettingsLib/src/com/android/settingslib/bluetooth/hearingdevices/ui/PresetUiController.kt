@@ -39,16 +39,17 @@ import com.android.settingslib.utils.ThreadUtils
 import com.google.common.collect.BiMap
 import com.google.common.collect.HashBiMap
 
-/** This class controls the hearing device preset UI with remote preset data.
+/**
+ * This class controls the hearing device preset UI with remote preset data.
  *
  * It acts as a bridge between the UI [PresetUi] and the remote data retrieved from
- * [PresetController], managing the state and ensuring the UI reflects the current
- * remote device settings.
+ * [PresetController], managing the state and ensuring the UI reflects the current remote device
+ * settings.
  */
 class PresetUiController(
     private val context: Context,
     bluetoothManager: LocalBluetoothManager,
-    private val presetLayout: PresetUi
+    private val presetLayout: PresetUi,
 ) : PresetController.PresetControlCallback, PresetUi.PresetUiListener {
 
     private val eventManager: BluetoothEventManager = bluetoothManager.eventManager
@@ -62,20 +63,22 @@ class PresetUiController(
     private var hideUiWhenHapDisconnected = false
     private var toast: Toast? = null
 
-    private val bluetoothCallback: BluetoothCallback = object : BluetoothCallback {
-        override fun onProfileConnectionStateChanged(
-            cachedDevice: CachedBluetoothDevice,
-            state: Int,
-            bluetoothProfile: Int
-        ) {
-            if (bluetoothProfile == BluetoothProfile.HAP_CLIENT &&
-                state == BluetoothProfile.STATE_CONNECTED &&
-                cachedDevices.contains(cachedDevice)
+    private val bluetoothCallback: BluetoothCallback =
+        object : BluetoothCallback {
+            override fun onProfileConnectionStateChanged(
+                cachedDevice: CachedBluetoothDevice,
+                state: Int,
+                bluetoothProfile: Int,
             ) {
-                context.mainExecutor.execute { refresh() }
+                if (
+                    bluetoothProfile == BluetoothProfile.HAP_CLIENT &&
+                        state == BluetoothProfile.STATE_CONNECTED &&
+                        cachedDevices.contains(cachedDevice)
+                ) {
+                    context.mainExecutor.execute { refresh() }
+                }
             }
         }
-    }
 
     private val deviceCallback: CachedBluetoothDevice.Callback =
         object : CachedBluetoothDevice.Callback {
@@ -83,10 +86,7 @@ class PresetUiController(
                 cachedDevices.forEach { device -> device.unregisterCallback(this) }
                 loadDevice(cachedDevice)
                 cachedDevices.forEach { device ->
-                    device.registerCallback(
-                        ThreadUtils.getBackgroundExecutor(),
-                        this
-                    )
+                    device.registerCallback(ThreadUtils.getBackgroundExecutor(), this)
                 }
             }
         }
@@ -98,33 +98,35 @@ class PresetUiController(
     /**
      * Loads all devices in the same set as [cachedDevice] and prepares the UI.
      *
-     * This method ensures the UI is visible only if the device supports HAP, identifies all
-     * valid devices in the same set and populates the internal device map.
+     * This method ensures the UI is visible only if the device supports HAP, identifies all valid
+     * devices in the same set and populates the internal device map.
      *
      * @param cachedDevice The remote device.
      */
     fun loadDevice(cachedDevice: CachedBluetoothDevice?) {
-        if (DEBUG) {
-            Log.d(TAG, "loadDevice, device=$cachedDevice")
-        }
+        Log.i(TAG, "loadDevice, device=$cachedDevice")
         this.cachedDevice = cachedDevice
         sideToDeviceMap.clear()
         cachedDevices.clear()
-        if (cachedDevice == null
-            || cachedDevice.profiles.stream().noneMatch { p -> p is HapClientProfile }
+        if (
+            cachedDevice == null ||
+                cachedDevice.profiles.stream().noneMatch { p -> p is HapClientProfile }
         ) {
             context.mainExecutor.execute { presetLayout.setVisible(false) }
             return
         }
 
         // load devices in the same set
-        if (VALID_SIDES.contains(cachedDevice.deviceSide) && cachedDevice.bondState == BOND_BONDED) {
+        if (
+            VALID_SIDES.contains(cachedDevice.deviceSide) && cachedDevice.bondState == BOND_BONDED
+        ) {
             sideToDeviceMap[cachedDevice.deviceSide] = cachedDevice.device
             cachedDevices.add(cachedDevice)
         }
         for (memberDevice in cachedDevice.memberDevice) {
-            if (VALID_SIDES.contains(memberDevice.deviceSide) &&
-                memberDevice.bondState == BOND_BONDED
+            if (
+                VALID_SIDES.contains(memberDevice.deviceSide) &&
+                    memberDevice.bondState == BOND_BONDED
             ) {
                 sideToDeviceMap[memberDevice.deviceSide] = memberDevice.device
                 cachedDevices.add(memberDevice)
@@ -142,8 +144,8 @@ class PresetUiController(
     /**
      * Starts the controller.
      *
-     * This method registers the necessary callbacks to begin listening for remote events.
-     * It should be called when the UI is active and ready to process events.
+     * This method registers the necessary callbacks to begin listening for remote events. It should
+     * be called when the UI is active and ready to process events.
      */
     fun start() {
         if (started) {
@@ -161,8 +163,8 @@ class PresetUiController(
     /**
      * Stops the controller.
      *
-     * This method unregisters the callbacks and should be called when the UI is no longer
-     * active or does not need to listen for events.
+     * This method unregisters the callbacks and should be called when the UI is no longer active or
+     * does not need to listen for events.
      */
     fun stop() {
         if (!started) {
@@ -176,7 +178,7 @@ class PresetUiController(
         presetController.unregisterCallback()
     }
 
-    /** Sets if the preset UI should be hidden when HAP is disconnected.  */
+    /** Sets if the preset UI should be hidden when HAP is disconnected. */
     fun setHideUiWhenHapDisconnected(shouldHide: Boolean) {
         hideUiWhenHapDisconnected = shouldHide
     }
@@ -184,24 +186,21 @@ class PresetUiController(
     /**
      * Refreshes the preset UI with the latest data from the remote devices.
      *
-     * This method queries the preset lists from remote and updates the UI accordingly.
-     * The UI will display controls for each side if the preset lists differ, and a unified
-     * control otherwise.
+     * This method queries the preset lists from remote and updates the UI accordingly. The UI will
+     * display controls for each side if the preset lists differ, and a unified control otherwise.
      */
     fun refresh() {
         // Capability check: Hide the UI if NO device in the set supports HAP
-        val hapSupportedDevices = cachedDevices.filter { device ->
-            device.profiles.any { p -> p is HapClientProfile }
-        }
+        val hapSupportedDevices =
+            cachedDevices.filter { device -> device.profiles.any { p -> p is HapClientProfile } }
         if (hapSupportedDevices.isEmpty()) {
             hideUi()
             return
         }
 
         // Connectivity check: Hide if policy requires and NO device is connected to HAP
-        val connectedHapDevices = hapSupportedDevices.filter {
-            presetController.isConnectedToHap(it.device)
-        }
+        val connectedHapDevices =
+            hapSupportedDevices.filter { presetController.isConnectedToHap(it.device) }
         if (hideUiWhenHapDisconnected && connectedHapDevices.isEmpty()) {
             hideUi()
             return
@@ -224,15 +223,16 @@ class PresetUiController(
 
             val leftConnected = leftDevice?.let { presetController.isConnectedToHap(it) } ?: false
             val rightConnected = rightDevice?.let { presetController.isConnectedToHap(it) } ?: false
-            val requiresSeparatedControls = leftConnected && rightConnected
-                    && isDifferentPresetList(leftList, rightList)
+            val requiresSeparatedControls =
+                leftConnected && rightConnected && isDifferentPresetList(leftList, rightList)
             if (requiresSeparatedControls) {
                 loadDataToControl(SIDE_LEFT, leftDevice, leftList)
                 loadDataToControl(SIDE_RIGHT, rightDevice, rightList)
             } else {
-                val deviceToUse = leftDevice.takeIf { leftConnected }
-                    ?: rightDevice.takeIf { rightConnected }
-                    ?: cachedDevice?.device
+                val deviceToUse =
+                    leftDevice.takeIf { leftConnected }
+                        ?: rightDevice.takeIf { rightConnected }
+                        ?: cachedDevice?.device
                 deviceToUse?.let { loadDataToControl(SIDE_UNIFIED, it, null) }
             }
         }
@@ -245,7 +245,7 @@ class PresetUiController(
     private fun loadDataToControl(
         side: Int,
         device: BluetoothDevice,
-        presetInfos: List<BluetoothHapPresetInfo>?
+        presetInfos: List<BluetoothHapPresetInfo>?,
     ) {
         presetLayout.setControlExpanded(side != SIDE_UNIFIED)
         presetLayout.setControlEnabled(side, presetController.isConnectedToHap(device))
@@ -257,7 +257,7 @@ class PresetUiController(
 
     private fun isDifferentPresetList(
         list1: List<BluetoothHapPresetInfo>,
-        list2: List<BluetoothHapPresetInfo>
+        list2: List<BluetoothHapPresetInfo>,
     ): Boolean {
         if (list1.size != list2.size) {
             return true
@@ -272,6 +272,7 @@ class PresetUiController(
     }
 
     override fun onPresetChangedFromRemote(device: BluetoothDevice, presetIndex: Int) {
+        Log.i(TAG, "onPresetChangedFromRemote: device=${device.address}, presetIndex=$presetIndex")
         if (sideToDeviceMap.containsValue(device)) {
             refresh()
         }
@@ -279,14 +280,16 @@ class PresetUiController(
 
     override fun onPresetInfoChangedFromRemote(
         device: BluetoothDevice,
-        presetInfos: List<BluetoothHapPresetInfo>
+        presetInfos: List<BluetoothHapPresetInfo>,
     ) {
+        Log.i(TAG, "onPresetInfoChangedFromRemote: device=${device.address}")
         if (sideToDeviceMap.containsValue(device)) {
             refresh()
         }
     }
 
     override fun onPresetGroupSelectionFailedFromRemote(hapGroupId: Int) {
+        Log.w(TAG, "onPresetGroupSelectionFailedFromRemote: groupId=$hapGroupId")
         val device = cachedDevice?.device
         if (device != null) {
             if (hapGroupId == presetController.getHapGroupId(device)) {
@@ -300,6 +303,7 @@ class PresetUiController(
     }
 
     override fun onCommandFailedFromRemote() {
+        Log.w(TAG, "onCommandFailedFromRemote")
         refresh()
         showErrorToast()
     }
@@ -309,8 +313,9 @@ class PresetUiController(
             val device = cachedDevice?.device
             if (device != null) {
                 val hapGroupId = presetController.getHapGroupId(device)
-                if (presetController.supportsSynchronizedPresets(device) &&
-                    hapGroupId != BluetoothCsipSetCoordinator.GROUP_ID_INVALID
+                if (
+                    presetController.supportsSynchronizedPresets(device) &&
+                        hapGroupId != BluetoothCsipSetCoordinator.GROUP_ID_INVALID
                 ) {
                     presetController.selectPresetForGroup(hapGroupId, value)
                 } else {
@@ -330,17 +335,17 @@ class PresetUiController(
     private fun showErrorToast() {
         context.mainExecutor.execute {
             toast?.cancel()
-            toast = Toast.makeText(
-                context,
-                R.string.bluetooth_hearing_aids_presets_error,
-                Toast.LENGTH_SHORT
-            )
+            toast =
+                Toast.makeText(
+                    context,
+                    R.string.bluetooth_hearing_aids_presets_error,
+                    Toast.LENGTH_SHORT,
+                )
             toast?.show()
         }
     }
 
     companion object {
-        private const val DEBUG = true
         private const val TAG = "PresetUiController"
     }
 }

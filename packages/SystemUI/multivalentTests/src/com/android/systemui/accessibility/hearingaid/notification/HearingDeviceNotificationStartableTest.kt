@@ -19,6 +19,7 @@ package com.android.systemui.accessibility.hearingaid.notification
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.notificationManager
+import android.bluetooth.AudioInputControl
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHapPresetInfo
 import android.bluetooth.BluetoothProfile
@@ -598,7 +599,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             runAllReady()
 
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
-            runAllReady()
+            advancePastPresetDebounce()
 
             verify(presetController).selectPreset(leftDevice, 2)
             verify(presetController).selectPreset(rightDevice, 2)
@@ -616,7 +617,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             runAllReady()
 
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
-            runAllReady()
+            advancePastPresetDebounce()
 
             verify(presetController).selectPresetForGroup(TEST_GROUP_ID, 2)
             verify(presetController, never()).selectPreset(any(), anyInt())
@@ -624,11 +625,80 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun onPresetChangedFromRemote_updatesNotification() =
+    fun presetNextBroadcast_continuousClicks_usesOptimisticCacheAndDebounces() =
+        kosmos.runTest {
+            val presetInfo1 = createPresetInfo(1, "Preset 1")
+            val presetInfo2 = createPresetInfo(2, "Preset 2")
+            val presetInfo3 = createPresetInfo(3, "Preset 3")
+            // Initial active preset is 1, not synchronized to simplify verification
+            stubPreset(
+                leftDevice,
+                listOf(presetInfo1, presetInfo2, presetInfo3),
+                activeIndex = 1,
+                supportsSync = false,
+            )
+            underTest.start()
+            runAllReady()
+
+            // Click 1: Expect to target Preset 2
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
+            runAllReady()
+
+            // Click 2 (fast): Expect to target Preset 3 (based on cache of Preset 2)
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
+            runAllReady()
+
+            // Advance time but less than debounce
+            advanceTimeBy(100L)
+            runAllReady()
+
+            // Verify no commands sent yet
+            verify(presetController, never()).selectPreset(any(), anyInt())
+
+            // Advance past debounce
+            advancePastPresetDebounce()
+
+            // Verify selectPreset called with final targeted preset (3)
+            verify(presetController, times(1)).selectPreset(leftDevice, 3)
+            // And verify it didn't call for preset 2
+            verify(presetController, never()).selectPreset(leftDevice, 2)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun onPresetChangedFromRemote_updatesNotification_unifiedLayout() =
         kosmos.runTest {
             val presetInfo = createPresetInfo(1, "Preset 1")
             val presetInfo2 = createPresetInfo(2, "Preset 2")
             stubPreset(leftDevice, listOf(presetInfo, presetInfo2))
+            stubPreset(rightDevice, listOf(presetInfo, presetInfo2))
+            underTest.start()
+            runAllReady()
+
+            var notification = verifyAndCaptureNotification(1)
+
+            presetController.stub { on { getActivePreset(leftDevice) } doReturn 2 }
+
+            underTest.onPresetChangedFromRemote(leftDevice, 2)
+            advanceToRefresh()
+
+            notification = verifyAndCaptureNotification(2)
+            val expectedFeedback =
+                context.getString(
+                    R.string.accessibility_hearing_device_preset_change_feedback,
+                    "Preset 2",
+                )
+            verifyNotificationText(notification, expectedFeedback)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun onPresetChangedFromRemote_updatesNotification_separateLayout() =
+        kosmos.runTest {
+            val presetInfo = createPresetInfo(1, "Preset 1")
+            val presetInfo2 = createPresetInfo(2, "Preset 2")
+            stubPreset(leftDevice, listOf(presetInfo, presetInfo2))
+            stubPreset(rightDevice, listOf(presetInfo))
             underTest.start()
             runAllReady()
 
@@ -816,10 +886,56 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             runAllReady()
 
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientDownIntent())
-            runAllReady()
+            advancePastAmbientDebounce()
 
             // Verify VCP gain is adjusted down by 5% (50 -> 45)
             verify(ambientVolumeController).setAmbient(leftDevice, 45)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun ambientAdjustment_continuousClicksAmbientDown_debouncesAndAppliesFinalValue() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, 50)
+            stubAmbient(rightDevice, 50)
+            var mutableVolume = 50
+            ambientVolumeController.stub {
+                on { getAmbient(leftDevice) } doAnswer { mutableVolume }
+                on { setAmbient(eq(leftDevice), any()) } doAnswer
+                    { invocation ->
+                        mutableVolume = invocation.getArgument(1)
+                        null
+                    }
+            }
+
+            underTest.start()
+            runAllReady()
+
+            // Click 1
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientDownIntent())
+            runAllReady() // Process intent, start debounce timer
+
+            // Advance time but less than debounce (300ms)
+            advanceTimeBy(100L)
+            runAllReady()
+
+            // Click 2 before debounce finishes
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientDownIntent())
+            runAllReady() // Cancel previous job, start new one
+
+            // Advance time but less than debounce
+            advanceTimeBy(100L)
+            runAllReady()
+
+            // Verify no commands sent yet
+            verify(ambientVolumeController, never()).setAmbient(eq(leftDevice), anyInt())
+
+            // Advance past debounce
+            advancePastAmbientDebounce()
+
+            // Verify setAmbient called only once with final value (50 - 5 - 5 = 40)
+            verify(ambientVolumeController, times(1)).setAmbient(leftDevice, 40)
         }
 
     @Test
@@ -895,27 +1011,49 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun onAmbientChangedFromRemote_updatesNotification() =
+    fun onAmbientChangedFromRemote_updatesNotification_separateLayout() =
         kosmos.runTest {
             stubAmbientSupported(true)
             stubAmbient(leftDevice, 30)
+            stubAmbient(rightDevice, 40)
 
             underTest.start()
             runAllReady()
 
             var notification = verifyAndCaptureNotification(1)
-            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(30)
 
             stubAmbient(leftDevice, 50)
-
             underTest.onAmbientChanged(leftDevice, 50)
             advanceToRefresh()
 
             notification = verifyAndCaptureNotification(2)
-            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(50)
 
             val expectedFeedback =
                 context.getString(R.string.accessibility_hearing_device_ambient_left_feedback, 50)
+            verifyNotificationText(notification, expectedFeedback)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun onAmbientChangedFromRemote_updatesNotification_unifiedLayout() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, 30)
+            stubAmbient(rightDevice, 30)
+
+            underTest.start()
+            runAllReady()
+
+            var notification = verifyAndCaptureNotification(1)
+
+            stubAmbient(leftDevice, 50)
+            underTest.onAmbientChanged(leftDevice, 50)
+            advanceToRefresh()
+
+            notification = verifyAndCaptureNotification(2)
+
+            val expectedFeedback =
+                context.getString(R.string.accessibility_hearing_device_ambient_change_feedback, 50)
             verifyNotificationText(notification, expectedFeedback)
         }
 
@@ -989,6 +1127,140 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             verify(ambientVolumeController).unregisterCallback(eq(leftDevice))
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_supportsAmbient_deviceMuted_setsProgressBarToZero() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            stubAmbient(
+                leftDevice,
+                ambient = 30,
+                ambientMin = 10,
+                ambientMax = 50,
+                mute = AudioInputControl.MUTE_MUTED,
+            )
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(0)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun ambientAdjustment_clicksAmbientUp_deviceMuted_unmutesAndAdjustsAfterDelay() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 50, mute = AudioInputControl.MUTE_MUTED)
+            stubAmbient(rightDevice, ambient = 50, mute = AudioInputControl.MUTE_MUTED)
+            var mutableVolume = 50
+            ambientVolumeController.stub {
+                on { getAmbient(leftDevice) } doAnswer { mutableVolume }
+                on { setAmbient(eq(leftDevice), any()) } doAnswer
+                    { invocation ->
+                        mutableVolume = invocation.getArgument(1)
+                        null
+                    }
+            }
+
+            underTest.start()
+            runAllReady()
+
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientUpIntent())
+            runAllReady()
+
+            // Due to debounce, commands are not sent yet
+            verify(ambientVolumeController, never()).setMuted(leftDevice, false)
+
+            advancePastAmbientDebounce()
+
+            verify(ambientVolumeController).setMuted(leftDevice, false)
+            verify(ambientVolumeController, never()).setAmbient(eq(leftDevice), anyInt())
+
+            advancePastBtCommandDelay()
+
+            verify(ambientVolumeController).setAmbient(leftDevice, 55)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun onMuteChangedFromRemote_updatesNotification() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 30)
+
+            underTest.start()
+            runAllReady()
+
+            var notification = verifyAndCaptureNotification(1)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(30)
+
+            stubAmbient(leftDevice, ambient = 30, mute = AudioInputControl.MUTE_MUTED)
+
+            underTest.onMuteChanged(leftDevice, AudioInputControl.MUTE_MUTED)
+            advanceToRefresh()
+
+            notification = verifyAndCaptureNotification(2)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(0)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceReconnects_clearsLocalCaches_displaysNewRemoteValues() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 50)
+
+            underTest.start()
+            runAllReady()
+
+            // 1. Initial notification shows 50%
+            var notification = verifyAndCaptureNotification(1)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(50)
+
+            // 2. Adjust volume to 55% (caches 55 locally)
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientUpIntent())
+            runAllReady()
+            advancePastAmbientDebounce()
+
+            // 3. Disconnect device -> clearTrackedDevices() is called
+            bluetoothRepository.setConnectedDevices(emptyList())
+            runAllReady()
+
+            // 4. Reconnect the same device, but remote now reports volume = 30%
+            stubAmbient(leftDevice, ambient = 30)
+            bluetoothRepository.setConnectedDevices(listOf(leftCachedDevice))
+            runAllReady()
+
+            // 5. The new notification should show 30% (proving the cached 55% was cleared)
+            notification = verifyAndCaptureNotification(3)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(30)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_binaural_differentMuteStates_showsAmbientToggleButton() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 50, mute = AudioInputControl.MUTE_NOT_MUTED)
+            stubAmbient(rightDevice, ambient = 50, mute = AudioInputControl.MUTE_MUTED)
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.actions).hasLength(3)
+            assertThat(notification.actions[0].title.toString())
+                .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_left))
+            assertThat(notification.actions[1].title.toString())
+                .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_down))
+            assertThat(notification.actions[2].title.toString())
+                .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_up))
+        }
+
     private fun getDismissIntent(): Intent {
         return Intent("com.android.systemui.accessibility.hearingaid.DISMISS_NOTIFICATION").apply {
             putExtra("device_address", TEST_DEVICE_ADDRESS)
@@ -1002,6 +1274,11 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     private fun getAmbientDownIntent(): Intent {
         return Intent("com.android.systemui.accessibility.hearingaid.notification.AMBIENT_DOWN")
+            .apply { putExtra("device_address", TEST_DEVICE_ADDRESS) }
+    }
+
+    private fun getAmbientUpIntent(): Intent {
+        return Intent("com.android.systemui.accessibility.hearingaid.notification.AMBIENT_UP")
             .apply { putExtra("device_address", TEST_DEVICE_ADDRESS) }
     }
 
@@ -1049,11 +1326,13 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         ambient: Int,
         ambientMin: Int = 0,
         ambientMax: Int = 100,
+        mute: Int = AudioInputControl.MUTE_NOT_MUTED,
     ) {
         ambientVolumeController.stub {
             on { getAmbientMin(device) } doReturn ambientMin
             on { getAmbientMax(device) } doReturn ambientMax
             on { getAmbient(device) } doReturn ambient
+            on { getMute(device) } doReturn mute
         }
     }
 
@@ -1094,6 +1373,21 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     private fun Kosmos.advanceToRefresh() {
         runAllReady()
         advanceTimeBy(TEST_REFRESH_DELAY_MS)
+        runAllReady()
+    }
+
+    private fun Kosmos.advancePastAmbientDebounce() {
+        advanceTimeBy(HearingDeviceNotificationStartable.AMBIENT_ADJUST_DEBOUNCE_MS)
+        runAllReady()
+    }
+
+    private fun Kosmos.advancePastPresetDebounce() {
+        advanceTimeBy(HearingDeviceNotificationStartable.PRESET_ADJUST_DEBOUNCE_MS)
+        runAllReady()
+    }
+
+    private fun Kosmos.advancePastBtCommandDelay() {
+        advanceTimeBy(HearingDeviceNotificationStartable.BT_COMMAND_DELAY_MS)
         runAllReady()
     }
 

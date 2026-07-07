@@ -29,6 +29,7 @@ import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableCont
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
+import android.os.SystemClock;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
@@ -63,7 +64,6 @@ public class AmbientVolumeUiController implements
         AmbientVolumeController.AmbientVolumeControlCallback,
         AmbientVolumeUi.AmbientVolumeUiListener, BluetoothCallback, CachedBluetoothDevice.Callback {
 
-    private static final boolean DEBUG = true;
     private static final String TAG = "AmbientVolumeUiController";
     private static final long SYNC_DELAY_MS = 1200L;
     private static final long COMMAND_DELAY_MS = 1000L;
@@ -79,6 +79,10 @@ public class AmbientVolumeUiController implements
     private CachedBluetoothDevice mCachedDevice;
     private boolean mShowUiWhenLocalDataExist = true;
     private boolean mStarted = false;
+
+    private static final long TOAST_INTERVAL_MS = 2000L;
+    private static final long NEVER_SHOWN = -1L;
+    private long mLastToastTime = NEVER_SHOWN;
 
     public AmbientVolumeUiController(@NonNull Context context,
             @NonNull LocalBluetoothManager bluetoothManager,
@@ -114,9 +118,7 @@ public class AmbientVolumeUiController implements
             // The local data is removed because the device is unpaired, do nothing
             return;
         }
-        if (DEBUG) {
-            Log.d(TAG, "onDeviceLocalDataChange, address:" + address + ", data:" + data);
-        }
+        Log.d(TAG, "onDeviceLocalDataChange, address:" + address + ", data:" + data);
         for (BluetoothDevice device : mSideToDeviceMap.values()) {
             if (device.getAnonymizedAddress().equals(address)) {
                 postOnMainThread(() -> loadLocalDataToUi(device));
@@ -133,9 +135,7 @@ public class AmbientVolumeUiController implements
 
     @Override
     public void onAmbientChanged(@NonNull BluetoothDevice device, int gainSettings) {
-        if (DEBUG) {
-            Log.d(TAG, "onAmbientChanged, value:" + gainSettings + ", device:" + device);
-        }
+        Log.i(TAG, "onAmbientChanged, value:" + gainSettings + ", device:" + device);
         final HearingDeviceLocalDataManager.Data data = mLocalDataManager.get(device);
         final boolean expanded = mAmbientLayout.isControlExpanded();
         final boolean isInitiatedFromUi = (expanded && data.ambient() == gainSettings)
@@ -160,9 +160,7 @@ public class AmbientVolumeUiController implements
 
     @Override
     public void onMuteChanged(@NonNull BluetoothDevice device, int mute) {
-        if (DEBUG) {
-            Log.d(TAG, "onMuteChanged, mute:" + mute + ", device:" + device);
-        }
+        Log.i(TAG, "onMuteChanged, mute:" + mute + ", device:" + device);
         final int side = mSideToDeviceMap.inverse().getOrDefault(device, SIDE_INVALID);
         final int muteState = mAmbientLayout.getSliderMuteState(side);
         if (muteState == mute) {
@@ -260,9 +258,7 @@ public class AmbientVolumeUiController implements
 
     @Override
     public void onSliderValueChange(int side, int value) {
-        if (DEBUG) {
-            Log.d(TAG, "onSliderValueChange: side=" + side + ", value=" + value);
-        }
+        Log.d(TAG, "onSliderValueChange: side=" + side + ", value=" + value);
         setVolumeIfValid(side, value);
 
         Set<BluetoothDevice> targetDevices = new ArraySet<>();
@@ -362,9 +358,7 @@ public class AmbientVolumeUiController implements
      * @param cachedDevice the remote device
      */
     public void loadDevice(CachedBluetoothDevice cachedDevice) {
-        if (DEBUG) {
-            Log.d(TAG, "loadDevice, device=" + cachedDevice);
-        }
+        Log.i(TAG, "loadDevice, device=" + cachedDevice);
         mCachedDevice = cachedDevice;
         mSideToDeviceMap.clear();
         mCachedDevices.clear();
@@ -432,9 +426,7 @@ public class AmbientVolumeUiController implements
 
     private void loadLocalDataToUi(BluetoothDevice device) {
         final HearingDeviceLocalDataManager.Data data = mLocalDataManager.get(device);
-        if (DEBUG) {
-            Log.d(TAG, "loadLocalDataToUi, data=" + data + ", device=" + device);
-        }
+        Log.d(TAG, "loadLocalDataToUi, data=" + data + ", device=" + device);
         final int side = mSideToDeviceMap.inverse().getOrDefault(device, SIDE_INVALID);
         if (isDeviceAmbientControlAvailable(device)
                 && mAmbientLayout.getSliderMuteState(side) == MUTE_NOT_MUTED) {
@@ -450,9 +442,7 @@ public class AmbientVolumeUiController implements
         mSideToDeviceMap.forEach((side, device) -> {
             deviceStates.put(side, mVolumeController.refreshAmbientState(device));
         });
-        if (DEBUG) {
-            Log.d(TAG, "loadRemoteDataToUi, states=" + deviceStates);
-        }
+        Log.i(TAG, "loadRemoteDataToUi, states=" + deviceStates);
         // Expand the controls if devices have different remote state
         if (shouldExpandControls(deviceStates)) {
             setAmbientControlExpanded(true);
@@ -656,6 +646,10 @@ public class AmbientVolumeUiController implements
     }
 
     private void showErrorToast(int stringResId) {
-        Toast.makeText(mContext, stringResId, Toast.LENGTH_SHORT).show();
+        long currentTime = SystemClock.elapsedRealtime();
+        if (mLastToastTime == NEVER_SHOWN || currentTime - mLastToastTime > TOAST_INTERVAL_MS) {
+            Toast.makeText(mContext, stringResId, Toast.LENGTH_SHORT).show();
+            mLastToastTime = currentTime;
+        }
     }
 }
