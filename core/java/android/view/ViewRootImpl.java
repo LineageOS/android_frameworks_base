@@ -103,7 +103,6 @@ import static android.view.accessibility.Flags.reduceWindowContentChangedEventTh
 import static android.view.flags.Flags.atomicTraversalBarrier;
 import static android.view.flags.Flags.cleanupInitialTouchBoostOnDetach;
 import static android.view.flags.Flags.enableWindowlessWindowFocusNavigation;
-import static android.view.flags.Flags.holdbackAtomicTraversalBarrier;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 import static android.view.flags.Flags.toolkitFrameRateDebug;
@@ -815,8 +814,7 @@ public final class ViewRootImpl implements ViewParent,
      */
     private final AtomicLong mTraversalState = new AtomicLong(pack(0, false, false, 0));
 
-    private final boolean mAtomicTraversalBarrier =
-            atomicTraversalBarrier() && !holdbackAtomicTraversalBarrier();
+    private final boolean mAtomicTraversalBarrier = atomicTraversalBarrier();
 
     boolean mWillDrawSoon;
     /** Set to true while in performTraversals for detecting when die(true) is called from internal
