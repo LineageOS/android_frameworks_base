@@ -42,7 +42,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -114,11 +113,8 @@ constructor(
             .map { Date(systemClock.currentTimeMillis()) }
             .stateIn(
                 scope = backgroundScope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue =
-                    systemClock.currentTimeMillis().let { timestamp ->
-                        if (timestamp == 0L) Date() else Date(timestamp)
-                    },
+                started = SharingStarted.Eagerly,
+                initialValue = Date(systemClock.currentTimeMillis()),
             )
 
     /**
