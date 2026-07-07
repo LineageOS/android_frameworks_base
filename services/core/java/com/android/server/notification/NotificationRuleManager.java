@@ -50,7 +50,6 @@ import static android.service.notification.Adjustment.TYPE_PROMOTION;
 import static android.service.notification.Adjustment.TYPE_SOCIAL_MEDIA;
 
 import static com.android.server.notification.ManagedServices.ATT_USER_ID;
-import static com.android.server.notification.NotificationManagerService.DBG;
 import static com.android.server.notification.NotificationManagerService.NotificationAssistants.ATT_DENIED_KEY;
 import static com.android.server.notification.NotificationManagerService.NotificationAssistants.ATT_DENIED_KEY_APPS;
 import static com.android.server.notification.NotificationManagerService.NotificationAssistants.ATT_USER_LIST;
@@ -82,6 +81,7 @@ import android.util.Slog;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -200,11 +200,19 @@ public class NotificationRuleManager {
                                 List<NotificationRule> rulesForUser =
                                         mNotificationRules.getOrDefault(targetUser,
                                                 new ArrayList<>());
-                                // the static bundle rule might already exist if we're upgrading
-                                // since the policy xml is read before the rules xml. update it with
-                                // the latest info if so.
-                                if (RESERVED_ID_STATIC_BUNDLES == rule.getId() &&
-                                        doesStaticBundleRuleExist(targetUser)) {
+                                boolean exists = CollectionUtils.any(rulesForUser,
+                                        notificationRule -> rule.getId()
+                                                == notificationRule.getId());
+                                // this rule may already exist in one of the following cases:
+                                //  - the static bundle rule might already exist if we're upgrading
+                                //    since the policy xml is read before the rules xml.
+                                //  - if forRestore, default system rules may have been initialized
+                                //    for the user before restoring previous settings.
+                                //  - (very unlikely) if forRestore, the user may have newly created
+                                //    a rule with the same ID as a previously existing one in the
+                                //    payload.
+                                // in all cases, we update the existing rule with the info from XML.
+                                if (exists) {
                                     updateNotificationRule(targetUser, rule);
                                 } else {
                                     rulesForUser.add(rule);
@@ -794,7 +802,7 @@ public class NotificationRuleManager {
     private boolean doesStaticBundleRuleExist(@UserIdInt int user) {
         List<NotificationRule> rulesForUser =
                 mNotificationRules.getOrDefault(user, new ArrayList<>());
-        return rulesForUser.stream().anyMatch(
+        return CollectionUtils.any(rulesForUser,
                 notificationRule -> RESERVED_ID_STATIC_BUNDLES == notificationRule.getId());
     }
 

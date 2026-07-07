@@ -890,6 +890,70 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testRestore_afterUserInitialized_doesNotDuplicateRules() throws Exception {
+        // Scenario: the user has a backup from a previous device.
+        // When on a new device, when the user is created, we'll also create system rules for that
+        // user. Therefore, when restored from a backup payload, we should make sure to not
+        // recreate a duplicate set of system rules just because they exist in the restored data.
+        // Any modified settings for the system rule should be carried over from the restored
+        // payload.
+        // Though unlikely, the test also checks for the case of "the user added a new rule with
+        // the same ID as a pre-existing one before restoring".
+
+        // Setup: user has slightly modified system rule (highlights disabled), and one bonus rule.
+        underTest.onUserAdded(mUser.id);
+        NotificationRule highlight = underTest.getNotificationRule(
+                mUser.id, RESERVED_ID_IMPORTANT_NOTIFICATIONS);
+        NotificationRule updated = new NotificationRule.Builder(highlight)
+                .setEnabled(false)
+                .build();
+        underTest.updateNotificationRule(mUser.id, updated);
+        underTest.addNotificationRule(mUser.id, 4, createRule(101, false));
+
+        // Setup: create backup payload from previous setup
+        TypedXmlSerializer serializer = Xml.newFastSerializer();
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        serializer.setOutput(new BufferedOutputStream(baos), "utf-8");
+        serializer.startDocument(null, true);
+
+        underTest.writeXml(serializer, /* forBackupRestore= */  true, mUser.id,
+                Flags.backupRestoreLogging() ? mLogger : null);
+        serializer.endDocument();
+        serializer.flush();
+
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        byte[] byteArray = baos.toByteArray();
+        parser.setInput(new BufferedInputStream(new ByteArrayInputStream(byteArray)), null);
+        parser.nextTag();
+
+        // Reset underTest so previously set up data is gone; add new user.
+        underTest = new NotificationRuleManager(mContext, mNmPrivate, mClock);
+        underTest.onUserAdded(mUser.id);
+
+        // add extra rule, slightly different from the backed up version (now enabled)
+        underTest.addNotificationRule(mUser.id, 4, createRule(101, true));
+
+        // Restore from payload
+        underTest.readXml(parser, /* forBackupRestore= */ true, mUser.id,
+                Flags.backupRestoreLogging() ? mLogger : null);
+
+        // Expect that the user has exactly the four system rules once each, plus one extra rule.
+        assertThat(underTest.getNotificationRules(mUser.id)
+                .stream().mapToInt(NotificationRule::getId))
+                .containsExactly(RESERVED_ID_PROMOTED, RESERVED_ID_PRIORITY_CONVERSATIONS,
+                        RESERVED_ID_STATIC_BUNDLES, RESERVED_ID_IMPORTANT_NOTIFICATIONS, 101);
+
+        // highlights rule should be disabled, as configured in the backed-up payload.
+        NotificationRule actualHighlight = underTest.getNotificationRule(
+                mUser.id, RESERVED_ID_IMPORTANT_NOTIFICATIONS);
+        assertThat(actualHighlight.isEnabled()).isFalse();
+
+        // custom rule should be disabled as in the backup as well
+        NotificationRule actualCustom = underTest.getNotificationRule(mUser.id, 101);
+        assertThat(actualCustom.isEnabled()).isFalse();
+    }
+
+    @Test
     public void onUserAdded_primary() {
         underTest.onUserAdded(mUser.id);
 
