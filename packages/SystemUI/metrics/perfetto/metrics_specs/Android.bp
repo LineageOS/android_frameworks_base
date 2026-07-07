@@ -90,7 +90,8 @@ python_test_host {
     srcs: ["tests/metrics_v2_test.py"],
     libs: [
         "perfetto-trace-processor-python",
-        "perfetto-trace-proto-python",
+        "perfetto_trace_python_protos",
+        "frameworks-native-tracing-python-protos",
         "metrics-tests-utils",
     ],
     data: [
