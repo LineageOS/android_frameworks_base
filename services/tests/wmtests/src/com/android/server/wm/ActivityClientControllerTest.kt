@@ -21,6 +21,8 @@ import android.platform.test.annotations.Presubmit
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
@@ -61,5 +63,26 @@ class ActivityClientControllerTest : WindowTestsBase() {
         )
         verify(transitionController).createTransition(anyInt())
         assertFalse(transitionController.isCollecting)
+    }
+
+    @Test
+    fun testSetRequestedOrientation_activityLevel_collectsParent() {
+        mDisplayContent.ignoreOrientationRequest = true
+        registerTestTransitionPlayer()
+        val activity = ActivityBuilder(mAtm).setCreateTask(true)
+            .setComponent(getUniqueComponentName(mContext.packageName))
+            .setResizeMode(ActivityInfo.RESIZE_MODE_UNRESIZEABLE)
+            .setScreenOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT).build()
+        doReturn(false).whenever(activity).handlesOrientationChangeFromDescendant(anyInt())
+
+        mAtm.mActivityClientController.setRequestedOrientation(
+            activity.token,
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        )
+
+        val transition: Transition = activity.mTransitionController.collectingTransition!!
+        assertNotNull(transition)
+        assertTrue(transition.hasChanged(activity))
+        assertTrue(transition.hasChanged(activity.parent))
     }
 }
