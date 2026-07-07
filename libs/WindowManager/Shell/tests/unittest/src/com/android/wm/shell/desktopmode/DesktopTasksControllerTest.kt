@@ -10309,6 +10309,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             testScopeImmediate.runCurrent()
 
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
+            verify(desktopScrimController)
+                .handleExitCleanUp(eq(DEFAULT_DISPLAY), anyBoolean(), any())
         }
 
     @Test
@@ -10413,6 +10415,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
             verify(desksOrganizer).activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+            verify(desktopScrimController)
+                .handleExitCleanUp(eq(DEFAULT_DISPLAY), anyBoolean(), any())
         }
 
     @Test
