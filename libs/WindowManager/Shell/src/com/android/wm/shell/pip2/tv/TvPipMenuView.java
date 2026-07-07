@@ -146,7 +146,8 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
                 res.getInteger(R.integer.tv_window_menu_fade_animation_duration);
         mPipMenuOuterSpace = res.getDimensionPixelSize(R.dimen.pip_menu_outer_space);
         mArrowElevation = res.getDimensionPixelSize(R.dimen.pip_menu_arrow_elevation);
-        mButtonStartEndOffset = res.getDimensionPixelSize(R.dimen.pip_menu_button_start_end_offset);
+        mButtonStartEndOffset =
+                res.getDimensionPixelSize(R.dimen.pip2_menu_button_start_end_offset);
 
         initMoveArrows();
 

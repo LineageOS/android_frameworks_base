@@ -440,12 +440,17 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
      * itself.
      */
     public void customClosePip() {
-        mMainExecutor.executeDelayed(() -> closeCurrentPiP(
-                mPipTransitionState.getPipTaskInfo().taskId), mPipForceCloseDelay);
+        final TaskInfo taskInfo = mPipTransitionState.getPipTaskInfo();
+        if (taskInfo == null) {
+            return;
+        }
+        final int taskId = taskInfo.taskId;
+        mMainExecutor.executeDelayed(() -> closeCurrentPiP(taskId), mPipForceCloseDelay);
     }
 
     private void closeCurrentPiP(int pinnedTaskId) {
-        if (mPipTransitionState.getPipTaskInfo().taskId != pinnedTaskId) {
+        final TaskInfo taskInfo = mPipTransitionState.getPipTaskInfo();
+        if (taskInfo == null || taskInfo.taskId != pinnedTaskId) {
             ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                     "%s: PiP has already been closed by custom close action", TAG);
             return;

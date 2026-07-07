@@ -33,6 +33,7 @@ import android.app.ActivityManager;
 import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.app.RemoteAction;
+import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.drawable.Icon;
 import android.platform.test.annotations.EnableFlags;
@@ -44,6 +45,7 @@ import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.pip.PipParamsChangedForwarder;
 import com.android.wm.shell.pip.tv.TvPipBoundsAlgorithm;
 import com.android.wm.shell.pip.tv.TvPipBoundsState;
@@ -76,6 +78,8 @@ public class TvPipTaskListenerTest extends ShellTestCase {
 
     @Captor private ArgumentCaptor<Runnable> mRunnableCaptor;
     @Captor private ArgumentCaptor<List<RemoteAction>> mRemoteActionListCaptor;
+    @Captor private ArgumentCaptor<PipBoundsState.OnPipComponentChangedListener>
+            mComponentChangedListenerCaptor;
 
     private TvPipTaskListener mTvPipTaskListener;
 
@@ -185,6 +189,39 @@ public class TvPipTaskListenerTest extends ShellTestCase {
         mTvPipTaskListener.onTaskInfoChanged(taskInfo);
 
         verifyNoMoreInteractions(mMockPipParamsChangedForwarder);
+    }
+
+    @Test
+    public void testOnPipComponentChanged_resetsParams() {
+        verify(mMockTvPipBoundsState).addOnPipComponentChangedListener(
+                mComponentChangedListenerCaptor.capture());
+        PipBoundsState.OnPipComponentChangedListener listener =
+                mComponentChangedListenerCaptor.getValue();
+        assertNotNull(listener);
+
+        Rational aspectRatio = new Rational(4, 3);
+        String actionTitle = "action1";
+        ActivityManager.RunningTaskInfo taskInfo = getTaskInfo(aspectRatio, null, actionTitle,
+                null);
+
+        mTvPipTaskListener.onTaskInfoChanged(taskInfo);
+
+        // Verify params are set
+        verify(mMockPipParamsChangedForwarder).notifyAspectRatioChanged(
+                eq(aspectRatio.floatValue()));
+        verify(mMockPipParamsChangedForwarder).notifyActionsChanged(any(), any(), any());
+
+        clearInvocations(mMockPipParamsChangedForwarder);
+
+        // Trigger component change to null (exiting PiP)
+        listener.onPipComponentChanged(new ComponentName("pkg", "cls"), null);
+
+        // Now set the SAME params again. If they were reset, it should notify again.
+        mTvPipTaskListener.onTaskInfoChanged(taskInfo);
+
+        verify(mMockPipParamsChangedForwarder).notifyAspectRatioChanged(
+                eq(aspectRatio.floatValue()));
+        verify(mMockPipParamsChangedForwarder).notifyActionsChanged(any(), any(), any());
     }
 
     private ActivityManager.RunningTaskInfo getTaskInfo(Rational aspectRatio,

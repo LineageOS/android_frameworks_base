@@ -53,6 +53,7 @@
     <dimen name="pip2_menu_background_corner_radius">12dp</dimen>
     <dimen name="pip2_menu_border_width">5dp</dimen>
     <dimen name="pip2_menu_outer_space_frame">19dp</dimen>
+    <dimen name="pip2_menu_button_start_end_offset">18dp</dimen>
 
     <dimen name="pip2_menu_edu_text_view_height">38dp</dimen>
     <dimen name="pip2_menu_edu_text_home_icon">10sp</dimen>

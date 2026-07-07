@@ -798,6 +798,7 @@ public class TvPipTransition extends PipTransitionController implements
                 mPipTransitionState.setPinnedTaskLeash(null);
                 mPipTransitionState.setPipTaskInfo(null);
                 mPipTransitionState.setPipCandidateTaskInfo(null);
+                mPipBoundsState.setLastPipComponentName(null);
                 break;
             case PipTransitionState.CHANGING_PIP_BOUNDS:
                 Preconditions.checkState(mPipTransitionState.getPinnedTaskLeash() != null,
