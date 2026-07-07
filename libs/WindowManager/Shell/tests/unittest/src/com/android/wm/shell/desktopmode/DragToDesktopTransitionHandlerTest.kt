@@ -12,7 +12,6 @@ import android.content.Intent
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.IBinder
-import android.os.SystemProperties
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -25,7 +24,6 @@ import android.window.TransitionInfo
 import android.window.TransitionInfo.FLAG_IS_WALLPAPER
 import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
-import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE
 import com.android.internal.jank.InteractionJankMonitor
@@ -56,7 +54,6 @@ import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import java.util.function.Supplier
-import junit.framework.Assert.assertEquals
 import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
 import org.junit.After
@@ -75,7 +72,6 @@ import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.clearInvocations
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -83,7 +79,6 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
-import org.mockito.quality.Strictness
 
 /** Tests of [DragToDesktopTransitionHandler]. */
 @SmallTest
@@ -801,109 +796,6 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun propertyValue_returnsSystemPropertyValue() {
-        val mockitoSession =
-            ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .mockStatic(SystemProperties::class.java)
-                .startMocking()
-
-        val name = "property_name"
-        val value = 10f
-
-        whenever(SystemProperties.getInt(eq(systemPropertiesKey(name)), anyInt()))
-            .thenReturn(value.toInt())
-
-        assertEquals(
-            "Expects to return system properties stored value",
-            /* expected= */ value,
-            /* actual= */ SpringDragToDesktopTransitionHandler.propertyValue(name),
-        )
-
-        mockitoSession.finishMocking()
-    }
-
-    @Test
-    fun propertyValue_withScale_returnsScaledSystemPropertyValue() {
-        val mockitoSession =
-            ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .mockStatic(SystemProperties::class.java)
-                .startMocking()
-
-        val name = "property_name"
-        val value = 10f
-        val scale = 100f
-
-        whenever(SystemProperties.getInt(eq(systemPropertiesKey(name)), anyInt()))
-            .thenReturn(value.toInt())
-
-        assertEquals(
-            "Expects to return scaled system properties stored value",
-            /* expected= */ value / scale,
-            /* actual= */ SpringDragToDesktopTransitionHandler.propertyValue(name, scale = scale),
-        )
-
-        mockitoSession.finishMocking()
-    }
-
-    @Test
-    fun propertyValue_notSet_returnsDefaultValue() {
-        val mockitoSession =
-            ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .mockStatic(SystemProperties::class.java)
-                .startMocking()
-
-        val name = "property_name"
-        val defaultValue = 50f
-
-        whenever(SystemProperties.getInt(eq(systemPropertiesKey(name)), eq(defaultValue.toInt())))
-            .thenReturn(defaultValue.toInt())
-
-        assertEquals(
-            "Expects to return the default value",
-            /* expected= */ defaultValue,
-            /* actual= */ SpringDragToDesktopTransitionHandler.propertyValue(
-                name,
-                default = defaultValue,
-            ),
-        )
-
-        mockitoSession.finishMocking()
-    }
-
-    @Test
-    fun propertyValue_withScaleNotSet_returnsDefaultValue() {
-        val mockitoSession =
-            ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .mockStatic(SystemProperties::class.java)
-                .startMocking()
-
-        val name = "property_name"
-        val defaultValue = 0.5f
-        val scale = 100f
-        // Default value is multiplied when provided as a default value for [SystemProperties]
-        val scaledDefault = (defaultValue * scale).toInt()
-
-        whenever(SystemProperties.getInt(eq(systemPropertiesKey(name)), eq(scaledDefault)))
-            .thenReturn(scaledDefault)
-
-        assertEquals(
-            "Expects to return the default value",
-            /* expected= */ defaultValue,
-            /* actual= */ SpringDragToDesktopTransitionHandler.propertyValue(
-                name,
-                default = defaultValue,
-                scale = scale,
-            ),
-        )
-
-        mockitoSession.finishMocking()
-    }
-
-    @Test
     @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     fun animateEndDragToDesktop_callsOnAnimationCreate() {
         val task = createTask()
@@ -1538,9 +1430,6 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
             parent = null
             taskInfo = TestRunningTaskInfoBuilder().build()
         }
-
-    private fun systemPropertiesKey(name: String) =
-        "${SpringDragToDesktopTransitionHandler.SYSTEM_PROPERTIES_GROUP}.$name"
 
     private companion object {
         private const val TOLERANCE = 1e-5f
