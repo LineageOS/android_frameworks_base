@@ -4413,6 +4413,10 @@ package android.view.autofill {
 
 package android.view.contentcapture {
 
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public abstract class ContentCaptureFrame {
+    method public final int getByteCount();
+  }
+
   public final class ContentCaptureManager {
     method @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_CAPTURE) public static void resetTemporaryService(int);
     method @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_CAPTURE) public static void setDefaultServiceEnabled(int, boolean);

@@ -1030,7 +1030,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      *         state before sending.</li>
      *     <li>Mark the accumulated data in the {@link ContentCaptureDoubleBuffer} as ready.</li>
      *     <li>Notify the service via {@link IContentCaptureDirectManager
-     *         #onContentCaptureFrameCommit(android.content.Context, int)}
+     *         #onContentCaptureFrameCommit(int)}
      *         so it can start reading the data from the shared memory.</li>
      * </ol>
      * </p>
@@ -1096,7 +1096,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
             }
 
             if (committed) {
-                connection.onContentCaptureFrameCommit(mContext.mContext, mId);
+                connection.onContentCaptureFrameCommit(mId);
             }
         } catch (RemoteException e) {
             Log.w(TAG, "Error calling onContentCaptureFrameCommit()", e);

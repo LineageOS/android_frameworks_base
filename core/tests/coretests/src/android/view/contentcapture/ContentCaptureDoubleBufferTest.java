@@ -33,6 +33,7 @@ import org.junit.runner.RunWith;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -116,7 +117,9 @@ public class ContentCaptureDoubleBufferTest {
         AtomicBoolean readSuccess = new AtomicBoolean(false);
         AtomicInteger readVersion = new AtomicInteger(-1);
 
-        boolean result = mConsumerDoubleBuffer.readFrame(buffer -> {
+        SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+        boolean result = reader != null;
+        if (result) {
             readSuccess.set(true);
             readVersion.set(mConsumerDoubleBuffer.getVersion());
 
@@ -124,7 +127,8 @@ public class ContentCaptureDoubleBufferTest {
             // Packed: Read(1) | Write(0) | Avail(0) -> 1.
             int state = mBuffer.getInt(OFFSET_STATE);
             assertThat(state & 0xFF).isEqualTo(1);
-        });
+            reader.close();
+        }
 
         assertThat(result).isTrue();
         assertThat(readSuccess.get()).isTrue();
@@ -148,7 +152,8 @@ public class ContentCaptureDoubleBufferTest {
 
         // 2. Consumer starts reading A in separate thread
         Thread consumerThread = new Thread(() -> {
-            mConsumerDoubleBuffer.readFrame(buffer -> {
+            SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+            if (reader != null) {
                 try {
                     consumerReadingLatch.countDown();
                     // Lock held until producer finishes
@@ -156,7 +161,8 @@ public class ContentCaptureDoubleBufferTest {
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 }
-            });
+                reader.close();
+            }
         });
 
         consumerThread.start();
@@ -211,8 +217,9 @@ public class ContentCaptureDoubleBufferTest {
         assertThat(producerWritingLatch.await(5, TimeUnit.SECONDS)).isTrue();
 
         // 3. Consumer tries to read in main thread
-        boolean read = mConsumerDoubleBuffer.readFrame(b -> {
-        });
+        SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+        boolean read = reader != null;
+        if (read) reader.close();
         assertThat(read).isFalse();
 
         // State: Read=A(1), Write=A(1), Avail=A(0) -> 5.
@@ -246,7 +253,10 @@ public class ContentCaptureDoubleBufferTest {
 
         // 3. Consumer reads
         AtomicBoolean readSuccess = new AtomicBoolean(false);
-        boolean result = mConsumerDoubleBuffer.readFrame(buffer -> {
+        SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+        boolean result = reader != null;
+        if (result) {
+            ContentCaptureSingleBuffer buffer = reader.getSingleBuffer();
             readSuccess.set(true);
 
             // Verify changes list
@@ -265,7 +275,8 @@ public class ContentCaptureDoubleBufferTest {
             int expectedFlags = ContentCaptureSingleBuffer.CHANGE_INSERTED
                     | ContentCaptureSingleBuffer.CHANGE_TEXT;
             assertThat(flags & expectedFlags).isEqualTo(expectedFlags);
-        });
+            reader.close();
+        }
 
         assertThat(result).isTrue();
         assertThat(readSuccess.get()).isTrue();
@@ -282,9 +293,12 @@ public class ContentCaptureDoubleBufferTest {
             mProducerDoubleBuffer.commitFrame();
 
             final int frameIndex = i;
-            boolean read = mConsumerDoubleBuffer.readFrame(buffer -> {
+            SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+            boolean read = reader != null;
+            if (read) {
                 assertThat(mConsumerDoubleBuffer.getVersion()).isEqualTo(frameIndex + 1);
-            });
+                reader.close();
+            }
             assertThat(read).isTrue();
         }
     }
@@ -303,7 +317,10 @@ public class ContentCaptureDoubleBufferTest {
 
         // 3. Consumer reads
         AtomicBoolean readSuccess = new AtomicBoolean(false);
-        boolean result = mConsumerDoubleBuffer.readFrame(buffer -> {
+        SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+        boolean result = reader != null;
+        if (result) {
+            ContentCaptureSingleBuffer buffer = reader.getSingleBuffer();
             readSuccess.set(true);
             int changesHead = buffer.getBuffer().getInt(
                     ContentCaptureSingleBufferMemoryManager.ALLOCATOR_HEADER_SIZE
@@ -315,7 +332,8 @@ public class ContentCaptureDoubleBufferTest {
             int flags = buffer.getBuffer()
                     .getInt(nodeOffset + ContentCaptureSingleBuffer.OFF_FLAGS);
             assertThat(flags & ContentCaptureSingleBuffer.CHANGE_REMOVED).isNotEqualTo(0);
-        });
+            reader.close();
+        }
 
         assertThat(result).isTrue();
         assertThat(readSuccess.get()).isTrue();
@@ -365,7 +383,8 @@ public class ContentCaptureDoubleBufferTest {
         CountDownLatch latch = new CountDownLatch(1);
         Thread t = new Thread(() -> {
             try {
-                mConsumerDoubleBuffer.readFrame(buf -> {
+                SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+                if (reader != null) {
                     latch.countDown();
                     try {
                         new CountDownLatch(1).await();
@@ -373,7 +392,8 @@ public class ContentCaptureDoubleBufferTest {
                         // Expected
                         Thread.currentThread().interrupt();
                     }
-                });
+                    reader.close();
+                }
             } catch (Exception e) {
                 // Ignore
             }
@@ -413,7 +433,10 @@ public class ContentCaptureDoubleBufferTest {
         // Verify committed data (Version 1) can be read from new buffer
         ContentCaptureDoubleBuffer consumerNew = ContentCaptureDoubleBuffer.attach(newBuffer);
         AtomicBoolean readSuccess = new AtomicBoolean(false);
-        boolean read = consumerNew.readFrame(buffer -> {
+        SharedContentCaptureFrame reader = consumerNew.beginRead();
+        boolean read = reader != null;
+        if (read) {
+            ContentCaptureSingleBuffer buffer = reader.getSingleBuffer();
             readSuccess.set(true);
             int changesHead = buffer.getBuffer().getInt(
                     ContentCaptureSingleBufferMemoryManager.ALLOCATOR_HEADER_SIZE
@@ -429,7 +452,8 @@ public class ContentCaptureDoubleBufferTest {
             int textPtr = buffer.getBuffer().getInt(
                     offset + ContentCaptureSingleBuffer.OFF_TEXT_PTR);
             assertThat(textPtr).isNotEqualTo(0);
-        });
+            reader.close();
+        }
         assertThat(read).isTrue();
         assertThat(readSuccess.get()).isTrue();
 
@@ -443,7 +467,10 @@ public class ContentCaptureDoubleBufferTest {
 
         // Verify Frame 2 committed successfully on new buffer
         readSuccess.set(false);
-        read = consumerNew.readFrame(buffer -> {
+        SharedContentCaptureFrame reader2 = consumerNew.beginRead();
+        read = reader2 != null;
+        if (read) {
+            ContentCaptureSingleBuffer buffer = reader2.getSingleBuffer();
             readSuccess.set(true);
             int changesHead = buffer.getBuffer().getInt(
                     ContentCaptureSingleBufferMemoryManager.ALLOCATOR_HEADER_SIZE
@@ -455,7 +482,8 @@ public class ContentCaptureDoubleBufferTest {
             AutofillId readId = readAutofillId(buffer.getBuffer(),
                     offset);
             assertThat(readId).isEqualTo(id2);
-        });
+            reader2.close();
+        }
         assertThat(read).isTrue();
         assertThat(readSuccess.get()).isTrue();
     }
@@ -506,21 +534,24 @@ public class ContentCaptureDoubleBufferTest {
         // Spawn background Consumer thread
         Thread consumerThread = new Thread(() -> {
             while (running.get()) {
-                consumer.readFrame(buffer -> {
+                SharedContentCaptureFrame reader = consumer.beginRead();
+                if (reader != null) {
+                    ContentCaptureSingleBuffer buffer = reader.getSingleBuffer();
                     int version = consumer.getVersion();
                     assertThat(version).isAtLeast(lastReadVersion.get());
                     lastReadVersion.set(version);
                     readCount.incrementAndGet();
                     // Verify buffer data integrity internally
                     ContentCaptureSingleBufferMemoryManager.verifyIntegrity(buffer.getBuffer());
-                });
+                    reader.close();
+                }
                 Thread.yield();
             }
         });
         consumerThread.start();
 
         // Main thread acts as high-frequency Producer
-        java.util.Random rand = new java.util.Random(42);
+        Random rand = new Random(42);
         long endTime = System.currentTimeMillis() + 1500; // Run for 1.5 seconds
 
         int nodeId = 1;
@@ -566,14 +597,16 @@ public class ContentCaptureDoubleBufferTest {
 
         // 2. Start Consumer reading Section A (holds read lock)
         Thread consumerThread = new Thread(() -> {
-            mConsumerDoubleBuffer.readFrame(buffer -> {
+            SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+            if (reader != null) {
                 consumerReading.countDown();
                 try {
                     producerDone.await(5, TimeUnit.SECONDS);
                 } catch (InterruptedException ignored) {
                     // Ignored
                 }
-            });
+                reader.close();
+            }
         });
         consumerThread.start();
         consumerReading.await(5, TimeUnit.SECONDS);
@@ -587,12 +620,15 @@ public class ContentCaptureDoubleBufferTest {
 
         // 4. Consumer reads Section B (new active frame)
         AtomicBoolean readSuccess = new AtomicBoolean(false);
-        mConsumerDoubleBuffer.readFrame(buffer -> {
+        SharedContentCaptureFrame reader = mConsumerDoubleBuffer.beginRead();
+        if (reader != null) {
+            ContentCaptureSingleBuffer buffer = reader.getSingleBuffer();
             readSuccess.set(true);
             // Verify BOTH node1 and node2 exist in Section B
             assertThat(containsNodeWithId(buffer, node1)).isTrue();
             assertThat(containsNodeWithId(buffer, node2)).isTrue();
-        });
+            reader.close();
+        }
         assertThat(readSuccess.get()).isTrue();
     }
 
@@ -671,7 +707,10 @@ public class ContentCaptureDoubleBufferTest {
         // 5. Verify both nodes are committed with their properties
         ContentCaptureDoubleBuffer consumerNew = ContentCaptureDoubleBuffer.attach(newBuffer);
         AtomicBoolean readSuccess = new AtomicBoolean(false);
-        boolean read = consumerNew.readFrame(buffer -> {
+        SharedContentCaptureFrame reader = consumerNew.beginRead();
+        boolean read = reader != null;
+        if (read) {
+            ContentCaptureSingleBuffer buffer = reader.getSingleBuffer();
             readSuccess.set(true);
 
             // Verify changes list has 2 nodes
@@ -700,7 +739,8 @@ public class ContentCaptureDoubleBufferTest {
             } else {
                 assertThat(textPtr2).isNotEqualTo(0);
             }
-        });
+            reader.close();
+        }
         assertThat(read).isTrue();
         assertThat(readSuccess.get()).isTrue();
     }

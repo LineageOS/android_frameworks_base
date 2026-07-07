@@ -34,14 +34,15 @@ import android.provider.DeviceConfig;
 import android.util.ArrayMap;
 import android.util.SparseArray;
 import android.view.autofill.AutofillId;
-import android.view.contentcapture.ContentCaptureDoubleBuffer;
+import android.view.contentcapture.ContentCaptureFrame;
+import android.view.contentcapture.ContentCaptureFrameCharSequence;
 import android.view.contentcapture.ContentCaptureManager;
 import android.view.contentcapture.ContentCaptureSession;
-import android.view.contentcapture.ContentCaptureTestHelper;
 import android.view.contentcapture.FakeContentCaptureSession;
 import android.view.contentcapture.IContentCaptureDirectManager;
 import android.view.contentcapture.IContentCaptureManager;
 import android.view.contentcapture.MainContentCaptureSession;
+import android.view.contentcapture.SharedContentCaptureFrame;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
@@ -261,7 +262,7 @@ public class ViewContentCaptureTest {
                         sCommitLatch.countDown();
                     }
                     return null;
-                }).when(mockDirectManager).onContentCaptureFrameCommit(any(), anyInt());
+                }).when(mockDirectManager).onContentCaptureFrameCommit(anyInt());
             } catch (RemoteException e) {
                 throw new RuntimeException(e);
             }
@@ -276,7 +277,37 @@ public class ViewContentCaptureTest {
         return sessionRef[0];
     }
 
+    private int findNodeOffset(SharedContentCaptureFrame reader, AutofillId targetId) {
+        for (int i = 0; i < reader.getRootNodeListSize(); i++) {
+            int rootOffset = reader.getRootNodeListItemOffset(i);
+            int offset = findNodeOffsetInSubtree(reader, rootOffset, targetId);
+            if (offset != 0) {
+                return offset;
+            }
+        }
+        return 0;
+    }
 
+    private int findNodeOffsetInSubtree(
+            SharedContentCaptureFrame reader, int nodeOffset, AutofillId targetId) {
+        ContentCaptureFrame.Cursor cursor = reader.createCursor(nodeOffset);
+        if (cursor.getAutofillId().equals(targetId)) {
+            if ((cursor.getFlags() & ContentCaptureFrame.Cursor.CHANGE_REMOVED) != 0) {
+                return 0;
+            }
+            return nodeOffset;
+        }
+        if (cursor.moveToFirstChild()) {
+            do {
+                int childOffset = cursor.getOffset();
+                int offset = findNodeOffsetInSubtree(reader, childOffset, targetId);
+                if (offset != 0) {
+                    return offset;
+                }
+            } while (cursor.moveToNextSibling());
+        }
+        return 0;
+    }
 
     @Test
     public void testContentCaptureV2_initialAppearance() {
@@ -303,17 +334,20 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int rootOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                rootRef[0].getAutofillId());
-        assertThat(rootOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
 
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                viewRef[0].getAutofillId());
-        assertThat(viewOffset).isNotEqualTo(0);
+            int rootOffset = findNodeOffset(reader, rootRef[0].getAutofillId());
+            assertThat(rootOffset).isNotEqualTo(0);
 
-        AutofillId parentId = ContentCaptureTestHelper.getParentId(doubleBuffer, viewOffset);
-        assertThat(parentId).isEqualTo(rootRef[0].getAutofillId());
+            int viewOffset = findNodeOffset(reader, viewRef[0].getAutofillId());
+            assertThat(viewOffset).isNotEqualTo(0);
+
+            ContentCaptureFrame.Cursor cursor = reader.createCursor(viewOffset);
+            assertThat(cursor.moveToParent()).isTrue();
+            assertThat(cursor.getAutofillId()).isEqualTo(rootRef[0].getAutofillId());
+        }
     }
 
     @Test
@@ -342,14 +376,16 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int rootOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                rootRef[0].getAutofillId());
-        assertThat(rootOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
 
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                viewRef[0].getAutofillId());
-        assertThat(viewOffset).isEqualTo(0);
+            int rootOffset = findNodeOffset(reader, rootRef[0].getAutofillId());
+            assertThat(rootOffset).isNotEqualTo(0);
+
+            int viewOffset = findNodeOffset(reader, viewRef[0].getAutofillId());
+            assertThat(viewOffset).isEqualTo(0);
+        }
     }
 
     @Test
@@ -385,10 +421,12 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                viewRef[0].getAutofillId());
-        assertThat(viewOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, viewRef[0].getAutofillId());
+            assertThat(viewOffset).isNotEqualTo(0);
+        }
 
         // 2. Change importance back to NO
         sCommitLatch = new CountDownLatch(1);
@@ -400,9 +438,12 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                viewRef[0].getAutofillId());
-        assertThat(viewOffset).isEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, viewRef[0].getAutofillId());
+            assertThat(viewOffset).isEqualTo(0);
+        }
     }
 
     @Test
@@ -438,10 +479,12 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                viewRef[0].getAutofillId());
-        assertThat(viewOffset).isEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, viewRef[0].getAutofillId());
+            assertThat(viewOffset).isEqualTo(0);
+        }
     }
 
     @Test
@@ -476,14 +519,18 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                viewRef[0].getAutofillId());
-        assertThat(viewOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, viewRef[0].getAutofillId());
+            assertThat(viewOffset).isNotEqualTo(0);
 
-        Rect rect = ContentCaptureTestHelper.getBounds(doubleBuffer, viewOffset);
-        assertThat(rect.left).isEqualTo(50);
-        assertThat(rect.right).isEqualTo(150);
+            ContentCaptureFrame.Cursor cursor = reader.createCursor(viewOffset);
+            Rect rect = new Rect();
+            cursor.getBounds(rect);
+            assertThat(rect.left).isEqualTo(50);
+            assertThat(rect.right).isEqualTo(150);
+        }
     }
 
     @Test
@@ -517,17 +564,23 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int leafOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                leafRef[0].getAutofillId());
-        assertThat(leafOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
 
-        AutofillId parentId = ContentCaptureTestHelper.getParentId(doubleBuffer, leafOffset);
-        assertThat(parentId).isEqualTo(rootRef[0].getAutofillId());
+            int leafOffset = findNodeOffset(reader, leafRef[0].getAutofillId());
+            assertThat(leafOffset).isNotEqualTo(0);
 
-        Rect rect = ContentCaptureTestHelper.getBounds(doubleBuffer, leafOffset);
-        assertThat(rect.left).isEqualTo(50);
-        assertThat(rect.top).isEqualTo(50);
+            ContentCaptureFrame.Cursor cursor = reader.createCursor(leafOffset);
+            assertThat(cursor.moveToParent()).isTrue();
+            assertThat(cursor.getAutofillId()).isEqualTo(rootRef[0].getAutofillId());
+
+            cursor.moveToOffset(leafOffset);
+            Rect rect = new Rect();
+            cursor.getBounds(rect);
+            assertThat(rect.left).isEqualTo(50);
+            assertThat(rect.top).isEqualTo(50);
+        }
     }
 
     @Test
@@ -558,10 +611,12 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                customViewRef[0].getAutofillId());
-        assertThat(viewOffset).isEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, customViewRef[0].getAutofillId());
+            assertThat(viewOffset).isEqualTo(0);
+        }
     }
 
     @Test
@@ -588,13 +643,17 @@ public class ViewContentCaptureTest {
         InstrumentationRegistry.getInstrumentation().sendStringSync("A");
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                editTextRef[0].getAutofillId());
-        assertThat(viewOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, editTextRef[0].getAutofillId());
+            assertThat(viewOffset).isNotEqualTo(0);
 
-        String text = ContentCaptureTestHelper.getText(doubleBuffer, viewOffset);
-        assertThat(text).isEqualTo("A");
+            ContentCaptureFrame.Cursor cursor = reader.createCursor(viewOffset);
+            ContentCaptureFrameCharSequence text = new ContentCaptureFrameCharSequence();
+            cursor.readText(text);
+            assertThat(text.toString()).isEqualTo("A");
+        }
     }
 
     @Test
@@ -621,13 +680,17 @@ public class ViewContentCaptureTest {
 
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                editTextRef[0].getAutofillId());
-        assertThat(viewOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, editTextRef[0].getAutofillId());
+            assertThat(viewOffset).isNotEqualTo(0);
 
-        String text = ContentCaptureTestHelper.getText(doubleBuffer, viewOffset);
-        assertThat(text).isNull();
+            ContentCaptureFrame.Cursor cursor = reader.createCursor(viewOffset);
+            ContentCaptureFrameCharSequence text = new ContentCaptureFrameCharSequence();
+            cursor.readText(text);
+            assertThat(text.length()).isEqualTo(0);
+        }
     }
 
     @Test
@@ -656,12 +719,16 @@ public class ViewContentCaptureTest {
         InstrumentationRegistry.getInstrumentation().sendStringSync("A");
         waitForCommit();
 
-        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
-        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
-                editTextRef[0].getAutofillId());
-        assertThat(viewOffset).isNotEqualTo(0);
+        try (SharedContentCaptureFrame reader =
+                     session.mContentCaptureFrameDoubleBuffer.beginRead()) {
+            assertThat(reader).isNotNull();
+            int viewOffset = findNodeOffset(reader, editTextRef[0].getAutofillId());
+            assertThat(viewOffset).isNotEqualTo(0);
 
-        String text = ContentCaptureTestHelper.getText(doubleBuffer, viewOffset);
-        assertThat(text).isNull();
+            ContentCaptureFrame.Cursor cursor = reader.createCursor(viewOffset);
+            ContentCaptureFrameCharSequence text = new ContentCaptureFrameCharSequence();
+            cursor.readText(text);
+            assertThat(text.length()).isEqualTo(0);
+        }
     }
 }

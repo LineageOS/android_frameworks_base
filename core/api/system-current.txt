@@ -15154,6 +15154,7 @@ package android.service.contentcapture {
     method public final android.os.IBinder onBind(android.content.Intent);
     method public void onConnected();
     method public void onContentCaptureEvent(@NonNull android.view.contentcapture.ContentCaptureSessionId, @NonNull android.view.contentcapture.ContentCaptureEvent);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public void onContentCaptureFrameAvailable(@NonNull android.view.contentcapture.ContentCaptureSessionId, @NonNull android.view.contentcapture.SharedContentCaptureFrame);
     method public void onCreateContentCaptureSession(@NonNull android.view.contentcapture.ContentCaptureContext, @NonNull android.view.contentcapture.ContentCaptureSessionId);
     method public void onDataRemovalRequest(@NonNull android.view.contentcapture.DataRemovalRequest);
     method public void onDataShareRequest(@NonNull android.view.contentcapture.DataShareRequest, @NonNull android.service.contentcapture.DataShareCallback);
@@ -21641,11 +21642,64 @@ package android.view.contentcapture {
     field public static final int TYPE_WINDOW_BOUNDS_CHANGED = 10; // 0xa
   }
 
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public abstract class ContentCaptureFrame {
+    method @NonNull public android.view.contentcapture.ContentCaptureFrame.Cursor createCursor(int);
+    method public int getChangedNodeListItemOffset(int);
+    method public int getChangedNodeListSize();
+    method public int getRootNodeListItemOffset(int);
+    method public int getRootNodeListSize();
+    method public int getTextNodeListItemOffset(int);
+    method public int getTextNodeListSize();
+    method public final int getVersion();
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public static final class ContentCaptureFrame.Cursor {
+    method @Nullable public android.view.autofill.AutofillId getAutofillId();
+    method public void getBounds(@NonNull android.graphics.Rect);
+    method public int getFlags();
+    method public int getOffset();
+    method public boolean isValid();
+    method public boolean moveToFirstChild();
+    method public boolean moveToLastChild();
+    method public boolean moveToNextSibling();
+    method public void moveToOffset(int);
+    method public boolean moveToParent();
+    method public boolean moveToPrevSibling();
+    method public void readContentDescription(@NonNull android.view.contentcapture.ContentCaptureFrameCharSequence);
+    method public void readText(@NonNull android.view.contentcapture.ContentCaptureFrameCharSequence);
+    field public static final int CHANGE_BOUNDS = 4; // 0x4
+    field public static final int CHANGE_CONTENT_DESCRIPTION = 16; // 0x10
+    field public static final int CHANGE_INSERTED = 1; // 0x1
+    field public static final int CHANGE_REMOVED = 2; // 0x2
+    field public static final int CHANGE_TEXT = 8; // 0x8
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public final class ContentCaptureFrameCharSequence implements CharSequence {
+    ctor public ContentCaptureFrameCharSequence();
+    method public char charAt(int);
+    method public int length();
+    method @NonNull public CharSequence subSequence(int, int);
+    method @NonNull public String toString();
+  }
+
   public final class ContentCaptureManager {
     method public boolean isContentCaptureFeatureEnabled();
     method @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public void notifyContentCaptureProcessingConfigurationChanged();
     method @FlaggedApi("android.view.contentprotection.flags.set_content_protection_allowlist_enabled") @RequiresPermission(android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST) public void setContentProtectionAllowlist(@NonNull java.util.Set<String>);
     field public static final int NO_SESSION_ID = 0; // 0x0
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public final class LocalContentCaptureFrame extends android.view.contentcapture.ContentCaptureFrame implements android.os.Parcelable {
+    method public int describeContents();
+    method public boolean isActive();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.view.contentcapture.LocalContentCaptureFrame> CREATOR;
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public final class SharedContentCaptureFrame extends android.view.contentcapture.ContentCaptureFrame implements AutoCloseable {
+    method public void close();
+    method @NonNull public android.view.contentcapture.LocalContentCaptureFrame copy();
+    method public boolean isActive();
   }
 
   public final class ViewNode extends android.app.assist.AssistStructure.ViewNode {

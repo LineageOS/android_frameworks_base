@@ -766,7 +766,7 @@ public class MainContentCaptureSessionTest {
 
         // Should not commit immediately
         verify(mMockContentCaptureDirectManager, times(0))
-                .onContentCaptureFrameCommit(any(), eq(session.getId()));
+                .onContentCaptureFrameCommit(eq(session.getId()));
 
         // Advance virtual time and scheduler time
         mFakeFrameScheduler.mFrameTime = 1250L;
@@ -774,7 +774,7 @@ public class MainContentCaptureSessionTest {
         mTestableLooper.processAllMessages();
 
         verify(mMockContentCaptureDirectManager, times(1))
-                .onContentCaptureFrameCommit(any(), eq(session.getId()));
+                .onContentCaptureFrameCommit(eq(session.getId()));
     }
 
     @Test
@@ -799,14 +799,14 @@ public class MainContentCaptureSessionTest {
         mTestableLooper.processAllMessages();
 
         verify(mMockContentCaptureDirectManager, times(1))
-                .onContentCaptureFrameCommit(any(), eq(session.getId()));
+                .onContentCaptureFrameCommit(eq(session.getId()));
 
         // 2. Now disappear the node (2nd frame)
         session.notifyNodeDisappeared(id);
 
         // Should not commit immediately (still 1 commit total)
         verify(mMockContentCaptureDirectManager, times(1))
-                .onContentCaptureFrameCommit(any(), eq(session.getId()));
+                .onContentCaptureFrameCommit(eq(session.getId()));
 
         // Advance time to trigger second Choreographer callback
         mFakeFrameScheduler.mFrameTime = 1500L;
@@ -815,7 +815,7 @@ public class MainContentCaptureSessionTest {
 
         // Verify it was committed again (total 2 times)
         verify(mMockContentCaptureDirectManager, times(2))
-                .onContentCaptureFrameCommit(any(), eq(session.getId()));
+                .onContentCaptureFrameCommit(eq(session.getId()));
     }
 
     @Test
@@ -855,7 +855,7 @@ public class MainContentCaptureSessionTest {
 
         // Verify it was committed
         verify(mMockContentCaptureDirectManager, times(1))
-                .onContentCaptureFrameCommit(any(), eq(session.getId()));
+                .onContentCaptureFrameCommit(eq(session.getId()));
 
         SharedMemory newSharedMemory = session.mSharedMemory;
         // New size should be 32KB
