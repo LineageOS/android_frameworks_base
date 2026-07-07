@@ -22,6 +22,7 @@ import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
@@ -35,6 +36,7 @@ import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.mediaControlChipInteractor
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipsViewModel
 import com.android.systemui.statusbar.quickactions.ui.viewmodel.quickActionChipsViewModelFactory
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -49,115 +51,127 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class QuickActionChipsViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val underTest = kosmos.quickActionChipsViewModelFactory.create(Display.DEFAULT_DISPLAY)
+    private lateinit var underTest: QuickActionChipsViewModel
 
     @Before
     fun setUp() {
         kosmos.mediaControlChipInteractor.initialize()
+        underTest = kosmos.quickActionChipsViewModelFactory.create(Display.DEFAULT_DISPLAY)
         underTest.activateIn(kosmos.testScope)
     }
 
     @Test
-    fun shownPopupChips_allHidden_empty() =
-        kosmos.runTest {
-            val shownPopupChips = underTest.shownQuickActionChips
-            assertThat(shownPopupChips).isEmpty()
-        }
+    fun shownPopupChips_allHidden_empty() = kosmos.runTest {
+        val shownPopupChips = underTest.shownQuickActionChips
+        assertThat(shownPopupChips).isEmpty()
+    }
 
     @Test
-    fun shownPopupChips_activeMedia_restHidden_mediaControlChipShown() =
-        kosmos.runTest {
-            val userMedia = MediaData(active = true, song = "test")
+    fun shownPopupChips_activeMedia_restHidden_mediaControlChipShown() = kosmos.runTest {
+        val userMedia = MediaData(active = true, song = "test")
 
-            updateMedia(userMedia)
+        updateMedia(userMedia)
 
-            assertThat(underTest.shownQuickActionChips).hasSize(1)
-            assertThat(underTest.shownQuickActionChips.first().chipId)
-                .isEqualTo(QuickActionChipId.MediaControl)
-        }
-
-    @Test
-    fun shownPopupChips_mediaChipToggled_popupShown() =
-        kosmos.runTest {
-            val userMedia = MediaData(active = true, song = "test")
-
-            updateMedia(userMedia)
-
-            assertThat(underTest.shownQuickActionChips).hasSize(1)
-            val mediaChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(mediaChip.isPopupShown).isFalse()
-
-            mediaChip.togglePopup.invoke(RectF())
-            val updatedChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(updatedChip.isPopupShown).isTrue()
-        }
+        assertThat(underTest.shownQuickActionChips).hasSize(1)
+        assertThat(underTest.shownQuickActionChips.first().chipId)
+            .isEqualTo(QuickActionChipId.MediaControl)
+    }
 
     @Test
-    fun isPopupShown_chipHiddenThenReshown_popupHidden() =
-        kosmos.runTest {
-            val userMedia = MediaData(active = true, song = "test")
-            updateMedia(userMedia)
+    fun shownPopupChips_activeMediaOnLockscreen_mediaControlChipHidden() = kosmos.runTest {
+        val userMedia = MediaData(active = true, song = "test")
+        updateMedia(userMedia)
 
-            assertThat(underTest.shownQuickActionChips).hasSize(1)
-            var mediaChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(mediaChip.isPopupShown).isFalse()
+        assertThat(underTest.shownQuickActionChips).hasSize(1)
 
-            mediaChip.togglePopup.invoke(RectF())
+        kosmos.fakeKeyguardRepository.setKeyguardShowing(true)
 
-            val shownChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(shownChip.isPopupShown).isTrue()
+        assertThat(underTest.shownQuickActionChips).isEmpty()
 
-            // Update the media to hide the chip while the popup is still showing.
-            val noMedia = MediaData(active = false, song = "")
-            updateMedia(noMedia)
+        kosmos.fakeKeyguardRepository.setKeyguardShowing(false)
 
-            // Wait for debounce delay
-            delay(1001)
-
-            assertThat(underTest.shownQuickActionChips).hasSize(0)
-
-            updateMedia(userMedia)
-
-            assertThat(underTest.shownQuickActionChips).hasSize(1)
-            mediaChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(mediaChip.isPopupShown).isFalse()
-        }
+        assertThat(underTest.shownQuickActionChips).hasSize(1)
+    }
 
     @Test
-    fun isPopupShown_shadeWindowNotOnThisDisplay_popupNotShown() =
-        kosmos.runTest {
-            val userMedia = MediaData(active = true, song = "test")
-            updateMedia(userMedia)
+    fun shownPopupChips_mediaChipToggled_popupShown() = kosmos.runTest {
+        val userMedia = MediaData(active = true, song = "test")
 
-            assertThat(underTest.shownQuickActionChips).hasSize(1)
-            var mediaChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        updateMedia(userMedia)
 
-            mediaChip.togglePopup.invoke(RectF())
+        assertThat(underTest.shownQuickActionChips).hasSize(1)
+        val mediaChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(mediaChip.isPopupShown).isFalse()
 
-            var shownChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(shownChip.isPopupShown).isTrue()
+        mediaChip.togglePopup.invoke(RectF())
+        val updatedChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(updatedChip.isPopupShown).isTrue()
+    }
 
-            // Move the shade to a different display. The popup should no longer be shown here.
-            fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY + 1)
+    @Test
+    fun isPopupShown_chipHiddenThenReshown_popupHidden() = kosmos.runTest {
+        val userMedia = MediaData(active = true, song = "test")
+        updateMedia(userMedia)
 
-            shownChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(shownChip.isPopupShown).isFalse()
+        assertThat(underTest.shownQuickActionChips).hasSize(1)
+        var mediaChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(mediaChip.isPopupShown).isFalse()
 
-            // Move the shade back to this display. The popup should be shown again.
-            fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
+        mediaChip.togglePopup.invoke(RectF())
 
-            shownChip =
-                assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
-            assertThat(shownChip.isPopupShown).isTrue()
-        }
+        val shownChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(shownChip.isPopupShown).isTrue()
+
+        // Update the media to hide the chip while the popup is still showing.
+        val noMedia = MediaData(active = false, song = "")
+        updateMedia(noMedia)
+
+        // Wait for debounce delay
+        delay(1001)
+
+        assertThat(underTest.shownQuickActionChips).hasSize(0)
+
+        updateMedia(userMedia)
+
+        assertThat(underTest.shownQuickActionChips).hasSize(1)
+        mediaChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(mediaChip.isPopupShown).isFalse()
+    }
+
+    @Test
+    fun isPopupShown_shadeWindowNotOnThisDisplay_popupNotShown() = kosmos.runTest {
+        val userMedia = MediaData(active = true, song = "test")
+        updateMedia(userMedia)
+
+        assertThat(underTest.shownQuickActionChips).hasSize(1)
+        var mediaChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+
+        mediaChip.togglePopup.invoke(RectF())
+
+        var shownChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(shownChip.isPopupShown).isTrue()
+
+        // Move the shade to a different display. The popup should no longer be shown here.
+        fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY + 1)
+
+        shownChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(shownChip.isPopupShown).isFalse()
+
+        // Move the shade back to this display. The popup should be shown again.
+        fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
+
+        shownChip =
+            assertIs<QuickActionChipModel.PopupChip>(underTest.shownQuickActionChips.first())
+        assertThat(shownChip.isPopupShown).isTrue()
+    }
 
     private fun Kosmos.updateMedia(mediaData: MediaData) {
         if (MediaControlsInComposeFlag.isEnabled) {

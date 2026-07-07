@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.ui.viewmodel
 
 import android.view.Display
 import com.android.systemui.contextualcursor.ui.viewmodel.contextualCursorChipViewModelFactory
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.displayAwareShadeElementToggleInteractor
@@ -30,28 +31,26 @@ import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.mediaContr
 import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.largeScreenRecordingChipViewModelFactory
 import com.android.systemui.statusbar.quickactions.sharescreen.ui.viewmodel.shareScreenPrivacyIndicatorViewModelFactory
 
-private val Kosmos.quickActionChipsViewModel: QuickActionChipsViewModel by
-    Kosmos.Fixture {
-        QuickActionChipsViewModel(
-            displayId = Display.DEFAULT_DISPLAY,
-            displayAwareShadeElementToggleInteractor = displayAwareShadeElementToggleInteractor,
-            sceneInteractor = sceneInteractor,
-            quickActionsInteractor = quickActionsInteractor,
-            homeStatusBarVisibilityInteractor = homeStatusBarVisibilityInteractor,
-            mediaControlChipFactory = mediaControlChipViewModelFactory,
-            avControlsChipFactory = avControlsChipViewModelFactory,
-            shareScreenPrivacyIndicatorFactory = shareScreenPrivacyIndicatorViewModelFactory,
-            assistantIconFactory = assistantIconViewModelFactory,
-            imeIndicatorChipFactory = imeIndicatorChipViewModelFactory,
-            largeScreenRecordingChipViewModelFactory = largeScreenRecordingChipViewModelFactory,
-            contextualCursorChipFactory = contextualCursorChipViewModelFactory,
-        )
-    }
+private val Kosmos.quickActionChipsViewModel: QuickActionChipsViewModel by Kosmos.Fixture {
+    QuickActionChipsViewModel(
+        displayId = Display.DEFAULT_DISPLAY,
+        displayAwareShadeElementToggleInteractor = displayAwareShadeElementToggleInteractor,
+        sceneInteractor = sceneInteractor,
+        quickActionsInteractor = quickActionsInteractor,
+        homeStatusBarVisibilityInteractor = homeStatusBarVisibilityInteractor,
+        keyguardInteractor = keyguardInteractor,
+        mediaControlChipFactory = mediaControlChipViewModelFactory,
+        avControlsChipFactory = avControlsChipViewModelFactory,
+        shareScreenPrivacyIndicatorFactory = shareScreenPrivacyIndicatorViewModelFactory,
+        assistantIconFactory = assistantIconViewModelFactory,
+        imeIndicatorChipFactory = imeIndicatorChipViewModelFactory,
+        largeScreenRecordingChipViewModelFactory = largeScreenRecordingChipViewModelFactory,
+        contextualCursorChipFactory = contextualCursorChipViewModelFactory,
+    )
+}
 
-val Kosmos.quickActionChipsViewModelFactory by
-    Kosmos.Fixture {
-        object : QuickActionChipsViewModel.Factory {
-            override fun create(displayId: Int): QuickActionChipsViewModel =
-                quickActionChipsViewModel
-        }
+val Kosmos.quickActionChipsViewModelFactory by Kosmos.Fixture {
+    object : QuickActionChipsViewModel.Factory {
+        override fun create(displayId: Int): QuickActionChipsViewModel = quickActionChipsViewModel
     }
+}
