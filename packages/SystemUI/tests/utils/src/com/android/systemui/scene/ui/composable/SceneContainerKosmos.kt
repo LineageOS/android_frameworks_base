@@ -114,6 +114,7 @@ class SceneContainerSetup(
                 onTransitionStart = onTransitionStart,
                 onSnap = onSnap,
                 modifier = modifier.testTag("SceneContainerRoot"),
+                implicitTestTags = true,
             )
         }
     }

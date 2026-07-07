@@ -57,6 +57,7 @@ import com.android.compose.animation.scene.observableTransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.snapshot.ObserveReads
+import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.DejankUtils
 import com.android.systemui.Flags
 import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
@@ -110,6 +111,7 @@ fun SceneContainer(
     onSnap: (idle: TransitionState.Idle) -> Unit,
     modifier: Modifier = Modifier,
     swipeVelocityThreshold: Dp = SceneContainerDefaults.SwipeVelocityThreshold,
+    @VisibleForTesting implicitTestTags: Boolean = isRunningMotionTest,
 ) {
     WithSceneContainerPreloadedResources {
         InternalSceneContainer(
@@ -125,6 +127,7 @@ fun SceneContainer(
             onSnap = onSnap,
             modifier = modifier,
             swipeVelocityThreshold = swipeVelocityThreshold,
+            implicitTestTags = implicitTestTags,
         )
     }
 }
@@ -142,8 +145,9 @@ private fun InternalSceneContainer(
     onTransitionStart:
         (transition: TransitionState.Transition, animationScope: CoroutineScope) -> Unit,
     onSnap: (idle: TransitionState.Idle) -> Unit,
+    swipeVelocityThreshold: Dp,
+    implicitTestTags: Boolean,
     modifier: Modifier = Modifier,
-    swipeVelocityThreshold: Dp = SceneContainerDefaults.SwipeVelocityThreshold,
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -385,7 +389,7 @@ private fun InternalSceneContainer(
                         }
                     }
                 },
-            implicitTestTags = isRunningMotionTest,
+            implicitTestTags = implicitTestTags,
             debugName = "SceneContainer",
         ) {
             sceneByKey.forEach { (sceneKey, scene) ->
