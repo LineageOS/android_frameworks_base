@@ -128,7 +128,7 @@ abstract class CaptionController<T>(
      */
     protected abstract fun updateViewHolder(
         captionLayoutResult: CaptionRelayoutResult? = null,
-        hasGlobalFocus: Boolean = false,
+        useFocusedStyle: Boolean = false,
         animatingTaskResizeOrReposition: Boolean = false,
     )
 
@@ -258,7 +258,7 @@ abstract class CaptionController<T>(
                 name = "CaptionController#relayout-updateViewHost",
             ) {
                 viewHolder.setTopPadding(captionTopPadding)
-                viewHolder.setTaskFocusState(params.hasGlobalFocus)
+                viewHolder.setTaskFocusState(params.latchedGlobalFocusDuringRecents)
                 updateViewHierarchy(
                     params,
                     viewHost,

@@ -279,10 +279,13 @@ abstract class WindowDecoration2<T>(
         ) {
             ProtoLog.d(
                 WM_SHELL_WINDOW_DECORATION,
-                "relayout(task=%d) startT=%d finishT=%d",
+                "%s: relayout(task=%d) startT=%d finishT=%d hasGlobalFocus=%b (ignoringRecents=%b)",
+                TAG,
                 taskInfo.taskId,
                 startT.id,
                 finishT.id,
+                params.hasGlobalFocus,
+                params.latchedGlobalFocusDuringRecents,
             )
             taskInfo = params.runningTaskInfo
             hasGlobalFocus = params.hasGlobalFocus
@@ -814,12 +817,12 @@ abstract class WindowDecoration2<T>(
         val applyStartTransactionOnDraw: Boolean = false,
         val setTaskVisibilityPositionAndCrop: Boolean = false,
         val hasGlobalFocus: Boolean = false,
+        val latchedGlobalFocusDuringRecents: Boolean = false,
         val shouldSetAppBounds: Boolean = false,
         val shouldSetBackground: Boolean = false,
         val shouldUpdateTaskSurfaceOutline: Boolean = true,
         val inSyncWithTransition: Boolean = false,
         val isDecorationSurfaceNeeded: Boolean = true,
-        val shouldUpdateCaptionView: Boolean = true,
         // If true, caption controllers must show captions, regardless of state
         val shouldForceShowCaption: Boolean = false,
     )

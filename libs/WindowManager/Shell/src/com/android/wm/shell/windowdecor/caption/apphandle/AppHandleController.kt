@@ -344,7 +344,7 @@ class AppHandleController(
     /** Update the view holder for app handle. */
     override fun updateViewHolder(
         captionLayoutResult: CaptionRelayoutResult?,
-        hasGlobalFocus: Boolean,
+        useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) =
         traceSection("AppHandleController#updateViewHolder") {
