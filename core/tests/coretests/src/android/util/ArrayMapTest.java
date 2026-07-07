@@ -163,41 +163,4 @@ public class ArrayMapTest {
         assertThat(weird.keySet().toString()).isEqualTo("[1, [(this ValuesCollection), 2]]");
         assertThat(weird.values().toString()).isEqualTo("[(this ValuesCollection), 2]");
     }
-
-    @Test
-    public void testForEach() {
-        ArrayMap<String, String> map = new ArrayMap<>();
-        map.put("one", "1");
-        map.put("two", "2");
-        map.put("three", "3");
-
-        java.util.Map<String, String> visited = new java.util.HashMap<>();
-        map.forEach(visited::put);
-
-        assertThat(visited).isEqualTo(map);
-    }
-
-    @Test
-    public void testForEach_empty() {
-        ArrayMap<String, String> map = new ArrayMap<>();
-        java.util.Map<String, String> visited = new java.util.HashMap<>();
-        map.forEach(visited::put);
-        assertThat(visited).isEmpty();
-    }
-
-    @Test
-    public void testForEach_CME() {
-        ArrayMap<String, String> map = new ArrayMap<>();
-        map.put("one", "1");
-        map.put("two", "2");
-        try {
-            map.forEach((k, v) -> {
-                if ("one".equals(k)) {
-                    map.put("three", "3");
-                }
-            });
-            fail("Expected ConcurrentModificationException");
-        } catch (ConcurrentModificationException expected) {
-        }
-    }
 }

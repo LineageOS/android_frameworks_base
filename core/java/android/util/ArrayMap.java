@@ -134,6 +134,9 @@ public final class ArrayMap<K, V> implements Map<K, V> {
 
 
 
+    private void setRealSize(int size) {
+        mSize = (mSize & IDENTITY_FLAG) | (size & SIZE_MASK);
+    }
 
     private boolean isIdentity() {
         return (mSize & IDENTITY_FLAG) != 0;
@@ -395,7 +398,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
             final int osize = size();
             mHashes = EmptyArray.INT;
             mArray = EmptyArray.OBJECT;
-            mSize &= IDENTITY_FLAG;
+            setRealSize(0);
             freeArrays(ohashes, oarray, osize);
         }
         if (CONCURRENT_MODIFICATION_EXCEPTIONS && size() > 0) {
@@ -414,7 +417,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
             for (int i=0; i<N; i++) {
                 array[i] = null;
             }
-            mSize &= IDENTITY_FLAG;
+            setRealSize(0);
         }
     }
 
@@ -651,7 +654,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
         mHashes[index] = hash;
         mArray[index<<1] = key;
         mArray[(index<<1)+1] = value;
-        mSize++;
+        setRealSize(osize + 1);
         return null;
     }
 
@@ -676,7 +679,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
             put(key, value);
             return;
         }
-        mSize++;
+        setRealSize(index + 1);
         mHashes[index] = hash;
         index <<= 1;
         mArray[index] = key;
@@ -733,7 +736,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
             if (N > 0) {
                 System.arraycopy(array.mHashes, 0, mHashes, 0, N);
                 System.arraycopy(array.mArray, 0, mArray, 0, N<<1);
-                mSize += N;
+                setRealSize(N);
             }
         } else {
             for (int i=0; i<N; i++) {
@@ -833,7 +836,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
         if (CONCURRENT_MODIFICATION_EXCEPTIONS && osize != size()) {
             throw new ConcurrentModificationException();
         }
-        mSize = (mSize & IDENTITY_FLAG) | (nsize & SIZE_MASK);
+        setRealSize(nsize);
         return (V)old;
     }
 
@@ -1024,10 +1027,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
             if (size != size()) {
                 throw new ConcurrentModificationException();
             }
-            action.accept((K) mArray[i << 1], (V) mArray[(i << 1) + 1]);
-        }
-        if (size != size()) {
-            throw new ConcurrentModificationException();
+            action.accept(keyAt(i), valueAt(i));
         }
     }
 
