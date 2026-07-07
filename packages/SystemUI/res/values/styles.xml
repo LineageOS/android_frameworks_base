@@ -674,6 +674,9 @@
         <!-- the in-window animation. -->
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowIsTranslucent">true</item>
+
+        <!-- Allow background blur to go edge to edge. -->
+        <item name="android:windowIsFloating" android:featureFlag="com.android.systemui.fullscreen_global_actions_lite">false</item>
     </style>
 
     <style name="QSBorderlessButton">
