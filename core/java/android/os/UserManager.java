@@ -68,6 +68,7 @@ import android.graphics.drawable.Drawable;
 import android.location.LocationManager;
 import android.nfc.Flags;
 import android.provider.Settings;
+import android.ravenwood.annotation.RavenwoodIgnore;
 import android.util.AndroidException;
 import android.util.ArraySet;
 import android.util.DebugUtils;
@@ -2844,6 +2845,7 @@ public class UserManager {
      * @return Whether guest user is always ephemeral
      */
     @Hide
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public static boolean isGuestUserAlwaysEphemeral() {
         return Resources.getSystem()
                 .getBoolean(com.android.internal.R.bool.config_guestUserEphemeral);
@@ -2854,6 +2856,7 @@ public class UserManager {
      *           guest user ephemeral state change based on user input
      */
     @Hide
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public static boolean isGuestUserAllowEphemeralStateChange() {
         return Resources.getSystem()
                 .getBoolean(com.android.internal.R.bool.config_guestUserAllowEphemeralStateChange);
@@ -2863,6 +2866,7 @@ public class UserManager {
      * Returns whether the device is configured to support a Communal Profile.
      */
     @Hide
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public static boolean isCommunalProfileEnabled() {
         return SystemProperties.getBoolean("persist.fw.omnipresent_communal_user",
                 Resources.getSystem()
@@ -2887,6 +2891,7 @@ public class UserManager {
      *
      * @return whether the device is running in a headless system user mode.
      */
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public static boolean isHeadlessSystemUserMode() {
         // No need for synchronization.  Once it becomes non-null, it'll be non-null forever.
         // (Its value is determined when UMS is constructed and cannot change.)
@@ -3131,6 +3136,7 @@ public class UserManager {
      * @return Returns whether the user making this call is a goat.
      */
     @UserHandleAware(enabledSinceTargetSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    @RavenwoodIgnore(reason = "Always false on Ravenwood")
     public boolean isUserAGoat() {
         if (mContext.getApplicationInfo().targetSdkVersion >= Build.VERSION_CODES.R) {
             return false;
@@ -3893,6 +3899,7 @@ public class UserManager {
      * @see #isVisibleBackgroundUsersSupported()
      */
     @Hide
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public static boolean isVisibleBackgroundUsersEnabled() {
         return SystemProperties.getBoolean("fw.visible_bg_users",
                 Resources.getSystem()
@@ -3914,11 +3921,13 @@ public class UserManager {
      */
     @FlaggedApi(android.multiuser.Flags.FLAG_IS_VBUSERS_SYSTEM_API)
     @SystemApi
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public boolean isVisibleBackgroundUsersSupported() {
         return isVisibleBackgroundUsersEnabled();
     }
 
     @Hide
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public static boolean isVisibleBackgroundUsersOnDefaultDisplayEnabled() {
         return SystemProperties.getBoolean("fw.visible_bg_users_on_default_display",
                 Resources.getSystem()
@@ -3935,6 +3944,7 @@ public class UserManager {
      * @see #isVisibleBackgroundUsersSupported()
      */
     @TestApi
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public boolean isVisibleBackgroundUsersOnDefaultDisplaySupported() {
         return isVisibleBackgroundUsersOnDefaultDisplayEnabled();
     }
