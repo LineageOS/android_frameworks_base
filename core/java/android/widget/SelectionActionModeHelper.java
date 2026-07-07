@@ -147,11 +147,9 @@ public class SelectionActionModeHelper {
                 sortedSelectionIndices[1],
                 false /*isLink*/);
         cancelAsyncTask();
-        if (skipTextClassification()) {
+        if (skipTextClassification()
+                || (!adjustSelection && shouldForwardTextSelectionToRemote())) {
             startSelectionActionMode(null);
-        } else if (shouldForwardTextSelectionToRemote()) {
-            startSelectionActionMode(null);
-            mEditor.updateActionModeTextSelection();
         } else {
             resetTextClassificationHelper();
             if (mSmartSelectSprite != null && mSmartSelectSprite.isAnimationActive()) {
@@ -179,11 +177,8 @@ public class SelectionActionModeHelper {
         mSelectionTracker.onOriginalSelection(getText(mTextView), indexResult[0], indexResult[1],
                 true /*isLink*/);
         cancelAsyncTask();
-        if (skipTextClassification()) {
+        if (skipTextClassification() || shouldForwardTextSelectionToRemote()) {
             startLinkActionMode(null);
-        } else if (shouldForwardTextSelectionToRemote()) {
-            startLinkActionMode(null);
-            mEditor.updateActionModeTextSelection();
         } else {
             resetTextClassificationHelper(indexResult[0], indexResult[1]);
             mTextClassificationAsyncTask = new TextClassificationAsyncTask(
@@ -198,11 +193,8 @@ public class SelectionActionModeHelper {
 
     public void invalidateActionModeAsync() {
         cancelAsyncTask();
-        if (skipTextClassification()) {
+        if (skipTextClassification() || shouldForwardTextSelectionToRemote()) {
             invalidateActionMode(null);
-        } else if (shouldForwardTextSelectionToRemote()) {
-            invalidateActionMode(null);
-            mEditor.updateActionModeTextSelection();
         } else {
             resetTextClassificationHelper();
             mTextClassificationAsyncTask = new TextClassificationAsyncTask(
@@ -277,7 +269,7 @@ public class SelectionActionModeHelper {
         mTextClassification = null;
     }
 
-    private boolean shouldForwardTextSelectionToRemote() {
+    private static boolean shouldForwardTextSelectionToRemote() {
         return SelectionToolbarManager.isRemoteSelectionToolbarSessionEnabled()
                 && android.view.flags.Flags.forwardTextSelectionToSystemui();
     }
@@ -1158,7 +1150,7 @@ public class SelectionActionModeHelper {
                         mTrimmedText, mRelativeStart, mRelativeEnd)
                         .setDefaultLocales(mDefaultLocales)
                         .setDarkLaunchAllowed(true)
-                        .setIncludeTextClassification(true)
+                        .setIncludeTextClassification(!shouldForwardTextSelectionToRemote())
                         .build();
                 selection = mTextClassifier.get().suggestSelection(request);
             } else {
