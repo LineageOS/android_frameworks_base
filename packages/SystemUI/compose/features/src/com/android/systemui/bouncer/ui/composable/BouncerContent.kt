@@ -73,12 +73,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -166,12 +164,8 @@ fun ContentScope.BouncerContentLayout(
     Box(
         modifier =
             modifier
-                .onKeyEvent(viewModel::onKeyEvent)
                 .semantics { customActions = viewModel.accessibilityActions }
                 .pointerInput(Unit) { detectTapGestures { viewModel.backgroundTap() } }
-                .thenIf(focusAnythingOnBouncer2()) {
-                    Modifier.onFocusChanged { viewModel.onBouncerContentFocusChanged(it.hasFocus) }
-                }
     ) {
         Box(modifier = Modifier.element(Bouncer.Elements.Content).fillMaxSize()) {
             when (layout) {

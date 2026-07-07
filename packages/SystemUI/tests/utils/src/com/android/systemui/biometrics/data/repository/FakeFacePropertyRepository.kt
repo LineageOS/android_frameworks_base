@@ -62,7 +62,7 @@ class FakeFacePropertyRepository @Inject constructor() : FacePropertyRepository 
         faceSensorLocation.value = value
     }
 
-    fun setCameraIno(value: CameraInfo?) {
+    fun setCameraInfo(value: CameraInfo?) {
         currentCameraInfo.value = value
     }
 }
