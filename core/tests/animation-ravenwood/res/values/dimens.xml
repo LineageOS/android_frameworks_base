@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+<resources>
+    <dimen name="test_animator_target_x">10dp</dimen>
+    <dimen name="test_animator_target_y">20dp</dimen>
+    <!-- this value is equal to the value in changing_reset_state_anim. It is NOT referenced in the XML on purpose-->
+    <dimen name="reset_state_value">50dp</dimen>
+    <!-- this value is equal to the value in changing_state_list_animator. It is NOT referenced in the XML on purpose-->
+    <dimen name="changing_state_list_anim_target_x_value">100dp</dimen>
+    <dimen name="insetLeft">5dp</dimen>
+    <dimen name="insetTop">6dp</dimen>
+    <dimen name="insetRight">7dp</dimen>
+    <dimen name="insetBottom">8dp</dimen>
+    <dimen name="insetStart">9dp</dimen>
+    <dimen name="insetEnd">10dp</dimen>
+    <dimen name="insetAll">11dp</dimen>
+    <dimen name="insetHorizontal">12dp</dimen>
+    <dimen name="insetVertical">13dp</dimen>
+    <dimen name="marginLeft">5dp</dimen>
+    <dimen name="marginTop">6dp</dimen>
+    <dimen name="marginRight">7dp</dimen>
+    <dimen name="marginBottom">8dp</dimen>
+    <dimen name="marginStart">9dp</dimen>
+    <dimen name="marginEnd">10dp</dimen>
+    <dimen name="marginAll">11dp</dimen>
+    <dimen name="marginHorizontal">12dp</dimen>
+    <dimen name="marginVertical">13dp</dimen>
+    <dimen name="hover_target_margin">4dp</dimen>
+    <dimen name="hover_target_size">8dp</dimen>
+    <dimen name="hover_target_size_double">16dp</dimen>
+    <dimen name="scrollbar_thumb_width">11dp</dimen>
+    <dimen name="scrollbar_thumb_height">12dp</dimen>
+    <dimen name="scrollbar_track_width">13dp</dimen>
+    <dimen name="scrollbar_track_height">14dp</dimen>
+</resources>

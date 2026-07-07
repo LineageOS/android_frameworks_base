@@ -1,0 +1,13 @@
+{
+  "presubmit": [
+    {
+      "name": "FrameworksAnimationTests_ravenwoodTemporaryTest"
+    }
+  ],
+  "ravenwood-presubmit": [
+    {
+      "name": "FrameworksAnimationTestsRavenwood_ravenwoodTemporaryTest",
+      "host": true
+    }
+  ]
+}
