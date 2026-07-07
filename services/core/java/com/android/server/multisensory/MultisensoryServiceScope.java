@@ -128,34 +128,38 @@ public class MultisensoryServiceScope {
             @NonNull ContentResolver contentResolver,
             boolean asyncLoadAudioResources) {
         mRepository.initialize(deviceVibrator, contentResolver);
-        int[] tokens = MultisensoryManager.getMultisensoryTokens();
-        Runnable initRunnable =
-                () -> {
-                    for (int tokenConstant : tokens) {
-                        String audioEffect = mRepository.getSoundEffect(tokenConstant);
-                        if (audioEffect != null) {
-                            synchronized (mLock) {
-                                mDefaultPlayer.loadTokenSound(tokenConstant, audioEffect);
-                            }
-                        }
-                    }
-                };
-        if (asyncLoadAudioResources) {
-            // Attempt asynchronous loading, but load immediately if not possible
-            try {
-                Future<?> unused =
-                        SystemServerInitThreadPool.submit(initRunnable, TAG + ".initialize");
-            } catch (IllegalStateException e) {
-                Slog.w(
-                        TAG,
-                        "SystemServerInitThreadPool shut down, running initialization"
-                            + " synchronously",
-                        e);
-                initRunnable.run();
-            }
-        } else {
-            // Load right away
+        if (!asyncLoadAudioResources) {
+            // Load right away for synchronous initialization (e.g. in unit tests)
+            loadAudioResources();
+        }
+    }
+
+    /** Perform asynchronous initialization of audio resources once boot is completed */
+    public void onBootCompleted() {
+        Runnable initRunnable = this::loadAudioResources;
+        // Attempt asynchronous loading, but load immediately if not possible
+        try {
+            Future<?> unused =
+                    SystemServerInitThreadPool.submit(initRunnable, TAG + ".onBootCompleted");
+        } catch (IllegalStateException e) {
+            Slog.w(
+                    TAG,
+                    "SystemServerInitThreadPool shut down, running initialization"
+                        + " synchronously",
+                    e);
             initRunnable.run();
+        }
+    }
+
+    private void loadAudioResources() {
+        int[] tokens = MultisensoryManager.getMultisensoryTokens();
+        for (int tokenConstant : tokens) {
+            String audioEffect = mRepository.getSoundEffect(tokenConstant);
+            if (audioEffect != null) {
+                synchronized (mLock) {
+                    mDefaultPlayer.loadTokenSound(tokenConstant, audioEffect);
+                }
+            }
         }
     }
 
