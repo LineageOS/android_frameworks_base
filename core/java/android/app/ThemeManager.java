@@ -171,11 +171,10 @@ public class ThemeManager {
     @Hide
     @WorkerThread
     public FabricatedOverlay generateDynamicColorOverlay(ThemeInfo options) {
-        // TODO (b/531109563): Re-enable this check.
-        // if (Looper.myLooper() == Looper.getMainLooper()) {
-        //     Log.wtf("ThemeManager",
-        //             "generateDynamicColorOverlay must not be called on the main thread");
-        // }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            Log.wtf("ThemeManager",
+                    "generateDynamicColorOverlay must not be called on the main thread");
+        }
         try {
             return new FabricatedOverlay(mService.generateDynamicColorOverlay(options));
         } catch (RemoteException e) {
@@ -318,10 +317,9 @@ public class ThemeManager {
     @WorkerThread
     @RequiresPermission(android.Manifest.permission.UPDATE_THEME_SETTINGS)
     public boolean updateThemeSettings(@NonNull ThemeSettings newSettings) {
-        // TODO (b/531109563): Re-enable this check.
-        // if (Looper.myLooper() == Looper.getMainLooper()) {
-        //     Log.wtf("ThemeManager", "updateThemeSettings must not be called on the main thread");
-        // }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            Log.wtf("ThemeManager", "updateThemeSettings must not be called on the main thread");
+        }
         try {
             return mService.updateThemeSettings(newSettings);
         } catch (RemoteException e) {
