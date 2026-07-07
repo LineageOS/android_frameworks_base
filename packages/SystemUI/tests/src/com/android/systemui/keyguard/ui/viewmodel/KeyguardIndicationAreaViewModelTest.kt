@@ -16,9 +16,11 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.communal.data.repository.fakeCommunalSceneRepository
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
@@ -36,9 +38,15 @@ import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.keyguard.shared.quickaffordance.KeyguardQuickAffordancePosition
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
+import com.android.systemui.shade.domain.interactor.shadeInteractor
+import com.android.systemui.shade.shadeTestUtil
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.testKosmos
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,13 +55,17 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
+@RunWith(AndroidJUnit4::class)
 class KeyguardIndicationAreaViewModelTest() : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
@@ -74,8 +86,13 @@ class KeyguardIndicationAreaViewModelTest() : SysuiTestCase() {
             )
         )
 
+    private lateinit var windowRootViewBlurInteractor: WindowRootViewBlurInteractor
+
     @Before
     fun setUp() {
+        windowRootViewBlurInteractor = mock<WindowRootViewBlurInteractor> {
+            on { isBlurredWallpaperOnShadeSupported } doReturn false
+        }
         val burnInInteractor =
             mock<BurnInInteractor> {
                 on { burnIn(anyInt(), anyInt()) } doReturn flowOf(BurnInModel())
@@ -97,8 +114,11 @@ class KeyguardIndicationAreaViewModelTest() : SysuiTestCase() {
                 shortcutsCombinedViewModel = shortcutsCombinedViewModel,
                 configurationInteractor = kosmos.configurationInteractor,
                 keyguardTransitionInteractor = kosmos.keyguardTransitionInteractor,
-                backgroundDispatcher = kosmos.testDispatcher,
                 communalSceneInteractor = kosmos.communalSceneInteractor,
+                shadeModeInteractor = kosmos.fakeShadeModeInteractor,
+                windowRootViewBlurInteractor = windowRootViewBlurInteractor,
+                shadeInteractor = kosmos.shadeInteractor,
+                backgroundDispatcher = kosmos.testDispatcher,
                 mainDispatcher = kosmos.testDispatcher,
             )
     }
@@ -157,6 +177,128 @@ class KeyguardIndicationAreaViewModelTest() : SysuiTestCase() {
             )
             runCurrent()
             assertThat(visible).isFalse()
+        }
+
+    @Test
+    fun visible_inShadeLocked_singleShade_isFalse() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isFalse()
+        }
+
+
+
+    @Test
+    fun visible_inShadeLocked_splitShade_isTrue() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Split
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(false)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isTrue()
+        }
+
+    @Test
+    fun visible_inShadeLocked_splitShade_blurSupported_isFalse() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Split
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(true)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isFalse()
+        }
+
+    @Test
+    fun visible_inKeyguard_splitShade_blurSupported_isShadeExpanded_isFalse() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Split
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(true)
+            kosmos.shadeTestUtil.setShadeExpansion(0.5f)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isFalse()
+        }
+
+    @Test
+    fun visible_inKeyguard_splitShade_blurNotSupported_isShadeExpanded_isTrue() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Split
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(false)
+            kosmos.shadeTestUtil.setShadeExpansion(0.5f)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isTrue()
+        }
+
+    @Test
+    fun visible_inShadeLocked_dualShade_isTrue() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Dual
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(false)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isTrue()
+        }
+
+    @Test
+    fun visible_inShadeLocked_dualShade_blurSupported_isFalse() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Dual
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(true)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.SHADE_LOCKED)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isFalse()
+        }
+
+    @Test
+    fun visible_inKeyguard_dualShade_blurSupported_isShadeExpanded_isFalse() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Dual
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(true)
+            kosmos.shadeTestUtil.setShadeExpansion(0.5f)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isFalse()
+        }
+
+    @Test
+    fun visible_inKeyguard_dualShade_blurNotSupported_isShadeExpanded_isTrue() =
+        testScope.runTest {
+            kosmos.fakeShadeModeInteractor.shadeMode = ShadeMode.Dual
+            whenever(windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported).thenReturn(false)
+            kosmos.shadeTestUtil.setShadeExpansion(0.5f)
+            runCurrent()
+
+            keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+            val visible by collectLastValue(underTest.visible)
+
+            assertThat(visible).isTrue()
         }
 
     companion object {

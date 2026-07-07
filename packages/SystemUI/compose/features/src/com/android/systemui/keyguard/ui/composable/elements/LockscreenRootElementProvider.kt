@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import com.android.compose.animation.scene.BaseContentScope
@@ -54,6 +55,8 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenEl
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementProvider
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope.Companion.LockscreenElement
+import com.android.systemui.res.R
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeDisplayAware
 import javax.inject.Inject
 import kotlin.math.max
@@ -200,6 +203,9 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
     isUdfpsSupported: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val isBlurredWallpaperOnShadeSupported =
+        LocalResources.current.getBoolean(R.bool.config_supportBlurredWallpaper)
+
     // LINT.IfChange
     Layout(
         content = {
@@ -215,7 +221,10 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
 
         // Hide the lock screen elements when an overlay is shown above.
         modifier =
-            modifier.thenIf(contentScope.isIdleWithOverlay()) {
+            modifier.thenIf(
+                contentScope.isIdleWithBouncer() ||
+                (isBlurredWallpaperOnShadeSupported && contentScope.isIdleWithOverlay())
+            ) {
                 Modifier.graphicsLayer { alpha = 0f }
             },
     ) { measurables, constraints ->
@@ -317,6 +326,10 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             )
         }
     }
+}
+
+private fun BaseContentScope.isIdleWithBouncer(): Boolean {
+    return !layoutState.isTransitioning() && layoutState.currentOverlays.contains(Overlays.Bouncer)
 }
 
 private fun BaseContentScope.isIdleWithOverlay(): Boolean {
