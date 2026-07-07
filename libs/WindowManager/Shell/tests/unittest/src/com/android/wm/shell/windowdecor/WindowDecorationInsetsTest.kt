@@ -52,24 +52,20 @@ class WindowDecorationInsetsTest {
                 token = token,
                 owner = owner,
                 frame = frame,
-                taskFrame = taskFrame,
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
         val insets2 =
             WindowDecorationInsets(
                 token = token,
                 owner = owner,
                 frame = frame,
-                taskFrame = taskFrame,
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
 
         assertThat(insets1).isEqualTo(insets2)
@@ -90,24 +86,20 @@ class WindowDecorationInsetsTest {
                 token = token,
                 owner = owner,
                 frame = frame,
-                taskFrame = taskFrame,
                 boundingRects = rects,
                 insetsBoundingRects = insetsBoundingRects,
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
         val insets2 =
             WindowDecorationInsets(
                 token = token,
                 owner = owner,
                 frame = frame,
-                taskFrame = taskFrame,
                 boundingRects = rects,
                 insetsBoundingRects = insetsBoundingRects,
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
 
         assertThat(insets1).isEqualTo(insets2)
@@ -121,24 +113,20 @@ class WindowDecorationInsetsTest {
                 token = token,
                 owner = owner,
                 frame = Rect(0, 0, 1000, 80),
-                taskFrame = taskFrame,
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
         val insets2 =
             WindowDecorationInsets(
                 token = token,
                 owner = owner,
                 frame = Rect(100, 0, 1000, 80),
-                taskFrame = taskFrame,
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
 
         assertThat(insets1).isEqualTo(insets2)
@@ -152,24 +140,20 @@ class WindowDecorationInsetsTest {
                 token = token,
                 owner = owner,
                 frame = frame,
-                taskFrame = Rect(0, 0, 1000, 600),
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
         val insets2 =
             WindowDecorationInsets(
                 token = token,
                 owner = owner,
                 frame = frame,
-                taskFrame = Rect(10, 0, 1010, 600),
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
 
         assertThat(insets1).isEqualTo(insets2)

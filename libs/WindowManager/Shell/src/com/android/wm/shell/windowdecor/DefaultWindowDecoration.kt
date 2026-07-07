@@ -552,12 +552,13 @@ constructor(
                 (splitScreenController.getSplitPosition(taskInfo.taskId) ==
                     SPLIT_POSITION_BOTTOM_OR_RIGHT)
         val isInsetSource =
-            (isAppHeader && !inFullImmersive) ||
-                isPinnedLayer ||
-                isBottomSplit ||
-                (Flags.enableCustomHeaderInFullscreen() &&
-                    isFullscreenHeader &&
-                    taskInfo.isTransparentCaptionBarAppearance)
+            !shouldExcludeCaptionFromAppBounds &&
+                ((isAppHeader && !inFullImmersive) ||
+                    isPinnedLayer ||
+                    isBottomSplit ||
+                    (Flags.enableCustomHeaderInFullscreen() &&
+                        isFullscreenHeader &&
+                        taskInfo.isTransparentCaptionBarAppearance))
         var inputFeatures = 0
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             inputFeatures =
@@ -566,7 +567,6 @@ constructor(
                     WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
         }
         var insetSourceFlags = 0
-        var shouldSetAppBounds = false
         if (
             isAppHeader ||
                 isPinnedLayer ||
@@ -594,18 +594,12 @@ constructor(
                 // through and dismiss the modal, even when the caption touchable region is not
                 // being limited.
                 inputFeatures = inputFeatures or WindowManager.LayoutParams.INPUT_FEATURE_SPY
-            } else {
-                if (shouldExcludeCaptionFromAppBounds) {
-                    shouldSetAppBounds = true
-                } else {
-                    // Force-consume the caption bar insets when the app tries to hide the
-                    // caption. This improves app compatibility of immersive apps.
-                    insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING
-                }
+            } else if (!shouldExcludeCaptionFromAppBounds) {
+                // Force-consume the caption bar insets when the app tries to hide the
+                // caption. This improves app compatibility of immersive apps.
+                insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING
             }
-            if (shouldExcludeCaptionFromAppBounds) {
-                shouldSetAppBounds = true
-            } else {
+            if (!shouldExcludeCaptionFromAppBounds) {
                 // Always force-consume the caption bar insets for maximum app compatibility,
                 // including non-immersive apps that just don't handle caption insets properly.
                 insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR
@@ -704,7 +698,6 @@ constructor(
             applyStartTransactionOnDraw = applyStartTransactionOnDraw,
             setTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
             hasGlobalFocus = hasGlobalFocus,
-            shouldSetAppBounds = shouldSetAppBounds,
             shouldSetBackground = shouldSetBackground,
             shouldUpdateTaskSurfaceOutline = shouldUpdateTaskSurfaceOutline,
             inSyncWithTransition = inSyncWithTransition,

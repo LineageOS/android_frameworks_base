@@ -451,12 +451,10 @@ abstract class CaptionController<T>(
                 token = taskInfo.token,
                 owner = insetsOwner,
                 frame = captionInsets,
-                taskFrame = null,
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
         if (newInsets != windowDecorationInsets) {
             windowDecorationInsets = newInsets.apply { update(wct) }
@@ -512,12 +510,10 @@ abstract class CaptionController<T>(
                 taskInfo.token,
                 insetsOwner,
                 captionInsetsRect,
-                taskBounds,
                 boundingRects,
                 insetsBoundingRects,
                 params.insetSourceFlags,
                 params.isInsetSource,
-                params.shouldSetAppBounds,
             )
         if (newInsets != captionInsets) {
             // Add or update this caption as an insets source.
