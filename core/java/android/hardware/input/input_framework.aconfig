@@ -268,5 +268,5 @@ flag {
     name: "enable_virtual_touchpad_api"
     namespace: "input"
     description: "Enables the create virtual touchpad API"
-    bug: "465113213"
+    bug: "485664606"
 }
