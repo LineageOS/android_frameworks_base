@@ -33,6 +33,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
+import android.content.pm.ResolveInfo;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
 import android.os.Binder;
@@ -134,7 +136,7 @@ public final class AppLockPackageHelper {
             return false;
         }
 
-        return isAppLockSupported(packageName, userId, pkg.getActivities());
+        return isAppLockSupported(packageName, userId, pkg.getActivities(), snapshot);
     }
 
     /**
@@ -147,6 +149,12 @@ public final class AppLockPackageHelper {
      */
     public static boolean isAppLockSupported(String pkgName, int userId,
             List<ParsedActivity> activities) {
+        return isAppLockSupported(pkgName, userId, activities, /* snapshot= */ null);
+    }
+
+    @VisibleForTesting
+    static boolean isAppLockSupported(String pkgName, int userId, List<ParsedActivity> activities,
+            @Nullable Computer snapshot) {
         final AppLockInternal appLockInternal = getAppLockInternal();
         if (appLockInternal == null || !appLockInternal.isAppLockSupportedForDevice()) {
             return false;
@@ -162,6 +170,60 @@ public final class AppLockPackageHelper {
         }
 
         // App Lock is not supported for headless apps.
+        return hasLauncherActivity(pkgName, userId, activities, snapshot);
+    }
+
+    /**
+     * Checks if a package has an activity that can be launched from the home screen.
+     *
+     * <p>We perform intent resolution ({@link Computer#queryIntentActivitiesInternal}) rather than
+     * solely checking the static manifest activity list ({@link
+     * InstallPackageHelper#hasLauncherEntry}) for two reasons:
+     * <ol>
+     *     <li>Dynamic State: Applications may dynamically enable or disable launcher activities at
+     *         runtime via {@link PackageManager#setComponentEnabledSetting}.
+     *     <li>Activity Aliases: {@link AndroidPackage#getActivities()} only returns
+     *         {@code <activity>} tags and does not include {@code <activity-alias>} tags (which are
+     *         stored in {@link AndroidPackage#getActivityAliases()}). Many apps use an
+     *         {@code <activity-alias>} for their dynamic launcher icon. Intent resolution
+     *         automatically evaluates both activities and activity aliases against dynamic user
+     *         state.
+     * </ol>
+     *
+     * @param pkgName    The name of the package to check.
+     * @param userId     The user ID for which to check for a launcher activity.
+     * @param activities A list of parsed activities for the package, used as a fallback.
+     * @param snapshot   A {@link Computer} snapshot of the package manager state. Can be null.
+     * @return {@code true} if the package has a launcher activity, {@code false} otherwise.
+     */
+    private static boolean hasLauncherActivity(String pkgName, int userId,
+            List<ParsedActivity> activities, @Nullable Computer snapshot) {
+        final Intent matchIntent = new Intent(Intent.ACTION_MAIN);
+        matchIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+        matchIntent.setPackage(pkgName);
+
+        final long queryFlags = Integer.toUnsignedLong(PackageManager.MATCH_DIRECT_BOOT_AWARE
+                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
+
+        List<ResolveInfo> infoList = null;
+        if (snapshot != null) {
+            infoList = snapshot.queryIntentActivitiesInternal(matchIntent, /* resolvedType= */ null,
+                    queryFlags, Process.SYSTEM_UID, userId);
+        } else {
+            final PackageManagerInternal pmi = LocalServices.getService(
+                    PackageManagerInternal.class);
+            if (pmi != null) {
+                infoList = pmi.queryIntentActivities(matchIntent, /* resolvedType= */ null,
+                        queryFlags, Process.SYSTEM_UID, userId);
+            }
+        }
+
+        if (infoList != null) {
+            return !infoList.isEmpty();
+        }
+
+        // Fallback for when we don't have a snapshot or PackageManagerInternal,
+        // which can happen in certain early boot or testing contexts.
         return InstallPackageHelper.hasLauncherEntry(activities);
     }
 
