@@ -66,6 +66,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 
 /**
  * Provides access to an application's raw asset files; see {@link Resources}
@@ -1390,7 +1391,9 @@ public final class AssetManager implements AutoCloseable {
     safe and it does not rely on AssetManager once it has been created. It completely owns the
     underlying Asset. */
     public final class AssetInputStream extends InputStream {
-        private long mAssetNativePtr;
+        private volatile long mAssetNativePtr;
+        private static final AtomicLongFieldUpdater<AssetInputStream> sNativePtrUpdater =
+                AtomicLongFieldUpdater.newUpdater(AssetInputStream.class, "mAssetNativePtr");
         private long mLength;
         private long mMarkPos;
 
@@ -1470,10 +1473,9 @@ public final class AssetManager implements AutoCloseable {
 
         @Override
         public final void close() throws IOException {
-            if (mAssetNativePtr != 0) {
-                nativeAssetDestroy(mAssetNativePtr);
-                mAssetNativePtr = 0;
-
+            long ptr = sNativePtrUpdater.getAndSet(this, 0);
+            if (ptr != 0) {
+                nativeAssetDestroy(ptr);
                 decRefs(hashCode());
             }
         }
