@@ -212,6 +212,10 @@ public final class AllowlistManager {
     public static final String REQUEST_KEY_TEST_RESPONSE_STATUS =
             "android.allowlist.request.key.TEST_RESPONSE_STATUS";
 
+    // =============================================================================================
+    // PACKAGE LIST DATA KEYS
+    // =============================================================================================
+
     /**
      * {@link AllowlistResponse} data bundle key. The value associated with this key is a list of
      * {@link SignedPackage}.
@@ -241,18 +245,6 @@ public final class AllowlistManager {
     public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP =
             "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
 
-
-    /**
-     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
-     * boolean} indicating whether the region is overall supported for the Registered Store
-     * allowlist.
-     *
-     * <p>If absent, the region is assumed to be unsupported (defaults to {@code false}).
-     */
-    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
-    public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED =
-            "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
-
     /**
      * {@link AllowlistResponse} data bundle key. The value associated with this key is a list of
      * {@link SignedPackageWithMetadata}.
@@ -269,6 +261,65 @@ public final class AllowlistManager {
     @FlaggedApi(FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final String RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP =
             "android.allowlist.response.key.ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP";
+
+    // =============================================================================================
+    // LIST-LEVEL METADATA KEYS
+    // =============================================================================================
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the region is overall supported for the Registered Store
+     * allowlist.
+     *
+     * <p>If absent, the region is assumed to be unsupported (defaults to {@code false}).
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED =
+            "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
+
+    // =============================================================================================
+    // ENTRY-LEVEL METADATA KEYS
+    // =============================================================================================
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the package is type preinstalled.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_APP_FUNCTION_TYPE_PREINSTALLED =
+            "android.allowlist.metadata.key.APP_FUNCTION_TYPE_PREINSTALLED";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the package is type downloaded.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED =
+            "android.allowlist.metadata.key.APP_FUNCTION_TYPE_DOWNLOADED";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the package is type development.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_DEVELOPMENT =
+            "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_DEVELOPMENT";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the package is type preinstalled.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_PREINSTALLED =
+            "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_PREINSTALLED";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the package is type downloaded.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_DOWNLOADED =
+            "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_DOWNLOADED";
 
     /**
      * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
