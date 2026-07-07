@@ -173,16 +173,9 @@ public class InputMethodPreference extends PrimarySwitchPreference
             return false;
         }
         if (mImi.isSystem()) {
-            // Enable a system IME. No need to show a security warning dialog, but we might need to
-            // show the Direct Boot warning dialog.
-            if (shouldShowDirectBootWarnDialog()) {
-                showDirectBootWarnDialog();
-            } else {
-                setCheckedInternal(true);
-            }
+            // Enable a system IME. No need to show a security warning dialog.
+            onSecurityWarnDialogSkippedOrOkayed();
         } else {
-            // Once security is confirmed, we might prompt if the IME isn't
-            // Direct Boot aware.
             showSecurityWarnDialog();
         }
         return false;
@@ -250,6 +243,16 @@ public class InputMethodPreference extends PrimarySwitchPreference
         notifyChanged();
     }
 
+    private void onSecurityWarnDialogSkippedOrOkayed() {
+        // Security warning dialog has been skipped, or it's been shown and the user confirmed it's
+        // okay to proceed. We might need to show the Direct Boot warning dialog next.
+        if (shouldShowDirectBootWarnDialog()) {
+            showDirectBootWarnDialog();
+        } else {
+            setCheckedInternal(true);
+        }
+    }
+
     private void showSecurityWarnDialog() {
         if (mDialog != null && mDialog.isShowing()) {
             mDialog.dismiss();
@@ -262,13 +265,8 @@ public class InputMethodPreference extends PrimarySwitchPreference
                 context.getPackageManager());
         builder.setMessage(context.getString(R.string.ime_security_warning, label));
         builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
-            // The user confirmed to enable a 3rd party IME, but we might need to show the Direct
-            // Boot warning dialog.
-            if (shouldShowDirectBootWarnDialog()) {
-                showDirectBootWarnDialog();
-            } else {
-                setCheckedInternal(true);
-            }
+            // The user confirmed to enable a 3rd party IME.
+            onSecurityWarnDialogSkippedOrOkayed();
         });
         builder.setNegativeButton(android.R.string.cancel, (dialog, which) -> {
             // The user canceled to enable a 3rd party IME.
