@@ -27,14 +27,14 @@ val Kosmos.volumeDialogFactory by
         object : VolumeDialog.Factory {
             override fun create(
                 isVolumeDialogVertical: Boolean,
-                windowAnimation: Int,
+                animation: VolumeDialogAnimation,
             ): VolumeDialog {
                 return VolumeDialog(
                     context = applicationContext,
                     componentFactory = volumeDialogComponentFactory,
                     visibilityInteractor = volumeDialogVisibilityInteractor,
                     isVolumeDialogVertical = isVolumeDialogVertical,
-                    windowAnimation = windowAnimation,
+                    animation = animation,
                 )
             }
         }
@@ -44,6 +44,6 @@ val Kosmos.volumeDialog by
     Kosmos.Fixture {
         volumeDialogFactory.create(
             isVolumeDialogVertical = !expandedAudioTileDetailsFeatureInteractor.isEnabled(),
-            windowAnimation = VolumeDialog.NO_WINDOW_ANIMATION,
+            animation = VolumeDialogAnimation.Disabled,
         )
     }
