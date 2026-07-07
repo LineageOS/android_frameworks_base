@@ -20,6 +20,7 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
+import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
@@ -54,6 +55,8 @@ import android.view.animation.Transformation
 import android.view.selectiontoolbar.ShowInfo
 import android.view.selectiontoolbar.ToolbarMenuItem
 import android.view.selectiontoolbar.WidgetInfo
+import android.view.textclassifier.TextClassification
+import android.view.textclassifier.TextClassificationManager
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -69,6 +72,7 @@ import com.android.internal.widget.floatingtoolbar.FloatingToolbar
 import com.android.server.clipboard.Flags
 import java.io.PrintWriter
 import java.util.Objects
+import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -265,6 +269,27 @@ class RemoteSelectionToolbar(
             handler.post {
                 val tag = v.tag
                 if (tag is ToolbarMenuItem) {
+                    if (
+                        tag.itemId == android.R.id.textAssist ||
+                            tag.groupId == android.R.id.textAssist
+                    ) {
+                        val intent = classificationPendingIntent
+                        if (intent != null) {
+                            try {
+                                val options = android.app.ActivityOptions.makeBasic()
+                                options.pendingIntentBackgroundActivityStartMode =
+                                    android.app.ActivityOptions
+                                        .MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                                intent.send(null, 0, null, null, null, null, options.toBundle())
+                            } catch (e: PendingIntent.CanceledException) {
+                                Log.e(TAG, "Failed to send pending intent", e)
+                            }
+                            dismiss(hostUid)
+                        } else {
+                            callback.onMenuItemClicked(tag.itemIndex)
+                        }
+                        return@post
+                    }
                     if (tag.itemId == R.id.paste || tag.itemId == R.id.pasteAsPlainText) {
                         onPasteActionCallback.onPasteAction(hostUid)
                     }
@@ -282,6 +307,13 @@ class RemoteSelectionToolbar(
     private val relativeCoordsForToolbar = Point()
     private var sequenceNumber = 0
     private var menuItems: MutableList<ToolbarMenuItem>? = null
+    private var lastShowInfo: ShowInfo? = null
+    private var classificationPendingIntent: PendingIntent? = null
+    private val textClassifier =
+        SelectionTextClassifier(context, hostUid, handler) { result ->
+            classificationPendingIntent = result?.pendingIntent
+            updateAssistMenuItem(result?.assistItem)
+        }
     @VisibleForTesting var surfaceControlViewHost: SurfaceControlViewHost? = null
     private var surfacePackage: SurfacePackage? = null
 
@@ -391,7 +423,7 @@ class RemoteSelectionToolbar(
         cancelOverflowAnimations()
         clearPanels()
 
-        val toolbarWidth = getAdjustedToolbarWidth(suggestedWidth)
+        val toolbarWidth = getAdjustedToolbarWidth(suggestedWidth, menuItems)
         val mainMenuItems = layoutStackedPanelItems(menuItems, toolbarWidth)
 
         layoutMainPanelItems(mainMenuItems, toolbarWidth).let {
@@ -406,6 +438,7 @@ class RemoteSelectionToolbar(
     /** Show the specified selection toolbar. */
     override fun show(showInfo: ShowInfo) {
         debugLog("show() for $showInfo")
+        lastShowInfo = showInfo
 
         sequenceNumber = showInfo.sequenceNumber
         menuItems = transformMenuItems(context, showInfo.menuItems)
@@ -439,6 +472,9 @@ class RemoteSelectionToolbar(
     /** Dismiss the specified selection toolbar. */
     override fun dismiss(uid: Int) {
         debugLog("dismiss for uid: $uid")
+        textClassifier.cancel()
+        classificationPendingIntent = null
+        lastShowInfo = null
         if (state == TOOLBAR_STATE_DISMISSED) {
             return
         }
@@ -973,7 +1009,10 @@ class RemoteSelectionToolbar(
         maybeComputeTransitionDurationScale()
     }
 
-    private fun getAdjustedToolbarWidth(suggestedWidth: Int): Int {
+    private fun getAdjustedToolbarWidth(
+        suggestedWidth: Int,
+        menuItems: List<ToolbarMenuItem>?,
+    ): Int {
         var width = suggestedWidth
         val maximumWidth =
             viewPortOnScreen.width() -
@@ -981,9 +1020,13 @@ class RemoteSelectionToolbar(
                     context.resources.getDimensionPixelSize(
                         R.dimen.floating_toolbar_horizontal_margin
                     )
-        if (width <= 0) {
-            width =
+
+        val hasAssist = menuItems?.any { it.itemId == android.R.id.textAssist } ?: false
+
+        if (width <= 0 || hasAssist) {
+            val preferredWidth =
                 context.resources.getDimensionPixelSize(R.dimen.floating_toolbar_preferred_width)
+            width = max(width, preferredWidth)
         }
         return min(width, maximumWidth)
     }
@@ -1498,11 +1541,35 @@ class RemoteSelectionToolbar(
     }
 
     override fun selectText(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
-        // TODO: Implement asynchronous text classification and smart action expansion pipeline
+        debugLog("selectText for text: $text, start: $start, end: $end, locales: $locales")
+        textClassifier.classify(text, start, end, locales)
     }
 
     override fun clearTextSelection() {
-        // TODO: Clear active text selection smart suggestions
+        debugLog("clearTextSelection")
+        textClassifier.cancel()
+        updateAssistMenuItem(null)
+    }
+
+    private fun updateAssistMenuItem(assistItem: ToolbarMenuItem?) {
+        val currentItems = menuItems ?: mutableListOf()
+        currentItems.removeAll { it.itemId == android.R.id.textAssist }
+        if (assistItem != null) {
+            currentItems.add(0, assistItem)
+        }
+        menuItems = currentItems
+
+        val showInfo = lastShowInfo
+        if (showInfo != null) {
+            layoutMenuItems(currentItems, showInfo.suggestedWidth)
+            if (isShowing) {
+                refreshCoordinatesAndOverflowDirection(showInfo.contentRect)
+                preparePopupContent()
+                val widgetInfo = createWidgetInfo()
+                surfaceControlViewHost?.relayout(popupWidth, popupHeight)
+                callback.onUpdated(widgetInfo)
+            }
+        }
     }
 
     companion object {
@@ -1731,7 +1798,118 @@ class RemoteSelectionToolbar(
         menuItems: List<ToolbarMenuItem>,
         toolbarWidth: Int,
     ): List<ToolbarMenuItem> {
+        stackedPanel.removeAllViews()
+        stackedPanel.setPaddingRelative(0, 0, 0, 0)
+
+        for (menuItem in menuItems) {
+            if (menuItem.itemId == android.R.id.textAssist) {
+                val showIcon = true
+                val menuItemButton: View =
+                    createMenuItemButton(context, menuItem, iconTextSpacing, showIcon)
+                menuItemButton.setPaddingRelative(
+                    (1.5 * menuItemButton.paddingStart).toInt(),
+                    menuItemButton.paddingTop,
+                    (1.5 * menuItemButton.paddingEnd).toInt(),
+                    menuItemButton.paddingBottom,
+                )
+                menuItemButton.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+                val menuItemButtonWidth = min(menuItemButton.measuredWidth, toolbarWidth)
+                menuItemButton.tag = menuItem
+                menuItemButton.setOnClickListener(menuItemButtonOnClickListener)
+                menuItemButton.tooltipText = menuItem.tooltipText
+                stackedPanel.addView(menuItemButton)
+                val params = menuItemButton.layoutParams
+                params.width = menuItemButtonWidth
+                menuItemButton.layoutParams = params
+                stackedPanelSize = measure(stackedPanel)
+                return menuItems - menuItem
+            }
+        }
+
+        stackedPanelSize = measure(stackedPanel)
         return menuItems
+    }
+}
+
+internal class SelectionTextClassifier(
+    private val context: Context,
+    private val hostUid: Int,
+    private val handler: Handler,
+    private val onResult: (ClassificationResult?) -> Unit,
+) {
+    data class ClassificationResult(
+        val assistItem: ToolbarMenuItem,
+        val pendingIntent: PendingIntent?,
+    )
+
+    private val executor = Executors.newSingleThreadExecutor()
+    private var activeFuture: java.util.concurrent.Future<*>? = null
+    private var sequenceNumber = 0
+
+    fun classify(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
+        activeFuture?.cancel(true)
+        val currentRequestId = ++sequenceNumber
+
+        activeFuture =
+            executor.submit {
+                try {
+                    val userContext =
+                        context.createContextAsUser(
+                            android.os.UserHandle.getUserHandleForUid(hostUid),
+                            0,
+                        )
+                    val classificationManager =
+                        userContext.getSystemService(
+                            android.view.textclassifier.TextClassificationManager::class.java
+                        ) ?: return@submit
+                    val textClassifier = classificationManager.textClassifier ?: return@submit
+
+                    val request =
+                        TextClassification.Request.Builder(text, start, end)
+                            .setDefaultLocales(locales)
+                            .build()
+                    val classification = textClassifier.classifyText(request)
+
+                    var title: CharSequence? = null
+                    var icon: android.graphics.drawable.Icon? = null
+                    var pendingIntent: PendingIntent? = null
+
+                    if (classification.actions.isNotEmpty()) {
+                        val action = classification.actions[0]
+                        title = action.title
+                        if (action.shouldShowIcon()) {
+                            icon = action.icon
+                        }
+                        pendingIntent = action.actionIntent
+                    }
+
+                    if (title != null) {
+                        val assistItem =
+                            ToolbarMenuItem().apply {
+                                this.itemId = android.R.id.textAssist
+                                this.groupId = android.R.id.textAssist
+                                this.priority = ToolbarMenuItem.PRIORITY_PRIMARY
+                                this.title = title
+                                this.icon = icon
+                                this.itemIndex = -1
+                            }
+                        val result = ClassificationResult(assistItem, pendingIntent)
+
+                        handler.post {
+                            if (currentRequestId == sequenceNumber) {
+                                onResult(result)
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.e("RemoteSelectionToolbar", "Failed to classify text", e)
+                }
+            }
+    }
+
+    fun cancel() {
+        activeFuture?.cancel(true)
+        sequenceNumber = Int.MAX_VALUE
     }
 }
 
