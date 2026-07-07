@@ -2283,6 +2283,7 @@
   <java-symbol type="integer" name="config_previousVibrationsDumpAggregationTimeMillisLimit" />
   <java-symbol type="integer" name="config_vibratorControlServiceDumpSizeLimit" />
   <java-symbol type="integer" name="config_vibratorControlServiceDumpAggregationTimeMillisLimit" />
+  <java-symbol type="integer" name="config_primaryVibratorId" />
   <java-symbol type="integer" name="config_defaultVibrationAmplitude" />
   <java-symbol type="array" name="config_vibrationIntensityScaleFactors" />
   <java-symbol type="array" name="config_keyboardVibrationIntensityScaleFactors" />

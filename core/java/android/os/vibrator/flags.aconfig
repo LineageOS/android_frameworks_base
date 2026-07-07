@@ -148,3 +148,13 @@ flag {
         purpose: PURPOSE_FEATURE
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "multi_motor_primary_routing"
+    description: "Gate the primary motor routing and getInfo/isVibrating alignment for multi-motor haptics."
+    bug: "520249268"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}

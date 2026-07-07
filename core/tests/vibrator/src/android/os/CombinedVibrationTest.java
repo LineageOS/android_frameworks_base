@@ -336,6 +336,31 @@ public class CombinedVibrationTest {
     }
 
     @Test
+    public void testSerializationDefaultMono() {
+        CombinedVibration original = CombinedVibration.createDefault(VALID_EFFECT);
+
+        Parcel parcel = Parcel.obtain();
+        original.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        CombinedVibration restored = CombinedVibration.CREATOR.createFromParcel(parcel);
+        assertEquals(original, restored);
+    }
+
+    @Test
+    public void testSerializationLegacyMonoWithoutBoolean() {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeInt(1); // PARCEL_TOKEN_MONO
+        VALID_EFFECT.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        CombinedVibration restored = CombinedVibration.CREATOR.createFromParcel(parcel);
+        assertTrue(restored instanceof CombinedVibration.Mono);
+        CombinedVibration.Mono mono = (CombinedVibration.Mono) restored;
+        assertFalse(mono.isDefaultVibratorTarget());
+        assertEquals(VALID_EFFECT, mono.getEffect());
+    }
+
+    @Test
     public void testSerializationStereo() {
         CombinedVibration original = CombinedVibration.startParallel()
                 .addVibrator(0, VibrationEffect.get(VibrationEffect.EFFECT_CLICK))

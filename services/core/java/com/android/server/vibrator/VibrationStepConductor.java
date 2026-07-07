@@ -380,9 +380,29 @@ final class VibrationStepConductor {
         return mVibration;
     }
 
-    SparseArray<HalVibrator> getVibrators() {
+    SparseArray<HalVibrator> getAvailableVibrators() {
         // No thread assertion: immutable
         return mDeviceAdapter.getAvailableVibrators();
+    }
+
+    /**
+     * Returns the list of all vibrator IDs available on the device.
+     */
+    int[] getAvailableVibratorIds() {
+        // No thread assertion: immutable
+        return mDeviceAdapter.getAvailableVibratorIds();
+    }
+
+    /**
+     * Returns the list of target vibrator IDs that are active for routing the specified vibration.
+     *
+     * <p>For default vibrations, returns the default target vibrators (such as the primary
+     * vibrator when primary routing is active). For parallel vibrations, returns all
+     * available vibrators.
+     */
+    int[] getTargetVibratorIds(CombinedVibration vibration) {
+        // No thread assertion: immutable
+        return mDeviceAdapter.getTargetVibratorIds(vibration);
     }
 
     public boolean isFinished() {

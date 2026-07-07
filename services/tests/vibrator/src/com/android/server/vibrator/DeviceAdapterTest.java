@@ -52,6 +52,7 @@ import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
@@ -674,5 +675,81 @@ public class DeviceAdapterTest {
         helper.setSupportedEffects(EFFECT_CLICK, EFFECT_TICK);
         helper.setPrimitiveDuration(TEST_PRIMITIVE_DURATION);
         return helper;
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
+    public void testGetTargetVibratorIds_withPrimaryVibratorId() {
+        SparseArray<HalVibrator> vibrators = new SparseArray<>();
+        vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
+        vibrators.put(BASIC_VIBRATOR_ID, createBasicVibrator(BASIC_VIBRATOR_ID));
+
+        VibrationSettings settingsMock = org.mockito.Mockito.mock(VibrationSettings.class);
+        when(settingsMock.getFallbackEffects()).thenReturn(mFallbackEffects);
+        when(settingsMock.getRampDownDuration()).thenReturn(0);
+
+        // Test with BASIC_VIBRATOR_ID configured as primary
+        when(settingsMock.getPrimaryVibratorId()).thenReturn(BASIC_VIBRATOR_ID);
+        DeviceAdapter adapter = new DeviceAdapter(settingsMock, vibrators);
+
+        // getAvailableVibratorIds() returns all vibrator IDs
+        assertThat(adapter.getAvailableVibratorIds())
+                .isEqualTo(new int[] {EMPTY_VIBRATOR_ID, BASIC_VIBRATOR_ID});
+
+        // getTargetVibratorIds(monoDefault) returns primary vibrator ID
+        CombinedVibration monoDefault = CombinedVibration.createDefault(
+                VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE));
+        assertThat(adapter.getTargetVibratorIds(monoDefault))
+                .isEqualTo(new int[] {BASIC_VIBRATOR_ID});
+
+        // getTargetVibratorIds(monoParallel) returns all vibrator IDs
+        CombinedVibration monoParallel = CombinedVibration.createParallel(
+                VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE));
+        assertThat(adapter.getTargetVibratorIds(monoParallel))
+                .isEqualTo(new int[] {EMPTY_VIBRATOR_ID, BASIC_VIBRATOR_ID});
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
+    public void testGetTargetVibratorIds_withInvalidPrimaryId_doesNotRestrict() {
+        SparseArray<HalVibrator> vibrators = new SparseArray<>();
+        vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
+        vibrators.put(BASIC_VIBRATOR_ID, createBasicVibrator(BASIC_VIBRATOR_ID));
+
+        VibrationSettings settingsMock = org.mockito.Mockito.mock(VibrationSettings.class);
+        when(settingsMock.getFallbackEffects()).thenReturn(mFallbackEffects);
+        when(settingsMock.getRampDownDuration()).thenReturn(0);
+
+        // -1 should not restrict, returns all IDs
+        when(settingsMock.getPrimaryVibratorId()).thenReturn(-1);
+        DeviceAdapter adapterMinusOne = new DeviceAdapter(settingsMock, vibrators);
+        assertThat(adapterMinusOne.getTargetVibratorIds())
+                .isEqualTo(new int[] {EMPTY_VIBRATOR_ID, BASIC_VIBRATOR_ID});
+
+        // An ID not present in the vibrator list should not restrict, returns all IDs
+        int nonExistentId = 999;
+        when(settingsMock.getPrimaryVibratorId()).thenReturn(nonExistentId);
+        DeviceAdapter adapterInvalid = new DeviceAdapter(settingsMock, vibrators);
+        assertThat(adapterInvalid.getTargetVibratorIds())
+                .isEqualTo(new int[] {EMPTY_VIBRATOR_ID, BASIC_VIBRATOR_ID});
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
+    public void testGetTargetVibratorIds_withFlagDisabled_doesNotRestrict() {
+        SparseArray<HalVibrator> vibrators = new SparseArray<>();
+        vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
+        vibrators.put(BASIC_VIBRATOR_ID, createBasicVibrator(BASIC_VIBRATOR_ID));
+
+        VibrationSettings settingsMock = org.mockito.Mockito.mock(VibrationSettings.class);
+        when(settingsMock.getFallbackEffects()).thenReturn(mFallbackEffects);
+        when(settingsMock.getRampDownDuration()).thenReturn(0);
+
+        // Even with a valid primary ID, it should not restrict if flag is disabled
+        when(settingsMock.getPrimaryVibratorId()).thenAnswer(
+                inv -> Flags.multiMotorPrimaryRouting() ? BASIC_VIBRATOR_ID : -1);
+        DeviceAdapter adapter = new DeviceAdapter(settingsMock, vibrators);
+        assertThat(adapter.getTargetVibratorIds())
+                .isEqualTo(new int[] {EMPTY_VIBRATOR_ID, BASIC_VIBRATOR_ID});
     }
 }
