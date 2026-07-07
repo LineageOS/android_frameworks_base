@@ -17,6 +17,8 @@
 package com.android.internal.os;
 
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodThrow;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -51,6 +53,7 @@ import java.time.DateTimeException;
  * @see {@link ApplicationSharedMemoryTestRule} for unit testing support.
  * @hide
  */
+@RavenwoodKeepWholeClass
 public class ApplicationSharedMemory implements AutoCloseable {
 
     // LINT.IfChange(invalid_network_time)
@@ -349,6 +352,9 @@ public class ApplicationSharedMemory implements AutoCloseable {
      *     is immutable.
      * @throws IllegalArgumentException if the provided feature version array is too large.
      */
+    @RavenwoodThrow(
+            reason = "System features cache not supported on Ravenwood "
+                    + "(we don't have feature list yet)")
     public void writeSystemFeaturesCache(@NonNull int[] featureVersions) {
         checkMutable();
         nativeWriteSystemFeaturesCache(mPtr, featureVersions);
@@ -362,6 +368,9 @@ public class ApplicationSharedMemory implements AutoCloseable {
     // TODO(b/326623529): Consider using a MappedByteBuffer or equivalent to avoid needing a
     // Java copy of the cached data for potentially frequent reads. Alternatively, the JNI query
     // lookup for a given feature could be cheap enough to avoid the cached Java copy entirely.
+    @RavenwoodThrow(
+            reason = "System features cache not supported on Ravenwood "
+                    + "(we don't have feature list yet)")
     public @NonNull int[] readSystemFeaturesCache() {
         checkMapped();
         return nativeReadSystemFeaturesCache(mPtr);

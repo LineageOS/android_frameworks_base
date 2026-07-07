@@ -106,6 +106,7 @@ extern int register_android_view_Surface(JNIEnv* env);
 extern int register_android_view_ThreadedRenderer(JNIEnv* env);
 extern int register_android_graphics_HardwareBufferRenderer(JNIEnv* env);
 extern int register_android_view_VelocityTracker(JNIEnv* env);
+extern int register_com_android_internal_os_ApplicationSharedMemory(JNIEnv* env);
 extern int register_com_android_internal_util_VirtualRefBasePtr(JNIEnv* env);
 
 #define REG_JNI(name) \
@@ -160,6 +161,8 @@ static const std::unordered_map<std::string, RegJNIRec> gRegJNIMap = {
         {"android.view.MotionPredictor", REG_JNI(register_android_view_MotionPredictor)},
         {"android.view.Surface", REG_JNI(register_android_view_Surface)},
         {"android.view.VelocityTracker", REG_JNI(register_android_view_VelocityTracker)},
+        {"com.android.internal.os.ApplicationSharedMemory",
+         REG_JNI(register_com_android_internal_os_ApplicationSharedMemory)},
         {"com.android.internal.util.VirtualRefBasePtr",
          REG_JNI(register_com_android_internal_util_VirtualRefBasePtr)},
         {"libcore.util.NativeAllocationRegistry",
