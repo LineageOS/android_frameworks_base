@@ -3114,14 +3114,12 @@
         request denial count)
 
         <p>Protection level: signature|installer
-        @FlaggedApi(android.permission.flags.Flags.FLAG_ASSIST_SETTINGS_PRIVACY_IMPROVEMENTS_ENABLED)
         @SystemApi
         @hide
     -->
     <permission
         android:name="android.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST"
-        android:protectionLevel="signature|installer"
-        android:featureFlag="android.permission.flags.assist_settings_privacy_improvements_enabled" />
+        android:protectionLevel="signature|installer" />
 
     <!-- @SystemApi Allows an application to change an application's personal context mode setting.
 

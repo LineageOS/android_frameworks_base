@@ -279,7 +279,7 @@ package android {
     field public static final String MANAGE_NOTIFICATION_LISTENERS = "android.permission.MANAGE_NOTIFICATION_LISTENERS";
     field public static final String MANAGE_ONE_TIME_PERMISSION_SESSIONS = "android.permission.MANAGE_ONE_TIME_PERMISSION_SESSIONS";
     field public static final String MANAGE_PROFILE_AND_DEVICE_OWNERS = "android.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS";
-    field @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public static final String MANAGE_READ_SCREEN_CONTEXT_REQUEST = "android.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST";
+    field public static final String MANAGE_READ_SCREEN_CONTEXT_REQUEST = "android.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST";
     field public static final String MANAGE_ROLE_HOLDERS = "android.permission.MANAGE_ROLE_HOLDERS";
     field public static final String MANAGE_ROLLBACKS = "android.permission.MANAGE_ROLLBACKS";
     field public static final String MANAGE_ROTATION_RESOLVER = "android.permission.MANAGE_ROTATION_RESOLVER";
@@ -864,7 +864,7 @@ package android.app {
     field public static final String OPSTR_READ_OXYGEN_SATURATION = "android:read_oxygen_saturation";
     field @FlaggedApi("android.permission.flags.granular_health_permissions_phase_two_enabled") public static final String OPSTR_READ_RESPIRATORY_RATE = "android:read_respiratory_rate";
     field @FlaggedApi("com.android.internal.telephony.flags.secure_access_to_restricted_rcs_messages") public static final String OPSTR_READ_RESTRICTED_MESSAGES = "android:read_restricted_messages";
-    field @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public static final String OPSTR_READ_SCREEN_CONTEXT = "android:read_screen_context";
+    field public static final String OPSTR_READ_SCREEN_CONTEXT = "android:read_screen_context";
     field public static final String OPSTR_READ_SKIN_TEMPERATURE = "android:read_skin_temperature";
     field @FlaggedApi("android.permission.flags.granular_health_permissions_phase_two_enabled") public static final String OPSTR_READ_VO2_MAX = "android:read_vo2_max";
     field public static final String OPSTR_READ_WRITE_HEALTH_DATA = "android:read_write_health_data";
@@ -3993,11 +3993,11 @@ package android.app.usage {
 
 package android.app.voiceinteraction {
 
-  @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public final class VoiceInteractionManager {
-    method @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void clearReadScreenContextRequestDeniedCount();
-    method @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") @CheckResult @RequiresPermission(allOf={android.Manifest.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public int getReadScreenContextRequestState(int);
-    method @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void incrementReadScreenContextRequestDeniedCount();
-    field @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public static final String ACTION_REQUEST_READ_SCREEN_CONTEXT = "android.app.voiceinteraction.action.REQUEST_READ_SCREEN_CONTEXT";
+  public final class VoiceInteractionManager {
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void clearReadScreenContextRequestDeniedCount();
+    method @CheckResult @RequiresPermission(allOf={android.Manifest.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public int getReadScreenContextRequestState(int);
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void incrementReadScreenContextRequestDeniedCount();
+    field public static final String ACTION_REQUEST_READ_SCREEN_CONTEXT = "android.app.voiceinteraction.action.REQUEST_READ_SCREEN_CONTEXT";
   }
 
 }

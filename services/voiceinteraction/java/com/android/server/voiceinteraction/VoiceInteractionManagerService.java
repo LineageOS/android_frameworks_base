@@ -304,9 +304,6 @@ public class VoiceInteractionManagerService extends SystemService {
     }
 
     private void performAssistStructureUpgradeIfNeeded() {
-        if (!android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled()) {
-            return;
-        }
         synchronized (mAssistSettingsLock) {
             final VoiceInteractionManagerSettings settings =
                     VoiceInteractionManagerSettings.getInstance();
@@ -885,13 +882,11 @@ public class VoiceInteractionManagerService extends SystemService {
             Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER,
                     "VoiceInteractionManagerService#activityManagerReady");
             try {
-                if (android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled()) {
-                    // performAssistStructureUpgradeIfNeeded references
-                    // PackageManager#isDeviceUpgrading() which is only ready only after
-                    // PHASE_SYSTEM_SERVICES_READY phase completes
-                    performAssistStructureUpgradeIfNeeded();
-                    new ReadScreenContextAppOpObserver();
-                }
+                // performAssistStructureUpgradeIfNeeded references
+                // PackageManager#isDeviceUpgrading() which is only ready only after
+                // PHASE_SYSTEM_SERVICES_READY phase completes
+                performAssistStructureUpgradeIfNeeded();
+                new ReadScreenContextAppOpObserver();
             } finally {
                 Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
             }
@@ -3045,9 +3040,7 @@ public class VoiceInteractionManagerService extends SystemService {
                 }
 
                 int userId = user.getIdentifier();
-                if (android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled()) {
-                    updateAssistStructureSecureSettingsForUser(userId);
-                }
+                updateAssistStructureSecureSettingsForUser(userId);
                 if (roleHolders.isEmpty()) {
                     Settings.Secure.putStringForUser(getContext().getContentResolver(),
                             Settings.Secure.ASSISTANT, "", userId);

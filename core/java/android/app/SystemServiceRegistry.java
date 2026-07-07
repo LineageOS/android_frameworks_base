@@ -23,7 +23,6 @@ import static android.app.Flags.clockManagerService;
 import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
 import static android.content.pm.PackageManager.FEATURE_AISEAL;
 import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
-import static android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled;
 import static android.provider.flags.Flags.newStoragePublicApi;
 
 import android.accounts.AccountManager;
@@ -980,21 +979,19 @@ public final class SystemServiceRegistry {
                 return new SystemVibrator(ctx);
             }});
 
-        if (assistSettingsPrivacyImprovementsEnabled()) {
-            registerService(Context.VOICE_INTERACTION_MANAGER_SERVICE,
-                    VoiceInteractionManager.class,
-                    new CachedServiceFetcher<>() {
-                        @Override
-                        public VoiceInteractionManager createService(ContextImpl ctx)
-                                throws ServiceNotFoundException {
-                            IVoiceInteractionManagerService service;
-                            service = IVoiceInteractionManagerService.Stub.asInterface(
-                                    ServiceManager.getServiceOrThrow(
-                                            Context.VOICE_INTERACTION_MANAGER_SERVICE));
-                            return new VoiceInteractionManager(service, ctx);
-                        }
-                    });
-        }
+        registerService(Context.VOICE_INTERACTION_MANAGER_SERVICE,
+                VoiceInteractionManager.class,
+                new CachedServiceFetcher<>() {
+                    @Override
+                    public VoiceInteractionManager createService(ContextImpl ctx)
+                            throws ServiceNotFoundException {
+                        IVoiceInteractionManagerService service;
+                        service = IVoiceInteractionManagerService.Stub.asInterface(
+                                ServiceManager.getServiceOrThrow(
+                                        Context.VOICE_INTERACTION_MANAGER_SERVICE));
+                        return new VoiceInteractionManager(service, ctx);
+                    }
+                });
 
         if (clockManagerService()) {
             registerService(Context.CLOCK_MANAGER_SERVICE, ClockManager.class,
