@@ -32,6 +32,9 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.security.PrivateKey;
 import java.security.UnrecoverableKeyException;
+import java.security.cert.X509Certificate;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Manages KeyChain certificates and grants.
@@ -148,6 +151,48 @@ public final class KeyChainManager {
         } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
             Log.e(TAG, "Failed to load key pair from Keystore for alias: " + alias, e);
             return null;
+        }
+    }
+
+    /**
+     * Returns the certificate chain of the given scoped certificate. Callable by the application
+     * that installed the certificate, any app that has been granted access to the given alias,
+     * as well as DPCs and their delegates.
+     *
+     * @param alias The alias of the desired certificate chain.
+     * @param scope The scope to search ({@link #KEYPAIR_SCOPE_USER} or
+     *              {@link #KEYPAIR_SCOPE_DEVICE}).
+     * @return The list of {@link X509Certificate}s representing the chain, or an empty list if
+     *         no certificate exists for the given alias/scope or if access to the key is not
+     *         granted.
+     * @throws IllegalArgumentException if {@code scope} is invalid.
+     */
+    @NonNull
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public List<X509Certificate> getCertificateChain(
+            @NonNull String alias,
+            @KeyPairScope int scope) {
+        if (scope != KEYPAIR_SCOPE_USER && scope != KEYPAIR_SCOPE_DEVICE) {
+            throw new IllegalArgumentException("Invalid scope: " + scope);
+        }
+
+        byte[] certificateBytes = null;
+        byte[] certChainBytes = null;
+        try {
+            certificateBytes = mService.getCertificate(alias, scope);
+            if (certificateBytes == null) {
+                return Collections.emptyList();
+            }
+            certChainBytes = mService.getCaCertificates(alias, scope);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+
+        try {
+            return KeyChain.parseCertificateChain(certificateBytes, certChainBytes);
+        } catch (KeyChainException e) {
+            Log.w(TAG, "Failed to parse certificate chain for alias: " + alias, e);
+            return Collections.emptyList();
         }
     }
 }

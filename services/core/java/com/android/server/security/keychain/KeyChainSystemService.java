@@ -67,6 +67,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.UserManagerInternal.UserLifecycleListener;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.security.InvalidAlgorithmParameterException;
@@ -234,9 +235,139 @@ public class KeyChainSystemService extends SystemService {
                     return KeyChainSystemService.this.getDevicePrivateKey(
                             alias, Binder.getCallingUid());
                 }
+                @Override
+                @RequiresNoPermission
+                public byte[] getCertificate(String alias, int scope) {
+                    return KeyChainSystemService.this.getCertificate(alias, scope);
+                }
+
+                @Override
+                @RequiresNoPermission
+                public byte[] getCaCertificates(String alias, int scope) {
+                    return KeyChainSystemService.this.getCaCertificates(alias, scope);
+                }
             };
 
+    /**
+     * Returns the certificate for the given alias and scope.
+     *
+     * @param alias The alias of the certificate.
+     * @param scope The scope of the certificate (user or device).
+     * @return The certificate as a byte array, or null if not found.
+     */
+    byte[] getCertificate(String alias, int scope) {
+        int userId = UserHandle.getCallingUserId();
+        int callingUid = Binder.getCallingUid();
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_USER) {
+            return getUserCertificate(alias, userId, callingUid);
+        } else if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return getDeviceCertificate(alias, userId, callingUid);
+        }
+        throw new IllegalArgumentException("Invalid scope: " + scope);
+    }
 
+    private byte[] getUserCertificate(String alias, int userId, int callingUid) {
+        try {
+            return withKeyChainService(userId, (service) -> {
+                if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
+                        && !service.hasGrant(callingUid, alias)) {
+                    Slog.w(TAG, "Caller UID " + callingUid
+                            + " does not have grant for alias " + alias);
+                    return null;
+                }
+                return service.getCertificate(alias);
+            });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error getting user certificate for alias: " + alias, e);
+            return null;
+        }
+    }
+
+    private byte[] getDeviceCertificate(String alias, int userId, int callingUid) {
+        if (!Flags.enableDeviceCertificates() || !isAffiliatedUser(userId)) {
+            return null;
+        }
+        if (!mStorage.hasGrant(KeyPairAlias.device(alias), callingUid)) {
+            Slog.w(TAG, "Caller UID " + callingUid
+                    + " does not have grant for device alias " + alias);
+            return null;
+        }
+        try {
+            Certificate[] chain = getDeviceCertificateChainInternal(alias);
+            if (chain != null && chain.length > 0) {
+                return chain[0].getEncoded();
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Error getting device certificate for alias: " + alias, e);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the CA certificates for the given alias and scope.
+     *
+     * @param alias The alias of the certificate.
+     * @param scope The scope of the certificate (user or device).
+     * @return The CA certificates as a byte array, or null if not found.
+     */
+    byte[] getCaCertificates(String alias, int scope) {
+        int userId = UserHandle.getCallingUserId();
+        int callingUid = Binder.getCallingUid();
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_USER) {
+            return getUserCaCertificates(alias, userId, callingUid);
+        } else if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return getDeviceCaCertificates(alias, userId, callingUid);
+        }
+        throw new IllegalArgumentException("Invalid scope: " + scope);
+    }
+
+    private byte[] getUserCaCertificates(String alias, int userId, int callingUid) {
+        try {
+            return withKeyChainService(userId, (service) -> {
+                if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
+                        && !service.hasGrant(callingUid, alias)) {
+                    Slog.w(TAG, "Caller UID " + callingUid
+                            + " does not have grant for alias " + alias);
+                    return null;
+                }
+                return service.getCaCertificates(alias);
+            });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error getting user CA certificates for alias: " + alias, e);
+            return null;
+        }
+    }
+
+    private byte[] getDeviceCaCertificates(String alias, int userId, int callingUid) {
+        if (!Flags.enableDeviceCertificates() || !isAffiliatedUser(userId)) {
+            return null;
+        }
+        if (!mStorage.hasGrant(KeyPairAlias.device(alias), callingUid)) {
+            Slog.w(TAG, "Caller UID " + callingUid
+                    + " does not have grant for device alias " + alias);
+            return null;
+        }
+        try {
+            Certificate[] chain = getDeviceCertificateChainInternal(alias);
+            if (chain != null && chain.length > 1) {
+                ByteArrayOutputStream stream = new ByteArrayOutputStream();
+                for (int i = 1; i < chain.length; i++) {
+                    stream.write(chain[i].getEncoded());
+                }
+                return stream.toByteArray();
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Error getting device CA certificates for alias: " + alias, e);
+        }
+        return null;
+    }
+
+    private Certificate[] getDeviceCertificateChainInternal(String alias) throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(new AndroidKeyStoreLoadStoreParameter(
+                KeyProperties.NAMESPACE_KEYCHAIN));
+        return keyStore.getCertificateChain(alias);
+    }
 
     private boolean isAffiliatedUser(int userId) {
         DevicePolicyManagerInternal dpm =
@@ -282,7 +413,6 @@ public class KeyChainSystemService extends SystemService {
 
         mInjector.getUserManagerInternal().addUserLifecycleListener(mUserLifecycleListener);
     }
-
 
 
     private String getDevicePrivateKey(String alias, int uid) {
