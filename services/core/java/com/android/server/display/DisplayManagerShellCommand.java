@@ -557,9 +557,11 @@ class DisplayManagerShellCommand extends ShellCommand {
             }
         }
         int size = requests.size();
+        final Context context = mService.getContext();
+        final DisplayManager dm = context.getSystemService(DisplayManager.class);
         if (size == 1) {
             final ModeRequestManager.UserPreferredModeRequest request = requests.getFirst();
-            mService.setUserPreferredDisplayModeInternal(
+            dm.setUserPreferredDisplayMode(
                     request.mDisplayId, request.mMode, request.mStoreMode);
         } else if (size > 1) {
             if (!Flags.modesetMultiDisplay()) {
