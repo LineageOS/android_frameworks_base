@@ -15565,6 +15565,7 @@ package android.service.persistentdata {
 package android.service.personalcontext {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PersonalContextManager {
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @NonNull public static android.content.Intent createRequestEnableUnderstanderIntent(@NonNull android.content.ComponentName, int);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS) public boolean isEnabled();
     method @RequiresPermission(android.Manifest.permission.QUERY_ALL_PACKAGES) public boolean isPersonalContextModeEnabled(@NonNull String);
     method @NonNull public android.service.personalcontext.Token mintToken();
@@ -15578,6 +15579,9 @@ package android.service.personalcontext {
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setUnderstanderEnabled(@NonNull android.content.ComponentName, int, boolean);
     method public void showAttribution(@NonNull android.service.personalcontext.insight.ContextInsight);
     field public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER = "android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER";
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT";
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_TYPE";
     field public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_AGENT = 1; // 0x1
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_OEM = 2; // 0x2
