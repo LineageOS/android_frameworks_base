@@ -37,7 +37,6 @@ import java.util.function.LongUnaryOperator;
 
 /**
  * Mathematical and logical operations on {@link Feature} objects.
- * TODO(b/503391455): Add remaining operators.
  */
 public final class FeatureMath {
 
@@ -199,29 +198,102 @@ public final class FeatureMath {
     @Nullable
     public static Feature applyList(
             @NonNull Operator operator, @NonNull List<Feature> operands) {
-        List<Feature> nonNullOperands = new ArrayList<>(operands.size());
+        @Operator.Type int opType = operator.getType();
+
+        int firstKind = -1;
+        boolean allSameKind = true;
+        boolean hasNonNumeric = false;
+        @Feature.Kind int promotedKind = Feature.KIND_BOOLEAN;
+
+        List<Feature> filteredOperands = new ArrayList<>(operands.size());
+
         for (Feature f : operands) {
             if (f != null) {
-                nonNullOperands.add(f);
+                @Feature.Kind int kind = f.getKind();
+
+                if (firstKind == -1) {
+                    firstKind = kind;
+                } else if (kind != firstKind) {
+                    allSameKind = false;
+                }
+
+                if (isNumericKind(kind)) {
+                    promotedKind = promoteType(promotedKind, kind);
+                } else {
+                    hasNonNumeric = true;
+                }
+
+                if (getFeatureSize(f) > 0) {
+                    filteredOperands.add(f);
+                }
             }
         }
-        if (nonNullOperands.isEmpty()) {
+
+        if (firstKind == -1) {
             return null;
         }
-        if (nonNullOperands.size() == 1 && !operator.reduce()) {
-            return nonNullOperands.get(0);
+
+        // Centralized Type Validation
+        switch (opType) {
+            case Operator.CONCAT -> Preconditions.checkArgument(allSameKind,
+                    "CONCAT requires all operands to be of the exact same kind");
+            case Operator.AND, Operator.OR -> {
+                Preconditions.checkArgument(firstKind == Feature.KIND_BOOLEAN && allSameKind,
+                        "Logical operators only support BOOLEAN features");
+            }
+            case Operator.SUM, Operator.PRODUCT, Operator.MIN, Operator.MAX,
+                 Operator.MEAN, Operator.MEDIAN -> {
+                Preconditions.checkArgument(!hasNonNumeric,
+                        "Numeric operators do not support non-numeric features");
+            }
+            default -> throw new UnsupportedOperationException(
+                    "Operator not implemented: " + opType);
         }
-        @Operator.Type int opType = operator.getType();
+
+        if (filteredOperands.isEmpty()) {
+            if (opType == Operator.MEAN || opType == Operator.MEDIAN) {
+                return EMPTY_DOUBLE_FEATURE;
+            }
+            if (opType == Operator.CONCAT) {
+                return getEmptyDefault(firstKind);
+            }
+            return getEmptyDefault(promotedKind);
+        }
+
+        // Bypass for single operand
+        if (filteredOperands.size() == 1
+                && !operator.reduce()
+                && opType != Operator.MEAN
+                && opType != Operator.MEDIAN) {
+            @Feature.Kind int expectedKind = isNumericKind(firstKind) ? promotedKind : firstKind;
+            if (expectedKind == filteredOperands.get(0).getKind()) {
+                return filteredOperands.get(0);
+            }
+        }
+
+        // Dispatch to concrete implementations
         return switch (opType) {
-            case Operator.SUM -> sum(nonNullOperands, operator.reduce());
+            case Operator.SUM -> sum(filteredOperands, promotedKind, operator.reduce());
+            case Operator.PRODUCT -> product(filteredOperands, promotedKind, operator.reduce());
+            case Operator.MEAN -> mean(filteredOperands);
+            case Operator.MEDIAN -> median(filteredOperands);
+            case Operator.MIN -> minMax(
+                    filteredOperands, promotedKind, operator.reduce(), /* expectMin= */ true);
+            case Operator.MAX -> minMax(
+                    filteredOperands, promotedKind, operator.reduce(), /* expectMin= */ false);
+            case Operator.AND -> logicalAndOr(
+                    filteredOperands, operator.reduce(), /* expectAnd= */ true);
+            case Operator.OR -> logicalAndOr(
+                    filteredOperands, operator.reduce(), /* expectAnd= */ false);
+            case Operator.CONCAT -> concat(filteredOperands);
             default -> throw new UnsupportedOperationException(
                     "Operator not implemented: " + opType);
         };
     }
 
-    // =============================================================================================
+    // =============================================================================
     // 2. UNARY IMPLEMENTATIONS
-    // =============================================================================================
+    // =============================================================================
 
     @NonNull
     private static Feature not(@NonNull Feature feature) {
@@ -306,8 +378,8 @@ public final class FeatureMath {
         }
 
         // elements and targetSet are guaranteed non-null here due to size > 0
-        int elementsKind = elements.getKind();
-        int targetSetKind = targetSet.getKind();
+        @Feature.Kind int elementsKind = elements.getKind();
+        @Feature.Kind int targetSetKind = targetSet.getKind();
         Preconditions.checkArgument(areCompatibleKinds(elementsKind, targetSetKind),
                 "Incompatible kinds for set operation");
 
@@ -597,76 +669,211 @@ public final class FeatureMath {
     // =============================================================================================
 
     @NonNull
-    private static Feature sum(@NonNull List<Feature> operands, boolean reduce) {
-        @Feature.Kind int promotedKind = Feature.KIND_BOOLEAN;
-        for (Feature f : operands) {
-            promotedKind = promoteType(promotedKind, f.getKind());
+    private static Feature sum(
+            @NonNull List<Feature> operands, @Feature.Kind int promotedKind, boolean reduce) {
+        if (reduce) {
+            return reduceList(
+                    operands,
+                    promotedKind,
+                    /* initialDouble= */ 0.0,
+                    /* initialLong= */ 0L,
+                    /* doubleAccumulator= */ Double::sum,
+                    /* longAccumulator= */ Long::sum);
+        } else {
+            int maxSize = validateSizesAndGetMaxSize(
+                    operands,
+                    /* opName= */ "SUM");
+            return calculateListElementWise(
+                    operands,
+                    maxSize,
+                    promotedKind,
+                    /* initialDouble= */ 0.0,
+                    /* initialLong= */ 0L,
+                    /* doubleAccumulator= */ Double::sum,
+                    /* longAccumulator= */ Long::sum);
         }
+    }
+
+    @NonNull
+    private static Feature product(
+            @NonNull List<Feature> operands, @Feature.Kind int promotedKind, boolean reduce) {
+        if (reduce) {
+            return reduceList(
+                    operands,
+                    promotedKind,
+                    /* initialDouble= */ 1.0,
+                    /* initialLong= */ 1L,
+                    /* doubleAccumulator= */ (a, b) -> a * b,
+                    /* longAccumulator= */ (a, b) -> a * b);
+        } else {
+            int maxSize = validateSizesAndGetMaxSize(
+                    operands,
+                    /* opName= */ "PRODUCT");
+            return calculateListElementWise(
+                    operands,
+                    maxSize,
+                    promotedKind,
+                    /* initialDouble= */ 1.0,
+                    /* initialLong= */ 1L,
+                    /* doubleAccumulator= */ (a, b) -> a * b,
+                    /* longAccumulator= */ (a, b) -> a * b);
+        }
+    }
+
+    @NonNull
+    private static Feature mean(@NonNull List<Feature> operands) {
+        double sum = 0.0;
+        int count = 0;
+        for (Feature f : operands) {
+            int size = getFeatureSize(f);
+            for (int i = 0; i < size; i++) {
+                sum += getDoubleValue(f, i);
+            }
+            count += size;
+        }
+        return Feature.doubleFeature(sum / count);
+    }
+
+    @NonNull
+    private static Feature median(@NonNull List<Feature> operands) {
+        int totalSize = 0;
+        for (Feature f : operands) {
+            totalSize += getFeatureSize(f);
+        }
+
+        double[] values = new double[totalSize];
+        int index = 0;
+        for (Feature f : operands) {
+            int size = getFeatureSize(f);
+            for (int i = 0; i < size; i++) {
+                values[index++] = getDoubleValue(f, i);
+            }
+        }
+
+        Arrays.sort(values);
+
+        if (totalSize % 2 == 1) {
+            return Feature.doubleFeature(values[totalSize / 2]);
+        } else {
+            return Feature.doubleFeature((values[totalSize / 2 - 1] + values[totalSize / 2]) / 2.0);
+        }
+    }
+
+    @NonNull
+    private static Feature minMax(
+            @NonNull List<Feature> operands,
+            @Feature.Kind int promotedKind,
+            boolean reduce,
+            boolean expectMin) {
+        double idDouble = expectMin ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
+        long idLong = expectMin ? Long.MAX_VALUE : Long.MIN_VALUE;
+        DoubleBinaryOperator opDouble = expectMin ? Math::min : Math::max;
+        LongBinaryOperator opLong = expectMin ? Math::min : Math::max;
 
         if (reduce) {
-            return switch (promotedKind) {
-                case Feature.KIND_DOUBLE -> {
-                    double featureSum = 0.0;
-                    for (Feature f : operands) {
-                        int size = getFeatureSize(f);
-                        for (int i = 0; i < size; i++) {
-                            featureSum += getDoubleValue(f, i);
-                        }
-                    }
-                    yield Feature.doubleFeature(featureSum);
-                }
-                case Feature.KIND_LONG, Feature.KIND_BOOLEAN -> {
-                    long featureSum = 0L;
-                    for (Feature f : operands) {
-                        int size = getFeatureSize(f);
-                        for (int i = 0; i < size; i++) {
-                            featureSum += getLongValue(f, i);
-                        }
-                    }
-                    yield Feature.longFeature(featureSum);
-                }
-                default -> throw new IllegalArgumentException(
-                        "Unsupported promoted kind for SUM: " + promotedKind);
-            };
+            return reduceList(operands, promotedKind, idDouble, idLong, opDouble, opLong);
         } else {
-            int maxSize = 1;
-            int[] sizes = new int[operands.size()];
-            for (int i = 0; i < operands.size(); i++) {
-                int size = getFeatureSize(operands.get(i));
-                Preconditions.checkArgument(size != 0, "SUM does not support empty features");
-                sizes[i] = size;
-                Preconditions.checkArgument(maxSize <= 1 || size <= 1 || size == maxSize,
-                        "Mismatched feature sizes: %d vs %d", size, maxSize);
-                maxSize = Math.max(maxSize, size);
-            }
-
-            return switch (promotedKind) {
-                case Feature.KIND_DOUBLE -> {
-                    double[] result = new double[maxSize];
-                    for (int i = 0; i < maxSize; i++) {
-                        double featureSum = 0.0;
-                        for (int j = 0; j < operands.size(); j++) {
-                            featureSum += getDoubleValue(operands.get(j), sizes[j] == 1 ? 0 : i);
-                        }
-                        result[i] = featureSum;
-                    }
-                    yield Feature.doubleFeature(result);
-                }
-                case Feature.KIND_LONG, Feature.KIND_BOOLEAN -> {
-                    long[] result = new long[maxSize];
-                    for (int i = 0; i < maxSize; i++) {
-                        long featureSum = 0L;
-                        for (int j = 0; j < operands.size(); j++) {
-                            featureSum += getLongValue(operands.get(j), sizes[j] == 1 ? 0 : i);
-                        }
-                        result[i] = featureSum;
-                    }
-                    yield Feature.longFeature(result);
-                }
-                default -> throw new IllegalArgumentException(
-                        "Unsupported promoted kind for SUM: " + promotedKind);
-            };
+            int maxSize = validateSizesAndGetMaxSize(
+                    operands,
+                    /* opName= */ "MIN/MAX");
+            return calculateListElementWise(operands, maxSize, promotedKind, idDouble, idLong,
+                    opDouble, opLong);
         }
+    }
+
+    @NonNull
+    private static Feature logicalAndOr(
+            @NonNull List<Feature> operands, boolean reduce, boolean expectAnd) {
+        if (reduce) {
+            boolean result = expectAnd;
+            for (Feature f : operands) {
+                int size = getFeatureSize(f);
+                for (int i = 0; i < size; i++) {
+                    boolean val = f.getBooleanValues().get(i);
+                    result = expectAnd ? (result && val) : (result || val);
+                }
+            }
+            return result ? Feature.TRUE : Feature.FALSE;
+        } else {
+            int maxSize = validateSizesAndGetMaxSize(
+                    operands,
+                    /* opName= */ "Logical operators");
+
+            boolean[] result = new boolean[maxSize];
+            Arrays.fill(result, expectAnd);
+            for (int i = 0; i < maxSize; i++) {
+                for (Feature f : operands) {
+                    boolean val = f.getBooleanValues().get(getFeatureSize(f) == 1 ? 0 : i);
+                    result[i] = expectAnd ? (result[i] && val) : (result[i] || val);
+                }
+            }
+            return Feature.booleanFeature(result);
+        }
+    }
+
+    @NonNull
+    private static Feature concat(@NonNull List<Feature> operands) {
+        @Feature.Kind int firstKind = operands.get(0).getKind();
+        int totalSize = 0;
+        for (Feature f : operands) {
+            totalSize += getFeatureSize(f);
+        }
+
+        if (totalSize == 0) {
+            return getEmptyDefault(firstKind);
+        }
+
+        return switch (firstKind) {
+            case Feature.KIND_BOOLEAN -> {
+                boolean[] result = new boolean[totalSize];
+                int index = 0;
+                for (Feature f : operands) {
+                    int size = getFeatureSize(f);
+                    for (int i = 0; i < size; i++) {
+                        result[index++] = f.getBooleanValues().get(i);
+                    }
+                }
+                yield Feature.booleanFeature(result);
+            }
+            case Feature.KIND_LONG -> {
+                long[] result = new long[totalSize];
+                int index = 0;
+                for (Feature f : operands) {
+                    int size = getFeatureSize(f);
+                    for (int i = 0; i < size; i++) {
+                        result[index++] = f.getLongValues().get(i);
+                    }
+                }
+                yield Feature.longFeature(result);
+            }
+            case Feature.KIND_DOUBLE -> {
+                double[] result = new double[totalSize];
+                int index = 0;
+                for (Feature f : operands) {
+                    int size = getFeatureSize(f);
+                    for (int i = 0; i < size; i++) {
+                        result[index++] = f.getDoubleValues().get(i);
+                    }
+                }
+                yield Feature.doubleFeature(result);
+            }
+            case Feature.KIND_STRING -> {
+                List<String> result = new ArrayList<>(totalSize);
+                for (Feature f : operands) {
+                    result.addAll(f.getStringValues());
+                }
+                yield Feature.stringFeature(result);
+            }
+            case Feature.KIND_BYTES -> {
+                List<byte[]> result = new ArrayList<>(totalSize);
+                for (Feature f : operands) {
+                    result.addAll(f.getBytesValues());
+                }
+                yield Feature.bytesFeature(result);
+            }
+            default -> throw new IllegalArgumentException(
+                    "Unsupported kind for CONCAT: " + firstKind);
+        };
     }
 
     // =============================================================================================
@@ -721,19 +928,20 @@ public final class FeatureMath {
         return -1;
     }
 
-    private static boolean areCompatibleKinds(int lhsKind, int rhsKind) {
+    private static boolean areCompatibleKinds(
+            @Feature.Kind int lhsKind, @Feature.Kind int rhsKind) {
         if (isNumericKind(lhsKind) && isNumericKind(rhsKind)) {
             return true;
         }
         return lhsKind == rhsKind;
     }
 
-    private static boolean isNumericKind(int kind) {
+    private static boolean isNumericKind(@Feature.Kind int kind) {
         return indexOf(KIND_BOUNDS, kind) >= 0;
     }
 
     private static int getSliceCount(@NonNull Feature feature) {
-        int kind = feature.getKind();
+        @Feature.Kind int kind = feature.getKind();
         Preconditions.checkArgument(kind == Feature.KIND_LONG || kind == Feature.KIND_DOUBLE,
                 "Slicing limit must be LONG or DOUBLE");
         Preconditions.checkArgument(getFeatureSize(feature) == 1,
@@ -745,7 +953,7 @@ public final class FeatureMath {
     }
 
     @NonNull
-    private static Feature getEmptyDefault(int kind) {
+    private static Feature getEmptyDefault(@Feature.Kind int kind) {
         return switch (kind) {
             case Feature.KIND_BOOLEAN -> EMPTY_BOOLEAN_FEATURE;
             case Feature.KIND_LONG -> EMPTY_LONG_FEATURE;
@@ -755,6 +963,8 @@ public final class FeatureMath {
             default -> throw new IllegalArgumentException("Unsupported kind for empty feature");
         };
     }
+
+    // --- Element-wise & Reduction Helpers ---
 
     @NonNull
     private static Feature mapElementWise(
@@ -851,10 +1061,82 @@ public final class FeatureMath {
         }
         return Feature.booleanFeature(result);
     }
+    @NonNull
+    private static Feature reduceList(
+            @NonNull List<Feature> operands,
+            @Feature.Kind int promotedKind,
+            double initialDouble,
+            long initialLong,
+            @NonNull DoubleBinaryOperator doubleAccumulator,
+            @NonNull LongBinaryOperator longAccumulator) {
+        return switch (promotedKind) {
+            case Feature.KIND_DOUBLE -> {
+                double result = initialDouble;
+                for (Feature f : operands) {
+                    int size = getFeatureSize(f);
+                    for (int i = 0; i < size; i++) {
+                        result = doubleAccumulator.applyAsDouble(result, getDoubleValue(f, i));
+                    }
+                }
+                yield Feature.doubleFeature(result);
+            }
+            case Feature.KIND_LONG, Feature.KIND_BOOLEAN -> {
+                long result = initialLong;
+                for (Feature f : operands) {
+                    int size = getFeatureSize(f);
+                    for (int i = 0; i < size; i++) {
+                        result = longAccumulator.applyAsLong(result, getLongValue(f, i));
+                    }
+                }
+                yield Feature.longFeature(result);
+            }
+            default -> throw new IllegalArgumentException(
+                    "Unsupported promoted kind for reduction: " + promotedKind);
+        };
+    }
+
+    @NonNull
+    private static Feature calculateListElementWise(
+            @NonNull List<Feature> operands,
+            int maxSize,
+            @Feature.Kind int promotedKind,
+            double initialDouble,
+            long initialLong,
+            @NonNull DoubleBinaryOperator doubleAccumulator,
+            @NonNull LongBinaryOperator longAccumulator) {
+        return switch (promotedKind) {
+            case Feature.KIND_DOUBLE -> {
+                double[] result = new double[maxSize];
+                for (int i = 0; i < maxSize; i++) {
+                    double val = initialDouble;
+                    for (Feature f : operands) {
+                        val = doubleAccumulator.applyAsDouble(val,
+                                getDoubleValue(f, getFeatureSize(f) == 1 ? 0 : i));
+                    }
+                    result[i] = val;
+                }
+                yield Feature.doubleFeature(result);
+            }
+            case Feature.KIND_LONG, Feature.KIND_BOOLEAN -> {
+                long[] result = new long[maxSize];
+                for (int i = 0; i < maxSize; i++) {
+                    long val = initialLong;
+                    for (Feature f : operands) {
+                        val = longAccumulator.applyAsLong(val,
+                                getLongValue(f, getFeatureSize(f) == 1 ? 0 : i));
+                    }
+                    result[i] = val;
+                }
+                yield Feature.longFeature(result);
+            }
+            default -> throw new IllegalArgumentException(
+                    "Unsupported promoted kind for element-wise: " + promotedKind);
+        };
+    }
 
     // --- Assertions & Validations ---
 
-    private static void validateNumericFeatureKind(int kind) {
+    private static void validateNumericFeatureKind(@Feature.Kind int kind) {
         Preconditions.checkArgument(isNumericKind(kind), "Unsupported kind");
     }
 
@@ -868,5 +1150,18 @@ public final class FeatureMath {
             Preconditions.checkArgument(lhsSize == rhsSize,
                     "Mismatched multivalent feature sizes");
         }
+    }
+
+    private static int validateSizesAndGetMaxSize(
+            @NonNull List<Feature> operands,
+            @NonNull String opName) {
+        int maxSize = 1;
+        for (Feature f : operands) {
+            int size = getFeatureSize(f);
+            Preconditions.checkArgument(maxSize <= 1 || size <= 1 || size == maxSize,
+                    "Mismatched feature sizes: %d vs %d", size, maxSize);
+            maxSize = Math.max(maxSize, size);
+        }
+        return maxSize;
     }
 }
