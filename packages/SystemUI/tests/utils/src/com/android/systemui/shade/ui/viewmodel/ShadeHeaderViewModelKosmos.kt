@@ -18,19 +18,16 @@ package com.android.systemui.shade.ui.viewmodel
 
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
 import com.android.systemui.agenticon.ui.viewmodel.iconSceneViewModelFactory
-import com.android.systemui.battery.batteryMeterViewControllerFactory
 import com.android.systemui.clock.domain.interactor.clockInteractor
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.scene.domain.interactor.dualShadeEducationInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.privacyChipInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.shadeDarkIconInteractor
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelAlwaysShowPercentFactory
@@ -54,14 +51,12 @@ val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by
                     sceneInteractor = sceneInteractor,
                     shadeInteractor = shadeInteractor,
                     carrierTextInteractor = fakeCarrierTextInteractor,
-                    shadeModeInteractor = shadeModeInteractor,
                     shadeDarkIconInteractor = shadeDarkIconInteractor,
                     mobileIconsInteractor = mobileIconsInteractor,
                     mobileIconsViewModel = { mobileIconsViewModel },
                     privacyChipInteractor = privacyChipInteractor,
                     clockInteractor = clockInteractor,
                     clockViewModelFactory = clockViewModelFactory,
-                    batteryMeterViewControllerFactory = batteryMeterViewControllerFactory,
                     statusBarIconController = mock<StatusBarIconController>(),
                     batteryViewModelFactory = batteryViewModelAlwaysShowPercentFactory,
                     kairosNetwork = kairos,
@@ -78,7 +73,6 @@ val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by
                         expandedShadeHeaderStatusIconBlocklistInteractor,
                     emptySystemStatusIconBlocklistInteractor =
                         emptySystemStatusIconBlocklistInteractor,
-                    backgroundDispatcher = testDispatcher,
                     ignoreTestHarness = true,
                 )
             }
