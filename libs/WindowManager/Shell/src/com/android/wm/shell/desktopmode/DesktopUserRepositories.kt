@@ -150,7 +150,13 @@ class DesktopUserRepositories(
     }
 
     override fun onUserProfilesChanged(profiles: MutableList<UserInfo>) {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onUserProfilesChanged profiles=%s", profiles.toString())
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onUserProfilesChanged profiles=%s",
+            profiles.joinToString(separator = ", ", prefix = "[", postfix = "]") {
+                "${it.id}:${it.flags.toUInt().toString(radix = 16)}"
+            },
+        )
         // TODO(b/366397912): Remove all persisted profile data when the profile changes.
         if (profiles.isEmpty()) return
         val parentUserId =
