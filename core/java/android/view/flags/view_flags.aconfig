@@ -298,11 +298,17 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
-
 flag {
   name: "animation_time_api"
   namespace: "window_surfaces"
   description: "Enables the new Choreographer Animation Time API."
   bug: "470321586"
   is_exported: true
+}
+
+flag {
+    name: "abstract_gesture_action_view_api"
+    namespace: "toolkit"
+    description: "Enable Abstract Gesture Action View APIs and subscription."
+    bug: "493655760"
 }

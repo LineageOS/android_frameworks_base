@@ -74,6 +74,7 @@ import android.view.animation.Transformation;
 import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillManager;
 import android.view.autofill.Helper;
+import android.view.gesture.GestureIntent;
 import android.view.inspector.InspectableProperty;
 import android.view.inspector.InspectableProperty.EnumEntry;
 import android.view.translation.TranslationCapability;
@@ -83,6 +84,7 @@ import android.webkit.WebView;
 import android.window.OnBackInvokedDispatcher;
 
 import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -3459,6 +3461,57 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return false;
     }
 
+    private int mChildGestureIntentActionSubscribedActions = 0;
+
+    @Override
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public boolean hasGestureIntentSubscription(int action) {
+        return super.hasGestureIntentSubscription(action)
+                || (action >= 1 && action <= GestureIntent.ACTION_MAX
+                && (mChildGestureIntentActionSubscribedActions & (1 << action)) != 0);
+    }
+
+    /**
+     * Called when a child view's gesture subscription changes.
+     */
+    @Hide
+    @VisibleForTesting
+    void childGestureIntentActionSubscriptionChanged(int action, boolean enabled) {
+        if (action < 1 || action > GestureIntent.ACTION_MAX) {
+            return;
+        }
+
+        boolean wasSubscribedOverall = hasGestureIntentSubscription(action);
+
+        if (enabled) {
+            mChildGestureIntentActionSubscribedActions |= (1 << action);
+        } else {
+            boolean isAnyChildSubscribed = false;
+            int count = mChildrenCount;
+            View[] children = mChildren;
+            for (int i = 0; i < count; i++) {
+                if (children[i].hasGestureIntentSubscription(action)) {
+                    isAnyChildSubscribed = true;
+                    break;
+                }
+            }
+            if (isAnyChildSubscribed) {
+                mChildGestureIntentActionSubscribedActions |= (1 << action);
+            } else {
+                mChildGestureIntentActionSubscribedActions &= ~(1 << action);
+            }
+        }
+
+        boolean isSubscribedOverall = hasGestureIntentSubscription(action);
+
+        if (wasSubscribedOverall != isSubscribedOverall) {
+            if (mParent instanceof ViewGroup) {
+                ((ViewGroup) mParent).childGestureIntentActionSubscriptionChanged(
+                        action, isSubscribedOverall);
+            }
+        }
+    }
     /**
      * {@inheritDoc}
      *
@@ -5459,6 +5512,13 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             incrementChildUnhandledKeyListeners();
         }
 
+        // Sync gesture intent subscriptions of the newly added child view.
+        for (int action = 1; action <= GestureIntent.ACTION_MAX; action++) {
+            if (child.hasGestureIntentSubscription(action)) {
+                childGestureIntentActionSubscriptionChanged(action, /* enabled= */ true);
+            }
+        }
+
         final boolean childHasFocus = child.hasFocus();
         if (childHasFocus) {
             requestChildFocus(child, child.findFocus());
@@ -5769,6 +5829,13 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
         if (view.hasUnhandledKeyListener()) {
             decrementChildUnhandledKeyListeners();
+        }
+
+        // Sync gesture intent subscriptions of the removed child view.
+        for (int action = 1; action <= GestureIntent.ACTION_MAX; action++) {
+            if (view.hasGestureIntentSubscription(action)) {
+                childGestureIntentActionSubscriptionChanged(action, /* enabled= */ false);
+            }
         }
 
         if (view == mDefaultFocus) {
