@@ -63,10 +63,11 @@
     <dimen name="pip_umo_scrubber_min_width">100dp</dimen>
 
     <!-- Squiggly seekbar dimensions -->
-    <dimen name="pip_umo_seekbar_progress_wavelength">22dp</dimen>
-    <dimen name="pip_umo_seekbar_progress_amplitude">4dp</dimen>
-    <dimen name="pip_umo_seekbar_progress_phase">12dp</dimen>
-    <dimen name="pip_umo_seekbar_progress_stroke_width">3dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_wavelength">20dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_amplitude">1.5dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_phase">8dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_stroke_width">2dp</dimen>
+    <dimen name="pip_umo_seekbar_track_height">2dp</dimen>
     <dimen name="pip_umo_seekbar_height">48dp</dimen>
 
 

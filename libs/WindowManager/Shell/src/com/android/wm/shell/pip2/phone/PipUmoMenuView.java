@@ -134,9 +134,6 @@ public class PipUmoMenuView extends PipMenuView {
         mPrimaryActionView = findViewById(R.id.primary_action);
 
         mScrubberView = new MediaScrubberView(context, mainHandler);
-        mScrubberView.setOnSeekListener(position -> {
-            mController.getMediaController().seekTo(position);
-        });
     }
 
     @Override
