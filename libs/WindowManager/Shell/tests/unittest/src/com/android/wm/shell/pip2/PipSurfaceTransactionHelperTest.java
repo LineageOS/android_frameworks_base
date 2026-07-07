@@ -28,6 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Matrix;
 import android.graphics.Rect;
@@ -93,6 +94,7 @@ public class PipSurfaceTransactionHelperTest {
     private static final int DARK_BORDER_STYLE = R.style.BorderSettingsPIPDark;
 
     @Mock private Context mMockContext;
+    @Mock private PackageManager mMockPackageManager;
     @Mock private Resources mMockResources;
     @Mock private SurfaceControl.Transaction mMockTransaction;
     @Mock private ShellInit mMockShellInit;
@@ -124,6 +126,7 @@ public class PipSurfaceTransactionHelperTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockContext.getResources()).thenReturn(mMockResources);
         when(mMockResources.getDimensionPixelSize(eq(R.dimen.pip_corner_radius)))
                 .thenReturn(CORNER_RADIUS);
@@ -148,10 +151,7 @@ public class PipSurfaceTransactionHelperTest {
         when(mMockTransaction.show(any(SurfaceControl.class)))
                 .thenReturn(mMockTransaction);
 
-        mPipSurfaceTransactionHelper = new PipSurfaceTransactionHelper(mMockContext,
-                mMockShellInit, mMockPipDisplayLayoutState);
-        // Directly call onInit instead of using ShellInit
-        mPipSurfaceTransactionHelper.onInit();
+        initializeHelper(/* isTv= */ false);
         mTestLeash = new SurfaceControl.Builder()
                 .setContainerLayer()
                 .setName("PipSurfaceTransactionHelperTest")
@@ -181,6 +181,14 @@ public class PipSurfaceTransactionHelperTest {
                 eq(mMockContext), aryEq(DARK_SHADOW_STYLES))).thenReturn(mDarkBoxShadowSettings);
         when(BoxShadowHelper.getBorderSettings(
                 eq(mMockContext), eq(DARK_BORDER_STYLE))).thenReturn(mDarkBorderSettings);
+    }
+
+    private void initializeHelper(boolean isTv) {
+        when(mMockPackageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
+                .thenReturn(isTv);
+        mPipSurfaceTransactionHelper = new PipSurfaceTransactionHelper(mMockContext,
+                mMockShellInit, mMockPipDisplayLayoutState);
+        mPipSurfaceTransactionHelper.onInit();
     }
 
     @Test
@@ -490,5 +498,33 @@ public class PipSurfaceTransactionHelperTest {
         factory.getTransaction();
 
         verify(mMockChoreographer, atLeastOnce()).getVsyncId();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PIP_BOX_SHADOWS_V2)
+    public void shadow_doApply_isTv_setZeroShadowRadius() {
+        initializeHelper(/* isTv= */ true);
+        mPipSurfaceTransactionHelper.shadow(mMockTransaction, mTestLeash, true /* apply */);
+
+        verify(mMockTransaction).setShadowRadius(eq(mTestLeash), eq(0f));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PIP_BOX_SHADOWS_V2)
+    public void shadow_flagEnabled_applyTrue_isTv_setsEmptyBoxShadowAndBorder() {
+        initializeHelper(/* isTv= */ true);
+        mPipSurfaceTransactionHelper.shadow(mMockTransaction, mTestLeash, true /* apply */);
+
+        ArgumentCaptor<BoxShadowSettings> boxShadow = ArgumentCaptor.forClass(
+                BoxShadowSettings.class);
+        ArgumentCaptor<BorderSettings> border = ArgumentCaptor.forClass(BorderSettings.class);
+
+        verify(mMockTransaction).setBoxShadowSettings(eq(mTestLeash), boxShadow.capture());
+        verify(mMockTransaction).setBorderSettings(eq(mTestLeash), border.capture());
+        verify(mMockTransaction).setShadowRadius(eq(mTestLeash), eq(0.0f));
+
+        assertEquals(0, boxShadow.getValue().boxShadows.length);
+        assertEquals(0, border.getValue().strokeWidth, 0.0);
+        assertEquals(0, border.getValue().color);
     }
 }
