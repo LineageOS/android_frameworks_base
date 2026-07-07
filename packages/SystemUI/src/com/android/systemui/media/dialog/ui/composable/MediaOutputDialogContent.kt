@@ -16,8 +16,12 @@
 
 package com.android.systemui.media.dialog.ui.composable
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
 
 /**
@@ -31,4 +35,12 @@ import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
  * @param modifier Optional modifier to be applied to the root layout.
  */
 @Composable
-fun MediaOutputDialogContent(uiState: MediaOutputUiState, modifier: Modifier = Modifier) {}
+fun MediaOutputDialogContent(uiState: MediaOutputUiState, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MediaOutputTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        // TODO: b/499024704 - Content will be implemented here in subsequent tasks.
+    }
+}
