@@ -405,10 +405,6 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         return mLastValidDragArea;
     }
 
-    /** Returns whether this window decoration is currently showing a resize veil. */
-    public boolean isShowingVeil() {
-        return mResizeVeil != null && mResizeVeil.isVisible();
-    }
 
     /**
      * Adds a drag resize observer that gets notified on the task being drag resized.
@@ -1426,6 +1422,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
      * Set new bounds for the resize veil
      */
     public void updateResizeVeil(Rect newBounds) {
+        if (mResizeVeil == null) return;
         mResizeVeil.updateResizeVeil(newBounds);
     }
 
@@ -1433,6 +1430,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
      * Set new bounds for the resize veil
      */
     public void updateResizeVeil(SurfaceControl.Transaction tx, Rect newBounds) {
+        if (mResizeVeil == null) return;
         mResizeVeil.updateResizeVeil(tx, newBounds);
     }
 
@@ -1440,6 +1438,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
      * Fade the resize veil out.
      */
     public void hideResizeVeil() {
+        if (mResizeVeil == null) return;
         mResizeVeil.hideVeil();
     }
 
