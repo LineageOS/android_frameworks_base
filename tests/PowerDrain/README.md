@@ -22,10 +22,13 @@ prior to starting perfetto.
 ```bash
 # Set up and run Perfetto trace
 $ adb push perfetto_battery_drain.pbtx /data/misc/perfetto-configs/
-$ adb shell /system/bin/perfetto --background \
+$ adb shell /system/bin/perfetto --background-wait \
   --config /data/misc/perfetto-configs/perfetto_battery_drain.pbtx \
   --txt --out /data/misc/perfetto-traces/my_trace_file
 # Note the PERFETTO_PID from the output
+
+# Force refresh of Health HAL stats to populate our perfetto trace.
+$ adb shell cmd battery get -f level
 
 # Remove external power to the device (i.e. unplug the USB cable).
 # Run device workload as long as desired.
