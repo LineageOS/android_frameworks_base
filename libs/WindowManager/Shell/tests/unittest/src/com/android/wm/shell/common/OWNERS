@@ -1,0 +1,4 @@
+# Includes OWNERS from parent directories
+
+# Files related to input method handling
+per-file DisplayImeControllerTest*, ImeListenerTest* = file:/services/core/java/com/android/server/inputmethod/OWNERS
