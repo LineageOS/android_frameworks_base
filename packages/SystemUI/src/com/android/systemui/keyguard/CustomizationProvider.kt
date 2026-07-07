@@ -223,7 +223,19 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                 }
 
                 if (method == "get_affordance_icon") {
-                    return null
+                    val packageName = extras?.getString("package_name") ?: return null
+                    val resId = extras.getInt("resource_id", 0)
+                    if (resId == 0) return null
+
+                    val bitmap =
+                        appLaunchQuickAffordanceInteractor
+                            .get()
+                            .getAffordanceIconBitmap(
+                                packageName,
+                                resId,
+                                userTracker.get().userHandle,
+                            )
+                    return bitmap?.let { Bundle().apply { putParcelable("icon_bitmap", it) } }
                 }
             }
 

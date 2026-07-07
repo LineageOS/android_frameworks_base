@@ -23,6 +23,8 @@ import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.UserInfo
 import android.content.pm.launcherApps
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.UserHandle
 import android.os.UserManager
 import android.os.userManager
@@ -436,6 +438,78 @@ class AppLaunchQuickAffordanceInteractorTest : SysuiTestCase() {
 
         // Then
         assertThat(result).isNull()
+    }
+
+    @Test
+    fun getShortcutIcon_whenAppShortcutIdExists_returnsShortcutIcon() {
+        // Given
+        val info = AppLaunchShortcutInfo("app_launch_0", "com.example.app", null, "shortcut_id")
+        val shortcutInfo: ShortcutInfo = mock()
+        whenever(launcherApps.getShortcuts(any(), any())).thenReturn(listOf(shortcutInfo))
+        val mockDrawable = ColorDrawable(Color.RED)
+        whenever(launcherApps.getShortcutIconDrawable(eq(shortcutInfo), any()))
+            .thenReturn(mockDrawable)
+
+        // When
+        val result = underTest.getShortcutIcon(info)
+
+        // Then
+        assertThat(result).isNotNull()
+    }
+
+    @Test
+    fun getShortcutIcon_whenAppShortcutIdIsNullAndClassNameExists_returnsActivityIcon() {
+        // Given
+        val info =
+            AppLaunchShortcutInfo(
+                "app_launch_0",
+                "com.example.app",
+                "com.example.app.Activity",
+                null,
+            )
+        val mockDrawable = ColorDrawable(Color.BLUE)
+        whenever(mockPackageManager.getActivityIcon(any<ComponentName>())).thenReturn(mockDrawable)
+
+        // When
+        val result = underTest.getShortcutIcon(info)
+
+        // Then
+        assertThat(result).isNotNull()
+    }
+
+    @Test
+    fun getShortcutIcon_whenAppShortcutIdAndClassNameAreNull_returnsApplicationIcon() {
+        // Given
+        val info = AppLaunchShortcutInfo("app_launch_0", "com.example.app", null, null)
+        val mockDrawable = ColorDrawable(Color.GREEN)
+        whenever(mockPackageManager.getApplicationIcon(eq("com.example.app")))
+            .thenReturn(mockDrawable)
+
+        // When
+        val result = underTest.getShortcutIcon(info)
+
+        // Then
+        assertThat(result).isNotNull()
+    }
+
+    @Test
+    fun getAffordanceIconBitmap_returnsIconBitmap() {
+        // Given
+        val packageName = "com.example.app"
+        val iconResId = 12345
+        val user = UserHandle.of(0)
+
+        val mockPackageContext: android.content.Context = mock()
+        val mockDrawable = ColorDrawable(Color.RED)
+        whenever(mockPackageContext.getDrawable(eq(iconResId))).thenReturn(mockDrawable)
+
+        mContext.prepareCreatePackageContextAsUser(packageName, user, mockPackageContext)
+
+        // When
+        val result = underTest.getAffordanceIconBitmap(packageName, iconResId, user)
+
+        // Then
+        assertThat(result).isNotNull()
     }
 
     private fun mockPackageEnabled(packageName: String, enabled: Boolean) {

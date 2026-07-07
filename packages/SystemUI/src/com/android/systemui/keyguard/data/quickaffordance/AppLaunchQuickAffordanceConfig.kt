@@ -82,7 +82,7 @@ constructor(
             if (info == null) {
                 KeyguardQuickAffordanceConfig.LockScreenState.Hidden
             } else {
-                val iconDrawable = null // TODO(522888656) render actual drawable
+                val iconDrawable = appLaunchQuickAffordanceInteractor.getShortcutIcon(info)
                 if (iconDrawable != null) {
                     KeyguardQuickAffordanceConfig.LockScreenState.Visible(
                         icon =

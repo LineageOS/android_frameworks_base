@@ -22,9 +22,16 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.util.Log
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import com.android.systemui.apps.data.repository.UserVisibleAppsRepository
+import com.android.systemui.biometrics.Utils.toBitmap
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -293,6 +300,74 @@ constructor(
         return ""
     }
 
+    fun getShortcutIcon(info: AppLaunchShortcutInfo): Drawable? {
+        val userId = selectedUserInteractor.getSelectedUserId()
+        val user = UserHandle.of(userId)
+        val appShortcutId = info.appShortcutId
+        if (appShortcutId != null) {
+            val query =
+                LauncherApps.ShortcutQuery().apply {
+                    setPackage(info.packageName)
+                    setShortcutIds(listOf(appShortcutId))
+                    setQueryFlags(
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+                    )
+                }
+            val shortcuts =
+                try {
+                    launcherApps?.getShortcuts(query, user)
+                } catch (e: Exception) {
+                    null
+                }
+            val shortcutInfo = shortcuts?.firstOrNull()
+            if (shortcutInfo != null) {
+                val icon = launcherApps?.getShortcutIconDrawable(shortcutInfo, 0)
+                if (icon != null) return getScaledIconDrawable(icon)
+            }
+        }
+        return try {
+            val icon =
+                if (info.className != null) {
+                    packageManager.getActivityIcon(ComponentName(info.packageName, info.className))
+                } else {
+                    packageManager.getApplicationIcon(info.packageName)
+                }
+            getScaledIconDrawable(icon)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun getScaledIconDrawable(drawable: Drawable): Drawable {
+        val res = context.resources
+        val iconSize = (ICON_DRAWABLE_SIZE * res.displayMetrics.density).toInt()
+
+        val isAdaptive = drawable is AdaptiveIconDrawable
+        val targetDrawable =
+            if (isAdaptive && drawable.monochrome != null) {
+                drawable.monochrome
+            } else if (isAdaptive) {
+                drawable.foreground
+            } else {
+                drawable
+            }
+
+        val bitmap = createBitmap(iconSize, iconSize)
+        val canvas = Canvas(bitmap)
+        // There is extra padding around the adaptiveIconDrawable that we should remove
+        if (isAdaptive) {
+            val offset = ((ICON_SCALE - 1f) * iconSize / 2f).toInt()
+            targetDrawable?.setBounds(-offset, -offset, iconSize + offset, iconSize + offset)
+        } else {
+            targetDrawable?.setBounds(0, 0, iconSize, iconSize)
+        }
+        targetDrawable?.draw(canvas)
+
+        return bitmap.toDrawable(res)
+    }
+
     fun getIntentForPackageName(info: AppLaunchShortcutInfo): Intent? {
         val userId = selectedUserInteractor.getSelectedUserId()
         val packageManager = context.createContextAsUser(UserHandle.of(userId), 0).packageManager
@@ -400,7 +475,34 @@ constructor(
         notifyLockscreenQuickAffordanceChanges()
     }
 
+    fun getAffordanceIconBitmap(
+        packageName: String,
+        iconResourceId: Int,
+        user: UserHandle,
+    ): Bitmap? {
+        return try {
+            val packageContext = context.createPackageContextAsUser(packageName, 0, user)
+            val drawable = packageContext.getDrawable(iconResourceId) ?: return null
+            val scaledDrawable = getScaledIconDrawable(drawable)
+            return scaledDrawable.toBitmap()
+        } catch (e: Exception) {
+            Log.e(
+                TAG,
+                "Error loading affordance icon: package=$packageName, resId=0x${Integer.toHexString(iconResourceId)}",
+                e,
+            )
+            null
+        }
+    }
+
     companion object {
         private const val TAG = "AppLaunchQuickAffordanceInteractor"
+        // See the following link for documentation on max foreground and background sizes
+        // https://developer.android.com/develop/ui/compose/system/icon_design_adaptive#design-adaptive-icons
+        // 66dp is max size for the foreground
+        // 108dp is the size of the background
+        // 1-66dp/108dp=0.39 + 1 = 1.39
+        private const val ICON_SCALE = 1.39f
+        private const val ICON_DRAWABLE_SIZE = 36
     }
 }

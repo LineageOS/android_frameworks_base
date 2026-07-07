@@ -17,7 +17,6 @@
 
 package com.android.systemui.shared.customization.data.content
 
-import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -231,6 +230,8 @@ class CustomizationProviderClientImpl(
     private val backgroundDispatcher: CoroutineDispatcher,
 ) : CustomizationProviderClient {
 
+    private val iconResolver = CustomizationProviderIconResolver(context)
+
     override suspend fun insertSelection(slotId: String, affordanceId: String) {
         withContext(backgroundDispatcher) {
             context.contentResolver.insert(
@@ -410,25 +411,25 @@ class CustomizationProviderClientImpl(
                                 enablementActionIntentColumnIndex == -1 ||
                                 enablementCancelIntentColumnIndex == -1 ||
                                 configureIntentColumnIndex == -1 ||
-                                enablementTitleColumnIndex == -1
+                                enablementTitleColumnIndex == -1 ||
+                                iconPackageNameColumnIndex == -1
                         ) {
                             return@buildList
                         }
 
                         while (cursor.moveToNext()) {
                             val affordanceId = cursor.getString(idColumnIndex)
-                            val iconPackageName =
-                                if (iconPackageNameColumnIndex != -1) {
-                                    cursor.getString(iconPackageNameColumnIndex)
-                                } else {
-                                    null
-                                }
                             add(
                                 CustomizationProviderClient.Affordance(
                                     id = affordanceId,
                                     name = cursor.getString(nameColumnIndex),
                                     iconResourceId = cursor.getInt(iconColumnIndex),
-                                    iconPackageName = iconPackageName,
+                                    iconPackageName =
+                                        if (Flags.appLaunchQuickAffordances()) {
+                                            cursor.getString(iconPackageNameColumnIndex)
+                                        } else {
+                                            null
+                                        },
                                     isEnabled = cursor.getInt(isEnabledColumnIndex) == 1,
                                     enablementTitle =
                                         if (
@@ -600,17 +601,20 @@ class CustomizationProviderClientImpl(
         }
     }
 
-    @SuppressLint("UseCompatLoadingForDrawables")
     override suspend fun getAffordanceIcon(
         @DrawableRes iconResourceId: Int,
         iconPackageName: String?,
         tintColor: Int,
     ): Drawable {
         return withContext(backgroundDispatcher) {
-            context.packageManager
-                .getResourcesForApplication(SYSTEM_UI_PACKAGE_NAME)
-                .getDrawable(iconResourceId, context.theme)
-                .apply { setTint(tintColor) }
+            if (Flags.appLaunchQuickAffordances()) {
+                iconResolver.getAffordanceIcon(iconResourceId, iconPackageName, tintColor)
+            } else {
+                context.packageManager
+                    .getResourcesForApplication(SYSTEM_UI_PACKAGE_NAME)
+                    .getDrawable(iconResourceId, context.theme)
+                    .apply { setTint(tintColor) }
+            }
         }
     }
 
