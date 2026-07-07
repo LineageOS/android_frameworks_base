@@ -837,6 +837,8 @@ genrule {
             // This allows us to execute `m export_policies_textproto dist` in order
             // to generate the textproto without running the entire `m dist` command.
             "export_policies_textproto",
+            "sdk",
+            "sdk_repo",
         ],
         dest: "policies.textproto",
     },
