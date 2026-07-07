@@ -28,6 +28,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
+import android.content.pm.UserPackage;
 import android.os.Environment;
 import android.permission.flags.Flags;
 import android.provider.Settings;
@@ -335,17 +336,14 @@ public class RoleServicePlatformHelperImpl implements RoleServicePlatformHelper 
             }
         }, userId);
         try {
-            String deviceOwner= "";
+            String deviceManagementApp = "";
             if (devicePolicyManagerInternal != null) {
-                if (devicePolicyManagerInternal.getDeviceOwnerUserId() == userId) {
-                    ComponentName deviceOwnerComponent =
-                        devicePolicyManagerInternal.getDeviceOwnerComponent(false);
-                    if (deviceOwnerComponent != null) {
-                        deviceOwner = deviceOwnerComponent.getPackageName();
-                    }
+                UserPackage userPackage = devicePolicyManagerInternal.getDeviceManagementApp();
+                if (userPackage != null && userPackage.userId == userId) {
+                    deviceManagementApp = userPackage.packageName;
                 }
             }
-            dataOutputStream.writeUTF(deviceOwner);
+            dataOutputStream.writeUTF(deviceManagementApp);
             String profileOwner = "";
             if (devicePolicyManagerInternal != null) {
                 ComponentName profileOwnerComponent =
