@@ -105,9 +105,7 @@ public class OutgoingClipDataTransferManager {
                         .build();
 
         TaskContinuityMessage metadataMessage =
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferStartMessage(metadata)
-                        .build();
+                new TaskContinuityMessage.Builder().setData(metadata).build();
         TaskContinuityMessenger.SendMessageResult sendMessageResult =
                 mTaskContinuityMessenger.sendMessage(metadataMessage);
         if (sendMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
@@ -129,9 +127,7 @@ public class OutgoingClipDataTransferManager {
                             .build();
 
             TaskContinuityMessage chunkMessage =
-                    new TaskContinuityMessage.Builder()
-                            .setUniversalClipboardClipTransferChunkMessage(chunk)
-                            .build();
+                    new TaskContinuityMessage.Builder().setData(chunk).build();
 
             TaskContinuityMessenger.SendMessageResult result =
                     mTaskContinuityMessenger.sendMessage(chunkMessage);

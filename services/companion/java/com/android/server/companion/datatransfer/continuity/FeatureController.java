@@ -167,36 +167,31 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
     public void onMessageReceived(
             int associationId, @NonNull TaskContinuityMessage taskContinuityMessage) {
         Slog.v(getTag(), "Received message from association " + associationId);
-        if (taskContinuityMessage.taskStackBroadcastMessage() != null) {
-            onTaskStackBroadcastMessageReceived(
-                    associationId, taskContinuityMessage.taskStackBroadcastMessage());
+        TaskContinuityMessage.Data data = taskContinuityMessage.data();
+        if (data == null) {
+            return;
         }
 
-        if (taskContinuityMessage.handoffRequestMessage() != null) {
-            onHandoffRequestMessageReceived(
-                    associationId, taskContinuityMessage.handoffRequestMessage());
-        }
-
-        if (taskContinuityMessage.handoffRequestResultMessage() != null) {
-            onHandoffRequestResultMessageReceived(
-                    associationId, taskContinuityMessage.handoffRequestResultMessage());
-        }
-
-        if (taskContinuityMessage.universalClipboardClipTransferStartMessage() != null) {
-            onUniversalClipboardClipTransferStartMessageReceived(
-                    associationId,
-                    taskContinuityMessage.universalClipboardClipTransferStartMessage());
-        }
-
-        if (taskContinuityMessage.universalClipboardClipTransferChunkMessage() != null) {
-            onUniversalClipboardClipTransferChunkMessageReceived(
-                    associationId,
-                    taskContinuityMessage.universalClipboardClipTransferChunkMessage());
-        }
-
-        if (taskContinuityMessage.universalClipboardClipChangedMessage() != null) {
-            onUniversalClipboardClipChangedMessageReceived(
-                    associationId, taskContinuityMessage.universalClipboardClipChangedMessage());
+        switch (data) {
+            case TaskStackBroadcastMessage taskStackBroadcastMessage ->
+                    onTaskStackBroadcastMessageReceived(associationId, taskStackBroadcastMessage);
+            case HandoffRequestMessage handoffRequestMessage ->
+                    onHandoffRequestMessageReceived(associationId, handoffRequestMessage);
+            case HandoffRequestResultMessage handoffRequestResultMessage ->
+                    onHandoffRequestResultMessageReceived(
+                            associationId, handoffRequestResultMessage);
+            case UniversalClipboardClipTransferStartMessage
+                            universalClipboardClipTransferStartMessage ->
+                    onUniversalClipboardClipTransferStartMessageReceived(
+                            associationId, universalClipboardClipTransferStartMessage);
+            case UniversalClipboardClipTransferChunkMessage
+                            universalClipboardClipTransferChunkMessage ->
+                    onUniversalClipboardClipTransferChunkMessageReceived(
+                            associationId, universalClipboardClipTransferChunkMessage);
+            case UniversalClipboardClipChangedMessage universalClipboardClipChangedMessage ->
+                    onUniversalClipboardClipChangedMessageReceived(
+                            associationId, universalClipboardClipChangedMessage);
+            default -> {}
         }
     }
 }

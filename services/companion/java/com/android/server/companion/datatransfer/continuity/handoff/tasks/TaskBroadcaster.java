@@ -141,7 +141,7 @@ public class TaskBroadcaster {
 
         mTaskContinuityMessenger.sendMessage(
                 new TaskContinuityMessage.Builder()
-                        .setTaskStackBroadcastMessage(taskStackBroadcastMessageBuilder.build())
+                        .setData(taskStackBroadcastMessageBuilder.build())
                         .build());
     }
 }

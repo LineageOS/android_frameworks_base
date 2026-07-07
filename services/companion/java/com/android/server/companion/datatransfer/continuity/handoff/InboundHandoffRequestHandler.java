@@ -140,9 +140,7 @@ public class InboundHandoffRequestHandler extends IHandoffTaskDataReceiver.Stub 
         Slog.i(TAG, "Sending result message to association " + mAssociationId);
         mTaskContinuityMessenger.sendMessage(
                 mAssociationId,
-                new TaskContinuityMessage.Builder()
-                        .setHandoffRequestResultMessage(handoffRequestResultMessage)
-                        .build());
+                new TaskContinuityMessage.Builder().setData(handoffRequestResultMessage).build());
         mOnFinished.accept(this);
     }
 

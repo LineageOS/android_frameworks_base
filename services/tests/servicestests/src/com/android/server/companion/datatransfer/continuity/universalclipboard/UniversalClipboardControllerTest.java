@@ -38,6 +38,7 @@ import android.platform.test.annotations.Presubmit;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
@@ -107,10 +108,10 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 ArgumentCaptor.forClass(TaskContinuityMessage.class);
         verify(mMockTaskContinuityMessenger).sendMessage(messageCaptor.capture());
         TaskContinuityMessage sentMessage = messageCaptor.getValue();
-        assertThat(sentMessage.universalClipboardClipChangedMessage()).isNotNull();
+        assertThat(sentMessage.data()).isInstanceOf(UniversalClipboardClipChangedMessage.class);
         assertEquals(
                 clipData.getDescription().getTimestamp(),
-                sentMessage.universalClipboardClipChangedMessage().creationTimestampMs());
+                ((UniversalClipboardClipChangedMessage) sentMessage.data()).creationTimestampMs());
     }
 
     @Test
@@ -160,10 +161,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .build();
 
         mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferStartMessage(metadata)
-                        .build());
+                associationId, new TaskContinuityMessage.Builder().setData(metadata).build());
 
         verify(mMockIncomingClipDataTransferManager).startTransfer(transferId, expectedChunkCount);
     }
@@ -184,10 +182,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .build();
 
         mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferStartMessage(metadata)
-                        .build());
+                associationId, new TaskContinuityMessage.Builder().setData(metadata).build());
 
         verify(mMockIncomingClipDataTransferManager).startTransfer(transferId, expectedChunkCount);
 
@@ -210,10 +205,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .build();
 
         mUniversalClipboardController.onMessageReceived(
-                associationId,
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferChunkMessage(chunk)
-                        .build());
+                associationId, new TaskContinuityMessage.Builder().setData(chunk).build());
 
         ArgumentCaptor<ClipData> clipDataCaptor = ArgumentCaptor.forClass(ClipData.class);
         verify(mMockIClipboard)
@@ -255,7 +247,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         mUniversalClipboardController.onMessageReceived(
                 associationId,
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferChunkMessage(
+                        .setData(
                                 new UniversalClipboardClipTransferChunkMessage.Builder()
                                         .setTransferId(transferId)
                                         .setChunkId(0)

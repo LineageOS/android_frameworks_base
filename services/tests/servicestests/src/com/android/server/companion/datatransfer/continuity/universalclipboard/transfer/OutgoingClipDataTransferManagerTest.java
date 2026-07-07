@@ -40,6 +40,7 @@ import com.android.server.companion.datatransfer.continuity.universalclipboard.C
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ToastPresenter;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
 import org.junit.Before;
@@ -106,24 +107,17 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
         List<TaskContinuityMessage> sentMessages = verifyMessageSent(2);
 
         UniversalClipboardClipTransferStartMessage metadata =
-                sentMessages.get(0).universalClipboardClipTransferStartMessage();
+                (UniversalClipboardClipTransferStartMessage) sentMessages.get(0).data();
         assertEquals(metadata.expectedChunkCount() + 1, sentMessages.size());
 
         List<byte[]> chunks = new ArrayList<>();
         for (int i = 1; i < sentMessages.size(); i++) {
-            assertThat(sentMessages.get(i).universalClipboardClipTransferChunkMessage())
-                    .isNotNull();
-            assertThat(
-                            sentMessages
-                                    .get(i)
-                                    .universalClipboardClipTransferChunkMessage()
-                                    .transferId())
-                    .isEqualTo(metadata.transferId());
-            chunks.add(
-                    sentMessages
-                            .get(i)
-                            .universalClipboardClipTransferChunkMessage()
-                            .chunkContent());
+            assertThat(sentMessages.get(i).data())
+                    .isInstanceOf(UniversalClipboardClipTransferChunkMessage.class);
+            UniversalClipboardClipTransferChunkMessage chunk =
+                    (UniversalClipboardClipTransferChunkMessage) sentMessages.get(i).data();
+            assertThat(chunk.transferId()).isEqualTo(metadata.transferId());
+            chunks.add(chunk.chunkContent());
         }
 
         EncodedClipData actualEmittedClipData =

@@ -83,7 +83,7 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
 
         TaskContinuityMessage expectedMessage =
                 new TaskContinuityMessage.Builder()
-                        .setHandoffRequestResultMessage(
+                        .setData(
                                 new HandoffRequestResultMessage(
                                         TASK_ID,
                                         HANDOFF_REQUEST_RESULT_SUCCESS,
@@ -139,7 +139,7 @@ public class InboundHandoffRequestHandlerTest extends TaskContinuityTest {
 
         TaskContinuityMessage expectedMessage =
                 new TaskContinuityMessage.Builder()
-                        .setHandoffRequestResultMessage(
+                        .setData(
                                 new HandoffRequestResultMessage(
                                         TASK_ID, expectedStatusCode, List.of()))
                         .build();

@@ -102,7 +102,7 @@ public class OutboundHandoffRequestHandler {
                 mTaskContinuityMessenger.sendMessage(
                         associationId,
                         new TaskContinuityMessage.Builder()
-                                .setHandoffRequestMessage(
+                                .setData(
                                         new HandoffRequestMessage.Builder()
                                                 .setTaskId(taskId)
                                                 .build())

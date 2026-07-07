@@ -16,23 +16,9 @@
 
 package com.android.server.companion.datatransfer.continuity.messages;
 
-import android.app.HandoffActivityData;
-import android.content.ComponentName;
-import android.net.Uri;
-import android.os.PersistableBundle;
-
-import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
-import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
-import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
-import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
-import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
-import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
-
 import org.junit.Test;
 
-import java.util.List;
+import java.util.function.Supplier;
 
 public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> {
     @Override
@@ -41,79 +27,13 @@ public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> 
     }
 
     @Test
-    public void testRoundTrip_taskStackBroadcastMessage_works() throws Exception {
-        verifyRoundTrip(
-                new TaskContinuityMessage.Builder()
-                        .setTaskStackBroadcastMessage(
-                                new TaskStackBroadcastMessage.Builder()
-                                        .addRemoteTask(
-                                                new RemoteTaskInfo(
-                                                        1,
-                                                        "package_name",
-                                                        true,
-                                                        50,
-                                                        new HandoffOptions(true, true)))
-                                        .build())
-                        .build());
-    }
-
-    @Test
-    public void testRoundTrip_handoffRequestMessage_works() throws Exception {
-        verifyRoundTrip(
-                new TaskContinuityMessage.Builder()
-                        .setHandoffRequestMessage(
-                                new HandoffRequestMessage.Builder().setTaskId(1).build())
-                        .build());
-    }
-
-    @Test
-    public void testRoundTrip_handoffRequestResultMessage_works() throws Exception {
-        PersistableBundle extras = new PersistableBundle();
-        extras.putString("key", "value");
-        verifyRoundTrip(
-                new TaskContinuityMessage.Builder()
-                        .setHandoffRequestResultMessage(
-                                new HandoffRequestResultMessage.Builder()
-                                        .setTaskId(1)
-                                        .setStatusCode(2)
-                                        .addActivity(
-                                                new HandoffActivityDataMessage(
-                                                        new HandoffActivityData.Builder(
-                                                                        new ComponentName(
-                                                                                "com.example.app",
-                                                                                "com.example.app.Activity"))
-                                                                .setFallbackUri(
-                                                                        Uri.parse(
-                                                                                "http://example.com/fallback"))
-                                                                .setExtras(extras)
-                                                                .build(),
-                                                        List.of(new byte[] {1, 2, 3, 4})))
-                                        .build())
-                        .build());
-    }
-
-    @Test
-    public void testRoundTrip_universalClipboardClipTransferChunkMessage_works() throws Exception {
-        verifyRoundTrip(
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferChunkMessage(
-                                new UniversalClipboardClipTransferChunkMessage.Builder()
-                                        .setTransferId("fakeTransferId")
-                                        .setChunkId(0)
-                                        .setChunkContent(new byte[] {1, 2, 3, 4})
-                                        .build())
-                        .build());
-    }
-
-    @Test
-    public void testRoundTrip_universalClipboardClipTransferStartMessage_works() throws Exception {
-        verifyRoundTrip(
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferStartMessage(
-                                new UniversalClipboardClipTransferStartMessage.Builder()
-                                        .setTransferId("fakeTransferId")
-                                        .setDeviceName("testDevice")
-                                        .build())
-                        .build());
+    public void testRoundTrip_allDataBuilders_work() throws Exception {
+        for (Supplier<? extends Proto.Builder<? extends TaskContinuityMessage.Data>>
+                builderSupplier : TaskContinuityMessage.DATA_BUILDERS.values()) {
+            verifyRoundTrip(
+                    new TaskContinuityMessage.Builder()
+                            .setData(builderSupplier.get().build())
+                            .build());
+        }
     }
 }

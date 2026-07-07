@@ -102,8 +102,7 @@ public class FeatureControllerTest {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
-                        .setTaskStackBroadcastMessage(
-                                new TaskStackBroadcastMessage.Builder().build())
+                        .setData(new TaskStackBroadcastMessage.Builder().build())
                         .build());
         assertThat(mFakeFeatureController.mTaskStackBroadcastMessages).hasSize(1);
     }
@@ -112,9 +111,7 @@ public class FeatureControllerTest {
     public void testOnMessageReceived_handoffRequest_callsOnHandoffRequestMessageReceived() {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
-                new TaskContinuityMessage.Builder()
-                        .setHandoffRequestMessage(new HandoffRequestMessage(0))
-                        .build());
+                new TaskContinuityMessage.Builder().setData(new HandoffRequestMessage(0)).build());
         assertThat(mFakeFeatureController.mHandoffRequestMessages).hasSize(1);
     }
 
@@ -124,8 +121,7 @@ public class FeatureControllerTest {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
-                        .setHandoffRequestResultMessage(
-                                new HandoffRequestResultMessage(0, 0, Collections.emptyList()))
+                        .setData(new HandoffRequestResultMessage(0, 0, Collections.emptyList()))
                         .build());
         assertThat(mFakeFeatureController.mHandoffRequestResultMessages).hasSize(1);
     }
@@ -136,7 +132,7 @@ public class FeatureControllerTest {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferStartMessage(
+                        .setData(
                                 new UniversalClipboardClipTransferStartMessage.Builder()
                                         .setTransferId("123")
                                         .build())
@@ -150,7 +146,7 @@ public class FeatureControllerTest {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferChunkMessage(
+                        .setData(
                                 new UniversalClipboardClipTransferChunkMessage.Builder()
                                         .setTransferId("123")
                                         .setChunkId(0)
@@ -166,7 +162,7 @@ public class FeatureControllerTest {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipChangedMessage(
+                        .setData(
                                 new UniversalClipboardClipChangedMessage.Builder()
                                         .setCreationTimestampMs(12345L)
                                         .build())
