@@ -16,10 +16,10 @@
 
 package com.android.systemui.statusbar.notification.stack.data.repository
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
-import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
@@ -102,8 +102,8 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
         this.orderedHeadsUpRows.value = notifications.toList()
     }
 
-    override fun showMediaAlert(session: MediaSessionModel): HeadsUpRowRepository {
-        val showMediaAlertRow = FakeHeadsUpRowRepository(key = session.key.toString())
+    override fun showMediaAlert(sessionId: InstanceId): HeadsUpRowRepository {
+        val showMediaAlertRow = FakeHeadsUpRowRepository(key = sessionId.toString())
         orderedHeadsUpRows.value += showMediaAlertRow
         return showMediaAlertRow
     }

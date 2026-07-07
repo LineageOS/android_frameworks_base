@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
+import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineHunAnimation
@@ -33,6 +34,8 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.media.controls.data.repository.mediaDataRepository
+import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
@@ -52,9 +55,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
-import com.android.systemui.concurrency.fakeExecutor
-import com.android.systemui.media.controls.data.repository.mediaDataRepository
-import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -629,12 +629,12 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         testScope.runTest {
             // GIVEN a pinned UMO HUN
             val session = kosmos.fakeMediaSessionModel
-            val umoAlert = AlertingMediaEntryImpl(session)
+            val umoAlert = AlertingMediaEntryImpl(session.key)
             val row = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
             headsUpRepository.setNotifications(row)
             runCurrent()
 
-            val umoInteractor = underTest.headsUpUmo(row)
+            val umoInteractor = underTest.headsUpMedia(row)
             assertThat(umoInteractor).isNotNull()
 
             // WHEN onSwipeUp is called
@@ -654,7 +654,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         testScope.runTest {
             // GIVEN a media HUN
             val session = kosmos.fakeMediaSessionModel
-            val umoAlert = AlertingMediaEntryImpl(session)
+            val umoAlert = AlertingMediaEntryImpl(session.key)
             val row = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
             headsUpRepository.setNotifications(row)
 
@@ -662,7 +662,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             kosmos.mediaDataRepository.addMediaEntry(umoAlert.key, mediaData)
             runCurrent()
 
-            val umoInteractor = underTest.headsUpUmo(row)
+            val umoInteractor = underTest.headsUpMedia(row)
             assertThat(umoInteractor).isNotNull()
 
             // WHEN onSwipeDismiss is called
