@@ -20,17 +20,15 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiFile
 import com.intellij.psi.SyntaxTraverser
 
-class InternalTrackedElementFinder : AbstractTrackedElementFinder() {
-    fun find(psiFile: PsiFile): Pair<List<TrackedField>, List<TrackedType>> {
-        val trackedTypes = mutableListOf<TrackedType>()
-        val trackedFields = mutableListOf<TrackedField>()
+class InternalRawTypeFinder : AbstractRawTypeFinder() {
+    fun find(psiFile: PsiFile): List<RawType> {
+        val rawTypes = mutableListOf<RawType>()
 
         SyntaxTraverser.psiTraverser(psiFile).filter(PsiClass::class.java).forEach { clazz ->
-            val fieldsAndType = parseClass(clazz) ?: return@forEach
-            trackedFields.addAll(fieldsAndType.first)
-            trackedTypes.add(fieldsAndType.second)
+            val rawType = parseClass(clazz) ?: return@forEach
+            rawTypes.add(rawType)
         }
 
-        return Pair(trackedFields, trackedTypes)
+        return rawTypes
     }
 }

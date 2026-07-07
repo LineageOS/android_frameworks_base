@@ -33,21 +33,27 @@ class ImmutabilityAnalyzer {
             }
         }
 
-        // Optimistically initialize all types and fields as immutable
-        graph.types.forEach { type ->
-            type.isImmutable = true
-            type.fields.forEach { field -> field.isImmutable = true }
-        }
+        // Optimistically initialize all instrumentable types and fields as immutable
+        graph.types
+            .filter { it.isInstrumentable }
+            .forEach { type ->
+                type.changeTracking = ChangeTracking.Immutable
+                type.fields.forEach { field -> field.isImmutable = true }
+            }
 
-        // Find "trivial" mutable fields (fields that we can clearly tell they are mutable because
-        // not final or polymorphic or collections)
+        // Find "trivial" mutable fields (fields that we can clearly tell they are mutable)
         val trivialMutableFields =
             graph.types
                 .flatMap { it.fields }
                 .filter { field ->
+                    val hasNonInstrumentableMutableType =
+                        (field.type as? TrackedGraph.FieldType.Nested)?.let { nested ->
+                            !nested.type.isInstrumentable && !nested.type.isImmutable
+                        } == true
                     !field.isFinal ||
                         field.isPolymorphic ||
-                        field.collectionType != CollectionType.NONE
+                        field.collectionType != CollectionType.NONE ||
+                        hasNonInstrumentableMutableType
                 }
 
         // Initialize BFS
@@ -70,7 +76,7 @@ class ImmutabilityAnalyzer {
                     // Propagate mutability to enclosing type
                     val enclosingType = current.containingClass
                     if (visited.add(enclosingType)) {
-                        enclosingType.isImmutable = false
+                        enclosingType.setMutable()
                         bfsQueue.addLast(enclosingType)
                     }
                 }
@@ -85,7 +91,7 @@ class ImmutabilityAnalyzer {
                     // Propagate mutability to derived types
                     typesByParent[current]?.forEach { derivedType ->
                         if (visited.add(derivedType)) {
-                            derivedType.isImmutable = false
+                            derivedType.setMutable()
                             bfsQueue.addLast(derivedType)
                         }
                     }

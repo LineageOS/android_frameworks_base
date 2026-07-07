@@ -22,25 +22,32 @@ import org.junit.Test
 class ImmutabilityAnalyzerTest {
     @Test
     fun classWithoutFieldsIsImmutable() {
-        val rawClass = TrackedType(classFqn = "com.example.MyClass")
-        val graph = runAnalysis(listOf(rawClass), emptyList())
+        val types = listOf(RawType(classFqn = "com.example.MyClass"))
+
+        val graph = runAnalysis(types)
         val clazz = requireNotNull(graph.getType("com.example.MyClass"))
         assertThat(clazz.isImmutable).isTrue()
     }
 
     @Test
     fun classWithFinalPrimitiveIsImmutable() {
-        val rawClass = TrackedType(classFqn = "com.example.MyClass")
-        val rawField =
-            TrackedField(
-                containingClassFqn = "com.example.MyClass",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = true,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mField",
+                                isNested = false,
+                                isFinal = true,
+                            )
+                        ),
+                )
             )
 
-        val graph = runAnalysis(listOf(rawClass), listOf(rawField))
+        val graph = runAnalysis(types)
 
         val clazz = requireNotNull(graph.getType("com.example.MyClass"))
         val field = requireNotNull(graph.getField("com.example.MyClass", "mField"))
@@ -51,17 +58,23 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithNonFinalPrimitiveIsMutable() {
-        val rawClass = TrackedType(classFqn = "com.example.MyClass")
-        val rawField =
-            TrackedField(
-                containingClassFqn = "com.example.MyClass",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = false,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mField",
+                                isNested = false,
+                                isFinal = false,
+                            )
+                        ),
+                )
             )
 
-        val graph = runAnalysis(listOf(rawClass), listOf(rawField))
+        val graph = runAnalysis(types)
 
         val clazz = requireNotNull(graph.getType("com.example.MyClass"))
         val field = requireNotNull(graph.getField("com.example.MyClass", "mField"))
@@ -72,21 +85,27 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithImmutableObjectIsImmutable() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassB",
-                fieldName = "mField",
-                isNested = true,
-                isFinal = true,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassB",
+                                fieldName = "mFieldA",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(classFqn = "com.example.ClassB"),
             )
-        val rawClassB = TrackedType(classFqn = "com.example.ClassB")
 
-        val graph = runAnalysis(listOf(rawClassA, rawClassB), listOf(rawFieldA))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
-        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mField"))
+        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldA"))
         val classB = requireNotNull(graph.getType("com.example.ClassB"))
 
         assertThat(classA.isImmutable).isTrue()
@@ -96,31 +115,40 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithMutableObjectIsMutable() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassB",
-                fieldName = "mField",
-                isNested = true,
-                isFinal = true,
-            )
-        val rawClassB = TrackedType(classFqn = "com.example.ClassB")
-        val rawFieldB =
-            TrackedField(
-                containingClassFqn = "com.example.ClassB",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = false,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassB",
+                                fieldName = "mFieldA",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ClassB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mFieldB",
+                                isNested = false,
+                                isFinal = false,
+                            )
+                        ),
+                ),
             )
 
-        val graph = runAnalysis(listOf(rawClassA, rawClassB), listOf(rawFieldA, rawFieldB))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
-        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mField"))
+        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldA"))
         val classB = requireNotNull(graph.getType("com.example.ClassB"))
-        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mField"))
+        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mFieldB"))
 
         assertThat(classA.isImmutable).isFalse()
         assertThat(fieldA.isImmutable).isFalse()
@@ -130,31 +158,40 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithDeeplyNestedFinalPrimitiveIsImmutable() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassB",
-                fieldName = "mField",
-                isNested = true,
-                isFinal = true,
-            )
-        val rawClassB = TrackedType(classFqn = "com.example.ClassB")
-        val rawFieldB =
-            TrackedField(
-                containingClassFqn = "com.example.ClassB",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = true,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassB",
+                                fieldName = "mFieldA",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ClassB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mFieldB",
+                                isNested = false,
+                                isFinal = true,
+                            )
+                        ),
+                ),
             )
 
-        val graph = runAnalysis(listOf(rawClassA, rawClassB), listOf(rawFieldA, rawFieldB))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
-        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mField"))
+        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldA"))
         val classB = requireNotNull(graph.getType("com.example.ClassB"))
-        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mField"))
+        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mFieldB"))
 
         assertThat(classA.isImmutable).isTrue()
         assertThat(fieldA.isImmutable).isTrue()
@@ -164,31 +201,40 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithDeeplyNestedNonFinalPrimitiveIsMutable() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassB",
-                fieldName = "mField",
-                isNested = true,
-                isFinal = true,
-            )
-        val rawClassB = TrackedType(classFqn = "com.example.ClassB")
-        val rawFieldB =
-            TrackedField(
-                containingClassFqn = "com.example.ClassB",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = false,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassB",
+                                fieldName = "mFieldA",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ClassB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mFieldB",
+                                isNested = false,
+                                isFinal = false,
+                            )
+                        ),
+                ),
             )
 
-        val graph = runAnalysis(listOf(rawClassA, rawClassB), listOf(rawFieldA, rawFieldB))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
-        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mField"))
+        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldA"))
         val classB = requireNotNull(graph.getType("com.example.ClassB"))
-        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mField"))
+        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mFieldB"))
 
         assertThat(classA.isImmutable).isFalse()
         assertThat(fieldA.isImmutable).isFalse()
@@ -198,18 +244,24 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithCollectionIsMutable() {
-        val rawClass = TrackedType(classFqn = "com.example.MyClass")
-        val rawField =
-            TrackedField(
-                containingClassFqn = "com.example.MyClass",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = true,
-                collectionType = CollectionType.LIST,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mField",
+                                isNested = false,
+                                isFinal = true,
+                                collectionType = CollectionType.LIST,
+                            )
+                        ),
+                )
             )
 
-        val graph = runAnalysis(listOf(rawClass), listOf(rawField))
+        val graph = runAnalysis(types)
 
         val clazz = requireNotNull(graph.getType("com.example.MyClass"))
         val field = requireNotNull(graph.getField("com.example.MyClass", "mField"))
@@ -220,23 +272,28 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun subclassWithImmutableParentIsImmutable() {
-        val rawParent = TrackedType(classFqn = "com.example.ParentClass")
-        val rawParentField =
-            TrackedField(
-                containingClassFqn = "com.example.ParentClass",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = true,
-            )
-        val rawChild =
-            TrackedType(
-                classFqn = "com.example.ChildClass",
-                parentClassFqn = "com.example.ParentClass",
-                trackedParent = TrackedParent.Inlined,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mField",
+                                isNested = false,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    parent = RawType.Parent.Inlined,
+                ),
             )
 
-        val graph = runAnalysis(listOf(rawParent, rawChild), listOf(rawParentField))
+        val graph = runAnalysis(types)
 
         val parentClass = requireNotNull(graph.getType("com.example.ParentClass"))
         val childClass = requireNotNull(graph.getType("com.example.ChildClass"))
@@ -247,23 +304,28 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun subclassWithMutableParentIsMutable() {
-        val rawParent = TrackedType(classFqn = "com.example.ParentClass")
-        val rawParentField =
-            TrackedField(
-                containingClassFqn = "com.example.ParentClass",
-                fieldTypeFqn = "int",
-                fieldName = "mField",
-                isNested = false,
-                isFinal = false,
-            )
-        val rawChild =
-            TrackedType(
-                classFqn = "com.example.ChildClass",
-                parentClassFqn = "com.example.ParentClass",
-                trackedParent = TrackedParent.Inlined,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mField",
+                                isNested = false,
+                                isFinal = false,
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ChildClass",
+                    parentClassFqn = "com.example.ParentClass",
+                    parent = RawType.Parent.Inlined,
+                ),
             )
 
-        val graph = runAnalysis(listOf(rawParent, rawChild), listOf(rawParentField))
+        val graph = runAnalysis(types)
 
         val parentClass = requireNotNull(graph.getType("com.example.ParentClass"))
         val childClass = requireNotNull(graph.getType("com.example.ChildClass"))
@@ -278,18 +340,24 @@ class ImmutabilityAnalyzerTest {
         // optimize this to search and analyze all possible concrete types for such field and check
         // whether they are all immutable.
 
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.InterfaceB",
-                fieldName = "mField",
-                isNested = true,
-                isFinal = true,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.InterfaceB",
+                                fieldName = "mField",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(classFqn = "com.example.InterfaceB", isPolymorphic = true),
             )
-        val rawInterfaceB = TrackedType(classFqn = "com.example.InterfaceB", isPolymorphic = true)
 
-        val graph = runAnalysis(listOf(rawClassA, rawInterfaceB), listOf(rawFieldA))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
         val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mField"))
@@ -300,17 +368,23 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithImmutableSelfReferenceIsImmutable() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassA",
-                fieldName = "mField",
-                isNested = true,
-                isFinal = true,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassA",
+                                fieldName = "mField",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                )
             )
 
-        val graph = runAnalysis(listOf(rawClassA), listOf(rawFieldA))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
         val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mField"))
@@ -321,17 +395,23 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithMutableSelfReferenceIsMutable() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassA",
-                fieldName = "mField",
-                isNested = true,
-                isFinal = false,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassA",
+                                fieldName = "mField",
+                                isNested = true,
+                                isFinal = false,
+                            )
+                        ),
+                )
             )
 
-        val graph = runAnalysis(listOf(rawClassA), listOf(rawFieldA))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
         val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mField"))
@@ -342,31 +422,40 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithImmutableCycleIsImmutable() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassB",
-                fieldName = "mFieldB",
-                isNested = true,
-                isFinal = true,
-            )
-        val rawClassB = TrackedType(classFqn = "com.example.ClassB")
-        val rawFieldB =
-            TrackedField(
-                containingClassFqn = "com.example.ClassB",
-                fieldTypeFqn = "com.example.ClassA",
-                fieldName = "mFieldA",
-                isNested = true,
-                isFinal = true,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassB",
+                                fieldName = "mFieldA",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ClassB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassA",
+                                fieldName = "mFieldB",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
             )
 
-        val graph = runAnalysis(listOf(rawClassA, rawClassB), listOf(rawFieldA, rawFieldB))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
-        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldB"))
+        val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldA"))
         val classB = requireNotNull(graph.getType("com.example.ClassB"))
-        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mFieldA"))
+        val fieldB = requireNotNull(graph.getField("com.example.ClassB", "mFieldB"))
 
         assertThat(classA.isImmutable).isTrue()
         assertThat(fieldA.isImmutable).isTrue()
@@ -376,39 +465,41 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithMutableCycleIsMutable1() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassB",
-                fieldName = "mFieldB",
-                isNested = true,
-                isFinal = true,
-            )
-        val rawFieldAMutableInt =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "int",
-                fieldName = "mFieldMutableInt",
-                isNested = false,
-                isFinal = false,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassB",
+                                fieldName = "mFieldB",
+                                isNested = true,
+                                isFinal = true,
+                            ),
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "mFieldMutableInt",
+                                isNested = false,
+                                isFinal = false,
+                            ),
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ClassB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassA",
+                                fieldName = "mFieldA",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
             )
 
-        val rawClassB = TrackedType(classFqn = "com.example.ClassB")
-        val rawFieldB =
-            TrackedField(
-                containingClassFqn = "com.example.ClassB",
-                fieldTypeFqn = "com.example.ClassA",
-                fieldName = "mFieldA",
-                isNested = true,
-                isFinal = true,
-            )
-
-        val graph =
-            runAnalysis(
-                listOf(rawClassA, rawClassB),
-                listOf(rawFieldA, rawFieldAMutableInt, rawFieldB),
-            )
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
         val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldB"))
@@ -426,26 +517,35 @@ class ImmutabilityAnalyzerTest {
 
     @Test
     fun classWithMutableCycleIsMutable2() {
-        val rawClassA = TrackedType(classFqn = "com.example.ClassA")
-        val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.ClassA",
-                fieldTypeFqn = "com.example.ClassB",
-                fieldName = "mFieldB",
-                isNested = true,
-                isFinal = true,
-            )
-        val rawClassB = TrackedType(classFqn = "com.example.ClassB")
-        val rawFieldB =
-            TrackedField(
-                containingClassFqn = "com.example.ClassB",
-                fieldTypeFqn = "com.example.ClassA",
-                fieldName = "mFieldA",
-                isNested = true,
-                isFinal = false,
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.ClassA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassB",
+                                fieldName = "mFieldB",
+                                isNested = true,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.ClassB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "com.example.ClassA",
+                                fieldName = "mFieldA",
+                                isNested = true,
+                                isFinal = false,
+                            )
+                        ),
+                ),
             )
 
-        val graph = runAnalysis(listOf(rawClassA, rawClassB), listOf(rawFieldA, rawFieldB))
+        val graph = runAnalysis(types)
 
         val classA = requireNotNull(graph.getType("com.example.ClassA"))
         val fieldA = requireNotNull(graph.getField("com.example.ClassA", "mFieldB"))
@@ -458,8 +558,65 @@ class ImmutabilityAnalyzerTest {
         assertThat(fieldB.isImmutable).isFalse()
     }
 
-    private fun runAnalysis(types: List<TrackedType>, fields: List<TrackedField>): TrackedGraph {
-        val graph = TrackedGraph(types, fields)
+    @Test
+    fun classContainingNonInstrumentablelImmutableTypeIsImmutable() {
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.ImmutableClass", ChangeTracking.Immutable)
+        val type =
+            RawType(
+                classFqn = "com.example.MyClass",
+                fields =
+                    listOf(
+                        RawType.Field(
+                            fieldTypeFqn = "com.example.ImmutableClass",
+                            fieldName = "mField",
+                            isNested = true,
+                            isFinal = true,
+                        )
+                    ),
+            )
+
+        val graph = runAnalysis(listOf(type), listOf(nonInstrumentableType))
+
+        val clazz = requireNotNull(graph.getType("com.example.MyClass"))
+        val field = requireNotNull(graph.getField("com.example.MyClass", "mField"))
+
+        assertThat(clazz.isImmutable).isTrue()
+        assertThat(field.isImmutable).isTrue()
+    }
+
+    @Test
+    fun classContainingNonInstrumentableMutableTypeIsMutable() {
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.MutableClass", ChangeTracking.DirtySet())
+        val type =
+            RawType(
+                classFqn = "com.example.MyClass",
+                fields =
+                    listOf(
+                        RawType.Field(
+                            fieldTypeFqn = "com.example.MutableClass",
+                            fieldName = "mField",
+                            isNested = true,
+                            isFinal = true,
+                        )
+                    ),
+            )
+
+        val graph = runAnalysis(listOf(type), listOf(nonInstrumentableType))
+
+        val clazz = requireNotNull(graph.getType("com.example.MyClass"))
+        val field = requireNotNull(graph.getField("com.example.MyClass", "mField"))
+
+        assertThat(clazz.isImmutable).isFalse()
+        assertThat(field.isImmutable).isFalse()
+    }
+
+    private fun runAnalysis(
+        types: List<RawType>,
+        nonInstrumentableTypes: List<NonInstrumentableType> = emptyList(),
+    ): TrackedGraph {
+        val graph = TrackedGraph(types, nonInstrumentableTypes)
         PolymorphismAnalyzer().analyze(graph)
         ImmutabilityAnalyzer().analyze(graph)
         return graph

@@ -23,42 +23,6 @@ enum class CollectionType {
     SPARSE_ARRAY,
 }
 
-enum class TransformType {
-    NONE,
-    IDENTITY_HASH_CODE,
-}
-
-data class TrackedField(
-    val containingClassFqn: String,
-    val fieldName: String,
-    val fieldTypeFqn: String,
-    val isNested: Boolean = false,
-    val collectionType: CollectionType = CollectionType.NONE,
-    val proto: List<String> = emptyList(),
-    val nullable: Boolean = false,
-    val transform: TransformType = TransformType.NONE,
-    val isProtoInlined: Boolean = false,
-    val isFinal: Boolean = false,
-)
-
-sealed interface TrackedParent {
-    data object None : TrackedParent
-
-    data object Inlined : TrackedParent
-
-    data class Proto(val protoPath: List<String>) : TrackedParent
-}
-
-data class TrackedType(
-    val classFqn: String,
-    val parentClassFqn: String? = null,
-    val entryPointProto: List<String> = emptyList(),
-    val isPolymorphic: Boolean = false,
-    val trackedParent: TrackedParent = TrackedParent.None,
-)
-
-fun TrackedType.hasTrackedParent(): Boolean = this.trackedParent !is TrackedParent.None
-
 fun CollectionType.getLoopBound(fieldName: String): String =
     when (this) {
         CollectionType.LIST -> "$fieldName.size()"

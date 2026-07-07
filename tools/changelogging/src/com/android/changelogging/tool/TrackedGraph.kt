@@ -16,13 +16,19 @@
 
 package com.android.changelogging.tool
 
-import com.android.changelogging.tool.TrackedParent as RawTrackedParent
 import kotlin.properties.Delegates
 
+sealed interface ChangeTracking {
+    data object Immutable : ChangeTracking
+
+    data object DirtyBitset : ChangeTracking
+
+    data class DirtySet(val mutatorMethods: Set<String> = emptySet()) : ChangeTracking
+}
+
 class TrackedGraph(
-    rawTypes: List<TrackedType>,
-    rawFields: List<TrackedField>,
-    val nonInstrumentableClasses: List<String> = emptyList(),
+    rawTypes: List<RawType>,
+    val nonInstrumentableTypes: List<NonInstrumentableType> = emptyList(),
 ) {
     class Type(
         val fqn: String,
@@ -32,7 +38,19 @@ class TrackedGraph(
     ) {
         lateinit var fields: List<Field>
         var trackedParent: TrackedParent? = null
-        var isImmutable = false
+        lateinit var changeTracking: ChangeTracking
+
+        val isImmutable: Boolean
+            get() = changeTracking is ChangeTracking.Immutable
+
+        fun setMutable() {
+            changeTracking =
+                if (isInstrumentable) {
+                    ChangeTracking.DirtyBitset
+                } else {
+                    (changeTracking as? ChangeTracking.DirtySet) ?: ChangeTracking.DirtySet()
+                }
+        }
 
         override fun toString(): String = "TrackedGraph.Type(fqn=$fqn)"
     }
@@ -67,7 +85,7 @@ class TrackedGraph(
 
         data class Path(val fieldIds: List<String>) : Proto
 
-        val path
+        val path: List<String>
             get() =
                 when (this) {
                     is Inlined -> emptyList()
@@ -99,47 +117,79 @@ class TrackedGraph(
 
     init {
         // Instantiate all types (no edges yet)
-        types =
-            rawTypes.map { rawType ->
+        types = buildList {
+            rawTypes
+                .filter { rawType -> nonInstrumentableTypes.none { it.fqn == rawType.classFqn } }
+                .mapTo(this) { rawType ->
+                    Type(
+                        fqn = rawType.classFqn,
+                        entryPointProto = rawType.entryPointProto,
+                        isPolymorphic = rawType.isPolymorphic,
+                        isInstrumentable = true,
+                    )
+                }
+
+            nonInstrumentableTypes.mapTo(this) { nonInstrumentableType ->
                 Type(
-                    fqn = rawType.classFqn,
-                    entryPointProto = rawType.entryPointProto,
-                    isPolymorphic = rawType.isPolymorphic,
-                    isInstrumentable = rawType.classFqn !in nonInstrumentableClasses,
-                )
+                        fqn = nonInstrumentableType.fqn,
+                        entryPointProto = emptyList(),
+                        isPolymorphic = false,
+                        isInstrumentable = false,
+                    )
+                    .also { it.changeTracking = nonInstrumentableType.changeTracking }
             }
+        }
         fqnToType = types.associateBy { it.fqn }
 
         // Instantiate all fields (no edges yet)
         val containingTypeFqnToFields =
-            rawFields
-                .map { rawField ->
-                    val fieldType =
-                        if (rawField.isNested) {
-                            FieldType.Nested(rawField.fieldTypeFqn)
-                        } else {
-                            FieldType.Simple(rawField.fieldTypeFqn)
+            buildList<Pair<String, Field>> {
+                    rawTypes.forEach { rawType ->
+                        rawType.fields.forEach { rawField ->
+                            val fieldType =
+                                if (rawField.isNested) {
+                                    FieldType.Nested(rawField.fieldTypeFqn)
+                                } else {
+                                    FieldType.Simple(rawField.fieldTypeFqn)
+                                }
+                            val proto =
+                                if (rawField.isProtoInlined) {
+                                    Proto.Inlined
+                                } else {
+                                    Proto.Path(rawField.proto)
+                                }
+                            val field =
+                                Field(
+                                    name = rawField.fieldName,
+                                    type = fieldType,
+                                    collectionType = rawField.collectionType,
+                                    proto = proto,
+                                    isNullable = rawField.nullable,
+                                    transform = rawField.transform,
+                                    isFinal = rawField.isFinal,
+                                )
+                            add(rawType.classFqn to field)
                         }
-                    val proto =
-                        if (rawField.isProtoInlined) {
-                            Proto.Inlined
-                        } else {
-                            Proto.Path(rawField.proto)
+                    }
+
+                    nonInstrumentableTypes.flatMap { hardCodedType ->
+                        hardCodedType.fields.map { hardCodedField ->
+                            val field =
+                                Field(
+                                    name = hardCodedField.name,
+                                    type = FieldType.Simple("int"),
+                                    collectionType = CollectionType.NONE,
+                                    proto = Proto.Path(listOf(hardCodedField.proto)),
+                                    isNullable = false,
+                                    transform = TransformType.NONE,
+                                    isFinal = false,
+                                )
+                            add(hardCodedType.fqn to field)
                         }
-                    val field =
-                        Field(
-                            name = rawField.fieldName,
-                            type = fieldType,
-                            collectionType = rawField.collectionType,
-                            proto = proto,
-                            isNullable = rawField.nullable,
-                            transform = rawField.transform,
-                            isFinal = rawField.isFinal,
-                        )
-                    rawField to field
+                    }
                 }
                 .groupBy(
-                    keySelector = { (rawField, _) -> rawField.containingClassFqn },
+                    keySelector = { (fqn, _) -> fqn },
                     valueTransform = { (_, field) -> field },
                 )
 
@@ -166,19 +216,18 @@ class TrackedGraph(
         // Set "type -> tracked parent" edges
         val fqnToRawType = rawTypes.associateBy { it.classFqn }
         fqnToType.forEach { _, type ->
-            val rawType = requireNotNull(fqnToRawType[type.fqn])
+            val rawType = fqnToRawType[type.fqn] ?: return@forEach
             if (!rawType.hasTrackedParent()) {
                 return@forEach
             }
-            val parentRaw = rawType.trackedParent
             val parentType = requireNotNull(fqnToType[rawType.parentClassFqn])
-            val proto =
-                when (parentRaw) {
-                    is RawTrackedParent.Inlined -> Proto.Inlined
-                    is RawTrackedParent.Proto -> Proto.Path(parentRaw.protoPath)
+            val parentProto =
+                when (rawType.parent) {
+                    is RawType.Parent.Inlined -> Proto.Inlined
+                    is RawType.Parent.Proto -> Proto.Path(rawType.parent.protoPath)
                     else -> error("Unexpected raw tracked parent type")
                 }
-            type.trackedParent = TrackedParent(parentType, proto)
+            type.trackedParent = TrackedParent(parentType, parentProto)
         }
 
         // Field lookup map

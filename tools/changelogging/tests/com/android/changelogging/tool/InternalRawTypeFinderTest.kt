@@ -20,7 +20,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-class InternalTrackedElementFinderTest : TestBase() {
+class InternalRawTypeFinderTest : TestBase() {
     @Test
     fun simpleField() {
         val code =
@@ -39,26 +39,29 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mSimpleField0",
-                    "int",
-                    false,
-                    proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD_0"),
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mSimpleField1",
-                    "int",
-                    false,
-                    proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD_1"),
-                ),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mSimpleField0",
+                                "int",
+                                false,
+                                proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD_0"),
+                            ),
+                            RawType.Field(
+                                "mSimpleField1",
+                                "int",
+                                false,
+                                proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD_1"),
+                            ),
+                        ),
+                )
             )
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -76,20 +79,24 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mNestedField",
-                    "com.android.server.wm.NestedType",
-                    true,
-                    proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
-                    nullable = true,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mNestedField",
+                                "com.android.server.wm.NestedType",
+                                true,
+                                proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
+                                nullable = true,
+                            )
+                        ),
                 )
             )
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -112,30 +119,33 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mField0",
-                    "com.android.server.wm.NestedType",
-                    proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
-                    isNested = true,
-                    nullable = false,
-                    isFinal = true,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mField1",
-                    "com.android.server.wm.NestedType",
-                    proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
-                    isNested = true,
-                    nullable = false,
-                    isFinal = false,
-                ),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField0",
+                                "com.android.server.wm.NestedType",
+                                proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
+                                isNested = true,
+                                nullable = false,
+                                isFinal = true,
+                            ),
+                            RawType.Field(
+                                "mField1",
+                                "com.android.server.wm.NestedType",
+                                proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
+                                isNested = true,
+                                nullable = false,
+                                isFinal = false,
+                            ),
+                        ),
+                )
             )
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -154,21 +164,25 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mScopedField",
-                    "com.android.server.wm.OuterClass.InnerClass",
-                    isNested = true,
-                    collectionType = CollectionType.NONE,
-                    proto = listOf("android.proto.WindowStateProto.SCOPED_FIELD"),
-                    nullable = true,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mScopedField",
+                                "com.android.server.wm.OuterClass.InnerClass",
+                                isNested = true,
+                                collectionType = CollectionType.NONE,
+                                proto = listOf("android.proto.WindowStateProto.SCOPED_FIELD"),
+                                nullable = true,
+                            )
+                        ),
                 )
             )
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -200,58 +214,58 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mListObject",
-                    "java.lang.Object",
-                    isNested = true,
-                    collectionType = CollectionType.LIST,
-                    proto = listOf("android.proto.WindowStateProto.LIST_OBJECT"),
-                    nullable = true,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mArrayListObject",
-                    "java.lang.Object",
-                    isNested = true,
-                    collectionType = CollectionType.LIST,
-                    proto = listOf("android.proto.WindowStateProto.ARRAYLIST_OBJECT"),
-                    nullable = true,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mArrayInt",
-                    "int",
-                    isNested = false,
-                    collectionType = CollectionType.ARRAY,
-                    proto = listOf("android.proto.WindowStateProto.ARRAY_INT"),
-                    nullable = true,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mArrayObject",
-                    "java.lang.Object",
-                    isNested = true,
-                    collectionType = CollectionType.ARRAY,
-                    proto = listOf("android.proto.WindowStateProto.ARRAY_OBJECT"),
-                    nullable = true,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mSparseArrayObject",
-                    "java.lang.Object",
-                    isNested = true,
-                    collectionType = CollectionType.SPARSE_ARRAY,
-                    proto = listOf("android.proto.WindowStateProto.SPARSE_ARRAY_OBJECT"),
-                    nullable = true,
-                ),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mListObject",
+                                "java.lang.Object",
+                                isNested = true,
+                                collectionType = CollectionType.LIST,
+                                proto = listOf("android.proto.WindowStateProto.LIST_OBJECT"),
+                                nullable = true,
+                            ),
+                            RawType.Field(
+                                "mArrayListObject",
+                                "java.lang.Object",
+                                isNested = true,
+                                collectionType = CollectionType.LIST,
+                                proto = listOf("android.proto.WindowStateProto.ARRAYLIST_OBJECT"),
+                                nullable = true,
+                            ),
+                            RawType.Field(
+                                "mArrayInt",
+                                "int",
+                                isNested = false,
+                                collectionType = CollectionType.ARRAY,
+                                proto = listOf("android.proto.WindowStateProto.ARRAY_INT"),
+                                nullable = true,
+                            ),
+                            RawType.Field(
+                                "mArrayObject",
+                                "java.lang.Object",
+                                isNested = true,
+                                collectionType = CollectionType.ARRAY,
+                                proto = listOf("android.proto.WindowStateProto.ARRAY_OBJECT"),
+                                nullable = true,
+                            ),
+                            RawType.Field(
+                                "mSparseArrayObject",
+                                "java.lang.Object",
+                                isNested = true,
+                                collectionType = CollectionType.SPARSE_ARRAY,
+                                proto =
+                                    listOf("android.proto.WindowStateProto.SPARSE_ARRAY_OBJECT"),
+                                nullable = true,
+                            ),
+                        ),
+                )
             )
 
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
-
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -270,22 +284,25 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowContainer",
-                    "mCollection",
-                    "E",
-                    true,
-                    nullable = true,
-                    collectionType = CollectionType.LIST,
-                    proto = listOf("android.protos.WindowStateProto.FIELD_ID"),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowContainer",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mCollection",
+                                "E",
+                                true,
+                                nullable = true,
+                                collectionType = CollectionType.LIST,
+                                proto = listOf("android.protos.WindowStateProto.FIELD_ID"),
+                            )
+                        ),
                 )
             )
 
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowContainer"))
-
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -303,22 +320,25 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mField",
-                    "com.android.server.wm.NestedType",
-                    true,
-                    proto = emptyList(),
-                    isProtoInlined = true,
-                    nullable = true,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField",
+                                "com.android.server.wm.NestedType",
+                                true,
+                                proto = emptyList(),
+                                isProtoInlined = true,
+                                nullable = true,
+                            )
+                        ),
                 )
             )
 
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
-
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -341,29 +361,31 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mAnimation1",
-                    "com.android.server.wm.AnimationSpec",
-                    true,
-                    proto = listOf("android.protos.WindowStateProto.ANIMATION_SPEC"),
-                    nullable = true,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mAnimation2",
-                    "com.android.server.wm.AnimationSpec",
-                    true,
-                    proto = emptyList(),
-                    nullable = true,
-                ),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mAnimation1",
+                                "com.android.server.wm.AnimationSpec",
+                                true,
+                                proto = listOf("android.protos.WindowStateProto.ANIMATION_SPEC"),
+                                nullable = true,
+                            ),
+                            RawType.Field(
+                                "mAnimation2",
+                                "com.android.server.wm.AnimationSpec",
+                                true,
+                                proto = emptyList(),
+                                nullable = true,
+                            ),
+                        ),
+                )
             )
 
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
-
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -414,30 +436,30 @@ class InternalTrackedElementFinderTest : TestBase() {
 
         val expectedTypes =
             listOf(
-                TrackedType("com.android.server.wm.ClassWithoutParent"),
-                TrackedType(
+                RawType("com.android.server.wm.ClassWithoutParent"),
+                RawType(
                     "com.android.server.wm.DerivedClass",
                     "com.android.server.wm.WindowContainer",
-                    trackedParent =
-                        TrackedParent.Proto(
+                    parent =
+                        RawType.Parent.Proto(
                             listOf("android.protos.WindowStateProto.WINDOW_CONTAINER")
                         ),
                 ),
-                TrackedType(
+                RawType(
                     "com.android.server.wm.DerivedClassWithInlinedParentProto",
                     "com.android.server.wm.WindowContainer",
-                    trackedParent = TrackedParent.Inlined,
+                    parent = RawType.Parent.Inlined,
                 ),
-                TrackedType(
+                RawType(
                     "com.android.server.wm.ClassWithEntryPointProto",
                     entryPointProto = listOf("android.protos.ENTRY_POINT"),
                     isPolymorphic = true,
                 ),
-                TrackedType("com.android.server.wm.MyInterface"),
-                TrackedType("com.android.server.wm.ExplicitPolymorphic", isPolymorphic = true),
+                RawType("com.android.server.wm.MyInterface"),
+                RawType("com.android.server.wm.ExplicitPolymorphic", isPolymorphic = true),
             )
 
-        check(code, emptyList(), expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -532,19 +554,24 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mSimpleField0",
-                    "int",
-                    false,
-                    proto = listOf("android.protos.WindowStateProto.SIMPLE_PROTO_FIELD_0"),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mSimpleField0",
+                                "int",
+                                false,
+                                proto =
+                                    listOf("android.protos.WindowStateProto.SIMPLE_PROTO_FIELD_0"),
+                            )
+                        ),
                 )
             )
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -562,21 +589,25 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mInlineField",
-                    "com.android.server.wm.NestedType",
-                    true,
-                    proto = emptyList(),
-                    isProtoInlined = true,
-                    nullable = true,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mInlineField",
+                                "com.android.server.wm.NestedType",
+                                true,
+                                proto = emptyList(),
+                                isProtoInlined = true,
+                                nullable = true,
+                            )
+                        ),
                 )
             )
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -617,23 +648,9 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
-            listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mSimpleField0",
-                    "int",
-                    false,
-                    proto =
-                        listOf(
-                            "android.protos.WindowStateProto.WRAP",
-                            "android.protos.WindowStateProto.SIMPLE_FIELD_0",
-                        ),
-                )
-            )
         val expectedTypes =
             listOf(
-                TrackedType(
+                RawType(
                     "com.android.server.wm.WindowState",
                     "com.android.server.wm.WindowContainer",
                     entryPointProto =
@@ -642,17 +659,30 @@ class InternalTrackedElementFinderTest : TestBase() {
                             "android.protos.WindowStateProto.ANOTHER_WRAP",
                         ),
                     isPolymorphic = true,
-                    trackedParent =
-                        TrackedParent.Proto(
+                    parent =
+                        RawType.Parent.Proto(
                             listOf(
                                 "android.protos.WindowStateProto.PARENT_WRAP",
                                 "android.protos.WindowStateProto.PARENT_FIELD",
                             )
                         ),
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mSimpleField0",
+                                "int",
+                                false,
+                                proto =
+                                    listOf(
+                                        "android.protos.WindowStateProto.WRAP",
+                                        "android.protos.WindowStateProto.SIMPLE_FIELD_0",
+                                    ),
+                            )
+                        ),
                 )
             )
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -670,21 +700,25 @@ class InternalTrackedElementFinderTest : TestBase() {
             """
                 .trimIndent()
 
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mObject",
-                    "java.lang.Object",
-                    isNested = false,
-                    proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD"),
-                    nullable = true,
-                    transform = TransformType.IDENTITY_HASH_CODE,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mObject",
+                                "java.lang.Object",
+                                isNested = false,
+                                proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD"),
+                                nullable = true,
+                                transform = TransformType.IDENTITY_HASH_CODE,
+                            )
+                        ),
                 )
             )
-        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -715,33 +749,36 @@ class InternalTrackedElementFinderTest : TestBase() {
 
         val expectedTypes =
             listOf(
-                TrackedType(classFqn = "com.example.OuterClass"),
-                TrackedType(classFqn = "com.example.OuterClass.InnerClass"),
+                RawType(
+                    classFqn = "com.example.OuterClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mOuterField",
+                                "int",
+                                proto = listOf("android.protos.OuterClassProto.FIELD"),
+                            )
+                        ),
+                ),
+                RawType(
+                    classFqn = "com.example.OuterClass.InnerClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mInnerField1",
+                                "int",
+                                proto = listOf("android.protos.InnerClassProto.FIELD1"),
+                            ),
+                            RawType.Field(
+                                "mInnerField2",
+                                "int",
+                                proto = listOf("android.protos.InnerClassProto.FIELD2"),
+                            ),
+                        ),
+                ),
             )
 
-        val expectedFields =
-            listOf(
-                TrackedField(
-                    "com.example.OuterClass",
-                    "mOuterField",
-                    "int",
-                    proto = listOf("android.protos.OuterClassProto.FIELD"),
-                ),
-                TrackedField(
-                    "com.example.OuterClass.InnerClass",
-                    "mInnerField1",
-                    "int",
-                    proto = listOf("android.protos.InnerClassProto.FIELD1"),
-                ),
-                TrackedField(
-                    "com.example.OuterClass.InnerClass",
-                    "mInnerField2",
-                    "int",
-                    proto = listOf("android.protos.InnerClassProto.FIELD2"),
-                ),
-            )
-
-        check(code, expectedFields, expectedTypes)
+        check(code, expectedTypes)
     }
 
     @Test
@@ -846,15 +883,10 @@ class InternalTrackedElementFinderTest : TestBase() {
         checkThrows(code, "Generic types are not supported: E")
     }
 
-    private fun check(
-        code: String,
-        expectedFields: List<TrackedField> = emptyList(),
-        expectedTypes: List<TrackedType> = emptyList(),
-    ) {
+    private fun check(code: String, expectedTypes: List<RawType> = emptyList()) {
         try {
             val psiFile = setUpTestEnvironment(code)
-            val (actualFields, actualTypes) = InternalTrackedElementFinder().find(psiFile)
-            assertThat(actualFields).isEqualTo(expectedFields)
+            val actualTypes = InternalRawTypeFinder().find(psiFile)
             assertThat(actualTypes).isEqualTo(expectedTypes)
         } finally {
             cleanUpTestEnvironment()
@@ -866,7 +898,7 @@ class InternalTrackedElementFinderTest : TestBase() {
             val psiFile = setUpTestEnvironment(code)
             val exception =
                 assertThrows(IllegalArgumentException::class.java) {
-                    InternalTrackedElementFinder().find(psiFile)
+                    InternalRawTypeFinder().find(psiFile)
                 }
             assertThat(exception).hasMessageThat().contains(expectedMessage)
         } finally {

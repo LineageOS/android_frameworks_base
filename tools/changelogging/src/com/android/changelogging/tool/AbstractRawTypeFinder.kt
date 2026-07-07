@@ -34,50 +34,49 @@ import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.util.InheritanceUtil
 
-abstract class AbstractTrackedElementFinder {
-    protected fun parseClass(clazz: PsiClass): Pair<List<TrackedField>, TrackedType>? {
-        val fields =
+abstract class AbstractRawTypeFinder {
+    protected fun parseClass(clazz: PsiClass): RawType? {
+        val rawFields =
             SyntaxTraverser.psiTraverser(clazz)
                 .expand { it == clazz || it is PsiField }
                 .filter(PsiField::class.java)
                 .filter { it.hasTrackedFieldAnnotation() }
                 .toList()
 
-        if (!clazz.hasTrackedTypeAnnotation() && fields.isEmpty()) {
+        if (!clazz.hasTrackedTypeAnnotation() && rawFields.isEmpty()) {
             return null
         }
 
-        val trackedType = parseTrackedType(clazz)
-        val trackedFields = fields.map { field -> parseTrackedField(field) }
-
-        return Pair(trackedFields, trackedType)
+        val fields = rawFields.map { createField(it) }
+        return createType(clazz, fields)
     }
 
-    private fun parseTrackedField(field: PsiField): TrackedField {
+    private fun createField(psiField: PsiField): RawType.Field {
         val annotation =
-            field.annotations.first { it.qualifiedName.equals("android.annotation.TrackedField") }
+            psiField.annotations.first {
+                it.qualifiedName.equals("android.annotation.TrackedField")
+            }
 
         val isProtoInlined =
             annotation.findAttributeValue("isProtoInlined")?.text?.toBooleanStrict() ?: false
         val protoPath = parseProtoPath(annotation.findAttributeValue("proto"))
         val transform = getTransformType(annotation)
-        val (collectionType, elementType) = getCollectionAndElementType(field.type)
+        val (collectionType, elementType) = getCollectionAndElementType(psiField.type)
         val fieldTypeFqn = elementType.canonicalText
         val isNested =
             !(elementType is PsiPrimitiveType ||
                 fieldTypeFqn == "java.lang.String" ||
                 transform == TransformType.IDENTITY_HASH_CODE)
-        val isFinal = field.hasModifierProperty(PsiModifier.FINAL)
+        val isFinal = psiField.hasModifierProperty(PsiModifier.FINAL)
         val isNonNullable = run {
             val hasNonNullAnnotation =
-                field.annotations.any { it.qualifiedName.equals("android.annotation.NonNull") }
-            hasNonNullAnnotation || isFinal || field.type is PsiPrimitiveType
+                psiField.annotations.any { it.qualifiedName.equals("android.annotation.NonNull") }
+            hasNonNullAnnotation || isFinal || psiField.type is PsiPrimitiveType
         }
 
-        val trackedField =
-            TrackedField(
-                containingClassFqn = requireNotNull(field.containingClass?.qualifiedName),
-                fieldName = field.name,
+        val field =
+            RawType.Field(
+                fieldName = psiField.name,
                 fieldTypeFqn = fieldTypeFqn,
                 isNested = isNested,
                 collectionType = collectionType,
@@ -88,14 +87,14 @@ abstract class AbstractTrackedElementFinder {
                 isFinal = isFinal,
             )
 
-        checkIsValidTrackedField(trackedField, field)
+        checkIsValidField(field, psiField)
 
-        return trackedField
+        return field
     }
 
-    private fun parseTrackedType(clazz: PsiClass): TrackedType {
+    private fun createType(clazz: PsiClass, fields: List<RawType.Field>): RawType {
         if (!clazz.hasTrackedTypeAnnotation()) {
-            return createDefaultTrackedType(clazz)
+            return createDefaultType(clazz, fields)
         }
 
         val classFqn = requireNotNull(clazz.qualifiedName)
@@ -130,33 +129,35 @@ abstract class AbstractTrackedElementFinder {
             }
         }
 
-        val trackedParent =
+        val parent =
             if (isParentProtoInlined) {
-                TrackedParent.Inlined
+                RawType.Parent.Inlined
             } else if (parsedParentProto.isNotEmpty()) {
-                TrackedParent.Proto(parsedParentProto)
+                RawType.Parent.Proto(parsedParentProto)
             } else {
-                TrackedParent.None
+                RawType.Parent.None
             }
 
-        return TrackedType(
+        return RawType(
             classFqn = classFqn,
             parentClassFqn = parentClassFqn,
             entryPointProto = entryPointProto,
             isPolymorphic = isPolymorphic,
-            trackedParent = trackedParent,
+            parent = parent,
+            fields = fields,
         )
     }
 
-    private fun createDefaultTrackedType(clazz: PsiClass): TrackedType {
+    private fun createDefaultType(clazz: PsiClass, fields: List<RawType.Field>): RawType {
         val classFqn = requireNotNull(clazz.qualifiedName)
         val parentClassFqn = clazz.getParentClass()?.qualifiedName
-        return TrackedType(
+        return RawType(
             classFqn = classFqn,
             parentClassFqn = parentClassFqn,
             entryPointProto = emptyList(),
             isPolymorphic = false,
-            trackedParent = TrackedParent.None,
+            parent = RawType.Parent.None,
+            fields = fields,
         )
     }
 
@@ -261,7 +262,7 @@ abstract class AbstractTrackedElementFinder {
         }
     }
 
-    private fun checkIsValidTrackedField(trackedField: TrackedField, field: PsiField) {
+    private fun checkIsValidField(trackedField: RawType.Field, field: PsiField) {
         require(!(trackedField.isProtoInlined && trackedField.proto.isNotEmpty())) {
             "Cannot specify both \"isProtoInlined\" and a proto path: ${field.text}"
         }
