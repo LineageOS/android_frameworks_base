@@ -814,6 +814,9 @@ public class Transitions implements RemoteCallable<Transitions>,
         if (!isOpeningType && !com.android.window.flags.Flags.removeOpeningInfoTypeAlphaCase()) {
             return false;
         }
+        if (change.hasAllFlags(FLAG_IS_WALLPAPER)) {
+            return false;
+        }
         if (isCoveredByOpaque(change, info)) {
             return false;
         }
@@ -848,7 +851,7 @@ public class Transitions implements RemoteCallable<Transitions>,
             if (isOpeningMode(coveringChange.getMode())) {
                 continue;
             }
-            if (coveringChange.isCrossDisplay()) {
+            if (change.getStartDisplayId() != coveringChange.getStartDisplayId()) {
                 continue;
             }
             if (coveringChange.hasAnyFlag(FLAG_TRANSLUCENT)) {
