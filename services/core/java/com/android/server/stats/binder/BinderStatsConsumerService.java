@@ -23,6 +23,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
 import android.os.Binder;
+import android.os.Build;
 import android.os.SystemClock;
 import android.os.binder.BinderCallsStats;
 import android.os.binder.BinderSpamStats;
@@ -60,6 +61,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     private static final long RATE_LIMIT_TIME_WINDOW_MS = 100;
     private static final int MAX_REPORTED_STATS_IN_TIME_WINDOW = 10;
     private static final long METADATA_REPORT_INTERVAL_MS = 60_000L; // 1 minute
+    private static final double MILLIS_TO_HOUR = 3_600_000; // 1 hour
 
     private static final int[] EMPTY_HISTOGRAM = new int[0];
 
@@ -248,9 +250,10 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         while (flushStat(nowMillis)) { /* Continue flushing */ }
 
         synchronized (mFlushLock) {
-            if (nowMillis - mLastMetadataReportTimeMs >= METADATA_REPORT_INTERVAL_MS) {
+            long timeMonitoredMillis = nowMillis - mLastMetadataReportTimeMs;
+            if (timeMonitoredMillis >= METADATA_REPORT_INTERVAL_MS) {
                 mLastMetadataReportTimeMs = nowMillis;
-                reportMetadata();
+                reportMetadata(timeMonitoredMillis);
             }
         }
     }
@@ -329,8 +332,8 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         return mSignalCollectorManagerInternal;
     }
 
-    private void reportMetadata() {
-        mMetadataTracker.report();
+    private void reportMetadata(long timeMonitoredMillis) {
+        mMetadataTracker.report(timeMonitoredMillis);
     }
 
     /** Lifecycle and related code */
@@ -558,7 +561,14 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
             mCurrentStatsMetadata.addAndGet(INDEX_TOTAL_REPORTED, count);
         }
 
-        void report() {
+        void report(long timeMonitoredMillis) {
+            // The The scaling factor is decided by the sharding percentage of process and
+            // aidl methods. For debug builds, this is 10 as there is 1 in 10 chance that an
+            // aidl would be monitored, and for release builds, 1 in 1000.
+            // Keep this in sync with getSystemServerSharding and getOtherProcessesSharding in
+            // frameworks/native/libs/binder/observer/BinderObserverConfig.cpp
+            float scaledtimeMonitoredHrs = (float) (timeMonitoredMillis
+                    / (MILLIS_TO_HOUR * (Build.IS_DEBUGGABLE ? 10 : 1000)));
             long[] currentStatsMetadata = new long[NUM_METADATA_INDICES];
             int[] deltas = new int[NUM_METADATA_INDICES];
             boolean shouldReport = false;
@@ -584,15 +594,16 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                                 + ", badData=" + deltas[INDEX_INVALID_DATA]
                                 + ", minBFull=" + deltas[INDEX_PER_MIN_BUFFER_FULL]
                                 + ", jvmErr=" + deltas[INDEX_JVM_ERROR]
-                                + ", reportFail=" + deltas[INDEX_REPORTING_FAILED]);
+                                + ", reportFail=" + deltas[INDEX_REPORTING_FAILED]
+                                + ", timeMonitoredMillisHrs=" + scaledtimeMonitoredHrs);
 
-                android.util.StatsLog.write(FrameworkStatsLog.buildStatsEvent(
-                        FrameworkStatsLog.BINDER_STATS_METADATA_REPORTED, deltas[INDEX_TOTAL_SEEN],
-                        deltas[INDEX_TOTAL_REPORTED], deltas[INDEX_QUEUE_FULL],
-                        deltas[INDEX_BUFFER_FULL], deltas[INDEX_DELAYED_STAT],
-                        deltas[INDEX_INTEGER_OVERFLOW], deltas[INDEX_SERVICE_NOT_FOUND],
-                        deltas[INDEX_INVALID_DATA], deltas[INDEX_PER_MIN_BUFFER_FULL],
-                        deltas[INDEX_JVM_ERROR], deltas[INDEX_REPORTING_FAILED]));
+                FrameworkStatsLog.write(FrameworkStatsLog.BINDER_STATS_METADATA_REPORTED,
+                        deltas[INDEX_TOTAL_SEEN], deltas[INDEX_TOTAL_REPORTED],
+                        deltas[INDEX_QUEUE_FULL], deltas[INDEX_BUFFER_FULL],
+                        deltas[INDEX_DELAYED_STAT], deltas[INDEX_INTEGER_OVERFLOW],
+                        deltas[INDEX_SERVICE_NOT_FOUND], deltas[INDEX_INVALID_DATA],
+                        deltas[INDEX_PER_MIN_BUFFER_FULL], deltas[INDEX_JVM_ERROR],
+                        deltas[INDEX_REPORTING_FAILED], scaledtimeMonitoredHrs);
 
                 System.arraycopy(currentStatsMetadata, 0, mLastReportedMetadata, 0,
                         NUM_METADATA_INDICES);
