@@ -6573,7 +6573,7 @@ public final class ActiveServices {
                 r.isolationHostProc = app;
             } else {
                 int policy = ZYGOTE_POLICY_FLAG_EMPTY;
-                if (android.os.Flags.nativeFrameworkPrototype() && r.mIsNativeIsolated) {
+                if (r.mIsNativeIsolated) {
                     policy |= ZYGOTE_POLICY_FLAG_NATIVE_PROCESS;
                 }
                 app = mAm.startProcessLocked(procName, r.appInfo, true, intentFlags, hostingRecord,

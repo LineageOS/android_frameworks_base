@@ -789,9 +789,8 @@ public class Process {
                                            boolean bindMountSystemOverrides,
                                            long startSeq,
                                            @Nullable String[] zygoteArgs) {
-        boolean isNative = android.os.Flags.nativeFrameworkPrototype()
-                && (zygotePolicyFlags & ZYGOTE_POLICY_FLAG_NATIVE_PROCESS) != 0;
-        IZygoteProcess process = isNative ? NATIVE_ZYGOTE_PROCESS : ZYGOTE_PROCESS;
+        IZygoteProcess process = (zygotePolicyFlags & ZYGOTE_POLICY_FLAG_NATIVE_PROCESS) != 0
+                ? NATIVE_ZYGOTE_PROCESS : ZYGOTE_PROCESS;
         return process.start(processClass, niceName, uid, cgroupUid, gid, gids,
                     runtimeFlags, mountExternal, targetSdkVersion, seInfo,
                     abi, instructionSet, appDataDir, invokeWith, packageName,

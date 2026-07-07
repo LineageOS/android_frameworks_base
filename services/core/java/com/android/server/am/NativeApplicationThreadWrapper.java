@@ -99,9 +99,6 @@ public class NativeApplicationThreadWrapper implements IApplicationThread {
             ActivityManagerService mgr,
             int uid,
             long startSeq) {
-        if (!android.os.Flags.nativeFrameworkPrototype()) {
-            throw new SecurityException("Invalid construction of NativeApplicationThreadWrapper");
-        }
         mNativeThread = nativeThread;
         mMgr = mgr;
         mUid = uid;
