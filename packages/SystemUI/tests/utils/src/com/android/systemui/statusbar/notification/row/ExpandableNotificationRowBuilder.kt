@@ -402,6 +402,7 @@ class ExpandableNotificationRowBuilder(
 
         val promoted = notification.isOngoingEvent && notification.isRequestPromotedOngoing
         val packageName = fakePackage?.packageName ?: PKG
+        val computerControlEligible = notification.hasFlag(Notification.FLAG_COMPUTER_CONTROL)
         val entry =
             NotificationEntryBuilder()
                 .setPkg(packageName)
@@ -415,6 +416,8 @@ class ExpandableNotificationRowBuilder(
                 .setChannel(channel)
                 .setFlag(context, Notification.FLAG_PROMOTED_ONGOING, promoted)
                 .setFlag(context, Notification.FLAG_CAN_COLORIZE, notification.isColorizedRequested)
+                .setFlag(context, Notification.FLAG_COMPUTER_CONTROL, computerControlEligible)
+                .setEligibleForAnimatedBackground(computerControlEligible)
                 .build()
 
         return generateRow(entry, INFLATION_FLAGS, fakePackage)
