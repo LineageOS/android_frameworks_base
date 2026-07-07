@@ -50,4 +50,10 @@ public interface AllowlistManagerInternal {
      * Unregister a listener for test provider change.
      */
     void unregisterTestProviderChangeListener(@NonNull TestProviderChangeListener listener);
+
+    /**
+     * Called when the allowlist provider service is connected or re-connected, to re-register
+     * any listeners that may have been lost.
+     */
+    void reRegisterListeners();
 }
