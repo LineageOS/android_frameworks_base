@@ -188,7 +188,7 @@ private fun AnchoredTooltip(
         tooltip = {
             RichTooltip(
                 caretShape = TooltipDefaults.caretShape(),
-                shape = RoundedCornerShape(size = 28.dp),
+                shape = RoundedCornerShape(size = DefaultPadding),
                 shadowElevation = 2.dp,
                 action = {
                     Row(
