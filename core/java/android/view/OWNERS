@@ -24,7 +24,8 @@ per-file *SurfaceControl*.java = file:platform/frameworks/native:/services/surfa
 per-file SurfaceControl*.aidl = file:platform/frameworks/native:/services/surfaceflinger/OWNERS
 
 # Haptics
-per-file HapticFeedbackConstants.java = file:/services/core/java/com/android/server/input/OWNERS
+per-file HapticFeedbackConstants.java = file:/services/core/java/com/android/server/vibrator/OWNERS
+per-file VibrationEffectInflater.java = file:/services/core/java/com/android/server/vibrator/OWNERS
 
 # Ime
 per-file Ime*.java = file:/core/java/android/view/inputmethod/OWNERS
