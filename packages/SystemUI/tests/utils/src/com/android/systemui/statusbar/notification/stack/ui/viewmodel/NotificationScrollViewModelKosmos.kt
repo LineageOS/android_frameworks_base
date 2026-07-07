@@ -27,7 +27,6 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.notifications.ui.notificationPlaceholderStateStorage
-import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
@@ -57,7 +56,6 @@ val Kosmos.notificationScrollViewModel by Fixture {
         remoteInputInteractor = remoteInputInteractor,
         headsUpNotificationInteractor = headsUpNotificationInteractor,
         sceneInteractor = sceneInteractor,
-        sceneBackInteractor = sceneBackInteractor,
         keyguardInteractor = { keyguardInteractor },
         configurationInteractor = configurationInteractor,
         context = applicationContext,

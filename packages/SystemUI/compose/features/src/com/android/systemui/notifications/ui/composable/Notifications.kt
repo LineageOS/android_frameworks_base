@@ -23,7 +23,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -483,8 +482,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
                 }
             }
         }
-
-    val interactionSource = remember { MutableInteractionSource() }
 
     val expansionOverscrollEffect = rememberOffsetOverscrollEffect()
 
