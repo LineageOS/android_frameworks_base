@@ -123,6 +123,8 @@ public class AppLockPermissionReviewActivity extends Activity {
     private final ExecutorService mBackgroundExecutor = Executors.newSingleThreadExecutor();
     private ViewTreeObserver.OnGlobalLayoutListener mGlobalLayoutListener;
     private ScrollView mScrollView;
+    private AppLockMaxHeightRecyclerView mRecyclerView;
+    private View mBottomSheetDivider;
 
     /**
      * Creates an {@link Intent} to launch {@link AppLockPermissionReviewActivity} with
@@ -201,29 +203,31 @@ public class AppLockPermissionReviewActivity extends Activity {
         }
 
         // Set up the recycler view and its adapter.
-        final AppLockMaxHeightRecyclerView recyclerView = findViewById(
-                R.id.app_lock_permission_review_app_list_recycler_view);
+        mRecyclerView = findViewById(R.id.app_lock_permission_review_app_list_recycler_view);
         final AppLockPermissionReviewAdapter appLockPermissionReviewAdapter =
                 new AppLockPermissionReviewAdapter();
-        recyclerView.setAdapter(appLockPermissionReviewAdapter);
+        mRecyclerView.setAdapter(appLockPermissionReviewAdapter);
 
         // Show the divider only when content is scrollable.
         mScrollView = findViewById(R.id.app_lock_permission_review_scroll_view);
-        if (mScrollView != null) {
+        mBottomSheetDivider = findViewById(R.id.app_lock_permission_review_bottom_sheet_divider);
+        if (mScrollView != null && mRecyclerView != null && mBottomSheetDivider != null) {
             mGlobalLayoutListener = () -> {
-                final boolean canScrollParent = mScrollView.canScrollVertically(/* direction= */ 1)
+                final boolean canParentScroll = mScrollView.canScrollVertically(/* direction= */ 1)
                         || mScrollView.canScrollVertically(/* direction= */ -1);
-                final boolean canScrollRecycler =
-                        recyclerView.canScrollVertically(/* direction= */ 1)
-                        || recyclerView.canScrollVertically(/* direction= */ -1);
+                final boolean canRecyclerScroll =
+                        mRecyclerView.canScrollVertically(/* direction= */ 1)
+                        || mRecyclerView.canScrollVertically(/* direction= */ -1);
 
-                recyclerView.setVerticalScrollBarEnabled(!canScrollParent);
-                findViewById(R.id.app_lock_permission_review_bottom_sheet_divider).setVisibility(
-                        canScrollParent || canScrollRecycler ? View.VISIBLE : View.GONE);
+                mScrollView.setVerticalScrollBarEnabled(canParentScroll);
+                mRecyclerView.setVerticalScrollBarEnabled(canRecyclerScroll && !canParentScroll);
+                mBottomSheetDivider.setVisibility(
+                        canParentScroll || canRecyclerScroll ? View.VISIBLE : View.GONE);
             };
             mScrollView.getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
         } else {
-            Slog.w(TAG, "mScrollView is null, cannot toggle divider visibility.");
+            Slog.w(TAG, "mScrollView, mRecyclerView, or mBottomSheetDivider is null, cannot toggle "
+                    + "divider visibility.");
         }
 
         findViewById(R.id.app_lock_permission_review_btn_cancel).setOnClickListener(v -> {
@@ -325,8 +329,9 @@ public class AppLockPermissionReviewActivity extends Activity {
             finish();
             return;
         }
-        final AppLockMaxHeightRecyclerView recyclerView = findViewById(
-                R.id.app_lock_permission_review_app_list_recycler_view);
+        if (mRecyclerView == null) {
+            mRecyclerView = findViewById(R.id.app_lock_permission_review_app_list_recycler_view);
+        }
         final View viewAllButton = findViewById(R.id.app_lock_permission_review_btn_view_all);
 
         // Show a collapsed list with a "View all" button if there are more than 3 apps.
@@ -339,12 +344,10 @@ public class AppLockPermissionReviewActivity extends Activity {
         viewAllButton.setVisibility(View.VISIBLE);
         viewAllButton.setOnClickListener(v -> {
 
-            if (recyclerView.getParent() instanceof ViewGroup) {
-                TransitionManager.beginDelayedTransition((ViewGroup) recyclerView.getParent());
+            if (mRecyclerView != null && mRecyclerView.getParent() instanceof ViewGroup) {
+                TransitionManager.beginDelayedTransition((ViewGroup) mRecyclerView.getParent());
             }
             appLockPermissionReviewAdapter.updateData(appsWithPermissions);
-            findViewById(R.id.app_lock_permission_review_bottom_sheet_divider)
-                    .setVisibility(View.VISIBLE);
             viewAllButton.setVisibility(View.GONE);
         });
     }
