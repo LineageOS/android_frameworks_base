@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
-import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -198,8 +197,7 @@ private fun rememberWhisperBackground(viewModel: WhisperSceneViewModel): Whisper
                         scope.launchWithJankTrace(
                             cuj = Cuj.CUJ_AGENT_ICON_WHISPER_BG_ANIMATION,
                             view = view,
-                            timeoutMs =
-                                (AgentIconInteractor.WHISPER_DURATION * 2).inWholeMilliseconds,
+                            timeoutMs = (viewModel.currentTimeout).inWholeMilliseconds,
                             endOnCancellation = true,
                         ) {
                             try {

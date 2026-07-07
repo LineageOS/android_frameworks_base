@@ -25,11 +25,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
@@ -43,7 +45,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertThrows
 import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -220,7 +221,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             AgentTaskEventModel(
                 "Event Text",
                 background = null,
-                clickAction = fakeClickAction,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 leadingIcons = listOf(addIcon),
                 trailingIcons = listOf(editIcon),
                 contentDescription = "content description",
@@ -234,13 +235,14 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         assertThat(whisperSceneRepository.text).isEqualTo("Event Text")
         assertThat(whisperSceneRepository.background).isNull()
-        assertThat(whisperSceneRepository.clickIntent).isEqualTo(fakeClickAction)
+        assertThat(whisperSceneRepository.clickAction)
+            .isEqualTo(EventClickAction.PendingIntent(fakeClickAction))
         assertThat(whisperSceneRepository.leadingIcons).containsExactly(leadingIcon)
         assertThat(whisperSceneRepository.trailingIcons).containsExactly(trailingIcon)
         assertThat(whisperSceneRepository.contentDescription).isEqualTo("content description")
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
 
-        advanceTimeBy(5.seconds)
+        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
         runCurrent()
 
         assertThat(deferredResult.isCompleted).isTrue()
@@ -263,7 +265,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             AgentTaskEventModel(
                 text = "Event Text",
                 background = background,
-                clickAction = fakeClickAction,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 leadingIcons = emptyList(),
                 trailingIcons = emptyList(),
             )
@@ -286,7 +288,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             AgentTaskEventModel(
                 "Event Text",
                 background = null,
-                clickAction = fakeClickAction,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 leadingIcons = emptyList(),
                 trailingIcons = emptyList(),
             )
@@ -304,7 +306,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(deferredResult.isCompleted).isFalse()
 
         // WHEN the whisper has expired
-        advanceTimeBy(5.seconds)
+        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
         runCurrent()
 
         // THEN the whisper hides and the state is shown
@@ -351,7 +353,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             AgentTaskEventModel(
                 "Event Text",
                 background = null,
-                clickAction = fakeClickAction,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 leadingIcons = emptyList(),
                 trailingIcons = emptyList(),
             )
@@ -363,7 +365,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
         assertThat(deferredResult.isCompleted).isFalse()
 
-        advanceTimeBy(4.seconds)
+        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
         runCurrent()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
         assertThat(deferredResult.isCompleted).isFalse()
@@ -389,7 +391,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     "Event Text",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -402,7 +404,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(whisperSceneRepository.text).isEqualTo("Event Text")
             assertThat(firstDeferred.isCompleted).isFalse()
 
-            advanceTimeBy(4.seconds)
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
             runCurrent()
 
             // WHEN a new whisper appears before the old one disappears
@@ -410,7 +412,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     "Event Text #2",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -418,16 +420,10 @@ class AgentIconInteractorTest : SysuiTestCase() {
             val secondDeferred = testScope.async { underTest.setAgentTask(newUpdate) }
             runCurrent()
 
-            // THEN the first result is cancelled because it was superseded, and the cancellation
-            // includes wasEventShown=true
-            assertThat(firstDeferred.isCancelled).isTrue()
-            val cancellationException =
-                assertThrows(WhisperCancellationException::class.java) {
-                    runBlocking { firstDeferred.await() }
-                }
-            assertThat(cancellationException.outcome)
-                .isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
-            val firstResult = cancellationException.outcome as SetAgentTaskResultModel.Outcome
+            // THEN the first result is completed because it was superseded, and the cancellation
+            // indicates that it was shown
+            assertThat(firstDeferred.isCompleted).isTrue()
+            val firstResult = firstDeferred.await() as SetAgentTaskResultModel.Outcome
             assertThat(firstResult.wasStateChanged).isFalse()
             assertThat(firstResult.wasEventShown).isTrue()
 
@@ -448,7 +444,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(secondDeferred.isCompleted).isFalse()
 
             // WHEN the new whisper has shown for 5 seconds (2 seconds + 3 seconds)
-            advanceTimeBy(3.seconds)
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 2.seconds)
             runCurrent()
 
             // THEN we finally go back to the icon scene
@@ -476,7 +472,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     "Event Text",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -487,7 +483,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
 
-            advanceTimeBy(4.seconds)
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
             runCurrent()
 
             // WHEN a new state is sent before the whisper finishes showing
@@ -536,7 +532,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     "Event Text",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -548,7 +544,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
             assertThat(whisperSceneRepository.text).isEqualTo("Event Text")
 
-            advanceTimeBy(4.seconds)
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
             runCurrent()
 
             // WHEN a new **default** state is sent before the whisper finishes showing
@@ -585,7 +581,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     "Event Text",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -597,7 +593,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
             assertThat(whisperSceneRepository.text).isEqualTo("Event Text")
 
-            advanceTimeBy(4.seconds)
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION - 1.seconds)
             runCurrent()
 
             // WHEN a new **default** state is sent before the whisper finishes showing
@@ -635,7 +631,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     "Event Text",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -656,7 +652,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     "Event Text #2",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -664,16 +660,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             val secondDeferred = testScope.async { underTest.setAgentTask(newUpdate) }
             runCurrent()
 
-            // THEN the first result is cancelled because it was superseded, and the cancellation
-            // includes wasEventShown=true
-            assertThat(firstDeferred.isCancelled).isTrue()
-            val cancellationException =
-                assertThrows(WhisperCancellationException::class.java) {
-                    runBlocking { firstDeferred.await() }
-                }
-            assertThat(cancellationException.outcome)
-                .isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
-            val firstResult = cancellationException.outcome as SetAgentTaskResultModel.Outcome
+            // THEN the first result is completed because it was superseded
+            assertThat(firstDeferred.isCompleted).isTrue()
+            val firstResult = firstDeferred.await() as SetAgentTaskResultModel.Outcome
             assertThat(firstResult.wasStateChanged).isFalse()
             assertThat(firstResult.wasEventShown).isTrue()
 
@@ -682,7 +671,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(whisperSceneRepository.text).isEqualTo("Event Text #2")
 
             // WHEN 5 seconds has elapsed
-            advanceTimeBy(5.seconds)
+            advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
             runCurrent()
 
             // THEN we switch to the new icon
@@ -766,7 +755,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 AgentTaskEventModel(
                     text = "On-demand task",
                     background = null,
-                    clickAction = fakeClickAction,
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
                 )
@@ -884,7 +873,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
         underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
 
         assertThat(whisperSceneRepository.text).isEqualTo("test")
-        assertThat(whisperSceneRepository.clickIntent).isEqualTo(package1DefaultState.clickAction)
+        assertThat(whisperSceneRepository.clickAction)
+            .isEqualTo(EventClickAction.PendingIntent(package1DefaultState.clickAction!!))
     }
 
     @Test
@@ -916,14 +906,14 @@ class AgentIconInteractorTest : SysuiTestCase() {
         val event =
             AgentTaskEventModel(
                 text = "test",
-                clickAction = fakeClickAction,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 leadingIcons = emptyList(),
                 trailingIcons = emptyList(),
             )
         underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
 
         assertThat(whisperSceneRepository.text).isEqualTo("test")
-        assertThat(whisperSceneRepository.clickIntent).isNull()
+        assertThat(whisperSceneRepository.clickAction).isNull()
     }
 
     @Test
@@ -962,7 +952,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         val event =
             AgentTaskEventModel(
                 text = "test",
-                clickAction = fakeClickAction,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 leadingIcons = emptyList(),
                 trailingIcons = emptyList(),
             )
@@ -1008,6 +998,215 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
             assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
         }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_takes30seconds_producesResult() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val leadingIcon = addIcon
+        val trailingIcon = editIcon
+
+        val event =
+            AgentContextualEventModel(
+                "Event Text",
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                leadingIcons = listOf(addIcon),
+                trailingIcons = listOf(editIcon),
+                contentDescription = "content description",
+            )
+
+        val deferredResult = testScope.async { underTest.publishContextualEvent(event) }
+        runCurrent()
+
+        assertThat(deferredResult.isCompleted).isFalse()
+
+        assertThat(whisperSceneRepository.text).isEqualTo("Event Text")
+        assertThat(whisperSceneRepository.background).isNull()
+        assertThat(whisperSceneRepository.clickAction)
+            .isEqualTo(EventClickAction.PendingIntent(fakeClickAction))
+        assertThat(whisperSceneRepository.leadingIcons).containsExactly(leadingIcon)
+        assertThat(whisperSceneRepository.trailingIcons).containsExactly(trailingIcon)
+        assertThat(whisperSceneRepository.contentDescription).isEqualTo("content description")
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
+
+        // WHEN only the time for task whisper has elapsed
+        advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
+        runCurrent()
+
+        // THEN the whisper is not complete yet
+        assertThat(deferredResult.isCompleted).isFalse()
+
+        // AND WHEN the remaining time for a contextual whisper has passed
+        advanceTimeBy(
+            AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION -
+                AgentIconInteractor.TASK_WHISPER_DURATION
+        )
+        runCurrent()
+
+        // THEN the contextual whisper is completed
+        assertThat(deferredResult.isCompleted).isTrue()
+        val result = deferredResult.await()
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_taskEventComesLater_replaced() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val contextualEvent =
+            AgentContextualEventModel(
+                "Contextual event Text",
+                background = null,
+                clickAction = EventClickAction.Callback({}),
+                leadingIcons = emptyList(),
+                trailingIcons = emptyList(),
+            )
+
+        val contextualDeferredResult = testScope.async {
+            underTest.publishContextualEvent(contextualEvent)
+        }
+        runCurrent()
+
+        assertThat(contextualDeferredResult.isCompleted).isFalse()
+
+        assertThat(whisperSceneRepository.text).isEqualTo("Contextual event Text")
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
+
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        val interruptingEvent =
+            AgentTaskEventModel(
+                text = "Event",
+                leadingIcons = emptyList(),
+                trailingIcons = emptyList(),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val interruptingEventDeferredResult = testScope.async {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = interruptingEvent))
+        }
+        runCurrent()
+
+        assertThat(contextualDeferredResult.isCompleted).isTrue()
+        assertThat(contextualDeferredResult.await()).isTrue()
+
+        assertThat(interruptingEventDeferredResult.isCompleted).isFalse()
+
+        assertThat(whisperSceneRepository.text).isEqualTo("Event")
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun taskEvent_contextualEventComesLater_notReplaced_contextualNotShown() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val taskEvent =
+            AgentTaskEventModel(
+                text = "Event",
+                leadingIcons = emptyList(),
+                trailingIcons = emptyList(),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val eventDeferredResult = testScope.async {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
+        }
+        runCurrent()
+        advanceTimeBy(1.seconds)
+
+        val contextualEvent =
+            AgentContextualEventModel(
+                "Contextual event Text",
+                background = null,
+                clickAction = EventClickAction.Callback({}),
+                leadingIcons = emptyList(),
+                trailingIcons = emptyList(),
+            )
+
+        val contextualDeferredResult = testScope.async {
+            underTest.publishContextualEvent(contextualEvent)
+        }
+        runCurrent()
+
+        assertThat(contextualDeferredResult.isCompleted).isTrue()
+
+        val result = contextualDeferredResult.await()
+        assertThat(result).isFalse()
+
+        assertThat(whisperSceneRepository.text).isEqualTo("Event")
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
+
+        assertThat(eventDeferredResult.isCompleted).isFalse()
+    }
+
+    @Test
+    @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_flagDisabled_notShown() = kosmos.runTest {
+        enableAgentIconSetting()
+
+        val event =
+            AgentContextualEventModel(
+                "Event Text",
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                leadingIcons = listOf(addIcon),
+                trailingIcons = listOf(editIcon),
+                contentDescription = "content description",
+            )
+
+        val deferredResult = testScope.async { underTest.publishContextualEvent(event) }
+        runCurrent()
+        assertThat(deferredResult.await()).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_settingDisabled_notShown() = kosmos.runTest {
+        disableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentContextualEventModel(
+                "Event Text",
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                leadingIcons = listOf(addIcon),
+                trailingIcons = listOf(editIcon),
+                contentDescription = "content description",
+            )
+
+        val deferredResult = testScope.async { underTest.publishContextualEvent(event) }
+        runCurrent()
+        assertThat(deferredResult.await()).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_noDefault_notShown() = kosmos.runTest {
+        enableAgentIconSetting()
+
+        val event =
+            AgentContextualEventModel(
+                "Event Text",
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                leadingIcons = listOf(addIcon),
+                trailingIcons = listOf(editIcon),
+                contentDescription = "content description",
+            )
+
+        val deferredResult = testScope.async { underTest.publishContextualEvent(event) }
+        runCurrent()
+        assertThat(deferredResult.await()).isFalse()
+    }
 
     companion object {
         private const val PACKAGE_ONE = "package.one"

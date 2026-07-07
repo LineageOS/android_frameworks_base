@@ -21,6 +21,7 @@ import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
+import kotlin.time.Duration
 
 /** View model for the whisper text scene. */
 interface WhisperSceneViewModel {
@@ -34,6 +35,8 @@ interface WhisperSceneViewModel {
     val trailingIcons: List<UntrustedIconModel>?
 
     val contentDescription: CharSequence?
+
+    val currentTimeout: Duration
 
     /**
      * Launches the intent for the whisper, which should show the agent UI.

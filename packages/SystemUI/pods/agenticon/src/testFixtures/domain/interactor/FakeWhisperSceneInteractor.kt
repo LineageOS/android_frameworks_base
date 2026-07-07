@@ -16,18 +16,20 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import android.app.PendingIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import kotlin.String
+import kotlin.time.Duration
 
 class FakeWhisperSceneInteractor : WhisperSceneInteractor {
     override var text by mutableStateOf<String?>(null)
     override var background by mutableStateOf<UntrustedIconModel?>(null)
     override var leadingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
     override var trailingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
-    override var clickIntent by mutableStateOf<PendingIntent?>(null)
+    override val clickAction by mutableStateOf<EventClickAction?>(null)
     override val contentDescription by mutableStateOf<String?>(null)
+    override val currentTimeout by mutableStateOf<Duration?>(null)
 }
