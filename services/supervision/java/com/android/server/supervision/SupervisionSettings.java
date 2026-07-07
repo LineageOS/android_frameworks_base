@@ -25,6 +25,7 @@ import android.app.supervision.SupervisionRecoveryInfo;
 import android.app.supervision.flags.Flags;
 import android.os.Environment;
 import android.os.PersistableBundle;
+import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.AtomicFile;
 import android.util.Slog;
@@ -188,11 +189,7 @@ public class SupervisionSettings {
         try (FileInputStream stream = userDataFile.openRead()) {
             final TypedXmlPullParser parser = Xml.resolvePullParser(stream);
             XmlUtils.beginDocument(parser, PREF_DATA);
-            if (Flags.enableSupervisionManagerPolicyApis()) {
-                mVersion = parser.getAttributeInt(null, KEY_VERSION, 0);
-                mPreviousVersion = parser.getAttributeInt(null, KEY_PREVIOUS_VERSION, 0);
-                mUpgraded = parser.getAttributeBoolean(null, KEY_UPGRADED, false);
-            }
+            parseSupervisionHeader(parser);
             final int outerDepth = parser.getDepth();
             while (XmlUtils.nextElementWithin(parser, outerDepth)) {
                 if (PREF_USER_DATA.equals(parser.getName())) {
@@ -214,44 +211,9 @@ public class SupervisionSettings {
             xml.startDocument(null, true);
             xml.setFeature("http://xmlpull.org/v1/doc/features.html#indent-output", true);
             xml.startTag(null, PREF_DATA);
-            if (Flags.enableSupervisionManagerPolicyApis()) {
-                xml.attributeInt(null, KEY_VERSION, mVersion);
-                xml.attributeInt(null, KEY_PREVIOUS_VERSION, mPreviousVersion);
-                xml.attributeBoolean(null, KEY_UPGRADED, mUpgraded);
-            }
+            writeSupervisionHeader(xml);
             for (int i = 0; i < mUserData.size(); i++) {
-                SupervisionUserData data = mUserData.valueAt(i);
-                xml.startTag(null, PREF_USER_DATA);
-                xml.attributeInt(null, KEY_USER_ID, data.userId);
-                xml.attributeBoolean(null, KEY_ENABLED, data.supervisionEnabled);
-                xml.attribute(
-                        null,
-                        KEY_APP_PACKAGE,
-                        data.supervisionAppPackage == null ? "" : data.supervisionAppPackage);
-                xml.attributeBoolean(
-                        null, KEY_LOCK_SCREEN_ENABLED, data.supervisionLockScreenEnabled);
-                xml.attributeBoolean(null, KEY_ESCROW_TOKEN_REQUIRED, data.escrowTokenRequired);
-                if (data.supervisionRoleHolders != null && !data.supervisionRoleHolders.isEmpty()) {
-                    xml.startTag(null, KEY_ROLE_HOLDERS_LIST);
-                    for (String roleHolder : data.supervisionRoleHolders) {
-                        xml.startTag(null, KEY_ROLE_HOLDER);
-                        xml.attribute(null, "package", roleHolder);
-                        xml.endTag(null, KEY_ROLE_HOLDER);
-                    }
-                    xml.endTag(null, KEY_ROLE_HOLDERS_LIST);
-                }
-
-                // Add policies to the XML.
-                if (Flags.enableSupervisionManagerPolicyApis()) {
-                    addPoliciesToXml(xml, data.policies.getPolicies());
-                }
-
-                if (data.supervisionLockScreenOptions != null) {
-                    xml.startTag(null, KEY_LOCK_SCREEN_OPTIONS);
-                    data.supervisionLockScreenOptions.saveToXml(xml);
-                    xml.endTag(null, KEY_LOCK_SCREEN_OPTIONS);
-                }
-                xml.endTag(null, PREF_USER_DATA);
+                writeUserData(xml, mUserData.valueAt(i));
             }
             xml.endTag(null, PREF_DATA);
             xml.endDocument();
@@ -286,20 +248,9 @@ public class SupervisionSettings {
         try (FileInputStream stream = recoveryInfoFile.openRead()) {
             final TypedXmlPullParser parser = Xml.resolvePullParser(stream);
             XmlUtils.beginDocument(parser, PREF_RECOVERY);
-            int outerDepth = parser.getDepth();
-            String accountType = parser.getAttributeValue(null, KEY_ACCOUNT_TYPE);
-            String accountName = parser.getAttributeValue(null, KEY_ACCOUNT_NAME);
-            int state =
-                    parser.getAttributeInt(null, KEY_STATE, SupervisionRecoveryInfo.STATE_PENDING);
-            PersistableBundle accountData = null;
-            while (XmlUtils.nextElementWithin(parser, outerDepth)) {
-                if (parser.getName().equals(KEY_ACCOUNT_DATA)) {
-                    accountData = PersistableBundle.restoreFromXml(parser);
-                }
-            }
-            if (!accountType.isEmpty() && !accountName.isEmpty()) {
-                mRecoveryInfo =
-                        new SupervisionRecoveryInfo(accountName, accountType, state, accountData);
+            SupervisionRecoveryInfo parsedInfo = parseRecoveryInfo(parser);
+            if (parsedInfo != null) {
+                mRecoveryInfo = parsedInfo;
                 return;
             }
         } catch (IOException | XmlPullParserException e) {
@@ -330,20 +281,90 @@ public class SupervisionSettings {
             xml.startDocument(null, true);
             xml.setFeature("http://xmlpull.org/v1/doc/features.html#indent-output", true);
             xml.startTag(null, PREF_RECOVERY);
-            xml.attribute(null, KEY_ACCOUNT_TYPE, recoveryInfo.getAccountType());
-            xml.attribute(null, KEY_ACCOUNT_NAME, recoveryInfo.getAccountName());
-            xml.attributeInt(null, KEY_STATE, recoveryInfo.getState());
-            xml.startTag(null, KEY_ACCOUNT_DATA);
-            recoveryInfo.getAccountData().saveToXml(xml);
-            xml.endTag(null, KEY_ACCOUNT_DATA);
+            writeRecoveryInfo(xml, recoveryInfo);
             xml.endTag(null, PREF_RECOVERY);
             xml.endDocument();
             recoveryInfoFile.finishWrite(stream);
             mRecoveryInfo = recoveryInfo;
         } catch (IOException | XmlPullParserException e) {
-            userDataFile.failWrite(stream);
+            recoveryInfoFile.failWrite(stream);
             Slog.e(SupervisionLog.TAG, "Failed to save recovery info", e);
         }
+    }
+
+    private void writeSupervisionHeader(TypedXmlSerializer xml) throws IOException {
+        if (Flags.enableSupervisionManagerPolicyApis()) {
+            xml.attributeInt(null, KEY_VERSION, mVersion);
+            xml.attributeInt(null, KEY_PREVIOUS_VERSION, mPreviousVersion);
+            xml.attributeBoolean(null, KEY_UPGRADED, mUpgraded);
+        }
+    }
+
+    private void parseSupervisionHeader(TypedXmlPullParser parser) {
+        if (Flags.enableSupervisionManagerPolicyApis()) {
+            mVersion = parser.getAttributeInt(null, KEY_VERSION, 0);
+            mPreviousVersion = parser.getAttributeInt(null, KEY_PREVIOUS_VERSION, 0);
+            mUpgraded = parser.getAttributeBoolean(null, KEY_UPGRADED, false);
+        }
+    }
+
+    private void writeRecoveryInfo(TypedXmlSerializer xml, SupervisionRecoveryInfo recoveryInfo)
+            throws IOException, XmlPullParserException {
+        xml.attribute(null, KEY_ACCOUNT_TYPE, recoveryInfo.getAccountType());
+        xml.attribute(null, KEY_ACCOUNT_NAME, recoveryInfo.getAccountName());
+        xml.attributeInt(null, KEY_STATE, recoveryInfo.getState());
+        xml.startTag(null, KEY_ACCOUNT_DATA);
+        recoveryInfo.getAccountData().saveToXml(xml);
+        xml.endTag(null, KEY_ACCOUNT_DATA);
+    }
+
+    @Nullable
+    private SupervisionRecoveryInfo parseRecoveryInfo(TypedXmlPullParser parser)
+            throws IOException, XmlPullParserException {
+        int outerDepth = parser.getDepth();
+        String accountType = parser.getAttributeValue(null, KEY_ACCOUNT_TYPE);
+        String accountName = parser.getAttributeValue(null, KEY_ACCOUNT_NAME);
+        int state =
+                parser.getAttributeInt(null, KEY_STATE, SupervisionRecoveryInfo.STATE_PENDING);
+        PersistableBundle accountData = null;
+        while (XmlUtils.nextElementWithin(parser, outerDepth)) {
+            if (parser.getName().equals(KEY_ACCOUNT_DATA)) {
+                accountData = PersistableBundle.restoreFromXml(parser);
+            }
+        }
+        if (!TextUtils.isEmpty(accountType) && !TextUtils.isEmpty(accountName)) {
+            return new SupervisionRecoveryInfo(accountName, accountType, state, accountData);
+        }
+        return null;
+    }
+
+    private void writeUserData(TypedXmlSerializer xml, SupervisionUserData data)
+            throws IOException, XmlPullParserException {
+        xml.startTag(null, PREF_USER_DATA);
+        xml.attributeInt(null, KEY_USER_ID, data.userId);
+        xml.attributeBoolean(null, KEY_ENABLED, data.supervisionEnabled);
+        xml.attribute(
+                null,
+                KEY_APP_PACKAGE,
+                data.supervisionAppPackage == null ? "" : data.supervisionAppPackage);
+        xml.attributeBoolean(
+                null, KEY_LOCK_SCREEN_ENABLED, data.supervisionLockScreenEnabled);
+        xml.attributeBoolean(null, KEY_ESCROW_TOKEN_REQUIRED, data.escrowTokenRequired);
+        if (data.supervisionRoleHolders != null && !data.supervisionRoleHolders.isEmpty()) {
+            writeRoleHolders(xml, data);
+        }
+
+        // Add policies to the XML.
+        if (Flags.enableSupervisionManagerPolicyApis()) {
+            writePolicies(xml, data);
+        }
+
+        if (data.supervisionLockScreenOptions != null) {
+            xml.startTag(null, KEY_LOCK_SCREEN_OPTIONS);
+            data.supervisionLockScreenOptions.saveToXml(xml);
+            xml.endTag(null, KEY_LOCK_SCREEN_OPTIONS);
+        }
+        xml.endTag(null, PREF_USER_DATA);
     }
 
     private void parseUserData(TypedXmlPullParser parser)
@@ -385,6 +406,17 @@ public class SupervisionSettings {
         }
     }
 
+    private void writeRoleHolders(TypedXmlSerializer xml, SupervisionUserData data)
+            throws IOException {
+        xml.startTag(null, KEY_ROLE_HOLDERS_LIST);
+        for (String roleHolder : data.supervisionRoleHolders) {
+            xml.startTag(null, KEY_ROLE_HOLDER);
+            xml.attribute(null, "package", roleHolder);
+            xml.endTag(null, KEY_ROLE_HOLDER);
+        }
+        xml.endTag(null, KEY_ROLE_HOLDERS_LIST);
+    }
+
     private void parseRoleHolders(TypedXmlPullParser parser, SupervisionUserData data)
             throws IOException, XmlPullParserException {
         final int roleHoldersDepth = parser.getDepth();
@@ -421,37 +453,16 @@ public class SupervisionSettings {
         }
     }
 
-    private void addPoliciesToXml(TypedXmlSerializer xml, List<Policy> policies)
+    private void writePolicies(TypedXmlSerializer xml, SupervisionUserData data)
             throws XmlPullParserException, IOException {
-
+        List<Policy> policies = data.policies.getPolicies();
         if (policies == null || policies.isEmpty()) {
             return;
         }
 
         xml.startTag(null, KEY_POLICIES_LIST);
         for (Policy policy : policies) {
-            xml.startTag(null, KEY_POLICY_HOLDER);
-            xml.attribute(null, KEY_POLICY_TYPE, policy.getIdentifier());
-
-            // Add policy specific data to the XML.
-            switch (policy) {
-                case PackageUsagePolicy pp -> {
-                    xml.attributeLong(null, KEY_POLICY_VERSION, pp.getVersion());
-                    xml.attribute(null, KEY_PACKAGE_NAME, pp.getPackageName());
-                    xml.attributeInt(null, KEY_PACKAGE_TYPE, pp.getType());
-                    if (Flags.enableSupervisionPackageUsageApis() && pp.getTimeLimit() != null) {
-                        xml.attributeLong(
-                                null, KEY_PACKAGE_TIME_LIMIT_MILLIS, pp.getTimeLimit().toMillis());
-                    }
-                }
-                default -> {
-                    Slog.e(
-                            SupervisionLog.TAG,
-                            "Unsupported policy type: " + policy.getClass().getSimpleName());
-                }
-            }
-
-            xml.endTag(null, KEY_POLICY_HOLDER);
+            writePolicy(xml, policy);
         }
         xml.endTag(null, KEY_POLICIES_LIST);
     }
@@ -476,6 +487,22 @@ public class SupervisionSettings {
         }
     }
 
+    private void writePolicy(TypedXmlSerializer xml, Policy policy)
+            throws XmlPullParserException, IOException {
+        xml.startTag(null, KEY_POLICY_HOLDER);
+        xml.attribute(null, KEY_POLICY_TYPE, policy.getIdentifier());
+
+        // Add policy specific data to the XML.
+        switch (policy) {
+            case PackageUsagePolicy pp -> writePackageUsagePolicy(xml, pp);
+            default -> Slog.e(
+                    SupervisionLog.TAG,
+                    "Unsupported policy type: " + policy.getClass().getSimpleName());
+        }
+
+        xml.endTag(null, KEY_POLICY_HOLDER);
+    }
+
     @Nullable
     private Policy restorePolicyFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
@@ -490,6 +517,17 @@ public class SupervisionSettings {
                 Slog.e(SupervisionLog.TAG, "Unsupported policy type: " + policyType);
                 return null;
             }
+        }
+    }
+
+    private void writePackageUsagePolicy(TypedXmlSerializer xml, PackageUsagePolicy pp)
+            throws IOException {
+        xml.attributeLong(null, KEY_POLICY_VERSION, pp.getVersion());
+        xml.attribute(null, KEY_PACKAGE_NAME, pp.getPackageName());
+        xml.attributeInt(null, KEY_PACKAGE_TYPE, pp.getType());
+        if (Flags.enableSupervisionPackageUsageApis() && pp.getTimeLimit() != null) {
+            xml.attributeLong(
+                    null, KEY_PACKAGE_TIME_LIMIT_MILLIS, pp.getTimeLimit().toMillis());
         }
     }
 
