@@ -605,11 +605,12 @@ public final class ContentCaptureManager {
         synchronized (mLock) {
             if (mMainSession == null) {
                 mMainSession = new MainContentCaptureSession(
-                    mContext,
-                    this,
-                    prepareUiHandler(),
-                    prepareContentCaptureHandler(),
-                    mService
+                        mContext,
+                        this,
+                        prepareUiHandler(),
+                        prepareContentCaptureHandler(),
+                        mService,
+                        new ChoreographerFrameScheduler()
                 );
                 if (sVerbose) Log.v(TAG, "getMainContentCaptureSession(): created " + mMainSession);
             }

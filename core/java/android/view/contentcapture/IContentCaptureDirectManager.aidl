@@ -29,4 +29,8 @@ import android.content.ContentCaptureOptions;
 oneway interface IContentCaptureDirectManager {
     // reason and options are used only for metrics logging.
     void sendEvents(in ParceledListSlice events, int reason, in ContentCaptureOptions options);
+
+    void sendSharedMemory(in ParcelFileDescriptor fd, int size, int sessionId);
+
+    void onContentCaptureFrameCommit(in String contextName, int sessionId);
 }

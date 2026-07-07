@@ -38,6 +38,7 @@ import static android.view.contentcapture.ContentCaptureManager.RESULT_CODE_FALS
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UiThread;
 import android.content.ComponentName;
 import android.content.pm.ParceledListSlice;
 import android.graphics.Insets;
@@ -46,9 +47,13 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IBinder.DeathRecipient;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
+import android.os.SharedMemory;
 import android.os.Trace;
 import android.service.contentcapture.ContentCaptureService;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.text.Selection;
 import android.text.Spannable;
 import android.text.TextUtils;
@@ -56,6 +61,7 @@ import android.util.LocalLog;
 import android.util.Log;
 import android.util.SparseArray;
 import android.util.TimeUtils;
+import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewStructure;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -71,8 +77,10 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.IResultReceiver;
 import com.android.modules.expresslog.Counter;
 
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -93,6 +101,14 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     private static final String CONTENT_CAPTURE_WRONG_THREAD_METRIC_ID =
             "content_capture.value_content_capture_wrong_thread_count";
 
+    private static final int INITIAL_SHARED_MEMORY_SIZE = 1024 * 16; // 16 Kib
+    private static final int MAX_SHARED_MEMORY_SIZE = 1024 * 1024 * 4; // 4 Mib
+
+    private static final int DEFAULT_CCFRAME_DEBOUNCE_THRESHOLD_MS = 200;
+    private static final int DEFAULT_CCFRAME_MAX_RESCHEDULE_DURATION_MS = 2_000;
+
+    private int mCurrentSharedMemorySize = INITIAL_SHARED_MEMORY_SIZE;
+
     // For readability purposes...
     private static final boolean FORCE_FLUSH = true;
 
@@ -109,6 +125,39 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
 
     @NonNull
     private final ContentCaptureManager mManager;
+
+    /**
+     * The shared memory used by Content Capture 2 to record the node hierarchy and contents.
+     */
+    @Hide
+    @Nullable
+    @VisibleForTesting
+    public SharedMemory mSharedMemory;
+
+    /**
+     * The memory-mapped buffer backed by {@link #mSharedMemory}, providing direct read/write
+     * access to the shared memory region.
+     */
+    @Hide
+    @Nullable
+    @VisibleForTesting
+    public ByteBuffer mMappedSharedMemoryBuffer;
+
+    /**
+     * The producer component of the double-buffered architecture, responsible for writing
+     * layout bounds, text updates, and other node properties into the shared memory.
+     */
+    @Hide
+    @Nullable
+    @VisibleForTesting
+    public ContentCaptureDoubleBuffer mContentCaptureFrameDoubleBuffer;
+
+    /**
+     * The {@link ContentCaptureFrameScheduler} instance used to synchronize Content Capture frame
+     * commits with the application's rendering pipeline.
+     */
+    @NonNull
+    private final ContentCaptureFrameScheduler mFrameScheduler;
 
     @NonNull
     private final Handler mUiHandler;
@@ -130,7 +179,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
-    public IContentCaptureDirectManager mDirectServiceInterface;
+    public volatile IContentCaptureDirectManager mDirectServiceInterface;
 
     @Nullable
     private DeathRecipient mDirectServiceVulture;
@@ -180,6 +229,26 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     private final AtomicInteger mWrongThreadCount = new AtomicInteger(0);
 
     /**
+     * The timestamp (in milliseconds) of the most recently recorded Content Capture 2 API event.
+     * This is used to determine if events have settled down before committing a frame.
+     */
+    private long mLastEventTime;
+
+    /**
+     * The timestamp (in milliseconds) indicating when the first frame commit request was
+     * rescheduled due to ongoing events. This tracks the total delay since the initial
+     * attempt to commit a frame.
+     */
+    private long mFirstRescheduledTime;
+
+    /**
+     * A collection of callbacks to be invoked immediately before a frame of Content Capture
+     * events is committed. This allows clients (such as views) to finalize their node
+     * properties (e.g., layout bounds, current text) synchronously.
+     */
+    private final ArrayList<Runnable> mOnNodeTreeCommitListeners;
+
+    /**
      * Binder object used to update the session state.
      */
     @NonNull
@@ -189,6 +258,27 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public ContentProtectionEventProcessor mContentProtectionEventProcessor;
+
+    /**
+     * Runnable instance used to schedule frame commits. Using a stable instance instead of
+     * a method reference (this::commitFrame) ensures that Choreographer.removeCallbacks works
+     * correctly, since method references instantiate a new object every time.
+     */
+    private final Runnable mCommitFrameRunnable = this::commitFrame;
+
+    /**
+     * Indicates whether a frame commit request has already been scheduled via the
+     * {@link Choreographer}. This prevents redundant callbacks from being posted for every
+     * individual event.
+     */
+    private boolean mCommitScheduled = false;
+
+    /**
+     * Indicates whether the session is currently in the process of executing a batch update
+     * and finalizing a frame commit. When true, new commit schedule requests are ignored to
+     * prevent re-entrant or interleaved commits.
+     */
+    private boolean mRunningBatchUpdate = false;
 
     private static class SessionStateReceiver extends IResultReceiver.Stub {
         private final WeakReference<MainContentCaptureSession> mMainSession;
@@ -235,22 +325,190 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
             @NonNull ContentCaptureManager manager,
             @NonNull Handler uiHandler,
             @NonNull Handler contentCaptureHandler,
-            @NonNull IContentCaptureManager systemServerInterface) {
+            @NonNull IContentCaptureManager systemServerInterface,
+            @NonNull ContentCaptureFrameScheduler frameScheduler) {
         mContext = context;
         mManager = manager;
         mUiHandler = uiHandler;
         mContentCaptureHandler = contentCaptureHandler;
         mSystemServerInterface = systemServerInterface;
         mSessionStateReceiver = new SessionStateReceiver(this);
+        mFrameScheduler = frameScheduler;
 
-        if (getContentCaptureVersion() == VERSION_1) {
+        if (sDebug) {
+            Log.d(TAG, "init(): version=" + getContentCaptureVersion());
+        }
+
+        if (isContentCaptureVersion1()) {
             final int logHistorySize = mManager.mOptions.logHistorySize;
             mFlushHistory = logHistorySize > 0 ? new LocalLog(logHistorySize) : null;
             mEventProcessQueue = new ConcurrentLinkedQueue<>();
+            mOnNodeTreeCommitListeners = null;
         } else {
+            // If the current version isn't 1, it must be 2 so we use the `else` statement.
             mFlushHistory = null;
             mEventProcessQueue = null;
+            initializeSharedMemory(mCurrentSharedMemorySize);
+            mOnNodeTreeCommitListeners = new ArrayList<>();
         }
+    }
+
+    /**
+     * Initializes the shared memory region for Content Capture.
+     *
+     * <p>Creates a {@link SharedMemory} instance, maps it with read/write permissions,
+     * and sets up the {@link ContentCaptureDoubleBuffer} wrapper.
+     *
+     * @param size the size of the shared memory region to create
+     */
+    private void initializeSharedMemory(int size) {
+        try {
+            mSharedMemory = SharedMemory.create(
+                    /* name = */ mContext.getPackageName() + "_ContentCaptureSharedMemory",
+                    /* size = */ size
+            );
+            mMappedSharedMemoryBuffer = mSharedMemory.map(
+                    /* prot = */ OsConstants.PROT_READ | OsConstants.PROT_WRITE,
+                    /* offset = */ 0,
+                    /* size = */ size
+            );
+            mContentCaptureFrameDoubleBuffer = ContentCaptureDoubleBuffer.create(
+                    /* buffer = */ mMappedSharedMemoryBuffer
+            );
+        } catch (ErrnoException e) {
+            Log.w(TAG, "Error creating shared memory", e);
+        }
+    }
+
+    private void cleanUpSharedMemory() {
+        if (sDebug) {
+            Log.d(TAG, "Cleaning up shared memory for session " + mId);
+        }
+        if (mMappedSharedMemoryBuffer != null) {
+            SharedMemory.unmap(mMappedSharedMemoryBuffer);
+            mMappedSharedMemoryBuffer = null;
+        }
+        if (mSharedMemory != null) {
+            mSharedMemory.close();
+            mSharedMemory = null;
+        }
+        mContentCaptureFrameDoubleBuffer = null;
+        mCurrentSharedMemorySize = INITIAL_SHARED_MEMORY_SIZE;
+    }
+
+    /**
+     * Initializes the shared memory region if it hasn't been initialized yet, and sends
+     * the file descriptor to the Content Capture Service.
+     *
+     * <p>This method must be called on the UI thread to ensure thread safety of the shared
+     * memory architecture. It checks if the session is still active before performing any
+     * operations to avoid race conditions during session destruction.</p>
+     */
+    @UiThread
+    private void initAndSendSharedMemory() {
+        if (!isContentCaptureEnabled()) {
+            if (sDebug) {
+                Log.d(TAG, "initAndSendSharedMemory: session is already destroyed");
+            }
+            return;
+        }
+        if (mSharedMemory == null) {
+            if (sDebug) {
+                Log.d(TAG, "initAndSendSharedMemory: Re-initializing shared memory");
+            }
+            initializeSharedMemory(mCurrentSharedMemorySize);
+        }
+
+        final IContentCaptureDirectManager connection = mDirectServiceInterface;
+        if (mSharedMemory != null && connection != null) {
+            try (ParcelFileDescriptor pfd = mSharedMemory.getFdDup()) {
+                connection.sendSharedMemory(pfd,
+                        mSharedMemory.getSize(),
+                        mId);
+            } catch (RemoteException | IOException e) {
+                Log.w(TAG, "Error sending SharedMemory " + e);
+            }
+        } else {
+            Log.w(TAG, "initAndSendSharedMemory: mSharedMemory=" + mSharedMemory
+                    + ", connection=" + connection);
+        }
+    }
+
+    /**
+     * Doubles the size of the shared memory by allocating a new shared memory region, then copying
+     * the current contents.
+     */
+    private void resizeSharedMemory() {
+        if (mCurrentSharedMemorySize >= MAX_SHARED_MEMORY_SIZE) {
+            if (sDebug) {
+                Log.w(TAG, "Max shared memory size reached, dropping events.");
+            }
+            if (mContentCaptureFrameDoubleBuffer != null) {
+                mContentCaptureFrameDoubleBuffer.setOomLimitReached();
+            }
+            return;
+        }
+
+        int newSize = mCurrentSharedMemorySize * 2;
+        if (newSize > MAX_SHARED_MEMORY_SIZE) {
+            newSize = MAX_SHARED_MEMORY_SIZE;
+        }
+
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+            Trace.traceBegin(Trace.TRACE_TAG_VIEW, "MCCS:resizeSharedMemory from="
+                    + mCurrentSharedMemorySize + " to=" + newSize);
+        }
+
+        if (sDebug) {
+            Log.i(TAG, "Resizing shared memory from " + mCurrentSharedMemorySize
+                    + " to " + newSize);
+        }
+
+        SharedMemory oldSharedMemory = mSharedMemory;
+        ByteBuffer oldBuffer = mMappedSharedMemoryBuffer;
+
+        try {
+            SharedMemory newSharedMemory = SharedMemory.create(
+                    /* name = */ mContext.getPackageName() + "_ContentCaptureSharedMemory",
+                    /* size = */ newSize
+            );
+            ByteBuffer newBuffer = newSharedMemory.map(
+                    /* prot = */ OsConstants.PROT_READ | OsConstants.PROT_WRITE,
+                    /* offset = */ 0,
+                    /* size = */ newSize
+            );
+
+            mSharedMemory = newSharedMemory;
+            mMappedSharedMemoryBuffer = newBuffer;
+            mCurrentSharedMemorySize = newSize;
+            mContentCaptureFrameDoubleBuffer = mContentCaptureFrameDoubleBuffer.copyTo(newBuffer);
+
+            // Send the new FD to the service.
+            final IContentCaptureDirectManager connection = mDirectServiceInterface;
+            if (connection != null) {
+                try (ParcelFileDescriptor pfd = mSharedMemory.getFdDup()) {
+                    connection.sendSharedMemory(pfd,
+                            mSharedMemory.getSize(),
+                            mId);
+                }
+            }
+
+            if (oldBuffer != null) {
+                SharedMemory.unmap(oldBuffer);
+            }
+            if (oldSharedMemory != null) {
+                oldSharedMemory.close();
+            }
+        } catch (ErrnoException e) {
+            if (sDebug) {
+                Log.w(TAG, "Error resizing shared memory", e);
+            }
+        } catch (RemoteException | IOException e) {
+            if (sDebug) {
+                Log.w(TAG, "Error sending SharedMemory after resize " + e);
+            }
+        }
+        Trace.traceEnd(Trace.TRACE_TAG_VIEW);
     }
 
     private void notifyVirtualChildrenAppeared(@NonNull ContentCaptureSession session,
@@ -366,6 +624,11 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
     @Override
     protected void onDestroy() {
+        if (mCommitScheduled) {
+            mFrameScheduler.removeCallbacks(mCommitFrameRunnable);
+            mCommitScheduled = false;
+        }
+        cleanUpSharedMemory();
         clearAndRunOnContentCaptureThread(() -> {
             try {
                 flush(FLUSH_REASON_SESSION_FINISHED);
@@ -395,6 +658,9 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
             };
             try {
                 binder.linkToDeath(mDirectServiceVulture, 0);
+                if (!isContentCaptureVersion1()) {
+                    runOnUiThread(this::initAndSendSharedMemory);
+                }
             } catch (RemoteException e) {
                 Log.w(TAG, "Failed to link to death on " + binder + ": " + e);
             }
@@ -705,8 +971,141 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     public void flush(@FlushReason int reason) {
         // TODO: b/380381249 renaming the internal APIs to prevent confusions between this and the
         //  public API.
-        if (getContentCaptureVersion() != VERSION_1) return;
+        if (!isContentCaptureVersion1()) return;
         runOnContentCaptureThread(() -> flushImpl(reason));
+    }
+
+    @Override
+    public void internalScheduleNodesCommit() {
+        if (isContentCaptureVersion1()) return;
+
+        // Skip scheduling a commit frame request if we are already finalizing a frame currently.
+        if (mRunningBatchUpdate) return;
+
+        // Instead of the more expensive getCurrentTime functions, we can rely on the last frame
+        // timing since events that happen in the same frame are not semantically differentiated.
+        long now = mFrameScheduler.getLastFrameTimeNanos() / TimeUtils.NANOS_PER_MS;
+        mLastEventTime = now;
+
+        if (mFirstRescheduledTime == 0) {
+            mFirstRescheduledTime = now;
+        }
+
+        if (!mCommitScheduled) {
+            // The event just happened. We should schedule the commit frame at least debounce
+            // threshold into the future.
+            internalScheduleCommitFrame(DEFAULT_CCFRAME_DEBOUNCE_THRESHOLD_MS);
+        }
+    }
+
+    private void internalScheduleCommitFrame(long delayMillis) {
+        if (sDebug) {
+            Log.d(TAG, "internalScheduleCommitFrame");
+        }
+        mCommitScheduled = true;
+        mFrameScheduler.postCallbackDelayed(mCommitFrameRunnable, delayMillis);
+    }
+
+    @Override
+    public void internalAddOnNodesCommitListener(@NonNull Runnable listener) {
+        mOnNodeTreeCommitListeners.add(listener);
+    }
+
+    @Override
+    public void internalRemoveOnNodesCommitListener(@NonNull Runnable listener) {
+        if (mOnNodeTreeCommitListeners != null) {
+            mOnNodeTreeCommitListeners.remove(listener);
+        }
+    }
+
+    /**
+     * Finalizes the current batch of Content Capture updates (referred to as a "frame") and
+     * notifies the Content Capture Service that new data is available in the shared memory.
+     *
+     * <p>Although named "commitFrame" and scheduled via {@link Choreographer} to align with the
+     * rendering pipeline, there is no physical graphics frame being committed, and it does not
+     * perform a traditional buffer swap in the underlying double-buffer. Instead, it serves as
+     * a barrier to:
+     * <ol>
+     *     <li>Trigger all registered {@link Runnable} listeners (via
+     *         {@link #internalAddOnNodesCommitListener(Runnable)}) to allow views to finalize their
+     *         state before sending.</li>
+     *     <li>Mark the accumulated data in the {@link ContentCaptureDoubleBuffer} as ready.</li>
+     *     <li>Notify the service via {@link IContentCaptureDirectManager
+     *         #onContentCaptureFrameCommit(android.content.Context, int)}
+     *         so it can start reading the data from the shared memory.</li>
+     * </ol>
+     * </p>
+     *
+     * <p>This method should only be called by the Choreographer.</p>
+     */
+    private void commitFrame() {
+        mCommitScheduled = false;
+
+        // it is safe to call getFrameTime now because `commitFrame` is only called from a
+        // Choreographer callback.
+        long now = mFrameScheduler.getFrameTime();
+
+        // this value can even be negative
+        long timeSinceLastEvent = now - mLastEventTime;
+        long totalRescheduleDuration = now - mFirstRescheduledTime;
+
+        if (timeSinceLastEvent < DEFAULT_CCFRAME_DEBOUNCE_THRESHOLD_MS
+                && totalRescheduleDuration < DEFAULT_CCFRAME_MAX_RESCHEDULE_DURATION_MS) {
+            if (sVerbose) {
+                Log.v(TAG, "Rescheduling commitFrame: timeSinceLastEvent=" + timeSinceLastEvent
+                        + ", totalRescheduleDuration=" + totalRescheduleDuration);
+            }
+            internalScheduleCommitFrame(DEFAULT_CCFRAME_DEBOUNCE_THRESHOLD_MS - timeSinceLastEvent);
+            return;
+        }
+
+        mFirstRescheduledTime = 0;
+
+        final IContentCaptureDirectManager connection = mDirectServiceInterface;
+        if (connection == null || mContentCaptureFrameDoubleBuffer == null) {
+            if (sVerbose) {
+                Log.w(TAG, "Scheduled frame commit failed because mDirectServiceInterface="
+                        + connection + " mContentCaptureFrameBuffer="
+                        + mContentCaptureFrameDoubleBuffer);
+            }
+            return;
+        }
+
+        mRunningBatchUpdate = true;
+        try {
+            Trace.beginSection("MCCS:commitFrame");
+            for (int i = 0; i < mOnNodeTreeCommitListeners.size(); i++) {
+                try {
+                    mOnNodeTreeCommitListeners.get(i).run();
+                } catch (Exception e) {
+                    Log.e(TAG, "Error running onFrameCommitListener", e);
+                }
+            }
+
+            boolean committed = false;
+            try {
+                committed = mContentCaptureFrameDoubleBuffer.commitFrame();
+            } catch (ContentCaptureSingleBuffer.ContentCaptureOutOfMemory e) {
+                resizeSharedMemory();
+                try {
+                    committed = mContentCaptureFrameDoubleBuffer.commitFrame();
+                } catch (ContentCaptureSingleBuffer.ContentCaptureOutOfMemory e2) {
+                    if (sDebug) {
+                        Log.w(TAG, "Failed to commit frame after resize", e2);
+                    }
+                }
+            }
+
+            if (committed) {
+                connection.onContentCaptureFrameCommit(mContext.mContext, mId);
+            }
+        } catch (RemoteException e) {
+            Log.w(TAG, "Error calling onContentCaptureFrameCommit()", e);
+        } finally {
+            Trace.endSection();
+            mRunningBatchUpdate = false;
+        }
     }
 
     @Override
@@ -856,6 +1255,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         mDirectServiceInterface = null;
         mContentProtectionEventProcessor = null;
         mContentCaptureHandler.removeMessages(MSG_FLUSH);
+        runOnUiThread(() -> cleanUpSharedMemory());
     }
 
     @Override
@@ -927,6 +1327,36 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
+    public void notifyNodeAppearedOrChanged(@NonNull AutofillId id,
+            @Nullable ContentCaptureNodeProperties properties) {
+        if (mContentCaptureFrameDoubleBuffer == null || isContentCaptureVersion1()) {
+            return;
+        }
+        try {
+            mContentCaptureFrameDoubleBuffer.nodeAppearedOrChanged(id, properties);
+            internalScheduleNodesCommit();
+        } catch (ContentCaptureSingleBuffer.ContentCaptureOutOfMemory e) {
+            resizeSharedMemory();
+            try {
+                mContentCaptureFrameDoubleBuffer.nodeAppearedOrChanged(id, properties);
+                internalScheduleNodesCommit();
+            } catch (ContentCaptureSingleBuffer.ContentCaptureOutOfMemory e2) {
+                if (sDebug) {
+                    Log.w(TAG, "Failed to execute action after resize", e2);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void notifyNodeDisappeared(@NonNull AutofillId id) {
+        if (mContentCaptureFrameDoubleBuffer != null && !isContentCaptureVersion1()) {
+            mContentCaptureFrameDoubleBuffer.removeNode(id);
+            internalScheduleNodesCommit();
+        }
+    }
+
+    @Override
     protected void internalNotifySessionResumed() {
         final ContentCaptureEvent event = new ContentCaptureEvent(mId, TYPE_SESSION_RESUMED);
         enqueueEvent(event, FORCE_FLUSH);
@@ -994,7 +1424,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
 
     @Override
     public void notifyWindowBoundsChanged(int sessionId, @NonNull Rect bounds) {
-        if (!isContentCaptureEnabled() || getContentCaptureVersion() != VERSION_1) return;
+        if (!isContentCaptureEnabled() || !isContentCaptureVersion1()) return;
         final ContentCaptureEvent event =
                 new ContentCaptureEvent(sessionId, TYPE_WINDOW_BOUNDS_CHANGED)
                         .setBounds(bounds);
@@ -1055,7 +1485,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     public void notifyContentCaptureEvents(
             @NonNull SparseArray<ArrayList<Object>> contentCaptureEvents) {
         // Although all call sites are guarded, adding one more guard here for safety.
-        if (getContentCaptureVersion() != VERSION_1) return;
+        if (!isContentCaptureVersion1()) return;
         runOnUiThread(() -> {
             prepareViewStructures(contentCaptureEvents);
             runOnContentCaptureThread(() ->

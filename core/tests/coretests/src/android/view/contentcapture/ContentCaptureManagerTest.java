@@ -34,6 +34,8 @@ import android.os.DeadSystemRuntimeException;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.testing.AndroidTestingRunner;
+import android.testing.TestableLooper;
 import android.util.ArrayMap;
 import android.view.WindowManager;
 
@@ -43,7 +45,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.util.Collections;
 import java.util.List;
@@ -55,9 +58,13 @@ import java.util.Set;
  * <p>To run it:
  * {@code atest FrameworksCoreTests:android.view.contentcapture.ContentCaptureManagerTest}
  */
-@RunWith(MockitoJUnitRunner.class)
+@RunWith(AndroidTestingRunner.class)
+@TestableLooper.RunWithLooper
 @SuppressLint("VisibleForTests") // Suppress "method should only be accessed from tests"
 public class ContentCaptureManagerTest {
+
+    @Rule
+    public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
