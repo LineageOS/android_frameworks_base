@@ -115,6 +115,12 @@ interface IVirtualDeviceManager {
     int getDeviceIdForDisplayId(int displayId);
 
     /**
+     * Returns the ID of the device that should be used for device association with Contexts that
+     * are associated with the given display ID.
+     */
+    int getContextDeviceIdForDisplayId(int displayId);
+
+    /**
      * Returns the display name corresponding to the given persistent device ID, if any.
      */
     CharSequence getDisplayNameForPersistentDeviceId(in String persistentDeviceId);

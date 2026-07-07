@@ -1020,7 +1020,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         // Create activity launch transaction.
         final boolean isTransitionForward = r.isTransitionForward();
         final IBinder fragmentToken = r.getTaskFragment().getFragmentToken();
-        final int deviceId = getDeviceIdForDisplayId(r.getDisplayId());
+        final int deviceId = getContextDeviceIdForDisplayId(r.getDisplayId());
         final PersistableBundle persistentState =
                 r.getPersistentSavedState() != null ? r.getPersistentSavedState()
                         : mService.mPackageUpdateManager.getPersistentStateForTask(task);
@@ -1281,6 +1281,17 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             return Context.DEVICE_ID_DEFAULT;
         }
         return virtualDeviceManagerInternal.getDeviceIdForDisplayId(displayId);
+    }
+
+    int getContextDeviceIdForDisplayId(int displayId) {
+        if (displayId == DEFAULT_DISPLAY || displayId == INVALID_DISPLAY) {
+            return Context.DEVICE_ID_DEFAULT;
+        }
+        var virtualDeviceManagerInternal = getVirtualDeviceManagerInternal();
+        if (virtualDeviceManagerInternal == null) {
+            return Context.DEVICE_ID_DEFAULT;
+        }
+        return virtualDeviceManagerInternal.getContextDeviceIdForDisplayId(displayId);
     }
 
     boolean isDeviceOwnerUid(int displayId, int callingUid) {

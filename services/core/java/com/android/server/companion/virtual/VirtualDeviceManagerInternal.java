@@ -189,6 +189,18 @@ public abstract class VirtualDeviceManagerInternal {
      */
     public abstract int getDeviceIdForDisplayId(int displayId);
 
+    /**
+     * Returns the ID of the device which owns the given display for context association.
+     *
+     * <p>In case the virtual display ID is invalid or doesn't belong to a virtual device, or the
+     * device ID should not be associated with a {@link Context}, then
+     * {@link android.content.Context#DEVICE_ID_DEFAULT} is returned.</p>
+     *
+     * <p>The difference with {@link #getDeviceIdForDisplayId(int)} is that some virtual devices
+     * are hidden and should not have their ids exposed in Context's associated with them.</p>
+     */
+    public abstract int getContextDeviceIdForDisplayId(int displayId);
+
     /** Returns the dim duration for the displays of the device with the given ID. */
     public abstract long getDimDurationMillisForDeviceId(int deviceId);
 
