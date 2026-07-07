@@ -345,7 +345,7 @@ public class InputRouteManagerTest {
 
         mInputRouteManager.selectDeviceById(String.valueOf(INPUT_USB_HEADSET_ID));
 
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, atLeastOnce())
                     .setPreferredDeviceForCapturePreset(preset, getUsbHeadsetDeviceAttributes());
         }
@@ -374,7 +374,7 @@ public class InputRouteManagerTest {
 
         mInputRouteManager.selectDevice(builtinMicDevice);
 
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, times(1))
                     .setPreferredDeviceForCapturePreset(preset, getBuiltinMicDeviceAttributes());
         }
@@ -438,7 +438,7 @@ public class InputRouteManagerTest {
 
     @Test
     public void onInitiation_shouldNotApplyDefaultSelectedDeviceToAllPresets() {
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, never())
                     .setPreferredDeviceForCapturePreset(preset, getBuiltinMicDeviceAttributes());
         }
@@ -450,7 +450,7 @@ public class InputRouteManagerTest {
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(devices);
 
         // The added wired headset will NOT be activated.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, never())
                     .setPreferredDeviceForCapturePreset(preset, getWiredHeadsetDeviceAttributes());
         }
@@ -462,7 +462,7 @@ public class InputRouteManagerTest {
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(devices);
 
         // No device will be activated.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, never())
                     .setPreferredDeviceForCapturePreset(preset, getWiredHeadsetDeviceAttributes());
             verify(mAudioManager, never())
@@ -476,7 +476,7 @@ public class InputRouteManagerTest {
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(devices);
 
         // Do not activate since HDMI is not a valid input device.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, never())
                     .setPreferredDeviceForCapturePreset(preset, getHdmiDeviceAttributes());
         }
@@ -488,7 +488,7 @@ public class InputRouteManagerTest {
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(devices);
 
         // Do not activate input since the added device is output.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, never())
                     .setPreferredDeviceForCapturePreset(preset, getUsbHeadsetDeviceAttributes());
         }
@@ -505,7 +505,7 @@ public class InputRouteManagerTest {
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(devices);
 
         // The device should not be activated.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, never())
                     .setPreferredDeviceForCapturePreset(preset, getWiredHeadsetDeviceAttributes());
         }
@@ -522,7 +522,7 @@ public class InputRouteManagerTest {
 
         // It was called once when the device was selected.
         // Default is not applied at devices added call or onAudioDevicesRemoved call.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, times(1))
                     .setPreferredDeviceForCapturePreset(preset, getWiredHeadsetDeviceAttributes());
         }
@@ -548,7 +548,7 @@ public class InputRouteManagerTest {
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesRemoved(devices);
 
         // Called one time when device was selected.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, times(1))
                     .setPreferredDeviceForCapturePreset(
                             preset,
@@ -565,7 +565,7 @@ public class InputRouteManagerTest {
         mInputRouteManager.mAudioDeviceCallback.onAudioDevicesRemoved(devices);
 
         // Should not be called.
-        for (@MediaRecorder.Source int preset : PRESETS) {
+        for (@MediaRecorder.SystemSource int preset : PRESETS) {
             verify(mAudioManager, never())
                     .setPreferredDeviceForCapturePreset(preset, getBuiltinMicDeviceAttributes());
         }

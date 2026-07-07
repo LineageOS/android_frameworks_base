@@ -56,7 +56,8 @@ public final class InputRouteManager {
         MediaRecorder.AudioSource.VOICE_RECOGNITION,
         MediaRecorder.AudioSource.VOICE_COMMUNICATION,
         MediaRecorder.AudioSource.UNPROCESSED,
-        MediaRecorder.AudioSource.VOICE_PERFORMANCE
+        MediaRecorder.AudioSource.VOICE_PERFORMANCE,
+        MediaRecorder.AudioSource.HOTWORD
     };
 
     private final Context mContext;
