@@ -22,13 +22,25 @@ import android.util.Slog
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 
-/** Callback to Launcher overview to notify that add to desktop from overview menu is completed. */
+/**
+ * Observer that tracks transitions related to moving tasks from Overview to desktop mode (either
+ * entering desktop mode or moving a task to a specific desk) and notifies Launcher via callbacks
+ * when they complete.
+ */
 class OverviewToDesktopTransitionObserver(
     private val transitions: Transitions,
     shellInit: ShellInit,
 ) : Transitions.TransitionObserver {
 
-    private val transitionToCallback = mutableMapOf<IBinder?, IMoveToDesktopCallback?>()
+    private val transitionToMoveToDesktop =
+        mutableMapOf<IBinder, MutableList<IMoveToDesktopCallback>>()
+
+    private class PendingMoveToDesk(
+        val callback: IMoveToDeskCallback,
+        val minimizedTaskIds: IntArray,
+    )
+
+    private val transitionToMoveToDesk = mutableMapOf<IBinder, MutableList<PendingMoveToDesk>>()
 
     init {
         shellInit.addInitCallback(::onInit, this)
@@ -38,17 +50,55 @@ class OverviewToDesktopTransitionObserver(
         transitions.registerObserver(this)
     }
 
-    override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
-        try {
-            transitionToCallback[transition]?.onTaskMovedToDesktop()
-            transitionToCallback.clear()
-        } catch (e: RemoteException) {
-            Slog.e(TAG, "onTransitionFinished: Error calling onTaskMovedToDesktop", e)
+    override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
+        val desktopCallbacks = transitionToMoveToDesktop.remove(merged)
+        if (desktopCallbacks != null) {
+            transitionToMoveToDesktop.getOrPut(playing) { mutableListOf() }.addAll(desktopCallbacks)
+        }
+        val deskCallbacks = transitionToMoveToDesk.remove(merged)
+        if (deskCallbacks != null) {
+            transitionToMoveToDesk.getOrPut(playing) { mutableListOf() }.addAll(deskCallbacks)
         }
     }
 
+    override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
+        try {
+            transitionToMoveToDesktop[transition]?.forEach { callback ->
+                callback.onTaskMovedToDesktop()
+            }
+            transitionToMoveToDesktop.clear()
+
+            transitionToMoveToDesk[transition]?.forEach { pendingMove ->
+                val result =
+                    MoveToDeskResult().apply {
+                        type =
+                            if (aborted) MoveToDeskResultType.FAILURE
+                            else MoveToDeskResultType.SUCCESS
+                        minimizedTaskIds = pendingMove.minimizedTaskIds
+                    }
+                pendingMove.callback.onMoveToDeskResult(result)
+            }
+            transitionToMoveToDesk.clear()
+        } catch (e: RemoteException) {
+            Slog.e(TAG, "Error calling callback for transition: $transition", e)
+        }
+    }
+
+    /** Adds a pending callback for a transition that moves a task to the desktop. */
     fun addPendingOverviewTransition(transition: IBinder?, callback: IMoveToDesktopCallback?) {
-        transitionToCallback += transition to callback
+        if (transition == null || callback == null) return
+        transitionToMoveToDesktop.getOrPut(transition) { mutableListOf() }.add(callback)
+    }
+
+    /** Adds a pending callback for a transition that moves a task to a specific desk. */
+    fun addPendingMoveToDeskTransition(
+        transition: IBinder,
+        callback: IMoveToDeskCallback,
+        minimizedTaskIds: IntArray,
+    ) {
+        transitionToMoveToDesk
+            .getOrPut(transition) { mutableListOf() }
+            .add(PendingMoveToDesk(callback, minimizedTaskIds))
     }
 
     companion object {

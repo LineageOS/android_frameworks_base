@@ -125,6 +125,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler;
 import com.android.wm.shell.desktopmode.EnterDesktopTaskTransitionHandler;
+import com.android.wm.shell.desktopmode.MoveTaskFromDeskToDeskTransitionHandler;
 import com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler;
 import com.android.wm.shell.desktopmode.FreeformFallbackTransitionHandler;
 import com.android.wm.shell.desktopmode.FreeformFallbackTransitionObserver;
@@ -886,6 +887,7 @@ public abstract class WMShellModule {
             ReturnToDragStartAnimator returnToDragStartAnimator,
             Optional<DesktopMixedTransitionHandler> desktopMixedTransitionHandler,
             EnterDesktopTaskTransitionHandler enterDesktopTransitionHandler,
+            MoveTaskFromDeskToDeskTransitionHandler moveTaskFromDeskToDeskTransitionHandler,
             ExitDesktopTaskTransitionHandler exitDesktopTransitionHandler,
             DesktopModeDragAndDropTransitionHandler desktopModeDragAndDropTransitionHandler,
             ToggleResizeDesktopTaskTransitionHandler toggleResizeDesktopTaskTransitionHandler,
@@ -957,6 +959,7 @@ public abstract class WMShellModule {
                 returnToDragStartAnimator,
                 desktopMixedTransitionHandler.get(),
                 enterDesktopTransitionHandler,
+                moveTaskFromDeskToDeskTransitionHandler,
                 exitDesktopTransitionHandler,
                 desktopModeDragAndDropTransitionHandler,
                 toggleResizeDesktopTaskTransitionHandler,
@@ -1624,6 +1627,13 @@ public abstract class WMShellModule {
         return new EnterDesktopTaskTransitionHandler(
                 transitions, context, interactionJankMonitor, latencyTracker, animationConfig,
                 desktopConfig);
+    }
+
+    @WMSingleton
+    @Provides
+    static MoveTaskFromDeskToDeskTransitionHandler provideMoveTaskFromDeskToDeskTransitionHandler(
+            Transitions transitions) {
+        return new MoveTaskFromDeskToDeskTransitionHandler(transitions);
     }
 
     @WMSingleton
