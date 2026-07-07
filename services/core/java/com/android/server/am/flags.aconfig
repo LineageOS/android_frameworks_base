@@ -139,13 +139,6 @@ flag {
 }
 
 flag {
-    name: "limit_logcat_collection"
-    namespace: "stability"
-    description: "Limit the number of logcat logs included to fit in dropbox entries"
-    bug: "354138103"
-}
-
-flag {
     name: "enable_long_method_tracing_on_anr_timer"
     namespace: "stability"
     description: "Enable Long Method Tracing for ANR Timer"
