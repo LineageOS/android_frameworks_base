@@ -2981,41 +2981,36 @@
         <attr name="versionMajor" format="integer" />
     </declare-styleable>
 
-    <!-- The <code>memory-budget</code> tag specifies a memory budget for the application.
-         <p>This appears as a child tag of the
-         {@link #AndroidManifestApplication application} tag. -->
-    <!-- Value of the max memory budget in Megabytes. -->
-    <attr name="maxMb" format="integer" />
-
-    <!-- Value of the memory budget state. Must be one of "foreground",
-         "perceptible", "background". -->
-    <attr name="state">
-        <enum name="foreground" value="1" />
-        <enum name="perceptible" value="2" />
-        <enum name="background" value="3" />
-    </attr>
-
-    <!-- Value of the additional bytes per display pixel. Must be a non-negative integer. If
-         this is non-zero then the budget is tweaked by multiplying this value by the number of
-         display pixels on the device. -->
-    <attr name="additionalBytesPerDisplayPixel" format="integer" />
-
-    <!-- Value of the additional memory (in MB) per density level, where ldpi=0.75, mdpi=1.0,
-         hdpi=1.5, etc. The budget is increased by this value multiplied by the density level. -->
-    <attr name="additionalMbPerDensity" format="integer" />
-
-    <!-- Value of the memory budget feature. -->
-    <attr name="feature" format="string" />
-
-    <!-- The <code>memory-budget</code> tag specifies a memory budget for the application.
+    <!-- The <code>memory-budget</code> tag specifies a memory budget for the application or one of
+         its processes.
          <p>This appears as a child tag of the
          {@link #AndroidManifestApplication application} tag. -->
     <declare-styleable name="AndroidManifestMemoryBudget" parent="AndroidManifestApplication">
-        <attr name="maxMb" />
-        <attr name="state" />
-        <attr name="additionalBytesPerDisplayPixel" />
-        <attr name="additionalMbPerDensity" />
-        <attr name="feature" />
+        <!-- Value of the max memory budget in Megabytes. -->
+        <attr name="maxMb" format="integer" />
+
+        <!-- Value of the process state that this memory budget should apply to. Must be one of
+             "foreground", "perceptible", "background". -->
+        <attr name="state">
+            <enum name="foreground" value="100" />
+            <enum name="perceptible" value="200" />
+            <enum name="background" value="300" />
+        </attr>
+
+        <!-- Value of the device form factor that this memory budget should apply to. Currently must
+             be one of "automotive", "leanback", "watch". If no feature is provided, this memory
+             budget can apply generally to any form factor. -->
+        <attr name="feature" format="string" />
+
+        <!-- Value of the additional bytes per display pixel. Must be a non-negative integer. If
+             this is non-zero then the budget is tweaked by multiplying this value by the number of
+             display pixels on the device. -->
+        <attr name="additionalBytesPerDisplayPixel" format="integer" />
+
+        <!-- Value of the additional memory (in MB) per pixel density level, where ldpi=0.75,
+             mdpi=1.0, hdpi=1.5, etc. The budget is increased by this value multiplied by the
+             density level. -->
+        <attr name="additionalMbPerDensity" format="integer" />
     </declare-styleable>
 
 

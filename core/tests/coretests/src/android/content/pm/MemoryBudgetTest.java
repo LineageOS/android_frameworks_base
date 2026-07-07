@@ -40,12 +40,12 @@ public class MemoryBudgetTest {
 
     @Test
     public void testConstructor_valid() {
-        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 20, "feat");
+        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, "feat", 10, 20);
         assertThat(budget.getMaxMb()).isEqualTo(100);
         assertThat(budget.getState()).isEqualTo(MemoryBudget.STATE_FOREGROUND);
+        assertThat(budget.getFeature()).isEqualTo("feat");
         assertThat(budget.getAdditionalBytesPerDisplayPixel()).isEqualTo(10);
         assertThat(budget.getAdditionalMbPerDensity()).isEqualTo(20);
-        assertThat(budget.getFeature()).isEqualTo("feat");
     }
 
     @Test
@@ -56,12 +56,6 @@ public class MemoryBudgetTest {
                 () -> new MemoryBudget(-1, MemoryBudget.STATE_FOREGROUND));
         assertThrows(IllegalArgumentException.class,
                 () -> new MemoryBudget(MemoryBudget.MAX_MAXMB + 1, MemoryBudget.STATE_FOREGROUND));
-    }
-
-    @Test
-    public void testConstructor_invalidState() {
-        assertThrows(IllegalArgumentException.class, () -> new MemoryBudget(100, 0));
-        assertThrows(IllegalArgumentException.class, () -> new MemoryBudget(100, 4));
     }
 
     @Test
@@ -85,10 +79,10 @@ public class MemoryBudgetTest {
     @Test
     public void testConstructor_invalidFeature() {
         assertThrows(NullPointerException.class,
-                () -> new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 0, 0, null));
+                () -> new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, null, 0, 0));
         String longFeature = "a".repeat(MemoryBudget.MAX_FEATURE_LENGTH + 1);
         assertThrows(IllegalArgumentException.class,
-                () -> new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 0, 0, longFeature));
+                () -> new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, longFeature, 0, 0));
     }
 
     @Test
@@ -106,7 +100,7 @@ public class MemoryBudgetTest {
     @Test
     public void testParceling() {
         MemoryBudget budget =
-                new MemoryBudget(50, MemoryBudget.STATE_PERCEPTIBLE, 100, 5, "test_feature");
+                new MemoryBudget(50, MemoryBudget.STATE_PERCEPTIBLE, "test_feature", 100, 5);
         Parcel parcel = Parcel.obtain();
         budget.writeToParcel(parcel, 0);
         parcel.setDataPosition(0);
@@ -119,9 +113,9 @@ public class MemoryBudgetTest {
 
     @Test
     public void testEqualsAndHashCode() {
-        MemoryBudget b1 = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 20, "feat");
-        MemoryBudget b2 = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 20, "feat");
-        MemoryBudget b3 = new MemoryBudget(101, MemoryBudget.STATE_FOREGROUND, 10, 20, "feat");
+        MemoryBudget b1 = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, "feat", 10, 20);
+        MemoryBudget b2 = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, "feat", 10, 20);
+        MemoryBudget b3 = new MemoryBudget(101, MemoryBudget.STATE_FOREGROUND, "feat", 10, 20);
 
         assertThat(b1).isEqualTo(b2);
         assertThat(b1.hashCode()).isEqualTo(b2.hashCode());
@@ -132,9 +126,9 @@ public class MemoryBudgetTest {
     @Test
     public void testAddBudget_replace() {
         List<MemoryBudget> list = new ArrayList<>();
-        MemoryBudget b1 = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 0, 0, "f1");
-        MemoryBudget b2 = new MemoryBudget(200, MemoryBudget.STATE_FOREGROUND, 0, 0, "f1");
-        MemoryBudget b3 = new MemoryBudget(150, MemoryBudget.STATE_BACKGROUND, 0, 0, "f1");
+        MemoryBudget b1 = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, "f1", 0, 0);
+        MemoryBudget b2 = new MemoryBudget(200, MemoryBudget.STATE_FOREGROUND, "f1", 0, 0);
+        MemoryBudget b3 = new MemoryBudget(150, MemoryBudget.STATE_BACKGROUND, "f1", 0, 0);
 
         MemoryBudget.addBudget(list, b1);
         assertThat(list).containsExactly(b1);
@@ -151,10 +145,10 @@ public class MemoryBudgetTest {
         List<MemoryBudget> list = new ArrayList<>();
         for (int i = 0; i < MemoryBudget.MAX_BUDGETS; i++) {
             MemoryBudget.addBudget(list,
-                    new MemoryBudget(1, MemoryBudget.STATE_FOREGROUND, 0, 0, "f" + i));
+                    new MemoryBudget(1, MemoryBudget.STATE_FOREGROUND, "f" + i, 0, 0));
         }
 
-        MemoryBudget extra = new MemoryBudget(1, MemoryBudget.STATE_FOREGROUND, 0, 0, "extra");
+        MemoryBudget extra = new MemoryBudget(1, MemoryBudget.STATE_FOREGROUND, "extra", 0, 0);
         assertThrows(IllegalArgumentException.class, () -> MemoryBudget.addBudget(list, extra));
     }
 

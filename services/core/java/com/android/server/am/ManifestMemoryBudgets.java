@@ -85,17 +85,17 @@ public final class ManifestMemoryBudgets {
                 if (pm == null) {
                     pm = context.getPackageManager();
                 }
-                if (feature.equals(PackageManager.FEATURE_AUTOMOTIVE)) {
+                if (feature.equals(MemoryBudget.FEATURE_AUTOMOTIVE)) {
                     if (isAuto == null) {
                         isAuto = pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
                     }
                     applicable = isAuto;
-                } else if (feature.equals(PackageManager.FEATURE_LEANBACK)) {
+                } else if (feature.equals(MemoryBudget.FEATURE_LEANBACK)) {
                     if (isTv == null) {
                         isTv = pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK);
                     }
                     applicable = isTv;
-                } else if (feature.equals(PackageManager.FEATURE_WATCH)) {
+                } else if (feature.equals(MemoryBudget.FEATURE_WATCH)) {
                     if (isWatch == null) {
                         isWatch = pm.hasSystemFeature(PackageManager.FEATURE_WATCH);
                     }
