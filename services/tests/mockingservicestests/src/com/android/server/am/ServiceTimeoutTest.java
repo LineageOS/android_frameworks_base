@@ -40,7 +40,6 @@ import android.content.pm.PackageManagerInternal;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -138,7 +137,6 @@ public final class ServiceTimeoutTest {
     }
 
     @SuppressWarnings("GuardedBy")
-    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     @Test
     public void testServiceTimeoutAndProcessKillNative() throws Exception {
         testServiceTimeoutAndProcessKillVariant(/*isNativeService=*/ true);
@@ -149,7 +147,6 @@ public final class ServiceTimeoutTest {
         testServiceTimeoutRescheduledVariant(/*isNativeService=*/ false);
     }
 
-    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     @Test
     public void testServiceTimeoutRescheduledNative() throws Exception {
         testServiceTimeoutRescheduledVariant(/*isNativeService=*/ true);

@@ -163,7 +163,6 @@ public class ApplicationStartInfoTest {
     }
 
     @Test
-    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     public void testApplicationStartInfoNative() throws Exception {
         testApplicationStartInfoVariant(/*isNativeService=*/ true);
     }
@@ -502,7 +501,6 @@ public class ApplicationStartInfoTest {
 
     @SuppressWarnings("GuardedBy")
     @Test
-    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     public void testInProgressRecordsLimitNative() throws Exception {
         testInProgressRecordsLimitVariant(/*isNativeService=*/ true);
     }
@@ -554,7 +552,6 @@ public class ApplicationStartInfoTest {
     }
 
     @Test
-    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     public void testHistoricalRecordsOrderingNative() throws Exception {
         testHistoricalRecordsOrderingVariant(/*isNativeService=*/ true);
     }
@@ -738,7 +735,6 @@ public class ApplicationStartInfoTest {
     }
 
     @Test
-    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     public void testTimestampAddedToCorrectRecordNative() throws Exception {
         testTimestampAddedToCorrectRecordVariant(/*isNativeService=*/ true);
     }

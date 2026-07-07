@@ -249,7 +249,6 @@ public class ApplicationExitInfoTest {
     }
 
     @Test
-    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     public void testApplicationExitInfoNative() throws Exception {
         testApplicationExitInfoVariant(/*isNativeService=*/ true);
     }
