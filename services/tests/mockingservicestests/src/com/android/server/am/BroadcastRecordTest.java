@@ -48,7 +48,6 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.app.AppProtoEnums;
@@ -803,10 +802,9 @@ public class BroadcastRecordTest {
         final int appUid = 10123;
         final int pccUid = 10456;
         final int callingUid = 10789;
-        final int callingPid = 12345;
 
         // Create a ResolveInfo with a spied ActivityInfo that returns a PCC UID
-        ResolveInfo resolveInfo = createResolveInfoWithProcessName(PACKAGE1, appUid, PACKAGE1);
+        ResolveInfo resolveInfo = createResolveInfo(PACKAGE1, appUid);
         ActivityInfo activityInfo = spy(resolveInfo.activityInfo);
         doReturn(pccUid).when(activityInfo).getUid();
         resolveInfo.activityInfo = activityInfo;
@@ -821,7 +819,7 @@ public class BroadcastRecordTest {
                 mProcess,
                 "caller.pkg",
                 null, // callerFeatureId
-                callingPid, // callingPid
+                123, // callingPid
                 callingUid,
                 false, // callerInstantApp
                 null, // resolvedType
@@ -848,81 +846,16 @@ public class BroadcastRecordTest {
 
         // Mock service calls
         doReturn(true).when(mService).isSingleton(any(), any(), any(), anyInt());
-        doReturn(true).when(mService).isValidSingletonCall(
-                eq(PACKAGE1), eq(callingUid), eq(pccUid));
+        doReturn(true).when(mService).isValidSingletonCall(callingUid, pccUid);
 
         // Act
         record.applySingletonPolicy(mService);
 
         // Assert
         // Verify that isValidSingletonCall was checked with the PCC UID
-        verify(mService).isValidSingletonCall(eq(PACKAGE1), eq(callingUid), eq(pccUid));
+        verify(mService).isValidSingletonCall(callingUid, pccUid);
         // Verify that the activity info was updated for the system user
         verify(mService).getActivityInfoForUser(eq(activityInfo), eq(UserHandle.USER_SYSTEM));
-    }
-
-    @Test
-    public void testApplySingletonPolicy_invalidSingletonCall_doesNotUpdateActivityInfo() {
-        final int appUid = 10123;
-        final int pccUid = 10456;
-        final int callingUid = 10789;
-        final int callingPid = 12345;
-
-        // Create a ResolveInfo with a spied ActivityInfo that returns a PCC UID
-        ResolveInfo resolveInfo = createResolveInfoWithProcessName(PACKAGE1, appUid, PACKAGE1);
-        ActivityInfo activityInfo = spy(resolveInfo.activityInfo);
-        doReturn(pccUid).when(activityInfo).getUid();
-        resolveInfo.activityInfo = activityInfo;
-
-        List<Object> receivers = new ArrayList<>();
-        receivers.add(resolveInfo);
-
-        // Create a BroadcastRecord with a non-system calling UID
-        BroadcastRecord record = new BroadcastRecord(
-                mQueue,
-                new Intent("test.action.APPLY_SINGLETON_POLICY"),
-                mProcess,
-                "caller.pkg",
-                null, // callerFeatureId
-                callingPid, // callingPid
-                callingUid,
-                false, // callerInstantApp
-                null, // resolvedType
-                null, // requiredPermissions
-                null, // excludedPermissions
-                null, // excludedPackages
-                0, // appOp
-                null, // options
-                receivers,
-                null, // resultToApp
-                null, // resultTo
-                0, // resultCode
-                null, // resultData
-                null, // resultExtras
-                false, // serialized
-                false, // sticky
-                false, // initialSticky
-                UserHandle.USER_SYSTEM,
-                BackgroundStartPrivileges.NONE,
-                false, // timeoutExempt
-                null, // filterExtrasForReceiver
-                PROCESS_STATE_UNKNOWN,
-                mPlatformCompat);
-
-        // Mock service calls
-        doReturn(true).when(mService).isSingleton(any(), any(), any(), anyInt());
-        // Return false for isValidSingletonCall
-        doReturn(false).when(mService).isValidSingletonCall(
-                eq(PACKAGE1), eq(callingUid), eq(pccUid));
-
-        // Act
-        record.applySingletonPolicy(mService);
-
-        // Assert
-        // Verify that isValidSingletonCall was checked with the PCC UID
-        verify(mService).isValidSingletonCall(eq(PACKAGE1), eq(callingUid), eq(pccUid));
-        // Verify that the activity info was NOT updated for the system user
-        verify(mService, never()).getActivityInfoForUser(any(), anyInt());
     }
 
     private void testLogBroadcastProcessedEventRecord(int times) {

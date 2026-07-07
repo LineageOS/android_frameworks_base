@@ -274,7 +274,6 @@ public final class ContentProviderHelperTest {
 
         ProviderInfo providerInfo = createProviderInfo(TEST_PACKAGE_NAME, TEST_PROVIDER_CLASS,
                 TEST_PROVIDER_NAME, 0);
-        providerInfo.processName = "system";
 
         doReturn(providerInfo).when(mPackageManager).resolveContentProvider(
                 eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
@@ -327,7 +326,7 @@ public final class ContentProviderHelperTest {
                 eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
 
         doReturn(true).when(mService).isSingleton(any(), any(), any(), anyInt());
-        doReturn(true).when(mService).isValidSingletonCall(any(), anyInt(), anyInt());
+        doReturn(true).when(mService).isValidSingletonCall(anyInt(), anyInt());
         doReturn(true).when(mService).isSystemUserOnly(anyInt());
 
         assertNotNull(mHelper.getContentProviderExternalUnchecked(TEST_PROVIDER_NAME, null,
