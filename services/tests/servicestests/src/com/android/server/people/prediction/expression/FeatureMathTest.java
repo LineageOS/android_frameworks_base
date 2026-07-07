@@ -53,6 +53,24 @@ public final class FeatureMathTest {
     private static final Operator OP_SUM = new Operator.Builder(Operator.SUM).build();
     private static final Operator OP_SUM_REDUCE =
             new Operator.Builder(Operator.SUM).setReduce(true).build();
+    private static final Operator OP_PRODUCT = new Operator.Builder(Operator.PRODUCT).build();
+    private static final Operator OP_PRODUCT_REDUCE =
+            new Operator.Builder(Operator.PRODUCT).setReduce(true).build();
+    private static final Operator OP_MEAN = new Operator.Builder(Operator.MEAN).build();
+    private static final Operator OP_MEDIAN = new Operator.Builder(Operator.MEDIAN).build();
+    private static final Operator OP_MIN = new Operator.Builder(Operator.MIN).build();
+    private static final Operator OP_MIN_REDUCE =
+            new Operator.Builder(Operator.MIN).setReduce(true).build();
+    private static final Operator OP_MAX = new Operator.Builder(Operator.MAX).build();
+    private static final Operator OP_MAX_REDUCE =
+            new Operator.Builder(Operator.MAX).setReduce(true).build();
+    private static final Operator OP_AND = new Operator.Builder(Operator.AND).build();
+    private static final Operator OP_AND_REDUCE =
+            new Operator.Builder(Operator.AND).setReduce(true).build();
+    private static final Operator OP_OR = new Operator.Builder(Operator.OR).build();
+    private static final Operator OP_OR_REDUCE =
+            new Operator.Builder(Operator.OR).setReduce(true).build();
+    private static final Operator OP_CONCAT = new Operator.Builder(Operator.CONCAT).build();
     private static final Operator OP_DIV = new Operator.Builder(Operator.DIV).build();
     private static final Operator OP_POW = new Operator.Builder(Operator.POW).build();
     private static final Operator OP_LOG = new Operator.Builder(Operator.LOG).build();
@@ -976,12 +994,11 @@ public final class FeatureMathTest {
     }
 
     @Test
-    public void testApplyList_sum_emptyFeature_fail() {
+    public void testApplyList_sum_emptyFeature_ignored_pass() {
         Feature f = Feature.longFeature(10L);
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> FeatureMath.applyList(
-                        OP_SUM, List.of(Feature.longFeature(Collections.emptyList()), f)));
+        Feature res = FeatureMath.applyList(
+                OP_SUM, List.of(Feature.longFeature(Collections.emptyList()), f));
+        assertEquals(f.getLongValues(), res.getLongValues());
     }
 
     @Test
@@ -1000,5 +1017,322 @@ public final class FeatureMathTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> FeatureMath.applyList(OP_SUM, List.of(fLong, fString)));
+    }
+
+    @Test
+    public void testApplyList_sum_typePromotion_pass() {
+        Feature f1 = Feature.longFeature(10L, 20L);
+        Feature f2 = Feature.doubleFeature(30.0, 40.0);
+        Feature f3 = Feature.booleanFeature(true, false);
+        Feature res = FeatureMath.applyList(OP_SUM, List.of(f1, f2, f3));
+        assertEquals(List.of(41.0, 60.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyList_sum_emptyDouble_validLong_promotesToDouble() {
+        Feature fEmptyDouble = Feature.doubleFeature(Collections.emptyList());
+        Feature fValidLong = Feature.longFeature(10L, 20L);
+        Feature res = FeatureMath.applyList(OP_SUM, List.of(fEmptyDouble, fValidLong));
+        assertEquals(Feature.KIND_DOUBLE, res.getKind());
+        assertEquals(List.of(10.0, 20.0), res.getDoubleValues());
+    }
+
+    // =============================================================================================
+    // PRODUCT (List Operator)
+    // =============================================================================================
+
+    @Test
+    public void testApplyList_product_elementWise_pass() {
+        Feature f1 = Feature.longFeature(2L);
+        Feature f2 = Feature.longFeature(3L, 4L);
+        Feature res = FeatureMath.applyList(OP_PRODUCT, List.of(f1, f2));
+        assertEquals(List.of(6L, 8L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyList_product_reduce_pass() {
+        Feature f1 = Feature.longFeature(2L);
+        Feature f2 = Feature.longFeature(3L, 4L);
+        Feature res = FeatureMath.applyList(OP_PRODUCT_REDUCE, List.of(f1, f2));
+        assertEquals(List.of(24L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyList_product_emptyFeature_ignored_pass() {
+        Feature f = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyList(
+                OP_PRODUCT, List.of(Feature.longFeature(Collections.emptyList()), f));
+        assertEquals(f.getLongValues(), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyList_product_mismatchedSizes_fail() {
+        Feature f1 = Feature.longFeature(10L, 20L);
+        Feature f2 = Feature.longFeature(10L, 20L, 30L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_PRODUCT, List.of(f1, f2)));
+    }
+
+    @Test
+    public void testApplyList_product_typePromotion_pass() {
+        Feature f1 = Feature.longFeature(2L, 3L);
+        Feature f2 = Feature.doubleFeature(4.0, 5.0);
+        Feature f3 = Feature.booleanFeature(true, false);
+        Feature res = FeatureMath.applyList(OP_PRODUCT, List.of(f1, f2, f3));
+        assertEquals(List.of(8.0, 0.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyList_product_unpromotableKinds_fail() {
+        Feature fLong = Feature.longFeature(10L);
+        Feature fString = Feature.stringFeature(List.of("a"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_PRODUCT, List.of(fLong, fString)));
+    }
+
+    // =============================================================================================
+    // MEAN (List Operator)
+    // =============================================================================================
+
+    @Test
+    public void testApplyList_mean_valid_pass() {
+        Feature f1 = Feature.longFeature(10L, 20L);
+        Feature f2 = Feature.doubleFeature(30.0);
+        Feature res = FeatureMath.applyList(OP_MEAN, List.of(f1, f2));
+        assertEquals(1, res.getDoubleValues().size());
+        assertEquals(20.0, res.getDoubleValues().get(0), 0.00001);
+    }
+
+    @Test
+    public void testApplyList_mean_emptyFeature_ignored_pass() {
+        Feature f1 = Feature.longFeature(Collections.emptyList());
+        Feature f2 = Feature.longFeature(10L, 20L);
+        Feature res = FeatureMath.applyList(OP_MEAN, List.of(f1, f2));
+        assertEquals(1, res.getDoubleValues().size());
+        assertEquals(15.0, res.getDoubleValues().get(0), 0.00001);
+    }
+
+    @Test
+    public void testApplyList_mean_allEmptyFeatures_emptyResult_pass() {
+        Feature f1 = Feature.longFeature(Collections.emptyList());
+        Feature f2 = Feature.doubleFeature(Collections.emptyList());
+        Feature res = FeatureMath.applyList(OP_MEAN, List.of(f1, f2));
+        assertEquals(0, res.getDoubleValues().size());
+    }
+
+    @Test
+    public void testApplyList_mean_nonNumeric_fail() {
+        Feature f1 = Feature.longFeature(10L);
+        Feature f2 = Feature.stringFeature("a");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_MEAN, List.of(f1, f2)));
+    }
+
+    @Test
+    public void testApplyList_mean_singleOperand_pass() {
+        Feature f = Feature.longFeature(10L, 20L);
+        Feature res = FeatureMath.applyList(OP_MEAN, List.of(f));
+        assertEquals(1, res.getDoubleValues().size());
+        assertEquals(15.0, res.getDoubleValues().get(0), 0.00001);
+    }
+
+    // =============================================================================================
+    // MEDIAN (List Operator)
+    // =============================================================================================
+
+    @Test
+    public void testApplyList_median_odd_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.doubleFeature(20.0);
+        Feature res = FeatureMath.applyList(OP_MEDIAN, List.of(f1, f2));
+        assertEquals(1, res.getDoubleValues().size());
+        assertEquals(20.0, res.getDoubleValues().get(0), 0.00001);
+    }
+
+    @Test
+    public void testApplyList_median_even_pass() {
+        Feature f1 = Feature.longFeature(10L, 40L);
+        Feature f2 = Feature.doubleFeature(20.0, 30.0);
+        Feature res = FeatureMath.applyList(OP_MEDIAN, List.of(f1, f2));
+        assertEquals(1, res.getDoubleValues().size());
+        assertEquals(25.0, res.getDoubleValues().get(0), 0.00001);
+    }
+
+    @Test
+    public void testApplyList_median_emptyFeature_ignored_pass() {
+        Feature f1 = Feature.longFeature(Collections.emptyList());
+        Feature f2 = Feature.longFeature(10L, 30L, 20L);
+        Feature res = FeatureMath.applyList(OP_MEDIAN, List.of(f1, f2));
+        assertEquals(1, res.getDoubleValues().size());
+        assertEquals(20.0, res.getDoubleValues().get(0), 0.00001);
+    }
+
+    @Test
+    public void testApplyList_median_allEmptyFeatures_emptyResult_pass() {
+        Feature f1 = Feature.longFeature(Collections.emptyList());
+        Feature f2 = Feature.doubleFeature(Collections.emptyList());
+        Feature res = FeatureMath.applyList(OP_MEDIAN, List.of(f1, f2));
+        assertEquals(0, res.getDoubleValues().size());
+    }
+
+    @Test
+    public void testApplyList_median_singleOperand_pass() {
+        Feature f = Feature.longFeature(10L, 30L, 20L);
+        Feature res = FeatureMath.applyList(OP_MEDIAN, List.of(f));
+        assertEquals(1, res.getDoubleValues().size());
+        assertEquals(20.0, res.getDoubleValues().get(0), 0.00001);
+    }
+
+    // =============================================================================================
+    // MIN / MAX (List Operators)
+    // =============================================================================================
+
+    @Test
+    public void testApplyList_min_elementWise_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.doubleFeature(20.0, 15.0);
+        Feature res = FeatureMath.applyList(OP_MIN, List.of(f1, f2));
+        assertEquals(List.of(10.0, 15.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyList_min_reduce_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.doubleFeature(20.0, 5.0);
+        Feature res = FeatureMath.applyList(OP_MIN_REDUCE, List.of(f1, f2));
+        assertEquals(List.of(5.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyList_max_elementWise_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.doubleFeature(20.0, 15.0);
+        Feature res = FeatureMath.applyList(OP_MAX, List.of(f1, f2));
+        assertEquals(List.of(20.0, 30.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyList_max_reduce_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.doubleFeature(20.0, 50.0);
+        Feature res = FeatureMath.applyList(OP_MAX_REDUCE, List.of(f1, f2));
+        assertEquals(List.of(50.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyList_minMax_unpromotableKinds_fail() {
+        Feature fLong = Feature.longFeature(10L);
+        Feature fString = Feature.stringFeature(List.of("a"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_MIN, List.of(fLong, fString)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_MAX, List.of(fLong, fString)));
+    }
+
+    // =============================================================================================
+    // AND / OR (List Operators)
+    // =============================================================================================
+
+    @Test
+    public void testApplyList_and_elementWise_pass() {
+        Feature f1 = Feature.booleanFeature(true, true);
+        Feature f2 = Feature.booleanFeature(true, false);
+        Feature res = FeatureMath.applyList(OP_AND, List.of(f1, f2));
+        assertEquals(List.of(true, false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyList_and_reduce_pass() {
+        Feature f1 = Feature.booleanFeature(true, true);
+        Feature f2 = Feature.booleanFeature(true, false);
+        Feature res = FeatureMath.applyList(OP_AND_REDUCE, List.of(f1, f2));
+        assertEquals(List.of(false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyList_or_elementWise_pass() {
+        Feature f1 = Feature.booleanFeature(false, false);
+        Feature f2 = Feature.booleanFeature(true, false);
+        Feature res = FeatureMath.applyList(OP_OR, List.of(f1, f2));
+        assertEquals(List.of(true, false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyList_or_reduce_pass() {
+        Feature f1 = Feature.booleanFeature(false, false);
+        Feature f2 = Feature.booleanFeature(true, false);
+        Feature res = FeatureMath.applyList(OP_OR_REDUCE, List.of(f1, f2));
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyList_and_nonBoolean_fail() {
+        Feature f1 = Feature.booleanFeature(true);
+        Feature f2 = Feature.longFeature(10L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_AND, List.of(f1, f2)));
+    }
+
+    // =============================================================================================
+    // CONCAT (List Operator)
+    // =============================================================================================
+
+    @Test
+    public void testApplyList_concat_long_pass() {
+        Feature f1 = Feature.longFeature(10L);
+        Feature f2 = Feature.longFeature(20L, 30L);
+        Feature res = FeatureMath.applyList(OP_CONCAT, List.of(f1, f2));
+        assertEquals(List.of(10L, 20L, 30L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyList_concat_string_pass() {
+        Feature f1 = Feature.stringFeature("a");
+        Feature f2 = Feature.stringFeature("b", "c");
+        Feature res = FeatureMath.applyList(OP_CONCAT, List.of(f1, f2));
+        assertEquals(List.of("a", "b", "c"), res.getStringValues());
+    }
+
+    @Test
+    public void testApplyList_concat_bytes_pass() {
+        Feature f1 = Feature.bytesFeature(new byte[]{1});
+        Feature f2 = Feature.bytesFeature(new byte[]{2}, new byte[]{3});
+        Feature res = FeatureMath.applyList(OP_CONCAT, List.of(f1, f2));
+        assertEquals(3, res.getBytesValues().size());
+        assertEquals(1, res.getBytesValues().get(0)[0]);
+        assertEquals(2, res.getBytesValues().get(1)[0]);
+        assertEquals(3, res.getBytesValues().get(2)[0]);
+    }
+
+    @Test
+    public void testApplyList_concat_incompatible_fail() {
+        Feature f1 = Feature.stringFeature("a");
+        Feature f2 = Feature.longFeature(10L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_CONCAT, List.of(f1, f2)));
+    }
+
+    @Test
+    public void testApplyList_concat_mixedNumeric_fail() {
+        Feature f1 = Feature.longFeature(10L);
+        Feature f2 = Feature.doubleFeature(20.0);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyList(OP_CONCAT, List.of(f1, f2)));
+    }
+
+    @Test
+    public void testApplyList_concat_emptyFeatures_pass() {
+        Feature f1 = Feature.stringFeature(Collections.emptyList());
+        Feature f2 = Feature.stringFeature("a");
+        Feature res = FeatureMath.applyList(OP_CONCAT, List.of(f1, f2));
+        assertEquals(List.of("a"), res.getStringValues());
     }
 }
