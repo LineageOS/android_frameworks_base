@@ -1078,7 +1078,6 @@ public class WindowDecorationTests extends ShellTestCase {
                 builder.setToken(token).setBounds(TASK_BOUNDS).build();
         final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
         mRelayoutParams.mIsCaptionVisible = true;
-        mRelayoutParams.mShouldSetAppBounds = true;
 
         windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
         verify(mMockWindowContainerTransaction, never()).setAppBounds(eq(token), any());

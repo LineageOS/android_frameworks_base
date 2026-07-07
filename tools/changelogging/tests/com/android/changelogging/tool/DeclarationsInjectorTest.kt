@@ -558,7 +558,7 @@ class DeclarationsInjectorTest : TestBase() {
         val types =
             listOf(
                 TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnimationAdapter"),
+                TrackedType(classFqn = "com.example.AnimationAdapter", isPolymorphic = true),
             )
 
         val fields =
@@ -569,7 +569,6 @@ class DeclarationsInjectorTest : TestBase() {
                     "com.example.AnimationAdapter",
                     true,
                     proto = emptyList(),
-                    isPolymorphic = true,
                     nullable = true,
                 ),
                 TrackedField(
@@ -2033,6 +2032,7 @@ class DeclarationsInjectorTest : TestBase() {
     ): List<CodeChange> {
         try {
             val graph = TrackedGraph(types, fields, nonInstrumentableClasses)
+            PolymorphismAnalyzer().analyze(graph)
             ImmutabilityAnalyzer().analyze(graph)
             DirtyBitAssigner().assign(graph)
             val psiFile = setUpTestEnvironment(originalCode)

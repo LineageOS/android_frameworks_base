@@ -46,7 +46,6 @@ import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETAC
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_ATOMIC_TRAVERSAL_BARRIER;
-import static android.view.flags.Flags.FLAG_HOLDBACK_ATOMIC_TRAVERSAL_BARRIER;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 
@@ -2836,7 +2835,6 @@ public class ViewRootImplTest {
 
     @Test
     @EnableFlags(FLAG_ATOMIC_TRAVERSAL_BARRIER)
-    @DisableFlags(FLAG_HOLDBACK_ATOMIC_TRAVERSAL_BARRIER)
     public void testTraversalBarrierStress() throws Exception {
         Field barrierEnabledField = ViewRootImpl.class.getDeclaredField("mAtomicTraversalBarrier");
         barrierEnabledField.setAccessible(true);

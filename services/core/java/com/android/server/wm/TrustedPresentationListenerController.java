@@ -16,7 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.companion.virtualdevice.flags.Flags.computerControlAccess;
 import static android.graphics.Matrix.MSCALE_X;
 import static android.graphics.Matrix.MSCALE_Y;
 import static android.graphics.Matrix.MSKEW_X;

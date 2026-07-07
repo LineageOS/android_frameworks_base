@@ -893,4 +893,8 @@ interface IAudioService {
     @EnforcePermission("MODIFY_PHONE_STATE")
     IAudioModeSession createAudioModeSession(in AudioModeSessionRequest request,
             in IAudioModeSessionCallback callback);
+
+    @EnforcePermission("MODIFY_PHONE_STATE")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)")
+    int getModeSessionSupport();
 }

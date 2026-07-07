@@ -24,11 +24,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
-import com.android.systemui.kairos.State
-import com.android.systemui.kairos.kairos
-import com.android.systemui.kairos.mapCheap
 import com.android.systemui.kairos.runKairosTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
@@ -38,7 +34,6 @@ import com.android.systemui.statusbar.notification.stack.data.repository.headsUp
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -64,8 +59,8 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             assertThat(chips).containsKey(fakeActiveMediaData.instanceId)
 
             val mediaChipInteractor = chips[fakeActiveMediaData.instanceId]!!
-            val session = mediaChipInteractor.session.sample()
-            assertThat(session.key).isEqualTo(fakeActiveMediaData.instanceId)
+            val session = mediaChipInteractor.sample().sessionId
+            assertThat(session).isEqualTo(fakeActiveMediaData.instanceId)
         }
 
     @Test
@@ -101,21 +96,8 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             val chips = underTest.chipsById.sample()
             val mediaChipInteractor = chips[fakeActiveMediaData.instanceId]!!
 
-            // Activate showMediaAlert spec
-            lateinit var alertCompleted: State<Boolean>
-            testScope.backgroundScope.launch {
-                kairos.activateSpec {
-                    alertCompleted =
-                        mediaChipInteractor
-                            .showMediaAlert()
-                            .applySpec()
-                            .mapCheap { true }
-                            .holdState(false)
-                }
-            }
-
-            // It should be waiting for isShowing to become true (pinned)
-            assertThat(alertCompleted.sample()).isFalse()
+            // Show the alert
+            mediaChipInteractor.sample().showMediaAlert()
 
             // Verify it called showMediaAlert
             val rowRepo =
@@ -126,10 +108,15 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             // Simulate pinned
             rowRepo.pinnedStatus.value = PinnedStatus.PinnedBySystem
 
+            // It should be waiting for isShowing to become false (unpinned)
+            assertThat(headsUpNotificationRepository.removedAlerts)
+                .doesNotContain(fakeActiveMediaData.instanceId.toString())
+
             // Simulate unpinned
             rowRepo.pinnedStatus.value = PinnedStatus.NotPinned
 
-            // Verify that the Events triggered
-            assertThat(alertCompleted.sample()).isTrue()
+            // Verify that it has completed
+            assertThat(headsUpNotificationRepository.removedAlerts)
+                .contains(fakeActiveMediaData.instanceId.toString())
         }
 }

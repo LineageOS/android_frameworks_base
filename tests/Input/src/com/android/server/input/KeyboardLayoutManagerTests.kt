@@ -88,7 +88,6 @@ fun createKeyboard(
  * Build/Install/Run: atest InputTests:KeyboardLayoutManagerTests
  */
 @Presubmit
-@DisabledOnRavenwood(reason = "Static mocking in bivalent tests is tricky", bug = 310268946)
 class KeyboardLayoutManagerTests {
     companion object {
         const val DEVICE_ID = 1
@@ -657,6 +656,41 @@ class KeyboardLayoutManagerTests {
             englishDvorakKeyboardDevice,
             createImeSubtypeForLanguageTagAndLayoutType("ru", ""),
             createLayoutDescriptor("keyboard_layout_russian"),
+        )
+    }
+
+    @Test
+    fun testUntrustedAppCannotBeAutoSelectedForVidPidDevice() {
+        val untrustedPackage = "com.untrusted.attacker"
+        val untrustedInfo = createMockReceiver()
+        untrustedInfo.activityInfo.packageName = untrustedPackage
+        untrustedInfo.activityInfo.applicationInfo.flags = 0 // not system
+        Mockito.`when`(
+                packageManager.queryBroadcastReceiversAsUser(
+                    Mockito.any(),
+                    Mockito.anyInt(),
+                    Mockito.anyInt(),
+                )
+            )
+            .thenReturn(listOf(untrustedInfo))
+        Mockito.`when`(packageManager.checkPermission(android.Manifest.permission.SET_KEYBOARD_LAYOUT, untrustedPackage))
+            .thenReturn(PackageManager.PERMISSION_DENIED)
+        Mockito.`when`(packageManager.getReceiverInfo(Mockito.any(), Mockito.anyInt()))
+            .thenReturn(untrustedInfo.activityInfo)
+
+        keyboardLayoutManager.onInputMethodSubtypeChanged(USER_ID, imeInfo, createImeSubtype())
+
+        val result =
+            keyboardLayoutManager.getKeyboardLayoutForInputDevice(
+                vendorSpecificKeyboardDevice.identifier,
+                USER_ID,
+                imeInfo,
+                createImeSubtype(),
+            )
+        assertNotEquals(
+            "Untrusted app should not be auto-selected for vid/pid device",
+            "$untrustedPackage/$RECEIVER_NAME/$VENDOR_SPECIFIC_LAYOUT_NAME",
+            result.layoutDescriptor,
         )
     }
 

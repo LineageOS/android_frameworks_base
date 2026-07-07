@@ -31,16 +31,25 @@ import java.util.Set;
 
 /**
  * PolicyHandler for a policy that is modeled as an enum in the policy annotations but which is
- * stored as a boolean in the {@code DevicePolicyEngine}.
+ * stored both as the enum **AND** a boolean in the {@code DevicePolicyEngine}.
  *
  * <p>Used for preexisting policies that were already stored as booleans.
  *
  * <p>New policies should *not* use this class and should simply store their policy values as an
  * enum inside {@code DevicePolicyEngine}.
+ *
+ * <p>Why does this store both the boolean and the enum?
+ * <li>The boolean value 'false' is historically never stored; the policy was either set to 'true'
+ *     or it was not set. Callers started relying on this and make assumptions like 'if there is an
+ *     enforcing admin, the boolean is set to true'. We do not control all callers, so we can not
+ *     change this behavior.
+ * <li>The streamlined enum policy explicitly supports 3 states. Collapsing this on the 'true or
+ *     absent' boolean state is unexpected, and it breaks our CTS tests. So when querying the enum,
+ *     we must be able to distinguish between 'explicitly set to false' and 'unset' .
  */
 public class EnumStoredAsBooleanPolicyHandler extends PolicyHandler<Integer> {
 
-    private final PolicyDefinition<Boolean> mPolicyDefinition;
+    private final PolicyDefinition<Boolean> mBooleanPolicyDefinition;
     private final int mTrueValue;
     private final int mFalseValue;
 
@@ -50,43 +59,34 @@ public class EnumStoredAsBooleanPolicyHandler extends PolicyHandler<Integer> {
             int trueValue,
             int falseValue) {
         super(identifier);
-        mPolicyDefinition = definition;
+        mBooleanPolicyDefinition = definition;
         mTrueValue = trueValue;
         mFalseValue = falseValue;
     }
 
     @Override
     protected void storePolicyValue(CallerIdentity caller, int scope, Integer value) {
-        if (value == null) {
-            clearPolicy(caller, mPolicyDefinition, scope);
+        storeEnumValue(caller, scope, value);
+        storeBooleanValue(caller, scope, value);
+    }
+
+    private void storeEnumValue(CallerIdentity caller, int scope, Integer value) {
+        super.storePolicyValue(caller, scope, value);
+    }
+
+    private void storeBooleanValue(CallerIdentity caller, int scope, Integer enumValue) {
+        // Maintain historical behavior: Store the boolean only when set to 'true'.
+        if (enumValue == null || enumValue == mFalseValue) {
+            clearPolicy(caller, mBooleanPolicyDefinition, scope);
         } else {
-            boolean booleanValue = enumToBoolean(value);
-            storePolicy(caller, mPolicyDefinition, scope, new BooleanPolicyValue(booleanValue));
+            storePolicy(caller, mBooleanPolicyDefinition, scope, new BooleanPolicyValue(true));
         }
-    }
-
-    @Override
-    protected Integer getPolicyValue(CallerIdentity caller, int scope) {
-        Boolean booleanValue = getPolicySetByAdmin(caller, mPolicyDefinition, scope);
-        return boxedBooleanToEnum(booleanValue);
-    }
-
-    @Override
-    protected Integer getResolvedPerUserPolicyValue(int userId) {
-        Boolean booleanValue = getDelegate().getResolvedPerUserPolicy(userId, mPolicyDefinition);
-        return boxedBooleanToEnum(booleanValue);
-    }
-
-    @Override
-    protected Integer getResolvedDeviceWidePolicyValue() {
-        Boolean booleanValue = getDelegate().getResolvedDeviceWidePolicy(mPolicyDefinition);
-        return boxedBooleanToEnum(booleanValue);
     }
 
     @Override
     @NonNull
     public Set<EnforcingAdmin> getEnforcingAdminsForResolvedPolicyUnchecked(int userId) {
-        return getDelegate().getEnforcingAdminsForResolvedPolicy(mPolicyDefinition, userId);
+        return getDelegate().getEnforcingAdminsForResolvedPolicy(mBooleanPolicyDefinition, userId);
     }
 
     @Override
@@ -97,21 +97,6 @@ public class EnumStoredAsBooleanPolicyHandler extends PolicyHandler<Integer> {
         super.initialize(delegate, definition, metadata);
 
         checkAllowedValuesMatchGivenTrueAndFalseValues();
-        checkPolicyDefinitionFactoryIsUpdated(definition);
-    }
-
-    private Integer boxedBooleanToEnum(Boolean value) {
-        if (value == null) {
-            return null;
-        } else if (value) {
-            return mTrueValue;
-        } else {
-            return mFalseValue;
-        }
-    }
-
-    private boolean enumToBoolean(int value) {
-        return (value == mTrueValue);
     }
 
     private void checkAllowedValuesMatchGivenTrueAndFalseValues() {
@@ -126,17 +111,6 @@ public class EnumStoredAsBooleanPolicyHandler extends PolicyHandler<Integer> {
                             + expectedValues
                             + "), but the policy actually accepts "
                             + enumPolicy.getAllowedValues());
-        }
-    }
-
-    private void checkPolicyDefinitionFactoryIsUpdated(
-            @Nullable PolicyDefinition<Integer> generatedDefinition) {
-        if (generatedDefinition != null) {
-            throw new IllegalStateException(
-                    "When using `EnumStoredAsBooleanPolicyHandler` you must update "
-                            + "PolicyDefinitionFactory to return `null` for your key ("
-                            + getKey()
-                            + ")");
         }
     }
 }

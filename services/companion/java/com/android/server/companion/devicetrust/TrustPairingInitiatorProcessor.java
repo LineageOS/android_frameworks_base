@@ -271,18 +271,19 @@ public class TrustPairingInitiatorProcessor {
 
         Slog.i(TAG, "Both local consent and remote ACK received on initiator. "
                 + "Updating association id=[" + associationId + "] to trusted.");
+        AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+        if (mTrustKeyStore != null && association != null) {
+            Transport transport = mTransportManager.getTransport(associationId);
+            if (transport != null && transport.getSessionKey() != null) {
+                mTrustKeyStore.storeSessionUnique(association.getUserId(),
+                        associationId, transport.getSessionKey());
+            }
+        }
         mAssociationStore.updateAssociation(associationId,
                 a -> new AssociationInfo.Builder(a).setTrusted(true)
                         .setTrustTypes(state.mTrustTypes).build());
         AssociationInfo updatedAssociation = mAssociationStore
                 .getAssociationById(associationId);
-        if (mTrustKeyStore != null && updatedAssociation != null) {
-            Transport transport = mTransportManager.getTransport(associationId);
-            if (transport != null && transport.getSessionKey() != null) {
-                mTrustKeyStore.storeSessionUnique(updatedAssociation.getUserId(),
-                        associationId, transport.getSessionKey());
-            }
-        }
         if (state.mCallback != null) {
             try {
                 state.mCallback.onDeviceTrusted(updatedAssociation);

@@ -410,17 +410,17 @@ constructor(
         taskSurface: SurfaceControl?,
     ) =
         traceSection("DefaultWindowDecoration#relayout") {
-            targetTaskInfo.capturedLink?.let {
+            val configChanged = updateTaskInfo(targetTaskInfo)
+            taskInfo.capturedLink?.let {
                 appToWebRepository.setCapturedLink(
-                    targetTaskInfo.taskId,
+                    taskInfo.taskId,
                     it,
-                    targetTaskInfo.capturedLinkTimestamp,
+                    taskInfo.capturedLinkTimestamp,
                 )
             }
 
             val relayoutParams =
                 getRelayoutParams(
-                    targetTaskInfo,
                     splitScreenController,
                     applyStartTransactionOnDraw,
                     shouldSetTaskVisibilityPositionAndCrop,
@@ -433,17 +433,9 @@ constructor(
 
             val wct = windowContainerTransactionSupplier.invoke()
             val oldDecorationSurface = decorationContainerSurface
-            // Check for relevant configuration changes
-            val oldConfig = taskInfo.configuration
-            val newConfig = relayoutParams.runningTaskInfo.configuration
-            val diff = newConfig.diff(oldConfig)
-            // Check for UI mode (dark/light), locale, or font scale changes
-            val configChanged =
-                (diff and (CONFIG_UI_MODE or CONFIG_LOCALE or CONFIG_FONT_SCALE)) != 0
             relayout(relayoutParams, startT, finishT, wct, taskSurface)
 
-            // After this line, [WindowDecoration2.taskInfo] is up-to-date and should be
-            // used instead of |targetTaskInfo|
+            // Apply window container transactions if needed
             if (!wct.isEmpty) {
                 if (relayoutParams.shouldSetAppBounds) {
                     // When expanding from PiP to freeform, we need to start a Transition for
@@ -469,7 +461,7 @@ constructor(
             decorationContainerSurface?.let { surface ->
                 updateDragResizeListenerIfNeeded(surface, oldDecorationSurface)
             } ?: closeDragResizeListener()
-            updateOpenByDefaultFirstRunPromptIfNeeded(configChanged, targetTaskInfo)
+            updateOpenByDefaultFirstRunPromptIfNeeded(configChanged, taskInfo)
         }
 
     private fun getOrCreateWindowManagerWrapper(): WindowManagerWrapper {
@@ -482,6 +474,24 @@ constructor(
             wmWrapper.updateWindowManager(it.getSystemService(WindowManager::class.java))
         }
         return wmWrapper
+    }
+
+    /**
+     * Updates [taskInfo] to [targetTaskInfo] and checks if a relevant configuration change occurred
+     * (such as UI mode, locale, or font scale changes).
+     *
+     * @param targetTaskInfo The new [RunningTaskInfo] for the task.
+     * @return `true` if relevant configuration changes occurred; `false` otherwise.
+     */
+    private fun updateTaskInfo(targetTaskInfo: RunningTaskInfo): Boolean {
+        val oldConfig = taskInfo.configuration
+        // Check for relevant configuration changes
+        val newConfig = targetTaskInfo.configuration
+        val diff = newConfig.diff(oldConfig)
+        // Check for UI mode (dark/light), locale, or font scale changes
+        val configChanged = (diff and (CONFIG_UI_MODE or CONFIG_LOCALE or CONFIG_FONT_SCALE)) != 0
+        taskInfo = targetTaskInfo
+        return configChanged
     }
 
     /**
@@ -506,7 +516,6 @@ constructor(
 
     @VisibleForTesting
     fun getRelayoutParams(
-        targetTaskInfo: RunningTaskInfo,
         splitScreenController: SplitScreenController,
         applyStartTransactionOnDraw: Boolean,
         shouldSetTaskVisibilityPositionAndCrop: Boolean,
@@ -518,17 +527,14 @@ constructor(
     ): RelayoutParams {
         val shouldCreateCaption =
             !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue ||
-                captionVisibilityHelper.shouldCreateCaption(
-                    targetTaskInfo,
-                    isKeyguardVisibleAndOccluded,
-                )
-        val isPinnedLayer = pinnedLayerController?.isPinned(targetTaskInfo.taskId) ?: false
+                captionVisibilityHelper.shouldCreateCaption(taskInfo, isKeyguardVisibleAndOccluded)
+        val isPinnedLayer = pinnedLayerController?.isPinned(taskInfo.taskId) ?: false
         val captionType =
             when {
                 !shouldCreateCaption -> CaptionController.CaptionType.NO_CAPTION
                 isPinnedLayer -> CaptionController.CaptionType.APP_PINNED
-                targetTaskInfo.isFreeform -> CaptionController.CaptionType.APP_HEADER
-                shouldUseFullscreenHeader(targetTaskInfo, splitScreenController) ->
+                taskInfo.isFreeform -> CaptionController.CaptionType.APP_HEADER
+                shouldUseFullscreenHeader(taskInfo, splitScreenController) ->
                     CaptionController.CaptionType.FULLSCREEN_HEADER
                 else -> CaptionController.CaptionType.APP_HANDLE
             }
@@ -543,15 +549,16 @@ constructor(
 
         val isBottomSplit =
             !splitScreenController.isLeftRightSplit &&
-                (splitScreenController.getSplitPosition(targetTaskInfo.taskId) ==
+                (splitScreenController.getSplitPosition(taskInfo.taskId) ==
                     SPLIT_POSITION_BOTTOM_OR_RIGHT)
         val isInsetSource =
-            (isAppHeader && !inFullImmersive) ||
-                isPinnedLayer ||
-                isBottomSplit ||
-                (Flags.enableCustomHeaderInFullscreen() &&
-                    isFullscreenHeader &&
-                    targetTaskInfo.isTransparentCaptionBarAppearance)
+            !shouldExcludeCaptionFromAppBounds &&
+                ((isAppHeader && !inFullImmersive) ||
+                    isPinnedLayer ||
+                    isBottomSplit ||
+                    (Flags.enableCustomHeaderInFullscreen() &&
+                        isFullscreenHeader &&
+                        taskInfo.isTransparentCaptionBarAppearance))
         var inputFeatures = 0
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             inputFeatures =
@@ -560,15 +567,14 @@ constructor(
                     WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
         }
         var insetSourceFlags = 0
-        var shouldSetAppBounds = false
         if (
             isAppHeader ||
                 isPinnedLayer ||
                 (Flags.enableCustomHeaderInFullscreen() &&
                     isFullscreenHeader &&
-                    targetTaskInfo.isTransparentCaptionBarAppearance)
+                    taskInfo.isTransparentCaptionBarAppearance)
         ) {
-            if (targetTaskInfo.isTransparentCaptionBarAppearance) {
+            if (taskInfo.isTransparentCaptionBarAppearance) {
                 // The app is requesting to customize the caption bar, which means input on
                 // customizable/exclusion regions must go to the app instead of to the system.
                 // Custom touchable regions OR spy windows are usually sufficient to satisfy this
@@ -588,18 +594,12 @@ constructor(
                 // through and dismiss the modal, even when the caption touchable region is not
                 // being limited.
                 inputFeatures = inputFeatures or WindowManager.LayoutParams.INPUT_FEATURE_SPY
-            } else {
-                if (shouldExcludeCaptionFromAppBounds) {
-                    shouldSetAppBounds = true
-                } else {
-                    // Force-consume the caption bar insets when the app tries to hide the
-                    // caption. This improves app compatibility of immersive apps.
-                    insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING
-                }
+            } else if (!shouldExcludeCaptionFromAppBounds) {
+                // Force-consume the caption bar insets when the app tries to hide the
+                // caption. This improves app compatibility of immersive apps.
+                insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING
             }
-            if (shouldExcludeCaptionFromAppBounds) {
-                shouldSetAppBounds = true
-            } else {
+            if (!shouldExcludeCaptionFromAppBounds) {
                 // Always force-consume the caption bar insets for maximum app compatibility,
                 // including non-immersive apps that just don't handle caption insets properly.
                 insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR
@@ -623,45 +623,45 @@ constructor(
                 // Should match the density of the task. The task may have had its density
                 // overridden
                 // to be different that SysUI's.
-                Configuration(targetTaskInfo.configuration)
+                Configuration(taskInfo.configuration)
             } else if (desktopConfig.useDesktopOverrideDensity) {
                 // The task has had its density overridden, but keep using the system's density to
                 // layout the header.
                 val config =
                     displayController
-                        .getDisplayContext(targetTaskInfo.displayId)
+                        .getDisplayContext(taskInfo.displayId)
                         ?.resources
-                        ?.configuration ?: targetTaskInfo.configuration
+                        ?.configuration ?: taskInfo.configuration
                 Configuration(config)
             } else {
-                Configuration(targetTaskInfo.configuration)
+                Configuration(taskInfo.configuration)
             }
 
         // Set opaque background for all freeform tasks to prevent freeform tasks below
         // from being visible if freeform task window above is translucent.
         // Otherwise if fluid resize is enabled, add a background to freeform tasks.
-        val shouldSetBackground = desktopConfig.shouldSetBackground(targetTaskInfo)
+        val shouldSetBackground = desktopConfig.shouldSetBackground(taskInfo)
 
         val isCaptionVisible =
             if (Flags.enableDelegateShouldShowCaptionToController()) {
                 // Caption visibility is delegated to the caption controller themselves
                 false
             } else if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
-                shouldShowCaption(targetTaskInfo, captionType)
+                shouldShowCaption(captionType)
             } else {
-                shouldShowCaption(targetTaskInfo, captionType, lockTaskChangeListener.isTaskLocked)
+                shouldShowCaption(captionType, lockTaskChangeListener.isTaskLocked)
             }
 
         // Task outline (i.e. corner radius and shadows) should update when a task is in desktop
         // windowing with non-fullscreen bounds
-        val shouldUpdateTaskSurfaceOutline = targetTaskInfo.isFreeform && !inFullImmersive
+        val shouldUpdateTaskSurfaceOutline = taskInfo.isFreeform && !inFullImmersive
 
         // Decoration container surface is needed if (1) caption should be attached to task or
         // (2) task is drag resizable, requiring a DragResizeInputListener
         val isDecorationSurfaceNeeded =
             if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
                 captionType != CaptionController.CaptionType.NO_CAPTION ||
-                    targetTaskInfo.isDragResizable(inFullImmersive)
+                    taskInfo.isDragResizable(inFullImmersive)
             } else {
                 true
             }
@@ -677,7 +677,7 @@ constructor(
         val forceCaptionShow = Flags.enableDelegateShouldShowCaptionToController() && isDragging
 
         return RelayoutParams(
-            runningTaskInfo = targetTaskInfo,
+            runningTaskInfo = taskInfo,
             captionType = captionType,
             inputFeatures = inputFeatures,
             isInsetSource = isInsetSource,
@@ -687,10 +687,10 @@ constructor(
             cornerRadiusId =
                 getCornerRadiusId(
                     captionType,
-                    targetTaskInfo.displayId,
-                    targetTaskInfo.configuration.windowConfiguration.bounds,
+                    taskInfo.displayId,
+                    taskInfo.configuration.windowConfiguration.bounds,
                 ),
-            borderSettingsId = getBorderSettingsId(captionType, targetTaskInfo, hasGlobalFocus),
+            borderSettingsId = getBorderSettingsId(captionType, taskInfo, hasGlobalFocus),
             boxShadowSettingsIds = getShadowSettingsIds(captionType, hasGlobalFocus),
             isCaptionVisible = isCaptionVisible,
             windowDecorConfig = windowDecorConfig,
@@ -698,7 +698,6 @@ constructor(
             applyStartTransactionOnDraw = applyStartTransactionOnDraw,
             setTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
             hasGlobalFocus = hasGlobalFocus,
-            shouldSetAppBounds = shouldSetAppBounds,
             shouldSetBackground = shouldSetBackground,
             shouldUpdateTaskSurfaceOutline = shouldUpdateTaskSurfaceOutline,
             inSyncWithTransition = inSyncWithTransition,
@@ -828,10 +827,7 @@ constructor(
         )
     }
 
-    private fun shouldShowCaption(
-        targetTaskInfo: RunningTaskInfo,
-        captionType: CaptionController.CaptionType,
-    ) =
+    private fun shouldShowCaption(captionType: CaptionController.CaptionType) =
         when {
             captionType == CaptionController.CaptionType.NO_CAPTION -> {
                 // If caption is not created for this task, return false
@@ -840,9 +836,9 @@ constructor(
             captionType == CaptionController.CaptionType.APP_HANDLE &&
                 shouldHideAppHandleInSplitPortrait(
                     splitScreenController,
-                    targetTaskInfo.taskId,
+                    taskInfo.taskId,
                     displayController
-                        .getDisplayContext(targetTaskInfo.displayId)
+                        .getDisplayContext(taskInfo.displayId)
                         ?.resources
                         ?.configuration,
                     context?.resources,
@@ -857,19 +853,19 @@ constructor(
             }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: calculateDefaultFullscreenHeaderVisibility(targetTaskInfo)
+                    ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
             }
             isStatusBarVisible -> {
                 // Always show the caption when status bar is visible, regardless of the mode
                 true
             }
-            inFullImmersive || targetTaskInfo.isFullscreen -> {
+            inFullImmersive || taskInfo.isFullscreen -> {
                 // The status bar is not visible, so fullscreen windows, whether due to a task being
                 // in
                 // WINDOWING_MODE_FULLSCREEN or full-immersive, should follow the status bar
                 false
             }
-            targetTaskInfo.isFreeform -> {
+            taskInfo.isFreeform -> {
                 // Caption should always be visible in freeform mode.
                 //  TODO: b/447166117 - Investigate how it's possible for the status bar visibility
                 // to
@@ -887,9 +883,8 @@ constructor(
             }
         }
 
-    @Deprecated("Use shouldShowCaption(taskInfo)")
+    @Deprecated("Use shouldShowCaption(captionType)")
     private fun shouldShowCaption(
-        targetTaskInfo: RunningTaskInfo,
         captionType: CaptionController.CaptionType,
         isTaskLocked: Boolean,
     ): Boolean {
@@ -902,9 +897,9 @@ constructor(
             captionType == CaptionController.CaptionType.APP_HANDLE &&
                 shouldHideAppHandleInSplitPortrait(
                     splitScreenController,
-                    targetTaskInfo.taskId,
+                    taskInfo.taskId,
                     displayController
-                        .getDisplayContext(targetTaskInfo.displayId)
+                        .getDisplayContext(taskInfo.displayId)
                         ?.resources
                         ?.configuration,
                     context?.resources,
@@ -914,11 +909,11 @@ constructor(
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: calculateDefaultFullscreenHeaderVisibility(targetTaskInfo)
+                    ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
-            if (!targetTaskInfo.isFreeform) {
+            if (!taskInfo.isFreeform) {
                 showCaption = showCaption && !isTaskLocked
             }
         } else {
@@ -931,9 +926,9 @@ constructor(
             //   is set) still contains an invisible insets source in immersive cases even if the
             //   status bar is shown?
             showCaption =
-                targetTaskInfo.isFreeform || (isStatusBarVisible && !isKeyguardVisibleAndOccluded)
+                taskInfo.isFreeform || (isStatusBarVisible && !isKeyguardVisibleAndOccluded)
 
-            if (!targetTaskInfo.isFreeform) {
+            if (!taskInfo.isFreeform) {
                 showCaption = showCaption && !isTaskLocked
             }
         }

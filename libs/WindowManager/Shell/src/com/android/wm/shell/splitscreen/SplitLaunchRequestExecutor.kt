@@ -36,7 +36,7 @@ class SplitLaunchRequestExecutor(
     /**
      * Processes a [SplitLaunchRequest] and returns a [WindowContainerTransaction].
      */
-    fun execute(request: SplitLaunchRequest, wct: WindowContainerTransaction?) :
+    fun execute(request: SplitLaunchRequest, wct: WindowContainerTransaction?):
             WindowContainerTransaction {
         val wct = wct ?: WindowContainerTransaction()
         processNode(request, wct)
@@ -61,39 +61,50 @@ class SplitLaunchRequestExecutor(
         }
 
         for (i in branch.children.indices) {
-            processLeaf(branch.children[i] as SplitLaunchRequest.Leaf, wct,
-                stages[i].mRootTaskInfo.token)
+            processLeaf(
+                packageName,
+                branch.children[i] as SplitLaunchRequest.Leaf,
+                wct,
+                stages[i].mRootTaskInfo.token
+            )
         }
     }
 
-    private fun processLeaf(
-        leaf: SplitLaunchRequest.Leaf,
-        wct: WindowContainerTransaction,
-        rootToken: WindowContainerToken
-    ) {
-        val options = ActivityOptions.makeBasic()
-        options.setLaunchRootTask(rootToken)
+    companion object {
+        /** Process launch details of a Leaf node on a given target container token. */
+        fun processLeaf(
+            packageName: String,
+            leaf: SplitLaunchRequest.Leaf,
+            wct: WindowContainerTransaction,
+            rootToken: WindowContainerToken
+        ) {
+            val options = ActivityOptions.makeBasic()
+            options.setLaunchRootTask(rootToken)
+            options.setPendingIntentBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+            )
 
-        when (leaf) {
-            is SplitLaunchRequest.Leaf.ByShortcut -> {
-                wct.startShortcut(
-                    packageName,
-                    leaf.shortcutInfo,
-                    options.toBundle()
-                )
-            }
-            is SplitLaunchRequest.Leaf.ByTaskId -> {
-                wct.startTask(
-                    leaf.taskId,
-                    options.toBundle()
-                )
-            }
-            is SplitLaunchRequest.Leaf.ByPendingIntent -> {
-                wct.sendPendingIntent(
-                    leaf.pendingIntent,
-                    null /* fillInIntent */,
-                    options.toBundle()
-                )
+            when (leaf) {
+                is SplitLaunchRequest.Leaf.ByShortcut -> {
+                    wct.startShortcut(
+                        packageName,
+                        leaf.shortcutInfo,
+                        options.toBundle()
+                    )
+                }
+                is SplitLaunchRequest.Leaf.ByTaskId -> {
+                    wct.startTask(
+                        leaf.taskId,
+                        options.toBundle()
+                    )
+                }
+                is SplitLaunchRequest.Leaf.ByPendingIntent -> {
+                    wct.sendPendingIntent(
+                        leaf.pendingIntent,
+                        null /* fillInIntent */,
+                        options.toBundle()
+                    )
+                }
             }
         }
     }

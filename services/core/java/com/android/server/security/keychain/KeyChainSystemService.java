@@ -21,7 +21,9 @@ import static android.os.PowerWhitelistManager.REASON_KEY_CHAIN;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -30,6 +32,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.hardware.security.keymint.ErrorCode;
+import android.os.Binder;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
@@ -64,6 +67,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.UserManagerInternal.UserLifecycleListener;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.security.InvalidAlgorithmParameterException;
@@ -223,8 +227,155 @@ public class KeyChainSystemService extends SystemService {
 
     private final KeyChainLocalService mLocalService = new KeyChainLocalService(this);
 
-    private final IKeyChainManager.Stub mBinder = new IKeyChainManager.Stub() {
-    };
+    private final IKeyChainManager.Stub mBinder =
+            new IKeyChainManager.Stub() {
+                @Override
+                @RequiresNoPermission
+                public String requestDevicePrivateKey(String alias) {
+                    return KeyChainSystemService.this.getDevicePrivateKey(
+                            alias, Binder.getCallingUid());
+                }
+                @Override
+                @RequiresNoPermission
+                public byte[] getCertificate(String alias, int scope) {
+                    return KeyChainSystemService.this.getCertificate(alias, scope);
+                }
+
+                @Override
+                @RequiresNoPermission
+                public byte[] getCaCertificates(String alias, int scope) {
+                    return KeyChainSystemService.this.getCaCertificates(alias, scope);
+                }
+            };
+
+    /**
+     * Returns the certificate for the given alias and scope.
+     *
+     * @param alias The alias of the certificate.
+     * @param scope The scope of the certificate (user or device).
+     * @return The certificate as a byte array, or null if not found.
+     */
+    byte[] getCertificate(String alias, int scope) {
+        int userId = UserHandle.getCallingUserId();
+        int callingUid = Binder.getCallingUid();
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_USER) {
+            return getUserCertificate(alias, userId, callingUid);
+        } else if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return getDeviceCertificate(alias, userId, callingUid);
+        }
+        throw new IllegalArgumentException("Invalid scope: " + scope);
+    }
+
+    private byte[] getUserCertificate(String alias, int userId, int callingUid) {
+        try {
+            return withKeyChainService(userId, (service) -> {
+                if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
+                        && !service.hasGrant(callingUid, alias)) {
+                    Slog.w(TAG, "Caller UID " + callingUid
+                            + " does not have grant for alias " + alias);
+                    return null;
+                }
+                return service.getCertificate(alias);
+            });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error getting user certificate for alias: " + alias, e);
+            return null;
+        }
+    }
+
+    private byte[] getDeviceCertificate(String alias, int userId, int callingUid) {
+        if (!Flags.enableDeviceCertificates() || !isAffiliatedUser(userId)) {
+            return null;
+        }
+        if (!mStorage.hasGrant(KeyPairAlias.device(alias), callingUid)) {
+            Slog.w(TAG, "Caller UID " + callingUid
+                    + " does not have grant for device alias " + alias);
+            return null;
+        }
+        try {
+            Certificate[] chain = getDeviceCertificateChainInternal(alias);
+            if (chain != null && chain.length > 0) {
+                return chain[0].getEncoded();
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Error getting device certificate for alias: " + alias, e);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the CA certificates for the given alias and scope.
+     *
+     * @param alias The alias of the certificate.
+     * @param scope The scope of the certificate (user or device).
+     * @return The CA certificates as a byte array, or null if not found.
+     */
+    byte[] getCaCertificates(String alias, int scope) {
+        int userId = UserHandle.getCallingUserId();
+        int callingUid = Binder.getCallingUid();
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_USER) {
+            return getUserCaCertificates(alias, userId, callingUid);
+        } else if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return getDeviceCaCertificates(alias, userId, callingUid);
+        }
+        throw new IllegalArgumentException("Invalid scope: " + scope);
+    }
+
+    private byte[] getUserCaCertificates(String alias, int userId, int callingUid) {
+        try {
+            return withKeyChainService(userId, (service) -> {
+                if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
+                        && !service.hasGrant(callingUid, alias)) {
+                    Slog.w(TAG, "Caller UID " + callingUid
+                            + " does not have grant for alias " + alias);
+                    return null;
+                }
+                return service.getCaCertificates(alias);
+            });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error getting user CA certificates for alias: " + alias, e);
+            return null;
+        }
+    }
+
+    private byte[] getDeviceCaCertificates(String alias, int userId, int callingUid) {
+        if (!Flags.enableDeviceCertificates() || !isAffiliatedUser(userId)) {
+            return null;
+        }
+        if (!mStorage.hasGrant(KeyPairAlias.device(alias), callingUid)) {
+            Slog.w(TAG, "Caller UID " + callingUid
+                    + " does not have grant for device alias " + alias);
+            return null;
+        }
+        try {
+            Certificate[] chain = getDeviceCertificateChainInternal(alias);
+            if (chain != null && chain.length > 1) {
+                ByteArrayOutputStream stream = new ByteArrayOutputStream();
+                for (int i = 1; i < chain.length; i++) {
+                    stream.write(chain[i].getEncoded());
+                }
+                return stream.toByteArray();
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Error getting device CA certificates for alias: " + alias, e);
+        }
+        return null;
+    }
+
+    private Certificate[] getDeviceCertificateChainInternal(String alias) throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(new AndroidKeyStoreLoadStoreParameter(
+                KeyProperties.NAMESPACE_KEYCHAIN));
+        return keyStore.getCertificateChain(alias);
+    }
+
+    private boolean isAffiliatedUser(int userId) {
+        DevicePolicyManagerInternal dpm =
+                LocalServices.getService(DevicePolicyManagerInternal.class);
+        return dpm != null && dpm.isUserAffiliatedWithDevice(userId);
+    }
+
+
 
     public KeyChainSystemService(final Context context) {
         this(context, new Injector(context));
@@ -261,6 +412,37 @@ public class KeyChainSystemService extends SystemService {
         }
 
         mInjector.getUserManagerInternal().addUserLifecycleListener(mUserLifecycleListener);
+    }
+
+
+    private String getDevicePrivateKey(String alias, int uid) {
+        if (!Flags.enableDeviceCertificates()) {
+            return null;
+        }
+        if (!isAffiliatedUser(UserHandle.getUserId(uid))) {
+            return null;
+        }
+        try {
+            KeyPairAlias deviceAlias = KeyPairAlias.device(alias);
+            if (!mStorage.hasGrant(deviceAlias, uid)) {
+                return null;
+            }
+            KeyDescriptor keyDescriptor = makeDeviceKeyDescriptor(alias);
+            int accessVector = KeyPermission.USE | KeyPermission.GET_INFO;
+            KeyDescriptor grantDescriptor =
+                    mInjector.getKeyStore2().grant(keyDescriptor, uid, accessVector);
+            if (grantDescriptor != null) {
+                return KeyChain.getGrantString(grantDescriptor);
+            }
+        } catch (android.security.KeyStoreException e) {
+            if (e.getErrorCode() != android.security.KeyStoreException.ERROR_KEY_DOES_NOT_EXIST) {
+                Slog.e(TAG, "KeyStore2 error for device key alias '" + alias + "': "
+                        + e.getMessage(), e);
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Error getting device private key for alias: " + alias, e);
+        }
+        return null;
     }
 
     private final BroadcastReceiver mPackageReceiver = new BroadcastReceiver() {
@@ -812,6 +994,7 @@ public class KeyChainSystemService extends SystemService {
     private <T> T withKeyChainService(int userId, KeyChainAction<T> action)
             throws KeyChainException {
         UserHandle userHandle = UserHandle.of(userId);
+        final long token = Binder.clearCallingIdentity();
         try (KeyChainConnection keyChainConnection = mInjector.bindToKeyChain(userHandle)) {
             IKeyChainService keyChain = keyChainConnection.getService();
             if (keyChain == null) {
@@ -825,6 +1008,8 @@ public class KeyChainSystemService extends SystemService {
             throw new KeyChainException("Interrupted during KeyChain service operation.", e);
         } catch (RemoteException e) {
             throw new KeyChainException("Remote exception from KeyChain service.", e);
+        } finally {
+            Binder.restoreCallingIdentity(token);
         }
     }
 

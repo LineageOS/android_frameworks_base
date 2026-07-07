@@ -16,7 +16,9 @@
 
 package com.android.systemui.media.dialog.ui.viewmodel
 
+import android.app.WallpaperColors
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
@@ -39,12 +41,12 @@ import com.android.systemui.media.dialog.data.repository.MediaNotificationReposi
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.data.repository.UserRestrictionsRepository
-import com.android.systemui.media.dialog.ui.model.DialogColorScheme
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
 import com.android.systemui.media.dialog.ui.model.SelectionAndGroupMemberState
 import com.android.systemui.media.dialog.ui.model.StopActionState
 import com.android.systemui.media.dialog.ui.model.UiMediaMetadata
+import com.android.systemui.monet.ColorScheme
 import com.android.systemui.res.R
 import com.android.systemui.util.time.SystemClock
 import dagger.assisted.Assisted
@@ -54,8 +56,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 /**
  * ViewModel for the Media Output Switcher.
@@ -113,6 +117,10 @@ constructor(
          *   represents the currently logged-in user for a system session.
          * @param requestedMediaSwitchingType The specific type of media switching requested (for
          *   example, OUTPUT, INPUT, ALL), or null to determine automatically.
+         * @param useSystemColors Whether to use system colors (from resources) instead of dynamic
+         *   colors extracted from the media artwork.
+         * @param analyticsInstanceId The unique instance ID used for tracking and analytics
+         *   logging.
          */
         fun create(
             packageName: String?,
@@ -164,14 +172,37 @@ constructor(
             createMediaItemList(routerState, inputDevices, isGroupCollapsed, isVolumeRestricted)
         }
 
+    private val seedColorsFlow: Flow<List<Int>> =
+        if (useSystemColors) {
+            flowOf(emptyList())
+        } else {
+            uiMetadataFlow
+                .map { getIconBitmap(it?.albumArt) }
+                .distinctUntilChanged { old, new ->
+                    (old == null && new == null) || old?.sameAs(new) == true
+                }
+                .map { bitmap -> getWallpaperColors(bitmap) }
+                .map { wallpaperColors ->
+                    if (wallpaperColors != null) {
+                        ColorScheme.getSeedColors(wallpaperColors)
+                    } else {
+                        emptyList()
+                    }
+                }
+                .flowOn(backgroundDispatcher)
+        }
+
     // TODO: b/517695629 - The isStopped business logic will be redesigned and migrated to this
     // class in a future update.
     /** The unified UI state for the Media Output dialog. */
     val uiStateFlow: Flow<MediaOutputUiState> =
-        combine(uiMetadataFlow, mediaItemListFlow) { metadata, mediaItemList ->
+        combine(uiMetadataFlow, mediaItemListFlow, seedColorsFlow) {
+                metadata,
+                mediaItemList,
+                seedColors ->
                 MediaOutputUiState(
                     metadata = metadata,
-                    colorScheme = createDialogColorScheme(),
+                    seedColors = seedColors,
                     mediaItemList = mediaItemList,
                     quickAccessShelfButtonList = emptyList(),
                     stopActionState = StopActionState.HiddenStopAction,
@@ -195,7 +226,7 @@ constructor(
     fun getInitialState(): MediaOutputUiState {
         return MediaOutputUiState(
             metadata = null,
-            colorScheme = createDialogColorScheme(),
+            seedColors = emptyList(),
             mediaItemList = emptyList(),
             quickAccessShelfButtonList = emptyList(),
             stopActionState = StopActionState.HiddenStopAction,
@@ -495,21 +526,11 @@ constructor(
         )
     }
 
-    private fun createDialogColorScheme(): DialogColorScheme {
-        // This would eventually use MediaOutputColorScheme.fromSystemColors(context)
-        return DialogColorScheme(
-            primary = 0,
-            onPrimary = 0,
-            secondary = 0,
-            secondaryContainer = 0,
-            surfaceContainer = 0,
-            surfaceContainerHigh = 0,
-            onSurface = 0,
-            onSurfaceVariant = 0,
-            outline = 0,
-            outlineVariant = 0,
-        )
-    }
+    private fun getIconBitmap(icon: Icon?): Bitmap? =
+        icon?.takeIf { it.type == Icon.TYPE_BITMAP || it.type == Icon.TYPE_ADAPTIVE_BITMAP }?.bitmap
+
+    private fun getWallpaperColors(bitmap: Bitmap?): WallpaperColors? =
+        if (bitmap == null || useSystemColors) null else WallpaperColors.fromBitmap(bitmap)
 
     private fun getAppIcon(notificationIcons: NotificationIcons?): Icon? {
         return notificationIcons?.smallIcon ?: getAppSourceIconFromPackage()

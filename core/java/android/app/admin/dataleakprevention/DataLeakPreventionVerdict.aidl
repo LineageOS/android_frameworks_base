@@ -16,24 +16,5 @@
 
 package android.app.admin.dataleakprevention;
 
-import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
-import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
-import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
-
-/**
- * Verdict of the Data Leak Prevention evaluation.
- *
- * @hide
- */
-union DataLeakPreventionVerdict {
-    /** The action is allowed. */
-    DataLeakPreventionVerdictAllow allow;
-    /** The action is blocked. */
-    DataLeakPreventionVerdictBlock block;
-    /**
-     * The action is allowed but the content must be redacted.
-     *
-     * <p>Note: This verdict is only supported for screen leak prevention.
-     */
-    DataLeakPreventionVerdictRedact redact;
-}
+/** @hide */
+parcelable DataLeakPreventionVerdict;

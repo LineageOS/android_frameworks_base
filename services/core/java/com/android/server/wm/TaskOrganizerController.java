@@ -718,7 +718,7 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
     }
 
     StartingWindowRemovalInfo getStartingWindowRemovalInfo(Task task,
-            boolean prepareAnimation, boolean hasImeSurface) {
+            boolean prepareAnimation, boolean hasImeSurface, boolean withTransition) {
         final Task rootTask = task.getRootTask();
         if (rootTask == null) {
             return null;
@@ -728,6 +728,7 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
         removalInfo.playRevealAnimation = prepareAnimation
                 && task.getDisplayContent() != null
                 && task.getDisplayInfo().state == Display.STATE_ON;
+        removalInfo.withTransition = withTransition;
         final boolean playShiftUpAnimation = !task.inMultiWindowMode();
         final ActivityRecord topActivity = task.topActivityContainsStartingWindow();
         if (topActivity != null) {
@@ -762,14 +763,15 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
     }
 
     void removeStartingWindow(Task task, ITaskOrganizer taskOrganizer, boolean prepareAnimation,
-            boolean hasImeSurface) {
+            boolean hasImeSurface, boolean withTransition) {
         final ITaskOrganizer lastOrganizer = taskOrganizer != null ? taskOrganizer
                 : getTaskOrganizer();
         if (lastOrganizer == null) {
             return;
         }
         final StartingWindowRemovalInfo removalInfo =
-                getStartingWindowRemovalInfo(task, prepareAnimation, hasImeSurface);
+                getStartingWindowRemovalInfo(task, prepareAnimation, hasImeSurface,
+                        withTransition);
         try {
             lastOrganizer.removeStartingWindow(removalInfo);
         } catch (RemoteException e) {
@@ -827,6 +829,9 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
         removalInfo.taskId = taskId;
         removalInfo.windowlessSurface = true;
         removalInfo.removeImmediately = immediately;
+        // Currently windowless starting window is only added from predictive back, and predictive
+        // back can only be triggered with transition.
+        removalInfo.withTransition = true;
         removalInfo.deferRemoveMode = deferRemove ? DEFER_MODE_NORMAL : DEFER_MODE_NONE;
         try {
             lastOrganizer.removeStartingWindow(removalInfo);

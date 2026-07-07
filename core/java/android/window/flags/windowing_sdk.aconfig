@@ -220,3 +220,13 @@ flag {
     description: "Start home when home role changes"
     bug: "519987783"
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "align_display_area_resolution"
+    description: "Align TaskDisplayArea resolution logic among launch parameter modifiers"
+    bug: "529702649"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

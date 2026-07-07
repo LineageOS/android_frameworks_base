@@ -12,3 +12,6 @@ toshikikikuchi@google.com
 uysalorhan@google.com
 vaniadesmonda@google.com
 yhanada@google.com
+
+# Files related to input method handling
+per-file DesktopImeHandler* = file:/services/core/java/com/android/server/inputmethod/OWNERS

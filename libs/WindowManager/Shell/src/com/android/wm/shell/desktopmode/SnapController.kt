@@ -139,10 +139,9 @@ class SnapController() : SnapEventHandler {
         if (::snapEventHandler.isInitialized) {
             fn()
         } else {
-            // protolog:skip-transform
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "$TAG: SnapController is not running! SnapEventHandler missing!",
+                "SnapController is not running! SnapEventHandler missing!",
             )
             null
         }

@@ -58,6 +58,10 @@ private fun ClassPrinter.generateInputSignaturesForClass(classAst: ClassOrInterf
 private fun ClassPrinter.annotationsToString(annotatedAst: NodeWithAnnotations<*>): String {
     return annotatedAst
             .annotations
+            .filterNot {
+                val fullName = getFullClassName(it.nameAsString)
+                fullName == "android.annotation.Hide" || fullName == "android.annotation.RemovedFromApi"
+            }
             .groupBy { it.nameAsString } // dedupe annotations by name (javaparser bug?)
             .values
             .joinToString(" ") {

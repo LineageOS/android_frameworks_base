@@ -641,10 +641,10 @@ public class BubbleData {
             }
         }
 
-        boolean isBubbleExpandedAndSelected = mExpanded && mSelectedBubble == bubble;
-        boolean suppress = isBubbleExpandedAndSelected || !showInShade || !bubble.showInShade();
-        bubble.setSuppressNotification(suppress);
-        bubble.setShowDot(!isBubbleExpandedAndSelected /* show */);
+        final boolean isBubbleExpandedAndSelected = mExpanded && mSelectedBubble == bubble;
+        final boolean showDot = bubble.showInShade() && showInShade && !isBubbleExpandedAndSelected;
+        bubble.setSuppressNotification(!showDot);
+        bubble.setShowDot(showDot);
 
         LocusId locusId = bubble.getLocusId();
         if (locusId != null) {

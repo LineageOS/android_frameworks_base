@@ -332,10 +332,10 @@ class InternalTrackedElementFinderTest : TestBase() {
             interface AnimationSpec {}
 
             class WindowState {
-                @TrackedField(proto = android.protos.WindowStateProto.ANIMATION_SPEC, isPolymorphic = true)
+                @TrackedField(proto = android.protos.WindowStateProto.ANIMATION_SPEC)
                 AnimationSpec mAnimation1;
 
-                @TrackedField(isPolymorphic = true)
+                @TrackedField
                 AnimationSpec mAnimation2;
             }
             """
@@ -349,7 +349,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                     "com.android.server.wm.AnimationSpec",
                     true,
                     proto = listOf("android.protos.WindowStateProto.ANIMATION_SPEC"),
-                    isPolymorphic = true,
                     nullable = true,
                 ),
                 TrackedField(
@@ -358,7 +357,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                     "com.android.server.wm.AnimationSpec",
                     true,
                     proto = emptyList(),
-                    isPolymorphic = true,
                     nullable = true,
                 ),
             )
@@ -384,24 +382,6 @@ class InternalTrackedElementFinderTest : TestBase() {
                 .trimIndent()
 
         checkThrows(code, "Cannot specify both \"isProtoInlined\" and a proto path")
-    }
-
-    @Test
-    fun fieldWithBothInlinedAndPolymorphicThrows() {
-        val code =
-            """
-            package com.android.server.wm;
-
-            import android.annotation.TrackedField;
-
-            class WindowState {
-                @TrackedField(isProtoInlined = true, isPolymorphic = true)
-                NestedType mInlineField;
-            }
-            """
-                .trimIndent()
-
-        checkThrows(code, "Cannot specify both \"isProtoInlined\" and \"isPolymorphic\"")
     }
 
     @Test
@@ -597,27 +577,6 @@ class InternalTrackedElementFinderTest : TestBase() {
         val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
         check(code, expectedFields, expectedTypes)
-    }
-
-    @Test
-    fun missingBothProtoAndInlineProtoThrows() {
-        val code =
-            """
-            package com.android.server.wm;
-
-            import android.annotation.TrackedField;
-
-            class WindowState {
-                @TrackedField
-                NestedType mInlineField;
-            }
-            """
-                .trimIndent()
-
-        checkThrows(
-            code,
-            "Should specify at least one of \"isProtoInlined\", \"isPolymorphic\" or a proto path",
-        )
     }
 
     @Test

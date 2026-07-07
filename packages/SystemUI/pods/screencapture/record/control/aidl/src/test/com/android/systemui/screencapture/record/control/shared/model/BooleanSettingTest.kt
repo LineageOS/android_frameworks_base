@@ -42,4 +42,9 @@ class BooleanSettingTest : SysuiTestCase() {
             }
         assertThat(parceled).isEqualTo(original)
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun init_notAllowedButEnabled_throwsException() {
+        BooleanSetting(isAllowed = false, isEnabled = true)
+    }
 }

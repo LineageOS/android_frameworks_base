@@ -305,6 +305,7 @@ import android.view.RemoteAnimationDefinition;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
@@ -473,6 +474,8 @@ final class ActivityRecord extends WindowToken {
     // Last configuration reported to the activity in the client process.
     private final MergedConfiguration mLastReportedConfiguration;
     @VisibleForTesting int mLastReportedDisplayId;
+    @View.FocusDirection
+    int mFocusDirection = View.FOCUS_UNDEFINED;
     boolean mLastReportedMultiWindowMode;
     boolean mLastReportedPictureInPictureMode;
     private final ActivityWindowInfo mLastReportedActivityWindowInfo = new ActivityWindowInfo();
@@ -2918,6 +2921,7 @@ final class ActivityRecord extends WindowToken {
         final StartingSurfaceController.StartingSurface surface;
         final boolean animate;
         final boolean hasImeSurface;
+        final boolean withTransition;
         if (mStartingData != null) {
             if (mSyncState != SYNC_STATE_NONE) {
                 mStartingData.mRemoveAfterTransaction = AFTER_TRANSACTION_REMOVE_DIRECTLY;
@@ -2927,6 +2931,7 @@ final class ActivityRecord extends WindowToken {
             animate = prepareAnimation && mStartingData.needRevealAnimation()
                     && mStartingWindow.isVisibleByPolicy();
             hasImeSurface = mStartingData.hasImeSurface();
+            withTransition = mStartingData.mTransitionId != 0;
             ProtoLog.v(WM_DEBUG_STARTING_WINDOW, "Schedule remove starting %s startingWindow=%s"
                             + " animate=%b Callers=%s", this, mStartingWindow, animate,
                     Debug.getCallers(5));
@@ -2944,7 +2949,7 @@ final class ActivityRecord extends WindowToken {
                     this);
             return;
         }
-        surface.remove(animate, hasImeSurface);
+        surface.remove(animate, hasImeSurface, withTransition);
     }
 
     StartingWindowRemovalInfo getStartingWindowInfo() {
@@ -2957,9 +2962,10 @@ final class ActivityRecord extends WindowToken {
                 && mStartingData.needRevealAnimation()
                 && mStartingWindow.isVisibleByPolicy();
         final boolean hasImeSurface = mStartingData.hasImeSurface();
+        final boolean withTransition = mStartingData.mTransitionId != 0;
         return mAtmService.mTaskOrganizerController.getStartingWindowRemovalInfo(
                 Flags.useInitialTaskWhenRemoveStartingWindow() ? mStartingSurface.mTask
-                        : task, animate, hasImeSurface);
+                        : task, animate, hasImeSurface, withTransition);
     }
 
     void cleanUpStartingInfo() {
@@ -3280,6 +3286,8 @@ final class ActivityRecord extends WindowToken {
         // Exclude "locked" because it is not explicit portrait or landscape.
         return orientation != ActivityInfo.SCREEN_ORIENTATION_LOCKED
                 && ActivityInfo.isFixedOrientation(orientation)
+                && !mAppCompatController.getOrientationOverrides()
+                        .mOrientationOverridesState.mIsOverrideAnyOrientationEnabled
                 && isUniversalResizeable();
     }
 
@@ -7440,7 +7448,9 @@ final class ActivityRecord extends WindowToken {
             // reference anymore.
             if (mStartingSurface != null) {
                 // Ensure the reference in client side can be removed.
-                mStartingSurface.remove(false /* animate */, false /* hasImeSurface */);
+                mStartingSurface.remove(false /* animate */, false /* hasImeSurface */,
+                        mStartingData != null
+                                && mStartingData.mTransitionId != 0 /* withTransition */);
             }
             mStartingWindow = null;
             mStartingData = null;

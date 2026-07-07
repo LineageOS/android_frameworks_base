@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,12 +22,16 @@ package com.android.systemui.media.dialog.ui.model
  */
 data class MediaOutputUiState(
     /**
-     * Data class containing all of the metadata required for the header part of the dialog based on
-     * the currently playing media. Can be null when the it's not loaded yet.
+     * Data class containing all the metadata required for the header part of the dialog based on
+     * the currently playing media. Can be null when it's not loaded yet.
      */
     val metadata: UiMediaMetadata?,
-    /** Color scheme to render the Output Switcher dialog background in. */
-    val colorScheme: DialogColorScheme,
+    /**
+     * A list of ARGB color integers extracted from the media artwork (album art). These are used as
+     * "seed" inputs for the Monet system to generate a matching dynamic color scheme for the dialog
+     * background and components.
+     */
+    val seedColors: List<Int>,
     /** List of media related items in the Output Switcher. */
     val mediaItemList: List<MediaItem>,
     /**
@@ -37,5 +41,4 @@ data class MediaOutputUiState(
     val quickAccessShelfButtonList: List<QuickAccessShelfButton>,
     /** The current state of the stop button. */
     val stopActionState: StopActionState,
-    /** True if the media session is stopped or terminated. */
 )

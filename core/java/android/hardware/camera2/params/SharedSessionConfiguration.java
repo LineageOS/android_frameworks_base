@@ -25,8 +25,13 @@ import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.graphics.ColorSpace;
 import android.graphics.ImageFormat.Format;
+import android.hardware.DataSpace;
 import android.hardware.DataSpace.NamedDataSpace;
+import android.hardware.HardwareBuffer;
 import android.hardware.HardwareBuffer.Usage;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraDevice;
+import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.params.OutputConfiguration.MirrorMode;
 import android.hardware.camera2.params.OutputConfiguration.StreamUseCase;
 import android.hardware.camera2.params.OutputConfiguration.TimestampBase;
@@ -37,6 +42,7 @@ import com.android.internal.camera.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.concurrent.Executor;
 import java.util.List;
 
 /**
@@ -47,7 +53,7 @@ import java.util.List;
  * {@link android.hardware.camera2.CameraDevice#createCaptureSession(SessionConfiguration)} and
  * {@link android.hardware.camera2.params.SessionConfiguration#SESSION_SHARED
  * shared capture session} when camera has been opened in shared mode using
- * {@link #openSharedCamera(String, Executor, StateCallback)}.
+ * {@link CameraManager#openSharedCamera(String, Executor, CameraDevice.StateCallback)}.
  *
  * <p>This is the authoritative list for all output configurations that are supported by a camera
  * device when opened in shared mode.</p>
@@ -65,7 +71,7 @@ import java.util.List;
  * @see CameraCharacteristics#SHARED_SESSION_CONFIGURATION
  * @see CameraDevice#createCaptureSession(SessionConfiguration)
  * @see SessionConfiguration#SESSION_SHARED
- * @see CameraManager#openSharedCamera(String, Executor, StateCallback)
+ * @see CameraManager#openSharedCamera(String, Executor, CameraDevice.StateCallback)
  */
 @SystemApi
 public final class SharedSessionConfiguration {
@@ -102,7 +108,7 @@ public final class SharedSessionConfiguration {
          *         for this output configuration.
          * @param timestampBase {@link OutputConfiguration#TimestampBase} for this output
          *         configuration.
-         * @param dataspace {@link Dataspace#NamedDataSpace} for this output configuration.
+         * @param dataspace {@link DataSpace#NamedDataSpace} for this output configuration.
          * @param usage   {@link HardwareBuffer#Usage} for this output configuration.
          * @param streamUseCase {@link OutputConfiguration#StreamUseCase} for this output
          *         configuration.
@@ -160,7 +166,7 @@ public final class SharedSessionConfiguration {
         /**
          * Return datatspace configured for the shared output configuration.
          *
-         * @return {@link Dataspace#NamedDataSpace} configured for shared session
+         * @return {@link DataSpace#NamedDataSpace} configured for shared session
          */
         public @NamedDataSpace int getDataspace() {
             return mDataspace;

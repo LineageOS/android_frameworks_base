@@ -76,6 +76,7 @@ public class StaticMockitoSession implements MockitoSession {
     private final List<StaticMocking<?>> mMockingConfigs;
     private final Map<Thread, Map<Class<?>, MockedStatic<?>>> mThreadStaticMocks = new HashMap<>();
     private final List<StaticStubbing> mStubbings = new ArrayList<>();
+    private final List<Object> mSpiedInstances = new ArrayList<>();
 
     private final Map<Class<?>, Object> mMarkers = new HashMap<>();
     private final Map<Object, Class<?>> mMarkerToClass = new HashMap<>();
@@ -83,6 +84,10 @@ public class StaticMockitoSession implements MockitoSession {
     StaticMockitoSession(MockitoSession session, List<StaticMocking<?>> configs) {
         mSession = session;
         mMockingConfigs = new ArrayList<>(configs);
+    }
+
+    synchronized void addSpiedInstance(Object spy) {
+        mSpiedInstances.add(spy);
     }
 
     synchronized void addStaticMock(Class<?> clazz, MockedStatic<?> mockedStatic) {
@@ -170,6 +175,12 @@ public class StaticMockitoSession implements MockitoSession {
                     }
                 }
                 mThreadStaticMocks.clear();
+
+                // Release spied instances
+                for (Object spy : mSpiedInstances) {
+                    ExtendedMockito.releaseSpy(spy);
+                }
+                mSpiedInstances.clear();
             }
         } finally {
             mSession.finishMocking(failure);

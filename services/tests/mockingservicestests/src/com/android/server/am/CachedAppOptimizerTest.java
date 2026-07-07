@@ -147,15 +147,15 @@ public final class CachedAppOptimizerTest {
         doReturn(alarmManager).when(mContext).getSystemService(AlarmManager.class);
         doReturn(alarmManager).when(mContext).getSystemService(Context.ALARM_SERVICE);
         doAnswer(invocation -> {
-            AlarmManager.OnAlarmListener listener = invocation.getArgument(3);
-            Handler handler = invocation.getArgument(4);
+            AlarmManager.OnAlarmListener listener = invocation.getArgument(4);
+            Handler handler = invocation.getArgument(5);
             if (handler != null) {
                 handler.post(() -> listener.onAlarm());
             } else {
                 listener.onAlarm();
             }
             return null;
-        }).when(alarmManager).set(anyInt(), anyLong(), anyString(),
+        }).when(alarmManager).setWindow(anyInt(), anyLong(), anyLong(), anyString(),
                 any(AlarmManager.OnAlarmListener.class), any(Handler.class));
 
         mUseFreezer = false;
@@ -796,9 +796,7 @@ public final class CachedAppOptimizerTest {
                 .containsExactlyElementsIn(expected);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void zramWritebackInitiated() throws Exception {
         initActivityManagerService();
@@ -809,9 +807,7 @@ public final class CachedAppOptimizerTest {
                 /*shouldBeCalled*/ true);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void zramWritebackNotInitiatedDueToSwapSize() throws Exception {
         initActivityManagerService();
@@ -824,9 +820,7 @@ public final class CachedAppOptimizerTest {
                 /*shouldBeCalled*/ false);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void zramWritebackNotInitiatedDueToGpuMemory() throws Exception {
         initActivityManagerService();
@@ -846,9 +840,7 @@ public final class CachedAppOptimizerTest {
                 /*shouldBeCalled*/ false);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void zramWritebackNotInitiatedDueToDmaBuf() throws Exception {
         initActivityManagerService();
@@ -864,9 +856,7 @@ public final class CachedAppOptimizerTest {
                 /*shouldBeCalled*/ false);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void zramWritebackNotInitiatedNoActivities() throws Exception {
         initActivityManagerService();
@@ -877,9 +867,7 @@ public final class CachedAppOptimizerTest {
                 /*shouldBeCalled*/ false);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void zramWritebackNotInitiatedNoZramOpsSupport() throws Exception {
         initActivityManagerService();
@@ -890,9 +878,7 @@ public final class CachedAppOptimizerTest {
                 /*shouldBeCalled*/ false);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void zramWritebackDisabledByDeviceConfig() throws Exception {
         initActivityManagerService();
@@ -1362,9 +1348,7 @@ public final class CachedAppOptimizerTest {
         assertThat(mProcessDependencies.mLastCompactedPid).isEqualTo(pid);
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void unfreezeWrittenBackProcess_prefetchCalled() throws Exception {
         mUseFreezer = true;
@@ -1406,9 +1390,7 @@ public final class CachedAppOptimizerTest {
         verify(mIMmd).asyncPrefetchProcessZramMemory(any());
     }
 
-    @EnableFlags({
-            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
-            com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
     @Test
     public void unfreezeWrittenBackProcess_prefetchNotCalledForWrongReason() throws Exception {
         mUseFreezer = true;
@@ -1623,6 +1605,11 @@ public final class CachedAppOptimizerTest {
         @Override
         public Freezer getFreezer() {
             return mFreezer;
+        }
+
+        @Override
+        public BatteryStatsService getBatteryStatsService() {
+            return mock(BatteryStatsService.class);
         }
     }
 

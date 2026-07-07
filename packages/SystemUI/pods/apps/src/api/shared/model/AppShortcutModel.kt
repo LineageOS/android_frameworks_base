@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.record.control
+package com.android.systemui.apps.shared.model
 
-import android.content.ComponentName
+import android.content.pm.ShortcutInfo
 
-val ControlServiceComponentName =
-    ComponentName(
-        "com.android.systemui.screencapture.record.control",
-        "com.android.systemui.screencapture.record.control.ScreenRecordingControlService",
-    )
+data class AppShortcutModel(
+    val packageName: String,
+    val className: String?,
+    val shortcutId: String,
+    val label: CharSequence?,
+    val shortcutInfo: ShortcutInfo,
+)

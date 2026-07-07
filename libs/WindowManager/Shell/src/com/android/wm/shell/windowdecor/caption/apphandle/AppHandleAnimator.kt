@@ -190,11 +190,9 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
 
                     val animator = currentAnimator
                     if (animator == null) {
-                        // protolog:skip-transform
                         ProtoLog.w(
                             WM_SHELL_WINDOW_DECORATION,
-                            "%s: WARNING: currentAnimator is null after setting target!",
-                            TAG,
+                            "WARNING: currentAnimator is null after setting target!",
                         )
                         return
                     }

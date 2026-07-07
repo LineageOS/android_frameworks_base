@@ -82,7 +82,6 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsAnimation;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.widget.OverScroller;
 import android.widget.ScrollView;
@@ -7701,7 +7700,6 @@ public class NotificationStackScrollLayout
         // Content reveal animation finalizing Lockscreen to Shade transition
         static final int ANIMATION_TYPE_LS_CONTENT_REVEAL = 20;
 
-        final long eventStartTime;
         final ExpandableView mChangingView;
         final int animationType;
         final AnimationFilter filter;
@@ -7723,7 +7721,6 @@ public class NotificationStackScrollLayout
         }
 
         AnimationEvent(ExpandableView view, int type, long length, AnimationFilter filter) {
-            eventStartTime = AnimationUtils.currentAnimationTimeMillis();
             mChangingView = view;
             animationType = type;
             this.length = length;

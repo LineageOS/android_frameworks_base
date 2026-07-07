@@ -29,6 +29,7 @@ import android.service.gatekeeper.IGateKeeperService;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.locksettings.SecureRandomUtils;
 import com.android.server.locksettings.recoverablekeystore.storage.RecoverableKeyStoreDb;
 
 import java.io.IOException;
@@ -42,7 +43,6 @@ import java.security.cert.CertificateException;
 import java.util.Locale;
 
 import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
@@ -456,9 +456,7 @@ public class PlatformKeyManager {
      *     happen, as AES has been supported since API level 1.
      */
     private static SecretKey generateAesKey() throws NoSuchAlgorithmException {
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(KEY_ALGORITHM);
-        keyGenerator.init(KEY_SIZE_BITS);
-        return keyGenerator.generateKey();
+        return SecureRandomUtils.randomKey(KEY_ALGORITHM, KEY_SIZE_BITS);
     }
 
     /**

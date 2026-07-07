@@ -173,16 +173,9 @@ public class InputMethodPreference extends PrimarySwitchPreference
             return false;
         }
         if (mImi.isSystem()) {
-            // Enable a system IME. No need to show a security warning dialog, but we might need to
-            // show the Direct Boot warning dialog.
-            if (shouldShowDirectBootWarnDialog()) {
-                showDirectBootWarnDialog();
-            } else {
-                setCheckedInternal(true);
-            }
+            // Enable a system IME. No need to show a security warning dialog.
+            onSecurityWarnDialogSkippedOrOkayed();
         } else {
-            // Once security is confirmed, we might prompt if the IME isn't
-            // Direct Boot aware.
             showSecurityWarnDialog();
         }
         return false;
@@ -250,35 +243,40 @@ public class InputMethodPreference extends PrimarySwitchPreference
         notifyChanged();
     }
 
+    private void onSecurityWarnDialogSkippedOrOkayed() {
+        // Security warning dialog has been skipped, or it's been shown and the user confirmed it's
+        // okay to proceed. We might need to show the Direct Boot warning dialog next.
+        if (shouldShowDirectBootWarnDialog()) {
+            showDirectBootWarnDialog();
+        } else {
+            setCheckedInternal(true);
+        }
+    }
+
     private void showSecurityWarnDialog() {
         if (mDialog != null && mDialog.isShowing()) {
             mDialog.dismiss();
         }
         final Context context = getContext();
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setCancelable(true /* cancelable */);
-        builder.setTitle(android.R.string.dialog_alert_title);
         final CharSequence label = mImi.getServiceInfo().applicationInfo.loadLabel(
                 context.getPackageManager());
-        builder.setMessage(context.getString(R.string.ime_security_warning, label));
-        builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
-            // The user confirmed to enable a 3rd party IME, but we might need to show the Direct
-            // Boot warning dialog.
-            if (shouldShowDirectBootWarnDialog()) {
-                showDirectBootWarnDialog();
-            } else {
-                setCheckedInternal(true);
-            }
-        });
-        builder.setNegativeButton(android.R.string.cancel, (dialog, which) -> {
-            // The user canceled to enable a 3rd party IME.
-            setCheckedInternal(false);
-        });
-        builder.setOnCancelListener((dialog) -> {
-            // The user canceled to enable a 3rd party IME.
-            setCheckedInternal(false);
-        });
-        mDialog = builder.create();
+        mDialog = new AlertDialog.Builder(context)
+                .setCancelable(true /* cancelable */)
+                .setTitle(android.R.string.dialog_alert_title)
+                .setMessage(context.getString(R.string.ime_security_warning, label))
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    // The user confirmed to enable a 3rd party IME.
+                    onSecurityWarnDialogSkippedOrOkayed();
+                })
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
+                    // The user canceled to enable a 3rd party IME.
+                    setCheckedInternal(false);
+                })
+                .setOnCancelListener((dialog) -> {
+                    // The user canceled to enable a 3rd party IME.
+                    setCheckedInternal(false);
+                })
+                .create();
         mDialog.show();
     }
 
@@ -298,13 +296,13 @@ public class InputMethodPreference extends PrimarySwitchPreference
             mDialog.dismiss();
         }
         final Context context = getContext();
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setCancelable(true /* cancelable */);
-        builder.setMessage(context.getText(R.string.direct_boot_unaware_dialog_message));
-        builder.setPositiveButton(android.R.string.ok, (dialog, which) -> setCheckedInternal(true));
-        builder.setNegativeButton(android.R.string.cancel,
-                (dialog, which) -> setCheckedInternal(false));
-        mDialog = builder.create();
+        mDialog = new AlertDialog.Builder(context)
+                .setCancelable(true /* cancelable */)
+                .setMessage(context.getText(R.string.direct_boot_unaware_dialog_message))
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> setCheckedInternal(true))
+                .setNegativeButton(android.R.string.cancel,
+                        (dialog, which) -> setCheckedInternal(false))
+                .create();
         mDialog.show();
     }
 

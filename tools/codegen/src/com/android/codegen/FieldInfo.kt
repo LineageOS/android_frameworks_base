@@ -198,6 +198,7 @@ data class FieldInfo(
     fun ClassPrinter.isEqualToExpr(that: String) = when {
         Type in PRIMITIVE_TYPES -> "$internalGetter == $that"
         isArray -> "${memberRef("java.util.Arrays.equals")}($internalGetter, $that)"
+        !mayBeNull -> "$internalGetter.equals($that)"
         else -> "${memberRef("java.util.Objects.equals")}($internalGetter, $that)"
     }
 

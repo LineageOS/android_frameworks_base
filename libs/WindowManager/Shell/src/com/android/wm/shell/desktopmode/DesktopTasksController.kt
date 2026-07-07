@@ -246,6 +246,7 @@ class DesktopTasksController(
     private val returnToDragStartAnimator: ReturnToDragStartAnimator,
     private val desktopMixedTransitionHandler: DesktopMixedTransitionHandler,
     private val enterDesktopTaskTransitionHandler: EnterDesktopTaskTransitionHandler,
+    private val moveTaskFromDeskToDeskTransitionHandler: MoveTaskFromDeskToDeskTransitionHandler,
     private val exitDesktopTaskTransitionHandler: ExitDesktopTaskTransitionHandler,
     private val desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler,
     private val toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler,
@@ -415,7 +416,7 @@ class DesktopTasksController(
     }
 
     private fun onInit() {
-        logD("onInit")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onInit")
         // TODO(b/467367552): Remove when refactoring is completed.
         desksController.setBackDependency(this)
         if (Flags.enableRememberedBounds()) {
@@ -531,7 +532,7 @@ class DesktopTasksController(
         taskIdToReorderToFront: Int? = null,
         transitionSource: DesktopModeTransitionSource,
     ) {
-        logV("showDesktopApps")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "showDesktopApps")
         activateDefaultDeskInDisplay(
             displayId,
             userId,
@@ -581,7 +582,8 @@ class DesktopTasksController(
                 val task = allFocusedTasks.single()
                 val isPinned = pinnedLayerController.getOrNull()?.isPinned(task.taskId) ?: false
                 if (isPinned) {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "DesktopTasksController: Task %d is pinned, not moving to desktop",
                         task.taskId,
                     )
@@ -602,7 +604,8 @@ class DesktopTasksController(
                 )
             }
             else ->
-                logW(
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
                     "DesktopTasksController: Cannot enter desktop, expected less " +
                         "than 3 focused tasks but found %d",
                     allFocusedTasks.size,
@@ -636,7 +639,8 @@ class DesktopTasksController(
                     transitionSource == DesktopModeTransitionSource.KEYBOARD_SHORTCUT &&
                         focusedTask.taskId == draggingTaskId
                 ) {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "DesktopTasksController: Abandon keyboard shortcut attempt to toggle " +
                             "from fullscreen to Desktop because task with id=%d is mid-drag",
                         focusedTask.taskId,
@@ -644,7 +648,8 @@ class DesktopTasksController(
                     return
                 }
                 if (focusedTask.windowingMode != WINDOWING_MODE_FULLSCREEN) {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "DesktopTasksController: Abandon keyboard shortcut attempt to toggle " +
                             "fullscreen as the task with id=%d is not in fullscreen nor a " +
                             "Desktop task",
@@ -657,7 +662,8 @@ class DesktopTasksController(
             // Split screen -> Fullscreen (the active split screen app is moved into fullscreen).
             2 -> splitScreenController.goToFullscreenFromSplit()
             else ->
-                logW(
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
                     "DesktopTasksController: Cannot toggle fullscreen state, expected less " +
                         "than 3 focused tasks but found %d",
                     allFocusedTasks.size,
@@ -732,7 +738,8 @@ class DesktopTasksController(
         // A non-organized display (e.g., non-trusted virtual displays used in CTS) doesn't have
         // TDA.
         if (tdaInfo == null) {
-            logW(
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
                 "isDesktopFirstLegacy cannot find DisplayAreaInfo for displayId=%d. This could happen" +
                     " when the display is a non-trusted virtual display.",
                 displayId,
@@ -753,7 +760,8 @@ class DesktopTasksController(
         activeDeskIdOnRecentsStart: Int?,
         userId: Int = shellController.currentUserId,
     ) {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "onRecentsInDesktopAnimationFinishing returnToApp=%b activeDeskIdOnRecentsStart=%d",
             returnToApp,
             activeDeskIdOnRecentsStart,
@@ -865,11 +873,21 @@ class DesktopTasksController(
 
     @Deprecated("Use createDeskSuspending() instead.", ReplaceWith("createDeskSuspending()"))
     private fun createDeskImmediate(displayId: Int, userId: Int): Int? {
-        logV("createDeskImmediate displayId=%d, userId=%d", displayId, userId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "createDeskImmediate displayId=%d, userId=%d",
+            displayId,
+            userId,
+        )
         val repository = userRepositories.getProfile(userId)
         val deskId = createDeskRootImmediate(displayId, userId)
         if (deskId == null) {
-            logW("Failed to add desk in displayId=%d for userId=%d", displayId, userId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "Failed to add desk in displayId=%d for userId=%d",
+                displayId,
+                userId,
+            )
             return null
         }
         repository.addDesk(
@@ -903,11 +921,18 @@ class DesktopTasksController(
     )
     private fun createDeskRootImmediate(displayId: Int, userId: Int): Int? {
         if (displayId == INVALID_DISPLAY) {
-            logW("createDeskRootImmediate attempt with invalid displayId=%d", displayId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "createDeskRootImmediate attempt with invalid displayId=%d",
+                displayId,
+            )
             return null
         }
         if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == userId) {
-            logW("createDeskRootImmediate ignoring attempt for system user")
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "createDeskRootImmediate ignoring attempt for system user",
+            )
             return null
         }
         return desksOrganizer.createDeskImmediate(displayId, userId)
@@ -932,11 +957,19 @@ class DesktopTasksController(
         focusTransitionObserver.onDisplayDisconnected(disconnectedDisplayId, destinationDisplayId)
         try {
             userRepositories.current.getExpandedTasksOrdered(disconnectedDisplayId).forEach {
-                logD("addOnDisplayDisconnect: taking a snapshot of=%d before disconnect", it)
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
+                    "addOnDisplayDisconnect: taking a snapshot of=%d before disconnect",
+                    it,
+                )
                 taskSnapshotManager.takeTaskSnapshot(it, true)
             }
         } catch (e: RemoteException) {
-            logE("addOnDisplayDisconnect: failed to take task snapshot: %s", e)
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
+                "addOnDisplayDisconnect: failed to take task snapshot: %s",
+                e,
+            )
         }
 
         return wct
@@ -947,7 +980,8 @@ class DesktopTasksController(
         disconnectedDisplayId: Int,
         destinationDisplayId: Int,
     ): RunOnTransitStart {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "addOnDisplayDisconnectChanges: disconnectedDisplayId=%d, destinationDisplayId=%d",
             disconnectedDisplayId,
             destinationDisplayId,
@@ -962,7 +996,8 @@ class DesktopTasksController(
             desktopState.isDesktopModeSupportedOnDisplay(destinationDisplayId)
         val destDisplayLayout = displayController.getDisplayLayout(destinationDisplayId)
         if (destDisplayLayout == null) {
-            logE(
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
                 "addOnDisplayDisconnectChanges: no display layout found for " +
                     "destinationDisplayId=%d",
                 destinationDisplayId,
@@ -1025,7 +1060,8 @@ class DesktopTasksController(
 
             // Remove desk if it's empty.
             if (deskTasks.isEmpty()) {
-                logD(
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
                     "handleExtendedModeDisconnect: removing empty desk=%d of user=%d",
                     deskId,
                     userId,
@@ -1092,7 +1128,8 @@ class DesktopTasksController(
         desktopRepository: DesktopRepository,
         runOnTransitStartList: MutableList<RunOnTransitStart>,
     ) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "handleMergeDesks: merging desk=%d into desk=%d for user=%d",
             deskId,
             destinationDeskId,
@@ -1226,7 +1263,8 @@ class DesktopTasksController(
         desktopRepository: DesktopRepository,
         runOnTransitStartList: MutableList<RunOnTransitStart>,
     ) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "handleReparentDesk: reparenting desk=%d to display=%d for user=%d",
             deskId,
             destinationDisplayId,
@@ -1418,7 +1456,10 @@ class DesktopTasksController(
         destinationDisplayId: Int,
         userId: Int,
     ) {
-        logD("handleProjectedModeDisconnect: moving tasks to non-desktop display")
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "handleProjectedModeDisconnect: moving tasks to non-desktop display",
+        )
         // Desktop not supported on display; reparent tasks to display area, remove desk.
         val tdaInfo =
             checkNotNull(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(destinationDisplayId)) {
@@ -1461,7 +1502,8 @@ class DesktopTasksController(
      * TODO: b/365873835 - Restore for all users, not just current.
      */
     fun restoreDisplay(displayId: Int, preservedDisplay: DesktopDisplay, userId: Int) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "restoreDisplay: displayId=%d former displayId=%d userId=%d",
             displayId,
             preservedDisplay.displayId,
@@ -1505,7 +1547,8 @@ class DesktopTasksController(
                         userId = userId,
                         enforceDeskLimit = false,
                     )
-                logD(
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
                     "restoreDisplay: created new desk deskId=%d from preserved deskId=%d",
                     newDeskId,
                     preservedDeskId,
@@ -1565,7 +1608,7 @@ class DesktopTasksController(
                                     performDesktopExitCleanUp(
                                         wct = wct,
                                         deskId = oldDeskId,
-                                        displayId = displayId,
+                                        displayId = displayIdForOldDesk,
                                         userId = userId,
                                         exitAction = DeskExitAction.DEACTIVATE_AND_REMOVE,
                                         removingLastTaskId = null,
@@ -1610,7 +1653,7 @@ class DesktopTasksController(
                             performDesktopExitCleanUp(
                                 wct = wct,
                                 deskId = emptiedActiveDeskId,
-                                displayId = displayId,
+                                displayId = repository.getDisplayForDesk(emptiedActiveDeskId),
                                 userId = userId,
                                 exitAction = DeskExitAction.DEACTIVATE_AND_REMOVE,
                                 removingLastTaskId = null,
@@ -1660,7 +1703,8 @@ class DesktopTasksController(
         preservedDisplay: DesktopDisplay,
         taskBounds: Rect?,
     ): RunOnTransitStart? {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "addRestoreTaskToDeskChanges: taskId=%d; deskId=%d; userId=%d; taskBounds=%s.",
             taskId,
             deskId,
@@ -1673,7 +1717,11 @@ class DesktopTasksController(
             shellTaskOrganizer.getRunningTaskInfo(taskId)
                 ?: recentTasksController?.findTaskInBackground(taskId)
         if (task == null) {
-            logE("restoreDisplay: Could not find running task info for taskId=%d.", taskId)
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
+                "restoreDisplay: Could not find running task info for taskId=%d.",
+                taskId,
+            )
             return null
         }
         desksOrganizer.moveTaskToDesk(wct, deskId, task, minimized = minimized)
@@ -1856,7 +1904,11 @@ class DesktopTasksController(
             shellTaskOrganizer.getRunningTaskInfo(taskId)
                 ?: recentTasksController?.findTaskInBackground(taskId)
         if (task == null) {
-            logW("moveTaskToDefaultDeskAndActivate taskId=%d not found", taskId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "moveTaskToDefaultDeskAndActivate taskId=%d not found",
+                taskId,
+            )
             return@runBlocking false
         }
         val displayId = getDisplayIdForTaskOrDefault(task)
@@ -1867,7 +1919,11 @@ class DesktopTasksController(
                 transitionSource != DesktopModeTransitionSource.ADB_COMMAND &&
                 transitionSource != DesktopModeTransitionSource.OVERVIEW_TASK_MENU
         ) {
-            logW("moveTaskToDefaultDeskAndActivate display=%d does not support desk", displayId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "moveTaskToDefaultDeskAndActivate display=%d does not support desk",
+                displayId,
+            )
             return@runBlocking false
         }
         if (!DesktopExperienceFlags.ENABLE_DEFAULT_DESK_WITHOUT_WARMUP_MIGRATION.isTrue) {
@@ -1896,12 +1952,21 @@ class DesktopTasksController(
                 targetTransition = targetTransition,
             )
         } catch (t: Throwable) {
-            logE("Failed to move task to default desk: %s", t.message)
+            ProtoLog.e(WM_SHELL_DESKTOP_MODE, "Failed to move task to default desk: %s", t.message)
         }
         return@runBlocking true
     }
 
-    /** Moves task to desktop mode if task is running, else launches it in desktop mode. */
+    /**
+     * Moves task to desktop mode if task is running, else launches it in desktop mode.
+     *
+     * @param moveToDeskCallback invoked when the task is moved from one desk to another desk (only
+     *   when [activateDesk] is false).
+     * @param moveToDesktopCallback invoked when the task is moved to the active desktop.
+     *
+     * [moveToDeskCallback] and [moveToDesktopCallback] are mutually exclusive. [moveToDeskCallback]
+     * currently is only supported when [activateDesk] is false.
+     */
     fun moveTaskToDesk(
         taskId: Int,
         deskId: Int,
@@ -1915,10 +1980,11 @@ class DesktopTasksController(
         activateDesk: Boolean = true,
     ): Boolean {
         if (lockTaskChangeListener.isTaskLocked) {
-            logV("moveTaskToDesk device in lock task mode, not moving")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveTaskToDesk device in lock task mode, not moving")
             return false
         }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "moveTaskToDesk taskId=%d deskId=%d source=%s activateDesk=%b",
             taskId,
             deskId,
@@ -1958,10 +2024,16 @@ class DesktopTasksController(
                 activateDesk = activateDesk,
             )
         }
-        logW("moveTaskToDesk taskId=%d not found", taskId)
+        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "moveTaskToDesk taskId=%d not found", taskId)
         return false
     }
 
+    /**
+     * Moves a background task to a desk.
+     *
+     * [moveToDeskCallback] and [moveToDesktopCallback] are mutually exclusive. [moveToDeskCallback]
+     * is currently only supported when [activateDesk] is false.
+     */
     private fun moveBackgroundTaskToDesk(
         taskId: Int,
         deskId: Int,
@@ -1979,10 +2051,15 @@ class DesktopTasksController(
         val displayLayout = displayController.getDisplayLayout(targetDisplayId) ?: return false
         val task = recentTasksController?.findTaskInBackground(taskId)
         if (task == null) {
-            logW("moveBackgroundTaskToDesk taskId=%d not found", taskId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "moveBackgroundTaskToDesk taskId=%d not found",
+                taskId,
+            )
             return false
         }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "moveBackgroundTaskToDesk with taskId=%d to deskId=%d activateDesk=%b",
             taskId,
             deskId,
@@ -1990,6 +2067,7 @@ class DesktopTasksController(
         )
 
         val initialBounds = getInitialBounds(displayLayout, task, deskId)
+        val taskIdToMinimize = getTaskIdToMinimize(deskId, task)
         val runOnTransitStart =
             if (activateDesk) {
                 addDeskActivationChanges(
@@ -2006,7 +2084,7 @@ class DesktopTasksController(
                     wct = wct,
                     task = task,
                     taskBounds = initialBounds,
-                    moveToDeskCallback = moveToDeskCallback,
+                    taskIdToMinimize = taskIdToMinimize,
                 )
             }
         val exitResult =
@@ -2049,19 +2127,20 @@ class DesktopTasksController(
         val transition: IBinder
         if (targetTransition != null) {
             transition = targetTransition
-            invokeCallbackToOverview(transition, moveToDesktopCallback)
+            addPendingCallbackToOverview(transition, moveToDesktopCallback)
         } else if (remoteTransition != null) {
             val transitionType = getToFrontTransitionTypeOrNone(remoteTransition)
             val remoteTransitionHandler =
                 OneShotRemoteHandler(mainExecutor, transitions.leashManager, remoteTransition)
             transition = transitions.startTransition(transitionType, wct, remoteTransitionHandler)
             remoteTransitionHandler.setTransition(transition)
+        } else if (!activateDesk) {
+            transition = moveTaskFromDeskToDeskTransitionHandler.startTransition(wct)
+            addPendingCallbackToOverview(transition, moveToDeskCallback, taskIdToMinimize)
         } else {
             // TODO(343149901): Add DPI changes for task launch
-            // TODO: b/469415370 - update enterDesktopTaskTransitionHandler to skip animation for
-            // drag and drop.
             transition = enterDesktopTaskTransitionHandler.moveToDesktop(wct, transitionSource)
-            invokeCallbackToOverview(transition, moveToDesktopCallback)
+            addPendingCallbackToOverview(transition, moveToDesktopCallback)
         }
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
         if (activateDesk && !desktopState.enableMultipleDesktops) {
@@ -2074,7 +2153,12 @@ class DesktopTasksController(
         return true
     }
 
-    /** Moves a running task to desktop. */
+    /**
+     * Moves a running task to desktop.
+     *
+     * [moveToDeskCallback] and [moveToDesktopCallback] are mutually exclusive. [moveToDeskCallback]
+     * is only supported when [activateDesk] is false.
+     */
     private fun moveRunningTaskToDesk(
         task: RunningTaskInfo,
         deskId: Int,
@@ -2089,7 +2173,8 @@ class DesktopTasksController(
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         val displayId = repository.getDisplayForDesk(deskId)
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "moveRunningTaskToDesk taskId=%d deskId=%d displayId=%d activateDesk=%b",
             task.taskId,
             deskId,
@@ -2115,7 +2200,7 @@ class DesktopTasksController(
                 null
             }
 
-        // TODO: b/469415370 - skip adding desk activation transition for drag and drop.
+        val taskIdToMinimize = getTaskIdToMinimize(deskId, task)
         val runOnTransitStart =
             if (activateDesk) {
                 addDeskActivationWithMovingTaskChanges(deskId, wct, task, transitionSource)
@@ -2126,7 +2211,7 @@ class DesktopTasksController(
                     wct = wct,
                     task = task,
                     taskBounds = taskBounds,
-                    moveToDeskCallback = moveToDeskCallback,
+                    taskIdToMinimize = taskIdToMinimize,
                 )
             }
 
@@ -2134,7 +2219,7 @@ class DesktopTasksController(
         val transition: IBinder =
             when {
                 targetTransition != null -> {
-                    invokeCallbackToOverview(targetTransition, moveToDesktopCallback)
+                    addPendingCallbackToOverview(targetTransition, moveToDesktopCallback)
                     targetTransition
                 }
                 remoteTransition != null -> {
@@ -2149,6 +2234,11 @@ class DesktopTasksController(
                         remoteTransitionHandler.setTransition(it)
                     }
                 }
+                !activateDesk -> {
+                    moveTaskFromDeskToDeskTransitionHandler.startTransition(wct).also {
+                        addPendingCallbackToOverview(it, moveToDeskCallback, taskIdToMinimize)
+                    }
+                }
                 currentDesk != null && currentDesk != deskId -> {
                     deskSwitchTransitionHandler.startTransition(
                         wct,
@@ -2159,10 +2249,8 @@ class DesktopTasksController(
                     )
                 }
                 else -> {
-                    // TODO: b/469415370 - update enterDesktopTaskTransitionHandler to skip
-                    // animation for drag and drop.
                     enterDesktopTaskTransitionHandler.moveToDesktop(wct, transitionSource).also {
-                        invokeCallbackToOverview(it, moveToDesktopCallback)
+                        addPendingCallbackToOverview(it, moveToDesktopCallback)
                     }
                 }
             }
@@ -2177,7 +2265,7 @@ class DesktopTasksController(
         return true
     }
 
-    private fun invokeCallbackToOverview(
+    private fun addPendingCallbackToOverview(
         transition: IBinder,
         moveToDesktopCallback: IMoveToDesktopCallback?,
     ) {
@@ -2192,6 +2280,22 @@ class DesktopTasksController(
         }
     }
 
+    private fun addPendingCallbackToOverview(
+        transition: IBinder,
+        moveToDeskCallback: IMoveToDeskCallback?,
+        taskIdToMinimize: Int?,
+    ) {
+        if (moveToDeskCallback != null) {
+            val minimizedKeys =
+                if (taskIdToMinimize != null) intArrayOf(taskIdToMinimize) else intArrayOf()
+            overviewToDesktopTransitionObserver.addPendingMoveToDeskTransition(
+                transition,
+                moveToDeskCallback,
+                minimizedKeys,
+            )
+        }
+    }
+
     /**
      * The first part of the animated drag to desktop transition. This is followed with a call to
      * [finalizeDragToDesktop] or [cancelDragToDesktop].
@@ -2202,7 +2306,7 @@ class DesktopTasksController(
         taskSurface: SurfaceControl,
         dragInterruptedCallback: Runnable,
     ) {
-        logV("startDragToDesktop taskId=%d", taskInfo.taskId)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "startDragToDesktop taskId=%d", taskInfo.taskId)
         val jankConfigBuilder =
             InteractionJankMonitor.Configuration.Builder.withSurface(
                     CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD,
@@ -2228,7 +2332,8 @@ class DesktopTasksController(
         val deskId =
             getOrCreateDefaultDeskId(taskInfo.displayId, taskInfo.userId)
                 ?: return.also {
-                    logE(
+                    ProtoLog.e(
+                        WM_SHELL_DESKTOP_MODE,
                         "finalizeDragToDesktop: default desk not found for " +
                             "taskId=%d in displayId=%d of userId=%d",
                         taskInfo.taskId,
@@ -2236,7 +2341,8 @@ class DesktopTasksController(
                         taskInfo.userId,
                     )
                 }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "finalizeDragToDesktop taskId=%d deskId=%d userId=%d",
             taskInfo.taskId,
             deskId,
@@ -2292,7 +2398,10 @@ class DesktopTasksController(
      */
     fun onDesktopSplitSelectChoice(taskInfo: RunningTaskInfo?) {
         if (taskInfo == null) {
-            logW("onDesktopSplitSelectChoice: unexpectedly null taskInfo")
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "onDesktopSplitSelectChoice: unexpectedly null taskInfo",
+            )
             return
         }
         val wct = WindowContainerTransaction()
@@ -2351,7 +2460,11 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(userId)
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
         if (deskId == null) {
-            logW("onDesktopWindowClose: desk not found for task: %d", taskId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "onDesktopWindowClose: desk not found for task: %d",
+                taskId,
+            )
             return null
         }
         snapController.removeTaskIfTiled(displayId, taskId)
@@ -2434,7 +2547,11 @@ class DesktopTasksController(
         val deskId =
             repository.getDeskIdForTask(taskId)
                 ?: run {
-                    logW("minimizeTask: desk not found for task: %d", taskId)
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "minimizeTask: desk not found for task: %d",
+                        taskId,
+                    )
                     return
                 }
         val isLastTask =
@@ -2450,7 +2567,8 @@ class DesktopTasksController(
             (taskInfo.pictureInPictureParams?.isAutoEnterEnabled ?: false) &&
                 isPipAllowedInAppOps(taskInfo)
         val isAutoEnterEnabled = (taskInfo.pictureInPictureParams?.isAutoEnterEnabled ?: false)
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "minimizeTask isMinimizingToPip=%b isAutoEnterEnabled=%b isPipAllowedInAppOps=%b",
             isMinimizingToPip,
             isAutoEnterEnabled,
@@ -2532,7 +2650,8 @@ class DesktopTasksController(
         deskId: Int?,
         task: RunningTaskInfo,
     ): RunOnTransitStart {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "minimizeMultiActivityPipTask taskId=%d deskId=%d displayId=%d",
             task.taskId,
             deskId,
@@ -2591,19 +2710,34 @@ class DesktopTasksController(
     fun closeTask(task: RunningTaskInfo, forceKeepDesktop: Boolean = false): CloseTaskResult {
         val taskId = task.taskId
         if (lockTaskChangeListener.isTaskLocked) {
-            logW("closeTask(taskId=%d): %s", taskId, CloseTaskResult.NOT_CLOSED_TASK_LOCKED)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "closeTask(taskId=%d): %s",
+                taskId,
+                CloseTaskResult.NOT_CLOSED_TASK_LOCKED,
+            )
             return CloseTaskResult.NOT_CLOSED_TASK_LOCKED
         }
         val checkCloseTaskPolicy = Flags.enableCloseTaskPolicyCheckBugfix()
         if (!checkCloseTaskPolicy && splitScreenController.isTaskInSplitScreen(taskId)) {
             splitScreenController.closeTask(taskId)
-            logI("closeTask(taskId=%d): %s", taskId, CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN)
+            ProtoLog.i(
+                WM_SHELL_DESKTOP_MODE,
+                "closeTask(taskId=%d): %s",
+                taskId,
+                CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN,
+            )
             return CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN
         }
         if (isDesktopTask(task)) {
             // TODO: b/445825181 - Remove this check once minimized tasks never get focused.
             if (userRepositories.getProfile(task.userId).isMinimizedTask(task.taskId)) {
-                logW("closeTask(taskId=%d): %s", taskId, CloseTaskResult.NOT_CLOESD_MINIMIZED)
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "closeTask(taskId=%d): %s",
+                    taskId,
+                    CloseTaskResult.NOT_CLOESD_MINIMIZED,
+                )
                 return CloseTaskResult.NOT_CLOESD_MINIMIZED
             }
             val wct = WindowContainerTransaction()
@@ -2614,13 +2748,19 @@ class DesktopTasksController(
             if (transition != null && runOnTransitionStart != null) {
                 runOnTransitionStart.invoke(transition)
             }
-            logI("closeTask(taskId=%d): %s", taskId, CloseTaskResult.CLOSED_DESKTOP)
+            ProtoLog.i(
+                WM_SHELL_DESKTOP_MODE,
+                "closeTask(taskId=%d): %s",
+                taskId,
+                CloseTaskResult.CLOSED_DESKTOP,
+            )
             return CloseTaskResult.CLOSED_DESKTOP
         }
         if (checkCloseTaskPolicy) {
             // Avoid closing non-desktop tasks that cannot enter desktop mode.
             if (desktopModeCompatPolicy.shouldDisableDesktopEntryPoints(task)) {
-                logW(
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
                     "closeTask(taskId=%d): %s",
                     taskId,
                     CloseTaskResult.NOT_CLOSED_DISABLED_DESKTOP_ENTRY,
@@ -2629,7 +2769,8 @@ class DesktopTasksController(
             }
             if (splitScreenController.isTaskInSplitScreen(taskId)) {
                 splitScreenController.closeTask(taskId)
-                logI(
+                ProtoLog.i(
+                    WM_SHELL_DESKTOP_MODE,
                     "closeTask(taskId=%d): %s",
                     taskId,
                     CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN,
@@ -2641,10 +2782,20 @@ class DesktopTasksController(
             val wct = WindowContainerTransaction()
             wct.removeTask(task.token)
             transitions.startTransition(TRANSIT_CLOSE, wct, null)
-            logI("closeTask(taskId=%d): %s", taskId, CloseTaskResult.CLOSED_FULLSCREEN)
+            ProtoLog.i(
+                WM_SHELL_DESKTOP_MODE,
+                "closeTask(taskId=%d): %s",
+                taskId,
+                CloseTaskResult.CLOSED_FULLSCREEN,
+            )
             return CloseTaskResult.CLOSED_FULLSCREEN
         }
-        logW("closeTask(taskId=%d): %s", taskId, CloseTaskResult.NOT_CLOSED_UNKNOWN_TASK)
+        ProtoLog.w(
+            WM_SHELL_DESKTOP_MODE,
+            "closeTask(taskId=%d): %s",
+            taskId,
+            CloseTaskResult.NOT_CLOSED_UNKNOWN_TASK,
+        )
         return CloseTaskResult.NOT_CLOSED_UNKNOWN_TASK
     }
 
@@ -2672,7 +2823,8 @@ class DesktopTasksController(
                 packageName,
             ) == AppOpsManager.MODE_ALLOWED
         } catch (_: PackageManager.NameNotFoundException) {
-            logW(
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
                 "isPipAllowedInAppOps: Failed to find applicationInfo for packageName=%s " +
                     "and userId=%d",
                 packageName,
@@ -2689,7 +2841,8 @@ class DesktopTasksController(
         transitionSource: DesktopModeTransitionSource,
         remoteTransition: RemoteTransition? = null,
     ) {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "moveToFullscreen taskId=%d transitionSource=%s remoteTransition=%s",
             taskId,
             transitionSource,
@@ -2735,7 +2888,7 @@ class DesktopTasksController(
      * [startDragToDesktop].
      */
     fun cancelDragToDesktop(task: RunningTaskInfo) {
-        logV("cancelDragToDesktop taskId=%d", task.taskId)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "cancelDragToDesktop taskId=%d", task.taskId)
         val cancelState =
             if (splitScreenController.isTaskInSplitScreen(task.taskId)) {
                 DragToDesktopTransitionHandler.CancelState.CANCEL_SPLIT_TO_FULLSCREEN
@@ -2759,7 +2912,8 @@ class DesktopTasksController(
                     focusTransitionObserver.globallyFocusedDisplayId
                 else -> DEFAULT_DISPLAY
             }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "moveToFullscreenWithAnimation taskId=%d displayId=%d source=%s remoteTransition=%s",
             task.taskId,
             displayId,
@@ -2770,7 +2924,8 @@ class DesktopTasksController(
 
         // When a task is background, update wct to start task.
         if (shellTaskOrganizer.getRunningTaskInfo(task.taskId) == null && task is RecentTaskInfo) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "moveToFullscreenWithAnimation taskId=%d is in background, adding start WCT",
                 task.taskId,
             )
@@ -2882,7 +3037,12 @@ class DesktopTasksController(
         remoteTransition: RemoteTransition?,
         unminimizeReason: UnminimizeReason,
     ) {
-        logV("moveBackgroundTaskToFront taskId=%d unminimizeReason=%s", taskId, unminimizeReason)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "moveBackgroundTaskToFront taskId=%d unminimizeReason=%s",
+            taskId,
+            unminimizeReason,
+        )
         val repository = userRepositories.getProfile(userId)
         val wct = WindowContainerTransaction()
         val deskIdForTask = repository.getDeskIdForTask(taskId)
@@ -2892,7 +3052,8 @@ class DesktopTasksController(
             } else {
                 val task = recentTasksController?.findTaskInBackground(taskId)
                 val displayId = getDisplayIdForTaskOrDefault(task)
-                logV(
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
                     "background taskId=%d did not have desk associated, " +
                         "using default desk of displayId=%d",
                     taskId,
@@ -2946,7 +3107,12 @@ class DesktopTasksController(
     ) {
         val repository = userRepositories.getProfile(taskInfo.userId)
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
-        logV("moveTaskToFront taskId=%d deskId=%s", taskInfo.taskId, deskId?.toString())
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "moveTaskToFront taskId=%d deskId=%s",
+            taskInfo.taskId,
+            deskId?.toString(),
+        )
         val wct = WindowContainerTransaction()
         if (addMoveTaskToFrontChanges(wct = wct, deskId = deskId, taskInfo = taskInfo)) {
             return
@@ -2973,7 +3139,12 @@ class DesktopTasksController(
         deskId: Int?,
         taskInfo: RunningTaskInfo,
     ): Boolean {
-        logV("addMoveTaskToFrontChanges taskId=%d deskId=%s", taskInfo.taskId, deskId?.toString())
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "addMoveTaskToFrontChanges taskId=%d deskId=%s",
+            taskInfo.taskId,
+            deskId?.toString(),
+        )
         // TODO(b/524089998): Move transition logic out of this builder method to align with the
         //  convention of returning void or a runnable.
         // If a task is tiled, another task should be brought to foreground with it so let
@@ -3021,7 +3192,8 @@ class DesktopTasksController(
         flexibleLaunchSize: Boolean = false,
     ): IBinder {
         snapController.onTaskLaunchStarted()
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "startLaunchTransition type=%s launchingTaskId=%d deskId=%d displayId=%d" +
                 " requestedTaskBounds=%s flexibleLaunchSize=%b",
             transitTypeToString(transitionType),
@@ -3052,7 +3224,11 @@ class DesktopTasksController(
             }
         var activationRunOnTransitStart: RunOnTransitStart? = null
         val shouldActivateDesk = deskId != null && !repository.isDeskActive(deskId)
-        logV("startLaunchTransition, shouldActivateDesk=%b", shouldActivateDesk)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "startLaunchTransition, shouldActivateDesk=%b",
+            shouldActivateDesk,
+        )
         if (shouldActivateDesk) {
             val activateDeskWct = WindowContainerTransaction()
             // TODO: b/391485148 - pass in the launching task here to apply task-limit policy,
@@ -3091,7 +3267,11 @@ class DesktopTasksController(
                     op.type == HIERARCHY_OP_TYPE_PENDING_INTENT &&
                         op.pendingIntent?.intent?.component == pipTaskComponent
                 ) {
-                    logV("Scheduling exit PiP via expand on app launch for %s", pipTaskComponent)
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
+                        "Scheduling exit PiP via expand on app launch for %s",
+                        pipTaskComponent,
+                    )
                     mPipScheduler.scheduleExitPipViaExpand(/* wasVisible= */ true, displayId)
                     return Binder()
                 }
@@ -3110,13 +3290,17 @@ class DesktopTasksController(
             }
         val isPeeking = desktopHomeScreenPeekController.isPeeking(displayId)
         if (isPeeking) {
-            logD("startLaunchTransition: is peeking home screen, adding unpeek to wct")
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "startLaunchTransition: is peeking home screen, adding unpeek to wct",
+            )
             desktopHomeScreenPeekController.addUnpeekToWct(launchTransaction, displayId = displayId)
         }
         val t =
             // If a desk is active and we are activating a new desk, start switch desk transition.
             if (repository.isAnyDeskActive(displayId) && shouldActivateDesk) {
-                logV(
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
                     "startLaunchTransition, startSwitchDeskTransition, active desk=%d",
                     repository.getActiveDeskId(displayId),
                 )
@@ -3126,7 +3310,11 @@ class DesktopTasksController(
                     isPeeking = isPeeking,
                 )
             } else if (remoteTransition == null) {
-                logV("startLaunchTransition -- no remoteTransition -- wct = %s", launchTransaction)
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "startLaunchTransition -- no remoteTransition -- wct = %s",
+                    launchTransaction,
+                )
                 desktopMixedTransitionHandler.startLaunchTransition(
                     transitionType = transitionType,
                     wct = launchTransaction,
@@ -3136,7 +3324,10 @@ class DesktopTasksController(
                     dragEvent = dragEvent,
                 )
             } else {
-                logV("startLaunchTransition, using OneShotRemoteHandler")
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "startLaunchTransition, using OneShotRemoteHandler",
+                )
                 // TODO(b/412761429): Move OneShotRemoteHandler call to within
                 //  DesktopMixedTransitionHandler.
                 val remoteTransitionHandler =
@@ -3207,7 +3398,7 @@ class DesktopTasksController(
     ) {
         val task = shellTaskOrganizer.getRunningTaskInfo(taskId)
         if (task == null) {
-            logW("moveToNextDisplay: taskId=%d not found", taskId)
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "moveToNextDisplay: taskId=%d not found", taskId)
             return
         }
 
@@ -3216,7 +3407,7 @@ class DesktopTasksController(
                 .sortedBy { (it - task.displayId - 1).mod(Int.MAX_VALUE) }
                 .find(predicate)
         if (newDisplayId == null) {
-            logW("moveToNextDisplay: next display not found")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "moveToNextDisplay: next display not found")
             return
         }
         // moveToDisplay is no-op if newDisplayId is same with task.displayId.
@@ -3227,11 +3418,15 @@ class DesktopTasksController(
     fun moveToNextDesktopDisplay(taskId: Int, userId: Int, enterReason: EnterReason) =
         moveToNextDisplay(taskId, enterReason) { displayId ->
             if (desktopState.isProjectedMode() && displayId == DEFAULT_DISPLAY) {
-                logD("moveToNextDesktopDisplay: Moving to default display during projected mode.")
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
+                    "moveToNextDesktopDisplay: Moving to default display during projected mode.",
+                )
                 return@moveToNextDisplay true
             }
             if (!desktopState.isDesktopModeSupportedOnDisplay(displayId)) {
-                logD(
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
                     "moveToNextDesktopDisplay: Skip displayId=%d as desktop mode is not supported.",
                     displayId,
                 )
@@ -3242,7 +3437,8 @@ class DesktopTasksController(
                     !DesktopWallpaperActivity.isWallpaperTask(it)
                 }
             if (!focusedNonDesktopTasks.isEmpty()) {
-                logD(
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
                     "moveToNextDesktopDisplay: Skip displayId=%d as it has focused non desktop " +
                         "tasks %s",
                     displayId,
@@ -3250,7 +3446,11 @@ class DesktopTasksController(
                 )
                 return@moveToNextDisplay false
             }
-            logD("moveToNextDesktopDisplay: Choose displayId=%d for the next display.", displayId)
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "moveToNextDesktopDisplay: Choose displayId=%d for the next display.",
+                displayId,
+            )
             return@moveToNextDisplay true
         }
 
@@ -3265,7 +3465,8 @@ class DesktopTasksController(
         }
         val taskId = taskInfo?.taskId
         if (taskId != null && repository.isTaskTiled(taskId)) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "calculateRememberedBounds: Not using remembered bounds for task#%d because " +
                     "the task is tiled.",
                 taskId,
@@ -3274,7 +3475,8 @@ class DesktopTasksController(
         }
         if (taskInfo?.leafTaskBoundsFromOptions == true) {
             // ActivityOptions have a higher priority.
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "calculateRememberedBounds: Not using remembered bounds for task#%d because " +
                     "leafTaskBoundsFromOptions is true.",
                 taskInfo.taskId,
@@ -3302,7 +3504,8 @@ class DesktopTasksController(
         if (hasExistingVisibleInstance && !isClosingExitingInstance) {
             // Do not use remembered bounds when another (non-trampoline) visible instance of the
             // same package is active.
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "calculateRememberedBounds: Not using remembered bounds for task#%d because " +
                     "another instance of the same package (%s) is active.",
                 taskInfo?.taskId,
@@ -3312,7 +3515,8 @@ class DesktopTasksController(
         }
         // TODO: b/477848767 - Remember only position if the task is unresizable.
         if (taskInfo?.isResizeable == false) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "calculateRememberedBounds: Not using remembered bounds for task#%d (%s) because " +
                     " the task is unresizable.",
                 taskInfo.taskId,
@@ -3321,7 +3525,8 @@ class DesktopTasksController(
             return null
         }
         if (taskInfo?.appCompatTaskInfo?.hasIsExcludeCaptionInsets() == true) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "calculateRememberedBounds: Not using remembered bounds for task#%d (%s) because " +
                     " the task has isExcludeCaptionInsets.",
                 taskInfo.taskId,
@@ -3345,7 +3550,8 @@ class DesktopTasksController(
                 ratio
             }
         val stableBounds = Rect().also { displayLayout.getStableBoundsForDesktopMode(it) }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "calculateRememberedBounds: Use clippedRatio=%s (original ratio=%s) in " +
                 "stableBounds=%s for %s (task#%d)",
             clippedRatio,
@@ -3372,7 +3578,8 @@ class DesktopTasksController(
         displayId: Int,
         userId: Int = shellController.currentUserId,
     ) {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "startLaunchIntentTransition: displayId=%d userId=%d pendingIntent=%s options=%s",
             displayId,
             userId,
@@ -3497,9 +3704,18 @@ class DesktopTasksController(
         bounds: Rect? = null,
         enterReason: EnterReason,
     ): RunOnTransitStart? {
-        logV("addMoveToDisplayChanges: taskId=%d displayId=%d", task.taskId, displayId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "addMoveToDisplayChanges: taskId=%d displayId=%d",
+            task.taskId,
+            displayId,
+        )
         if (task.displayId == displayId) {
-            logD("addMoveToDisplayChanges: task already on display %d", displayId)
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "addMoveToDisplayChanges: task already on display %d",
+                displayId,
+            )
             return null
         }
 
@@ -3510,7 +3726,7 @@ class DesktopTasksController(
 
         val displayAreaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)
         if (displayAreaInfo == null) {
-            logW("addMoveToDisplayChanges: display not found")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "addMoveToDisplayChanges: display not found")
             return null
         }
 
@@ -3521,7 +3737,10 @@ class DesktopTasksController(
         var newBounds: Rect? = null
 
         if (desktopState.isProjectedMode() && displayId == DEFAULT_DISPLAY) {
-            logV("addMoveToDisplayChanges: moving task to default display during projected mode")
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "addMoveToDisplayChanges: moving task to default display during projected mode",
+            )
             activationRunnable = null
             val exitAction =
                 getDeskExitAction(
@@ -3535,16 +3754,21 @@ class DesktopTasksController(
         } else {
             val destinationDeskId = repository.getDefaultDeskId(displayId)
             if (destinationDeskId == null) {
-                logW("addMoveToDisplayChanges: desk not found for display: %d", displayId)
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "addMoveToDisplayChanges: desk not found for display: %d",
+                    displayId,
+                )
                 return null
             }
             snapController.removeTaskIfTiled(task.displayId, task.taskId)
             // TODO: b/393977830 and b/397437641 - do not assume that freeform==desktop.
             if (!task.isFreeform) {
                 if (desktopModeCompatPolicy.shouldDisableDesktopEntryPoints(task)) {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "addMoveToDisplayChanges: do nothing because the desktop entry points " +
-                            "should be disabled for the focused task"
+                            "should be disabled for the focused task",
                     )
                     return null
                 }
@@ -3659,7 +3883,11 @@ class DesktopTasksController(
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         val activeDeskId = repository.getActiveDeskId(displayId)
-        logV("moveSplitPairToDisplay: moving split root to displayId=%d", displayId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "moveSplitPairToDisplay: moving split root to displayId=%d",
+            displayId,
+        )
 
         val deactivationRunnable =
             if (activeDeskId != null) {
@@ -3735,8 +3963,8 @@ class DesktopTasksController(
         val shouldRestoreToSnap =
             isMaximized && isTaskTiledToHalfScreen(displayLayout, destinationBounds)
 
-        logD("willMaximize = %b", willMaximize)
-        logD("shouldRestoreToSnap = %b", shouldRestoreToSnap)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "willMaximize = %b", willMaximize)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "shouldRestoreToSnap = %b", shouldRestoreToSnap)
 
         desktopScrimController.handleToggleTaskSize(
             willMaximize,
@@ -3777,7 +4005,11 @@ class DesktopTasksController(
         val displayId = taskInfo.displayId
         val displayLayout = displayController.getDisplayLayout(displayId)
         if (displayLayout == null) {
-            logW("Display %d is not found, task displayId might be stale", displayId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "Display %d is not found, task displayId might be stale",
+                displayId,
+            )
             return
         }
         if (isTaskMaximized(taskInfo, displayLayout)) {
@@ -3989,7 +4221,8 @@ class DesktopTasksController(
     }
 
     private fun prepareForDeskActivation(displayId: Int, wct: WindowContainerTransaction) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "prepareForDeskActivation displayId=%d shouldShowHomeBehindDesktop=%b",
             displayId,
             desktopState.shouldShowHomeBehindDesktop(displayId),
@@ -4012,7 +4245,7 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         newTaskIdInFront: Int? = null,
     ) {
-        logV("bringDesktopAppsToFront, newTaskId=%d", newTaskIdInFront)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "bringDesktopAppsToFront, newTaskId=%d", newTaskIdInFront)
         val repository = userRepositories.getProfile(userId)
         prepareForDeskActivation(displayId, wct)
 
@@ -4041,14 +4274,14 @@ class DesktopTasksController(
     }
 
     private fun moveHomeTaskToTop(displayId: Int, wct: WindowContainerTransaction) {
-        logV("moveHomeTaskToTop in displayId=%d", displayId)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveHomeTaskToTop in displayId=%d", displayId)
         getHomeTask(displayId)?.let { homeTask ->
             wct.reorder(homeTask.getToken(), /* onTop= */ true)
         }
     }
 
     private fun removeHomeTask(wct: WindowContainerTransaction, displayId: Int) {
-        logV("removeHomeTask in displayId=%d", displayId)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "removeHomeTask in displayId=%d", displayId)
         getHomeTask(displayId)?.let { homeTask -> wct.removeRootTask(homeTask.getToken()) }
     }
 
@@ -4066,13 +4299,18 @@ class DesktopTasksController(
         // In some cases the userId of the task might be the profile(e.g. work profile). When
         // launching home we should be launching it as the user that the profile belongs to.
         val realUserId = userRepositories.getUserIdForProfile(userId)
-        logV("addLaunchHomePendingIntent displayId=%d userId=%d", displayId, realUserId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "addLaunchHomePendingIntent displayId=%d userId=%d",
+            displayId,
+            realUserId,
+        )
 
         homeIntentProvider.addLaunchHomePendingIntent(wct, displayId, realUserId)
     }
 
     private fun addWallpaperActivity(displayId: Int, wct: WindowContainerTransaction) {
-        logV("addWallpaperActivity")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "addWallpaperActivity")
         // If the wallpaper activity for this display already exists, let's reorder it to top.
         val wallpaperActivityToken = desktopWallpaperActivityTokenProvider.getToken(displayId)
         if (wallpaperActivityToken != null) {
@@ -4105,14 +4343,14 @@ class DesktopTasksController(
 
     private fun moveWallpaperActivityToBack(wct: WindowContainerTransaction, displayId: Int) {
         desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
-            logV("moveWallpaperActivityToBack")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveWallpaperActivityToBack")
             wct.reorder(token, /* onTop= */ false)
         }
     }
 
     private fun removeWallpaperTask(wct: WindowContainerTransaction, displayId: Int) {
         desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
-            logV("removeWallpaperTask")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "removeWallpaperTask")
             wct.removeTask(token)
         }
     }
@@ -4206,7 +4444,8 @@ class DesktopTasksController(
          */
         skipReorder: Boolean = false,
     ): RunOnTransitStart? {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "performDesktopExitCleanUp deskId=%d displayId=%d userId=%d exitAction=%s " +
                 "removingLastTaskId=%d shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b " +
                 "skipUpdatingExitDesktopListener=%b exitReason=%s, removeTasks=%b " +
@@ -4299,7 +4538,7 @@ class DesktopTasksController(
         val triggerTask = request.triggerTask
         // Skipping early if the trigger task is null
         if (triggerTask == null) {
-            logV("skipping handleRequest reason=triggerTask is null")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "skipping handleRequest reason=triggerTask is null")
             return null
         }
         val windowingLayerChange = request.windowingLayerChange
@@ -4365,7 +4604,7 @@ class DesktopTasksController(
             }
 
         if (!shouldHandleRequest) {
-            logV("skipping handleRequest reason=%s", reason)
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "skipping handleRequest reason=%s", reason)
             return null
         }
 
@@ -4407,7 +4646,7 @@ class DesktopTasksController(
                     null
                 }
             }
-        logV("handleRequest result=%s", result)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "handleRequest result=%s", result)
         return result
     }
 
@@ -4667,7 +4906,7 @@ class DesktopTasksController(
         task: RunningTaskInfo,
         transition: IBinder,
     ): WindowContainerTransaction? {
-        logV("handleLockTask taskId=%d", task.taskId)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "handleLockTask taskId=%d", task.taskId)
         if (!task.isFreeform) return null
 
         val wct = WindowContainerTransaction()
@@ -4692,7 +4931,8 @@ class DesktopTasksController(
         task: RunningTaskInfo,
         transition: IBinder,
     ): WindowContainerTransaction? {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "DesktopTasksController: handleHomeTaskLaunch taskId=%d userId=%d currentUserId=%d",
             task.taskId,
             task.userId,
@@ -4707,9 +4947,10 @@ class DesktopTasksController(
         // Home task might be using a previously active desktop tasks taskId for the firs time it's
         // being launched. Let's clean the stale state if that's the case.
         if (repository.isActiveTask(task.taskId)) {
-            logE(
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
                 "DesktopTasksController: home task is marked " +
-                    "as active task in repo, removing it now."
+                    "as active task in repo, removing it now.",
             )
             repository.removeTask(task.taskId)
         }
@@ -4738,7 +4979,8 @@ class DesktopTasksController(
         requestedDisplayId: Int,
         requestedTaskBounds: Rect,
     ): WindowContainerTransaction? {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "handleTaskLocationRequest taskId=%d requestedDisplayId=%d requestedTaskBounds=%s",
             task.taskId,
             requestedDisplayId,
@@ -4748,7 +4990,8 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(task.userId)
         val deskId = repository.getDeskIdForTask(task.taskId)
         if (deskId == null) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "handleTaskLocationRequest taskId=%d is not hosted by any desk, dropping " +
                     "the request",
                 task.taskId,
@@ -4772,11 +5015,16 @@ class DesktopTasksController(
         transition: IBinder,
         @WindowManager.TransitionType requestType: Int,
     ): WindowContainerTransaction? {
-        logV("handleFreeformTaskLaunch taskId=%d displayId=%d", task.taskId, task.displayId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "handleFreeformTaskLaunch taskId=%d displayId=%d",
+            task.taskId,
+            task.displayId,
+        )
         if (keyguardManager.isKeyguardLocked) {
             // Do NOT handle freeform task launch when locked.
             // It will be launched in fullscreen windowing mode (Details: b/160925539)
-            logV("skip keyguard is locked")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "skip keyguard is locked")
             return null
         }
         return handleFreeformTaskPlacement(
@@ -4859,7 +5107,8 @@ class DesktopTasksController(
         val shouldForceEnterDesktop =
             shouldForceEnterDesktopByDesktopFirstPolicy(task, requestType, targetDisplayId)
 
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "handleFreeformTaskPlacement taskId=%d sourceDisplayId=%d targetDisplayId=%d" +
                 " sourceDeskId=%d targetDeskId=%d deskIdFromOrganizer=%d anyDeskActive=%b" +
                 " isKnownDesktopTask=%b bringTaskToFront=%b shouldForceEnterDesktop=%b" +
@@ -4910,7 +5159,8 @@ class DesktopTasksController(
                 else -> sourceDeskId != targetDeskId
             }
 
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "handleFreeformTaskPlacement taskId=%d placeAsFullscreenTask=%b placeAsDesktopTask=%b" +
                 " departFromCurrentDesk=%b isTargetDeskActive=%b",
             task.taskId,
@@ -4921,7 +5171,8 @@ class DesktopTasksController(
         )
 
         if (!placeAsFullscreenTask && !placeAsDesktopTask) {
-            logE(
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
                 "handleFreeformTaskPlacement taskId=%d no available destination to handle the" +
                     " request, bailing out",
                 task.taskId,
@@ -4991,7 +5242,8 @@ class DesktopTasksController(
                     // task, but not actually be in the organizer's list of minimized tasks if it
                     // launched outside any desk. In that case, we should treat it as a new task
                     // and move it to the desk.
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "handleFreeformTaskPlacement minimized taskId=%d task not found " +
                             "in desk %d, moving it to the desk",
                         task.taskId,
@@ -5066,7 +5318,11 @@ class DesktopTasksController(
         }
 
         if (bounds != null) {
-            logV("handleFreeformTaskPlacement decided placement bounds to be %s", bounds)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "handleFreeformTaskPlacement decided placement bounds to be %s",
+                bounds,
+            )
             wct.setBounds(task.token, bounds)
         }
 
@@ -5136,7 +5392,10 @@ class DesktopTasksController(
         }
 
         if (desktopHomeScreenPeekController.isPeeking(targetDisplayId)) {
-            logD("handleFreeformTaskPlacement, is peeking home screen, adding unpeek to wct.")
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "handleFreeformTaskPlacement, is peeking home screen, adding unpeek to wct.",
+            )
             desktopHomeScreenPeekController.addUnpeekToWct(
                 wct,
                 launchingTask = task,
@@ -5157,11 +5416,15 @@ class DesktopTasksController(
         @WindowManager.TransitionType requestType: Int,
         remoteTransition: RemoteTransition? = null,
     ): WindowContainerTransaction? {
-        logV("handleFullscreenTaskLaunch")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "handleFullscreenTaskLaunch")
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         if (shouldFullscreenTaskLaunchSwitchToDesktop(task, requestType)) {
-            logD("Switch fullscreen task to freeform on transition: taskId=%d", task.taskId)
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "Switch fullscreen task to freeform on transition: taskId=%d",
+                task.taskId,
+            )
             return WindowContainerTransaction().also { wct ->
                 val deskId = getOrCreateDefaultDeskId(task.displayId, userId) ?: return@also
                 val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
@@ -5352,7 +5615,8 @@ class DesktopTasksController(
         if (isDesktopFirstLegacy(task.displayId)) {
             // We're in desktop-first mode.
             val forceEnterDesktop = shouldForceEnterDesktopByDesktopFirstPolicy(task, requestType)
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "shouldFullscreenTaskLaunchSwitchToDesktop, forceEnterDesktop=%b",
                 forceEnterDesktop,
             )
@@ -5363,7 +5627,8 @@ class DesktopTasksController(
         val isAnyDeskActive = isAnyDeskActive(task.displayId, task.userId)
         val launchInFullscreenByAllowlist =
             desktopModeCompatPolicy.isPackageLaunchInFullscreen(task.topActivityInfo)
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "shouldFullscreenTaskLaunchSwitchToDesktop, isAnyDeskActive=%b " +
                 "fullscreenByAllowlist=%b",
             isAnyDeskActive,
@@ -5405,7 +5670,8 @@ class DesktopTasksController(
             )
         val isFullscreenFocused = focusedTask?.isFullscreen == true
         val isNonHomeFocused = focusedTask?.activityType != ACTIVITY_TYPE_HOME
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "shouldForceEnterDesktopByDesktopFirstPolicy: anyDeskActive=%b " +
                 "isFullscreenFocused=%b isNonHomeFocused=%b",
             anyDeskActive,
@@ -5413,7 +5679,8 @@ class DesktopTasksController(
             isNonHomeFocused,
         )
         if (isDesktopFirst && !anyDeskActive && isFullscreenFocused && isNonHomeFocused) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "shouldForceEnterDesktopByDesktopFirstPolicy: no switch as the other " +
                     "fullscreen task is focused on desktop-first display#%d",
                 targetDisplayId,
@@ -5422,7 +5689,8 @@ class DesktopTasksController(
         }
 
         if (isDesktopFirst && isFullscreenRelaunch(openingTask, requestType)) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "shouldForceEnterDesktopByDesktopFirstPolicy: no switch as fullscreen relaunch on" +
                     " desktop-first display#%d",
                 targetDisplayId,
@@ -5447,7 +5715,8 @@ class DesktopTasksController(
         val inDesktop = repository.isAnyDeskActive(displayId)
         val isTransparentTask = desktopModeCompatPolicy.isTransparentTask(task)
         val isFreeform = task.isFreeform
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "handleIncompatibleTaskLaunch taskId=%d displayId=%d isTransparent=%b inDesktop=%b" +
                 " isFreeform=%b",
             taskId,
@@ -5457,7 +5726,10 @@ class DesktopTasksController(
             isFreeform,
         )
         if (!inDesktop && !isFreeform) {
-            logD("handleIncompatibleTaskLaunch not in desktop, not a freeform task, nothing to do")
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "handleIncompatibleTaskLaunch not in desktop, not a freeform task, nothing to do",
+            )
             return null
         }
         if (isTransparentTask) {
@@ -5470,9 +5742,15 @@ class DesktopTasksController(
         // desktop while keeping it active.
         val willExitDesktop = inDesktop && !isTransparentTask
         if (willExitDesktop) {
-            logD("handleIncompatibleTaskLaunch forcing task to fullscreen and exiting desktop")
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "handleIncompatibleTaskLaunch forcing task to fullscreen and exiting desktop",
+            )
         } else {
-            logD("handleIncompatibleTaskLaunch forcing task to fullscreen and staying in desktop")
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "handleIncompatibleTaskLaunch forcing task to fullscreen and staying in desktop",
+            )
         }
         val wct = WindowContainerTransaction()
         val forceExitDesktop =
@@ -5505,7 +5783,8 @@ class DesktopTasksController(
         transition: IBinder,
         @WindowManager.TransitionType requestType: Int,
     ): WindowContainerTransaction? {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "handleTaskClosing taskId=%d closingType=%s",
             task.taskId,
             transitTypeToString(requestType),
@@ -5517,7 +5796,8 @@ class DesktopTasksController(
         val wct = WindowContainerTransaction()
         val isLastTask = repository.isOnlyTaskInDesk(task.taskId, task.displayId)
         if (requestType == TRANSIT_TO_BACK) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Handling to-back of taskId=%d (isLast=%b) as minimize in deskId=%d",
                 task.taskId,
                 isLastTask,
@@ -5577,20 +5857,10 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         task: TaskInfo,
         taskBounds: Rect?,
-        moveToDeskCallback: IMoveToDeskCallback? = null,
+        taskIdToMinimize: Int?,
     ): RunOnTransitStart {
         val repository = userRepositories.getProfile(task.userId)
         val displayId = repository.getDisplayForDesk(deskId)
-        val expandedTasksOrderedFrontToBack =
-            repository.getExpandedTasksIdsInDeskOrdered(deskId = deskId)
-        // If we're adding a new Task we might need to minimize an old one.
-        // Since we are not activating the desk, we should minimize immediately.
-        val taskIdToMinimize =
-            getTaskIdToMinimize(
-                expandedTasksOrderedFrontToBack,
-                task.taskId,
-                shouldMinimizeImmediately = true,
-            )
         if (taskIdToMinimize != null) {
             val taskToMinimize = shellTaskOrganizer.getRunningTaskInfo(taskIdToMinimize)
             // TODO(b/365725441): Handle non running task minimization
@@ -5618,12 +5888,6 @@ class DesktopTasksController(
                     MinimizeReason.TASK_LIMIT,
                 )
             }
-            if (moveToDeskCallback != null) {
-                // TODO: b/469415370 - move callback handling to after transition.
-                moveToDeskCallback.onMoveToDeskResult(
-                    MoveToDeskResult().apply { type = MoveToDeskResultType.SUCCESS }
-                )
-            }
         }
     }
 
@@ -5645,7 +5909,8 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(task.userId)
         val targetDisplayId = repository.getDisplayForDesk(deskId)
         val displayLayout = displayController.getDisplayLayout(targetDisplayId) ?: return null
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "addMoveToDeskTaskChanges taskId=%d deskId=%d displayId=%d",
             task.taskId,
             deskId,
@@ -5690,7 +5955,7 @@ class DesktopTasksController(
     ): Rect {
         val bounds = taskInfo.configuration.windowConfiguration.bounds
         if (sourceLayout == null || destLayout == null) {
-            logW("applyFreeformDisplayChange: missing DisplayLayout")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "applyFreeformDisplayChange: missing DisplayLayout")
             return bounds
         }
         val newToOldDpiRatio =
@@ -5820,7 +6085,8 @@ class DesktopTasksController(
                 // This is possible when the task is a recent (non-running) task.
                 destinationDisplayId
             }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "addMoveToFullscreenChanges taskId=%d sourceDisplayId=%d destinationDisplayId=%d " +
                 "exitAction=%s",
             taskInfo.taskId,
@@ -5984,6 +6250,17 @@ class DesktopTasksController(
         }
     }
 
+    private fun getTaskIdToMinimize(deskId: Int, task: TaskInfo): Int? {
+        val repository = userRepositories.getProfile(task.userId)
+        val expandedTasksOrderedFrontToBack =
+            repository.getExpandedTasksIdsInDeskOrdered(deskId = deskId)
+        return getTaskIdToMinimize(
+            expandedTasksOrderedFrontToBack,
+            task.taskId,
+            shouldMinimizeImmediately = true,
+        )
+    }
+
     private fun getTaskIdToMinimize(
         expandedTasksOrderedFrontToBack: List<Int>,
         newTaskIdInFront: Int?,
@@ -6128,7 +6405,8 @@ class DesktopTasksController(
     ): RunOnTransitStart {
         val repository = userRepositories.getProfile(userId)
         val newTaskIdInFront = newTask?.taskId
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "addDeskActivationChanges newTaskId=%d deskId=%d displayId=%d userId=%d",
             newTask?.taskId,
             deskId,
@@ -6245,7 +6523,8 @@ class DesktopTasksController(
         val data = repository.getTopTransparentFullscreenTaskData(deskId) ?: return null
 
         if (launchingTaskId != null && data.taskId == launchingTaskId) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "closeTopTransparentFullscreenTask: task relaunching as freeform, not closing" +
                     ", taskId=%d, deskId=%d",
                 data.taskId,
@@ -6254,7 +6533,12 @@ class DesktopTasksController(
             repository.clearTopTransparentFullscreenTaskData(deskId)
             return null
         }
-        logD("closeTopTransparentFullscreenTask: taskId=%d, deskId=%d", data.taskId, deskId)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "closeTopTransparentFullscreenTask: taskId=%d, deskId=%d",
+            data.taskId,
+            deskId,
+        )
         wct.removeTask(data.token)
         return data.taskId
     }
@@ -6267,19 +6551,24 @@ class DesktopTasksController(
                 focusTransitionObserver.globallyFocusedDisplayId != INVALID_DISPLAY ->
                     focusTransitionObserver.globallyFocusedDisplayId
                 else -> {
-                    logW("activatePreviousDesk no valid display found")
+                    ProtoLog.w(WM_SHELL_DESKTOP_MODE, "activatePreviousDesk no valid display found")
                     return
                 }
             }
         val repository = userRepositories.getProfile(userId)
         val activeDeskId = repository.getActiveDeskId(validDisplay)
         if (activeDeskId == null) {
-            logV("activatePreviousDesk no active desk in display=%d", validDisplay)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "activatePreviousDesk no active desk in display=%d",
+                validDisplay,
+            )
             return
         }
         val destinationDeskId = repository.getPreviousDeskId(activeDeskId)
         if (destinationDeskId == null) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "activatePreviousDesk no previous desk before deskId=%d in display=%d",
                 activeDeskId,
                 validDisplay,
@@ -6294,7 +6583,12 @@ class DesktopTasksController(
                 userId = userId,
                 enterReason = enterReason,
             )
-        logV("activatePreviousDesk from deskId=%d to deskId=%d", activeDeskId, destinationDeskId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "activatePreviousDesk from deskId=%d to deskId=%d",
+            activeDeskId,
+            destinationDeskId,
+        )
 
         val transition =
             if (
@@ -6326,19 +6620,24 @@ class DesktopTasksController(
                 focusTransitionObserver.globallyFocusedDisplayId != INVALID_DISPLAY ->
                     focusTransitionObserver.globallyFocusedDisplayId
                 else -> {
-                    logW("activateNextDesk no valid display found")
+                    ProtoLog.w(WM_SHELL_DESKTOP_MODE, "activateNextDesk no valid display found")
                     return
                 }
             }
         val repository = userRepositories.getProfile(userId)
         val activeDeskId = repository.getActiveDeskId(validDisplay)
         if (activeDeskId == null) {
-            logV("activateNextDesk no active desk in display=%d", validDisplay)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "activateNextDesk no active desk in display=%d",
+                validDisplay,
+            )
             return
         }
         val destinationDeskId = repository.getNextDeskId(activeDeskId)
         if (destinationDeskId == null) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "activateNextDesk no next desk before deskId=%d in display=%d",
                 activeDeskId,
                 validDisplay,
@@ -6353,7 +6652,12 @@ class DesktopTasksController(
                 userId = userId,
                 enterReason = enterReason,
             )
-        logV("activateNextDesk from deskId=%d to deskId=%d", activeDeskId, destinationDeskId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "activateNextDesk from deskId=%d to deskId=%d",
+            activeDeskId,
+            destinationDeskId,
+        )
 
         val transition =
             if (
@@ -6392,7 +6696,8 @@ class DesktopTasksController(
             Trace.TRACE_TAG_WINDOW_MANAGER,
             "DesktopTasksController#activateDesk: $deskId",
         ) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "activateDesk deskId=%d userId=%d taskIdToReorderToFront=%d remoteTransition=%s",
                 deskId,
                 userId,
@@ -6401,7 +6706,12 @@ class DesktopTasksController(
             )
             val repository = userRepositories.getProfile(userId)
             if (!repository.getAllDeskIds().contains(deskId)) {
-                logW("Request to activate desk=%d but desk not found for user=%d", deskId, userId)
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Request to activate desk=%d but desk not found for user=%d",
+                    deskId,
+                    userId,
+                )
                 return
             }
             val displayId = repository.getDisplayForDesk(deskId)
@@ -6409,7 +6719,8 @@ class DesktopTasksController(
                 taskIdToReorderToFront != null &&
                     repository.getDeskIdForTask(taskIdToReorderToFront) != deskId
             ) {
-                logW(
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
                     "activeDesk taskIdToReorderToFront=%d not on the desk %d",
                     taskIdToReorderToFront,
                     deskId,
@@ -6446,7 +6757,11 @@ class DesktopTasksController(
                     wct.startTask(taskIdToReorderToFront, options.toBundle())
                 }
                 else -> {
-                    logW("activateDesk taskIdToReorderToFront=%d not found", taskIdToReorderToFront)
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "activateDesk taskIdToReorderToFront=%d not found",
+                        taskIdToReorderToFront,
+                    )
                 }
             }
 
@@ -6518,14 +6833,15 @@ class DesktopTasksController(
             taskIdToReorderToFront?.let { shellTaskOrganizer.getRunningTaskInfo(it)?.displayId }
                 ?: focusTransitionObserver.globallyFocusedDisplayId
         if (displayId == INVALID_DISPLAY) {
-            logW("activateDesk no valid display found")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "activateDesk no valid display found")
         }
 
         val transition =
             transitions.startTransition(transitionType, wct, desktopMixedTransitionHandler)
         val activeDeskId = userRepositories.getProfile(userId).getActiveDeskId(displayId)
 
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "startActivateDeskTransition taskIdToReorderToFront=%d activeDeskId=%d",
             taskIdToReorderToFront,
             activeDeskId,
@@ -6594,11 +6910,21 @@ class DesktopTasksController(
     ) {
         val repository = userRepositories.getProfile(userId)
         if (deskId !in repository.getAllDeskIds()) {
-            logD("deactivateDesk deskId=%d not found, skipping", deskId)
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "deactivateDesk deskId=%d not found, skipping",
+                deskId,
+            )
             return
         }
         val displayId = repository.getDisplayForDesk(deskId)
-        logD("deactivateDesk deskId=%d displayId=%d userId=%d", deskId, displayId, userId)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "deactivateDesk deskId=%d displayId=%d userId=%d",
+            deskId,
+            displayId,
+            userId,
+        )
         val wct = WindowContainerTransaction()
         val exitAction =
             deskExitPolicy.getDeskExitAction(
@@ -6749,7 +7075,8 @@ class DesktopTasksController(
         }
         val immediateDeskId = createDeskImmediate(displayId, userId)
         if (immediateDeskId == null) {
-            logE(
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
                 "Failed to create immediate desk in displayId=%d for userId=%d:\n%s",
                 displayId,
                 userId,
@@ -6776,7 +7103,12 @@ class DesktopTasksController(
     ) {
         val repository = userRepositories.getProfile(userId)
         if (!repository.getAllDeskIds().contains(deskId)) {
-            logW("Request to remove desk=%d but desk not found for user=%d", deskId, userId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "Request to remove desk=%d but desk not found for user=%d",
+                deskId,
+                userId,
+            )
             return
         }
         val displayId = repository.getDisplayForDesk(deskId)
@@ -6806,7 +7138,8 @@ class DesktopTasksController(
                 repository.getActiveDeskId(display) == deskId
             }
         val inactiveDesks = deskIds.subtract(activeDesks)
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "removeAllDesks userId=%d reason=%s deskIds=%s active=%s inactive=%s " +
                 "shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b",
             userId,
@@ -6874,7 +7207,8 @@ class DesktopTasksController(
         skipWallpaperAndHomeOrdering: Boolean = false,
         removeTasks: Boolean = true,
     ) {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "removeDesk deskId=%d from displayId=%d of userId=%d " +
                 "shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b, removeTasks=%b",
             deskId,
@@ -6969,7 +7303,12 @@ class DesktopTasksController(
                 dragToDesktopTransitionHandler.cancelDragToDesktopTransition(cancelState)
             } else {
                 val deskId = repository.getDeskIdForTask(taskInfo.taskId)
-                logV("Split requested for task=%d in desk=%d", taskInfo.taskId, deskId)
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Split requested for task=%d in desk=%d",
+                    taskInfo.taskId,
+                    deskId,
+                )
                 val wct = WindowContainerTransaction()
                 addMoveToSplitChanges(wct, taskInfo)
                 splitScreenController.requestEnterSplitSelect(
@@ -7060,7 +7399,8 @@ class DesktopTasksController(
                         .y
                 } else {
                     // Failed to do the conversion, fallback to use cursor position.
-                    logE(
+                    ProtoLog.e(
+                        WM_SHELL_DESKTOP_MODE,
                         "onDragPositioningMove: Failed to get display layout for displayId=%d" +
                             " or taskInfo.displayId=%d, fallback to use cursor coordinate.",
                         displayId,
@@ -7108,7 +7448,10 @@ class DesktopTasksController(
         // If the visual indicator has the wrong start state, it was never cleared from a previous
         // drag event and needs to be cleared
         if (visualIndicator != null && visualIndicator?.dragStartState != dragStartState) {
-            logE("Visual indicator from previous motion event was never released")
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
+                "Visual indicator from previous motion event was never released",
+            )
             releaseVisualIndicator()
         }
         if (visualIndicator != null && displayId != visualIndicator?.displayId) {
@@ -7162,7 +7505,8 @@ class DesktopTasksController(
         motionEvent: MotionEvent,
     ): Boolean {
         if (taskInfo.configuration.windowConfiguration.windowingMode != WINDOWING_MODE_FREEFORM) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "onDragPositioningEnd: taskId=%d not in freeform mode, returning early",
                 taskInfo.taskId,
             )
@@ -7172,7 +7516,8 @@ class DesktopTasksController(
         val indicator =
             getVisualIndicator()
                 ?: run {
-                    logD(
+                    ProtoLog.d(
+                        WM_SHELL_DESKTOP_MODE,
                         "onDragPositioningEnd: taskId=%d indicator is null, returning early",
                         taskInfo.taskId,
                     )
@@ -7257,7 +7602,8 @@ class DesktopTasksController(
                 if (
                     !desktopState.isEligibleWindowDropTarget(motionEvent.displayId, taskInfo.taskId)
                 ) {
-                    logD(
+                    ProtoLog.d(
+                        WM_SHELL_DESKTOP_MODE,
                         "onDragPositioningEnd: taskId=%d ineligible drop target displayId=%d, " +
                             "resetting surface to %s",
                         taskInfo.taskId,
@@ -7293,7 +7639,8 @@ class DesktopTasksController(
                     newDisplayId != taskInfo.getDisplayId() && displayAreaInfo != null
 
                 if (!isCrossDisplayDrag && destinationBounds == dragStartBounds) {
-                    logD(
+                    ProtoLog.d(
+                        WM_SHELL_DESKTOP_MODE,
                         "onDragPositioningEnd: taskId=%d no change in bounds and same display, " +
                             "resetting to original location %s",
                         taskInfo.taskId,
@@ -7574,7 +7921,7 @@ class DesktopTasksController(
         if (!multiInstanceHelper.supportsMultiInstanceSplit(launchComponent, userId)) {
             // TODO(b/320797628): Should only return early if there is an existing running task, and
             //                    notify the user as well. But for now, just ignore the drop.
-            logV("Dropped intent does not support multi-instance")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Dropped intent does not support multi-instance")
             return false
         }
         val taskInfo =
@@ -7676,7 +8023,12 @@ class DesktopTasksController(
     }
 
     private fun onWallpaperTouch(displayId: Int, isSingleTap: Boolean) {
-        logD("onWallpaperTouch: displayId=%d, isSingleTap=%b", displayId, isSingleTap)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onWallpaperTouch: displayId=%d, isSingleTap=%b",
+            displayId,
+            isSingleTap,
+        )
         if (isSingleTap) {
             peekHomeScreen(displayId)
         } else {
@@ -7692,7 +8044,8 @@ class DesktopTasksController(
             if (focusedTaskId != INVALID_TASK_ID) {
                 val taskInfo = shellTaskOrganizer.getRunningTaskInfo(focusedTaskId)
                 if (taskInfo != null) {
-                    logV(
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
                         "onWallpaperTouch: reordering focused task to front, displayId=%d",
                         displayId,
                     )
@@ -7715,7 +8068,8 @@ class DesktopTasksController(
     }
 
     override fun onUserChanged(newUserId: Int, userContext: Context) {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "onUserChanged previousUserId=%d, newUserId=%d",
             shellController.currentUserId,
             newUserId,
@@ -7740,7 +8094,8 @@ class DesktopTasksController(
                 .forDisplay(taskInfo.displayId)
                 ?.isRecentsTransitionRunning() ?: false
         if (inImmersive && !requestingImmersive && !isRecentsTransitionRunning) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "onTaskInfoChanged taskId=%d stopped requesting immersive," +
                     " breaking out of desktop-immersive mode",
                 taskInfo.taskId,
@@ -7821,7 +8176,8 @@ class DesktopTasksController(
         taskInfo: RunningTaskInfo,
         wct: WindowContainerTransaction,
     ): RunOnTransitStart? {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "onKeyguardOccludingTaskChanged: displayId=%d taskId=%d",
             taskInfo.displayId,
             taskInfo.taskId,
@@ -8096,7 +8452,7 @@ class DesktopTasksController(
 
                 // Check if desk exists
                 if (!repository.getAllDeskIds().contains(deskId)) {
-                    c.logW("moveToDesk: Desk does not exist")
+                    ProtoLog.w(WM_SHELL_DESKTOP_MODE, "moveToDesk: Desk does not exist")
                     val result =
                         MoveToDeskResult().apply {
                             type = MoveToDeskResultType.FAILURE_DESK_NOT_FOUND
@@ -8174,7 +8530,6 @@ class DesktopTasksController(
                     c.userRepositories.getProfile(userId).getDeskDisplayStateForRemote()
                 val canCreateDesks = c.canCreateDesks(userId)
 
-                // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "IDesktopModeImpl: syncInitialState displayState=%s canCreateDesks=%b",
@@ -8192,41 +8547,6 @@ class DesktopTasksController(
         private fun unregisterListeners(userId: Int) {
             desktopRemoteListener.unregister(userId)
         }
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logI(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.i(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logE(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {
@@ -8275,7 +8595,8 @@ class DesktopTasksController(
                             if (displayController.getDisplay(displayId) == null) {
                                 // If request was the result of disconnect, disconnect will handle
                                 // desk removal/deactivation; just clear the request below.
-                                logI(
+                                ProtoLog.i(
+                                    WM_SHELL_DESKTOP_MODE,
                                     "onOverviewHidden: deactivation request for displayId=%d" +
                                         "ignored because display does not exist",
                                     displayId,
@@ -8284,7 +8605,11 @@ class DesktopTasksController(
                                 return
                             }
                             displayIdToScheduledDeactivations[displayId]?.forEach { request ->
-                                logV("onOverviewHidden: deactivating desk request=%s", request)
+                                ProtoLog.v(
+                                    WM_SHELL_DESKTOP_MODE,
+                                    "onOverviewHidden: deactivating desk request=%s",
+                                    request,
+                                )
                                 controller.deactivateDesk(
                                     deskId = request.deskId,
                                     userId = request.userId,
@@ -8316,20 +8641,6 @@ class DesktopTasksController(
             displayIdToScheduledDeactivations[displayId]?.removeIf { request ->
                 request.deskId == deskId && request.userId == userId
             }
-        }
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        private fun logV(msg: String, vararg arguments: Any?) {
-            // protolog:skip-transform
-            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-        }
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        private fun logI(msg: String, vararg arguments: Any?) {
-            // protolog:skip-transform
-            ProtoLog.i(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
         }
 
         private data class Request(val deskId: Int, val userId: Int)

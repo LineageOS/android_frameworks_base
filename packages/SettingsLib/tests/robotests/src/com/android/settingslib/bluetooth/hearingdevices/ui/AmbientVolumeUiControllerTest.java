@@ -27,6 +27,8 @@ import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_M
 import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT;
 import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableControlUi.SIDE_UNIFIED;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -63,6 +65,7 @@ import org.mockito.junit.MockitoRule;
 import org.mockito.stubbing.Answer;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowLog;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.List;
 import java.util.Set;
@@ -417,6 +420,16 @@ public class AmbientVolumeUiControllerTest {
 
         verify(mAmbientLayout).setSliderMuteState(SIDE_MONO, MUTE_MUTED);
         verify(mAmbientLayout).setSliderMuteState(SIDE_UNIFIED, MUTE_MUTED);
+    }
+
+    @Test
+    public void onCommandFailed_multipleTimesRapidly_showsToastOnlyOnce() {
+        ShadowToast.reset();
+        mController.onCommandFailed(mDevice);
+        mController.onCommandFailed(mDevice);
+        mController.onCommandFailed(mDevice);
+
+        assertThat(ShadowToast.shownToastCount()).isEqualTo(1);
     }
 
     private void prepareDevice(int side) {

@@ -50,6 +50,7 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopTasksController
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -994,9 +995,9 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         displayExclusionRegion: Region = Region.obtain(),
         shouldExcludeCaptionFromAppBounds: Boolean = false,
         inSyncWithTransition: Boolean = false,
-    ): WindowDecoration2.RelayoutParams =
-        getRelayoutParams(
-            targetTaskInfo = taskInfo,
+    ): WindowDecoration2.RelayoutParams {
+        this.taskInfo = taskInfo
+        return getRelayoutParams(
             splitScreenController = mockSplitScreenController,
             applyStartTransactionOnDraw = applyStartTransactionOnDraw,
             shouldSetTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
@@ -1006,6 +1007,18 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             desktopConfig = desktopConfig,
             inSyncWithTransition = inSyncWithTransition,
         )
+    }
+
+    @Test
+    fun getRelayoutParams_excludeCaptionTrue_isNotInsetSource() {
+        val task = createFreeformTask()
+
+        val decoration = setUpWindowDecoration(task)
+        val relayoutParams =
+            decoration.getRelayoutParams(taskInfo = task, shouldExcludeCaptionFromAppBounds = true)
+
+        assertFalse(relayoutParams.isInsetSource)
+    }
 
     @Test
     @EnableFlags(

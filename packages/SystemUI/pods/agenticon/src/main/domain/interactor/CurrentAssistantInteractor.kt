@@ -131,11 +131,7 @@ constructor(
         val agentTaskMainIntent =
             Intent(StatusBarManager.ACTION_AGENT_TASK_MAIN).apply { `package` = assistantPackage }
         val resolvedActivityInfo =
-            packageManager.resolveActivityAsUser(
-                agentTaskMainIntent,
-                PackageManager.MATCH_DEFAULT_ONLY,
-                user.identifier,
-            )
+            packageManager.resolveActivityAsUser(agentTaskMainIntent, 0, user.identifier)
 
         if (resolvedActivityInfo?.activityInfo == null) {
             logger.i({

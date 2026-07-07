@@ -16,8 +16,8 @@
 
 package com.android.systemui.notifications.visualalerts.headsup.data.repository
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
-import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -80,7 +80,7 @@ interface HeadsUpRepository {
     fun removeNotification(key: String, releaseImmediately: Boolean, reason: String): Boolean
 
     /** Shows media controls as a heads-up alert. */
-    fun showMediaAlert(session: MediaSessionModel): HeadsUpRowRepository
+    fun showMediaAlert(sessionId: InstanceId): HeadsUpRowRepository
 
     /** Immediately removes the alert associated with [key]. */
     fun removeAlertImmediately(key: String)

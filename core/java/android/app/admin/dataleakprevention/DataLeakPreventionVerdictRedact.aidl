@@ -21,7 +21,4 @@ package android.app.admin.dataleakprevention;
  *
  * @hide
  */
-parcelable DataLeakPreventionVerdictRedact {
-    /** The list of application UIDs whose screen content needs to be redacted. */
-    int[] redactAppUids;
-}
+parcelable DataLeakPreventionVerdictRedact;

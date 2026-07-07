@@ -3160,6 +3160,22 @@ public class ActivityRecordTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableCompatChanges({
+            ActivityInfo.UNIVERSAL_RESIZABLE_BY_DEFAULT,
+            ActivityInfo.OVERRIDE_ANY_ORIENTATION
+    })
+    public void testRespectOrientation_overrideAnyOrientationWithUniversalResizable() {
+        makeDisplayLargeScreen(mDisplayContent);
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true)
+                .setScreenOrientation(SCREEN_ORIENTATION_LANDSCAPE)
+                .setComponent(getUniqueComponentName(mContext.getPackageName())).build();
+
+        assertEquals("OVERRIDE_ANY_ORIENTATION should respect requested fixed orientation"
+                        + " even when UNIVERSAL_RESIZABLE_BY_DEFAULT is enabled",
+                SCREEN_ORIENTATION_LANDSCAPE, activity.getOrientation());
+    }
+
+    @Test
     public void testRespectTopFullscreenOrientation() {
         mDisplayContent.setIgnoreOrientationRequest(false);
         final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();

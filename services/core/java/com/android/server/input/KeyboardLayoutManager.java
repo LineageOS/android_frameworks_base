@@ -373,8 +373,12 @@ class KeyboardLayoutManager implements InputManager.InputDeviceListener {
 
         CharSequence receiverLabel = receiver.loadLabel(pm);
         String collection = receiverLabel != null ? receiverLabel.toString() : "";
+        boolean isTrustedProvider =
+                (receiver.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                || pm.checkPermission(android.Manifest.permission.SET_KEYBOARD_LAYOUT,
+                        receiver.packageName) == PackageManager.PERMISSION_GRANTED;
         int priority;
-        if ((receiver.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
+        if (isTrustedProvider) {
             priority = requestedPriority;
         } else {
             priority = 0;
@@ -667,14 +671,42 @@ class KeyboardLayoutManager implements InputManager.InputDeviceListener {
                 // NOTE: This list is already filtered based on IME Script code
                 KeyboardLayout[] layoutList = getKeyboardLayoutListForInputDeviceInternal(
                         keyboardIdentifier, imeInfo);
+
+                // Filter out untrusted layouts for auto-selection
+                List<KeyboardLayout> trustedLayouts = new ArrayList<>();
+                for (KeyboardLayout layout : layoutList) {
+                    if (isLayoutTrusted(layout)) {
+                        trustedLayouts.add(layout);
+                    }
+                }
+
                 // Call auto-matching algorithm to find the best matching layout
                 KeyboardLayoutSelectionResult result =
                         getDefaultKeyboardLayoutBasedOnImeInfo(keyboardIdentifier, imeInfo,
-                                layoutList);
+                                trustedLayouts.toArray(new KeyboardLayout[0]));
                 mKeyboardLayoutCache.put(layoutKey, result);
                 return result;
             }
         }
+    }
+
+    private boolean isLayoutTrusted(KeyboardLayout layout) {
+        KeyboardLayoutDescriptor d = KeyboardLayoutDescriptor.parse(layout.getDescriptor());
+        if (d != null) {
+            try {
+                ActivityInfo receiver = mContext.getPackageManager().getReceiverInfo(
+                        new ComponentName(d.packageName, d.receiverName),
+                        PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
+                return (receiver.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                        || mContext.getPackageManager().checkPermission(
+                                android.Manifest.permission.SET_KEYBOARD_LAYOUT, d.packageName)
+                        == PackageManager.PERMISSION_GRANTED;
+            } catch (PackageManager.NameNotFoundException e) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /**

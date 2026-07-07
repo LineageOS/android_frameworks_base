@@ -507,6 +507,13 @@ flag {
 }
 
 flag {
+    name: "enable_mt_proactive_nudge"
+    namespace: "multitasking"
+    description: "Shows nudges for the user to enter different multitasking windowing modes"
+    bug: "530270172"
+}
+
+flag {
     name: "enable_desk_lm"
     namespace: "multitasking"
     description: "Enables the DeskLM prototype"

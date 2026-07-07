@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
-import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.Grey30
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineCompactChipWidth
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
@@ -71,7 +71,7 @@ fun ExpandedHeadline(
             LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized
         ) {
             Row(
-                modifier = modifier.sysUiResTagContainer().height(HeadlineHeight),
+                modifier = modifier.sysUiResTagContainer().headlineHeight(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val limit = state.items.size.coerceAtMost(4)
@@ -103,7 +103,7 @@ fun ExpandedHeadline(
 
                                         // Calculate animated height based on the width for both
                                         // dimensions to grow at the same rate
-                                        val headlineHeightPx = HeadlineHeight.roundToPx()
+                                        val headlineHeightPx = constraints.maxHeight
                                         val currentHeightPx =
                                             resolvedMaxWidthPx.coerceIn(0, headlineHeightPx)
 
@@ -128,11 +128,7 @@ fun ExpandedHeadline(
                                     }
                                     .clip(CircleShape)
                                     .background(Color.Black)
-                                    .border(
-                                        OutlineWidth,
-                                        MaterialTheme.colorScheme.outline,
-                                        CircleShape,
-                                    )
+                                    .border(OutlineWidth, Grey30, CircleShape)
                                     .clickable(
                                         enabled =
                                             transition.currentState ==

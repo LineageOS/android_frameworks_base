@@ -185,11 +185,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
     // Test that the tile is inactive and labeled correctly when the controller is neither starting
     // or recording, and that clicking on the tile in this state brings up the record prompt
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun testNotActive() =
         kosmos.runTest {
             whenever(screenRecordUxController.isStarting).thenReturn(false)
@@ -232,11 +228,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     // Test that the tile cancels countdown if it is clicked when the controller is starting
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun testCancelRecording() =
         kosmos.runTest {
             whenever(screenRecordUxController.isStarting).thenReturn(true)
@@ -248,11 +240,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @EnableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun testClickOpensNewUI() =
         kosmos.runTest {
             whenever(screenRecordUxController.isStarting).thenReturn(false)
@@ -269,7 +257,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     // Test that clicking the tile is NOP if opened from large screen.
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE, Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
+    @EnableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
     fun testClickFromLargeScreen() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -287,11 +275,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     // Test that clicking the tile opens the recording dialog if flag is disabled.
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun testClickNewToolbarFlagDisabled() =
         kosmos.runTest {
             whenever(screenRecordUxController.isStarting).thenReturn(false)
@@ -324,11 +308,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     // Test that the tile stops the recording if it is clicked when the controller is recording
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun testStopRecording() =
         kosmos.runTest {
             whenever(screenRecordUxController.isStarting).thenReturn(false)
@@ -426,11 +406,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun showingDialogPrompt_logsMediaProjectionPermissionRequested() =
         kosmos.runTest {
             val permissionDialogPrompt = mock<Dialog> {}
@@ -461,11 +437,7 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @EnableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun testClickWhenRecording_stopRecording() =
         kosmos.runTest {
             val status by collectLastValue(screenRecordingServiceRepository.status)

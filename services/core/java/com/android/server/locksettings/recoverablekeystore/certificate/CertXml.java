@@ -19,10 +19,10 @@ package com.android.server.locksettings.recoverablekeystore.certificate;
 import android.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.locksettings.SecureRandomUtils;
 
 import org.w3c.dom.Element;
 
-import java.security.SecureRandom;
 import java.security.cert.CertPath;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
@@ -84,7 +84,7 @@ public final class CertXml {
     public CertPath getRandomEndpointCert(X509Certificate trustedRoot,
             @Nullable Date validationDate)throws CertValidationException {
         return getEndpointCert(
-                new SecureRandom().nextInt(this.endpointCerts.size()),
+                SecureRandomUtils.randomInt(this.endpointCerts.size()),
                 validationDate,
                 trustedRoot);
     }

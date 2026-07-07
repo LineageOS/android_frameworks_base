@@ -33,6 +33,7 @@ import android.annotation.SystemService;
 import android.annotation.UserHandleAware;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
@@ -52,6 +53,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -125,6 +127,36 @@ public final class PersonalContextManager {
     @BroadcastBehavior(protectedBroadcast = true)
     public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED =
             "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
+
+    /**
+     * Activity Action: Prompt the user to approve enabling a Personal Context Understander.
+     *
+     * <p>Input: The Intent must contain {@link #EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT} as a
+     * {@link ComponentName} extra specifying the understander to enable. It may also optionally
+     * contain {@link #EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE} as an integer extra.
+     */
+    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final String ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER =
+            "android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER";
+
+    /**
+     * Intent Extra: The {@link ComponentName} of the Personal Context Understander to enable.
+     *
+     * <p>This is a {@link ComponentName} extra.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT =
+            "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT";
+
+    /**
+     * Intent Extra: The integer type of the Personal Context Understander.
+     *
+     * <p>This is an integer extra.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE =
+            "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_TYPE";
 
     private final Context mContext;
     private final IPersonalContextManager mService;
@@ -600,5 +632,25 @@ public final class PersonalContextManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Returns an {@link android.content.Intent} suitable for passing to {@link
+     * android.app.Activity#startActivityForResult(android.content.Intent, int)} which prompts the
+     * user to approve enabling an understander.
+     *
+     * @param componentName The component name of the understander to enable.
+     * @param understanderType The integer type of the understander.
+     * @return An intent to launch the consent request flow.
+     */
+    @NonNull
+    @FlaggedApi(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static Intent createRequestEnableUnderstanderIntent(
+            @NonNull ComponentName componentName, @UnderstanderType int understanderType) {
+        Objects.requireNonNull(componentName, "componentName cannot be null");
+        Intent intent = new Intent(ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER);
+        intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT, componentName);
+        intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE, understanderType);
+        return intent;
     }
 }

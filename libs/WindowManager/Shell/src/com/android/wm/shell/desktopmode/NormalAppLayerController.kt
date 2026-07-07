@@ -31,13 +31,12 @@ import android.os.RemoteException
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
-import com.android.wm.shell.desktopmode.NormalAppLayerHandler.Companion.logE
-import com.android.wm.shell.desktopmode.NormalAppLayerHandler.Companion.logV
-import com.android.wm.shell.desktopmode.NormalAppLayerHandler.Companion.logW
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pinnedlayer.phone.isNotPinned
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOWING_LAYER
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.LAYER_SWITCH
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
@@ -81,7 +80,8 @@ class NormalAppLayerController(
         activeTransitions.forEach { (task, callback) ->
             val isOnNormalLayer = isOnNormalLayer(task)
 
-            logV(
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
                 "onTransitionReady: Normal layer request for task=%s in transition=%s: " +
                     "isOnNormalLayer=%b",
                 task,
@@ -122,14 +122,18 @@ class NormalAppLayerController(
             if (isDesktopModeSupportedOnDevice) {
                 moveToDeskOrFullscreenIfRequired(transition, taskInfo, wct)
             } else {
-                logE(
+                ProtoLog.e(
+                    WM_SHELL_WINDOWING_LAYER,
                     "Pinned task=%s only supported on Desktop. " +
                         "Skipping moving to the normal layer.",
                     taskInfo,
                 )
             }
         } else {
-            logV("Task is not pinned. Skipping moving to the normal layer.")
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
+                "Task is not pinned. Skipping moving to the normal layer.",
+            )
         }
 
         // Always send a transition, even if we do not move pinned window to the normal layer due
@@ -157,7 +161,8 @@ class NormalAppLayerController(
         val isDesktopModeSupportedOnDisplay =
             desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)
         val isDesktopWindow = desktopRepository.isActiveTask(taskInfo.taskId)
-        logV(
+        ProtoLog.v(
+            WM_SHELL_WINDOWING_LAYER,
             "Checking moving to the desk: taskId=%d, displayId=%d " +
                 "isDesktopModeSupportedOnDisplay=%b, isDesktopWindow=%b",
             taskInfo.taskId,
@@ -171,7 +176,11 @@ class NormalAppLayerController(
         val deskId = desktopRepository.getActiveDeskId(displayId)
 
         if (canMoveToDesktop && deskId != null) {
-            logV("Normal layer is an active desk with id=%d", deskId)
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
+                "Normal layer is an active desk with id=%d",
+                deskId,
+            )
             desktopTasksController!!.moveTaskToDesk(
                 taskId = taskInfo.taskId,
                 deskId = deskId,
@@ -189,7 +198,8 @@ class NormalAppLayerController(
             Flags.enableInteractivePipFloatOverFullscreenBugfix() &&
                 !desktopState.isHomeOrDesktopWallpaperInteractive(displayId)
         ) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
                 "Couldn't find an active desk on displayId=%d for the normal layer " +
                     "request. Trying to move to fullscreen as a fallback.",
                 displayId,
@@ -208,7 +218,8 @@ class NormalAppLayerController(
                 wct.reparent(taskInfo.token, tdaInfo.token, /* onTop= */ true)
             }
         } else if (canMoveToDesktop) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
                 "Couldn't find an active desk on displayId=%d for the normal layer " +
                     "request. Trying to move to the default desk as a fallback.",
                 displayId,
@@ -222,7 +233,8 @@ class NormalAppLayerController(
         }
 
         if (isDesktopWindow) {
-            logE(
+            ProtoLog.e(
+                WM_SHELL_WINDOWING_LAYER,
                 "Pinned task=%s can't be a desktop window in a Desk. " +
                     "Skipping moving to the normal layer.",
                 taskInfo,
@@ -260,7 +272,7 @@ class NormalAppLayerController(
         try {
             callback.sendResult(bundle)
         } catch (e: RemoteException) {
-            logW("Failed to invoke callback: %s", e.toString())
+            ProtoLog.w(WM_SHELL_WINDOWING_LAYER, "Failed to invoke callback: %s", e.toString())
         }
     }
 

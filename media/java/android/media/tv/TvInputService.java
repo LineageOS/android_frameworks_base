@@ -234,6 +234,13 @@ public abstract class TvInputService extends Service {
     @Hide
     public static final String EXTRA_CAS_CC_URI_STATUS = "extra_cas_cc_uri_status";
 
+    /*
+     * Session event to notify there is a network service change when a stream switch occurs.
+     *
+     */
+    @Hide
+    public static final String EVENT_NETWORK_CHANGE = "network_change";
+
     @Hide
     @IntDef({
             CAS_CC_URI_UNKNOWN,
@@ -287,7 +294,8 @@ public abstract class TvInputService extends Service {
             EVENT_EAS_START,
             EVENT_EAS_STOP,
             EVENT_FIRST_TUNE,
-            EVENT_CAS_PLAYBACK_ERROR
+            EVENT_CAS_PLAYBACK_ERROR,
+            EVENT_NETWORK_CHANGE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SessionEventType {}
@@ -1910,6 +1918,16 @@ public abstract class TvInputService extends Service {
         }
 
         /**
+         * Called when the application requests to stop time shifting and return to the live stream.
+         * This is served as a user/app command to stop timeshift. Resource management (conflict
+         * resolution, etc.) should be handled by the TvInputService and should not rely on this
+         * API.
+         */
+        @Hide
+        public void onTimeShiftStop() {
+        }
+
+        /**
          * Returns the start position for time shifting, in milliseconds since the epoch.
          * Returns {@link TvInputManager#TIME_SHIFT_INVALID_TIME} if the position is unknown at the
          * moment.
@@ -2347,6 +2365,13 @@ public abstract class TvInputService extends Service {
          */
         void timeShiftSetMode(int mode) {
             onTimeShiftSetMode(mode);
+        }
+
+        /**
+         * Calls {@link #onTimeShiftStop}.
+         */
+        void timeShiftStop() {
+            onTimeShiftStop();
         }
 
         /**

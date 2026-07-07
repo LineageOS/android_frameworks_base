@@ -47,12 +47,13 @@ class TaskContinuityManagerServiceImpl extends ITaskContinuityManager.Stub {
     private final HandoffSettingsManager mHandoffSettingsManager;
 
     TaskContinuityManagerServiceImpl(
-            Context context,
-            HandoffControllerCache handoffControllerCache,
-            HandoffSettingsManager handoffSettingsManager) {
+            @NonNull Context context,
+            @NonNull HandoffControllerCache handoffControllerCache,
+            @NonNull HandoffSettingsManager handoffSettingsManager) {
+        super(android.os.PermissionEnforcer.fromContext(Objects.requireNonNull(context)));
         mContext = context;
-        mHandoffControllerCache = handoffControllerCache;
-        mHandoffSettingsManager = handoffSettingsManager;
+        mHandoffControllerCache = Objects.requireNonNull(handoffControllerCache);
+        mHandoffSettingsManager = Objects.requireNonNull(handoffSettingsManager);
     }
 
     @Override

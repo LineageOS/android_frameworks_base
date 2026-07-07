@@ -59,8 +59,6 @@ abstract class AbstractTrackedElementFinder {
 
         val isProtoInlined =
             annotation.findAttributeValue("isProtoInlined")?.text?.toBooleanStrict() ?: false
-        val isPolymorphic =
-            annotation.findAttributeValue("isPolymorphic")?.text?.toBooleanStrict() ?: false
         val protoPath = parseProtoPath(annotation.findAttributeValue("proto"))
         val transform = getTransformType(annotation)
         val (collectionType, elementType) = getCollectionAndElementType(field.type)
@@ -87,7 +85,6 @@ abstract class AbstractTrackedElementFinder {
                 nullable = !isNonNullable,
                 transform = transform,
                 isProtoInlined = isProtoInlined,
-                isPolymorphic = isPolymorphic,
                 isFinal = isFinal,
             )
 
@@ -265,19 +262,8 @@ abstract class AbstractTrackedElementFinder {
     }
 
     private fun checkIsValidTrackedField(trackedField: TrackedField, field: PsiField) {
-        require(!(trackedField.isProtoInlined && trackedField.isPolymorphic)) {
-            "Cannot specify both \"isProtoInlined\" and \"isPolymorphic\": ${field.text}"
-        }
         require(!(trackedField.isProtoInlined && trackedField.proto.isNotEmpty())) {
             "Cannot specify both \"isProtoInlined\" and a proto path: ${field.text}"
-        }
-        require(
-            trackedField.isProtoInlined ||
-                trackedField.isPolymorphic ||
-                trackedField.proto.isNotEmpty()
-        ) {
-            "Should specify at least one of \"isProtoInlined\", \"isPolymorphic\" " +
-                "or a proto path: ${field.text}"
         }
         require(!(trackedField.isProtoInlined && !trackedField.isNested)) {
             "\"isProtoInlined = true\" is not compatible with primitive (non-nested) types: " +

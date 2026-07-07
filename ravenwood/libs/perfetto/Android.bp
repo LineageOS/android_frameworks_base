@@ -21,6 +21,7 @@ cc_library_host_shared {
         "trace_processor",
         "libsqlite_static_noicu",
         "libz",
+        "libzstd",
         "sqlite_ext_percentile",
     ],
     header_libs: [

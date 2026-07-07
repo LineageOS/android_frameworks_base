@@ -106,9 +106,9 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"пристрій"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"Створити пару з пристроєм &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"Підтвердьте, що на екрані пристрою &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; відображається наведений нижче PIN-код."</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Підтвердити PIN-код, щоб створити пару між додатком &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; і пристроєм &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Підтвердити PIN-код, щоб зв’язати додаток &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; і пристрій &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Додаток зможе бачити ваші пристрої і взаємодіяти з ними, щоб допомагати вам виконувати завдання, навіть коли пристрій заблоковано. Ви можете ввімкнути або вимкнути функції в налаштуваннях Android."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Підтвердити PIN-код, щоб створити пару з пристроєм &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Підтвердити PIN-код, щоб зв’язати пристрій &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Автоматичні дії"</string>
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Переглядає вміст екрана додатків, яким ви надали дозвіл, і взаємодіє з ним, щоб допомагати вам виконувати завдання, навіть якщо екран заблоковано."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Проактивна допомога"</string>

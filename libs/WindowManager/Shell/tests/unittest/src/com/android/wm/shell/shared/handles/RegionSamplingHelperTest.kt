@@ -21,6 +21,7 @@ import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewRootImpl
+import android.view.ViewTreeObserver
 import androidx.concurrent.futures.DirectExecutor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -49,6 +50,7 @@ import org.mockito.kotlin.argumentCaptor
 class RegionSamplingHelperTest : ShellTestCase() {
 
     @Mock lateinit var sampledView: View
+    @Mock lateinit var viewTreeObserver: ViewTreeObserver
     @Mock lateinit var samplingCallback: RegionSamplingHelper.SamplingCallback
     @Mock lateinit var compositionListener: RegionSamplingHelper.SysuiCompositionSamplingListener
     @Mock lateinit var viewRootImpl: ViewRootImpl
@@ -60,6 +62,7 @@ class RegionSamplingHelperTest : ShellTestCase() {
     @Before
     fun setup() {
         whenever(sampledView.isAttachedToWindow).thenReturn(true)
+        whenever(sampledView.viewTreeObserver).thenReturn(viewTreeObserver)
         whenever(sampledView.viewRootImpl).thenReturn(viewRootImpl)
         whenever(viewRootImpl.surfaceControl).thenReturn(surfaceControl)
         whenever(surfaceControl.isValid).thenReturn(true)
@@ -158,5 +161,34 @@ class RegionSamplingHelperTest : ShellTestCase() {
         verify(compositionListener)
             .register(any(), anyInt(), eq(wrappedSurfaceControl), argumentGrabber.capture())
         assertThat(argumentGrabber.firstValue.isEmpty).isFalse()
+    }
+
+    @Test
+    fun testStop_removesOnDrawListener_whenWaitingOnDraw() {
+        whenever(surfaceControl.isValid).thenReturn(false)
+        regionSamplingHelper.start(Rect(0, 0, 100, 100))
+
+        val drawListenerCaptor = argumentCaptor<ViewTreeObserver.OnDrawListener>()
+        verify(viewTreeObserver).addOnDrawListener(drawListenerCaptor.capture())
+
+        regionSamplingHelper.stop()
+
+        verify(viewTreeObserver).removeOnDrawListener(eq(drawListenerCaptor.firstValue))
+    }
+
+    @Test
+    fun testStop_removesOnDrawListener_whenRemoveDrawRunnablePending() {
+        whenever(surfaceControl.isValid).thenReturn(false)
+        regionSamplingHelper.start(Rect(0, 0, 100, 100))
+
+        val drawListenerCaptor = argumentCaptor<ViewTreeObserver.OnDrawListener>()
+        verify(viewTreeObserver).addOnDrawListener(drawListenerCaptor.capture())
+
+        whenever(surfaceControl.isValid).thenReturn(true)
+        drawListenerCaptor.firstValue.onDraw()
+
+        regionSamplingHelper.stop()
+
+        verify(viewTreeObserver).removeOnDrawListener(eq(drawListenerCaptor.firstValue))
     }
 }

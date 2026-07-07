@@ -27,6 +27,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.hardware.biometrics.BiometricFingerprintConstants
+import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.hardware.biometrics.FallbackOption
 import android.hardware.biometrics.PromptContentItemBulletedText
@@ -1817,6 +1818,80 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             assertThat(promptLogoInfo?.second).isEmpty()
         }
 
+    @Test
+    fun authenticationPurpose_unknown() = runGenericTest {
+        val authenticationPurpose by collectLastValue(underTest.authenticationPurpose)
+        assertThat(authenticationPurpose).isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN)
+    }
+
+    @Test
+    fun authenticationPurpose_payment() =
+        runGenericTest(authenticationPurpose = BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT) {
+            val authenticationPurpose by collectLastValue(underTest.authenticationPurpose)
+            assertThat(authenticationPurpose)
+                .isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT)
+        }
+
+    @Test
+    fun authenticationPurpose_login() =
+        runGenericTest(authenticationPurpose = BiometricManager.AUTHENTICATION_PURPOSE_LOGIN) {
+            val authenticationPurpose by collectLastValue(underTest.authenticationPurpose)
+            assertThat(authenticationPurpose)
+                .isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_LOGIN)
+        }
+
+    @Test
+    fun confirmButtonText_payment() {
+        val expectConfirmation = testCase.expectConfirmation(atLeastOneFailure = false)
+        if (expectConfirmation) {
+            runGenericTest(
+                authenticationPurpose = BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT
+            ) {
+                kosmos.promptViewModel.showAuthenticated(testCase.authenticatedModality, DELAY)
+                val positiveButtonState by
+                    collectLastValue(kosmos.promptViewModel.positiveButtonState)
+                assertThat(positiveButtonState)
+                    .isInstanceOf(PositiveButtonState.Confirm::class.java)
+                assertThat((positiveButtonState as PositiveButtonState.Confirm).text)
+                    .isEqualTo(context.getString(R.string.biometric_dialog_confirm_payment))
+            }
+        }
+    }
+
+    @Test
+    fun confirmButtonText_login() {
+        val expectConfirmation = testCase.expectConfirmation(atLeastOneFailure = false)
+        if (expectConfirmation) {
+            runGenericTest(authenticationPurpose = BiometricManager.AUTHENTICATION_PURPOSE_LOGIN) {
+                kosmos.promptViewModel.showAuthenticated(testCase.authenticatedModality, DELAY)
+                val positiveButtonState by
+                    collectLastValue(kosmos.promptViewModel.positiveButtonState)
+                assertThat(positiveButtonState)
+                    .isInstanceOf(PositiveButtonState.Confirm::class.java)
+                assertThat((positiveButtonState as PositiveButtonState.Confirm).text)
+                    .isEqualTo(context.getString(R.string.biometric_dialog_confirm_login))
+            }
+        }
+    }
+
+    @Test
+    fun confirmButtonText_unknown() {
+        val expectConfirmation = testCase.expectConfirmation(atLeastOneFailure = false)
+        if (expectConfirmation) {
+            runGenericTest(
+                authenticationPurpose = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN
+            ) {
+                kosmos.promptViewModel.showAuthenticated(testCase.authenticatedModality, DELAY)
+                val positiveButtonState by
+                    collectLastValue(kosmos.promptViewModel.positiveButtonState)
+                assertThat(positiveButtonState)
+                    .isInstanceOf(PositiveButtonState.Confirm::class.java)
+                assertThat((positiveButtonState as PositiveButtonState.Confirm).text)
+                    .isEqualTo(context.getString(R.string.biometric_dialog_confirm))
+            }
+        }
+    }
+
     /** Asserts that the selected buttons are visible now. */
     private suspend fun TestScope.assertButtonsVisible(
         tryAgain: Boolean = false,
@@ -1865,6 +1940,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         userId: Int = USER_ID,
         fallbackOptions: List<FallbackOption> = emptyList(),
         isEmbeddedMode: Boolean = false,
+        authenticationPurpose: Int = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
         block: suspend TestScope.() -> Unit,
     ) {
         val topActivity = ComponentName(packageName, "test app")
@@ -1888,6 +1964,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             userId = userId,
             fallbackOptions = fallbackOptions,
             isEmbeddedMode = isEmbeddedMode,
+            authenticationPurposeFromApp = authenticationPurpose,
         )
 
         kosmos.biometricStatusRepository.setFingerprintAcquiredStatus(
@@ -2118,6 +2195,7 @@ private fun PromptSelectorInteractor.initializePrompt(
     userId: Int = USER_ID,
     fallbackOptions: List<FallbackOption> = emptyList(),
     isEmbeddedMode: Boolean = false,
+    authenticationPurposeFromApp: Int = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
 ) {
     val info =
         PromptInfo().apply {
@@ -2129,6 +2207,7 @@ private fun PromptSelectorInteractor.initializePrompt(
             authenticators = listOf(face, fingerprint).extractAuthenticatorTypes()
             isDeviceCredentialAllowed = allowCredentialFallback
             isConfirmationRequested = requireConfirmation
+            authenticationPurpose = authenticationPurposeFromApp
             for (option in fallbackOptions) {
                 addFallbackOption(option)
             }

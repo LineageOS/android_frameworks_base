@@ -146,7 +146,8 @@ final class IInputMethodManagerImpl extends IInputMethodManager.Stub {
                 @NonNull ResultReceiver imeBackCallbackReceiver, boolean imeRequestedVisible,
                 int startInputSeq);
 
-        void showInputMethodPickerFromClient(IInputMethodClient client, int auxiliarySubtypeMode);
+        void showInputMethodPickerFromClient(IInputMethodClient client, int auxiliarySubtypeMode,
+                @IMPickerEntryPoint int entryPoint);
 
         @PermissionVerified(allOf = {
                 Manifest.permission.INTERACT_ACROSS_USERS_FULL,
@@ -369,8 +370,8 @@ final class IInputMethodManagerImpl extends IInputMethodManager.Stub {
 
     @Override
     public void showInputMethodPickerFromClient(IInputMethodClient client,
-            int auxiliarySubtypeMode) {
-        mCallback.showInputMethodPickerFromClient(client, auxiliarySubtypeMode);
+            int auxiliarySubtypeMode, @IMPickerEntryPoint int entryPoint) {
+        mCallback.showInputMethodPickerFromClient(client, auxiliarySubtypeMode, entryPoint);
     }
 
     @EnforcePermission(allOf = {

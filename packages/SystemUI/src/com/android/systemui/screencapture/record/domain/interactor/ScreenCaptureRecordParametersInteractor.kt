@@ -18,6 +18,8 @@ package com.android.systemui.screencapture.record.domain.interactor
 
 import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureScope
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screencapture.record.data.repository.ScreenCaptureRecordParametersRepository
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
@@ -34,9 +36,20 @@ class ScreenCaptureRecordParametersInteractor
 @Inject
 constructor(
     @ScreenCapture coroutineScope: CoroutineScope,
+    @ScreenCapture parameters: ScreenCaptureUiParameters.Record,
     private val serviceInteractor: ScreenRecordingServiceInteractor,
     private val repository: ScreenCaptureRecordParametersRepository,
 ) {
+
+    private val recordingUiParameters: RecordingUiParameters = parameters.recordingUiParameters
+
+    val isDeviceAudioAllowed: Boolean = recordingUiParameters.deviceAudio.isAllowed
+
+    val isMicrophoneAudioAllowed: Boolean = recordingUiParameters.micAudio.isAllowed
+
+    val isSelfieAllowed: Boolean = recordingUiParameters.selfie.isAllowed
+
+    val areTouchesAllowed: Boolean = recordingUiParameters.touches.isAllowed
 
     var audioSource: ScreenRecordingAudioSource
         set(value) {
@@ -48,6 +61,7 @@ constructor(
 
     var shouldShowTaps: Boolean
         set(value) {
+            if (!areTouchesAllowed) return
             serviceInteractor.updateShouldShowTaps(value)
             repository.shouldShowTaps = value
         }
@@ -55,6 +69,7 @@ constructor(
 
     var shouldShowFrontCamera: Boolean
         set(value) {
+            if (!isSelfieAllowed) return
             if (value) {
                 audioSource = audioSource.withEnabledMic()
             }
@@ -64,11 +79,12 @@ constructor(
 
     val canChangeAudioSource: StateFlow<Boolean> =
         serviceInteractor.status
-            .map { it.canChangeAudioSource() }
+            .map { it.canChangeAudioSource() && recordingUiParameters.canChangeAudioSource() }
             .stateIn(
                 coroutineScope,
                 SharingStarted.Eagerly,
-                serviceInteractor.status.value.canChangeAudioSource(),
+                serviceInteractor.status.value.canChangeAudioSource() &&
+                    recordingUiParameters.canChangeAudioSource(),
             )
 }
 
@@ -82,3 +98,6 @@ private fun ScreenRecordingAudioSource.withEnabledMic(): ScreenRecordingAudioSou
 
 private fun ScreenRecordingStatus.canChangeAudioSource(): Boolean =
     this is ScreenRecordingStatus.Stopped
+
+private fun RecordingUiParameters.canChangeAudioSource(): Boolean =
+    micAudio.isAllowed || deviceAudio.isAllowed

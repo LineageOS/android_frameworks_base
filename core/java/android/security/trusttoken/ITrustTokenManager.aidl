@@ -34,4 +34,5 @@ interface ITrustTokenManager {
             in byte[] expectedChallenge);
     int[] verifyIdentityTokens(in TrustToken verifiedDeviceToken, in TrustToken[] identityTokens);
     void updatePreparedIdentities(in List<String> identities);
+    boolean canVerifyTokens();
 }

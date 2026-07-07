@@ -678,6 +678,20 @@ public class TvView extends ViewGroup {
     }
 
     /**
+     * Stops playback of timeshifted content and returns immediately to the live broadcast.
+     * The timeshift buffer will be cleared. This is served as a user/app command to stop
+     * timeshift. Resource management (conflict resolution, etc.) should be handled by the
+     * TvInputService and should not rely on this API.
+     */
+    @Hide
+    public void timeShiftStop() {
+        if (DEBUG) Log.d(TAG, "timeShiftStop()");
+        if (mSession != null) {
+            mSession.timeShiftStop();
+        }
+    }
+
+    /**
      * Stops playback of the Audio, Video, and CC streams, but continue filtering the metadata.
      *
      * <p>The metadata that will continue to be filtered includes the PSI

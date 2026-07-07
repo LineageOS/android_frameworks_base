@@ -28,6 +28,8 @@ import android.util.Pair;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.server.locksettings.SecureRandomUtils;
+
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -191,9 +193,7 @@ public class WrappedKeyTest {
     }
 
     private SecretKey generateKey() throws Exception {
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(KEY_ALGORITHM);
-        keyGenerator.init(/*keySize=*/ 256);
-        return keyGenerator.generateKey();
+        return SecureRandomUtils.randomKey(KEY_ALGORITHM, /* keyBits= */ 256);
     }
 
     private SecretKey generateAndroidKeyStoreKey() throws Exception {

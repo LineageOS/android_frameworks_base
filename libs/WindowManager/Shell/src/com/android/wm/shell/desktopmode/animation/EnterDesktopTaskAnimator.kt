@@ -19,11 +19,14 @@ import android.animation.Keyframe
 import android.animation.PropertyValuesHolder
 import android.animation.RectEvaluator
 import android.animation.ValueAnimator
+import android.content.Context
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import androidx.core.animation.addListener
+import com.android.wm.shell.desktopmode.isVeilLessResizeAnimationEnabled
 import com.android.wm.shell.shared.animation.Interpolators
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 
@@ -32,7 +35,9 @@ import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
  * bounds.
  */
 class EnterDesktopTaskAnimator(
+    private val context: Context,
     private val animationConfig: DesktopModeAnimationConfig,
+    private val desktopConfig: DesktopConfig,
     private val transactionSupplier: () -> SurfaceControl.Transaction,
     private val onTaskResizeAnimationListener: OnTaskResizeAnimationListener?,
 ) {
@@ -42,13 +47,15 @@ class EnterDesktopTaskAnimator(
     /** Starts the animation of [change]. */
     fun animate(
         change: TransitionInfo.Change,
+        rootLeash: SurfaceControl,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
         onAnimationEnd: (() -> Unit)? = null,
     ) {
-        val taskId = change.taskInfo?.taskId ?: error("Expected non-null taskId")
-        val displayId = change.taskInfo?.displayId ?: error("Expected non-null displayId")
+        val taskInfo = checkNotNull(change.taskInfo) { "Expected non-null taskInfo" }
+        val taskId = taskInfo.taskId
+        val displayId = taskInfo.displayId
         val leash = change.leash
         val startBounds = change.startAbsBounds
         val endBounds = change.endAbsBounds
@@ -56,6 +63,24 @@ class EnterDesktopTaskAnimator(
 
         val surfaceControlPropertyValuesHolder =
             onTaskResizeAnimationListener?.onAnimationCreate(taskId, startBounds, endBounds)
+
+        val isVeilLess = isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)
+        val snapshot = change.snapshot
+        val veilLessHelper =
+            if (isVeilLess && snapshot != null) {
+                // Enter Desktop is Scale-Down
+                VeilLessResizeAnimationHelper(
+                        context,
+                        leash,
+                        snapshot,
+                        isScaleUp = false,
+                        taskInfo,
+                        animationConfig,
+                    )
+                    .apply { start(startTransaction, rootLeash, startBounds) }
+            } else {
+                null
+            }
 
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
@@ -65,6 +90,7 @@ class EnterDesktopTaskAnimator(
             taskId = taskId,
             t = startTransaction,
             bounds = startBounds,
+            shouldShowVeil = veilLessHelper == null,
         )
         startTransaction.apply()
 
@@ -91,6 +117,8 @@ class EnterDesktopTaskAnimator(
             duration = animationConfig.getToDesktopDuration(displayId)
             addListener(
                 onEnd = {
+                    veilLessHelper?.cleanUp(finishTransaction)
+
                     finishTransaction
                         .setPosition(leash, endOffset.x.toFloat(), endOffset.y.toFloat())
                         .setWindowCrop(leash, endBounds.width(), endBounds.height())
@@ -110,6 +138,12 @@ class EnterDesktopTaskAnimator(
                     val value = animation.getAnimatedValue(propertyName)
                     it.propertyUpdater.invoke(updateTransaction, propertyName, value)
                 }
+                val interpolatedFraction =
+                    enterDesktopTaskAnimatorInterpolator.getInterpolation(
+                        animation.animatedFraction
+                    )
+                veilLessHelper?.update(updateTransaction, interpolatedFraction, rect)
+
                 onTaskResizeAnimationListener?.onBoundsChange(
                     taskId = taskId,
                     t = updateTransaction,

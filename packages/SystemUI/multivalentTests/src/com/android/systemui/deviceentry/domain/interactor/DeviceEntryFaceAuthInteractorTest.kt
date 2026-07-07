@@ -875,14 +875,14 @@ class DeviceEntryFaceAuthInteractorTest(flags: FlagsParameterization) : SysuiTes
     @Test
     fun faceAuthIsRequestedWhenAuthIsRunningWhileCameraInfoChanged() =
         kosmos.runTest {
-            facePropertyRepository.setCameraIno(null)
+            facePropertyRepository.setCameraInfo(null)
             underTest.start()
 
             faceAuthRepository.requestAuthenticate(
                 FaceAuthUiEvent.FACE_AUTH_UPDATED_KEYGUARD_VISIBILITY_CHANGED,
                 true,
             )
-            facePropertyRepository.setCameraIno(CameraInfo("0", "1", null))
+            facePropertyRepository.setCameraInfo(CameraInfo("0", "1", null))
 
             runCurrent()
             assertThat(faceAuthRepository.runningAuthRequest.value)
@@ -892,10 +892,10 @@ class DeviceEntryFaceAuthInteractorTest(flags: FlagsParameterization) : SysuiTes
     @Test
     fun faceAuthIsNotRequestedWhenNoAuthRunningWhileCameraInfoChanged() =
         kosmos.runTest {
-            facePropertyRepository.setCameraIno(null)
+            facePropertyRepository.setCameraInfo(null)
             underTest.start()
 
-            facePropertyRepository.setCameraIno(CameraInfo("0", "1", null))
+            facePropertyRepository.setCameraInfo(CameraInfo("0", "1", null))
 
             runCurrent()
             assertThat(faceAuthRepository.runningAuthRequest.value).isNull()
@@ -904,10 +904,10 @@ class DeviceEntryFaceAuthInteractorTest(flags: FlagsParameterization) : SysuiTes
     @Test
     fun faceAuthIsNotRequestedWhenAuthIsRunningWhileCameraInfoIsNull() =
         kosmos.runTest {
-            facePropertyRepository.setCameraIno(null)
+            facePropertyRepository.setCameraInfo(null)
             underTest.start()
 
-            facePropertyRepository.setCameraIno(null)
+            facePropertyRepository.setCameraInfo(null)
 
             runCurrent()
             assertThat(faceAuthRepository.runningAuthRequest.value).isNull()

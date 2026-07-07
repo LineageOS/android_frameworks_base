@@ -58,6 +58,7 @@ import com.android.internal.util.ArrayUtils;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockscreenCredential;
 import com.android.security.SecureBox;
+import com.android.server.locksettings.SecureRandomUtils;
 import com.android.server.locksettings.recoverablekeystore.storage.RecoverableKeyStoreDb;
 import com.android.server.locksettings.recoverablekeystore.storage.RecoverySnapshotStorage;
 
@@ -933,9 +934,7 @@ public class KeySyncTaskTest {
     }
 
     private SecretKey generateKey() throws Exception {
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(KEY_ALGORITHM);
-        keyGenerator.init(/*keySize=*/ 256);
-        return keyGenerator.generateKey();
+        return SecureRandomUtils.randomKey(KEY_ALGORITHM, /* keyBits= */ 256);
     }
 
     private SecretKey generateAndroidKeyStoreKey() throws Exception {

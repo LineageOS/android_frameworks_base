@@ -24,7 +24,6 @@ import android.content.Intent
 import android.content.mockPackageManager
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.pm.UserInfo
 import android.os.UserHandle
@@ -205,13 +204,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
             val resolveInfo = ResolveInfo().apply { this.activityInfo = activityInfo }
 
             // WHEN PackageManager can't resolve the AGENT_TASK_MAIN activity
-            whenever(
-                    mockPackageManager.resolveActivityAsUser(
-                        any(),
-                        eq(PackageManager.MATCH_DEFAULT_ONLY),
-                        eq(user.identifier),
-                    )
-                )
+            whenever(mockPackageManager.resolveActivityAsUser(any(), eq(0), eq(user.identifier)))
                 .thenAnswer { invocation ->
                     if (
                         (invocation.arguments[0] as Intent).action ==
@@ -331,13 +324,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
 
         val resolveInfo = ResolveInfo().apply { this.activityInfo = activityInfo }
 
-        whenever(
-                mockPackageManager.resolveActivityAsUser(
-                    any(),
-                    eq(PackageManager.MATCH_DEFAULT_ONLY),
-                    any(),
-                )
-            )
+        whenever(mockPackageManager.resolveActivityAsUser(any(), eq(0), any()))
             .thenReturn(resolveInfo)
 
         whenever(mockPackageManager.getApplicationLabel(eq(appInfo)))

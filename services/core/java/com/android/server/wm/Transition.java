@@ -3264,6 +3264,22 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             return false;
         }
 
+        if (!targetChange.mVisible && !target.isVisibleRequested()) {
+            for (int i = parent.getChildCount() - 1; i >= 0; --i) {
+                final WindowContainer<?> sibling = parent.getChildAt(i);
+                final ChangeInfo siblingChange = changes.get(sibling);
+                if (siblingChange.mVisible || sibling.isVisibleRequested()) {
+                    ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
+                            "      target is invisible, check first visible sibling: %s",
+                            sibling);
+                    return canPromote(siblingChange, targets, changes);
+                }
+            }
+            ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
+                    "      target is invisible and has no visible changing siblings");
+            return true;
+        }
+
         if (targetChange.mStartParent != null && target.getParent() != targetChange.mStartParent) {
             // When a window is reparented, the state change won't fit into any of the parents.
             // Don't promote such change so that we can animate the reparent if needed.
@@ -3277,6 +3293,13 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS, "      check sibling %s",
                     sibling);
             final ChangeInfo siblingChange = changes.get(sibling);
+
+            if (siblingChange != null && !siblingChange.mVisible && !sibling.isVisibleRequested()) {
+                ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
+                        "        ignore invisible sibling %s", sibling);
+                continue;
+            }
+
             if (siblingChange == null || !targets.wasParticipated(siblingChange)) {
                 if (sibling.isVisibleRequested()) {
                     // Sibling is visible but not animating, so no promote.
@@ -3343,6 +3366,11 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 // as independent.
                 ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
                         "        keep as cfg-at-end target %s", target);
+            } else if (targetChange.isInvisibleClose() && !changes.get(parent).isInvisibleClose()) {
+                // invisibly closing targets that are not promoted into an invisibly closing parent
+                // should be treated as independent
+                ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
+                        "        keep as invisible-close target %s", target);
             } else {
                 ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
                         "        remove from targets %s", target);

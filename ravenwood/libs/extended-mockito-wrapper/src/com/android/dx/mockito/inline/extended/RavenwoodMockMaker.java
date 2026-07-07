@@ -87,4 +87,17 @@ public class RavenwoodMockMaker extends InlineByteBuddyMockMaker {
 
         return super.createSpy(settings, handler, instance);
     }
+
+    /**
+     * Removes a spy from the internal mocks map.
+     */
+    public void removeSpy(Object spy) {
+        try {
+            java.lang.reflect.Method removeMethod = mMocksMap.getClass().getMethod(
+                    "remove", Object.class);
+            removeMethod.invoke(mMocksMap, spy);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to remove spy from mocks map", e);
+        }
+    }
 }

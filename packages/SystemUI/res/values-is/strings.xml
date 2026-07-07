@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"Rangt aðgangsorð"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Of margar misheppnaðar tilraunir.\nReyndu aftur eftir <xliff:g id="NUMBER">%d</xliff:g> sekúndur."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"Neyðartilvik"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Reyndu aftur. Tilraun <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> af <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Gögnunum þínum verður eytt"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Ef þú slærð inn rangt mynstur í næstu tilraun verður gögnum tækisins eytt."</string>
@@ -571,7 +573,7 @@
     <string name="quick_settings_screen_capture_label" msgid="4400625606618045690">"Skjáskot"</string>
     <string name="quick_settings_screen_record_start" msgid="1574725369331638985">"Hefja"</string>
     <string name="quick_settings_screen_record_stop" msgid="8087348522976412119">"Stöðva"</string>
-    <string name="qs_record_issue_label" msgid="8166290137285529059">"Vandamál tengt upptöku"</string>
+    <string name="qs_record_issue_label" msgid="8166290137285529059">"Tilkynna vandamál"</string>
     <string name="qs_record_issue_start" msgid="2979831312582567056">"Byrja"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"Stöðva"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"Villutilkynning"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Staðfesta breytingu fyrir <xliff:g id="DEVICE">%s</xliff:g>"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Strjúktu til að sjá meira"</string>
     <string name="retry_face" msgid="416380073082560186">"Prófa andlitsgreiningu aftur"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"Reyna aftur að opna með andlitskenni"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Hleður tillögum"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Margmiðlunarefni"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Fela þessa efnisstýringu fyrir <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Að minnsta kosti eitt tæki eða tækjasvæði tiltækt"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Veldu sjálfgefið glósuforrit til að nota flýtileið fyrir glósugerð"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Velja forrit"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Flýtileið forrits %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Ræsing forrits"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Búa til flýtileið til að ræsa forrit"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Þú getur búið til allt að %1$d flýtileiðir til að ræsa forrit. Þú getur búið til %2$d flýtileið(ir) til viðbótar.\nHaltu inni fyrirliggjandi flýtileið fyrir forrit til að stilla eða fjarlægja."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Þú hefur náð hámarksfjölda flýtileiða til að ræsa forrit, %1$d. Eyddu fyrst fyrirliggjandi flýtileið til að ræsa forrit.\nHaltu inni fyrirliggjandi flýtileið til að ræsa forrit til að stilla eða fjarlægja."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Velja forrit"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Uppsett glósuforrit kunna að veita aðgang að fyrirliggjandi glósum á lásskjánum"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"Í lagi"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Glósur á lásskjá"</string>

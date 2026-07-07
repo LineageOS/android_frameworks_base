@@ -1309,8 +1309,7 @@
     <string name="undo" msgid="3175318090002654673">"Atsaukt"</string>
     <string name="redo" msgid="7231448494008532233">"Atcelt atsaukšanu"</string>
     <string name="autofill" msgid="511224882647795296">"Automātiskā aizpilde"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"Ātrā meklēšana"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Teksta atlase"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Pievienot vārdnīcai"</string>
     <string name="deleteText" msgid="4200807474529938112">"Dzēst"</string>
@@ -1940,8 +1939,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Iestatījumi"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Notiek pāriešana uz: <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"Notiek pārslēgšanās uz jaunu lietotāju…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"Notiek pārslēgšanās uz viesa sesiju…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Notiek izrakstīšanās…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Īpašnieks"</string>
     <string name="guest_name" msgid="8502103277839834324">"Viesis"</string>
@@ -2221,10 +2219,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Lietotnes, kurām ir piekļuve jūsu fotoattēliem"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Jūsu faili joprojām var tikt rādīti citās lietotnēs"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Lietotnes, kurām ir piekļuve jūsu failiem"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Jūsu ziņojumi joprojām var tikt rādīti citās lietotnēs"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Lietotnes, kurām ir piekļuve ziņojumiem"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Skatīt visu"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Turpināt"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Tagad iestatījumos varat vienlaikus pievienot lietotņu bloķēšanu vairākām lietotnēm."</string>
@@ -2754,17 +2750,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Pieskarieties, lai skatītu padomus par to, kā uzlabot atbloķēšanas pieredzi."</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Atspējot mirgošanu"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Turiet nospiestu barošanas pogu, lai izslēgtu televizoru."</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Atjauninājums no vecākiem"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> tika noņemta."</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> tagad ir pieejama."</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Lietotnes darbība apturēta"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Šodien šajā ierīcē sasniedzāt lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g> laika ierobežojumu. Šo ierobežojumu iestatīja jūsu vecāks, un tas tiks atkal lietots rīt."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Skatīt lietotņu ierobežojumus"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Apraidīt citām ierīcēm"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB piesaistes ierīce nedarbosies"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Pievienotajā ierīcē tiek izmantots neatbalstīts USB piesaistes standarts. Ieteicams tā vietā izmantot Wi-Fi."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"velkams atdalītājs"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Nevar mainīt spilgtumu, jo to kontrolē lietotne augšpusē"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Šajā displejā nevar pielāgot spilgtumu"</string>

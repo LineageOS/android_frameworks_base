@@ -1913,7 +1913,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         ActivityRecord topActivity = getTopNonFinishingActivity();
         int updatedDeviceId = Context.DEVICE_ID_DEFAULT;
         if (topActivity != null && topActivity.mDisplayContent != null) {
-            updatedDeviceId = mAtm.mTaskSupervisor.getDeviceIdForDisplayId(
+            updatedDeviceId = mAtm.mTaskSupervisor.getContextDeviceIdForDisplayId(
                     topActivity.mDisplayContent.mDisplayId);
         }
         return updatedDeviceId;

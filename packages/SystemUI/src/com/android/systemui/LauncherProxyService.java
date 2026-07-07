@@ -351,7 +351,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
             // Launcher/Taskbar isn't display aware.
             mContext.getSystemService(InputMethodManager.class)
                     .showInputMethodPickerFromSystem(true /* showAuxiliarySubtypes */,
-                            InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+                            InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR,
                             mDisplayTracker.getDefaultDisplayId());
             mUiEventLogger.log(
                     KeyButtonView.NavBarButtonEvent.NAVBAR_IME_SWITCHER_BUTTON_LONGPRESS);
@@ -386,6 +386,12 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         public void notifyRecentsButtonPositionChanged(Rect position) {
             verifyCallerAndClearCallingIdentityPostMain("notifyRecentsButtonPositionChanged", () ->
                     onRecentsButtonPositionChanged(position));
+        }
+
+        @Override
+        public void notifyImeSwitcherButtonPositionChanged(int buttonGravity) {
+            verifyCallerAndClearCallingIdentityPostMain("notifyImeSwitcherButtonPositionChanged",
+                    () -> onImeSwitcherButtonPositionChanged(buttonGravity));
         }
 
         private boolean sendEvent(int action, int code, int displayId) {
@@ -1174,6 +1180,12 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         }
     }
 
+    public void onImeSwitcherButtonPositionChanged(int buttonGravity) {
+        for (int i = mConnectionCallbacks.size() - 1; i >= 0; --i) {
+            mConnectionCallbacks.get(i).onImeSwitcherButtonPositionChanged(buttonGravity);
+        }
+    }
+
     private void notifyConnectionChanged() {
         for (int i = mConnectionCallbacks.size() - 1; i >= 0; --i) {
             mConnectionCallbacks.get(i).onConnectionChanged(mLauncherProxy != null);
@@ -1378,6 +1390,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         default void onAssistantProgress(@FloatRange(from = 0.0, to = 1.0) float progress) {}
         default void onAssistantGestureCompletion(float velocity) {}
         default void onRecentsButtonPositionChanged(Rect position) {}
+        default void onImeSwitcherButtonPositionChanged(int buttonGravity) {}
         default void startAssistant(Bundle bundle) {}
         default void setAssistantOverridesRequested(int[] invocationTypes) {}
         default void animateNavBarLongPress(boolean isTouchDown, boolean shrink, long durationMs) {}

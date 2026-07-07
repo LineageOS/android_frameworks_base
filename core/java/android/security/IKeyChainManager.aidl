@@ -20,4 +20,10 @@ package android.security;
  * @hide
  */
 interface IKeyChainManager {
+    @RequiresNoPermission
+    String requestDevicePrivateKey(String alias);
+    @RequiresNoPermission
+    byte[] getCertificate(String alias, int scope);
+    @RequiresNoPermission
+    byte[] getCaCertificates(String alias, int scope);
 }

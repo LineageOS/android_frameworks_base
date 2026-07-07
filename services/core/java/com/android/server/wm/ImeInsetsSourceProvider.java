@@ -222,8 +222,7 @@ final class ImeInsetsSourceProvider extends InsetsSourceProvider {
         } else {
             initiallyVisible = false;
         }
-        if (android.view.inputmethod.Flags.unifySkipAnimationOnceWithInitiallyVisible()
-                && !initiallyVisible && target.getWindow() != null) {
+        if (!initiallyVisible && target.getWindow() != null) {
             final var targetWin = target.getWindow();
             final Task task = targetWin.getTask();
             // If the control target has a starting window, and its snapshot was captured while
@@ -250,25 +249,6 @@ final class ImeInsetsSourceProvider extends InsetsSourceProvider {
     @Override
     InsetsSourceControl getControl(@NonNull InsetsControlTarget target) {
         final InsetsSourceControl control = super.getControl(target);
-        final WindowState targetWin = target.getWindow();
-        if (!android.view.inputmethod.Flags.unifySkipAnimationOnceWithInitiallyVisible()
-                && control != null && targetWin != null) {
-            final Task task = targetWin.getTask();
-            // If the control target has a starting window, and its snapshot was captured while
-            // the IME was visible, skip the next IME show animation on the IME source control,
-            // to gracefully restore the IME visibility.
-            StartingData startingData = null;
-            if (task != null) {
-                startingData = targetWin.mActivityRecord.mStartingData;
-                if (startingData == null) {
-                    final WindowState startingWin = task.topStartingWindow();
-                    if (startingWin != null) {
-                        startingData = startingWin.mStartingData;
-                    }
-                }
-            }
-            control.setSkipAnimationOnce(startingData != null && startingData.hasImeSurface());
-        }
         if (control != null && control.getLeash() != null) {
             ImeTracker.Token statsToken = getAndClearStatsToken();
             if (statsToken == null) {

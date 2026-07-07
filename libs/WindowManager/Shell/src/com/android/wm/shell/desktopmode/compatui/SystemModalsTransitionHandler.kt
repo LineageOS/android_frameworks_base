@@ -70,7 +70,11 @@ class SystemModalsTransitionHandler(
             val launchChange = getLaunchingSystemModal(info) ?: return false
             val taskInfo = launchChange.taskInfo
             requireNotNull(taskInfo)
-            logV("Animating system modal launch: taskId=%d", taskInfo.taskId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Animating system modal launch: taskId=%d",
+                taskInfo.taskId,
+            )
             showingSystemModalsIds.add(taskInfo.taskId)
             animateSystemModal(
                 launchChange.leash,
@@ -85,7 +89,11 @@ class SystemModalsTransitionHandler(
             val closeChange = getClosingSystemModal(info) ?: return false
             val taskInfo = closeChange.taskInfo
             requireNotNull(taskInfo)
-            logV("Animating system modal close: taskId=%d", taskInfo.taskId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Animating system modal close: taskId=%d",
+                taskInfo.taskId,
+            )
             showingSystemModalsIds.remove(taskInfo.taskId)
             animateSystemModal(
                 closeChange.leash,
@@ -168,13 +176,6 @@ class SystemModalsTransitionHandler(
         transition: IBinder,
         request: TransitionRequestInfo,
     ): WindowContainerTransaction? = null
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     companion object {
         private const val TAG = "SystemModalsTransitionHandler"

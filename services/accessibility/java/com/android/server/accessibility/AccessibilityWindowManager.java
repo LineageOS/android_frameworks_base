@@ -26,6 +26,7 @@ import static android.view.accessibility.AccessibilityEvent.WINDOWS_CHANGE_ACCES
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 import static com.android.server.accessibility.AbstractAccessibilityServiceConnection.DISPLAY_TYPE_DEFAULT;
 import static com.android.server.accessibility.AbstractAccessibilityServiceConnection.DISPLAY_TYPE_PROXY;
+import static com.android.server.accessibility.Flags.enableConcurrentUiAutomation;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -113,6 +114,9 @@ public class AccessibilityWindowManager {
     // TODO(b/435231844): Remove this once the flag enableConcurrentUiAutomation is fully enabled.
     private final UserWindowsState mSingleUserWindowsState = new UserWindowsState();
 
+    // List of per-user windows states, mapping from userId -> user windows state.
+    private final SparseArray<UserWindowsState> mUserWindowsStates = new SparseArray<>();
+
     private RemoteAccessibilityConnection mPictureInPictureActionReplacingConnection;
 
     // The top focused display and window token updated with the callback of window lists change.
@@ -189,12 +193,26 @@ public class AccessibilityWindowManager {
         }
     }
 
+    @VisibleForTesting
+    boolean hasUserWindowsState(@UserIdInt int userId) {
+        synchronized (mLock) {
+            return mUserWindowsStates.contains(userId);
+        }
+    }
+
     @GuardedBy("mLock")
     @NonNull
     private UserWindowsState getUserWindowsStateLocked(@UserIdInt int userId) {
-        // TODO(b/435231844): Return mSingleUserWindowsState when enableConcurrentUiAutomation is
-        //  disabled, and return the per-user state when it is enabled.
-        return mSingleUserWindowsState;
+        if (!enableConcurrentUiAutomation()) {
+            return mSingleUserWindowsState;
+        } else {
+            UserWindowsState userWindowsState = mUserWindowsStates.get(userId);
+            if (userWindowsState == null) {
+                userWindowsState = new UserWindowsState();
+                mUserWindowsStates.put(userId, userWindowsState);
+            }
+            return userWindowsState;
+        }
     }
 
     /**
@@ -795,13 +813,17 @@ public class AccessibilityWindowManager {
         @GuardedBy("AccessibilityWindowManager.this.mLock")
         private void clearWindowsLocked() {
             final List<WindowInfo> windows = Collections.emptyList();
-            final int activeWindowId = mSingleUserWindowsState.mActiveWindowId;
+            final int userId = enableConcurrentUiAutomation()
+                    ? getUserAssignedToDisplayLocked(mDisplayId)
+                    : mAccessibilityUserManager.getCurrentUserIdLocked();
+            final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+            final int activeWindowId = userWindowsState.mActiveWindowId;
             // UserId is useless in updateWindowsLocked, when we update a empty window list.
             // Just pass current userId here.
-            updateWindowsLocked(mAccessibilityUserManager.getCurrentUserIdLocked(), windows);
+            updateWindowsLocked(userId, windows);
             // Do not reset mActiveWindowId here. mActiveWindowId will be clear after accessibility
             // interaction connection removed.
-            mSingleUserWindowsState.mActiveWindowId = activeWindowId;
+            userWindowsState.mActiveWindowId = activeWindowId;
             mWindows = null;
         }
 
@@ -1327,6 +1349,10 @@ public class AccessibilityWindowManager {
         return mTopFocusedDisplayId;
     }
 
+    private int getUserAssignedToDisplayLocked(int displayId) {
+        return mAccessibilityUserManager.getUserAssignedToDisplayLocked(displayId);
+    }
+
     /**
      * Checks if we are tracking windows on specified display.
      *
@@ -1453,7 +1479,8 @@ public class AccessibilityWindowManager {
             final int removedWindowId = removeAccessibilityInteractionConnectionInternalLocked(
                     token, mGlobalWindowTokens, mGlobalInteractionConnections);
             if (removedWindowId >= 0) {
-                onAccessibilityInteractionConnectionRemovedLocked(removedWindowId, token);
+                onAccessibilityInteractionConnectionRemovedLocked(
+                        UserHandle.USER_ALL, removedWindowId, token);
                 if (DEBUG) {
                     Slog.i(LOG_TAG, "Removed global connection for pid:" + Binder.getCallingPid()
                             + " with windowId: " + removedWindowId + " and token: "
@@ -1470,7 +1497,7 @@ public class AccessibilityWindowManager {
                                 getInteractionConnectionsForUserLocked(userId));
                 if (removedWindowIdForUser >= 0) {
                     onAccessibilityInteractionConnectionRemovedLocked(
-                            removedWindowIdForUser, token);
+                            userId, removedWindowIdForUser, token);
                     if (DEBUG) {
                         Slog.i(LOG_TAG, "Removed user connection for pid:" + Binder.getCallingPid()
                                 + " with windowId: " + removedWindowIdForUser + " and userId:"
@@ -1531,6 +1558,7 @@ public class AccessibilityWindowManager {
      * @param windowId The windowId of accessibility interaction connection
      * @param userId The userId to remove
      */
+    @GuardedBy("mLock")
     private void removeAccessibilityInteractionConnectionLocked(int windowId, int userId) {
         IBinder window = null;
         if (userId == UserHandle.USER_ALL) {
@@ -1546,7 +1574,7 @@ public class AccessibilityWindowManager {
                 getInteractionConnectionsForUserLocked(userId).remove(windowId);
             }
         }
-        onAccessibilityInteractionConnectionRemovedLocked(windowId, window);
+        onAccessibilityInteractionConnectionRemovedLocked(userId, windowId, window);
         if (DEBUG) {
             Slog.i(LOG_TAG, "Removing interaction connection to windowId: " + windowId);
         }
@@ -1555,16 +1583,34 @@ public class AccessibilityWindowManager {
     /**
      * Invoked when accessibility interaction connection of window is removed.
      *
+     * @param userId The userId
      * @param windowId Removed windowId
      * @param binder Removed window token
      */
+    @GuardedBy("mLock")
     private void onAccessibilityInteractionConnectionRemovedLocked(
-            int windowId, @Nullable IBinder binder) {
+            @UserIdInt int userId, int windowId, @Nullable IBinder binder) {
         // Active window will not update, if windows callback is unregistered.
         // Update active window to invalid, when its a11y interaction connection is removed.
-        if (!isTrackingWindowsLocked() && windowId >= 0
-                && mSingleUserWindowsState.mActiveWindowId == windowId) {
-            mSingleUserWindowsState.mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        if (!isTrackingWindowsLocked() && windowId >= 0) {
+            if (userId == UserHandle.USER_ALL) {
+                if (enableConcurrentUiAutomation()) {
+                    for (int i = 0; i < mUserWindowsStates.size(); i++) {
+                        final UserWindowsState state = mUserWindowsStates.valueAt(i);
+                        if (state.mActiveWindowId == windowId) {
+                            state.mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+                        }
+                    }
+                } else if (mSingleUserWindowsState.mActiveWindowId == windowId) {
+                    mSingleUserWindowsState.mActiveWindowId =
+                            AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+                }
+            } else {
+                final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+                if (userWindowsState.mActiveWindowId == windowId) {
+                    userWindowsState.mActiveWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+                }
+            }
         }
         if (binder != null) {
             if (traceWMEnabled()) {
@@ -1956,20 +2002,23 @@ public class AccessibilityWindowManager {
      * @return The focused windowId
      */
     public int getFocusedWindowId(int focusType, int displayId) {
-        if (displayId == Display.INVALID_DISPLAY || displayId == Display.DEFAULT_DISPLAY
-                || !mHasProxy) {
-            return getDefaultFocus(focusType);
-        }
+        synchronized (mLock) {
+            if (displayId == Display.INVALID_DISPLAY || displayId == Display.DEFAULT_DISPLAY
+                    || !mHasProxy) {
+                return getDefaultFocusLocked(focusType);
+            }
 
-        final DisplayWindowsObserver observer = mDisplayWindowsObservers.get(displayId);
-        if (observer != null && observer.mIsProxy) {
-            return getProxyFocus(focusType, observer);
-        } else {
-            return getDefaultFocus(focusType);
+            final DisplayWindowsObserver observer = mDisplayWindowsObservers.get(displayId);
+            if (observer != null && observer.mIsProxy) {
+                return getProxyFocusLocked(focusType, observer);
+            } else {
+                return getDefaultFocusLocked(focusType);
+            }
         }
     }
 
-    private int getDefaultFocus(int focusType) {
+    @GuardedBy("mLock")
+    private int getDefaultFocusLocked(int focusType) {
         if (focusType == AccessibilityNodeInfo.FOCUS_INPUT) {
             return mSingleUserWindowsState.mTopFocusedWindowId;
         } else if (focusType == AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) {
@@ -1978,9 +2027,16 @@ public class AccessibilityWindowManager {
         return AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
     }
 
-    private int getProxyFocus(int focusType, DisplayWindowsObserver observer) {
+    @GuardedBy("mLock")
+    private int getProxyFocusLocked(int focusType, DisplayWindowsObserver observer) {
         if (focusType == AccessibilityNodeInfo.FOCUS_INPUT) {
-            return mSingleUserWindowsState.mTopFocusedWindowId;
+            if (enableConcurrentUiAutomation()) {
+                final int userId = getUserAssignedToDisplayLocked(observer.mDisplayId);
+                final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
+                return userWindowsState.mTopFocusedWindowId;
+            } else {
+                return mSingleUserWindowsState.mTopFocusedWindowId;
+            }
         } else if (focusType == AccessibilityNodeInfo.FOCUS_ACCESSIBILITY) {
             return observer.mProxyDisplayAccessibilityFocusedWindow;
         } else {

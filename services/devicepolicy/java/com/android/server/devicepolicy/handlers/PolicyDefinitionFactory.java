@@ -46,7 +46,6 @@ import android.app.admin.metadata.StringPolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
 import android.app.admin.policy.Branding;
-import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.admin.policy.Reporting;
 import android.util.Pair;
@@ -109,8 +108,7 @@ public class PolicyDefinitionFactory {
      * </ol>
      *
      * <p>Your factory method can return `null` when the policy is stored as a different type than
-     * the type used in the policy annotation. For example, pre-existing boolean policies are stored
-     * as a boolean but represented as an enum in the annotations.
+     * the type used in the policy annotation.
      */
     static {
         // Keep the factories sorted
@@ -170,12 +168,6 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
-                AdvancedSecurityOverrides.DEVELOPER_OPTIONS,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
                 AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
                 builder ->
                         builder.get()
@@ -193,33 +185,9 @@ public class PolicyDefinitionFactory {
                                 .setEnforcerCallback(PolicyEnforcerCallbacks::setMtePolicy)
                                 .build());
         addFactory(
-                AdvancedSecurityOverrides.SAFE_BOOT,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
                 AdvancedSecurityOverrides.UNTRUSTED_APPS,
                 builder -> {
                     // This (pre-existing) enum policy is stored as two booleans inside DPE.
-                    return null;
-                });
-        addFactory(
-                AdvancedSecurityOverrides.VERIFY_APPS,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                ApplicationManagement.APP_INSTALL,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                ApplicationManagement.APP_UNINSTALL,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
                 });
         addFactory(
@@ -238,30 +206,6 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
-                DataLeakPrevention.ASSIST_CONTENT,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                DataLeakPrevention.PHYSICAL_MEDIA_ACCESS,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                DataLeakPrevention.SCREEN_CAPTURE,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                DeviceConnectivityManagement.BLUETOOTH_SHARING,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
                 DeviceConnectivityManagement.MobileNetworks.CELLULAR_DATA_USAGE,
                 builder -> {
                     return builder.get()
@@ -275,41 +219,6 @@ public class PolicyDefinitionFactory {
                     return builder.get()
                             .setEnforcerCallback(PolicyEnforcerCallbacks::setPhysicalSimPolicy)
                             .build();
-                });
-        addFactory(
-                DeviceConnectivityManagement.NETWORK_RESET,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                DeviceConnectivityManagement.Usb.USB_DATA_SIGNALING,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                DeviceConnectivityManagement.Usb.USB_FILE_TRANSFER,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.EASTER_EGGS,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.FACTORY_RESET,
-                builder -> {
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.USER_CONFIGURED_VPN,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
                 });
         addFactory(
                 Reporting.NETWORK_LOGGING,
@@ -419,7 +328,10 @@ public class PolicyDefinitionFactory {
                 case ResolutionMechanismMetadata.ListUnion m -> getListUnionResolutionMechanism();
                 default ->
                         throw new UnsupportedOperationException(
-                                "Unsupported resolution mechanism: " + input.getClass());
+                                "Unsupported resolution mechanism: "
+                                        + input.getClass()
+                                        + " for policy "
+                                        + mIdentifier);
             };
         }
 
@@ -434,15 +346,16 @@ public class PolicyDefinitionFactory {
                                                     "ListUnion is not supported on package list"
                                                         + " policies. Please use"
                                                         + " ListOfPackageIdentifierPolicyHandler in"
-                                                        + " the factory.");
+                                                        + " the factory for policy "
+                                                            + mIdentifier);
                                     default ->
                                             throw new UnsupportedOperationException(
-                                                    "Unsupported list policy: " + l.getId());
+                                                    "Unsupported list policy: " + mIdentifier);
                                 };
                         default ->
                                 throw new UnsupportedOperationException(
                                         "ListUnion is only supported on list policies but got: "
-                                                + mMetadata.getId());
+                                                + mIdentifier);
                     };
         }
 
@@ -464,7 +377,7 @@ public class PolicyDefinitionFactory {
                         case ListPolicyMetadata l -> getListSerializer(l);
                         default ->
                                 throw new UnsupportedOperationException(
-                                        "Unsupported policy: " + mMetadata.getId());
+                                        "Unsupported policy: " + mIdentifier);
                     };
         }
 
@@ -480,10 +393,11 @@ public class PolicyDefinitionFactory {
                                 throw new UnsupportedOperationException(
                                         "No serializer for package lists. Use"
                                                 + " ListOfPackageIdentifierPolicyHandler in the"
-                                                + " factory.");
+                                                + " factory for policy "
+                                                + mIdentifier);
                         default ->
                                 throw new UnsupportedOperationException(
-                                        "Unsupported list policy: " + listPolicy.getId());
+                                        "Unsupported list policy: " + mIdentifier);
                     };
         }
     }

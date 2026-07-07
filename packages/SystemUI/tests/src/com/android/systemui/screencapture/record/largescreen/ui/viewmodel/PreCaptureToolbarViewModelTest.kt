@@ -54,7 +54,7 @@ class PreCaptureToolbarViewModelTest : SysuiTestCase() {
             context.resources.getBoolean(R.bool.config_enableLargeScreenScreencapture)
         )
 
-        assumeTrue(kosmos.screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled)
+        assumeTrue(kosmos.screenCaptureRecordFeaturesInteractor.isLargeScreen)
 
         viewModel = kosmos.preCaptureToolbarViewModel
         viewModel.activateIn(kosmos.testScope)

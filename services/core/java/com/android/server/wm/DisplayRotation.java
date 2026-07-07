@@ -71,7 +71,6 @@ import android.util.proto.ProtoOutputStream;
 import android.view.DisplayAddress;
 import android.view.IWindowManager;
 import android.view.Surface;
-import android.window.DesktopExperienceFlags;
 import android.window.DisplayAreaInfo;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerTransaction;
@@ -296,8 +295,7 @@ public class DisplayRotation {
             } else {
                 mFoldController = null;
             }
-            if (DesktopExperienceFlags.ENABLE_AUTO_ROTATE_ON_SLATE_STATE.isTrue()
-                    && mSupportAutoRotation && mDeviceStateController.isLaptop()) {
+            if (mSupportAutoRotation && mDeviceStateController.isLaptop()) {
                 mLaptopController = new LaptopController();
             } else {
                 mLaptopController = null;

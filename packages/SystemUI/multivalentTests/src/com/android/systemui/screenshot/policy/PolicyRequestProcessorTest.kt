@@ -20,14 +20,12 @@ import android.graphics.Bitmap
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_CHORD
 import android.view.WindowManager.TAKE_SCREENSHOT_FULLSCREEN
 import android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.screencapture.data.repository.fakeScreenCaptureDeviceStateRepository
@@ -289,7 +287,6 @@ class PolicyRequestProcessorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun testProcess_largeScreenScreenCaptureEnabled_suppressesLongScreenshot() =
         kosmos.runTest {
             kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -313,7 +310,6 @@ class PolicyRequestProcessorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun testProcess_largeScreen_providedImage_suppressesLongScreenshot() =
         kosmos.runTest {
             kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)

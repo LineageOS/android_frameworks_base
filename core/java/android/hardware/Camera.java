@@ -968,7 +968,7 @@ public class Camera {
         }
         // Always use one-shot mode. We fake camera preview mode by
         // doing one-shot preview continuously.
-        setHasPreviewCallback(cb != null, false);
+        setHasPreviewCallback(cb != null, false, /*fromApp*/true);
     }
 
     /**
@@ -994,10 +994,11 @@ public class Camera {
         if (cb != null) {
             mUsingPreviewAllocation = false;
         }
-        setHasPreviewCallback(cb != null, false);
+        setHasPreviewCallback(cb != null, false, /*fromApp*/true);
     }
 
-    private native final void setHasPreviewCallback(boolean installed, boolean manualBuffer);
+    private native final void setHasPreviewCallback(
+            boolean installed, boolean manualBuffer, boolean fromApp);
 
     /**
      * <p>Installs a callback to be invoked for every preview frame, using
@@ -1034,7 +1035,7 @@ public class Camera {
         if (cb != null) {
             mUsingPreviewAllocation = false;
         }
-        setHasPreviewCallback(cb != null, true);
+        setHasPreviewCallback(cb != null, true, /*fromApp*/true);
     }
 
     /**
@@ -1179,7 +1180,7 @@ public class Camera {
                         // We're faking the camera preview mode to prevent
                         // the app from being flooded with preview frames.
                         // Set to oneshot mode again.
-                        setHasPreviewCallback(true, false);
+                        setHasPreviewCallback(true, false, /*fromApp*/false);
                     }
                     pCb.onPreviewFrame((byte[])msg.obj, mCamera);
                 }

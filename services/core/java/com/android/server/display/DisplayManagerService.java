@@ -2280,9 +2280,16 @@ public final class DisplayManagerService extends SystemService {
         // Put the display in the virtual device's display group only if it's not a mirror display,
         // it is a trusted display, and it doesn't need its own display group. So effectively,
         // mirror and untrusted displays go into the default display group.
+        // Virtual Displays that are intended for connected displays mode (content mode switch &
+        // public & trusted) may be not put in separate groups - bypassing the
+        // VIRTUAL_DISPLAY_FLAG_DEVICE_DISPLAY_GROUP allows DisplayGroupAllocator to make the
+        // decision instead.
         if ((flags & VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP) == 0
                 && (flags & VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR) == 0
                 && (flags & VIRTUAL_DISPLAY_FLAG_TRUSTED) == VIRTUAL_DISPLAY_FLAG_TRUSTED
+                && !(Flags.virtualDisplaysSupportDesktopMode()
+                        && Flags.virtualDisplaysConnectedDisplaysInDms()
+                        && (flags & VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH) != 0)
                 && virtualDevice != null) {
             Slog.d(TAG, "Own content displays owned by virtual devices are put in that device's "
                     + "display group, hence adding VIRTUAL_DISPLAY_FLAG_DEVICE_DISPLAY_GROUP.");
@@ -5692,66 +5699,47 @@ public final class DisplayManagerService extends SystemService {
             if (mPendingDisplayEvents == null) {
                 mPendingDisplayEvents = new ArrayList<>();
             }
-            if (Flags.enableDisplayEventMerging()) {
-                // A mask for events that should not be merged. Events such as BASIC_CHANGED,
-                // REFRESH_RATE_CHANGED can be merged with any other event.
-                final int nonMergeableEvents = DisplayManagerGlobal.EVENT_DISPLAY_ADDED
-                        | DisplayManagerGlobal.EVENT_DISPLAY_CONNECTED
-                        | DisplayManagerGlobal.EVENT_DISPLAY_REMOVED
-                        | DisplayManagerGlobal.EVENT_DISPLAY_DISCONNECTED;
+            // A mask for events that should not be merged. Events such as BASIC_CHANGED,
+            // REFRESH_RATE_CHANGED can be merged with any other event.
+            final int nonMergeableEvents = DisplayManagerGlobal.EVENT_DISPLAY_ADDED
+                    | DisplayManagerGlobal.EVENT_DISPLAY_CONNECTED
+                    | DisplayManagerGlobal.EVENT_DISPLAY_REMOVED
+                    | DisplayManagerGlobal.EVENT_DISPLAY_DISCONNECTED;
 
-                // Iterate backwards to find the last event for this display.
-                for (int i = mPendingDisplayEvents.size() - 1; i >= 0; i--) {
-                    if (mPendingDisplayEvents.get(i) instanceof PendingDisplayEvent last) {
-                        if (last.displayId() == displayId) {
-                            // Check for all mergeable conditions:
-                            // 1. The new event is a subset of the last one.
-                            // 2. The last event is a subset of the new one.
-                            // 3. The last event is a simple, mergeable type e.g. BASIC_CHANGED can
-                            //    be merged with ADDED.
-                            // 4. The new event is a simple, mergeable type.
-                            if ((last.eventMask | eventMask) == last.eventMask
-                                    || (last.eventMask | eventMask) == eventMask
-                                    || (last.eventMask & nonMergeableEvents) == 0
-                                    || (eventMask & nonMergeableEvents) == 0) {
-                                int newMask = last.eventMask | eventMask;
-                                Event updatedEvent = new PendingDisplayEvent(displayId, newMask);
-                                mPendingDisplayEvents.set(i, updatedEvent); // Replace old event
-                                if (DEBUG) {
-                                    Slog.d(TAG, "Merge display eventMasks. Display ID: "
-                                            + displayId + "/" + eventsToString(eventMask) + " to "
-                                            + mUid + "/" + mPid + ". New mask: "
-                                            + eventsToString(newMask));
-                                }
-                                return eventMask & ~last.eventMask; // get only the new events
+            // Iterate backwards to find the last event for this display.
+            for (int i = mPendingDisplayEvents.size() - 1; i >= 0; i--) {
+                if (mPendingDisplayEvents.get(i) instanceof PendingDisplayEvent last) {
+                    if (last.displayId() == displayId) {
+                        // Check for all mergeable conditions:
+                        // 1. The new event is a subset of the last one.
+                        // 2. The last event is a subset of the new one.
+                        // 3. The last event is a simple, mergeable type e.g. BASIC_CHANGED can
+                        //    be merged with ADDED.
+                        // 4. The new event is a simple, mergeable type.
+                        if ((last.eventMask | eventMask) == last.eventMask
+                                || (last.eventMask | eventMask) == eventMask
+                                || (last.eventMask & nonMergeableEvents) == 0
+                                || (eventMask & nonMergeableEvents) == 0) {
+                            int newMask = last.eventMask | eventMask;
+                            Event updatedEvent = new PendingDisplayEvent(displayId, newMask);
+                            mPendingDisplayEvents.set(i, updatedEvent); // Replace old event
+                            if (DEBUG) {
+                                Slog.d(TAG, "Merge display eventMasks. Display ID: "
+                                        + displayId + "/" + eventsToString(eventMask) + " to "
+                                        + mUid + "/" + mPid + ". New mask: "
+                                        + eventsToString(newMask));
                             }
-                            // If we found the last event for this display but couldn't merge,
-                            // we must stop and add the new event to the end to preserve order.
-                            break;
+                            return eventMask & ~last.eventMask; // get only the new events
                         }
-                    } else {
-                        // if we found that the last event is non-display event, e.g. Snapshot
-                        // we need to stop and add the new event to the end to preserve order.
+                        // If we found the last event for this display but couldn't merge,
+                        // we must stop and add the new event to the end to preserve order.
                         break;
                     }
+                } else {
+                    // if we found that the last event is non-display event, e.g. Snapshot
+                    // we need to stop and add the new event to the end to preserve order.
+                    break;
                 }
-            } else if (!mPendingDisplayEvents.isEmpty()) {
-                int lastIndex = mPendingDisplayEvents.size() - 1;
-                if (mPendingDisplayEvents.get(lastIndex) instanceof PendingDisplayEvent last) {
-                    if (last.displayId() == displayId) {
-                        int newMask = last.eventMask | eventMask;
-                        var updatedEvent = new PendingDisplayEvent(last.displayId, newMask);
-                        mPendingDisplayEvents.set(lastIndex, updatedEvent); // Replace old event
-                        if (DEBUG) {
-                            Slog.d(TAG, "Merge display eventMasks. Display ID: " + displayId + "/"
-                                    + eventsToString(eventMask) + " to " + mUid + "/" + mPid
-                                    + ". New mask: " + eventsToString(newMask));
-                        }
-                        return eventMask & ~last.eventMask; // get only the new events
-                    }
-                }
-                // else if we found that the last event is non-display event, e.g. Snapshot
-                // we need to add the new event to the end to preserve order.
             }
             mPendingDisplayEvents.add(new PendingDisplayEvent(displayId, eventMask));
             return eventMask;

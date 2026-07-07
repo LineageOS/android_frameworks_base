@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"ખોટો પાસવર્ડ"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"ઘણા વધારે ખોટા પ્રયત્નો. \n <xliff:g id="NUMBER">%d</xliff:g> સેકંડમાં ફરી પ્રયાસ કરો."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"ઇમર્જન્સી"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"ફરી પ્રયાસ કરો. <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> માંથી <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> પ્રયત્ન."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"તમારો ડેટા ડિલીટ કરવામાં આવશે"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"જો તમે આગલા પ્રયત્નમાં ખોટી પૅટર્ન દાખલ કરશો, તો આ ડિવાઇસનો ડેટા ડિલીટ કરવામાં આવશે."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> માટે ફેરફાર કન્ફર્મ કરો"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"વધુ જોવા માટે સ્વાઇપ કરો"</string>
     <string name="retry_face" msgid="416380073082560186">"ચહેરાના પ્રમાણીકરણ માટે ફરીથી પ્રયાસ કરો"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"ફરી ચહેરા વડે અનલૉક કરવાનો પ્રયાસ કરો"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"સુઝાવ લોડ કરી રહ્યાં છીએ"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"મીડિયા"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"શું <xliff:g id="APP_NAME">%1$s</xliff:g> માટે મીડિયાના નિયંત્રણો છુપાવીએ?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• ઓછામાં ઓછું એક ડિવાઇસ કે ડિવાઇસ પૅનલ ઉપલબ્ધ છે"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"નોંધ લેવાના શૉર્ટકટનો ઉપયોગ કરવા માટે, નોંધ માટેની ડિફૉલ્ટ ઍપ પસંદ કરો"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ઍપ પસંદ કરો"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"ઍપ શૉર્ટકટ %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"ઍપ લૉન્ચ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"ઍપ લૉન્ચ શૉર્ટકટ બનાવો"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"તમે ઍપ લૉન્ચ કરવાના વધુમાં વધુ %1$d શૉર્ટકટ બનાવી શકો છો. તમે વધુ %2$d શૉર્ટકટ બનાવી શકો છો.\nગોઠવવા અથવા કાઢી નાખવા માટે, હાલના ઍપ લૉન્ચ શૉર્ટકટ પર થોડીવાર દબાવી રાખો."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"તમે ઍપ લૉન્ચ શૉર્ટકટની મહત્તમ મર્યાદા %1$d પર પહોંચી ગયા છો. કૃપા કરીને પહેલા ઍપ લૉન્ચનો હાલનો શૉર્ટકટ ડિલીટ કરો.\nગોઠવવા અથવા કાઢી નાખવા માટે ઍપ લૉન્ચના હાલના શૉર્ટકટ પર થોડીવાર દબાવી રાખો."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ઍપ પસંદ કરો"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ઇન્સ્ટૉલ કરેલી નોંધ ઍપ, લૉક સ્ક્રીન પર તમારી હાલની નોંધના ઍક્સેસની મંજૂરી આપી શકે છે"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ઓકે"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"લૉક સ્ક્રીન પર નોંધ"</string>

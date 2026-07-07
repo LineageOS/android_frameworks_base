@@ -104,6 +104,7 @@ package android.content {
     field @FlaggedApi("android.os.profiling.anomaly.flags.anomaly_detector_core_c") public static final String ANOMALY_DETECTOR_SERVICE = "anomaly_detector";
     field @FlaggedApi("android.app.ondeviceintelligence.flags.enable_on_device_intelligence_module") public static final int BIND_FOREGROUND_SERVICE = 67108864; // 0x4000000
     field public static final String PAC_PROXY_SERVICE = "pac_proxy";
+    field @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") public static final String TELEPHONY_ONS_SERVICE = "ions";
     field public static final String TEST_NETWORK_SERVICE = "test_network";
     field @FlaggedApi("android.security.uprobestats_bridge_service") public static final String UPROBESTATS_BRIDGE_SERVICE = "uprobestats_bridge";
     field @FlaggedApi("android.os.mainline_vcn_platform_api") public static final String VCN_MANAGEMENT_SERVICE = "vcn_management";
@@ -182,6 +183,7 @@ package android.media {
     method @NonNull public java.util.List<android.bluetooth.BluetoothCodecConfig> getHwOffloadFormatsSupportedForA2dp();
     method @NonNull public java.util.List<android.bluetooth.BluetoothLeAudioCodecConfig> getHwOffloadFormatsSupportedForLeAudio();
     method @NonNull public java.util.List<android.bluetooth.BluetoothLeAudioCodecConfig> getHwOffloadFormatsSupportedForLeBroadcast();
+    method @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public int getModeSessionSupport();
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void handleBluetoothActiveDeviceChanged(@Nullable android.bluetooth.BluetoothDevice, @Nullable android.bluetooth.BluetoothDevice, @NonNull android.media.BluetoothProfileConnectionInfo);
     method @FlaggedApi("android.media.audio.bt_audio_disconnect_api") @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void handleBluetoothHfpAudioDisconnected(@NonNull android.bluetooth.BluetoothDevice, int);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setA2dpSuspended(boolean);
@@ -196,6 +198,8 @@ package android.media {
     field @FlaggedApi("android.media.audio.bt_audio_disconnect_api") public static final int HFP_AUDIO_DISCONNECT_INTERNAL_ERROR = 4; // 0x4
     field @FlaggedApi("android.media.audio.bt_audio_disconnect_api") public static final int HFP_AUDIO_DISCONNECT_PRECONDITION_FAILED = 3; // 0x3
     field @FlaggedApi("android.media.audio.bt_audio_disconnect_api") public static final int HFP_AUDIO_DISCONNECT_REMOTE_INITIATED = 1; // 0x1
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int MODE_SESSION_SUPPORT_CONCURRENT = 2; // 0x2
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int MODE_SESSION_SUPPORT_MULTI_DEVICE = 1; // 0x1
   }
 
   @FlaggedApi("android.media.audio.fused_telecom_route_api") public final class AudioModeSession implements AutoCloseable {
@@ -552,6 +556,7 @@ package android.os {
   }
 
   @FlaggedApi("com.android.internal.telephony.flags.enable_phone_number_parsing_api") public final class TelephonyServiceManager {
+    method @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") @NonNull public android.os.TelephonyServiceManager.ServiceRegisterer getOpportunisticNetworkServiceRegisterer();
     method @NonNull public android.os.TelephonyServiceManager.ServiceRegisterer getPhoneNumberServiceRegisterer();
   }
 

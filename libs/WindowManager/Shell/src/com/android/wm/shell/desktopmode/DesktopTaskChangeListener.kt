@@ -57,7 +57,8 @@ class DesktopTaskChangeListener(
         val isActiveTask = desktopRepository.isActiveTask(taskInfo.taskId)
         val isMinimizedTask = desktopRepository.isMinimizedTask(taskInfo.taskId)
         val isTaskPinned = isTaskPinned(taskInfo)
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "onTaskOpening for taskId=%d, displayId=%d userId=%d currentUserId=%d " +
                 "parentTaskId=%d isFreeform=%b isActive=%b isMinimized=%b isPinned=%b",
             taskInfo.taskId,
@@ -71,7 +72,8 @@ class DesktopTaskChangeListener(
             isTaskPinned,
         )
         if (!desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "onTaskOpening for taskId=%d, displayId=%d - desktop not supported",
                 taskInfo.taskId,
                 taskInfo.displayId,
@@ -111,13 +113,15 @@ class DesktopTaskChangeListener(
         val isTaskPinned = isTaskPinned(taskInfo)
         val isDesktopTask = isDesktopTask(taskInfo)
         if (!desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "onTaskChanging for taskId=%d, displayId=%d - desktop not supported",
                 taskInfo.taskId,
                 taskInfo.displayId,
             )
             if (!isDesktopTask && isActiveTask) {
-                logD(
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
                     "Removing previous desktop task#%d moved to non-desktop display#%d",
                     taskInfo.taskId,
                     taskInfo.displayId,
@@ -126,7 +130,8 @@ class DesktopTaskChangeListener(
             }
             return
         }
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "onTaskChanging for taskId=%d, displayId=%d userId=%d currentUserId=%d " +
                 "parentTaskId=%d isFreeform=%b isActive=%b isPinned=%b isDesktopTask=%b",
             taskInfo.taskId,
@@ -154,9 +159,10 @@ class DesktopTaskChangeListener(
             // TODO: b/420917959 - Remove this once LaunchParams respects activity options set for
             // [DesktopWallpaperActivity] launch which should always be in fullscreen.
             if (DesktopWallpaperActivity.isWallpaperTask(taskInfo)) {
-                logE(
+                ProtoLog.e(
+                    WM_SHELL_DESKTOP_MODE,
                     "Trying to add freeform DesktopWallpaperActivity to DesktopRepository, " +
-                        "returning early instead"
+                        "returning early instead",
                 )
                 return
             }
@@ -173,7 +179,8 @@ class DesktopTaskChangeListener(
     // of race conditions and possible duplications with [onTaskChanging].
     override fun onNonTransitionTaskChanging(taskInfo: RunningTaskInfo) {
         // TODO: b/367268953 - Propagate usages from FreeformTaskListener to this method.
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "onNonTransitionTaskChanging for taskId=%d, displayId=%d",
             taskInfo.taskId,
             taskInfo.displayId,
@@ -189,7 +196,8 @@ class DesktopTaskChangeListener(
         if (Flags.transitInvisibleExistenceChangeV2()) {
             return
         }
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "onNonTransitionTaskClosing for taskId=%d, displayId=%d",
             taskInfo.taskId,
             taskInfo.displayId,
@@ -221,7 +229,8 @@ class DesktopTaskChangeListener(
 
     override fun onTaskMovingToFront(taskInfo: RunningTaskInfo) {
         if (!desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "onTaskMovingToFront for taskId=%d, displayId=%d - desktop not supported",
                 taskInfo.taskId,
                 taskInfo.displayId,
@@ -234,7 +243,8 @@ class DesktopTaskChangeListener(
         val isActiveTask = desktopRepository.isActiveTask(taskInfo.taskId)
         val isTaskPinned = isTaskPinned(taskInfo)
         val isDesktopTask = isDesktopTask(taskInfo)
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "onTaskMovingToFront for taskId=%d, displayId=%d userId=%d currentUserId=%d " +
                 "parentTaskId=%d isFreeform=%b isActive=%b isPinned=%b isDesktopTask=%b",
             taskInfo.taskId,
@@ -256,8 +266,9 @@ class DesktopTaskChangeListener(
             // TODO: b/420917959 - Remove this once LaunchParams respects activity options set for
             // [DesktopWallpaperActivity] launch which should always be in fullscreen.
             if (DesktopWallpaperActivity.isWallpaperTask(taskInfo)) {
-                logE(
-                    "Trying to add freeform DesktopWallpaperActivity to DesktopRepository, returning early instead"
+                ProtoLog.e(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Trying to add freeform DesktopWallpaperActivity to DesktopRepository, returning early instead",
                 )
                 return
             }
@@ -269,7 +280,8 @@ class DesktopTaskChangeListener(
 
     override fun onTaskMovingToBack(taskInfo: RunningTaskInfo) {
         if (!desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "onTaskMovingToBack for taskId=%d, displayId=%d - desktop not supported",
                 taskInfo.taskId,
                 taskInfo.displayId,
@@ -280,7 +292,8 @@ class DesktopTaskChangeListener(
             desktopUserRepositories.getProfile(taskInfo.userId)
         val isFreeformTask = taskInfo.isFreeform
         val isActiveTask = desktopRepository.isActiveTask(taskInfo.taskId)
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "onTaskMovingToBack for taskId=%d, displayId=%d userId=%d currentUserId=%d " +
                 "parentTaskId=%d isFreeform=%b isActive=%b",
             taskInfo.taskId,
@@ -303,7 +316,8 @@ class DesktopTaskChangeListener(
 
     override fun onTaskClosing(taskInfo: RunningTaskInfo) {
         if (!desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "onTaskClosing for taskId=%d, displayId=%d - desktop not supported",
                 taskInfo.taskId,
                 taskInfo.displayId,
@@ -314,7 +328,8 @@ class DesktopTaskChangeListener(
             desktopUserRepositories.getProfile(taskInfo.userId)
         val isFreeformTask = taskInfo.isFreeform
         val isActiveTask = desktopRepository.isActiveTask(taskInfo.taskId)
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "onTaskClosing for taskId=%d, displayId=%d userId=%d currentUserId=%d " +
                 "parentTaskId=%d isFreeform=%b isActive=%b",
             taskInfo.taskId,
@@ -359,36 +374,16 @@ class DesktopTaskChangeListener(
         }
     }
 
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logE(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logWtf(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.wtf(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
     private fun addTask(desktopRepository: DesktopRepository, taskInfo: RunningTaskInfo) {
         val taskId = taskInfo.taskId
         val displayId = taskInfo.displayId
         val deskId = desksOrganizer.getDeskIdFromTaskInfo(taskInfo)
         if (deskId == null) {
-            logWtf(
+            ProtoLog.wtf(
+                WM_SHELL_DESKTOP_MODE,
                 "A seemingly 'desktop' task launched outside a desk, " +
                     "will not add it to the repository. " +
-                    "This is illegal state, please file a bug."
+                    "This is illegal state, please file a bug.",
             )
             return
         }
@@ -406,7 +401,7 @@ class DesktopTaskChangeListener(
                 ActivityTaskManager.getService().setTaskIsPerceptible(taskId, true)
                 perceptibleTasks += taskId
             } catch (re: RemoteException) {
-                logE("Failed to enable task as perceptible: %s", re)
+                ProtoLog.e(WM_SHELL_DESKTOP_MODE, "Failed to enable task as perceptible: %s", re)
             }
         }
     }
@@ -447,7 +442,7 @@ class DesktopTaskChangeListener(
                 ActivityTaskManager.getService().setTaskIsPerceptible(taskId, true)
                 perceptibleTasks += taskId
             } catch (re: RemoteException) {
-                logE("Failed to enable task as perceptible: %s", re)
+                ProtoLog.e(WM_SHELL_DESKTOP_MODE, "Failed to enable task as perceptible: %s", re)
             }
         }
     }

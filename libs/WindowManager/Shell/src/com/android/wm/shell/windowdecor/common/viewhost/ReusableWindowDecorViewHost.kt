@@ -139,7 +139,7 @@ class ReusableWindowDecorViewHost(
         traceSection(traceTag = TRACE_TAG_WINDOW_MANAGER, name = "$TAG#reset") {
             clearCurrentUpdateJob()
             updateViewHost(
-                taskToken = WindowContainerToken.createProxy(""),
+                taskToken = null,
                 view = null,
                 defaultLayoutParams,
                 context.resources.configuration,
@@ -167,28 +167,6 @@ class ReusableWindowDecorViewHost(
         rootView.layoutDirection = configuration.layoutDirection
         viewHostAdapter.prepareViewHost(configuration, touchableRegion)
         onDrawTransaction?.let { viewHostAdapter.applyTransactionOnDraw(it) }
-        when {
-            view == null -> rootView.removeAllViews()
-            view.parent != rootView -> {
-                rootView.removeAllViews()
-                rootView.addView(view)
-            }
-        }
-        viewHostAdapter.updateView(rootView, attrs, taskToken, onDrawCallback)
-        Trace.endSection()
-    }
-
-    private fun updateViewHost(
-        taskToken: WindowContainerToken?,
-        view: View?,
-        attrs: WindowManager.LayoutParams,
-        configuration: Configuration,
-        touchableRegion: Region?,
-        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
-    ) {
-        Trace.beginSection("ReusableWindowDecorViewHost#updateViewHost")
-        rootView.layoutDirection = configuration.layoutDirection
-        viewHostAdapter.prepareViewHost(configuration, touchableRegion)
         when {
             view == null -> rootView.removeAllViews()
             view.parent != rootView -> {

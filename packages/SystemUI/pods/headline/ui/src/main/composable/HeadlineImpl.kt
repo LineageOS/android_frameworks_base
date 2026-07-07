@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.approachLayout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
@@ -97,6 +98,10 @@ import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import com.android.compose.animation.Expandable
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
@@ -122,8 +127,10 @@ import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.shared.HeadlineContentColor
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.CompactHeadlineHeight
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.Grey30
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHorizontalPadding
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.IconSize
@@ -187,6 +194,7 @@ fun Headline(
                     modifier
                         .sysUiResTagContainer()
                         .fillMaxWidth()
+                        .headlineHeight(enforceMax = false)
                         .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
             ) {
                 val overscrollEffectFactory = rememberHeadlineOffsetOverscrollEffectFactory()
@@ -360,7 +368,7 @@ private fun ContentScope.HeadlinePill(
                     onClick = { onItemClicked(item, item.expandable) },
                     onLongClick = { onItemLongClicked?.invoke(item) },
                 ),
-        borderStroke = BorderStroke(OutlineWidth, MaterialTheme.colorScheme.outline),
+        borderStroke = BorderStroke(OutlineWidth, Grey30),
         expandable = item.expandable,
         priority = priority,
         onClickLabel = clickLabel,
@@ -545,7 +553,7 @@ private fun DotIndicator(
                 this.scaleX = scale.value
                 this.scaleY = scale.value
             }
-            .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
+            .border(OutlineWidth, Grey30, CircleShape)
             .clip(CircleShape)
             .background(color = Color.Black)
     )
@@ -706,6 +714,10 @@ fun HeadlineItemContents(
                         )
                     }
                 }
+
+                is HeadlineItemContent.AnimatedIconItem -> {
+                    AnimatedIcon(content)
+                }
             }
         }
     }
@@ -848,6 +860,67 @@ private fun StatusBarIcon(
 }
 
 @Composable
+private fun AnimatedIcon(content: HeadlineItemContent.AnimatedIconItem) {
+    var state by remember { mutableStateOf(IconAnimationState.Idle) }
+    val isPlaying = content.isPlaying
+
+    val playingComposition by
+        rememberLottieComposition(LottieCompositionSpec.RawRes(content.playingRes))
+    val inComposition by rememberLottieComposition(LottieCompositionSpec.RawRes(content.inRes))
+    val outComposition by rememberLottieComposition(LottieCompositionSpec.RawRes(content.outRes))
+
+    LaunchedEffect(isPlaying) {
+        when {
+            isPlaying && state != IconAnimationState.Playing -> state = IconAnimationState.In
+            !isPlaying && state != IconAnimationState.Idle -> state = IconAnimationState.Out
+        }
+    }
+
+    when (state) {
+        IconAnimationState.Playing -> {
+            val progress by animateLottieCompositionAsState(playingComposition, iterations = 2)
+            LottieAnimation(
+                composition = playingComposition,
+                progress = { progress },
+                modifier = Modifier.size(IconSize),
+            )
+        }
+        IconAnimationState.In -> {
+            val animState = animateLottieCompositionAsState(inComposition, iterations = 1)
+            LaunchedEffect(animState.isAtEnd) {
+                if (animState.isAtEnd) {
+                    state = IconAnimationState.Playing
+                }
+            }
+            LottieAnimation(
+                composition = inComposition,
+                progress = { animState.progress },
+                modifier = Modifier.size(IconSize),
+            )
+        }
+        IconAnimationState.Out -> {
+            val animState = animateLottieCompositionAsState(outComposition, iterations = 1)
+            LaunchedEffect(animState.isAtEnd) {
+                if (animState.isAtEnd) {
+                    state = IconAnimationState.Idle
+                }
+            }
+            LottieAnimation(
+                composition = outComposition,
+                progress = { animState.progress },
+                modifier = Modifier.size(IconSize),
+            )
+        }
+        IconAnimationState.Idle -> {
+            Icon(
+                icon = Icon.Resource(content.idleRes, contentDescription = null),
+                modifier = Modifier.size(IconSize),
+            )
+        }
+    }
+}
+
+@Composable
 fun AlwaysDarkTheme(content: @Composable () -> Unit) {
     // Fallback to MaterialTheme for previews
     if (LocalInspectionMode.current) {
@@ -971,6 +1044,39 @@ private fun rememberHeadlineOffsetOverscrollEffectFactory(
     }
 }
 
+/**
+ * A modifier that adjusts the constraints to use a compact height if the available space is
+ * constrained.
+ *
+ * @param enforceMax If true, it will also restrict the height to [HeadlineHeight] when there is
+ *   enough space. This is useful for components that don't have other height-enforcing modifiers
+ *   (like [ExpandedHeadline]). If false, it will allow the height to grow beyond [HeadlineHeight]
+ *   if constraints allow (useful when combined with [alignWithCutout] which can expand for cutout).
+ */
+fun Modifier.headlineHeight(enforceMax: Boolean = true): Modifier {
+    return layout { measurable, constraints ->
+        val headlineHeightPx = HeadlineHeight.roundToPx()
+        val targetConstraints =
+            if (constraints.maxHeight < headlineHeightPx) {
+                val compactHeightPx =
+                    CompactHeadlineHeight.roundToPx().coerceAtMost(constraints.maxHeight)
+                constraints.copy(
+                    minHeight = minOf(constraints.minHeight, compactHeightPx),
+                    maxHeight = compactHeightPx,
+                )
+            } else if (enforceMax) {
+                constraints.copy(
+                    minHeight = minOf(constraints.minHeight, headlineHeightPx),
+                    maxHeight = headlineHeightPx,
+                )
+            } else {
+                constraints
+            }
+        val placeable = measurable.measure(targetConstraints)
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
+}
+
 fun resolveTransitionSourcePriority(
     currentScene: ContentKey,
     targetScene: ContentKey,
@@ -983,14 +1089,23 @@ fun resolveTransitionSourcePriority(
 
 object HeadlineDefaults {
     val HeadlineHeight: Dp = 36.dp
+    val CompactHeadlineHeight: Dp = 24.dp
     val MaxHeadlineChipWidth: Dp = 166.dp
     val MaxHeadlineCompactChipWidth: Dp = 124.dp
     val IconSize: Dp = 20.dp
     val DotIndicatorSize = 8.dp
     val DotIndicatorOffset = DotIndicatorSize * 1.5f
     val HeadlineHorizontalPadding: Dp = 8.dp
-    val OutlineWidth: Dp = .5.dp
+    val OutlineWidth: Dp = .4.dp
     val OverscrollMaxDistance: Dp = 4.dp
+    val Grey30 = Color(0xFF474747)
     const val OVERSCROLL_TILT: Float = 10f
     @IdRes val StatusBarIconViewId = View.generateViewId()
+}
+
+private enum class IconAnimationState {
+    Playing,
+    In,
+    Out,
+    Idle,
 }

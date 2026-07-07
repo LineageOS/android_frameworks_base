@@ -95,7 +95,8 @@ class FullscreenReconnectHandler(
      */
     fun preserveTask(taskId: Int, displayId: Int, userId: Int, isTop: Boolean) {
         val uniqueDisplayId = uniqueIdByDisplayId[displayId] ?: return
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "preserveTask: taskId=%d, uniqueDisplayId=%s, userId=%d",
             taskId,
             uniqueDisplayId,
@@ -112,7 +113,8 @@ class FullscreenReconnectHandler(
     }
 
     private fun handlePotentialReconnect(displayId: Int, userId: Int, reason: String) {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "handlePotentialReconnect: displayId=%d, userId=%d, reason=%s",
             displayId,
             userId,
@@ -120,13 +122,20 @@ class FullscreenReconnectHandler(
         )
         // Reconnect is handled on keyguard unlock, so don't proceed if locked.
         if (keyguardManager.isKeyguardLocked) {
-            logV("handlePotentialReconnect: Keyguard is locked; aborting.")
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "handlePotentialReconnect: Keyguard is locked; aborting.",
+            )
             return
         }
 
         val display = displayController.getDisplay(displayId) ?: return
         if (!display.canHostTasks()) {
-            logV("handlePotentialReconnect: displayId=%d cannot host tasks; aborting.", displayId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "handlePotentialReconnect: displayId=%d cannot host tasks; aborting.",
+                displayId,
+            )
             return
         }
         val uniqueDisplayId = display.uniqueId ?: return
@@ -134,7 +143,8 @@ class FullscreenReconnectHandler(
         val preservedDisplay =
             preservedDisplaysByUser[userId]?.preservedDisplaysByUniqueId?.remove(uniqueDisplayId)
         if (preservedDisplay == null) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "handlePotentialReconnect: No preserved display found for " +
                     "uniqueDisplayId=%s; aborting.",
                 uniqueDisplayId,
@@ -144,14 +154,17 @@ class FullscreenReconnectHandler(
 
         // Check for the feature flag after confirming there's a display to restore.
         if (!Flags.enableDisplayDisconnectFullscreen()) {
-            logV("handlePotentialReconnect: Reconnect not supported; aborting.")
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "handlePotentialReconnect: Reconnect not supported; aborting.",
+            )
             return
         }
 
         val tasksToExclude = getRestoreIneligibleTasks().map { it.taskId }.toSet()
         preservedDisplay.tasks.removeIf { taskId -> taskId in tasksToExclude }
         if (preservedDisplay.tasks.isEmpty()) {
-            logV("handlePotentialReconnect: No tasks to restore.")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "handlePotentialReconnect: No tasks to restore.")
             return
         }
 
@@ -176,7 +189,12 @@ class FullscreenReconnectHandler(
     }
 
     private fun restoreDisplay(displayId: Int, preservedDisplay: PreservedDisplay) {
-        logV("restoreDisplay: displayId=%d, preservedDisplay=%s", displayId, preservedDisplay)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "restoreDisplay: displayId=%d, preservedDisplay=%s",
+            displayId,
+            preservedDisplay,
+        )
         val displayAreaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId) ?: return
         val wct = WindowContainerTransaction()
         for (taskId in preservedDisplay.tasks) {
@@ -230,14 +248,24 @@ class FullscreenReconnectHandler(
     override fun onDisplayAdded(displayId: Int) {
         rootTaskDisplayAreaOrganizer.registerListener(displayId, rootTaskDisplayAreaListener)
         displayController.getDisplay(displayId)?.uniqueId?.let { uniqueId ->
-            logV("onDisplayAdded: displayId=%d, uniqueId=%s", displayId, uniqueId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "onDisplayAdded: displayId=%d, uniqueId=%s",
+                displayId,
+                uniqueId,
+            )
             uniqueIdByDisplayId[displayId] = uniqueId
         }
     }
 
     override fun onDisplayRemoved(displayId: Int) {
         val uniqueId = uniqueIdByDisplayId.remove(displayId)
-        logV("onDisplayRemoved: displayId=%d, uniqueId=%s", displayId, uniqueId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "onDisplayRemoved: displayId=%d, uniqueId=%s",
+            displayId,
+            uniqueId,
+        )
     }
 
     private data class PreservedDisplay(
@@ -249,13 +277,6 @@ class FullscreenReconnectHandler(
     private data class PreservedDisplayRepository(
         val preservedDisplaysByUniqueId: MutableMap<String, PreservedDisplay> = mutableMapOf()
     )
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     private companion object {
         private const val TAG = "FullscreenReconnectHandler"

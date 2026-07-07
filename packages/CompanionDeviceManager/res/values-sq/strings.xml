@@ -37,7 +37,7 @@
     <string name="summary_glasses" msgid="5469208629679579157">"Këtij aplikacioni do t\'i lejohet qasja te këto leje në pajisjen tënde: <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="profile_name_medical" msgid="2430189417021222794">"një pajisje mjekësore"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"pajisjen tënde mjekësore"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"Të lejohet që &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; të transmetojë aplikacionet dhe veçoritë e sistemit mes <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> dhe &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"Të lejohet që aplikacioni &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; të transmetojë aplikacionet dhe veçoritë e sistemit pajisjes sate të llojit <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> dhe &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"Aplikacionit \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" do t\'i jepen lejet e mëposhtme:"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"Aplikacioni \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" po kërkon leje në emër të <xliff:g id="DEVICE_NAME">%2$s</xliff:g> për të transmetuar aplikacionet dhe veçoritë e sistemit mes pajisjeve të tua"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>

@@ -3624,7 +3624,7 @@ class ContextImpl extends Context {
         if (display.getType() == Display.TYPE_VIRTUAL) {
             VirtualDeviceManager vdm = getSystemService(VirtualDeviceManager.class);
             if (vdm != null) {
-                deviceId = vdm.getDeviceIdForDisplayId(displayId);
+                deviceId = vdm.getContextDeviceIdForDisplayId(displayId);
             }
         }
 

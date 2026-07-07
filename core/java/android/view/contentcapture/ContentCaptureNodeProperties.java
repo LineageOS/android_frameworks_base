@@ -15,7 +15,9 @@
  */
 package android.view.contentcapture;
 
-import android.annotation.Hide;
+import static android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED;
+
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -26,16 +28,30 @@ import java.util.Objects;
 /**
  * Properties of a Node for Content Capture.
  *
- * <p>Used to provide changes from a UI node (e.g. a View) to the Content Capture System
- * efficiently. An instance of this class should be reused during view tree traversal to minimize
- * memory allocations.</p>
+ * <p>Used to provide changes from a UI node (e.g. a View or a virtual view) to the Content Capture
+ * System efficiently. An instance of this class should be reused during view tree traversal to
+ * minimize memory allocations.</p>
+ *
+ * <p>To use this class:
+ * <ol>
+ *     <li>Obtain the {@link AutofillId} of the node. For virtual views, use
+ *         {@link ContentCaptureSession#newAutofillId(AutofillId, long)}.</li>
+ *     <li>Set the desired properties on an instance of this class (e.g.,
+ *         {@link #setText(CharSequence)}, {@link #setBounds(int, int, int, int)}).</li>
+ *     <li>Pass the ID and this properties instance to
+ *         {@link ContentCaptureSession#notifyNodeAppearedOrChanged(AutofillId,
+ *         ContentCaptureNodeProperties)}.</li>
+ *     <li>Call {@link #clear()} to reset the properties before reusing the
+ *         instance for the next node.</li>
+ * </ol>
+ * </p>
  *
  * <p>To track which properties have been modified explicitly this class offers methods like
  * {@link #hasBounds()}, {@link #hasText()} that will return {@code true} only if the corresponding
  * property was explicitly set. Calling {@link #clear()} removes all set fields and brings back this
  * class to its initial state to be reused.</p>
  */
-@Hide
+@FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
 public class ContentCaptureNodeProperties {
 
     private static final int FLAG_HAS_PARENT_ID = 1;

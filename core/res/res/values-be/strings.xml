@@ -1310,8 +1310,7 @@
     <string name="undo" msgid="3175318090002654673">"Адрабіць"</string>
     <string name="redo" msgid="7231448494008532233">"Узнавіць"</string>
     <string name="autofill" msgid="511224882647795296">"Аўтазапаўненне"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"Хуткі пошук"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Вылучэнне тэксту"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Дадаць у слоўнік"</string>
     <string name="deleteText" msgid="4200807474529938112">"Выдалiць"</string>
@@ -1941,8 +1940,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Налады"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Пераключэнне на карыстальніка \"<xliff:g id="NAME">%1$s</xliff:g>\"…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"Пераключэнне на новага карыстальніка…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"Пераключэнне на гасцявы сеанс…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Выхад…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Уладальнік"</string>
     <string name="guest_name" msgid="8502103277839834324">"Госць"</string>
@@ -2222,10 +2220,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Праграмы з доступам да вашых фота"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Вашы файлы могуць па-ранейшаму паказвацца ў іншых праграмах"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Праграмы з доступам да вашых файлаў"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Вашы паведамленні могуць паказвацца ў іншых праграмах"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Праграмы з доступам да паведамленняў"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Праглядзець усе"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Працягнуць"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Цяпер у Наладах вы можаце дадаць блакіроўку адразу для некалькіх праграм"</string>
@@ -2755,17 +2751,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Краніце, каб атрымаць парады па выкарыстанні функцыі разблакіроўкі"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Не міргаць"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Каб выключыць тэлевізар, націсніце і ўтрымлівайце кнопку сілкавання"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Адзін з бацькоў змяніў налады"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Праграма \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" выдалена"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Праграма \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" даступная"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Праграма прыпынена"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Сёння дасягнуты ліміту часу выкарыстання праграмы \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" на гэтай прыладзе. Гэты ліміт зададзены бацькамі. Новы адлік пачнецца заўтра."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Праглядзець ліміты для праграм"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Трансліраваць іншым"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"Прылада з рэжымам USB-мадэма не будзе працаваць"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Падключаная прылада выкарыстоўвае стандарт USB-мадэма, які не падтрымліваецца. Паспрабуйце выкарыстаць Wi-Fi."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"рухомы раздзяляльнік"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Не ўдаецца адрэгуляваць яркасць, бо яна кантралюецца верхняй праграмай"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Не ўдаецца адрэгуляваць яркасць на гэтым дысплэі"</string>

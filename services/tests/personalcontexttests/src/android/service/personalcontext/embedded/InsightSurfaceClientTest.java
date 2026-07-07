@@ -104,7 +104,7 @@ public class InsightSurfaceClientTest {
     }
 
     @Test
-    public void testSurfaceDestroyed() throws RemoteException {
+    public void testSurfaceReleased() throws RemoteException {
         mClient.register(mExecutor, mClientCallbacks);
         final ArgumentCaptor<InsightSurfaceClientInfo> clientInfoCaptor =
                 ArgumentCaptor.forClass(InsightSurfaceClientInfo.class);
@@ -113,6 +113,31 @@ public class InsightSurfaceClientTest {
         final IInsightSurfaceClient client = clientInfoCaptor.getValue().getClient();
         client.onSurfaceCreated(mSurfacePackage, mSession);
         client.onSurfaceReleased(mSurfacePackage);
+        verify(mClientCallbacks).onSessionDestroyed(any(InsightSurfaceSession.class));
+    }
+
+    @Test
+    public void testSurfaceReleased_nullSurfaceControl() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+
+        when(mSurfacePackage.getSurfaceControl()).thenReturn(null);
+
+        final IInsightSurfaceClient client = mClient.getClientInfo().getClient();
+        client.onSurfaceCreated(mSurfacePackage, mSession);
+        client.onSurfaceReleased(mSurfacePackage);
+        verify(mClientCallbacks).onSessionDestroyed(any(InsightSurfaceSession.class));
+    }
+
+    @Test
+    public void testSurfaceReleased_incomingNullSurfaceControl() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+
+        final SurfacePackage nullSurfacePackage = mock(SurfacePackage.class);
+        when(nullSurfacePackage.getSurfaceControl()).thenReturn(null);
+
+        final IInsightSurfaceClient client = mClient.getClientInfo().getClient();
+        client.onSurfaceCreated(mSurfacePackage, mSession);
+        client.onSurfaceReleased(nullSurfacePackage);
         verify(mClientCallbacks).onSessionDestroyed(any(InsightSurfaceSession.class));
     }
 
@@ -146,6 +171,19 @@ public class InsightSurfaceClientTest {
         final IInsightSurfaceClient client = mClient.getClientInfo().getClient();
         client.onSurfaceCreated(mSurfacePackage, mSession);
         client.onSurfaceUpdated(mSurfacePackage);
+        verify(mClientCallbacks, never()).onSessionUpdated(any(InsightSurfaceSession.class));
+    }
+
+    @Test
+    public void testSurfaceUpdated_incomingNullSurfaceControl() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+
+        final SurfacePackage nullSurfacePackage = mock(SurfacePackage.class);
+        when(nullSurfacePackage.getSurfaceControl()).thenReturn(null);
+
+        final IInsightSurfaceClient client = mClient.getClientInfo().getClient();
+        client.onSurfaceCreated(mSurfacePackage, mSession);
+        client.onSurfaceUpdated(nullSurfacePackage);
         verify(mClientCallbacks, never()).onSessionUpdated(any(InsightSurfaceSession.class));
     }
 

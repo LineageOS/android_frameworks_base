@@ -16,12 +16,13 @@
 
 package com.android.systemui.apps.shared.model
 
+import android.content.pm.LauncherActivityInfo
 import androidx.annotation.DrawableRes
 
 data class UserVisibleAppModel(
     val uid: Int,
     val packageName: String,
     val className: String,
-    val launcherLabel: CharSequence,
     @DrawableRes val applicationIconRes: Int,
+    val launcherActivityInfo: LauncherActivityInfo,
 )

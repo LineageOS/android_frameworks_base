@@ -67,7 +67,7 @@ constructor(
     ): List<Shortcut> {
         return activityInfos.map { activityInfo ->
             Shortcut(
-                label = activityInfo.launcherLabel.toString(),
+                label = activityInfo.launcherActivityInfo.label.toString(),
                 commands = emptyList(),
                 icon =
                     ShortcutIcon(

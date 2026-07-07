@@ -437,12 +437,14 @@ public final class InputMethodManager {
         IM_PICKER_ENTRY_POINT_DEFAULT,
         IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
         IM_PICKER_ENTRY_POINT_QUICK_SETTINGS,
+        IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR,
+        IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR,
     })
     public @interface IMPickerEntryPoint {}
 
     /**
      * The default entry point value, currently used to group most entry points for the IME
-     * Switcher Menu (e.g. IME navigation bar, taskbar, public API).
+     * Switcher Menu (e.g. public API).
      */
     @Hide
     public static final int IM_PICKER_ENTRY_POINT_DEFAULT = 0;
@@ -460,6 +462,20 @@ public final class InputMethodManager {
      */
     @Hide
     public static final int IM_PICKER_ENTRY_POINT_QUICK_SETTINGS = 2;
+
+    /**
+     * The entry point where the IME Switcher Menu was requested from the Launcher's navigation bar
+     * or taskbar button.
+     */
+    @Hide
+    public static final int IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR = 3;
+
+    /**
+     * The entry point where the IME Switcher Menu was requested from the InputMethodService owned
+     * navigation bar.
+     */
+    @Hide
+    public static final int IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR = 4;
 
     /**
      * Always return {@code true} when {@link #hideSoftInputFromWindow(IBinder, int)} and
@@ -4225,7 +4241,7 @@ public final class InputMethodManager {
                     if (keyEvent.getAction() == KeyEvent.ACTION_DOWN
                             && keyEvent.getKeyCode() == KeyEvent.KEYCODE_SYM
                             && keyEvent.getRepeatCount() == 0) {
-                        showInputMethodPickerLocked();
+                        showInputMethodPickerLocked(IM_PICKER_ENTRY_POINT_DEFAULT);
                         return DISPATCH_HANDLED;
                     }
                 }
@@ -4421,7 +4437,7 @@ public final class InputMethodManager {
      */
     public void showInputMethodPicker() {
         synchronized (mH) {
-            showInputMethodPickerLocked();
+            showInputMethodPickerLocked(IM_PICKER_ENTRY_POINT_DEFAULT);
         }
     }
 
@@ -4490,9 +4506,9 @@ public final class InputMethodManager {
     }
 
     @GuardedBy("mH")
-    private void showInputMethodPickerLocked() {
+    private void showInputMethodPickerLocked(@IMPickerEntryPoint int entryPoint) {
         IInputMethodManagerGlobalInvoker.showInputMethodPickerFromClient(mClient,
-                SHOW_IM_PICKER_MODE_AUTO);
+                SHOW_IM_PICKER_MODE_AUTO, entryPoint);
     }
 
     /**

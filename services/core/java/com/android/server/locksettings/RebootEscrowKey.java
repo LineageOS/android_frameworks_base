@@ -18,9 +18,7 @@ package com.android.server.locksettings;
 
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -48,9 +46,7 @@ class RebootEscrowKey {
     static RebootEscrowKey generate() throws IOException {
         final SecretKey secretKey;
         try {
-            KeyGenerator keyGenerator = KeyGenerator.getInstance(KEY_ALGO);
-            keyGenerator.init(KEY_SIZE_BITS, new SecureRandom());
-            secretKey = keyGenerator.generateKey();
+            secretKey = SecureRandomUtils.randomKey(KEY_ALGO, KEY_SIZE_BITS);
         } catch (NoSuchAlgorithmException e) {
             throw new IOException("Could not generate new secret key", e);
         }

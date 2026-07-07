@@ -94,7 +94,7 @@ interface IInputMethodManager {
             int startInputSeq);
 
     oneway void showInputMethodPickerFromClient(in IInputMethodClient client,
-            int auxiliarySubtypeMode);
+            int auxiliarySubtypeMode, int entryPoint);
 
     @EnforcePermission(allOf = {"WRITE_SECURE_SETTINGS", "INTERACT_ACROSS_USERS_FULL"})
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(allOf = {android.Manifest."

@@ -270,11 +270,13 @@ public class StartingSurfaceController {
          *
          * @param animate Whether need to play the default exit animation for starting window.
          * @param hasImeSurface Whether the starting window has IME surface.
+         * @param withTransition Whether this starting window was added while a corresponding
+         *                       transition was present.
          */
-        public void remove(boolean animate, boolean hasImeSurface) {
+        public void remove(boolean animate, boolean hasImeSurface, boolean withTransition) {
             synchronized (mService.mGlobalLock) {
                 mService.mAtmService.mTaskOrganizerController.removeStartingWindow(mTask,
-                        mTaskOrganizer, animate, hasImeSurface);
+                        mTaskOrganizer, animate, hasImeSurface, withTransition);
             }
         }
     }

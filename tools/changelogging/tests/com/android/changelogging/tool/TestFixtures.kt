@@ -39,7 +39,6 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                         long[] proto() default {};
                         Transform transform() default Transform.NONE;
                         boolean isProtoInlined() default false;
-                        boolean isPolymorphic() default false;
                     }
                     """
                         .trimIndent()

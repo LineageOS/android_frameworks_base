@@ -165,6 +165,7 @@ import com.android.server.storage.ImmutableVolumeInfo;
 import com.android.server.storage.StorageSessionController;
 import com.android.server.storage.StorageSessionController.ExternalStorageServiceException;
 import com.android.server.storage.WatchedVolumeInfo;
+import com.android.server.utils.Slogf;
 import com.android.server.utils.Watchable;
 import com.android.server.utils.WatchedArrayMap;
 import com.android.server.utils.Watcher;
@@ -271,7 +272,7 @@ class StorageManagerService extends IStorageManager.Stub
         @Override
         public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
             int currentUserId = to.getUserIdentifier();
-            mStorageManagerService.mCurrentUserId = currentUserId;
+            mStorageManagerService.setCurrentUserId(currentUserId);
 
             UserManagerInternal umInternal = LocalServices.getService(UserManagerInternal.class);
             if (umInternal.isUserUnlocked(currentUserId)) {
@@ -591,6 +592,18 @@ class StorageManagerService extends IStorageManager.Stub
     @VisibleForTesting
     IVold getVold() {
         return mVold;
+    }
+
+    @VisibleForTesting
+    void setCurrentUserId(@UserIdInt int userId) {
+        mCurrentUserId = userId;
+    }
+
+    @VisibleForTesting
+    WatchedArrayMap<String, WatchedVolumeInfo> getVolumes() {
+        synchronized (mLock) {
+            return mVolumes;
+        }
     }
 
     private final Context mContext;
@@ -1361,7 +1374,8 @@ class StorageManagerService extends IStorageManager.Stub
         }
     }
 
-    private void maybeRemountVolumes(int userId) {
+    @VisibleForTesting
+    void maybeRemountVolumes(@UserIdInt int userId) {
         // We need to keep 2 lists
         // 1. List of volumes before we set the mount user Id so that
         // StorageSessionController is able to remove the session from the correct user (old one)
@@ -1371,8 +1385,7 @@ class StorageManagerService extends IStorageManager.Stub
         synchronized (mLock) {
             for (int i = 0; i < mVolumes.size(); i++) {
                 final WatchedVolumeInfo vol = mVolumes.valueAt(i);
-                if (!vol.isPrimary() && vol.isMountedWritable() && vol.isVisible()
-                        && vol.getMountUserId() != mCurrentUserId) {
+                if (matchesVolumeRemountConditions(vol)) {
                     // If there's a visible secondary volume mounted,
                     // we need to update the currentUserId and remount
                     // But capture the volume with the old user id first to use it in unmounting
@@ -1386,8 +1399,18 @@ class StorageManagerService extends IStorageManager.Stub
         for (int i = 0; i < volumesToMount.size(); i++) {
             Slog.i(TAG, "Remounting volume for user: " + userId + ". Volume: "
                     + volumesToUnmount.get(i));
-            mHandler.obtainMessage(H_VOLUME_UNMOUNT, volumesToUnmount.get(i)).sendToTarget();
-            mHandler.obtainMessage(H_VOLUME_MOUNT, volumesToMount.get(i)).sendToTarget();
+            if (matchesVolumeUnmountConditions(volumesToMount.get(i))) {
+                mHandler.obtainMessage(H_VOLUME_UNMOUNT, volumesToUnmount.get(i)).sendToTarget();
+            } else {
+                Slogf.i(TAG, "Remount: skip unmount of volume for user: %d. Volume: %s", userId,
+                        volumesToUnmount.get(i));
+            }
+            if (matchesVolumeAndUserMountConditions(volumesToMount.get(i), userId)) {
+                mHandler.obtainMessage(H_VOLUME_MOUNT, volumesToMount.get(i)).sendToTarget();
+            } else {
+                Slogf.i(TAG, "Remount: skip mount of volume for user: %d. Volume: %s", userId,
+                        volumesToUnmount.get(i));
+            }
         }
     }
 
@@ -2044,10 +2067,16 @@ class StorageManagerService extends IStorageManager.Stub
      * @param context  Binder context for this service
      */
     public StorageManagerService(Context context) {
+        this(context, null);
+    }
+
+    @VisibleForTesting
+    StorageManagerService(Context context, IVold vold) {
         sSelf = this;
         mVoldAppDataIsolationEnabled = SystemProperties.getBoolean(
                 ANDROID_VOLD_APP_DATA_ISOLATION_ENABLED_PROPERTY, false);
         mContext = context;
+        mVold = vold;
         mCallbacks = new Callbacks(FgThread.get().getLooper());
 
         mVolumes.registerObserver(new Watcher() {
@@ -2459,6 +2488,11 @@ class StorageManagerService extends IStorageManager.Stub
     private void mount(WatchedVolumeInfo vol) {
         try {
             Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "SMS.mount: " + vol.getId());
+            if (matchesDeferredMountConditions(vol)) {
+                Slogf.i(TAG, "Deferring mount of %s: matches deferred mount conditions",
+                        vol.getId());
+                return;
+            }
             // TODO(b/135341433): Remove cautious logging when FUSE is stable
             Slog.i(TAG, "Mounting volume " + vol);
             extendWatchdogTimeout("#mount might be slow");
@@ -5279,5 +5313,56 @@ class StorageManagerService extends IStorageManager.Stub
         final List<Runnable> callbacks = mOnCheckpointSyncCallbacks;
         mOnCheckpointSyncCallbacks = null;
         return callbacks;
+    }
+
+    private static boolean isPluggable(WatchedVolumeInfo vol) {
+        return (vol.getType() == VolumeInfo.TYPE_PUBLIC && vol.getDisk() != null
+                  && (vol.getDisk().isUsb() || vol.getDisk().isSd()));
+    }
+
+    @VisibleForTesting
+    boolean enableHsumMountRestrictionsForPluggables() {
+        return UserManager.isHeadlessSystemUserMode()
+            && Flags.enableHsumMountRestrictionsForPluggables();
+    }
+
+    // Evaluates the set of conditions for selecting a volume for remounting upon user switch.
+    private boolean matchesVolumeRemountConditions(WatchedVolumeInfo vol) {
+        // Check base conditions.
+        if (vol.isPrimary() || vol.getMountUserId() == mCurrentUserId) {
+            return false;
+        }
+        // Consider mounted and visible volumes.
+        boolean mountCondition = vol.isMountedWritable();
+        boolean visibilityCondition = vol.isVisible();
+        // Alter conditions suitably for pluggables on Desktop.
+        if (enableHsumMountRestrictionsForPluggables() && isPluggable(vol)) {
+            // For Desktop, consider deferred, i.e. currently unmounted, volumes too.
+            mountCondition = mountCondition || (vol.getState() == VolumeInfo.STATE_UNMOUNTED);
+            // Pluggables are 'visible' and need remounting.
+            visibilityCondition = true;
+        }
+        return mountCondition && visibilityCondition;
+    }
+
+    // Volume remount upon user switch: evaluate conditions for unmounting.
+    private boolean matchesVolumeUnmountConditions(WatchedVolumeInfo vol) {
+        // Make sure that we don't try to unmount a volume that is not mounted, which
+        // could be the case for a deferred pluggable volume.
+        return !enableHsumMountRestrictionsForPluggables()
+            || !isPluggable(vol) || vol.getState() == VolumeInfo.STATE_MOUNTED;
+    }
+
+    // Volume remount upon user switch: evaluate conditions for mounting.
+    private boolean matchesVolumeAndUserMountConditions(WatchedVolumeInfo vol,
+            @UserIdInt int userId) {
+        return !enableHsumMountRestrictionsForPluggables()
+                || !isPluggable(vol) || userId != UserHandle.USER_SYSTEM;
+    }
+
+    // For pluggables on Desktop at login screen, we defer mount to when the user logs in.
+    private boolean matchesDeferredMountConditions(WatchedVolumeInfo vol) {
+        return enableHsumMountRestrictionsForPluggables() && isPluggable(vol)
+            && mCurrentUserId == UserHandle.USER_SYSTEM;
     }
 }

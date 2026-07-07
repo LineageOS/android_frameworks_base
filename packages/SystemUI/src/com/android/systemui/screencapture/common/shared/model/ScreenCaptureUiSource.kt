@@ -31,4 +31,5 @@ enum class ScreenCaptureUiSource(val event: ScreenCaptureEvent) {
     APP_WINDOW_SCREENSHOT_KEYBOARD_SHORTCUT(
         ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_APP_WINDOW_SCREENSHOT_KEYBOARD_SHORTCUT
     ),
+    API(ScreenCaptureEvent.SCREEN_CAPTURE_UI_SOURCE_API),
 }

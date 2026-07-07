@@ -51,6 +51,9 @@ sealed class BiometricPromptRequest(
     val fallbackOptions: List<FallbackOption>
         get() = promptInfo.fallbackOptions
 
+    val authenticationPurpose: Int
+        get() = promptInfo.authenticationPurpose
+
     val componentNameForConfirmDeviceCredentialActivity: ComponentName?
         get() = promptInfo.realCallerForConfirmDeviceCredentialActivity
 

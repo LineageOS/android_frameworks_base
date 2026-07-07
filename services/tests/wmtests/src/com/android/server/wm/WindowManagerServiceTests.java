@@ -3101,4 +3101,76 @@ public class WindowManagerServiceTests extends WindowTestsBase {
             mWm.mFocusCycler = originalFocusCycler;
         }
     }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    public void testRelayoutWindow_changeInputFeatureSkipFocusDuringSearch_triggersFocusUpdate() {
+        final Task task = createTask(mDisplayContent);
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setTask(task).build();
+
+        final IWindow client1 = mock(IWindow.class);
+        final IWindow client0 = mock(IWindow.class);
+        doReturn(new Binder()).when(client1).asBinder();
+        doReturn(new Binder()).when(client0).asBinder();
+
+        // Create win1 (bottom) and win0 (top) belonging to the same activity.
+        // Building win0 last puts it on top of win1 in Z-order.
+        final WindowState win1 = newWindowBuilder("win1", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity)
+                .setClientWindow(client1)
+                .build();
+        final WindowState win0 = newWindowBuilder("win0", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity)
+                .setClientWindow(client0)
+                .build();
+        activity.setVisibleRequested(true);
+        win0.setVisibleRequested(true);
+        win1.setVisibleRequested(true);
+        win0.mHasSurface = true;
+        win1.mHasSurface = true;
+
+        mDisplayContent.setFocusedApp(activity);
+        mDisplayContent.mCurrentFocus = win0;
+        mWm.mWindowMap.put(win0.mClient.asBinder(), win0);
+        mWm.mWindowMap.put(win1.mClient.asBinder(), win1);
+
+        spyOn(mWm.mWindowPlacerLocked);
+        doNothing().when(mWm.mWindowPlacerLocked).performSurfacePlacement(anyBoolean());
+
+        final int w = 100;
+        final int h = 200;
+        final ClientWindowFrames outFrames = new ClientWindowFrames();
+        final MergedConfiguration outConfig = new MergedConfiguration();
+        final SurfaceControl outSurfaceControl = new SurfaceControl();
+        final InsetsState outInsetsState = new InsetsState();
+        final InsetsSourceControl.Array outControls = new InsetsSourceControl.Array();
+        final WindowRelayoutResult outRelayoutResult = new WindowRelayoutResult(outFrames,
+                outConfig, outInsetsState, outControls);
+
+        // Transition from false -> true (set SKIP_FOCUS_DURING_SEARCH).
+        // Since we are setting SKIP_FOCUS_DURING_SEARCH on the top focused window (win0),
+        // WMS should detect this change, trigger focus recalculation, skip win0, and focus win1.
+        final WindowManager.LayoutParams attrsWithSkip = new WindowManager.LayoutParams();
+        attrsWithSkip.copyFrom(win0.mAttrs);
+        attrsWithSkip.inputFeatures |= LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+
+        mWm.relayoutWindow(win0.mSession, win0.mClient, attrsWithSkip, w, h,
+                View.VISIBLE, 0, 0, 0, outRelayoutResult, outSurfaceControl);
+
+        // Focus should move to win1.
+        assertEquals(win1, mDisplayContent.mCurrentFocus);
+
+        // Transition from true -> false (clear SKIP_FOCUS_DURING_SEARCH).
+        // Since we are clearing SKIP_FOCUS_DURING_SEARCH on win0 (which is above win1),
+        // WMS should detect this change, trigger focus recalculation, and focus win0 again.
+        final WindowManager.LayoutParams attrsWithoutSkip = new WindowManager.LayoutParams();
+        attrsWithoutSkip.copyFrom(win0.mAttrs);
+        attrsWithoutSkip.inputFeatures &= ~LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+
+        mWm.relayoutWindow(win0.mSession, win0.mClient, attrsWithoutSkip, w, h,
+                View.VISIBLE, 0, 0, 0, outRelayoutResult, outSurfaceControl);
+
+        // Focus should move back to win0.
+        assertEquals(win0, mDisplayContent.mCurrentFocus);
+    }
 }

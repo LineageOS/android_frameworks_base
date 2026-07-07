@@ -71,7 +71,7 @@ public class ActivatableNotificationViewController
         public boolean onTouch(View v, MotionEvent ev) {
             boolean result = false;
             if (ev.getAction() == MotionEvent.ACTION_UP) {
-                mView.setLastActionUpTime(ev.getEventTime());
+                mView.setLastActionUpTimeNs(ev.getEventTimeNanos());
             }
             // With a11y, just do nothing.
             if (mAccessibilityManager.isTouchExplorationEnabled()) {

@@ -10082,7 +10082,6 @@ package android.app.contentsafety {
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @Nullable public android.content.Intent createContentRestrictedIntent(@NonNull android.content.LocusId);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public boolean isContentSafetyEnabled();
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void requestContentClassification(@NonNull android.app.contentsafety.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.app.contentsafety.ContentClassificationCallback);
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void requestContentClassification(@NonNull android.app.contentsafety.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.contentsafety.ContentClassificationResult, Exception>);
     field public static final String ACTION_SHOW_RESTRICTED_CONTENT_DETAILS = "android.app.contentsafety.action.SHOW_RESTRICTED_CONTENT_DETAILS";
     field public static final String EXTRA_CONTENT_LOCUS_ID = "android.app.contentsafety.extra.CONTENT_LOCUS_ID";
   }
@@ -37202,6 +37201,7 @@ package android.os {
     field public static final String DISALLOW_INSTALL_APPS = "no_install_apps";
     field public static final String DISALLOW_INSTALL_UNKNOWN_SOURCES = "no_install_unknown_sources";
     field public static final String DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY = "no_install_unknown_sources_globally";
+    field @FlaggedApi("android.permission.flags.registered_app_store") public static final String DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES = "no_install_unknown_sources_including_registered_app_stores";
     field public static final String DISALLOW_MICROPHONE_TOGGLE = "disallow_microphone_toggle";
     field public static final String DISALLOW_MODIFY_ACCOUNTS = "no_modify_accounts";
     field public static final String DISALLOW_MOUNT_PHYSICAL_MEDIA = "no_physical_media";
@@ -42983,6 +42983,8 @@ package android.security {
   }
 
   @FlaggedApi("android.security.enable_device_certificates") public final class KeyChainManager {
+    method @FlaggedApi("android.security.enable_device_certificates") @NonNull public java.util.List<java.security.cert.X509Certificate> getCertificateChain(@NonNull String, int);
+    method @FlaggedApi("android.security.enable_device_certificates") @Nullable @WorkerThread public java.security.PrivateKey getPrivateKey(@NonNull String, int);
     field @FlaggedApi("android.security.enable_device_certificates") public static final int KEYPAIR_SCOPE_DEVICE = 1; // 0x1
     field @FlaggedApi("android.security.enable_device_certificates") public static final int KEYPAIR_SCOPE_USER = 2; // 0x2
   }
@@ -46592,6 +46594,7 @@ package android.telephony {
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_system_apis") public static final String KEY_EMERGENCY_MESSAGING_SUPPORTED_BOOL = "emergency_messaging_supported_bool";
     field public static final String KEY_EMERGENCY_NOTIFICATION_DELAY_INT = "emergency_notification_delay_int";
     field public static final String KEY_EMERGENCY_NUMBER_PREFIX_STRING_ARRAY = "emergency_number_prefix_string_array";
+    field @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") public static final String KEY_ENABLE_4G_OPPORTUNISTIC_NETWORK_SCAN_BOOL = "enabled_4g_opportunistic_network_scan_bool";
     field public static final String KEY_ENABLE_CROSS_SIM_CALLING_ON_OPPORTUNISTIC_DATA_BOOL = "enable_cross_sim_calling_on_opportunistic_data_bool";
     field public static final String KEY_ENABLE_DIALER_KEY_VIBRATION_BOOL = "enable_dialer_key_vibration_bool";
     field public static final String KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL = "enhanced_4g_lte_on_by_default_bool";
@@ -47224,6 +47227,10 @@ package android.telephony {
     field @FlaggedApi("com.android.internal.telephony.flags.enable_multiple_sa_proposals") public static final String KEY_SUPPORTS_CHILD_SESSION_MULTIPLE_SA_PROPOSALS_BOOL = "iwlan.supports_child_session_multiple_sa_proposals_bool";
     field public static final String KEY_SUPPORTS_EAP_AKA_FAST_REAUTH_BOOL = "iwlan.supports_eap_aka_fast_reauth_bool";
     field @FlaggedApi("com.android.internal.telephony.flags.enable_multiple_sa_proposals") public static final String KEY_SUPPORTS_IKE_SESSION_MULTIPLE_SA_PROPOSALS_BOOL = "iwlan.supports_ike_session_multiple_sa_proposals_bool";
+  }
+
+  @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") public static final class CarrierConfigManager.OpportunisticNetwork {
+    field @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") public static final String KEY_ENTRY_THRESHOLD_SS_RSRP_INT = "opportunistic.entry_threshold_ss_rsrp_int";
   }
 
   public abstract class CellIdentity implements android.os.Parcelable {
@@ -49265,6 +49272,7 @@ package android.telephony {
     field public static final int UPDATE_AVAILABLE_NETWORKS_NO_OPPORTUNISTIC_SUB_AVAILABLE = 8; // 0x8
     field public static final int UPDATE_AVAILABLE_NETWORKS_REMOTE_SERVICE_EXCEPTION = 9; // 0x9
     field public static final int UPDATE_AVAILABLE_NETWORKS_SERVICE_IS_DISABLED = 10; // 0xa
+    field @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") public static final int UPDATE_AVAILABLE_NETWORKS_SIM_PORT_NOT_AVAILABLE = 11; // 0xb
     field public static final int UPDATE_AVAILABLE_NETWORKS_SUCCESS = 0; // 0x0
     field public static final int UPDATE_AVAILABLE_NETWORKS_UNKNOWN_FAILURE = 1; // 0x1
     field @FlaggedApi("com.android.internal.telephony.flags.restrict_send_ussd_request") public static final int USSD_ERROR_NOT_ALLOWED = -3; // 0xfffffffd
@@ -53557,6 +53565,7 @@ package android.view {
 
   public abstract class ActionMode {
     ctor public ActionMode();
+    method @FlaggedApi("android.view.flags.forward_text_selection_to_systemui") public void clearTextSelection();
     method public abstract void finish();
     method public abstract android.view.View getCustomView();
     method public abstract android.view.Menu getMenu();
@@ -53575,6 +53584,7 @@ package android.view {
     method public abstract void setSubtitle(@StringRes int);
     method public abstract void setSubtitle(CharSequence);
     method public void setTag(Object);
+    method @FlaggedApi("android.view.flags.forward_text_selection_to_systemui") public void setTextSelection(@Nullable CharSequence, int, int, @NonNull android.os.LocaleList);
     method public abstract void setTitle(@StringRes int);
     method public abstract void setTitle(CharSequence);
     method public void setTitleOptionalHint(boolean);
@@ -59189,6 +59199,23 @@ package android.view.contentcapture {
     field public static final int DATA_SHARE_ERROR_UNKNOWN = 1; // 0x1
   }
 
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public class ContentCaptureNodeProperties {
+    ctor public ContentCaptureNodeProperties();
+    method public void clear();
+    method public void getBounds(@NonNull android.graphics.Rect);
+    method @Nullable public CharSequence getContentDescription();
+    method @Nullable public android.view.autofill.AutofillId getParentId();
+    method @Nullable public CharSequence getText();
+    method public boolean hasBounds();
+    method public boolean hasContentDescription();
+    method public boolean hasParentId();
+    method public boolean hasText();
+    method public void setBounds(int, int, int, int);
+    method public void setContentDescription(@Nullable CharSequence);
+    method public void setParentId(@Nullable android.view.autofill.AutofillId);
+    method public void setText(@Nullable CharSequence);
+  }
+
   public abstract class ContentCaptureSession implements AutoCloseable {
     method public void close();
     method @NonNull public final android.view.contentcapture.ContentCaptureSession createContentCaptureSession(@NonNull android.view.contentcapture.ContentCaptureContext);
@@ -59201,6 +59228,8 @@ package android.view.contentcapture {
     method @NonNull public final android.view.ViewStructure newViewStructure(@NonNull android.view.View);
     method @NonNull public final android.view.ViewStructure newVirtualViewStructure(@NonNull android.view.autofill.AutofillId, long);
     method @FlaggedApi("android.view.contentcapture.flags.content_interaction_api_enabled") public void notifyContentInteractionEvent(@NonNull android.view.autofill.AutofillId);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") @UiThread public abstract void notifyNodeAppearedOrChanged(@NonNull android.view.autofill.AutofillId, @Nullable android.view.contentcapture.ContentCaptureNodeProperties);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") @UiThread public abstract void notifyNodeDisappeared(@NonNull android.view.autofill.AutofillId);
     method public final void notifySessionPaused();
     method public final void notifySessionResumed();
     method public final void notifyViewAppeared(@NonNull android.view.ViewStructure);

@@ -24,23 +24,18 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedC
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
-import com.android.systemui.kairos.BuildScope
-import com.android.systemui.kairos.ConflatedMutableEvents
-import com.android.systemui.kairos.EventsLoop
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
-import com.android.systemui.kairos.emptyEvents
 import com.android.systemui.kairos.flatMap
 import com.android.systemui.kairos.map
-import com.android.systemui.kairos.mapCheap
-import com.android.systemui.kairos.mergeWith
-import com.android.systemui.kairos.switchEvents
+import com.android.systemui.kairos.mapValues
 import com.android.systemui.kairos.toColdConflatedFlow
-import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor.MediaChipInteractor
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active as ActiveChipModel
@@ -85,8 +80,7 @@ constructor(
     private val mediaChips: Flow<List<HeadlineChipItemViewModel>> =
         buildSpec {
                 mediaChipsInteractor.chipsById
-                    // use mapLatest so that the chip is torn down when the session ends
-                    .mapLatestBuildForKey { _, session -> mediaChip(session) }
+                    .mapValues { (_, session) -> mediaChip(session) }
                     .flatMap { it.values.combine() }
             }
             .toColdConflatedFlow(kairosNetwork)
@@ -115,40 +109,19 @@ private fun ongoingActivityChip(
         longClickBehavior = chip.longClickBehavior(notifCollection, activityStarter),
     )
 
-private fun BuildScope.mediaChip(
-    interactor: MediaChipInteractor
-): State<HeadlineChipItemViewModel> {
-    // Emits when the chip is clicked.
-    val clickEvents = ConflatedMutableEvents<Unit>()
-    // Emits when the heads-up alert disappears (see below).
-    var hunDisappearEvents by EventsLoop<Unit>()
-    // Tracks whether the heads-up alert is visible, based on the appear/disappear events above.
-    val hunVisible: State<Boolean> =
-        clickEvents
-            .mapCheap { true }
-            .mergeWith(hunDisappearEvents.mapCheap { false })
-            .holdState(false)
-    hunDisappearEvents =
-        hunVisible
-            .mapLatestBuild { visible ->
-                // when the heads-up alert is visible, show the media alert and return its
-                // completion event.
-                if (visible) interactor.showMediaAlert().applySpec() else emptyEvents
-            }
-            // switch-in the completion event for the current alert, if present
-            .switchEvents()
+private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChipItemViewModel> {
     val expandable = Expandable.empty()
-    // Construct a media chip based from the current [session]
-    return interactor.session.map { session ->
+    // Construct a media chip that tracks [interactor]
+    return interactor.map { interactor ->
         mediaChip(
-            session,
+            interactor,
             expandable,
             clickBehavior =
                 ClickBehavior.ExpandAction { expandable ->
                     if (UmoHeadsUp.isEnabled) {
-                        clickEvents.emit(Unit)
+                        interactor.showMediaAlert()
                     } else {
-                        session.onClick(expandable)
+                        interactor.showApplication(expandable)
                     }
                 },
         )
@@ -156,17 +129,26 @@ private fun BuildScope.mediaChip(
 }
 
 private fun mediaChip(
-    session: MediaSessionModel,
+    interactor: MediaChipInteractor,
     expandable: Expandable,
     clickBehavior: ClickBehavior,
 ): HeadlineChipItemViewModel {
     val startContent =
-        session.background?.let { artwork -> HeadlineItemContent.ClippedIconItem(icon = artwork) }
-            ?: HeadlineItemContent.IconItem(session.appIconModel.appIcon)
+        interactor.background?.let { artwork ->
+            HeadlineItemContent.ClippedIconItem(icon = artwork)
+        } ?: HeadlineItemContent.IconItem(interactor.appIconModel.appIcon)
+    val endContent =
+        HeadlineItemContent.AnimatedIconItem(
+            playingRes = R.raw.audio_bars_playing_small,
+            inRes = R.raw.audio_bars_in_small,
+            outRes = R.raw.audio_bars_out_small,
+            idleRes = R.drawable.audio_bars_idle,
+            isPlaying = interactor.state == MediaSessionState.Playing,
+        )
     return HeadlineChipItemViewModel(
-        key = HeadlineItemKey.HeadlineChipItemKey(session.key),
+        key = HeadlineItemKey.HeadlineChipItemKey(interactor.sessionId),
         startContents = listOf(startContent),
-        endContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.title))),
+        endContents = listOf(endContent),
         expandable = expandable,
         clickBehavior = clickBehavior,
     )

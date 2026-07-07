@@ -19,6 +19,7 @@ package com.android.systemui.bouncer.ui.viewmodel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.bouncer.ui.viewmodel.FaceAuthRetryButtonViewModel.VisualState
 import com.android.systemui.deviceentry.shared.FaceAuthUiEvent
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
 import com.android.systemui.kosmos.runCurrent
@@ -28,7 +29,6 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,18 +61,18 @@ class FaceAuthRetryButtonViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun isRunning_matchesIsAuthRunning() =
+    fun visualState_matchesIsAuthRunning() =
         kosmos.runTest {
             repository.cancel()
             runCurrent()
-            assertThat(underTest.isRunning).isFalse()
+            assertThat(underTest.visualState).isEqualTo(VisualState.FACE_AUTH_IDLE)
 
             repository.requestAuthenticate(
                 uiEvent = FaceAuthUiEvent.FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER,
                 fallbackToDetection = false,
             )
             runCurrent()
-            assertThat(underTest.isRunning).isTrue()
+            assertThat(underTest.visualState).isEqualTo(VisualState.FACE_AUTH_RUNNING)
         }
 
     @Test

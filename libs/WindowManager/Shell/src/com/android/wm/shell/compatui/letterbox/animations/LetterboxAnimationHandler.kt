@@ -67,8 +67,7 @@ constructor(
     private val rectEvaluator = RectEvaluator(Rect())
 
     init {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_APP_COMPAT, "$TAG: Initializing...")
+        ProtoLog.v(WM_SHELL_APP_COMPAT, "Initializing...")
         shellInit.addInitCallback({ transitions.addHandler(this) }, this)
     }
 

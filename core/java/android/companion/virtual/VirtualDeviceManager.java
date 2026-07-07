@@ -557,6 +557,27 @@ public final class VirtualDeviceManager {
     }
 
     /**
+     * Returns the ID of the device that should be used for device association with Contexts that
+     * are associated with the given display ID.
+     */
+    @Hide
+    public int getContextDeviceIdForDisplayId(int displayId) {
+        if (displayId == Display.DEFAULT_DISPLAY || displayId == Display.INVALID_DISPLAY) {
+            // Avoid unnecessary binder call for default / invalid display id.
+            return Context.DEVICE_ID_DEFAULT;
+        }
+        if (mService == null) {
+            Log.w(TAG, "Failed to retrieve virtual devices; no virtual device manager service.");
+            return Context.DEVICE_ID_DEFAULT;
+        }
+        try {
+            return mService.getContextDeviceIdForDisplayId(displayId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Get the display name for a given persistent device ID.
      *
      * <p>This will work even if currently there is no valid virtual device with the given

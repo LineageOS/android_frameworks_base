@@ -399,29 +399,22 @@ fun ClassPrinter.generateParcelable() {
     val nonBooleanFields = fields - booleanFields
 
 
+    // Note: We skip "short" (16-bit) because:
+    // 1. Parcel does not have writeShort/readShort APIs.
+    // 2. Parcel aligns everything to 4 bytes anyway (no size savings).
+    // 3. Java promotes short to int for bitwise operations, adding cast overhead.
     val flagStorageType = when (fields.size) {
         in 0..7 -> "byte"
-        in 8..15 -> "int"
-        in 16..31 -> "long"
-        else -> throw NotImplementedError("32+ field classes not yet supported")
+        in 8..31 -> "int"
+        in 32..63 -> "long"
+        else -> throw NotImplementedError("64+ field classes not yet supported")
     }
     val FlagStorageType = flagStorageType.capitalize()
 
     fields.forEachApply {
         if (sParcelling != null) {
             +GENERATED_MEMBER_HEADER
-            "static $Parcelling<$Type> $sParcelling =" {
-                "$Parcelling.Cache.get(" {
-                    +"$customParcellingClass.class"
-                } + ";"
-            }
-            "static {" {
-                "if ($sParcelling == null)" {
-                    "$sParcelling = $Parcelling.Cache.put(" {
-                        +"new $customParcellingClass()"
-                    } + ";"
-                }
-            }
+            +"static $Parcelling<$Type> $sParcelling = new $customParcellingClass();"
             +""
         }
     }
@@ -674,7 +667,11 @@ fun ClassPrinter.generateEqualsHashcode() {
                     Type == "int" || Type == "byte" -> +"$internalGetter;"
                     Type in PRIMITIVE_TYPES -> +"${Type.capitalize()}.hashCode($internalGetter);"
                     isArray -> +"${memberRef("java.util.Arrays.hashCode")}($internalGetter);"
-                    else -> +"${memberRef("java.util.Objects.hashCode")}($internalGetter);"
+                    else -> if (!mayBeNull) {
+                        +"$internalGetter.hashCode();"
+                    } else {
+                        +"${memberRef("java.util.Objects.hashCode")}($internalGetter);"
+                    }
                 }
             }
             +"return _hash;"
@@ -899,6 +896,8 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
     val perElementValidations = if (eachLine == null) emptyList() else fieldAst.annotations.filter {
         it.nameAsString != Each &&
                 it.range.orElse(null)?.begin?.line?.let { it >= eachLine } ?: false
+    }.filter { annotation ->
+        isValidatableAnnotation(annotation.nameAsString)
     }
 
     val Size = classRef("android.annotation.Size")
@@ -907,6 +906,8 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
                 || it.nameAsString in knownNonValidationAnnotations
                 || it in perElementValidations
                 || it.args.any { (_, value) -> value is ArrayInitializerExpr }
+    }.filter { annotation ->
+        isValidatableAnnotation(annotation.nameAsString)
     }.forEach { annotation ->
         appendValidateCall(annotation,
                 valueToValidate = if (annotation.nameAsString == Size) sizeExpr else name)
@@ -924,6 +925,12 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
 }
 
 fun ClassPrinter.appendValidateCall(annotation: AnnotationExpr, valueToValidate: String) {
+    val annName = annotation.nameAsString
+    if (annName == "NonNull" || annName == "android.annotation.NonNull") {
+        val requireNonNull = memberRef("java.util.Objects.requireNonNull")
+        +"$requireNonNull($valueToValidate);"
+        return
+    }
     val validate = memberRef("com.android.internal.util.AnnotationValidations.validate")
     "$validate(" {
         !"${annotation.nameAsString}.class, null, $valueToValidate"
@@ -997,5 +1004,25 @@ fun ClassPrinter.generateMetadata(file: File) {
     +""
     +"@Deprecated"
     +"private void __metadata() {}\n"
+}
+
+private val VALIDATABLE_ANNOTATIONS = setOf(
+    "UserIdInt", "android.annotation.UserIdInt",
+    "AppIdInt", "android.annotation.AppIdInt",
+    "IntRange", "android.annotation.IntRange",
+    "FloatRange", "android.annotation.FloatRange",
+    "Size", "android.annotation.Size",
+    "PermissionResult", "android.content.pm.PackageManager.PermissionResult",
+    "PackageInfoFlagsBits", "android.content.pm.PackageManager.PackageInfoFlagsBits",
+    "Intent.Flags", "android.content.Intent.Flags",
+    "ColorInt", "android.annotation.ColorInt"
+)
+
+private fun isValidatableAnnotation(name: String): Boolean {
+    if (name == "NonNull" || name == "android.annotation.NonNull") return true
+    if (name in VALIDATABLE_ANNOTATIONS) return true
+    val simpleName = name.substringAfterLast('.')
+    if (simpleName.endsWith("Res") || simpleName.endsWith("Long")) return true
+    return false
 }
 

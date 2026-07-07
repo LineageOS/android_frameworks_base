@@ -52,6 +52,7 @@ class LargeScreenImeSwitcherMenuDialogDelegate
 constructor(
     private val context: Context,
     @param:IMPickerEntryPoint private val entryPoint: Int,
+    private val buttonGravity: Int,
     private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
     private val sysuiDialogFactory: SystemUIDialogFactory,
     private val navigationModeController: NavigationModeController,
@@ -236,6 +237,7 @@ constructor(
         override fun create(
             context: Context,
             @IMPickerEntryPoint entryPoint: Int,
+            buttonGravity: Int,
             viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuUi {
             val useLargeScreenLayout =
@@ -247,6 +249,7 @@ constructor(
                 LargeScreenImeSwitcherMenuDialogDelegate(
                     context,
                     entryPoint,
+                    buttonGravity,
                     viewModelFactory,
                     sysuiDialogFactory,
                     navigationModeController,
@@ -255,6 +258,7 @@ constructor(
                 ImeSwitcherMenuDialogDelegate(
                     context,
                     entryPoint,
+                    buttonGravity,
                     viewModelFactory,
                     sysuiDialogFactory,
                 )

@@ -518,7 +518,7 @@ public final class AmbientLuxTest {
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
 
-        for (float t = 0.0f; t <= 1.0f; t += 0.1f) {
+        for (float t = 0.1f; t <= 1.0f; t += 0.1f) {
             setEstimatedBrightnessAndUpdate(controller,
                     mix(lowerBrightness, upperBrightness, t));
             assertEquals(controller.mPendingAmbientColorTemperature, ambientColorTemperature,
@@ -526,10 +526,12 @@ public final class AmbientLuxTest {
         }
 
         setEstimatedBrightnessAndUpdate(controller, 0.0f);
-        assertEquals(controller.mPendingAmbientColorTemperature, ambientColorTemperature, 0.001);
+        assertEquals(controller.mPendingAmbientColorTemperature,
+                LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE, 0.001);
 
         setEstimatedBrightnessAndUpdate(controller, upperBrightness + 1.0f);
-        assertEquals(controller.mPendingAmbientColorTemperature, ambientColorTemperature, 0.001);
+        assertEquals(controller.mPendingAmbientColorTemperature,
+                LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE, 0.001);
     }
 
     @Test

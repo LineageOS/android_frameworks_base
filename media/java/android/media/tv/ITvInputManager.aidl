@@ -102,6 +102,7 @@ interface ITvInputManager {
     void timeShiftSetPlaybackParams(in IBinder sessionToken, in PlaybackParams params, int userId);
     void timeShiftSetMode(in IBinder sessionToken, int mode, int userId);
     void timeShiftEnablePositionTracking(in IBinder sessionToken, boolean enable, int userId);
+    void timeShiftStop(in IBinder sessionToken, int userId);
 
     List<TunedInfo> getCurrentTunedInfos(int userId);
 

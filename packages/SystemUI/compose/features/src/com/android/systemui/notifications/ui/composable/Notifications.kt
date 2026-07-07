@@ -743,8 +743,10 @@ internal fun Modifier.debugBackground(
     }
 
 private fun ShadeScrimRounding.toRoundedCornerShape(radius: Dp): RoundedCornerShape {
-    val topRadius = if (isTopRounded) radius else 0.dp
-    val bottomRadius = if (isBottomRounded) radius else 0.dp
+    // clamp to at least zero, because overshooting springs could cause the radius to be negative
+    val clampedCornerSize = radius.coerceAtLeast(0.dp)
+    val topRadius = if (isTopRounded) clampedCornerSize else 0.dp
+    val bottomRadius = if (isBottomRounded) clampedCornerSize else 0.dp
     return RoundedCornerShape(
         topStart = topRadius,
         topEnd = topRadius,

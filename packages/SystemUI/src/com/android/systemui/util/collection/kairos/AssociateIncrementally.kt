@@ -39,7 +39,7 @@ import com.android.systemui.kairos.util.maybeOf
 import com.android.systemui.kairos.util.orError
 
 /**
- * Associates a [State] of a [List] of [T]s into an [Incremental] of [K] and [V]s.
+ * Associates a [State] of an [Iterable] of [T]s into an [Incremental] of [K] and [V]s.
  *
  * The [Incremental] will reflect when entries with unique keys of type [K] appear and disappear in
  * the source list. Consecutive updates to the source state where [K] exists in each will not result
@@ -50,9 +50,9 @@ import com.android.systemui.kairos.util.orError
  * invoked when a key [K] newly appears; the [State] parameter is a [State] that tracks the current
  * [T] in the list associated with key [K].
  */
-fun <T, K, V> State<List<T>>.associateIncrementally(
+fun <T, K, V> State<Iterable<T>>.associateIncrementally(
     extractKey: KairosScope.(T) -> K,
-    initializeValue: StateScope.(State<T>) -> V,
+    initializeValue: StateScope.(K, State<T>) -> V,
 ): Stateful<Incremental<K, V>> = statefully {
     val mapState: State<Map<K, T>> = map { list -> list.associateBy { extractKey(it) } }
 
@@ -83,7 +83,7 @@ fun <T, K, V> State<List<T>>.associateIncrementally(
                 .flatten()
                 // All bases are covered, we can safely unwrap the Maybe.
                 .mapCheapUnsafe { it.orError { "Missing value for key $key" } }
-        initializeValue(truncated)
+        initializeValue(key, truncated)
     }
 
     // Calculate diffs between upstream state updates.
@@ -115,7 +115,7 @@ fun <T, K, V> State<List<T>>.associateIncrementally(
 }
 
 /**
- * Associates a [State] of a [List] of [T]s into an [Incremental] of [K] and [T]s.
+ * Associates a [State] of an [Iterable] of [T]s into an [Incremental] of [K] and [T]s.
  *
  * The [Incremental] will reflect when entries with unique keys of type [K] appear and disappear in
  * the source list. Consecutive updates to the source state where [K] exists in each will not result
@@ -126,6 +126,6 @@ fun <T, K, V> State<List<T>>.associateIncrementally(
  *
  * @see associateIncrementally
  */
-fun <T, K> State<List<T>>.associateIncrementallyBy(
+fun <T, K> State<Iterable<T>>.associateIncrementallyBy(
     extractKey: KairosScope.(T) -> K
-): Stateful<Incremental<K, State<T>>> = associateIncrementally(extractKey) { it }
+): Stateful<Incremental<K, State<T>>> = associateIncrementally(extractKey) { _, v -> v }

@@ -22,7 +22,7 @@ sealed class PositiveButtonState {
     data object Gone : PositiveButtonState()
 
     // Confirmation button after auth
-    data object Confirm : PositiveButtonState()
+    data class Confirm(val text: String) : PositiveButtonState()
 
     // Try again button after failure
     data object TryAgain : PositiveButtonState()

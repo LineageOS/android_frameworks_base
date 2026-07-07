@@ -176,12 +176,7 @@ flag {
     bug: "464275874"
 }
 
-flag {
-    name: "holdback_atomic_traversal_barrier"
-    namespace: "system_performance"
-    description: "Holdback study for atomic_traversal_barrier feature."
-    bug: "503416899"
-}
+
 
 flag {
   name: "called_from_wrong_thread_listener_api"
@@ -248,6 +243,7 @@ flag {
 
 flag {
   name: "forward_text_selection_to_systemui"
+  is_exported: true
   namespace: "toolkit"
   description: "Forward text selection to SysUI for TextClassification"
   bug: "494071416"

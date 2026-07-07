@@ -103,6 +103,7 @@ class DirtyBitAssignerTest {
 
     private fun runAssigner(types: List<TrackedType>, fields: List<TrackedField>): TrackedGraph {
         val graph = TrackedGraph(types, fields)
+        PolymorphismAnalyzer().analyze(graph)
         ImmutabilityAnalyzer().analyze(graph)
         DirtyBitAssigner().assign(graph)
         return graph

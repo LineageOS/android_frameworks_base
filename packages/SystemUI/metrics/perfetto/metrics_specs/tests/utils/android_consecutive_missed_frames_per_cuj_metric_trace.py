@@ -14,7 +14,7 @@
 # limitations under the License.
 
 from metrics_specs.tests.utils import trace_proto_builder
-from perfetto.protos.perfetto.trace.perfetto_trace_pb2 import Trace
+from protos.perfetto.trace.trace_pb2 import Trace
 
 SYSUI_PID = 5000
 SYSUI_PACKAGE = "com.android.systemui"

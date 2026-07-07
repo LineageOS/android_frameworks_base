@@ -16,6 +16,7 @@
 
 package com.android.systemui.screencapture.record.control.shared.model
 
+import android.net.Uri
 import android.os.Parcel
 import android.os.Parcelable
 
@@ -28,10 +29,21 @@ data class RecordingUiParameters(
     val deviceAudio: BooleanSetting = BooleanSetting(),
     val isScreenshotAllowed: Boolean = true,
     val shouldShowPostRecording: Boolean = true,
-    val recordingTargets: List<Int> =
-        listOf(RecordingTarget.ENTIRE_SCREEN, RecordingTarget.SINGLE_APP),
+    val recordingTargets: Set<Int> =
+        setOf(RecordingTarget.ENTIRE_SCREEN, RecordingTarget.SINGLE_APP),
     @param:RecordingTarget @field:RecordingTarget val defaultRecordingTarget: Int? = null,
+    val outputUri: Uri? = null,
 ) : Parcelable {
+
+    init {
+        require(recordingTargets.isNotEmpty()) {
+            "At least one recording target must be available for recording"
+        }
+        require(defaultRecordingTarget == null || defaultRecordingTarget in recordingTargets) {
+            "defaultRecordingTarget must be from recordingTargets when set"
+        }
+    }
+
     constructor(
         parcel: Parcel
     ) : this(
@@ -42,8 +54,9 @@ data class RecordingUiParameters(
         deviceAudio = parcel.getParcelable<BooleanSetting>() ?: BooleanSetting(),
         isScreenshotAllowed = parcel.readBoolean(),
         shouldShowPostRecording = parcel.readBoolean(),
-        recordingTargets = parcel.createIntArray()?.toList() ?: emptyList(),
+        recordingTargets = parcel.createIntArray()?.toSet() ?: emptySet(),
         defaultRecordingTarget = if (parcel.readBoolean()) parcel.readInt() else null,
+        outputUri = if (parcel.readBoolean()) parcel.getParcelable<Uri>() else null,
     )
 
     override fun describeContents(): Int = 0
@@ -59,6 +72,8 @@ data class RecordingUiParameters(
         dest.writeIntArray(recordingTargets.toIntArray())
         dest.writeBoolean(defaultRecordingTarget != null)
         if (defaultRecordingTarget != null) dest.writeInt(defaultRecordingTarget)
+        dest.writeBoolean(outputUri != null)
+        if (outputUri != null) dest.writeParcelable(outputUri, flags)
     }
 
     companion object {

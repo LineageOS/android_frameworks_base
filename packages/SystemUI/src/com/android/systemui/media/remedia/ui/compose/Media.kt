@@ -1660,6 +1660,7 @@ private fun ContentScope.Metadata(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
+    val hasSubtitle = subtitle.isNotBlank()
     // This element can be animated when switching between scenes inside a media card.
     Element(key = Media.Elements.Metadata, modifier = modifier) {
         // When the title and/or subtitle change, crossfade between the old and the new.
@@ -1675,30 +1676,34 @@ private fun ContentScope.Metadata(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isExplicit) {
-                        Icon(
-                            icon =
-                                Icon.Resource(
-                                    resId = R.drawable.ic_media_explicit_indicator,
-                                    contentDescription = null,
-                                ),
-                            modifier =
-                                Modifier.sysuiResTag(MediaRes.EXPLICIT_INDICATOR)
-                                    .padding(end = 8.dp)
-                                    .size(13.dp),
-                            tint = color,
-                        )
-                    }
+                if (isExplicit || hasSubtitle) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (isExplicit) {
+                            Icon(
+                                icon =
+                                    Icon.Resource(
+                                        resId = R.drawable.ic_media_explicit_indicator,
+                                        contentDescription = null,
+                                    ),
+                                modifier =
+                                    Modifier.sysuiResTag(MediaRes.EXPLICIT_INDICATOR)
+                                        .padding(end = 8.dp)
+                                        .size(13.dp),
+                                tint = color,
+                            )
+                        }
 
-                    Text(
-                        text = subtitle,
-                        modifier = Modifier.sysuiResTag(MediaRes.ARTIST),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = color,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                        if (hasSubtitle) {
+                            Text(
+                                text = subtitle,
+                                modifier = Modifier.sysuiResTag(MediaRes.ARTIST),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = color,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }

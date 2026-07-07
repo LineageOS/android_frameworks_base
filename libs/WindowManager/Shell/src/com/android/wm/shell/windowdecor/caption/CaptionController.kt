@@ -158,6 +158,12 @@ abstract class CaptionController<T>(
     }
 
     /**
+     * Whether the caption surface should be excluded from the task snapshot (e.g. the one used in
+     * recents).
+     */
+    abstract fun shouldExcludeCaptionFromTaskSnapshot(): Boolean
+
+    /**
      * Called by [WindowDecoration2] to trigger a new relayout to update the caption and its views.
      */
     open fun relayout(
@@ -199,19 +205,24 @@ abstract class CaptionController<T>(
                     localCaptionBounds = localCaptionBounds,
                 )
             val touchableRegion =
-                CaptionRegionHelper.calculateLimitedTouchableRegion(
-                    context = decorWindowContext,
-                    taskInfo = taskInfo,
-                    displayExclusionRegion = params.displayExclusionRegion,
-                    elements = elements,
-                    localCaptionBounds = localCaptionBounds,
-                )
+                if (shouldShowCaptionProtected(params.shouldForceShowCaption)) {
+                    CaptionRegionHelper.calculateLimitedTouchableRegion(
+                        context = decorWindowContext,
+                        taskInfo = taskInfo,
+                        displayExclusionRegion = params.displayExclusionRegion,
+                        elements = elements,
+                        localCaptionBounds = localCaptionBounds,
+                    )
+                } else {
+                    Region()
+                }
+            val excludeCaptionFromTaskSnapshot = shouldExcludeCaptionFromTaskSnapshot()
 
             ProtoLog.d(
                 WM_SHELL_WINDOW_DECORATION,
                 "relayout with taskBounds=%s captionSize=%dx%d captionTopPadding=%d " +
                     "captionX=%d captionY=%d elements=%s customizableCaptionRegion=%s " +
-                    "touchableRegion=%s",
+                    "touchableRegion=%s excludeCaptionFromTaskSnapshot=%b",
                 taskBounds,
                 captionHeight,
                 captionWidth,
@@ -221,6 +232,7 @@ abstract class CaptionController<T>(
                 elements,
                 customizableCaptionRegion.toReadableString(),
                 touchableRegion,
+                excludeCaptionFromTaskSnapshot,
             )
 
             updateCaptionContainerSurface(
@@ -229,6 +241,7 @@ abstract class CaptionController<T>(
                 captionWidth,
                 captionHeight,
                 captionX,
+                excludeFromTaskSnapshot = excludeCaptionFromTaskSnapshot,
             )
             updateCaptionInsets(
                 params = params,
@@ -389,6 +402,7 @@ abstract class CaptionController<T>(
         captionWidth: Int,
         captionHeight: Int,
         captionX: Int,
+        excludeFromTaskSnapshot: Boolean,
     ) {
         val captionSurface = captionViewHost?.surfaceControl ?: return
         startT
@@ -399,14 +413,16 @@ abstract class CaptionController<T>(
             .show(captionSurface)
         val layers = arrayOf<SurfaceControl?>(captionSurface)
         clearExcludeLayerJob()
-        setExcludeLayerJob =
-            bgScope.launch {
-                synchronized(taskOrganizer) {
-                    if (layers[0]?.isValid == true) {
-                        taskOrganizer.setExcludeLayersFromTaskSnapshot(taskInfo.token, layers)
+        if (excludeFromTaskSnapshot) {
+            setExcludeLayerJob =
+                bgScope.launch {
+                    synchronized(taskOrganizer) {
+                        if (layers[0]?.isValid == true) {
+                            taskOrganizer.setExcludeLayersFromTaskSnapshot(taskInfo.token, layers)
+                        }
                     }
                 }
-            }
+        }
     }
 
     /**
@@ -439,12 +455,10 @@ abstract class CaptionController<T>(
                 token = taskInfo.token,
                 owner = insetsOwner,
                 frame = captionInsets,
-                taskFrame = null,
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
-                excludedFromAppBounds = false,
             )
         if (newInsets != windowDecorationInsets) {
             windowDecorationInsets = newInsets.apply { update(wct) }
@@ -500,12 +514,10 @@ abstract class CaptionController<T>(
                 taskInfo.token,
                 insetsOwner,
                 captionInsetsRect,
-                taskBounds,
                 boundingRects,
                 insetsBoundingRects,
                 params.insetSourceFlags,
                 params.isInsetSource,
-                params.shouldSetAppBounds,
             )
         if (newInsets != captionInsets) {
             // Add or update this caption as an insets source.

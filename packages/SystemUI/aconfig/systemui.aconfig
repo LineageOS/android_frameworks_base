@@ -68,13 +68,6 @@ flag {
 }
 
 flag {
-    name: "aod_notif_icon_outline"
-    namespace: "systemui"
-    description: "Adds a hairline circle around the app icon for promoted notifications on AOD."
-    bug: "475234641"
-}
-
-flag {
     name: "async_notification_launch_ipc"
     namespace: "systemui"
     description: "Makes StatusBarNotificationActivityStarter do binder transactions on background"
@@ -1053,13 +1046,6 @@ flag {
     namespace: "systemui"
     description: "Enables the region recording option on large screen devices."
     bug: "450918585"
-}
-
-flag {
-    name: "large_screen_screencapture"
-    namespace: "systemui"
-    description: "Enables the pre and post capture UI and the Quick Settings button for the Large Screen screen capture feature."
-    bug: "412421893"
 }
 
 flag {
@@ -2134,6 +2120,13 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "supervision_lockscreen_scene"
+    namespace: "systemui"
+    description: "Enables the Supervision scene between lockscreen and gone when device supervision is active."
+    bug: "529890580"
 }
 
 flag {

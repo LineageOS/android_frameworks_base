@@ -22,6 +22,7 @@ import com.android.keyguard.domain.interactor.keyguardKeyboardInteractor
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
+import com.android.systemui.biometrics.domain.interactor.facePropertyInteractor
 import com.android.systemui.bouncer.domain.interactor.bouncerActionButtonInteractor
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.simBouncerInteractor
@@ -47,9 +48,7 @@ import com.android.systemui.user.ui.viewmodel.userSwitcherViewModel
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 
 val Kosmos.bouncerUserActionsViewModel by Fixture {
-    BouncerUserActionsViewModel(
-        bouncerInteractor = bouncerInteractor,
-    )
+    BouncerUserActionsViewModel(bouncerInteractor = bouncerInteractor)
 }
 
 val Kosmos.bouncerUserActionsViewModelFactory by Fixture {
@@ -86,6 +85,7 @@ val Kosmos.bouncerOverlayContentViewModel by Fixture {
         foldPostureViewModelFactory = foldPostureViewModelFactory,
         deviceProvisioningInteractor = deviceProvisioningInteractor,
         pointerDeviceInteractor = pointerDeviceInteractor,
+        facePropertyInteractor = facePropertyInteractor,
     )
 }
 

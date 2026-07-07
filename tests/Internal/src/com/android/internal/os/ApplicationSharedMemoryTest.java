@@ -23,6 +23,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.SmallTest;
@@ -118,12 +119,14 @@ public class ApplicationSharedMemoryTest {
     }
 
     @Test
+    @DisabledOnRavenwood(reason = "System features cache not supported on host yet")
     public void canReadSystemFeatures() throws IOException {
         ApplicationSharedMemory instance = ApplicationSharedMemory.getInstance();
         assertThat(instance.readSystemFeaturesCache()).isNotEmpty();
     }
 
     @Test
+    @DisabledOnRavenwood(reason = "System features cache not supported on host yet")
     public void systemFeaturesShareMemory() throws IOException {
         ApplicationSharedMemory instance1 = ApplicationSharedMemory.create();
 
@@ -138,6 +141,7 @@ public class ApplicationSharedMemoryTest {
     }
 
     @Test
+    @DisabledOnRavenwood(reason = "System features cache not supported on host yet")
     public void systemFeaturesAreWriteOnce() throws IOException {
         ApplicationSharedMemory instance1 = ApplicationSharedMemory.create();
 

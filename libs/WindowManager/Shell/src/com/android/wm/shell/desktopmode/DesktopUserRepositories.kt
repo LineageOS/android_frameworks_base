@@ -20,7 +20,6 @@ import android.content.Context
 import android.content.pm.UserInfo
 import android.os.UserManager
 import android.util.SparseArray
-import android.window.DesktopExperienceFlags
 import androidx.core.util.forEach
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
@@ -140,19 +139,35 @@ class DesktopUserRepositories(
     }
 
     override fun onUserChanged(newUserId: Int, userContext: Context) {
-        logD("onUserChanged previousUserId=%d, newUserId=%d", userId, newUserId)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onUserChanged previousUserId=%d, newUserId=%d",
+            userId,
+            newUserId,
+        )
         userId = newUserId
         sanitizeUsers()
     }
 
     override fun onUserProfilesChanged(profiles: MutableList<UserInfo>) {
-        logD("onUserProfilesChanged profiles=%s", profiles.toString())
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onUserProfilesChanged profiles=%s",
+            profiles.joinToString(separator = ", ", prefix = "[", postfix = "]") {
+                "${it.id}:${it.flags.toUInt().toString(radix = 16)}"
+            },
+        )
         // TODO(b/366397912): Remove all persisted profile data when the profile changes.
         if (profiles.isEmpty()) return
-        val parentUserId = profiles.find { it.isFull }?.id ?: run {
-            logW("onUserProfilesChanged: Could not find parent user in profiles.")
-            userId
-        }
+        val parentUserId =
+            profiles.find { it.isFull }?.id
+                ?: run {
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "onUserProfilesChanged: Could not find parent user in profiles.",
+                    )
+                    userId
+                }
         userIdToProfileIdsMap[parentUserId] = profiles.map { it.id }
     }
 
@@ -168,7 +183,8 @@ class DesktopUserRepositories(
             try {
                 persistentRepository.removeUsers(usersToDelete)
             } catch (exception: Exception) {
-                logE(
+                ProtoLog.e(
+                    WM_SHELL_DESKTOP_MODE,
                     "An exception occurred while updating the persistent repository \n%s",
                     exception.stackTrace,
                 )
@@ -179,27 +195,6 @@ class DesktopUserRepositories(
     /** Execute the provided callback for all repositories. */
     fun forAllRepositories(repositoryCallback: (DesktopRepository) -> Unit) =
         desktopRepoByUserId.forEach { _, repository -> repositoryCallback(repository) }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logE(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     companion object {
         private const val TAG = "DesktopUserRepositories"

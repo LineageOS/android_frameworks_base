@@ -48,8 +48,7 @@ constructor(
     }
 
     init {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_APP_COMPAT, "$TAG: Initializing LetterboxCommandHandler")
+        ProtoLog.v(WM_SHELL_APP_COMPAT, "Initializing LetterboxCommandHandler")
         shellInit.addInitCallback(
             { shellCommandHandler.addCommandCallback("letterbox", this, this) },
             this,

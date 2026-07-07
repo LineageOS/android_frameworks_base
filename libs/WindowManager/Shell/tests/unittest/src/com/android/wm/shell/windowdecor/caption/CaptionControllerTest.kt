@@ -57,6 +57,7 @@ import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.never
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -109,7 +110,9 @@ class CaptionControllerTest : ShellTestCase() {
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
                     testScope = testScope.backgroundScope,
-                )
+                ).apply {
+                    shouldExcludeCaptionFromTaskSnapshotValue = true
+                }
 
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -142,7 +145,9 @@ class CaptionControllerTest : ShellTestCase() {
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
                     testScope = testScope.backgroundScope,
-                )
+                ).apply {
+                    shouldExcludeCaptionFromTaskSnapshotValue = true
+                }
 
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -159,6 +164,41 @@ class CaptionControllerTest : ShellTestCase() {
                 wct = mock<WindowContainerTransaction>(),
             )
             doReturn(false).whenever(mockSurfaceControl).isValid
+            runCurrent()
+
+            verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
+        }
+
+    @Test
+    fun relayout_excludeCaptionFromTaskSnapshot_doesNotExcludeLayers() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                ).apply {
+                    shouldExcludeCaptionFromTaskSnapshotValue = false
+                }
+
+            val params =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                )
+            target.relayout(
+                params = params,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = mock<WindowContainerTransaction>(),
+            )
             runCurrent()
 
             verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
@@ -423,6 +463,49 @@ class CaptionControllerTest : ShellTestCase() {
                     any<Insets>(),
                     anyOrNull<Array<InsetsBoundingRect>>(),
                     any<Int>(),
+                )
+        }
+
+    @Test
+    fun relayout_captionInvisible_setsEmptyTouchableRegion() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                )
+            val params =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    isCaptionVisible = false,
+                )
+
+            target.relayout(
+                params = params,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = mock<WindowContainerTransaction>(),
+            )
+            runCurrent()
+
+            // Verify updateView on viewHost was called with an empty touchable region
+            verify(mockViewHost)
+                .updateView(
+                    eq(taskInfo.token),
+                    any(),
+                    any(),
+                    any(),
+                    check { region -> assertTrue(region?.isEmpty == true) },
+                    anyOrNull(),
+                    anyOrNull(),
                 )
         }
 

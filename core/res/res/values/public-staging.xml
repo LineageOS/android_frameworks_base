@@ -152,6 +152,9 @@
     <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
     <public name="lookUp" />
     <public name="removed_config_textLookUpPackageName" />
+    <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+     @hide @SystemApi -->
+    <public name="config_defaultSearchEngine" />
   </staging-public-group>
 
   <staging-public-group type="dimen" first-id="0x01970000">

@@ -132,11 +132,11 @@ import com.android.server.companion.devicepresence.ObservableUuid;
 import com.android.server.companion.devicepresence.ObservableUuidStore;
 import com.android.server.companion.devicetrust.BluetoothPasskeyProvider;
 import com.android.server.companion.devicetrust.RandomKeyProvider;
+import com.android.server.companion.devicetrust.TrustKeyStore;
 import com.android.server.companion.devicetrust.TrustPairingInitiatorProcessor;
 import com.android.server.companion.devicetrust.TrustPairingResponderProcessor;
 import com.android.server.companion.devicetrust.TrustResumptionProcessor;
 import com.android.server.companion.devicetrust.TrustedDeviceProcessor;
-import com.android.server.companion.devicetrust.TrustKeyStore;
 import com.android.server.companion.devicetrust.TrustedDeviceStore;
 import com.android.server.companion.powerexemption.CompanionExemptionProcessor;
 import com.android.server.companion.powerexemption.CompanionExemptionStore;
@@ -439,12 +439,7 @@ public class CompanionDeviceManagerService extends SystemService {
                         ActivityManagerInternal.class);
                 int procState = amInternal.getUidProcessState(callingUid);
                 if (procState != ActivityManager.PROCESS_STATE_TOP) {
-                    if (Flags.associationForegroundVerification()) {
-                        throw new SecurityException("Caller must be in foreground to associate");
-                    } else {
-                        Slog.wtf(TAG, "Companion app association allowed from background: "
-                                + "packageName=" + packageName + ", uid=" + callingUid);
-                    }
+                    throw new SecurityException("Caller must be in foreground to associate");
                 }
             }
 
@@ -949,8 +944,12 @@ public class CompanionDeviceManagerService extends SystemService {
             if (association == null) {
                 return false;
             }
-            return System.currentTimeMillis() - association.getTimeApprovedMs()
-                    < PAIR_WITHOUT_PROMPT_WINDOW_MS;
+            // Clamp to a non-negative delta so wall-clock rollback cannot re-open
+            // an expired consent window. A persisted wall-clock timestamp cannot
+            // safely be compared with elapsedRealtime() across reboots, so the
+            // clamp is the minimal correct change.
+            final long delta = System.currentTimeMillis() - association.getTimeApprovedMs();
+            return delta >= 0 && delta < PAIR_WITHOUT_PROMPT_WINDOW_MS;
         }
 
         @Override

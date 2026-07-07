@@ -15,7 +15,8 @@
 
 # The content of this file is copied from external/perfetto/test/synth_common.py
 from typing import Optional
-from perfetto.protos.perfetto.trace.perfetto_trace_pb2 import Trace
+from protos.perfetto.trace.trace_pb2 import Trace
+from frameworks_native_trace_packet_pb2 import FrameworksNativeTracePacket
 
 TYPE_SLICE_BEGIN = 1
 TYPE_SLICE_END = 2
@@ -495,7 +496,8 @@ class TraceProtoBuilder(object):
         """
         packet = self.add_packet()
         packet.timestamp = ts
-        event = packet.frame_timeline_event.expected_surface_frame_start
+        event = packet.Extensions[
+            FrameworksNativeTracePacket.frame_timeline_event].expected_surface_frame_start
         if token != -1 and display_frame_token != -1:
             event.cookie = cookie
             event.token = token
@@ -539,7 +541,8 @@ class TraceProtoBuilder(object):
         """
         packet = self.add_packet()
         packet.timestamp = ts
-        event = packet.frame_timeline_event.actual_surface_frame_start
+        event = packet.Extensions[
+            FrameworksNativeTracePacket.frame_timeline_event].actual_surface_frame_start
         if token != -1 and display_frame_token != -1:
             event.cookie = cookie
             event.token = token
@@ -567,7 +570,7 @@ class TraceProtoBuilder(object):
         """
         packet = self.add_packet()
         packet.timestamp = ts
-        event = packet.frame_timeline_event.frame_end
+        event = packet.Extensions[FrameworksNativeTracePacket.frame_timeline_event].frame_end
         event.cookie = cookie
 
     def add_binder_transaction(self, transaction_id: int, ts_start: int, ts_end: int, tid: int,

@@ -414,6 +414,8 @@ all_tests=()
 host_tests=(
     hoststubgentest
     tiny-framework-dump-test
+    tiny-framework-dump-default-keep-test
+    tiny-framework-dump-default-throw-test
     hoststubgen-invoke-test
     ravenwood-stats-checker
     ravenhelpertest

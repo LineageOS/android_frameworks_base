@@ -23,8 +23,6 @@ import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.TransitionRequestInfo.WindowingLayerChange
 import android.window.WindowContainerTransaction
-import com.android.internal.protolog.ProtoLog
-import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOWING_LAYER
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 
@@ -75,29 +73,5 @@ class NormalAppLayerHandler(
 
     internal companion object {
         private const val TAG = "NormalAppLayer"
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        @JvmStatic
-        internal fun logV(message: String, vararg args: Any?) {
-            // protolog:skip-transform
-            ProtoLog.v(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
-        }
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        @JvmStatic
-        internal fun logW(message: String, vararg args: Any?) {
-            // protolog:skip-transform
-            ProtoLog.w(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
-        }
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        @JvmStatic
-        internal fun logE(message: String, vararg args: Any?) {
-            // protolog:skip-transform
-            ProtoLog.e(WM_SHELL_WINDOWING_LAYER, "%s: $message", TAG, *args)
-        }
     }
 }

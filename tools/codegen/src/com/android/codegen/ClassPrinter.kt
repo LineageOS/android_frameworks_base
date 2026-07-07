@@ -112,7 +112,8 @@ class ClassPrinter(
             DataClassSuppressConstDefs,
         MaySetToNull,
         Each,
-        DataClass
+        DataClass,
+        Hide
     )
     val knownNonValidationAnnotations = internalAnnotations + Each + Nullable
 

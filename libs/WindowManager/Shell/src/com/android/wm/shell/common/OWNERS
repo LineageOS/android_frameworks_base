@@ -1,2 +1,5 @@
 madym@google.com
 hwwang@google.com
+
+# Files related to input method handling
+per-file DisplayImeController*, ImeListener* = file:/services/core/java/com/android/server/inputmethod/OWNERS

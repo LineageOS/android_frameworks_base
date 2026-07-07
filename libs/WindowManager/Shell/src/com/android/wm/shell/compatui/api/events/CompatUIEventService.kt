@@ -43,10 +43,9 @@ constructor(
     /** Subscribes a Void consumer (fire-and-forget) to a specific event type. */
     fun <E : CompatUIBaseEvent> subscribe(eventType: Class<E>, consumer: CompatUIEventConsumer<E>) {
         consumerMap[eventType] = consumer
-        // protolog:skip-transform
         ProtoLog.v(
             ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-            "$TAG: Subscribed void consumer for event: %s",
+            "Subscribed void consumer for event: %s",
             eventType.simpleName,
         )
     }
@@ -57,10 +56,9 @@ constructor(
         consumer: CompatUICallbackEventConsumer<E, R>,
     ) {
         consumerMap[eventType] = consumer
-        // protolog:skip-transform
         ProtoLog.v(
             ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-            "$TAG: Subscribed callback consumer for event: %s",
+            "Subscribed callback consumer for event: %s",
             eventType.simpleName,
         )
     }
@@ -68,10 +66,9 @@ constructor(
     fun unsubscribe(eventType: Class<out CompatUIBaseEvent>) {
         val removed = consumerMap.remove(eventType)
         if (removed != null) {
-            // protolog:skip-transform
             ProtoLog.v(
                 ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-                "$TAG: Unsubscribed consumer for event: %s",
+                "Unsubscribed consumer for event: %s",
                 eventType.simpleName,
             )
         }
@@ -84,10 +81,9 @@ constructor(
     fun <E : CompatUIBaseEvent> postEvent(event: E) {
         val consumer = consumerMap[event.javaClass] as? ExecutionContextOwner
         if (consumer == null) {
-            // protolog:skip-transform
             ProtoLog.v(
                 ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-                "$TAG: No consumer for event: %s",
+                "No consumer for event: %s",
                 event.javaClass.simpleName,
             )
             return
@@ -104,10 +100,9 @@ constructor(
                     (consumer as CompatUICallbackEventConsumer<E, *>).process(event)
                 }
             } catch (e: Exception) {
-                // protolog:skip-transform
                 ProtoLog.v(
                     ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-                    "$TAG: Error processing event: %s %s",
+                    "Error processing event: %s %s",
                     event.javaClass.simpleName,
                     e,
                 )
@@ -126,20 +121,18 @@ constructor(
     fun <E : CompatUIBaseEvent, R> postEvent(event: E, callback: (R) -> Unit) {
         val consumer = consumerMap[event.javaClass]
         if (consumer == null) {
-            // protolog:skip-transform
             ProtoLog.v(
                 ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-                "$TAG: No consumer for event: %s",
+                "No consumer for event: %s",
                 event.javaClass.simpleName,
             )
             return
         }
 
         if (consumer !is CompatUICallbackEventConsumer<*, *>) {
-            // protolog:skip-transform
             ProtoLog.v(
                 ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-                "$TAG: Registered consumer for %s does not support callbacks.",
+                "Registered consumer for %s does not support callbacks.",
                 event.javaClass.simpleName,
             )
             return
@@ -154,10 +147,9 @@ constructor(
                 // 2. Post the result back to the Main Thread
                 mainExecutor.execute { callback(result) }
             } catch (e: Exception) {
-                // protolog:skip-transform
                 ProtoLog.v(
                     ShellProtoLogGroup.WM_SHELL_COMPAT_UI,
-                    "$TAG: Error processing callback event: %s %s",
+                    "Error processing callback event: %s %s",
                     event.javaClass.simpleName,
                     e,
                 )

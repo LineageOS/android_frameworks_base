@@ -208,7 +208,8 @@ class DesktopMinimizationTransitionHandler(
         val displayContext =
             change.taskInfo?.let { displayController.getDisplayContext(it.displayId) }
         if (displayContext == null) {
-            logW(
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
                 "displayContext is null for taskId=%d, displayId=%d",
                 change.taskInfo?.taskId,
                 change.taskInfo?.displayId,
@@ -241,12 +242,6 @@ class DesktopMinimizationTransitionHandler(
     }
 
     private companion object {
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        private fun logW(msg: String, vararg arguments: Any?) {
-            // protolog:skip-transform
-            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-        }
 
         private inline fun <K, V> Iterable<K>.associateWithNotNull(
             valueSelector: (K) -> V?

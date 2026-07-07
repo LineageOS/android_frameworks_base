@@ -262,7 +262,7 @@ public class TrustTokenManagerService extends SystemService {
             mMasterKey = masterKey;
             mClock = clock;
             mContext = context;
-            mRefreshScheduler = new TrustTokenRefreshService.Scheduler(context);
+            mRefreshScheduler = new TrustTokenRefreshService.Scheduler(context, clock);
             mRefreshScheduler.scheduleRegularRefresh();
             mCleanUpScheduler = new TrustTokenCleanUpService.Scheduler(context);
             mCleanUpScheduler.scheduleRegularCleanUp();
@@ -421,6 +421,15 @@ public class TrustTokenManagerService extends SystemService {
                 }
             } finally {
                 Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+            }
+        }
+
+        boolean canVerifyTokens() {
+            mTrustAnchorReadLock.lock();
+            try {
+                return mTrustAnchor != null;
+            } finally {
+                mTrustAnchorReadLock.unlock();
             }
         }
 
@@ -809,6 +818,16 @@ public class TrustTokenManagerService extends SystemService {
             // TODO(b/472383812): Implement this method.
             // TODO(b/472383812): Protect with permissions
             Slog.w(TAG, "updatePreparedIdentities is not yet implemented.");
+        }
+
+        @RequiresNoPermission
+        @Override
+        public boolean canVerifyTokens() {
+            try {
+                return impl().canVerifyTokens();
+            } catch (TrustTokenUnavailableException e) {
+                return false;
+            }
         }
 
         @PermissionManuallyEnforced

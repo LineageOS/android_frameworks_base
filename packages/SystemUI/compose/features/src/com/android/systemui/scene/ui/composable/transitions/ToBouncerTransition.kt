@@ -49,6 +49,7 @@ fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewMode
         fromContentSize.height * TO_BOUNCER_SWIPE_DISTANCE_FRACTION
     }
 
+    fade(Bouncer.Elements.FaceAuthRetryButton)
     fade(Bouncer.Elements.Background)
     if (viewModel.shouldDelayBouncerContent()) {
         val awaitDelay = viewModel::awaitShowBouncerContents

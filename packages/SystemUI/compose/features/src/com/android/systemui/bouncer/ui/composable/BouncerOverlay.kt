@@ -34,8 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +51,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.layout.ContainerConfig
 import com.android.compose.layout.containerize
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
 import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
@@ -69,6 +72,7 @@ object Bouncer {
         val Background = ElementKey("BouncerBackground")
         val BottomButtons = ElementKey("BouncerBottomButtons")
         val Content = ElementKey("BouncerContent")
+        val FaceAuthRetryButton = ElementKey("BouncerFaceAuthRetryButton")
     }
 
     object TestTags {
@@ -132,6 +136,10 @@ private fun ContentScope.BouncerOverlay(
             .fillMaxSize()
             // Block pointer events from reaching overlay framework and dismissing Bouncer
             .pointerInput(Unit) { detectTapGestures() }
+            .onKeyEvent(viewModel::onKeyEvent)
+            .thenIf(focusAnythingOnBouncer2()) {
+                Modifier.onFocusChanged { viewModel.onBouncerContentFocusChanged(it.hasFocus) }
+            }
     ) {
         Box(
             Modifier.then(
@@ -172,7 +180,10 @@ private fun ContentScope.BouncerOverlay(
             FaceAuthRetryButton(
                 viewModelFactory = faceAuthRetryButtonViewModelFactory,
                 isOnWallpaperBackground = isContainerized,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 36.dp),
+                modifier =
+                    Modifier.element(Bouncer.Elements.FaceAuthRetryButton)
+                        .align(Alignment.TopCenter)
+                        .padding(top = 36.dp),
             )
         }
     }

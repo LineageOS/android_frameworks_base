@@ -21,20 +21,19 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
-import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.annotation.WorkerThread;
 import android.app.Activity;
-import android.app.admin.flags.Flags;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -54,14 +53,13 @@ import android.system.keystore2.Domain;
 import android.system.keystore2.KeyDescriptor;
 import android.util.Log;
 
-import com.android.internal.util.Preconditions;
 import com.android.org.conscrypt.TrustedCertificateStore;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.io.ByteArrayInputStream;
 import java.io.Closeable;
 import java.io.Serializable;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.security.KeyPair;
 import java.security.Principal;
 import java.security.PrivateKey;
@@ -72,12 +70,12 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Collection;
-import java.util.concurrent.Executor;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -854,7 +852,6 @@ public final class KeyChain {
         if (keyPair != null) {
             return keyPair.getPrivate();
         }
-
         return null;
     }
 
@@ -866,7 +863,13 @@ public final class KeyChain {
     @Hide
     public static final String GRANT_ALIAS_PREFIX = "ks2_keychain_grant_id:";
 
-    private static KeyDescriptor getGrantDescriptor(String keyid) {
+    /**
+     * Returns the KeyDescriptor for a grant alias.
+     *
+     * @param keyid The grant alias.
+     * @return The KeyDescriptor, or null if the alias is invalid.
+     */
+    static KeyDescriptor getGrantDescriptor(String keyid) {
         KeyDescriptor result = new KeyDescriptor();
         result.domain = Domain.GRANT;
         result.blob = null;
@@ -906,18 +909,35 @@ public final class KeyChain {
             throw new KeyChainException(e);
         }
 
-        if (keyId == null) {
-            return null;
+        if (keyId != null) {
+            try {
+                return android.security.keystore2.AndroidKeyStoreProvider
+                        .loadAndroidKeyStoreKeyPairFromKeystore(
+                                KeyStore2.getInstance(),
+                                getGrantDescriptor(keyId));
+            } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
+                throw new KeyChainException(e);
+            }
         }
 
-        try {
-            return android.security.keystore2.AndroidKeyStoreProvider
-                    .loadAndroidKeyStoreKeyPairFromKeystore(
-                            KeyStore2.getInstance(),
-                            getGrantDescriptor(keyId));
-        } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
-            throw new KeyChainException(e);
+        if (android.security.Flags.enableDeviceCertificates()) {
+            KeyChainManager kcm = context.getSystemService(KeyChainManager.class);
+            if (kcm != null) {
+                String deviceKeyId = kcm.requestDevicePrivateKey(alias);
+                if (deviceKeyId != null) {
+                    try {
+                        return android.security.keystore2.AndroidKeyStoreProvider
+                                .loadAndroidKeyStoreKeyPairFromKeystore(
+                                        KeyStore2.getInstance(),
+                                        getGrantDescriptor(deviceKeyId));
+                    } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
+                        throw new KeyChainException(e);
+                    }
+                }
+            }
         }
+
+        return null;
     }
 
     /**
@@ -952,8 +972,26 @@ public final class KeyChain {
             throw new NullPointerException("alias == null");
         }
 
-        final byte[] certificateBytes;
-        final byte[] certChainBytes;
+        X509Certificate[] userChain = getUserCertificateChain(context, alias);
+
+        // Fallback: if not found in user KeyChain, check device KeyChain if enabled.
+        if (userChain == null && android.security.Flags.enableDeviceCertificates()) {
+            KeyChainManager keyChainManager = context.getSystemService(KeyChainManager.class);
+            if (keyChainManager != null) {
+                List<X509Certificate> chain = keyChainManager.getCertificateChain(alias,
+                        KeyChainManager.KEYPAIR_SCOPE_DEVICE);
+                return chain.isEmpty() ? null : chain.toArray(new X509Certificate[0]);
+            }
+        }
+
+        return userChain;
+    }
+
+    @Nullable
+    private static X509Certificate[] getUserCertificateChain(@NonNull Context context,
+            @NonNull String alias) throws KeyChainException, InterruptedException {
+        byte[] certificateBytes = null;
+        byte[] certChainBytes = null;
         try (KeyChainConnection keyChainConnection = bind(context.getApplicationContext())) {
             IKeyChainService keyChainService = keyChainConnection.getService();
             certificateBytes = keyChainService.getCertificate(alias);
@@ -968,16 +1006,22 @@ public final class KeyChain {
             throw new KeyChainException(e);
         }
 
+        List<X509Certificate> chain = parseCertificateChain(certificateBytes, certChainBytes);
+        return chain.toArray(new X509Certificate[0]);
+    }
+
+    @NonNull
+    static List<X509Certificate> parseCertificateChain(
+            @NonNull byte[] certificateBytes, @Nullable byte[] certChainBytes)
+            throws KeyChainException {
         try {
             X509Certificate leafCert = toCertificate(certificateBytes);
-            // If the keypair is installed with a certificate chain by either
-            // DevicePolicyManager.installKeyPair or CertInstaller, return that chain.
             if (certChainBytes != null && certChainBytes.length != 0) {
                 Collection<X509Certificate> chain = toCertificates(certChainBytes);
-                ArrayList<X509Certificate> fullChain = new ArrayList<>(chain.size() + 1);
+                List<X509Certificate> fullChain = new ArrayList<>(chain.size() + 1);
                 fullChain.add(leafCert);
                 fullChain.addAll(chain);
-                return fullChain.toArray(new X509Certificate[fullChain.size()]);
+                return fullChain;
             } else {
                 // If there isn't a certificate chain, either due to a pre-existing keypair
                 // installed before N, or no chain is explicitly installed under the new logic,
@@ -990,8 +1034,7 @@ public final class KeyChain {
                 // in that sense this change introduces no regression. Besides the returned chain
                 // is still valid so the consumer of the chain should have no problem verifying it.
                 TrustedCertificateStore store = new TrustedCertificateStore();
-                List<X509Certificate> chain = store.getCertificateChain(leafCert);
-                return chain.toArray(new X509Certificate[chain.size()]);
+                return store.getCertificateChain(leafCert);
             }
         } catch (CertificateException | RuntimeException e) {
             throw new KeyChainException(e);

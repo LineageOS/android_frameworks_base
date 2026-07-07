@@ -58,6 +58,7 @@ public final class RavenwoodNativeLoader {
             android.database.sqlite.SQLiteRawStatement.class,
             android.text.AndroidCharacter.class,
             android.text.Hyphenator.class,
+            com.android.internal.os.ApplicationSharedMemory.class,
             com.android.internal.util.VirtualRefBasePtr.class,
             android.view.KeyCharacterMap.class,
             android.view.KeyEvent.class,

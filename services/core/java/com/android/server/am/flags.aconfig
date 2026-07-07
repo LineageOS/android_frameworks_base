@@ -139,13 +139,6 @@ flag {
 }
 
 flag {
-    name: "limit_logcat_collection"
-    namespace: "stability"
-    description: "Limit the number of logcat logs included to fit in dropbox entries"
-    bug: "354138103"
-}
-
-flag {
     name: "enable_long_method_tracing_on_anr_timer"
     namespace: "stability"
     description: "Enable Long Method Tracing for ANR Timer"
@@ -231,14 +224,6 @@ flag {
     description: "Enable zram writeback after app compaction."
     bug: "450670546"
 }
-
-flag {
-    name: "log_zram_writeback_events"
-    namespace: "system_performance"
-    description: "Whether to log zram writeback events, regardless of whether the writeback is enabled."
-    bug: "450670546"
-}
-
 flag {
     name: "fgs_visibility_fix"
     namespace: "backstage_power"

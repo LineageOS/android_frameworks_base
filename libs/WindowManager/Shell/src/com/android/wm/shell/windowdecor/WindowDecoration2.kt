@@ -45,7 +45,6 @@ import android.window.TaskConstants
 import android.window.WindowContainerTransaction
 import androidx.core.content.res.use
 import com.android.app.tracing.traceSection
-import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
@@ -99,7 +98,8 @@ abstract class WindowDecoration2<T>(
     },
 ) : TaskLayerPropertyHandoverTarget, AutoCloseable where T : View, T : TaskFocusStateConsumer {
 
-    @VisibleForTesting var captionController: CaptionController<T>? = null
+    /** The controller responsible for managing the caption view and its interactions. */
+    var captionController: CaptionController<T>? = null
     /** Returns the display associated with the task. */
     var display: Display? = displayController.getDisplay(taskInfo.displayId)
     private var windowDecorConfig: Configuration? = null

@@ -220,7 +220,6 @@ import com.google.common.truth.Expect;
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
-
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Before;
@@ -1822,6 +1821,143 @@ public class DisplayManagerServiceTest {
                         + " group.",
                 displayGroupId1,
                 displayGroupId2);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+            Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS,
+            Flags.FLAG_VIRTUAL_SECONDARY_DISPLAYS,
+            com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE})
+    public void createVirtualDisplay_withAllowsContentModeSwitch_doesNotGetDeviceDisplayGroup()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_isDesktopModeSupported);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_canInternalDisplayHostDesktops);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setUniqueId("uniqueId --- no device display group")
+                        .setFlags(VIRTUAL_DISPLAY_FLAG_TRUSTED
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH);
+
+        int displayId =
+                localService.createVirtualDisplay(
+                        builder.build(),
+                        mMockAppToken /* callback */,
+                        virtualDevice /* virtualDeviceToken */,
+                        mock(DisplayWindowPolicyController.class),
+                        PACKAGE_NAME,
+                        Process.myUid());
+        verify(mMockProjectionService, never()).setContentRecordingSession(any(),
+                nullable(IMediaProjection.class));
+        int displayGroupId = localService.getDisplayInfo(displayId).displayGroupId;
+        assertEquals(Display.DEFAULT_DISPLAY_GROUP, displayGroupId);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+            Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS})
+    public void createVirtualDisplay_withoutAllowsContentModeSwitch_getsDeviceDisplayGroup()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_isDesktopModeSupported);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_canInternalDisplayHostDesktops);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setUniqueId("uniqueId --- gets device display group")
+                        .setFlags(VIRTUAL_DISPLAY_FLAG_TRUSTED);
+
+        int displayId =
+                localService.createVirtualDisplay(
+                        builder.build(),
+                        mMockAppToken /* callback */,
+                        virtualDevice /* virtualDeviceToken */,
+                        mock(DisplayWindowPolicyController.class),
+                        PACKAGE_NAME,
+                        Process.myUid());
+        verify(mMockProjectionService, never()).setContentRecordingSession(any(),
+                nullable(IMediaProjection.class));
+        int displayGroupId = localService.getDisplayInfo(displayId).displayGroupId;
+        assertNotEquals(Display.DEFAULT_DISPLAY_GROUP, displayGroupId);
+    }
+
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
+    @DisableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS)
+    public void createVirtualDisplay_connectedDisplaysInDmsDisabled_getsDeviceDisplayGroup()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_isDesktopModeSupported);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_canInternalDisplayHostDesktops);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setUniqueId("uniqueId --- gets device display group")
+                        .setFlags(VIRTUAL_DISPLAY_FLAG_TRUSTED
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH);
+
+        int displayId =
+                localService.createVirtualDisplay(
+                        builder.build(),
+                        mMockAppToken /* callback */,
+                        virtualDevice /* virtualDeviceToken */,
+                        mock(DisplayWindowPolicyController.class),
+                        PACKAGE_NAME,
+                        Process.myUid());
+        verify(mMockProjectionService, never()).setContentRecordingSession(any(),
+                nullable(IMediaProjection.class));
+        int displayGroupId = localService.getDisplayInfo(displayId).displayGroupId;
+        assertNotEquals(Display.DEFAULT_DISPLAY_GROUP, displayGroupId);
     }
 
     @Test
@@ -6524,8 +6660,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeSimpleEvents() {
+    public void testAddEvent_mergeSimpleEvents() {
         // Add two different, simple, mergeable events for the same display.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6548,8 +6683,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_noMergeForDifferentDisplays() {
+    public void testAddEvent_noMergeForDifferentDisplays() {
         // Add events for two different displays.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6569,8 +6703,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeWithInterleavedEvents() {
+    public void testAddEvent_mergeWithInterleavedEvents() {
         // Add events for Display 1, then Display 2, then Display 1 again.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6599,8 +6732,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_noMergeForCriticalEvents() {
+    public void testAddEvent_noMergeForCriticalEvents() {
         // Add two different, non-mergeable events.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_ADDED);
@@ -6623,8 +6755,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeSimpleIntoCritical_criticalBeforeSimple() {
+    public void testAddEvent_mergeSimpleIntoCritical_criticalBeforeSimple() {
         // Add a simple event after a critical one.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_ADDED);
@@ -6647,8 +6778,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_noMergeCriticalIntoSimple_simpleBeforeCritical() {
+    public void testAddEvent_noMergeCriticalIntoSimple_simpleBeforeCritical() {
         // Add a critical event after a simple one.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
@@ -6672,8 +6802,7 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING)
-    public void testAddEvent_mergingEnabled_mergeMultipleCombinedMasks() {
+    public void testAddEvent_mergeMultipleCombinedMasks() {
         // Add two events, both with combined masks of simple events.
         int addedMask1 = mCallbackRecord.addDisplayEvents(DISPLAY_ID_1,
                 DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED

@@ -182,8 +182,6 @@ public class TrustResumptionProcessor {
 
         Slog.d(TAG, "Trust resumption message received and verified successfully on role=["
                 + role + "], associationId=[" + associationId + "]");
-        mAssociationStore.updateAssociation(associationId,
-                a -> new AssociationInfo.Builder(a).setTrusted(true).build());
         byte[] newSessionUnique = transport.getSessionKey();
         if (newSessionUnique != null) {
             synchronized (mLock) {
@@ -196,6 +194,8 @@ public class TrustResumptionProcessor {
                 checkAndCompleteTrustResumptionLocked(associationId);
             }
         }
+        mAssociationStore.updateAssociation(associationId,
+                a -> new AssociationInfo.Builder(a).setTrusted(true).build());
     }
 
     private void handleResumptionFailure(int associationId) {

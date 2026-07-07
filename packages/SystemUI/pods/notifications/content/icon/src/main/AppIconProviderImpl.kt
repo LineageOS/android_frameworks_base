@@ -33,7 +33,6 @@ import com.android.launcher3.icons.mono.ColorList
 import com.android.launcher3.icons.mono.MonoIconThemeController
 import com.android.launcher3.util.UserIconInfo
 import com.android.systemui.Dumpable
-import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.dump.util.asIndenting
@@ -167,7 +166,7 @@ constructor(
             userHandle = null, // these aren't badged, so they don't need to be sharded by user
             drawableInstanceKey = "SKELETON",
             createDrawable = {
-                it.createIconDrawable(themed = true, outlined = Flags.aodNotifIconOutline())
+                it.createIconDrawable(themed = true, outlined = true)
             },
         ) {
             fetchAppIconBitmapInfo(skeletonIconFactory, packageName, userHandle)

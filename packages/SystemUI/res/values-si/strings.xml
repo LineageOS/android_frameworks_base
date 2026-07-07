@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"වැරදි මුරපදයකි"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"වැරදි උත්සාහයන් ගණන වැඩියි. තත්පර \n තත්පර <xliff:g id="NUMBER">%d</xliff:g>කින් නැවත උත්සාහ කරන්න."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"හදිසි අවස්ථාව"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"නැවත උත්සාහ කරන්න. <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>කින් <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> උත්සාහය."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"ඔබේ දත්ත මකනු ඇත"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"ඔබ ඊළඟ උත්සාහයේදී වැරදි රටාවක් ඇතුළු කළහොත්, මෙම උපාංගයෙහි දත්ත මකනු ඇත."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> සඳහා වෙනස තහවුරු කරන්න"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"තව බැලීමට ස්වයිප් කරන්න"</string>
     <string name="retry_face" msgid="416380073082560186">"මුහුණු සත්‍යාපනය නැවත උත්සාහ කරන්න"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"මුහුණෙන් අගුළු හැරීම නැවත උත්සාහ කරන්න"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"නිර්දේශ පූරණය කරමින්"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"මාධ්‍ය"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> සඳහා මෙම මාධ්‍ය පාලනය වසන්නද?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• අවම වශයෙන් එක් උපාංගයක් හෝ උපාංග පැනලයක් තිබේ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"සටහන් ගැනීමේ කෙටිමඟ භාවිතා කිරීමට පෙරනිමි සටහන් යෙදුමක් තෝරන්න"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"යෙදුම තෝරන්න"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"යෙදුම් කෙටිමඟ %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"යෙදුම දියත් කිරීම"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"යෙදුම් දියත් කිරීමේ කෙටිමඟ තනන්න"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"ඔබට යෙදුම් දියත් කිරීමේ කෙටිමං %1$dක් දක්වා තැනිය හැක. ඔබට තවත් කෙටිමං %2$dක් සෑදිය හැක.\nවින්‍යාස කිරීමට හෝ ඉවත් කිරීමට පවතින යෙදුම් දියත් කිරීමේ කෙටිමඟක් මත දිගු වේලාවක් ඔබා ගෙන සිටින්න."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ඔබ යෙදුම් දියත් කිරීමේ කෙටිමං %1$dක උපරිම සීමාවට ළඟා වී ඇත. කරුණාකර පවතින යෙදුම් දියත් කිරීමේ කෙටිමඟක් පළමුව මකන්න.\nවින්‍යාස කිරීමට හෝ ඉවත් කිරීමට පවතින යෙදුම් දියත් කිරීමේ කෙටිමඟක් මත දිගු වේලාවක් ඔබා ගෙන සිටින්න."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"යෙදුම තෝරන්න"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ස්ථාපිත සටහන් යෙදුම් අගුළු තිරයෙහි ඔබේ පවතින සටහන් වෙත ප්‍රවේශයට ඉඩ දිය හැක"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"හරි"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"අගුළු තිරයෙහි සටහන්"</string>

@@ -319,6 +319,12 @@ class FullscreenHeaderController(
                 onLayoutButtonHoverExit()
             }
 
+            if (hasGlobalFocus && !params.hasGlobalFocus) {
+                closeHandleMenu()
+                closeManageWindowsMenu()
+                closeLayoutMenu()
+            }
+
             hasCustomHeader.value = HeaderThemeResolver.isCustomHeader(params.runningTaskInfo)
             val captionLayout =
                 super.relayout(
@@ -342,15 +348,12 @@ class FullscreenHeaderController(
 
             updateViewHolder(hasGlobalFocus = params.hasGlobalFocus)
 
-            if (!params.hasGlobalFocus) {
-                closeHandleMenu()
-                closeManageWindowsMenu()
-                closeLayoutMenu()
-            }
 
             notifyCaptionStateChanged()
             return captionLayout
         }
+
+    override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
 
     override fun getCaptionTopPadding(): Int {
         val displayInsetsState = displayController.getInsetsState(taskInfo.displayId)

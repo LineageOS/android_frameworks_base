@@ -58,7 +58,6 @@ import org.mockito.kotlin.verifyNoInteractions
  */
 @Presubmit
 @RunWith(MockitoJUnitRunner::class)
-@EnableFlags(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
 class InputDeviceRemapperTests {
 
     @JvmField

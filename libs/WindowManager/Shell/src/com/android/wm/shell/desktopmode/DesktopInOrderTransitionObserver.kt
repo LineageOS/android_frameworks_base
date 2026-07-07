@@ -19,11 +19,9 @@ package com.android.wm.shell.desktopmode
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo
-import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.desktopmode.trampolines.TrampolineLaunchTransitionObserver
-import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import java.util.Optional
@@ -105,13 +103,6 @@ class DesktopInOrderTransitionObserver(
         desktopTasksTransitionObserver.ifPresent { it.onTransitionFinished(transition) }
 
         desktopModeLoggerTransitionObserver.onTransitionFinished(transition, aborted)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {

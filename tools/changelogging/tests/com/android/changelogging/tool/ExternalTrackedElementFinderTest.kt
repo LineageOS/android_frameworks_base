@@ -307,11 +307,13 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     containingClassFqn = "android.graphics.Point",
                     fieldTypeFqn = "int",
                     fieldName = "x",
+                    proto = listOf("android.internal.perfetto.protos.Point.PointProto.X"),
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Point",
                     fieldTypeFqn = "int",
                     fieldName = "y",
+                    proto = listOf("android.internal.perfetto.protos.Point.PointProto.Y"),
                 ),
             )
 
@@ -321,21 +323,25 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "left",
+                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.LEFT"),
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "top",
+                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.TOP"),
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "right",
+                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.RIGHT"),
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "bottom",
+                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.BOTTOM"),
                 ),
             )
 

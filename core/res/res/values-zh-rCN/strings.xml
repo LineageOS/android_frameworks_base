@@ -1308,8 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"撤销"</string>
     <string name="redo" msgid="7231448494008532233">"重做"</string>
     <string name="autofill" msgid="511224882647795296">"自动填充"</string>
-    <!-- no translation found for lookUp (2415826305167260229) -->
-    <skip />
+    <string name="lookUp" msgid="2415826305167260229">"查询"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"文字选择"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"添加到字典"</string>
     <string name="deleteText" msgid="4200807474529938112">"删除"</string>
@@ -1939,8 +1938,7 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"设置"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"正在切换为<xliff:g id="NAME">%1$s</xliff:g>…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"正在切换到新用户…"</string>
-    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
-    <skip />
+    <string name="user_switching_message_guest_user" msgid="8365344503261246007">"正在切换到访客会话…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"正在退出账号…"</string>
     <string name="owner_name" msgid="8713560351570795743">"机主"</string>
     <string name="guest_name" msgid="8502103277839834324">"访客"</string>
@@ -2220,10 +2218,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"有权访问您照片的应用"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"您的文件可能仍会在其他应用中显示"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"有权访问您文件的应用"</string>
-    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
-    <skip />
-    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
-    <skip />
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"您的消息可能仍会在其他应用中显示"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"有权访问您消息的应用"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"查看全部"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"继续"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"现在，您可以在“设置”中一次为多个应用添加应用锁"</string>
@@ -2753,17 +2749,22 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"点按即可查看提升解锁体验的小贴士"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"不闪烁"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"长按电源按钮即可将电视关机"</string>
-    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"家长进行的更新"</string>
+    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
+    <skip />
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”现已移除"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”现已可用"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"应用已暂停"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"您今天在此设备上已达到“<xliff:g id="APP_NAME">%1$s</xliff:g>”的使用时限。此时限由家长设置，将于明天重新开始计时。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"查看应用使用时限"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
+    <skip />
+    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
+    <skip />
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"投放到其他设备"</string>
-    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
-    <skip />
-    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
-    <skip />
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB 网络共享设备将无法正常工作"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"已连接的设备所使用的 USB 网络共享标准不受支持。请考虑改用 Wi-Fi。"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"可拖动分隔线"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"亮度当前由顶层应用控制，无法调整"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"无法调整此显示屏的亮度"</string>

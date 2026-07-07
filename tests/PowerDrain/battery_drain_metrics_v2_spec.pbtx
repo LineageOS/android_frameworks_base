@@ -1,0 +1,99 @@
+metric_template_spec {
+  id_prefix: "perfetto"
+  value_columns: "average_power_mW"
+  value_columns: "trace_duration_seconds"
+  value_columns: "calculated_charge_drain_uAh"
+  value_columns: "starting_battery_charge_uAh"
+  value_columns: "ending_battery_charge_uAh"
+  query: {
+    sql: {
+      sql: "
+        INCLUDE PERFETTO MODULE android.battery;
+        WITH all_samples AS (
+          SELECT ts, current_ua, voltage_uv, charge_uah
+          FROM android_battery_charge
+          WHERE current_ua IS NOT NULL AND voltage_uv IS NOT NULL
+        ),
+        all_intervals AS (
+          SELECT
+            ts,
+            -current_ua AS current_ua,
+            (-current_ua / 1e6) * (voltage_uv / 1e6) * 1e3 AS power_mw,
+            LEAD(ts) OVER (ORDER BY ts) - ts AS dur,
+            charge_uah
+          FROM all_samples
+        ),
+        discharge_start AS (
+          SELECT MIN(ts) AS ts_start
+          FROM all_samples
+          WHERE current_ua < 0
+        ),
+        discharge_end AS (
+          SELECT MIN(ts) AS ts_end
+          FROM all_samples, discharge_start
+          WHERE ts > ts_start AND current_ua >= 0
+        ),
+        filtered_intervals AS (
+          SELECT
+            ts,
+            current_ua,
+            power_mw,
+            dur,
+            charge_uah
+          FROM all_intervals, discharge_start, discharge_end
+          WHERE ts >= ts_start
+            AND (ts_end IS NULL OR ts < ts_end)
+        ),
+        ranked_intervals AS (
+          SELECT
+            *,
+            ROW_NUMBER() OVER (ORDER BY ts ASC) AS row_asc,
+            ROW_NUMBER() OVER (ORDER BY ts DESC) AS row_desc
+          FROM filtered_intervals
+        )
+        SELECT 1 AS dummy_key,
+          SUM(power_mw * dur) / SUM(dur) AS average_power_mW,
+          SUM(dur) / 1e9 AS trace_duration_seconds,
+          /* (3600 seconds/hour * 10^9 ns/second) = 3.6e12 */
+          SUM(current_ua * dur) / 3.6e12 AS calculated_charge_drain_uAh,
+          MAX(CASE WHEN row_asc = 1 THEN charge_uah END) AS starting_battery_charge_uAh,
+          MAX(CASE WHEN row_desc = 1 THEN charge_uah END) AS ending_battery_charge_uAh
+        FROM ranked_intervals;
+      "
+      column_names: "dummy_key"
+      column_names: "average_power_mW"
+      column_names: "trace_duration_seconds"
+      column_names: "calculated_charge_drain_uAh"
+      column_names: "starting_battery_charge_uAh"
+      column_names: "ending_battery_charge_uAh"
+    }
+    group_by: {
+      column_names: "dummy_key"
+      aggregates: {
+        column_name: "average_power_mW"
+        op: SUM
+        result_column_name: "average_power_mW"
+      }
+      aggregates: {
+        column_name: "trace_duration_seconds"
+        op: SUM
+        result_column_name: "trace_duration_seconds"
+      }
+      aggregates: {
+        column_name: "calculated_charge_drain_uAh"
+        op: SUM
+        result_column_name: "calculated_charge_drain_uAh"
+      }
+      aggregates: {
+        column_name: "starting_battery_charge_uAh"
+        op: SUM
+        result_column_name: "starting_battery_charge_uAh"
+      }
+      aggregates: {
+        column_name: "ending_battery_charge_uAh"
+        op: SUM
+        result_column_name: "ending_battery_charge_uAh"
+      }
+    }
+  }
+}

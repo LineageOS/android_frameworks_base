@@ -38,7 +38,6 @@ private constructor(
     private val insetsBoundingRects: List<InsetsBoundingRect> = emptyList(),
     @InsetsSource.Flags private val flags: Int = 0,
     private val shouldAddCaptionInset: Boolean = false,
-    private val appBoundsExclusion: AppBoundsExclusion? = null,
 ) {
     private sealed class Frame {
         abstract val height: Int
@@ -48,20 +47,16 @@ private constructor(
         data class Relative(override val height: Int) : Frame()
     }
 
-    private data class AppBoundsExclusion(val taskFrame: Rect)
-
     private val insetsId = InsetsSource.createId(owner, INDEX, WindowInsets.Type.captionBar())
 
     constructor(
         token: WindowContainerToken,
         owner: Binder,
         frame: Rect,
-        taskFrame: Rect? = null,
         boundingRects: List<Rect> = emptyList(),
         insetsBoundingRects: List<InsetsBoundingRect> = emptyList(),
         @InsetsSource.Flags flags: Int = 0,
         shouldAddCaptionInset: Boolean = false,
-        excludedFromAppBounds: Boolean = false,
     ) : this(
         token,
         owner,
@@ -70,7 +65,6 @@ private constructor(
         insetsBoundingRects,
         flags,
         shouldAddCaptionInset,
-        if (excludedFromAppBounds) AppBoundsExclusion(checkNotNull(taskFrame)) else null,
     )
 
     /** Updates the caption insets. */
@@ -78,7 +72,7 @@ private constructor(
         if (!shouldAddCaptionInset) return
         ProtoLog.d(
             WM_SHELL_WINDOW_DECORATION,
-            "update insets with id=%d for wc=%s with frame=%s, rects=%s, appBoundsExclusion=%s",
+            "update insets with id=%d for wc=%s with frame=%s, rects=%s",
             insetsId,
             token,
             frame,
@@ -87,7 +81,6 @@ private constructor(
             } else {
                 boundingRects
             },
-            appBoundsExclusion,
         )
         if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
             val rects: Array<InsetsBoundingRect>? =

@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"ভুল পাছৱৰ্ড"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"বহুসংখ্যক ভুল প্ৰয়াস।\n<xliff:g id="NUMBER">%d</xliff:g>ছেকেণ্ডত পুনৰ চেষ্টা কৰক।"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"জৰুৰীকালীন"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"আকৌ চেষ্টা কৰক। <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> টাৰ প্ৰয়াসৰ ভিতৰত <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> টা প্ৰয়াস।"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"আপোনাৰ ডেটা মচি পেলোৱা হ’ব"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"আপুনি পৰৱৰ্তী প্ৰয়াসত এটা ভুল আৰ্হি দিলে, এই ডিভাইচটোৰ ডেটা মচি পেলোৱা হ’ব।"</string>
@@ -1354,7 +1356,7 @@
     <string name="mobile_data" msgid="4564407557775397216">"ম’বাইল ডেটা"</string>
     <string name="mobile_data_text_format" msgid="6806501540022589786">"<xliff:g id="ID_1">%1$s</xliff:g> — <xliff:g id="ID_2">%2$s</xliff:g>"</string>
     <string name="mobile_carrier_text_format" msgid="8912204177152950766">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="MOBILE_DATA_TYPE">%2$s</xliff:g>"</string>
-    <string name="wifi_is_off" msgid="5389597396308001471">"ৱাই-ফাই অফ অৱস্থাত আছে"</string>
+    <string name="wifi_is_off" msgid="5389597396308001471">"ৱাই-ফাই অফ হৈ আছে"</string>
     <string name="bt_is_off" msgid="7436344904889461591">"ব্লুটুথ অফ আছে"</string>
     <string name="dnd_is_off" msgid="3185706903793094463">"অসুবিধা নিদিব অফ অৱস্থাত আছে"</string>
     <string name="dnd_is_on" msgid="7009368176361546279">"অসুবিধা নিদিব অন অৱস্থাত আছে"</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g>ৰ বাবে সলনি কৰাটো নিশ্চিত কৰক"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"অধিক চাবলৈ ছোৱাইপ কৰক"</string>
     <string name="retry_face" msgid="416380073082560186">"পুনৰ মুখমণ্ডলৰ বিশ্বাসযোগ্যতাৰ প্ৰমাণীকৰণ কৰিবলৈ চেষ্টা কৰক"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"পুনৰ মুখাৱয়বৰ জৰিয়তে আনলক কৰি চাওক"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"চুপাৰিছসমূহ ল’ড কৰি থকা হৈছে"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"মিডিয়া"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g>ৰ বাবে এই মিডিয়া নিয়ন্ত্ৰণটো লুকুৱাবনে?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• অতি কমেও এটা ডিভাইচ বা ডিভাইচৰ পেনেল উপলব্ধ"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"টোকা গ্ৰহণৰ শ্বৰ্টকাটটো ব্যৱহাৰ কৰিবলৈ এটা ডিফ’ল্ট টোকা গ্ৰহণৰ এপ্‌ বাছনি কৰক"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"এপ্‌ বাছনি কৰক"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"এপৰ শ্বৰ্টকাট %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"এপ্‌ লঞ্চ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"এপ্‌ লঞ্চ কৰাৰ শ্বৰ্টকাট সৃষ্টি কৰক"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"আপুনি %1$d টা পৰ্যন্ত এপ্‌ লঞ্চ কৰাৰ শ্বৰ্টকাট সৃষ্টি কৰিব পাৰে। আপুনি আৰু %2$d টা শ্বৰ্টকাট সৃষ্টি কৰিব পাৰে।\nকনফিগাৰ কৰিবলৈ বা আঁতৰাবলৈ পূৰ্বৰে পৰা থকা এপ্‌ লঞ্চৰ শ্বৰ্টকাটত দীঘলীয়াকৈ টিপক।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"আপুনি এপ্‌ লঞ্চ কৰাৰ শ্বৰ্টকাট সৃষ্টি কৰাৰ সৰ্বাধিক সীমাত উপনীত হৈছে। অনুগ্ৰহ কৰি প্ৰথমে পূৰ্বৰে পৰা থকা এপ্‌ লঞ্চৰ শ্বৰ্টকাট এটা মচক।\nকনফিগাৰ কৰিবলৈ বা আঁতৰাবলৈ পূৰ্বৰে পৰা থকা এপ্‌ লঞ্চৰ শ্বৰ্টকাট এটাত দীঘলীয়াকৈ টিপক।"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"এপ্‌ বাছনি কৰক"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ইনষ্টল কৰা টোকা লোৱা এপ্‌সমূহে লক স্ক্ৰীনত আপোনাৰ আগৰে পৰা থকা টোকাসমূহ এক্সেছ কৰাৰ অনুমতি দিব পাৰে"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ঠিক আছে"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"লক স্ক্ৰীনত টোকা"</string>

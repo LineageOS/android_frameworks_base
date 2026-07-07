@@ -232,6 +232,7 @@ python_test_host {
     name: "tiny-framework-dump-test",
     srcs: [
         "tiny-framework-dump-test.py",
+        "tiny_framework_dump_test.py",
     ],
     data: [
         "golden-output/*.txt",
@@ -243,6 +244,152 @@ python_test_host {
         "hoststubgen-test-tiny-framework-orig-dump",
         "hoststubgen-test-tiny-framework-host-dump",
         "hoststubgen-test-tiny-framework-stats-flatten",
+    ],
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
+}
+
+// For default-keep
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-host-keep-base",
+    defaults: ["tf_hsg_base_with_out-defaults"],
+    cmd: "$(location hoststubgen) " + tf_hsg_base_options_with_out + " --default-keep",
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-host-keep",
+    cmd: "cp $(in) $(out)",
+    srcs: [":hoststubgen-test-tiny-framework-host-keep-base{host.jar}"],
+    out: ["host.jar"],
+    visibility: ["//visibility:private"],
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-host-keep-dump",
+    defaults: ["hoststubgen-jar-dump-defaults"],
+    srcs: [
+        ":hoststubgen-test-tiny-framework-host-keep",
+    ],
+    out: [
+        "hoststubgen-test-tiny-framework-host-dump.txt",
+    ],
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-keep-stats",
+    defaults: ["tf_hsg_base-defaults"],
+    cmd: "$(location ravenhelper) stats " + tf_hsg_base_options + " --default-keep " +
+    "--supported-api-list-file $(location api-stats.csv)",
+    out: [
+        "api-stats.csv",
+    ],
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-keep-stats-flatten",
+    cmd: "$(location csv-flattener) $(location :hoststubgen-test-tiny-framework-keep-stats{api-stats.csv}) > $(location hoststubgen-test-tiny-framework-stats.txt)",
+    tools: ["csv-flattener"],
+    srcs: [":hoststubgen-test-tiny-framework-keep-stats{api-stats.csv}"],
+    out: ["hoststubgen-test-tiny-framework-stats.txt"],
+}
+
+python_test_host {
+    name: "tiny-framework-dump-default-keep-test",
+    main: "tiny-framework-dump-default-keep-test.py",
+    srcs: [
+        "tiny-framework-dump-default-keep-test.py",
+        "tiny_framework_dump_test.py",
+    ],
+    data: [
+        "golden-output-keep/00-hoststubgen-build-flags.txt",
+        "golden-output-keep/hoststubgen-test-tiny-framework-host-dump.txt",
+        "golden-output-keep/hoststubgen-test-tiny-framework-orig-dump.txt",
+        "golden-output-keep/hoststubgen-test-tiny-framework-stats.txt",
+        "golden-output-keep/mm-output.sed.txt",
+        "golden-output-keep/pta-output.sed.txt",
+        ":hoststubgen-build-flags",
+        ":hoststubgen-test-tiny-framework-pta-output-normalized",
+        ":hoststubgen-test-tiny-framework-mm-output-normalized",
+    ],
+    java_data: [
+        "hoststubgen-test-tiny-framework-orig-dump",
+        "hoststubgen-test-tiny-framework-host-keep-dump",
+        "hoststubgen-test-tiny-framework-keep-stats-flatten",
+    ],
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
+}
+
+// For default-throw
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-host-throw-base",
+    defaults: ["tf_hsg_base_with_out-defaults"],
+    cmd: "$(location hoststubgen) " + tf_hsg_base_options_with_out + " --default-throw",
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-host-throw",
+    cmd: "cp $(in) $(out)",
+    srcs: [":hoststubgen-test-tiny-framework-host-throw-base{host.jar}"],
+    out: ["host.jar"],
+    visibility: ["//visibility:private"],
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-host-throw-dump",
+    defaults: ["hoststubgen-jar-dump-defaults"],
+    srcs: [
+        ":hoststubgen-test-tiny-framework-host-throw",
+    ],
+    out: [
+        "hoststubgen-test-tiny-framework-host-dump.txt",
+    ],
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-throw-stats",
+    defaults: ["tf_hsg_base-defaults"],
+    cmd: "$(location ravenhelper) stats " + tf_hsg_base_options + " --default-throw " +
+    "--supported-api-list-file $(location api-stats.csv)",
+    out: [
+        "api-stats.csv",
+    ],
+}
+
+java_genrule_host {
+    name: "hoststubgen-test-tiny-framework-throw-stats-flatten",
+    cmd: "$(location csv-flattener) $(location :hoststubgen-test-tiny-framework-throw-stats{api-stats.csv}) > $(location hoststubgen-test-tiny-framework-stats.txt)",
+    tools: ["csv-flattener"],
+    srcs: [":hoststubgen-test-tiny-framework-throw-stats{api-stats.csv}"],
+    out: ["hoststubgen-test-tiny-framework-stats.txt"],
+}
+
+python_test_host {
+    name: "tiny-framework-dump-default-throw-test",
+    main: "tiny-framework-dump-default-throw-test.py",
+    srcs: [
+        "tiny-framework-dump-default-throw-test.py",
+        "tiny_framework_dump_test.py",
+    ],
+    data: [
+        "golden-output-throw/00-hoststubgen-build-flags.txt",
+        "golden-output-throw/hoststubgen-test-tiny-framework-host-dump.txt",
+        "golden-output-throw/hoststubgen-test-tiny-framework-orig-dump.txt",
+        "golden-output-throw/hoststubgen-test-tiny-framework-stats.txt",
+        "golden-output-throw/mm-output.sed.txt",
+        "golden-output-throw/pta-output.sed.txt",
+        ":hoststubgen-build-flags",
+        ":hoststubgen-test-tiny-framework-pta-output-normalized",
+        ":hoststubgen-test-tiny-framework-mm-output-normalized",
+    ],
+    java_data: [
+        "hoststubgen-test-tiny-framework-orig-dump",
+        "hoststubgen-test-tiny-framework-host-throw-dump",
+        "hoststubgen-test-tiny-framework-throw-stats-flatten",
     ],
     test_suites: ["general-tests"],
     test_options: {

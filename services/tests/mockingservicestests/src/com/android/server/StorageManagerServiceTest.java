@@ -16,6 +16,8 @@
 
 package com.android.server;
 
+import static android.os.UserHandle.USER_SYSTEM;
+
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
@@ -24,6 +26,8 @@ import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -34,6 +38,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.app.IActivityManager;
@@ -45,8 +50,12 @@ import android.os.SystemProperties;
 import android.os.UserManager;
 import android.os.storage.DiskInfo;
 import android.os.storage.VolumeInfo;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.flags.Flags;
 import com.android.server.storage.WatchedVolumeInfo;
 
 import org.junit.After;
@@ -63,6 +72,7 @@ public class StorageManagerServiceTest {
     private final Context mRealContext = androidx.test.platform.app.InstrumentationRegistry
             .getInstrumentation().getTargetContext();
     private StorageManagerService mStorageManagerService;
+    private StorageManagerService mRealStorageManagerService;
     private StorageManagerInternal mStorageManagerInternal;
     private UserManager mUserManager;
     private IVold mVold;
@@ -72,11 +82,14 @@ public class StorageManagerServiceTest {
     private static final int SECOND_TEST_USER_ID = 1002;
 
     @Rule
-    public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+    public final ExtendedMockitoRule extendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .spyStatic(UserManager.class)
             .spyStatic(SystemProperties.class)
             .spyStatic(ActivityManager.class)
             .build();
+
+    @Rule
+    public final SetFlagsRule setFlagsRule = new SetFlagsRule();
 
     @Before
     public void setFixtures() throws Exception {
@@ -94,9 +107,8 @@ public class StorageManagerServiceTest {
         mUserManager = spy(mRealContext.getSystemService(UserManager.class));
         when(contextSpy.getSystemService(UserManager.class)).thenReturn(mUserManager);
 
-        mStorageManagerService = spy(new StorageManagerService(contextSpy));
-        // Inject mock vold
-        doReturn(mVold).when(mStorageManagerService).getVold();
+        mRealStorageManagerService = new StorageManagerService(contextSpy, mVold);
+        mStorageManagerService = spy(mRealStorageManagerService);
 
         mStorageManagerInternal = LocalServices.getService(StorageManagerInternal.class);
         assertWithMessage("LocalServices.getService(StorageManagerInternal.class)")
@@ -112,7 +124,7 @@ public class StorageManagerServiceTest {
     public void testWaitForCheckpointReady() throws Exception {
         // Set up that checkpointing is required
         doReturn(true).when(mStorageManagerService).needsCheckpoint();
-        com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn("0")
+        doReturn("0")
                 .when(() -> SystemProperties.get(eq("vold.checkpoint_committed"), anyString()));
 
         CountDownLatch syncStartedLatch = new CountDownLatch(1);
@@ -161,12 +173,7 @@ public class StorageManagerServiceTest {
 
     @Test
     public void testMountWithRestrictionFailure() {
-        DiskInfo diskInfo = new DiskInfo("diskInfoId", DiskInfo.FLAG_USB);
-        VolumeInfo volumeInfo = new VolumeInfo(
-                "testVolId", VolumeInfo.TYPE_PUBLIC, diskInfo, "partGuid"
-        );
-        volumeInfo.mountUserId = TEST_USER_ID;
-        WatchedVolumeInfo watchedVolumeInfo = WatchedVolumeInfo.fromVolumeInfo(volumeInfo);
+        WatchedVolumeInfo watchedVolumeInfo = createTestVol(TEST_USER_ID);
         doReturn(watchedVolumeInfo).when(mStorageManagerService).findVolumeByIdOrThrow(
                 "testVolId");
         android.os.UserHandle userHandleForRestriction = android.os.UserHandle.of(TEST_USER_ID);
@@ -179,11 +186,7 @@ public class StorageManagerServiceTest {
 
     @Test
     public void testMountWithoutRestrictionSuccess() {
-        DiskInfo diskInfo = new DiskInfo("diskInfoId", DiskInfo.FLAG_USB);
-        VolumeInfo volumeInfo = new VolumeInfo("testVolId", VolumeInfo.TYPE_PUBLIC, diskInfo,
-                "partGuid");
-        volumeInfo.mountUserId = TEST_USER_ID;
-        WatchedVolumeInfo watchedVolumeInfo = WatchedVolumeInfo.fromVolumeInfo(volumeInfo);
+        WatchedVolumeInfo watchedVolumeInfo = createTestVol(TEST_USER_ID);
         doReturn(watchedVolumeInfo).when(mStorageManagerService).findVolumeByIdOrThrow(
                 "testVolId");
         // Still set the restriction for one user, but mount on a different user.
@@ -234,5 +237,185 @@ public class StorageManagerServiceTest {
 
         // getAppId(30000) should return UserHandle.getAppId(10050) = 10050
         verify(am).killUid(eq(10050), eq(android.os.UserHandle.USER_ALL), anyString());
+    }
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HSUM_MOUNT_RESTRICTIONS_FOR_PLUGGABLES)
+    public void testMount_deferredPluggable() throws Exception {
+        mockIsHeadlessSystemUserMode(true);
+
+        setCurrentUserId(USER_SYSTEM);
+        WatchedVolumeInfo watchedVolumeInfo = createTestVol();
+        doReturn(watchedVolumeInfo).when(mStorageManagerService).findVolumeByIdOrThrow("testVolId");
+
+        mStorageManagerService.mount(watchedVolumeInfo.getId());
+
+        verify(mVold, org.mockito.Mockito.never()).mount(
+                eq(watchedVolumeInfo.getId()), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_HSUM_MOUNT_RESTRICTIONS_FOR_PLUGGABLES)
+    public void testMount_notDeferredWhenFlagDisabled() throws Exception {
+        mockIsHeadlessSystemUserMode(true);
+
+        setCurrentUserId(USER_SYSTEM);
+        WatchedVolumeInfo watchedVolumeInfo = createTestVol();
+        doReturn(watchedVolumeInfo).when(mStorageManagerService).findVolumeByIdOrThrow("testVolId");
+
+        mStorageManagerService.mount(watchedVolumeInfo.getId());
+
+        verify(mVold).mount(eq(watchedVolumeInfo.getId()), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HSUM_MOUNT_RESTRICTIONS_FOR_PLUGGABLES)
+    public void testMount_notDeferredForNonPluggable() throws Exception {
+        mockIsHeadlessSystemUserMode(true);
+
+        setCurrentUserId(USER_SYSTEM);
+        VolumeInfo volumeInfo = new VolumeInfo("testVolId", VolumeInfo.TYPE_PUBLIC,
+                null, "partGuid");
+        WatchedVolumeInfo watchedVolumeInfo = WatchedVolumeInfo.fromVolumeInfo(volumeInfo);
+        doReturn(watchedVolumeInfo).when(mStorageManagerService).findVolumeByIdOrThrow("testVolId");
+
+        mStorageManagerService.mount(watchedVolumeInfo.getId());
+
+        verify(mVold).mount(eq(watchedVolumeInfo.getId()), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HSUM_MOUNT_RESTRICTIONS_FOR_PLUGGABLES)
+    public void testRemount_pluggableDeferred_switchToUser_mountOnly() throws Exception {
+        mockIsHeadlessSystemUserMode(true);
+
+        clearVolumes();
+        WatchedVolumeInfo vol = createPluggableVolume("vol1", VolumeInfo.STATE_UNMOUNTED,
+                USER_SYSTEM);
+        addVolume(vol);
+        setCurrentUserId(TEST_USER_ID);
+
+        RemountResult result = mockVoldCallsAndInvokeRemount(vol.getId(), TEST_USER_ID);
+
+        assertWithMessage("mVold.mount() called")
+                .that(result.mMountLatch.await(2, TimeUnit.SECONDS)).isTrue();
+        assertWithMessage("mVold.unmount() not called")
+                .that(result.mUnmountLatch.await(500, TimeUnit.MILLISECONDS)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HSUM_MOUNT_RESTRICTIONS_FOR_PLUGGABLES)
+    public void testRemount_pluggableMounted_switchToSystem_unmountOnly() throws Exception {
+        mockIsHeadlessSystemUserMode(true);
+
+        clearVolumes();
+        WatchedVolumeInfo vol = createPluggableVolume("vol1", VolumeInfo.STATE_MOUNTED,
+                TEST_USER_ID);
+        addVolume(vol);
+        setCurrentUserId(USER_SYSTEM);
+
+        RemountResult result = mockVoldCallsAndInvokeRemount(vol.getId(), USER_SYSTEM);
+
+        assertWithMessage("mVold.unmount() called")
+                .that(result.mUnmountLatch.await(2, TimeUnit.SECONDS)).isTrue();
+        assertWithMessage("mVold.mount() not called")
+                .that(result.mMountLatch.await(500, TimeUnit.MILLISECONDS)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HSUM_MOUNT_RESTRICTIONS_FOR_PLUGGABLES)
+    public void testRemount_nonPluggableMounted_switchToSystem_remount() throws Exception {
+        mockIsHeadlessSystemUserMode(true);
+
+        clearVolumes();
+        WatchedVolumeInfo vol = createNonPluggableVolume("vol1", VolumeInfo.STATE_MOUNTED,
+                TEST_USER_ID);
+        WatchedVolumeInfo volSpy = spy(vol);
+        doReturn(true).when(volSpy).isVisible();
+        doReturn(true).when(volSpy).isMountedWritable();
+        addVolume(volSpy);
+        setCurrentUserId(USER_SYSTEM);
+
+        RemountResult result = mockVoldCallsAndInvokeRemount(vol.getId(), USER_SYSTEM);
+
+        assertWithMessage("mVold.unmount() called")
+                .that(result.mUnmountLatch.await(2, TimeUnit.SECONDS)).isTrue();
+        assertWithMessage("mVold.mount() called")
+                .that(result.mMountLatch.await(2, TimeUnit.SECONDS)).isTrue();
+    }
+
+    private void setCurrentUserId(@UserIdInt int userId) {
+        mRealStorageManagerService.setCurrentUserId(userId);
+        mStorageManagerService.setCurrentUserId(userId);
+    }
+
+    private void mockIsHeadlessSystemUserMode(boolean value) {
+        doReturn(value).when(UserManager::isHeadlessSystemUserMode);
+    }
+
+    private WatchedVolumeInfo createPluggableVolume(String id, int state, @UserIdInt int userId) {
+        DiskInfo diskInfo = new DiskInfo("diskInfoId-" + id, DiskInfo.FLAG_USB);
+        VolumeInfo volumeInfo = new VolumeInfo(id, VolumeInfo.TYPE_PUBLIC, diskInfo,
+                "partGuid-" + id);
+        volumeInfo.state = state;
+        volumeInfo.mountUserId = userId;
+        return WatchedVolumeInfo.fromVolumeInfo(volumeInfo);
+    }
+
+    private WatchedVolumeInfo createNonPluggableVolume(String id, int state,
+            @UserIdInt int userId) {
+        VolumeInfo volumeInfo = new VolumeInfo(id, VolumeInfo.TYPE_PUBLIC, null, "partGuid-" + id);
+        volumeInfo.state = state;
+        volumeInfo.mountUserId = userId;
+        return WatchedVolumeInfo.fromVolumeInfo(volumeInfo);
+    }
+
+    private WatchedVolumeInfo createTestVol() {
+        DiskInfo diskInfo = new DiskInfo("diskInfoId", DiskInfo.FLAG_USB);
+        VolumeInfo volumeInfo = new VolumeInfo("testVolId", VolumeInfo.TYPE_PUBLIC,
+                diskInfo, "partGuid");
+        return WatchedVolumeInfo.fromVolumeInfo(volumeInfo);
+    }
+
+    private WatchedVolumeInfo createTestVol(@UserIdInt int userId) {
+        WatchedVolumeInfo watchedVol = createTestVol();
+        watchedVol.setMountUserId(userId);
+        return watchedVol;
+    }
+
+    private void addVolume(WatchedVolumeInfo vol) {
+        mRealStorageManagerService.getVolumes().put(vol.getId(), vol);
+    }
+
+    private void clearVolumes() {
+        mRealStorageManagerService.getVolumes().clear();
+    }
+
+    private static final class RemountResult {
+        final CountDownLatch mMountLatch;
+        final CountDownLatch mUnmountLatch;
+        RemountResult(CountDownLatch mountLatch, CountDownLatch unmountLatch) {
+            this.mMountLatch = mountLatch;
+            this.mUnmountLatch = unmountLatch;
+        }
+    }
+
+    private RemountResult mockVoldCallsAndInvokeRemount(String volId,
+            @UserIdInt int userId) throws Exception {
+        CountDownLatch mountLatch = new CountDownLatch(1);
+        CountDownLatch unmountLatch = new CountDownLatch(1);
+        doAnswer(inv -> {
+            mountLatch.countDown();
+            return null;
+        }).when(mVold).mount(eq(volId), anyInt(), anyInt(), any());
+        doAnswer(inv -> {
+            unmountLatch.countDown();
+            return null;
+        }).when(mVold).unmount(eq(volId));
+
+        mStorageManagerService.maybeRemountVolumes(userId);
+
+        return new RemountResult(mountLatch, unmountLatch);
     }
 }

@@ -73,7 +73,7 @@
     <string name="permission_microphone" msgid="2152206421428732949">"Микрофон"</string>
     <string name="permission_call_logs" msgid="5546761417694586041">"Список вызовов"</string>
     <string name="permission_nearby_devices" msgid="7530973297737123481">"Устройства поблизости"</string>
-    <string name="permission_media_routing_control" msgid="5498639511586715253">"Смена источника вывода медиа"</string>
+    <string name="permission_media_routing_control" msgid="5498639511586715253">"Смена устройства вывода для мультимедиа"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Фотографии и медиафайлы"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Уведомления"</string>
     <string name="permission_app_streaming" msgid="4488910074894929222">"Дублирование экрана и трансляция приложений"</string>
@@ -110,7 +110,7 @@
     <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Приложение сможет видеть ваши устройства и взаимодействовать с ними, чтобы помогать вам выполнять задачи, даже когда устройство заблокировано. Включить или отключить функции можно в настройках Android."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Подтвердить PIN-код для подключения к устройству &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Автоматические действия"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Просматривать содержимое экрана и взаимодействовать с ним в приложениях, где вы разрешили помогать вам выполнять задачи, даже если экран заблокирован"</string>
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Просматривать контент на экране и взаимодействовать с ним в приложениях, где вы разрешили помогать вам выполнять задачи, даже если экран заблокирован"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Проактивная помощь"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Использовать контент с экрана приложения, чтобы показывать вам подсказки"</string>
 </resources>

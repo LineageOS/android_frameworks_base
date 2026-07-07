@@ -108,7 +108,7 @@ constructor(
 
     /** Bundles all the incoming chips into one object to easily pass to various flows. */
     private val incomingChipBundle =
-        if (screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled) {
+        if (screenCaptureRecordFeaturesInteractor.isLargeScreen) {
                 combine(
                     shareToAppChipViewModel.chip,
                     castToOtherDeviceChipViewModel.chip,

@@ -69,9 +69,13 @@ class DesktopTasksLimiter(
         userId = ActivityManager.getCurrentUser()
         desktopUserRepositories.current.addActiveTaskListener(leftoverMinimizedTasksRemover)
         if (maxTasksLimit != null) {
-            logV("Starting limiter with a maximum of %d tasks", maxTasksLimit)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Starting limiter with a maximum of %d tasks",
+                maxTasksLimit,
+            )
         } else {
-            logV("Starting limiter without the task limit")
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Starting limiter without the task limit")
         }
     }
 
@@ -156,13 +160,19 @@ class DesktopTasksLimiter(
             info: TransitionInfo,
         ) {
             val launchDetails = pendingTaskLimitTransitionTokens.remove(transition) ?: return
-            logV("handleTaskLimitTransitionReady, transition=%s, info=%s", transition, info)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "handleTaskLimitTransitionReady, transition=%s, info=%s",
+                transition,
+                info,
+            )
             transitions.runOnIdle {
                 val expandedTaskIds =
                     taskRepository.getExpandedTasksIdsInDeskOrdered(launchDetails.deskId).filter {
                         !taskRepository.isClosingTask(it)
                     }
-                logV(
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
                     "runOnIdle, expandedTasks=%s, after transition=%s",
                     expandedTaskIds,
                     transition,
@@ -175,7 +185,8 @@ class DesktopTasksLimiter(
             val tasks = getRunningTasksToMinimize(expandedTaskIds)
             if (tasks.isEmpty()) return
 
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "triggerMinimizeTransition, found tasks to minimize -> start transition, %s",
                 tasks,
             )
@@ -192,7 +203,9 @@ class DesktopTasksLimiter(
                 )
 
             val displayIds = tasks.map { it.displayId }.distinct()
-            if (displayIds.size > 1) logW("multiple displayIds found: %s", displayIds)
+            if (displayIds.size > 1) {
+                ProtoLog.w(WM_SHELL_DESKTOP_MODE, "multiple displayIds found: %s", displayIds)
+            }
             val displayId = displayIds.first()
             addPendingMinimizeChange(
                 transition,
@@ -217,7 +230,8 @@ class DesktopTasksLimiter(
                     }
                     tasksToMinimize.add(task)
                 } else {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "Tried to minimize non-running task#%d, Try next task instead.",
                         taskIdToMinimize,
                     )
@@ -242,9 +256,17 @@ class DesktopTasksLimiter(
                     val isReady = if (isActive) isTaskReadyForMinimize(info, taskId) else false
 
                     if (!isActive) {
-                        logV("task %d is not active, skipping minimization.", taskId)
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
+                            "task %d is not active, skipping minimization.",
+                            taskId,
+                        )
                     } else if (!isReady) {
-                        logV("task %d is active but is not reordered to back nor invis.", taskId)
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
+                            "task %d is active but is not reordered to back nor invis.",
+                            taskId,
+                        )
                     }
 
                     isActive && isReady
@@ -252,7 +274,11 @@ class DesktopTasksLimiter(
 
             // If no tasks are ready for minimization, exit.
             if (readyTaskIds.isEmpty()) {
-                logV("No tasks in transition %s were ready for minimization.", transition)
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "No tasks in transition %s were ready for minimization.",
+                    transition,
+                )
                 return
             }
 
@@ -342,7 +368,11 @@ class DesktopTasksLimiter(
             val remainingMinimizedTasks = taskRepository.getMinimizedTasks(displayId)
             if (remainingMinimizedTasks.isEmpty()) return
 
-            logV("Removing leftover minimized tasks: %s", remainingMinimizedTasks)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Removing leftover minimized tasks: %s",
+                remainingMinimizedTasks,
+            )
             remainingMinimizedTasks.forEach { taskIdToRemove ->
                 val taskToRemove = shellTaskOrganizer.getRunningTaskInfo(taskIdToRemove)
                 if (taskToRemove != null) {
@@ -368,7 +398,7 @@ class DesktopTasksLimiter(
      * if the transition fails.
      */
     private fun minimizeTask(displayId: Int, taskId: Int) {
-        logV("Minimize taskId=%d, displayId=%d", taskId, displayId)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Minimize taskId=%d, displayId=%d", taskId, displayId)
         val taskRepository = desktopUserRepositories.current
         taskRepository.minimizeTask(displayId, taskId)
     }
@@ -383,7 +413,11 @@ class DesktopTasksLimiter(
         newFrontTaskId: Int?,
         launchingNewIntent: Boolean = false,
     ): Int? {
-        logV("addAndGetMinimizeTaskChanges, newFrontTask=%d", newFrontTaskId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "addAndGetMinimizeTaskChanges, newFrontTask=%d",
+            newFrontTaskId,
+        )
         val taskRepository = desktopUserRepositories.current
         val taskIdToMinimize =
             getTaskIdToMinimize(
@@ -472,7 +506,8 @@ class DesktopTasksLimiter(
         val newTasksOpening = if (launchingNewIntent) 1 else 0
         val taskLimit = (maxTasksLimit ?: Int.MAX_VALUE)
         if (visibleOrderedTasks.size + newTasksOpening <= taskLimit) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "No need to minimize; tasks below limit, " +
                     " visible tasks: %s, new task: %b, task limit: %d",
                 visibleOrderedTasks,
@@ -482,7 +517,8 @@ class DesktopTasksLimiter(
             // No need to minimize anything
             return null
         }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "Tasks above limit, " +
                 " visible tasks: %s, new task: %b, task limit: %d, task to minimize: %d",
             visibleOrderedTasks,
@@ -504,20 +540,6 @@ class DesktopTasksLimiter(
     }
 
     @VisibleForTesting fun getTransitionObserver(): TransitionObserver = minimizeTransitionObserver
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     private companion object {
         const val TAG = "DesktopTasksLimiter"

@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.biometrics.BiometricAuthenticator
 import android.hardware.biometrics.BiometricConstants
+import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.hardware.face.FaceManager
 import android.view.MotionEvent
@@ -172,6 +173,7 @@ object BiometricViewBinder {
         view.repeatWhenAttached {
             // these do not change and need to be set before any size transitions
             val modalities = viewModel.modalities.first()
+            val authenticationPurpose = viewModel.authenticationPurpose.value
 
             val coexAssets = BiometricAuthIconAssets.getCoexAssetsList(hasSfps = true)
             val fingerprintAssets = BiometricAuthIconAssets.getFingerprintAssetsList(hasSfps = true)
@@ -204,7 +206,9 @@ object BiometricViewBinder {
             titleView.text = viewModel.title.first()
             subtitleView.text = viewModel.subtitle.first()
             descriptionView.text = viewModel.description.first()
-            viewModel.showAuthenticating(modalities.asDefaultHelpMessage(view.context))
+            viewModel.showAuthenticating(
+                modalities.asDefaultHelpMessage(view.context, authenticationPurpose)
+            )
 
             if (modalities.hasUdfps) {
                 val udfpsGuidanceViewStub =
@@ -316,6 +320,7 @@ object BiometricViewBinder {
                     viewModel.positiveButtonState.collect { state ->
                         when (state) {
                             is PositiveButtonState.Confirm -> {
+                                confirmationButton.text = state.text
                                 confirmationButton.visibility = View.VISIBLE
                                 retryButton.visibility = View.GONE
                             }
@@ -568,7 +573,12 @@ class Spaghetti(
     fun onDialogAnimatedIn(fingerprintWasStarted: Boolean) {
         if (fingerprintWasStarted) {
             viewModel.ensureFingerprintHasStarted(isDelayed = false)
-            viewModel.showAuthenticating(modalities.asDefaultHelpMessage(applicationContext))
+            viewModel.showAuthenticating(
+                modalities.asDefaultHelpMessage(
+                    applicationContext,
+                    viewModel.authenticationPurpose.value,
+                )
+            )
         } else {
             viewModel.showAuthenticating()
         }
@@ -611,7 +621,11 @@ class Spaghetti(
         applicationScope.launch {
             viewModel.showTemporaryError(
                 failureReason,
-                messageAfterError = modalities.asDefaultHelpMessage(applicationContext),
+                messageAfterError =
+                    modalities.asDefaultHelpMessage(
+                        applicationContext,
+                        viewModel.authenticationPurpose.value,
+                    ),
                 authenticateAfterError = modalities.hasFingerprint,
                 suppressIf = { currentMessage, history ->
                     modalities.hasFaceAndFingerprint &&
@@ -632,7 +646,11 @@ class Spaghetti(
         applicationScope.launch {
             viewModel.showTemporaryError(
                 error,
-                messageAfterError = modalities.asDefaultHelpMessage(applicationContext),
+                messageAfterError =
+                    modalities.asDefaultHelpMessage(
+                        applicationContext,
+                        viewModel.authenticationPurpose.value,
+                    ),
                 authenticateAfterError = modalities.hasFingerprint,
             )
             delay(BiometricPrompt.HIDE_DIALOG_DELAY.toLong())
@@ -649,7 +667,11 @@ class Spaghetti(
             // help messages from the HAL should be displayed as temporary (i.e. soft) errors
             viewModel.showTemporaryError(
                 help,
-                messageAfterError = modalities.asDefaultHelpMessage(applicationContext),
+                messageAfterError =
+                    modalities.asDefaultHelpMessage(
+                        applicationContext,
+                        viewModel.authenticationPurpose.value,
+                    ),
                 authenticateAfterError = modalities.hasFingerprint,
                 hapticFeedback = false,
             )
@@ -683,9 +705,20 @@ class Spaghetti(
         viewModel.fingerprintStartMode.value == FingerprintStartMode.Pending
 }
 
-private fun BiometricModalities.asDefaultHelpMessage(context: Context): String =
+private fun BiometricModalities.asDefaultHelpMessage(
+    context: Context,
+    authenticationPurpose: Int,
+): String =
     when {
-        hasFingerprint -> context.getString(R.string.fingerprint_dialog_touch_sensor)
+        hasFingerprint -> {
+            when (authenticationPurpose) {
+                BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT ->
+                    context.getString(R.string.fingerprint_dialog_touch_sensor_payment)
+                BiometricManager.AUTHENTICATION_PURPOSE_LOGIN ->
+                    context.getString(R.string.fingerprint_dialog_touch_sensor_login)
+                else -> context.getString(R.string.fingerprint_dialog_touch_sensor)
+            }
+        }
         else -> ""
     }
 

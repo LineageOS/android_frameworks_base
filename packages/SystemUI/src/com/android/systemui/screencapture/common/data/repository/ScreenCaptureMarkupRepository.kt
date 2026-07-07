@@ -16,15 +16,19 @@
 
 package com.android.systemui.screencapture.common.data.repository
 
+import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureScope
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 @ScreenCaptureScope
-class ScreenCaptureMarkupRepository @Inject constructor() {
+class ScreenCaptureMarkupRepository
+@Inject
+constructor(@ScreenCapture parameters: ScreenCaptureUiParameters.Record) {
 
-    private val _enabled = MutableStateFlow(false)
+    private val _enabled = MutableStateFlow(parameters.recordingUiParameters.markup.isEnabled)
     val enabled = _enabled.asStateFlow()
 
     private val _color: MutableStateFlow<Int?> = MutableStateFlow(null)

@@ -66,12 +66,7 @@ class DesksController(
             desksOrganizer.removeDesk(wct, request.deskId, request.userId)
         }
         if (!wct.isEmpty()) {
-            // protolog:skip-transform
-            ProtoLog.d(
-                WM_SHELL_DESKTOP_MODE,
-                "$TAG: removeDeskRoots: applying removal of %s",
-                requests,
-            )
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "removeDeskRoots: applying removal of %s", requests)
             shellTaskOrganizer.applyTransaction(wct)
         }
     }

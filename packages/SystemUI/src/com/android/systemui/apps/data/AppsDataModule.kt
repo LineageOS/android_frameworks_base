@@ -16,6 +16,8 @@
 
 package com.android.systemui.apps.data
 
+import com.android.systemui.apps.data.repository.AppShortcutsRepository
+import com.android.systemui.apps.data.repository.AppShortcutsRepositoryImpl
 import com.android.systemui.apps.data.repository.UserVisibleAppsRepository
 import com.android.systemui.apps.data.repository.UserVisibleAppsRepositoryImpl
 import dagger.Binds
@@ -27,4 +29,6 @@ interface AppsDataModule {
     fun bindUserVisibleAppsRepository(
         impl: UserVisibleAppsRepositoryImpl
     ): UserVisibleAppsRepository
+
+    @Binds fun bindAppShortcutsRepository(impl: AppShortcutsRepositoryImpl): AppShortcutsRepository
 }

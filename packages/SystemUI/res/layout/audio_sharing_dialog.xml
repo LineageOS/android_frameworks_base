@@ -83,7 +83,6 @@
     <Button
         android:id="@+id/share_audio_button"
         style="@style/SettingsLibActionButton"
-        android:textColor="@color/materialColorOnPrimary"
         android:background="@drawable/audio_sharing_rounded_bg_ripple_top"
         android:layout_marginBottom="4dp"
         android:layout_width="0dp"
@@ -100,7 +99,6 @@
     <Button
         android:id="@+id/switch_active_button"
         style="@style/SettingsLibActionButton"
-        android:textColor="@color/materialColorOnPrimary"
         android:background="@drawable/audio_sharing_rounded_bg_ripple_bottom"
         android:layout_marginBottom="20dp"
         android:layout_width="0dp"

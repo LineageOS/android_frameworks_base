@@ -133,7 +133,7 @@ class MotionEventHelper(
         x: Int,
         y: Int,
         singleClickLength: Long = REGULAR_CLICK_LENGTH,
-        doubleClickGap: Long = REGULAR_CLICK_LENGTH
+        doubleClickGap: Long = DOUBLE_CLICK_GAP_LENGTH
     ) {
         val downTime = SystemClock.uptimeMillis()
         actionDown(x, y, downTime)
@@ -204,5 +204,6 @@ class MotionEventHelper(
     companion object {
         private const val MOTION_EVENT_INJECTION_DELAY_MILLIS = 5L
         private const val REGULAR_CLICK_LENGTH = 100L
+        private const val DOUBLE_CLICK_GAP_LENGTH = 50L
     }
 }

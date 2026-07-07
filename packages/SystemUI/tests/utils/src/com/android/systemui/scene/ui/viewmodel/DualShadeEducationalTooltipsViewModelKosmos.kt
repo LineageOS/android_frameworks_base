@@ -17,8 +17,10 @@
 package com.android.systemui.scene.ui.viewmodel
 
 import android.content.Context
+import com.android.systemui.display.data.repository.displaySubcomponentPerDisplayRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.scene.domain.interactor.dualShadeEducationInteractor
 
 val Kosmos.dualShadeEducationalTooltipsViewModelFactory by Fixture {
@@ -31,6 +33,8 @@ val Kosmos.dualShadeEducationalTooltipsViewModelFactory by Fixture {
                 interactor = dualShadeEducationInteractor,
                 context = context,
                 ignoreTestHarness = ignoreTestHarness,
+                perDisplayRepository = displaySubcomponentPerDisplayRepository,
+                activityStarter = activityStarter,
             )
         }
     }

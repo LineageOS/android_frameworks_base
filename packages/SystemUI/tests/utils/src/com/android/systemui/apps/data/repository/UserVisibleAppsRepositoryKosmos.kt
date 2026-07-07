@@ -16,12 +16,15 @@
 
 package com.android.systemui.apps.data.repository
 
+import android.content.pm.LauncherActivityInfo
+import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.os.fakeExecutorHandler
 import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.keyboard.shortcut.fakeLauncherApps
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.settings.userTracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +36,7 @@ val Kosmos.realUserVisibleAppsRepository: UserVisibleAppsRepository by
             userTracker,
             fakeExecutor,
             fakeExecutorHandler,
+            testDispatcher,
             fakeLauncherApps.launcherApps,
         )
     }
@@ -49,5 +53,13 @@ class FakeUserVisibleAppsRepository : UserVisibleAppsRepository {
 
     override fun retrieveUserVisibleApps(userHandle: UserHandle): List<UserVisibleAppModel> {
         return appsByUserId.value[userHandle.identifier] ?: emptyList()
+    }
+
+    override suspend fun loadAppIcon(launcherActivityInfo: LauncherActivityInfo): Drawable? {
+        return null
+    }
+
+    override suspend fun loadLabel(launcherActivityInfo: LauncherActivityInfo): CharSequence? {
+        return launcherActivityInfo.label
     }
 }

@@ -31,27 +31,37 @@ license {
     ],
 }
 
+cdm_srcs = ["src/**/*.java"]
+
+cdm_static_libs = [
+    "androidx.lifecycle_lifecycle-livedata",
+    "androidx.lifecycle_lifecycle-extensions",
+    "androidx.recyclerview_recyclerview",
+    "androidx-constraintlayout_constraintlayout",
+    "androidx.appcompat_appcompat",
+    "com.google.android.material_material",
+]
+
 android_app {
     name: "CompanionDeviceManager",
     defaults: ["platform_app_defaults"],
     certificate: "platform",
-    srcs: ["src/**/*.java"],
-
-    static_libs: [
-        "androidx.lifecycle_lifecycle-livedata",
-        "androidx.lifecycle_lifecycle-extensions",
-        "androidx.recyclerview_recyclerview",
-        "androidx-constraintlayout_constraintlayout",
-        "androidx.appcompat_appcompat",
-        "com.google.android.material_material",
-    ],
-
+    srcs: cdm_srcs,
+    static_libs: cdm_static_libs,
     platform_apis: true,
-
     generate_product_characteristics_rro: true,
-
     optimize: {
         optimize: true,
         optimized_shrink_resources: true,
     },
+}
+
+android_library {
+    name: "CompanionDeviceManager-package-library",
+    defaults: ["platform_app_defaults"],
+    srcs: cdm_srcs,
+    resource_dirs: ["res"],
+    static_libs: cdm_static_libs,
+    platform_apis: true,
+    manifest: "AndroidManifest.xml",
 }

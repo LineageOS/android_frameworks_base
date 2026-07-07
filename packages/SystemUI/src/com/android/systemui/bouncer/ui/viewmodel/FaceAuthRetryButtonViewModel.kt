@@ -27,15 +27,34 @@ class FaceAuthRetryButtonViewModel
 @AssistedInject
 constructor(private val faceAuthInteractor: DeviceEntryFaceAuthInteractor) : HydratedActivatable() {
 
+    /** Represents the current visual state of the button. */
+    enum class VisualState {
+        /** The button should indicate that face authentication can be started. */
+        FACE_AUTH_IDLE,
+        /** The button should indicate that face authentication is running. */
+        FACE_AUTH_RUNNING,
+    }
+
     val isVisible: Boolean by
         faceAuthInteractor.canFaceAuthRunFlow.hydratedStateOf(
             "FaceAuthRetryButtonViewModel#isVisible"
         )
 
-    val isRunning: Boolean by
+    private val isAuthRunning: Boolean by
         faceAuthInteractor.isAuthRunningFlow.hydratedStateOf(
             "FaceAuthRetryButtonViewModel#isRunning"
         )
+
+    val visualState: VisualState
+        get() =
+            if (isAuthRunning) {
+                VisualState.FACE_AUTH_RUNNING
+            } else {
+                VisualState.FACE_AUTH_IDLE
+            }
+
+    val isEnabled: Boolean
+        get() = isVisible && !isAuthRunning
 
     fun onClicked() {
         faceAuthInteractor.onRetryButtonClicked()

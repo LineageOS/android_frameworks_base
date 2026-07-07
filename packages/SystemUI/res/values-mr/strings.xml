@@ -349,6 +349,8 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"चुकीचा पासवर्ड"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"बरेच चुकीचे प्रयत्न. \n <xliff:g id="NUMBER">%d</xliff:g> सेकंदांमध्‍ये पुन्हा प्रयत्न करा."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"आणीबाणी"</string>
+    <!-- no translation found for forget_password (1637384486265447431) -->
+    <skip />
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"पुन्हा प्रयत्न करा. <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> पैकी <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> प्रयत्न."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"तुमचा डेटा हटवला जाईल"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"तुम्‍ही पुढील प्रयत्‍नात चुकीचा पॅटर्न एंटर केल्यास, या डिव्‍हाइसचा डेटा हटवला जाईल."</string>
@@ -1503,8 +1505,7 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> च्या बदलांची निश्चिती करा"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"अधिक पाहण्यासाठी स्वाइप करा"</string>
     <string name="retry_face" msgid="416380073082560186">"फेस ऑथेंटिकेट करण्याचा पुन्हा प्रयत्न करा"</string>
-    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
-    <skip />
+    <string name="retry_unlock_with_face_button" msgid="7210964487752702257">"चेहऱ्याच्या मदतीने अनलॉक करण्याचा पुन्हा प्रयत्न करा"</string>
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"शिफारशी लोड करत आहे"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"मीडिया"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> साठी हा मीडिया नियंत्रक लपवायचा आहे का?"</string>
@@ -1690,6 +1691,12 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• किमान एक डिव्हाइस किंवा डिव्हाइस पॅनल उपलब्ध आहे"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"टिपा घेण्यासंबंधित शॉर्टकट वापरण्याकरिता टिपांसाठीचे डीफॉल्ट अ‍ॅप निवडा"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"अ‍ॅप निवडा"</string>
+    <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"अ‍ॅप शॉर्टकट %1$d"</string>
+    <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"अ‍ॅप लाँच"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"अ‍ॅप लाँच शॉर्टकट तयार करा"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"तुम्ही कमाल %1$d अ‍ॅप लाँच शॉर्टकट तयार करू शकता. तुम्ही आणखी %2$d शॉर्टकट तयार करू शकता.\nकॉन्फिगर करण्यासाठी किंवा काढून टाकण्यासाठी सद्य ॲप लाँच शॉर्टकटवर प्रेस करून ठेवा."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"तुम्ही अ‍ॅप लाँच शॉर्टकटची कमाल मर्यादा %1$d गाठली आहे. कृपया सर्वप्रथम सद्य अ‍ॅप लाँच शॉर्टकट हटवा.\nकॉन्फिगर करण्यासाठी किंवा काढून टाकण्यासाठी सद्य अ‍ॅप लाँच शॉर्टकटवर प्रेस करून ठेवा."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ॲप निवडा"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"इंस्टॉल केलेली टिपांची अ‍ॅप्स ही लॉक स्क्रीनवरील तुमच्या सद्य टिपांना अ‍ॅक्सेस करण्याची अनुमती देऊ शकतात"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ओके"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"लॉक स्‍क्रीनवरील टिपा"</string>

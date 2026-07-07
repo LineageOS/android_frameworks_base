@@ -1,0 +1,23 @@
+# Perfetto config for battery drain measurement.
+# It polls battery status (current, voltage, charge) at 1Hz.
+
+buffers: {
+  size_kb: 4096
+  fill_policy: RING_BUFFER
+}
+
+data_sources: {
+  config: {
+    name: "android.power"
+    android_power_config: {
+      battery_poll_ms: 1000
+      battery_counters: BATTERY_COUNTER_CURRENT
+      battery_counters: BATTERY_COUNTER_VOLTAGE
+      battery_counters: BATTERY_COUNTER_CHARGE
+    }
+  }
+}
+
+write_into_file: true
+file_write_period_ms: 5000
+flush_period_ms: 10000

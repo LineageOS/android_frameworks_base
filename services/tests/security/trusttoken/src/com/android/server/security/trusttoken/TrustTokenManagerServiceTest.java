@@ -404,6 +404,14 @@ public final class TrustTokenManagerServiceTest {
     }
 
     @Test
+    public void canVerifyTokens() {
+        assertFalse(mManager.canVerifyTokens());
+        setProviderResult(TRUST_CONFIGURATION_1, List.of());
+        mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
+        assertTrue(mManager.canVerifyTokens());
+    }
+
+    @Test
     public void refillTokens_success() {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
         mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
