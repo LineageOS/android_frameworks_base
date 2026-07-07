@@ -14,3 +14,10 @@ filegroup {
         "perfetto_battery_drain.pbtx",
     ],
 }
+
+java_library {
+    name: "power_drain_workload_responder",
+    srcs: ["src/**/*.java"],
+    sdk_version: "current",
+    min_sdk_version: "33",
+}
