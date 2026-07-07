@@ -319,13 +319,6 @@ flag {
 }
 
 flag {
-  name: "unify_skip_animation_once_with_initially_visible"
-  namespace: "input_method"
-  description: "Deprecating skipAnimationOnce and using initiallyVisible instead."
-  bug: "440511879"
-}
-
-flag {
     name: "use_zero_jank_proxy"
     is_exported: true
     namespace: "input_method"

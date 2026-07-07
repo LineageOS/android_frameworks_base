@@ -63,7 +63,6 @@ import android.view.WindowManager.LayoutParams.SoftInputModeFlags;
 import android.view.animation.Interpolator;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
-import android.view.inputmethod.Flags;
 import android.view.inputmethod.ImeTracker;
 import android.view.inputmethod.ImeTracker.InputMethodJankContext;
 import android.view.inputmethod.InputMethodManager;
@@ -2044,17 +2043,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
     public void applyAnimation(@InsetsType final int types, boolean show, boolean skipsCallbacks,
             @Nullable ImeTracker.Token statsToken) {
         // TODO(b/166736352): We should only skip the animation of specific types, not all types.
-        boolean skipsAnim = false;
-        if (!Flags.unifySkipAnimationOnceWithInitiallyVisible() && (types & ime()) != 0) {
-            final InsetsSourceControl imeControl = mImeSourceConsumer.getControl();
-            // Skip showing animation once that made by system for some reason.
-            // (e.g. starting window with hasImeSurface)
-            if (imeControl != null) {
-                skipsAnim = imeControl.getAndClearSkipAnimationOnce() && show
-                        && mImeSourceConsumer.hasViewFocusWhenWindowFocusGain();
-            }
-        }
-        applyAnimation(types, show, skipsAnim, skipsCallbacks, statsToken);
+        applyAnimation(types, show, false, skipsCallbacks, statsToken);
     }
 
     @VisibleForTesting
