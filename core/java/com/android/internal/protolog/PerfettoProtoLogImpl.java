@@ -457,7 +457,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group, long messageHash,
             long paramsMask, @Nullable Object[] args) {
         if (android.tracing.Flags.javaNativeProtolog()) {
-            final int level = logLevel.ordinal() + 1;
+            final int level = logLevel.nativeLevel;
             final Object[] argsSafety = args == null ? new Object[0] : args;
             ProtoLogNative.log(level, group.getTag(), messageHash, paramsMask, argsSafety);
 
@@ -474,7 +474,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull String messageString, @NonNull Object... args) {
         if (android.tracing.Flags.javaNativeProtolog()) {
-            final int level = logLevel.ordinal() + 1;
+            final int level = logLevel.nativeLevel;
             final Object[] argsSafety = args == null ? new Object[0] : args;
             ProtoLogNative.log(level, group.getTag(), messageString, argsSafety);
 

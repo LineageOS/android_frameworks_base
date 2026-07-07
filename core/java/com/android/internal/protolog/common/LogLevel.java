@@ -22,18 +22,20 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 public enum LogLevel {
     // Ordered by increasing severity. We rely on the natural order or ordinal value to determine
     // from which level to log.
-    VERBOSE("v", 2),
-    DEBUG("d", 1),
-    INFO("i", 3),
-    WARN("w", 4),
-    ERROR("e", 5),
-    WTF("wtf", 6);
+    VERBOSE("v", 2, 1),
+    DEBUG("d", 1, 2),
+    INFO("i", 3, 3),
+    WARN("w", 4, 4),
+    ERROR("e", 5, 5),
+    WTF("wtf", 6, 6);
 
     public final String shortCode;
     public final int protoMessageId;
+    public final int nativeLevel;
 
-    LogLevel(String shortCode, int protoMessageId) {
+    LogLevel(String shortCode, int protoMessageId, int nativeLevel) {
         this.shortCode = shortCode;
         this.protoMessageId = protoMessageId;
+        this.nativeLevel = nativeLevel;
     }
 }
