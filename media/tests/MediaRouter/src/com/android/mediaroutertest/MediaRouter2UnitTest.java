@@ -83,10 +83,16 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Tests for {@link MediaRouter2} API interactions with {@link IMediaRouterService}. */
+/**
+ * Unit tests for {@link MediaRouter2}.
+ *
+ * <p>These tests fake the {@link IMediaRouterService} implementation to verify interactions with
+ * the system server. For tests that interact with system_server, see {@link
+ * MediaRouter2IntegrationTests}.
+ */
 @RunWith(AndroidJUnit4.class)
 @SmallTest
-public class MediaRouter2Test {
+public class MediaRouter2UnitTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
