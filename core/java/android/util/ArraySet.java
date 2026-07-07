@@ -100,12 +100,6 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     private static final int IDENTITY_FLAG = 0x80000000;
     private static final int SIZE_MASK = 0x7fffffff;
 
-
-
-    private void setRealSize(int size) {
-        mSize = (mSize & IDENTITY_FLAG) | (size & SIZE_MASK);
-    }
-
     private boolean isIdentity() {
         return (mSize & IDENTITY_FLAG) != 0;
     }
@@ -116,9 +110,9 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     }
     private MapCollections<E, E> mCollections;
 
-    private int binarySearch(int[] hashes, int hash) {
+    private int binarySearch(int[] hashes, int size, int hash) {
         try {
-            return ContainerHelpers.binarySearch(hashes, size(), hash);
+            return ContainerHelpers.binarySearch(hashes, size, hash);
         } catch (ArrayIndexOutOfBoundsException e) {
             throw new ConcurrentModificationException();
         }
@@ -134,7 +128,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             return ~0;
         }
 
-        int index = binarySearch(mHashes, hash);
+        int index = binarySearch(mHashes, N, hash);
 
         // If the hash code wasn't found, then we have no entry for this key.
         if (index < 0) {
@@ -173,7 +167,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             return ~0;
         }
 
-        int index = binarySearch(mHashes, 0);
+        int index = binarySearch(mHashes, N, 0);
 
         // If the hash code wasn't found, then we have no entry for this key.
         if (index < 0) {
@@ -526,7 +520,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
 
         mHashes[index] = hash;
         mArray[index] = value;
-        setRealSize(oSize + 1);
+        mSize++;
         return true;
     }
 
@@ -558,7 +552,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             throw new ConcurrentModificationException();
         }
 
-        setRealSize(index + 1);
+        mSize++;
         mHashes[index] = hash;
         mArray[index] = value;
     }
@@ -578,7 +572,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
                 if (0 != size()) {
                     throw new ConcurrentModificationException();
                 }
-                setRealSize(N);
+                mSize += N;
             }
         } else {
             for (int i = 0; i < N; i++) {
@@ -682,7 +676,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             if (oSize != size()) {
                 throw new ConcurrentModificationException();
             }
-            setRealSize(nSize);
+            mSize--;
         }
         return (E) old;
     }
@@ -744,7 +738,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
         }
 
         final int nSize = oSize - numRemoved;
-        setRealSize(nSize);
+        mSize = (mSize & IDENTITY_FLAG) | (nSize & SIZE_MASK);
         if (shouldShrink()) {
             // Shrunk enough to reduce size of arrays.
             final int n = getNewShrunkenSize();
@@ -784,9 +778,8 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
         if (action == null) {
             throw new NullPointerException("action must not be null");
         }
-
         for (int i = 0; i < size(); ++i) {
-            action.accept(valueAt(i));
+            action.accept((E) mArray[i]);
         }
     }
 
