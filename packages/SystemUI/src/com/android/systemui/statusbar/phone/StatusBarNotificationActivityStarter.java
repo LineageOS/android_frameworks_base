@@ -627,14 +627,14 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
                         mApplicationScope,
                         animate,
                         (transition) -> {
-                            long eventTime = row.getAndResetLastActionUpTime();
-                            Bundle options = eventTime > 0
+                            long eventTimeNs = row.getAndResetLastActionUpTimeNs();
+                            Bundle options = eventTimeNs > 0
                                     ? createActivityOptions(
                                     displayId,
                                     transition,
                                     cookie,
                                     mKeyguardStateController.isShowing(),
-                                    eventTime)
+                                    eventTimeNs)
                                     : createActivityOptions(displayId, transition, cookie);
                             return sendPendingIntent(intent, fillInIntent, options, entry);
                         });
@@ -644,13 +644,13 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
                         animate,
                         intent.getCreatorPackage(),
                         (adapter) -> {
-                            long eventTime = row.getAndResetLastActionUpTime();
-                            Bundle options = eventTime > 0
+                            long eventTimeNs = row.getAndResetLastActionUpTimeNs();
+                            Bundle options = eventTimeNs > 0
                                     ? createActivityOptions(
                                     displayId,
                                     adapter,
                                     mKeyguardStateController.isShowing(),
-                                    eventTime)
+                                    eventTimeNs)
                                     : createActivityOptions(displayId, adapter);
                             return sendPendingIntent(intent, fillInIntent, options, entry);
                         });

@@ -105,7 +105,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     protected int mNormalColor;
     protected int mOpaqueColor;
     private boolean mIsBelowSpeedBump;
-    private long mLastActionUpTime;
+    private long mLastActionUpTimeNs;
 
     private float mNormalBackgroundVisibilityAmount;
     private FakeShadowView mFakeShadow;
@@ -235,8 +235,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     /** Sets the last action up time this view was touched. */
-    public void setLastActionUpTime(long eventTime) {
-        mLastActionUpTime = eventTime;
+    public void setLastActionUpTimeNs(long eventTimeNs) {
+        mLastActionUpTimeNs = eventTimeNs;
     }
 
     /**
@@ -244,10 +244,10 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      * action is not only from touch event. That prevents the caller from utilizing the time with
      * unrelated event. The time can be 0 if the event is unavailable.
      */
-    public long getAndResetLastActionUpTime() {
-        long lastActionUpTime = mLastActionUpTime;
-        mLastActionUpTime = 0;
-        return lastActionUpTime;
+    public long getAndResetLastActionUpTimeNs() {
+        long lastActionUpTimeNs = mLastActionUpTimeNs;
+        mLastActionUpTimeNs = 0;
+        return lastActionUpTimeNs;
     }
 
     protected boolean disallowSingleClick(MotionEvent ev) {
