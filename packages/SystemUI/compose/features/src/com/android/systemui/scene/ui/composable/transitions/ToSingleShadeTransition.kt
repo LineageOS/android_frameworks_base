@@ -41,6 +41,7 @@ fun TransitionBuilder.toSingleShadeTransition(
     val isLargeScreenPortrait = singleShadeMarginHorizontalPx > 0
 
     fractionRange(end = .5f) {
+        fade(ShadeHeader.Elements.AgentIcon)
         fade(ShadeHeader.Elements.Clock)
         fade(ShadeHeader.Elements.CollapsedContentStart)
         fade(ShadeHeader.Elements.CollapsedContentEnd)
