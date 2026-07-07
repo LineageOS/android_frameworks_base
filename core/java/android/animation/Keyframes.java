@@ -16,6 +16,7 @@
 package android.animation;
 
 import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.List;
 
@@ -24,6 +25,7 @@ import java.util.List;
  * ValueAnimator to calculate values between those keyframes for a given animation.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public interface Keyframes extends Cloneable {
 
     /**

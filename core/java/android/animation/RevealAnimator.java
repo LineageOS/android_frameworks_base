@@ -17,6 +17,7 @@
 package android.animation;
 
 import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.RenderNodeAnimator;
 import android.view.View;
 
@@ -26,6 +27,7 @@ import android.view.View;
  * This hidden class currently only accessed by the {@link android.view.View}.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class RevealAnimator extends RenderNodeAnimator {
 
     private View mClipView;

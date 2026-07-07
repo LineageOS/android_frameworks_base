@@ -18,12 +18,14 @@ package android.graphics.animation;
 
 import android.animation.TimeInterpolator;
 import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Static utility class for constructing native interpolators to keep the
  * JNI simpler
  */
 @Hide
+@RavenwoodKeepWholeClass
 public final class NativeInterpolatorFactory {
     private NativeInterpolatorFactory() {}
 

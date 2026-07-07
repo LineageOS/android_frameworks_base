@@ -22,6 +22,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.Rect;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.io.PrintWriter;
 
@@ -30,6 +31,7 @@ import java.io.PrintWriter;
  * one point in time of an Animation.
  *
  */
+@RavenwoodKeepWholeClass
 public class Transformation {
     /**
      * Indicates a transformation that has no effect (alpha = 1 and identity matrix.)

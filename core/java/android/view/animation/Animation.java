@@ -27,6 +27,7 @@ import android.graphics.RectF;
 import android.os.Build;
 import android.os.Handler;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.WindowInsets;
@@ -38,6 +39,7 @@ import dalvik.system.CloseGuard;
  * other objects. See the {@link android.view.animation animation package
  * description file}.
  */
+@RavenwoodKeepWholeClass
 public abstract class Animation implements Cloneable {
     /**
      * Repeat the animation indefinitely.

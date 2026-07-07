@@ -19,6 +19,7 @@ package android.view.animation;
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 
@@ -27,6 +28,7 @@ import android.util.TypedValue;
  * to use for the center of scaling.
  * 
  */
+@RavenwoodKeepWholeClass
 public class ScaleAnimation extends Animation {
     private final Resources mResources;
 

@@ -20,6 +20,7 @@ import android.annotation.AnimRes;
 import android.annotation.InterpolatorRes;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -53,6 +54,7 @@ import java.util.Random;
  * @attr ref android.R.styleable#LayoutAnimation_interpolator
  * @attr ref android.R.styleable#LayoutAnimation_animation
  */
+@RavenwoodKeepWholeClass
 public class LayoutAnimationController {
     /**
      * Distributes the animation delays in the order in which view were added

@@ -19,6 +19,7 @@ package android.view.animation;
 import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 
 /**
@@ -27,6 +28,7 @@ import android.util.AttributeSet;
  * changing the alpha property of a {@link Transformation}
  *
  */
+@RavenwoodKeepWholeClass
 public class AlphaAnimation extends Animation {
     private float mFromAlpha;
     private float mToAlpha;

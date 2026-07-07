@@ -21,12 +21,14 @@ import android.content.Context;
 import android.graphics.animation.HasNativeInterpolator;
 import android.graphics.animation.NativeInterpolator;
 import android.graphics.animation.NativeInterpolatorFactory;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 
 /**
  * An interpolator where the rate of change is constant
  */
 @HasNativeInterpolator
+@RavenwoodKeepWholeClass
 public class LinearInterpolator extends BaseInterpolator implements NativeInterpolator {
 
     public LinearInterpolator() {

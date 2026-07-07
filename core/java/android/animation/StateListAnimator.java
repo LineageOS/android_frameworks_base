@@ -19,6 +19,7 @@ package android.animation;
 import android.annotation.Hide;
 import android.content.pm.ActivityInfo.Config;
 import android.content.res.ConstantState;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.StateSet;
 import android.view.View;
 
@@ -47,6 +48,7 @@ import java.util.ArrayList;
  * @attr ref android.R.styleable#DrawableStates_state_pressed
  * @attr ref android.R.styleable#StateListAnimatorItem_animation
  */
+@RavenwoodKeepWholeClass
 public class StateListAnimator implements Cloneable {
 
     private ArrayList<Tuple> mTuples = new ArrayList<Tuple>();

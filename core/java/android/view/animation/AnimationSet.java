@@ -21,6 +21,7 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.RectF;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.view.WindowInsets;
 
@@ -51,6 +52,7 @@ import java.util.List;
  * <code>setDuration(500)</code> on an AnimationSet has the same effect as declaring
  * <code>android:duration="500"</code> in an XML resource for an AnimationSet object.</p>
  */
+@RavenwoodKeepWholeClass
 public class AnimationSet extends Animation {
     private static final int PROPERTY_FILL_AFTER_MASK         = 0x1;
     private static final int PROPERTY_FILL_BEFORE_MASK        = 0x2;

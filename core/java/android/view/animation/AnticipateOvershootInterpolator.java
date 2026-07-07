@@ -28,14 +28,15 @@ import android.content.res.TypedArray;
 import android.graphics.animation.HasNativeInterpolator;
 import android.graphics.animation.NativeInterpolator;
 import android.graphics.animation.NativeInterpolatorFactory;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
-
 
 /**
  * An interpolator where the change starts backward then flings forward and overshoots
  * the target value and finally goes back to the final value.
  */
 @HasNativeInterpolator
+@RavenwoodKeepWholeClass
 public class AnticipateOvershootInterpolator extends BaseInterpolator
         implements NativeInterpolator {
     private final float mTension;

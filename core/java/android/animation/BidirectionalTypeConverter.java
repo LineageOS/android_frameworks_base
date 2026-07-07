@@ -15,13 +15,18 @@
  */
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * Abstract base class used convert type T to another type V and back again. This
  * is necessary when the value types of in animation are different from the property
  * type. BidirectionalTypeConverter is needed when only the final value for the
  * animation is supplied to animators.
+ * @param <T> the from type
+ * @param <V> the to type
  * @see PropertyValuesHolder#setConverter(TypeConverter)
  */
+@RavenwoodKeepWholeClass
 public abstract class BidirectionalTypeConverter<T, V> extends TypeConverter<T, V> {
     private BidirectionalTypeConverter mInvertedConverter;
 

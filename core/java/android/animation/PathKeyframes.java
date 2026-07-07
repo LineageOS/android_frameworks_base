@@ -18,6 +18,7 @@ package android.animation;
 import android.annotation.Hide;
 import android.graphics.Path;
 import android.graphics.PointF;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 
@@ -37,6 +38,7 @@ import java.util.ArrayList;
  * </p>
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class PathKeyframes implements Keyframes {
     private static final int FRACTION_OFFSET = 0;
     private static final int X_OFFSET = 1;

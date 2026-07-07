@@ -21,6 +21,7 @@ import android.app.ActivityThread;
 import android.app.Application;
 import android.os.Build;
 import android.os.Looper;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AndroidRuntimeException;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -61,6 +62,7 @@ import java.util.function.Consumer;
  * Animation</a> developer guide.</p>
  * </div>
  */
+@RavenwoodKeepWholeClass
 public final class AnimatorSet extends Animator implements AnimationHandler.AnimationFrameCallback {
 
     private static final String TAG = "AnimatorSet";

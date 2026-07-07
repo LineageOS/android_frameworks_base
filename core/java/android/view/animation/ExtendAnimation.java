@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Insets;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.view.WindowInsets;
 
@@ -27,6 +28,7 @@ import android.view.WindowInsets;
  * An animation that controls the outset of an object.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class ExtendAnimation extends Animation {
     protected Insets mFromInsets = Insets.NONE;
     protected Insets mToInsets = Insets.NONE;
