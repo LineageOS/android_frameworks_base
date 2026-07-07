@@ -19,6 +19,7 @@ package com.android.server.display;
 import static com.android.internal.policy.TransitionAnimation.hasProtectedContent;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.BLASTBufferQueue;
 import android.graphics.PixelFormat;
 import android.graphics.SurfaceTexture;
@@ -76,10 +77,8 @@ final class ColorFade {
     // This is currently hardcoded to be one layer above the boot animation.
     private static final int COLOR_FADE_LAYER = WindowManagerPolicy.COLOR_FADE_LAYER;
 
-    // The number of frames to draw when preparing the animation so that it will
-    // be ready to run smoothly.  We use 3 frames because we are triple-buffered.
-    // See code for details.
-    private static final int DEJANK_FRAMES = 3;
+    // Default number of frames to pre-draw if resource loading fails or is missing.
+    private static final int DEFAULT_DEJANK_FRAMES = 3;
 
     private static final int EGL_GL_COLORSPACE_KHR = 0x309D;
     private static final int EGL_GL_COLORSPACE_DISPLAY_P3_PASSTHROUGH_EXT = 0x3490;
@@ -142,14 +141,17 @@ final class ColorFade {
      */
     public static final int MODE_FADE = 2;
 
-    public ColorFade(int displayId) {
-        this(displayId, LocalServices.getService(DisplayManagerInternal.class));
+    private final int mDejankFrames;
+
+    ColorFade(int displayId, Context context) {
+        this(displayId, context, LocalServices.getService(DisplayManagerInternal.class));
     }
 
     @VisibleForTesting
-    ColorFade(int displayId, DisplayManagerInternal displayManagerInternal) {
+    ColorFade(int displayId, Context context, DisplayManagerInternal displayManagerInternal) {
         mDisplayId = displayId;
         mDisplayManagerInternal = displayManagerInternal;
+        mDejankFrames = loadDejankFrames(context);
     }
 
     /**
@@ -242,11 +244,27 @@ final class ColorFade {
         // The frames we draw here aren't visible because we are essentially just
         // painting the screenshot as-is.
         if (mode == MODE_COOL_DOWN) {
-            for (int i = 0; i < DEJANK_FRAMES; i++) {
-                draw(1.0f);
-            }
+            drawDejankFrames();
         }
         return true;
+    }
+
+    @VisibleForTesting
+    void drawDejankFrames() {
+        for (int i = 0; i < mDejankFrames; i++) {
+            draw(1.0f);
+        }
+    }
+
+    private static int loadDejankFrames(Context context) {
+        try {
+            return context.getResources().getInteger(
+                    com.android.internal.R.integer.config_colorFadeDejankFrames);
+        } catch (Resources.NotFoundException e) {
+            Slog.e(TAG, "config_colorFadeDejankFrames not found, using default ("
+                    + DEFAULT_DEJANK_FRAMES + ")", e);
+            return DEFAULT_DEJANK_FRAMES;
+        }
     }
 
     private String readFile(Context context, int resourceId) {

@@ -51,4 +51,8 @@
     <!-- Global default app work duration in nanoseconds. -1 means unset. -->
     <integer name="config_globalDefaultAppWorkDuration">-1</integer>
 
+    <!-- The number of frames to pre-draw when preparing the color fade animation in cool down mode
+         so that GL drivers initialize state and allocate graphics buffers without jank. -->
+    <integer name="config_colorFadeDejankFrames">3</integer>
+
 </resources>
