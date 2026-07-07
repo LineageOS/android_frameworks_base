@@ -36,6 +36,7 @@ import java.nio.ByteBuffer;
  * Recording internal audio
  */
 public class ScreenInternalAudioRecorder {
+    private static final long MICROSECONDS_IN_SECOND = 1000000L;
     private static String TAG = "ScreenAudioRecorder";
     private static final int TIMEOUT = 500;
     private static final float MIC_VOLUME_SCALE = 1.4f;
@@ -44,24 +45,47 @@ public class ScreenInternalAudioRecorder {
     private Config mConfig = new Config();
     private Thread mThread;
     private MediaProjection mMediaProjection;
-    private MediaCodec mCodec;
-    private long mPresentationTime;
     private long mTotalBytes;
-    private MediaMuxer mMuxer;
+
+    private boolean mInternal;
     private boolean mMic;
     private boolean mStarted;
 
+    private MediaMuxer mMuxer;
+    private MediaCodec mCodec;
     private int mTrackId = -1;
+
+    private boolean mUseMicTrack;
+    private MediaMuxer mMuxerMic;
+    private MediaCodec mCodecMic;
+    private int mTrackIdMic = -1;
+
     private final ScreenRecordAudioHelper mAudioHelper;
 
-    public ScreenInternalAudioRecorder(String outFile, MediaProjection mp, boolean includeMicInput,
-            ScreenRecordAudioHelper audioHelper) throws IOException {
+    public ScreenInternalAudioRecorder(
+            String outFile,
+            MediaProjection mp,
+            boolean includeInternalInput,
+            boolean includeMicInput,
+            ScreenRecordAudioHelper audioHelper
+    ) throws IOException {
+        this(outFile, null, mp, includeInternalInput, includeMicInput, audioHelper);
+    }
+
+    public ScreenInternalAudioRecorder(String outFile,
+            String outFileMic,
+            MediaProjection mp,
+            boolean includeInternalInput,
+            boolean includeMicInput,
+            ScreenRecordAudioHelper audioHelper
+    ) throws IOException {
+        mInternal = includeInternalInput;
         mMic = includeMicInput;
         mMuxer = new MediaMuxer(outFile, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         mMediaProjection = mp;
         mAudioHelper = audioHelper;
-        Log.d(TAG, "creating audio file " + outFile);
-        setupSimple();
+        Log.d(TAG, "creating audio file " + outFile + ", mic file " + outFileMic);
+        setupSimple(outFileMic);
     }
     /**
      * Audio recoding configuration
@@ -88,30 +112,34 @@ public class ScreenInternalAudioRecorder {
 
     }
 
-    private void setupSimple() throws IOException {
+    private void setupSimple(String outFileMic) throws IOException {
+        mUseMicTrack = mMic && outFileMic != null;
+
         int size = AudioRecord.getMinBufferSize(
                 mConfig.sampleRate, mConfig.channelInMask,
                 mConfig.encoding) * 2;
 
-        Log.d(TAG, "audio buffer size: " + size);
+        Log.d(TAG, "audio buffer size: " + size + ", mUseMicTrack: " + mUseMicTrack);
 
-        AudioFormat format = new AudioFormat.Builder()
-                .setEncoding(mConfig.encoding)
-                .setSampleRate(mConfig.sampleRate)
-                .setChannelMask(mConfig.channelOutMask)
-                .build();
+        if (mInternal) {
+            AudioFormat format = new AudioFormat.Builder()
+                    .setEncoding(mConfig.encoding)
+                    .setSampleRate(mConfig.sampleRate)
+                    .setChannelMask(mConfig.channelOutMask)
+                    .build();
 
-        AudioPlaybackCaptureConfiguration playbackConfig =
-                new AudioPlaybackCaptureConfiguration.Builder(mMediaProjection)
-                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                .build();
+            AudioPlaybackCaptureConfiguration playbackConfig =
+                    new AudioPlaybackCaptureConfiguration.Builder(mMediaProjection)
+                    .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                    .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                    .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                    .build();
 
-        mAudioRecord = new AudioRecord.Builder()
-                .setAudioFormat(format)
-                .setAudioPlaybackCaptureConfig(playbackConfig)
-                .build();
+            mAudioRecord = new AudioRecord.Builder()
+                    .setAudioFormat(format)
+                    .setAudioPlaybackCaptureConfig(playbackConfig)
+                    .build();
+        }
 
         if (mMic) {
             mAudioRecordMic = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION,
@@ -125,17 +153,38 @@ public class ScreenInternalAudioRecorder {
                 MediaCodecInfo.CodecProfileLevel.AACObjectLC);
         medFormat.setInteger(MediaFormat.KEY_BIT_RATE, mConfig.bitRate);
         medFormat.setInteger(MediaFormat.KEY_PCM_ENCODING, mConfig.encoding);
+        medFormat.setInteger(MediaFormat.KEY_IS_DEFAULT, 1);
         mCodec.configure(medFormat,
                 null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+
+        if (mUseMicTrack) {
+            mMuxerMic = new MediaMuxer(outFileMic, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            mCodecMic = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
+            MediaFormat medFormatMic = MediaFormat.createAudioFormat(
+                    MediaFormat.MIMETYPE_AUDIO_AAC, mConfig.sampleRate, 1);
+            medFormatMic.setInteger(MediaFormat.KEY_AAC_PROFILE,
+                    MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+            medFormatMic.setInteger(MediaFormat.KEY_BIT_RATE, mConfig.bitRate);
+            medFormatMic.setInteger(MediaFormat.KEY_PCM_ENCODING, mConfig.encoding);
+            medFormatMic.setInteger(MediaFormat.KEY_IS_DEFAULT, 0);
+            mCodecMic.configure(medFormatMic,
+                    null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        }
 
         mThread = new Thread(() -> {
             short[] bufferInternal = null;
             short[] bufferMic = null;
             byte[] buffer = new byte[size];
+            byte[] bufferMicBytes = null;
 
-            if (mMic) {
+            if (mInternal) {
                 bufferInternal = new short[size / 2];
+            }
+            if (mMic) {
                 bufferMic = new short[size / 2];
+                if (mUseMicTrack) {
+                    bufferMicBytes = new byte[size];
+                }
             }
 
             int readBytes = 0;
@@ -144,7 +193,7 @@ public class ScreenInternalAudioRecorder {
             int readShortsMic = 0;
             int offsetShortsMic = 0;
             while (mStarted) {
-                if (mMic) {
+                if (mInternal && mMic) {
                     readShortsInternal = mAudioRecord.read(bufferInternal, offsetShortsInternal,
                             bufferInternal.length - offsetShortsInternal);
                     readShortsMic = mAudioRecordMic.read(
@@ -176,9 +225,14 @@ public class ScreenInternalAudioRecorder {
                     int minShorts = Math.min(readShortsInternal, readShortsMic);
                     readBytes = minShorts * 2;
 
+                    if (mUseMicTrack) {
+                        convertBuffer(bufferMic, bufferMicBytes, minShorts);
+                    }
+
                     // modify the volume
                     // scale only mixed shorts
                     scaleValues(bufferMic, minShorts, MIC_VOLUME_SCALE);
+
                     // Mix the two buffers
                     addAndConvertBuffers(bufferInternal, bufferMic, buffer, minShorts);
 
@@ -189,8 +243,19 @@ public class ScreenInternalAudioRecorder {
                     // reset the offset for the next loop
                     offsetShortsInternal = readShortsInternal - minShorts;
                     offsetShortsMic = readShortsMic - minShorts;
-                } else {
+                } else if (mInternal) {
                     readBytes = mAudioRecord.read(buffer, 0, buffer.length);
+                } else if (mMic) {
+                    int readShorts = mAudioRecordMic.read(bufferMic, 0, bufferMic.length);
+                    if (readShorts < 0) {
+                        break;
+                    }
+                    readBytes = readShorts * 2;
+                    if (mUseMicTrack) {
+                        convertBuffer(bufferMic, bufferMicBytes, readShorts);
+                    }
+                    scaleValues(bufferMic, readShorts, MIC_VOLUME_SCALE);
+                    convertBuffer(bufferMic, buffer, readShorts);
                 }
 
                 //exit the loop when at end of stream
@@ -200,9 +265,22 @@ public class ScreenInternalAudioRecorder {
                             ", shorts mic: " + readShortsMic);
                     break;
                 }
-                encode(buffer, readBytes);
+                long baseBytes = mTotalBytes;
+                encode(mCodec, mMuxer, true, buffer, readBytes, baseBytes);
+                if (mUseMicTrack) {
+                    encode(mCodecMic, mMuxerMic, false, bufferMicBytes, readBytes, baseBytes);
+                }
+                mTotalBytes += readBytes;
             }
-            endStream();
+            long baseBytes = mTotalBytes;
+            endStream(mCodec, baseBytes);
+            if (mUseMicTrack) {
+                endStream(mCodecMic, baseBytes);
+            }
+            writeOutput(mCodec, mMuxer, true);
+            if (mUseMicTrack) {
+                writeOutput(mCodecMic, mMuxerMic, false);
+            }
         });
     }
 
@@ -222,6 +300,15 @@ public class ScreenInternalAudioRecorder {
         }
     }
 
+    private void convertBuffer(short[] src, byte[] dst, int sizeShorts) {
+        for (int i = 0; i < sizeShorts; i++) {
+            int val = src[i];
+            int byteIndex = i * 2;
+            dst[byteIndex] = (byte) (val & 0xff);
+            dst[byteIndex + 1] = (byte) ((val >> 8) & 0xff);
+        }
+    }
+
     private void addAndConvertBuffers(short[] src1, short[] src2, byte[] dst, int sizeShorts) {
         for (int i = 0; i < sizeShorts; i++) {
             int sum;
@@ -233,58 +320,75 @@ public class ScreenInternalAudioRecorder {
         }
     }
 
-    private void encode(byte[] buffer, int readBytes) {
+    private void encode(MediaCodec codec, MediaMuxer muxer, boolean isPrimary, byte[] buffer,
+            int readBytes, long baseBytes) {
         int offset = 0;
+        long totalBytes = baseBytes;
         while (readBytes > 0) {
             int totalBytesRead = 0;
-            int bufferIndex = mCodec.dequeueInputBuffer(TIMEOUT);
-            if (bufferIndex < 0) {
-                writeOutput();
-                return;
+            int bufferIndex = -1;
+            while (bufferIndex < 0 && mStarted) {
+                bufferIndex = codec.dequeueInputBuffer(TIMEOUT);
+                if (bufferIndex < 0) {
+                    writeOutput(codec, muxer, isPrimary);
+                }
             }
-            ByteBuffer buff = mCodec.getInputBuffer(bufferIndex);
+            if (bufferIndex < 0) return;
+
+            ByteBuffer buff = codec.getInputBuffer(bufferIndex);
             buff.clear();
             int bufferSize = buff.capacity();
-            int bytesToRead = readBytes > bufferSize ? bufferSize : readBytes;
+            int bytesToRead = Math.min(readBytes, bufferSize);
             totalBytesRead += bytesToRead;
             readBytes -= bytesToRead;
             buff.put(buffer, offset, bytesToRead);
             offset += bytesToRead;
-            mCodec.queueInputBuffer(bufferIndex, 0, bytesToRead, mPresentationTime, 0);
-            mTotalBytes += totalBytesRead;
-            mPresentationTime = 1000000L * (mTotalBytes / 2) / mConfig.sampleRate;
 
-            writeOutput();
+            long presentationTime = MICROSECONDS_IN_SECOND * (totalBytes / 2) / mConfig.sampleRate;
+            codec.queueInputBuffer(bufferIndex, 0, bytesToRead, presentationTime, 0);
+            totalBytes += totalBytesRead;
+
+            writeOutput(codec, muxer, isPrimary);
         }
     }
 
-    private void endStream() {
-        int bufferIndex = mCodec.dequeueInputBuffer(TIMEOUT);
-        mCodec.queueInputBuffer(bufferIndex, 0, 0, mPresentationTime,
-                MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-        writeOutput();
+    private void endStream(MediaCodec codec, long baseBytes) {
+        int bufferIndex = codec.dequeueInputBuffer(TIMEOUT);
+        if (bufferIndex >= 0) {
+            long presentationTime = MICROSECONDS_IN_SECOND * (baseBytes / 2) / mConfig.sampleRate;
+            codec.queueInputBuffer(bufferIndex, 0, 0, presentationTime,
+                    MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+        }
     }
 
-    private void writeOutput() {
+    private void writeOutput(MediaCodec codec, MediaMuxer muxer, boolean isPrimary) {
         while (true) {
             MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-            int bufferIndex = mCodec.dequeueOutputBuffer(bufferInfo, TIMEOUT);
+            int bufferIndex = codec.dequeueOutputBuffer(bufferInfo, TIMEOUT);
             if (bufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                mTrackId = mMuxer.addTrack(mCodec.getOutputFormat());
-                mMuxer.start();
+                MediaFormat newFormat = codec.getOutputFormat();
+                newFormat.setInteger(MediaFormat.KEY_IS_DEFAULT, isPrimary ? 1 : 0);
+                if (isPrimary) {
+                    mTrackId = muxer.addTrack(newFormat);
+                } else {
+                    mTrackIdMic = muxer.addTrack(newFormat);
+                }
+                muxer.start();
                 continue;
             }
             if (bufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
                 break;
             }
-            if (mTrackId < 0) return;
-            ByteBuffer buff = mCodec.getOutputBuffer(bufferIndex);
+
+            int trackId = isPrimary ? mTrackId : mTrackIdMic;
+            if (trackId < 0) continue;
+            ByteBuffer buff = codec.getOutputBuffer(bufferIndex);
 
             if (!((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0
                     && bufferInfo.size != 0)) {
-                mMuxer.writeSampleData(mTrackId, buff, bufferInfo);
+                muxer.writeSampleData(trackId, buff, bufferInfo);
             }
-            mCodec.releaseOutputBuffer(bufferIndex, false);
+            codec.releaseOutputBuffer(bufferIndex, false);
         }
     }
 
@@ -301,6 +405,10 @@ public class ScreenInternalAudioRecorder {
         }
         mStarted = true;
 
+        if (mInternal) {
+            mAudioRecord.startRecording();
+            Log.d(TAG, "channel count " + mAudioRecord.getChannelCount());
+        }
         if (mMic) {
             // Setup BT SCO before starting internal audio capture to avoid routing
             // transition glitches.
@@ -308,11 +416,15 @@ public class ScreenInternalAudioRecorder {
             mAudioRecordMic.startRecording();
         }
 
-        mAudioRecord.startRecording();
-        Log.d(TAG, "channel count " + mAudioRecord.getChannelCount());
         mCodec.start();
-        if (mAudioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+        if (mUseMicTrack) {
+            mCodecMic.start();
+        }
+        if (mInternal && mAudioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
             throw new IllegalStateException("Audio recording failed to start");
+        }
+        if (mMic && mAudioRecordMic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+            throw new IllegalStateException("Mic audio recording failed to start");
         }
         mThread.start();
     }
@@ -323,11 +435,15 @@ public class ScreenInternalAudioRecorder {
     public synchronized void end() {
         mStarted = false;
         mAudioHelper.clearBtScoIfNeeded();
-        mAudioRecord.stop();
+        if (mInternal) {
+            mAudioRecord.stop();
+        }
         if (mMic) {
             mAudioRecordMic.stop();
         }
-        mAudioRecord.release();
+        if (mInternal) {
+            mAudioRecord.release();
+        }
         if (mMic) {
             mAudioRecordMic.release();
         }
@@ -340,6 +456,12 @@ public class ScreenInternalAudioRecorder {
         mCodec.release();
         mMuxer.stop();
         mMuxer.release();
+        if (mUseMicTrack) {
+            mCodecMic.stop();
+            mCodecMic.release();
+            mMuxerMic.stop();
+            mMuxerMic.release();
+        }
         mThread = null;
     }
 }

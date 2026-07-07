@@ -1729,6 +1729,13 @@ flag {
 }
 
 flag {
+    name: "screen_recording_mic_track"
+    namespace: "systemui"
+    description: "Enables separate microphone track in screen recordings"
+    bug: "530780730"
+}
+
+flag {
     name: "screenshot_dismissal_spring"
     namespace: "systemui"
     description: "Use a spring animator for screenshot dismissal, fade out after const distance"
