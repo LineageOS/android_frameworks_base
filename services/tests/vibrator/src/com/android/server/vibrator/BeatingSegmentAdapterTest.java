@@ -326,4 +326,53 @@ public class BeatingSegmentAdapterTest {
         for (int i = 0; i < size; i++) arr[i] = start + i;
         return arr;
     }
+
+    @Test
+    public void testResonantFrequencyEqualMinOrMax_usesDefaultSharpness() throws Exception {
+        // Case 1: F_MIN == F_RES
+        VibratorInfo info1 =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(
+                                        150f, // F_RES
+                                        createDummyFrequencies(
+                                                51, 150f), // F_MIN = 150, F_MAX = 200
+                                        createDummyMaxAmplitudes(51)))
+                        .build();
+
+        List<VibrationEffectSegment> segments1 = createBeatingSegments(0, 10, 0f);
+        mAdapter.adaptToVibrator(info1, segments1, -1, 0);
+
+        for (int i = 0; i < segments1.size(); i++) {
+            assertTrue(segments1.get(i) instanceof PwleSegment);
+            assertEquals(150f, ((PwleSegment) segments1.get(i)).getEndFrequencyHz(), 1e-3f);
+        }
+
+        // Case 2: F_MAX == F_RES
+        VibratorInfo info2 =
+                new VibratorInfo.Builder(2)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(
+                                        150f, // F_RES
+                                        createDummyFrequencies(
+                                                51, 100f), // F_MIN = 100, F_MAX = 150
+                                        createDummyMaxAmplitudes(51)))
+                        .build();
+
+        List<VibrationEffectSegment> segments2 = createBeatingSegments(0, 10, 1f);
+        mAdapter.adaptToVibrator(info2, segments2, -1, 0);
+
+        for (int i = 0; i < segments2.size(); i++) {
+            assertTrue(segments2.get(i) instanceof PwleSegment);
+            assertEquals(150f, ((PwleSegment) segments2.get(i)).getEndFrequencyHz(), 1e-3f);
+        }
+    }
 }
