@@ -87,7 +87,6 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.notifications.ui.composable.HeadsUpPlaceholder
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
-import com.android.systemui.notifications.ui.composable.notificationStackHeight
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
@@ -352,9 +351,7 @@ private fun ContentScope.QuickSettingsScene(
                     StackPlaceholder(
                         tag = "QSScene",
                         viewModel = notificationsPlaceholderViewModel,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .notificationStackHeight(view = notificationStackScrollView),
+                        stackScrollView = notificationStackScrollView,
                     )
                 },
             )

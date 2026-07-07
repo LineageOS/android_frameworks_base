@@ -290,9 +290,7 @@ constructor(
                         StackPlaceholder(
                             tag = "NotifShadeOverlay",
                             viewModel = placeholderViewModel,
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .notificationStackHeight(view = stackScrollView),
+                            stackScrollView = stackScrollView,
                         )
                     },
                     fixedContent = {

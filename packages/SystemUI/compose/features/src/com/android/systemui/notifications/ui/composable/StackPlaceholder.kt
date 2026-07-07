@@ -17,6 +17,7 @@
 package com.android.systemui.notifications.ui.composable
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +32,7 @@ import androidx.compose.ui.layout.positionInWindow
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.onUnplaced
 import com.android.systemui.notifications.ui.composable.Notifications.Elements
+import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 
 /**
@@ -47,12 +49,15 @@ import com.android.systemui.statusbar.notification.stack.ui.viewmodel.Notificati
 internal fun ContentScope.StackPlaceholder(
     tag: String,
     viewModel: NotificationsPlaceholderViewModel,
+    stackScrollView: NotificationScrollView,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier =
             modifier
                 .element(Elements.StackPlaceholder)
+                .fillMaxWidth()
+                .notificationStackHeight(view = stackScrollView)
                 .debugBackground(viewModel, DEBUG_STACK_COLOR)
                 .onSizeChanged { size ->
                     debugLog(viewModel) { "$tag.STACK onSizeChanged: size=$size" }
