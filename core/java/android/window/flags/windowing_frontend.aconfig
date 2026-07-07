@@ -246,6 +246,16 @@ flag {
 }
 
 flag {
+  name: "keyguard_default_display_on_top"
+  namespace: "windowing_frontend"
+  description: "When keyguard is showing, ensure the default display is on top so keyguard gets keyboard input."
+  bug: "504831705"
+  metadata {
+      purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "commit_keyguard_occlusion_before_waking_up"
   namespace: "windowing_frontend"
   description: "Report latest keyguard state before notifying KeyguardService to wake up"
