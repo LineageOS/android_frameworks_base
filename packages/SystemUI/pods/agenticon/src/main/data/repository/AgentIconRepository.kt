@@ -16,16 +16,18 @@
 
 package com.android.systemui.agenticon.data.repository
 
+import android.content.res.Resources
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Main
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
 
 @SysUISingleton
-class AgentIconRepository @Inject constructor() {
+class AgentIconRepository @Inject constructor(@Main resources: Resources) {
     /** SceneTransitionLayoutState of the AgentIcon STL. For scene see [AgentIconStl.Scenes]. */
     val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
 
@@ -45,4 +47,10 @@ class AgentIconRepository @Inject constructor() {
      * and/or state was shown.
      */
     var whisperTimeoutJob: Deferred<SetAgentTaskResultModel>? = null
+
+    /** Whether the feature supports clicks. This is not expected to change during runtime. */
+    val doesAgentIconSupportClicks =
+        resources.getBoolean(
+            com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching
+        )
 }

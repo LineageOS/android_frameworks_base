@@ -1988,4 +1988,26 @@ public class StatusBarManager {
         }
         return false;
     }
+
+    /**
+     * Returns whether the agent task feature supports interacting with its elements to
+     * launch activities.
+     *
+     * <p>If this is {@code false}, {@link PendingIntent} set in Agent Task classes (for example
+     * {@link AgentTaskState#getClickAction}) will be ignored.
+     * @return {@code true} if the agent task feature is supported and this implementation
+     *                      supports interacting with elements to launch activities.
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public boolean isAgentTaskLaunchSupported() {
+        try {
+            final IStatusBarService svc = getService();
+            if (svc != null) {
+                return svc.doesAgentTaskSupportLaunching();
+            }
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+        return false;
+    }
 }

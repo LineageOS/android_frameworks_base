@@ -475,6 +475,10 @@ class FakeStatusBarService : IStatusBarService.Stub() {
         return true
     }
 
+    override fun doesAgentTaskSupportLaunching(): Boolean {
+        return true
+    }
+
     override fun onSurfacePackageAvailable(
         requestId: Long,
         surfacePackage: SurfaceControlViewHost.SurfacePackage?,

@@ -3010,6 +3010,13 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
                 com.android.internal.R.bool.config_isAgentTaskFeatureSupported);
     }
 
+    @Override
+    public boolean doesAgentTaskSupportLaunching() {
+        return isAgentTaskFeatureSupported() && mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching
+        );
+    }
+
     private void checkUriPermission(@Nullable Uri uri, int sourceUid, int resolvedUserId) {
         if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
             return;

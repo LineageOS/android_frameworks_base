@@ -286,4 +286,7 @@ interface IStatusBarService
 
     /** Returns whether the agent task status icon feature is supported by this device configuration */
     boolean isAgentTaskFeatureSupported();
+
+    /** Returns whether the agent task feature supports clicks on it by users to launch activities */
+    boolean doesAgentTaskSupportLaunching();
 }
