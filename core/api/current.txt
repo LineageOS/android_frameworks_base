@@ -53086,6 +53086,7 @@ package android.util {
     method public void append(long, E);
     method public void clear();
     method public android.util.LongSparseArray<E> clone();
+    method @Nullable public E compute(long, @NonNull android.util.function.LongObjFunction<? super E, ? extends E>);
     method public void delete(long);
     method public E get(long);
     method public E get(long, E);
@@ -53291,6 +53292,7 @@ package android.util {
     method public void append(int, E);
     method public void clear();
     method public android.util.SparseArray<E> clone();
+    method @Nullable public E compute(int, @NonNull android.util.function.IntObjFunction<? super E, ? extends E>);
     method public boolean contains(int);
     method public boolean contentEquals(@Nullable android.util.SparseArray<?>);
     method public int contentHashCode();
@@ -53316,6 +53318,7 @@ package android.util {
     method public void append(int, boolean);
     method public void clear();
     method public android.util.SparseBooleanArray clone();
+    method public boolean compute(int, @NonNull java.util.function.IntBinaryOperator);
     method public void delete(int);
     method public boolean get(int);
     method public boolean get(int, boolean);
@@ -53335,6 +53338,7 @@ package android.util {
     method public void append(int, int);
     method public void clear();
     method public android.util.SparseIntArray clone();
+    method public int compute(int, @NonNull java.util.function.IntBinaryOperator);
     method public void delete(int);
     method public int get(int);
     method public int get(int, int);
@@ -53354,6 +53358,7 @@ package android.util {
     method public void append(int, long);
     method public void clear();
     method public android.util.SparseLongArray clone();
+    method public long compute(int, @NonNull java.util.function.LongBinaryOperator);
     method public void delete(int);
     method public long get(int);
     method public long get(int, long);
@@ -53484,6 +53489,18 @@ package android.util {
     enum_constant public static final android.util.Xml.Encoding US_ASCII;
     enum_constant public static final android.util.Xml.Encoding UTF_16;
     enum_constant public static final android.util.Xml.Encoding UTF_8;
+  }
+
+}
+
+package android.util.function {
+
+  @java.lang.FunctionalInterface public interface IntObjFunction<T, R> {
+    method public R apply(int, T);
+  }
+
+  @java.lang.FunctionalInterface public interface LongObjFunction<T, R> {
+    method public R apply(long, T);
   }
 
 }

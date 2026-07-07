@@ -17,9 +17,13 @@
 package android.util;
 
 import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.annotation.SuppressLint;
 
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.GrowingArrayUtils;
+
+import java.util.function.LongBinaryOperator;
 
 /**
  * SparseLongArrays map integers to longs.  Unlike a normal array of longs,
@@ -162,6 +166,33 @@ public class SparseLongArray implements Cloneable {
             mValues = GrowingArrayUtils.insert(mValues, mSize, i, value);
             mSize++;
         }
+    }
+
+    /**
+     * Attempts to compute a new mapped value for the specified key based on its current mapped
+     * value (or 0 if there is no current mapping).
+     *
+     * @param key The key to compute the value for.
+     * @param function The function to compute the new value.
+     * @return The new mapped value.
+     */
+    @SuppressLint("UnflaggedApi")
+    public long compute(int key, @NonNull LongBinaryOperator function) {
+        int i = indexOfKey(key);
+
+        if (i >= 0) {
+            long newValue = function.applyAsLong((long) key, mValues[i]);
+            mValues[i] = newValue;
+            return newValue;
+        }
+
+        i = ~i;
+        long value = function.applyAsLong((long) key, 0L);
+        mKeys = GrowingArrayUtils.insert(mKeys, mSize, i, key);
+        mValues = GrowingArrayUtils.insert(mValues, mSize, i, value);
+        mSize++;
+
+        return value;
     }
 
     /**

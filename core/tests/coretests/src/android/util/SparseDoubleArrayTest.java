@@ -16,6 +16,7 @@
 
 package android.util;
 
+import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -104,5 +105,48 @@ public class SparseDoubleArrayTest {
             assertEquals("Wrong key at index " + i, expectedKey, sda.keyAt(i), PRECISION);
             assertEquals("Wrong value at index " + i, expectedValue, sda.valueAt(i), PRECISION);
         }
+    }
+
+    @Test
+    public void testCompute() {
+        SparseDoubleArray sparseArray = new SparseDoubleArray();
+
+        // Test case 1: Key does not exist.
+        // It should insert the new key-value pair and return the new value.
+        double value1 = sparseArray.compute(1, (key, oldValue) -> {
+            assertThat(oldValue).isEqualTo(0.0);
+            assertThat(key).isEqualTo(1.0);
+            return 10.0;
+        });
+        assertThat(value1).isEqualTo(10.0);
+        assertThat(sparseArray.size()).isEqualTo(1);
+        assertThat(sparseArray.get(1)).isEqualTo(10.0);
+
+        // Test case 2: Key exists.
+        // It should update the existing value and return the new value.
+        double value2 = sparseArray.compute(1, (key, oldValue) -> {
+            assertThat(oldValue).isEqualTo(10.0);
+            assertThat(key).isEqualTo(1.0);
+            return 20.0;
+        });
+        assertThat(value2).isEqualTo(20.0);
+        assertThat(sparseArray.size()).isEqualTo(1);
+        assertThat(sparseArray.get(1)).isEqualTo(20.0);
+
+        // Test case 3: Key was deleted, behaves like it does not exist (oldValue is 0.0).
+        sparseArray.put(2, 30.0);
+        sparseArray.put(3, 40.0);
+        assertThat(sparseArray.size()).isEqualTo(3);
+        sparseArray.delete(2);
+        assertThat(sparseArray.size()).isEqualTo(2);
+
+        double value3 = sparseArray.compute(2, (key, oldValue) -> {
+            assertThat(oldValue).isEqualTo(0.0);
+            assertThat(key).isEqualTo(2.0);
+            return 50.0;
+        });
+        assertThat(value3).isEqualTo(50.0);
+        assertThat(sparseArray.size()).isEqualTo(3);
+        assertThat(sparseArray.get(2)).isEqualTo(50.0);
     }
 }
