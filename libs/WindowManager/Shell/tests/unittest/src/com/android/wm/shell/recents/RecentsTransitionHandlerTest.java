@@ -19,6 +19,7 @@ package com.android.wm.shell.recents;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
@@ -27,6 +28,7 @@ import static android.view.WindowManager.TRANSIT_SLEEP;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.TransitionInfo.FLAG_CHANGED_INTERACTIVE;
+import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 import static android.window.WindowContainerTransaction.Change.CHANGE_FORCE_NO_PIP;
 
 import static com.android.wm.shell.Flags.FLAG_ADD_ONE_OFF_HANDLER_LEASHES;
@@ -47,11 +49,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -262,6 +265,53 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
         verify(runner2, never()).onAnimationStart(any(), any(), any(), any(), any(), any());
 
         assertNull(mRecentsTransitionHandler.findController(transition1));
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_RECORD_SNAPSHOT_UNDER_TRANSLUCENT)
+    public void testStartAnimation_capturesSnapshotUnderTranslucentPausingTask() {
+        mRecentsTransitionHandler = spy(mRecentsTransitionHandler);
+        doNothing().when(mRecentsTransitionHandler).takeTaskSnapshot(anyInt());
+        final int underTranslucentTaskId = 11;
+
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false);
+
+        final TransitionInfo.Change homeChange = createTaskChange(
+                ACTIVITY_TYPE_HOME, TRANSIT_TO_FRONT, 1 /* taskId */, 0 /* flags */);
+        final TransitionInfo.Change translucentChange = createTaskChange(
+                ACTIVITY_TYPE_STANDARD, TRANSIT_TO_BACK, 10 /* taskId */, FLAG_TRANSLUCENT);
+        final TransitionInfo.Change underlyingChange = createTaskChange(ACTIVITY_TYPE_STANDARD,
+                TRANSIT_TO_BACK, underTranslucentTaskId /* taskId */, 0 /* flags */);
+
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_START_RECENTS_TRANSITION)
+                .addChange(homeChange)
+                .addChange(translucentChange)
+                .addChange(underlyingChange)
+                .build();
+
+        mRecentsTransitionHandler.startAnimation(
+                transition, info, new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+        mMainExecutor.flushAll();
+
+        // Verify snapshot is captured for underlyingTask (taskId 11) and not translucentTask (10)
+        verify(mRecentsTransitionHandler).takeTaskSnapshot(eq(underTranslucentTaskId));
+    }
+
+    private TransitionInfo.Change createTaskChange(int activityType, int mode, int taskId,
+            int flags) {
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(activityType)
+                .setTopActivityType(activityType)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .build();
+        taskInfo.taskId = taskId;
+        final TransitionInfo.Change change = new TransitionInfo.Change(
+                taskInfo.token, new SurfaceControl());
+        change.setMode(mode);
+        change.setFlags(flags);
+        change.setTaskInfo(taskInfo);
+        return change;
     }
 
     @Test
