@@ -223,6 +223,16 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
+    name: "skip_tf_transition_defer_for_invisible_task"
+    description: "Skip deferring TaskFragment transaction transition ready for invisible tasks."
+    bug: "465579587"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "windowing_sdk"
     name: "align_display_area_resolution"
     description: "Align TaskDisplayArea resolution logic among launch parameter modifiers"
     bug: "529702649"

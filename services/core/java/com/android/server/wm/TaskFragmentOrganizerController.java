@@ -30,6 +30,7 @@ import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_VANISHED
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_WINDOW_ORGANIZER;
 import static com.android.server.wm.ActivityTaskManagerService.enforceTaskPermission;
+import static com.android.server.wm.RootWindowContainer.MATCH_ATTACHED_TASK_ONLY;
 import static com.android.server.wm.TaskFragment.EMBEDDING_ALLOWED;
 import static com.android.server.wm.WindowOrganizerController.configurationsAreEqualForOrganizer;
 
@@ -63,6 +64,7 @@ import android.window.WindowContainerTransaction;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.protolog.WmProtoLogGroups;
+import com.android.window.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -514,6 +516,66 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             return change;
         }
 
+        /**
+         * Resolves the parent {@link Task} affected by a {@link TaskFragmentTransaction.Change}.
+         * Prioritizes resolution via the TaskFragment token if attached, falling back to matching
+         * by Task ID (restricted to attached tasks to avoid restoring detached recent tasks).
+         */
+        @Nullable
+        private Task resolveTask(@NonNull TaskFragmentTransaction.Change change) {
+            Task task = null;
+            final IBinder tfToken = change.getTaskFragmentToken();
+            if (tfToken != null) {
+                final TaskFragment tf = mWindowOrganizerController.getTaskFragment(tfToken);
+                if (tf != null) {
+                    task = tf.getTask();
+                }
+            }
+            if (task == null && change.getTaskId() > 0) {
+                task = mAtmService.mRootWindowContainer.anyTaskForId(change.getTaskId(),
+                        MATCH_ATTACHED_TASK_ONLY);
+            }
+            return task;
+        }
+
+        boolean shouldWaitForTransaction(@NonNull TaskFragmentTransaction transaction) {
+            // If the transition controller is not currently collecting a transition, there is
+            // no transition to defer/wait for.
+            if (!mWindowOrganizerController.getTransitionController().isCollecting()) {
+                return false;
+            }
+            final List<TaskFragmentTransaction.Change> changes = transaction.getChanges();
+            final int size = changes.size();
+            for (int i = 0; i < size; i++) {
+                final Task task = resolveTask(changes.get(i));
+                if (task != null && task.isVisibleRequested()) {
+                    return true;
+                }
+            }
+            // If the transaction only contains changes within invisible tasks (or we couldn't
+            // resolve any tasks, e.g. for error transactions or destroyed tasks), we don't need to
+            // block the transition. This prevents hanging transitions (e.g. 5-second freezes) when
+            // the organizer process is running in the background with degraded priority or cannot
+            // respond.
+            return false;
+        }
+
+        /**
+         * Checks whether any change within the {@link TaskFragmentTransaction} belongs to the
+         * given {@link Task}.
+         */
+        private boolean hasChangeForTask(@NonNull TaskFragmentTransaction transaction,
+                @NonNull Task task) {
+            final List<TaskFragmentTransaction.Change> changes = transaction.getChanges();
+            final int size = changes.size();
+            for (int i = 0; i < size; i++) {
+                if (resolveTask(changes.get(i)) == task) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         void dispatchTransaction(@NonNull TaskFragmentTransaction transaction) {
             if (transaction.isEmpty()) {
                 return;
@@ -526,11 +588,23 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                 Slog.d(TAG, "Exception sending TaskFragmentTransaction", e);
                 return;
             }
-            if (!mWindowOrganizerController.getTransitionController().isCollecting()) {
+            final TransitionController controller =
+                    mWindowOrganizerController.getTransitionController();
+            final boolean isCollecting = controller.isCollecting();
+            final boolean shouldWait = Flags.skipTfTransitionDeferForInvisibleTask()
+                    ? shouldWaitForTransaction(transaction)
+                    : isCollecting;
+            if (!shouldWait) {
+                if (isCollecting) {
+                    ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
+                            "Skip defer transition id=%d for TaskFragmentTransaction=%s because "
+                            + "it has no change for a visible task",
+                            controller.getCollectingTransitionId(),
+                            transaction.getTransactionToken());
+                }
                 return;
             }
-            final int transitionId = mWindowOrganizerController.getTransitionController()
-                    .getCollectingTransitionId();
+            final int transitionId = controller.getCollectingTransitionId();
             // TODO(b/419688177): reduce the debug log to WM_DEBUG_WINDOW_TRANSITIONS
             ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
                     "Defer transition id=%d for TaskFragmentTransaction=%s", transitionId,
@@ -538,8 +612,54 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             mDeferredTransitions.put(transaction.getTransactionToken(), transitionId);
             final Transition.ReadyCondition transactionApplied = new Transition.ReadyCondition(
                     "task-fragment transaction", transaction, false);
-            mWindowOrganizerController.getTransitionController().waitFor(transactionApplied);
+            controller.waitFor(transactionApplied);
             mInFlightTransactions.put(transaction.getTransactionToken(), transactionApplied);
+        }
+
+        /**
+         * Called when a Task becomes invisible. This will cancel the deferral of any in-flight
+         * {@link TaskFragmentTransaction}s that only contain changes within the newly invisible
+         * Task, allowing the associated transition to proceed.
+         */
+        void onTaskInvisibleRequested(@NonNull Task task) {
+            if (mInFlightTransactions.isEmpty()) {
+                return;
+            }
+            List<IBinder> tokensToMeet = null;
+            final int size = mInFlightTransactions.size();
+            for (int i = 0; i < size; i++) {
+                final IBinder token = mInFlightTransactions.keyAt(i);
+                final Transition.ReadyCondition condition = mInFlightTransactions.valueAt(i);
+                if (condition.mDebugTarget instanceof TaskFragmentTransaction transaction) {
+                    // Only inspect in-flight transactions that contain at least one change for
+                    // the task that became invisible requested. If none of the tasks associated
+                    // with the changes in that transaction are visible requested anymore, we
+                    // cancel the deferral.
+                    if (hasChangeForTask(transaction, task)
+                            && !shouldWaitForTransaction(transaction)) {
+                        if (tokensToMeet == null) {
+                            tokensToMeet = new ArrayList<>();
+                        }
+                        tokensToMeet.add(token);
+                    }
+                }
+            }
+            if (tokensToMeet == null) {
+                return;
+            }
+            final int tokensSize = tokensToMeet.size();
+            for (int i = 0; i < tokensSize; i++) {
+                final IBinder token = tokensToMeet.get(i);
+                final Transition.ReadyCondition condition = mInFlightTransactions.remove(token);
+                if (condition != null) {
+                    ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
+                            "Cancel defer transition for TaskFragmentTransaction=%s "
+                            + "because task became invisible", token);
+                    // Meet the condition early to unblock the transition.
+                    condition.meetAlternate("task-invisible");
+                }
+                mDeferredTransitions.remove(token);
+            }
         }
 
         /** Called when the transaction is finished. */
@@ -784,6 +904,23 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                         "onTransactionHandled: called from unregistered organizer"
                                 + " transactionToken=%s organizer=%s", transactionToken, organizer);
             }
+        }
+    }
+
+    /**
+     * Called when a leaf {@link Task} containing an organized {@link TaskFragment} becomes
+     * invisible requested. Routes the notification to the specific organizer's state to unblock
+     * any deferred transitions waiting on this task.
+     */
+    void onTaskInvisibleRequested(@NonNull ITaskFragmentOrganizer organizer,
+            @NonNull Task task) {
+        if (!Flags.skipTfTransitionDeferForInvisibleTask()) {
+            return;
+        }
+        final TaskFragmentOrganizerState state =
+                mTaskFragmentOrganizerState.get(organizer.asBinder());
+        if (state != null) {
+            state.onTaskInvisibleRequested(task);
         }
     }
 
