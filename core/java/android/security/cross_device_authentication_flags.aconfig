@@ -28,3 +28,13 @@ flag {
     description: "Whether to crash on errors in background jobs."
     bug: "477486847"
 }
+
+flag {
+    name: "talisman_throttle_refill"
+    namespace: "cross_device_authentication"
+    description: "Whether to throttle urgent and low inventroy refills."
+    bug: "531495990"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
