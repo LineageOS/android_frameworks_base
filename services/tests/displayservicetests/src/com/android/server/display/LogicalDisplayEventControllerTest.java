@@ -41,10 +41,10 @@ import android.app.PropertyInvalidatedCache;
 import android.content.Context;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.CopyOnWriteSparseArray;
 import android.view.Display;
 import android.view.DisplayEventReceiver.FrameRateOverride;
 import android.view.DisplayInfo;
-import android.util.CopyOnWriteSparseArray;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -53,14 +53,14 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
-
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -265,10 +265,7 @@ public class LogicalDisplayEventControllerTest {
                 .inOrder();
     }
 
-    @EnableFlags({
-            Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
-            Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT,
-    })
+    @EnableFlags(Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT)
     @Test
     public void testDisplayBasicPropertyChanges_diffEverything_sendsBasicInfoChangedEventMask() {
         addDisplayAndClearEvents(mLogicalDisplay);
@@ -339,10 +336,7 @@ public class LogicalDisplayEventControllerTest {
                 .inOrder();
     }
 
-    @EnableFlags({
-            Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
-            Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT,
-    })
+    @EnableFlags(Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT)
     @Test
     public void testMultipleDisplays_sendsSeparateEvents() {
         int otherDisplayId = 2;

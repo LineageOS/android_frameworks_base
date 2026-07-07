@@ -20,32 +20,26 @@ import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_A
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_CHANGED;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_NONE;
 import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_REMOVED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_ADDED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASE;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
-import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_CONNECTED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_CONNECTED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DISCONNECTED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED;
-import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_ADDED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REMOVED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_SWAPPED;
-import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION;
-import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
 
 import android.annotation.NonNull;
 import android.text.TextUtils;
-import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.view.DisplayInfo;
 
-import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.display.feature.flags.Flags;
-
-import java.io.PrintWriter;
-import java.util.Arrays;
 /**
  * Responsible for handling {@link LogicalDisplay} and {@link DisplayGroup} events.
  *
@@ -338,33 +332,18 @@ final class LogicalDisplayEventController {
         // to ensure that addition and removal notifications happen in the right order.
         sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION);
         sendPendingDisplayGroupEventsLocked(DISPLAY_GROUP_EVENT_ADDED);
-        if (Flags.enableDisplayEventMerging()) {
-            sendPendingLogicalDisplayEventsLocked(
-                    LOGICAL_DISPLAY_EVENT_REMOVED
-                            | LOGICAL_DISPLAY_EVENT_DISCONNECTED
-                            | LOGICAL_DISPLAY_EVENT_BASIC_CHANGED
-                            | LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED
-                            | LOGICAL_DISPLAY_EVENT_STATE_CHANGED
-                            | LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED
-                            | LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED
-                            | LOGICAL_DISPLAY_EVENT_SWAPPED
-                            | LOGICAL_DISPLAY_EVENT_CONNECTED
-                            | LOGICAL_DISPLAY_EVENT_ADDED
-                            | LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED);
-        } else {
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_REMOVED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_DISCONNECTED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_BASIC_CHANGED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_STATE_CHANGED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED);
-            sendPendingLogicalDisplayEventsLocked(
-                LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_SWAPPED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_CONNECTED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_ADDED);
-            sendPendingLogicalDisplayEventsLocked(LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED);
-        }
+        sendPendingLogicalDisplayEventsLocked(
+                LOGICAL_DISPLAY_EVENT_REMOVED
+                        | LOGICAL_DISPLAY_EVENT_DISCONNECTED
+                        | LOGICAL_DISPLAY_EVENT_BASIC_CHANGED
+                        | LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED
+                        | LOGICAL_DISPLAY_EVENT_STATE_CHANGED
+                        | LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED
+                        | LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED
+                        | LOGICAL_DISPLAY_EVENT_SWAPPED
+                        | LOGICAL_DISPLAY_EVENT_CONNECTED
+                        | LOGICAL_DISPLAY_EVENT_ADDED
+                        | LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED);
         sendPendingDisplayGroupEventsLocked(DISPLAY_GROUP_EVENT_CHANGED);
         sendPendingDisplayGroupEventsLocked(DISPLAY_GROUP_EVENT_REMOVED);
 
