@@ -34,6 +34,7 @@ import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.util.Log;
+import android.view.SurfaceControl;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
 
@@ -207,9 +208,21 @@ public class InsightSurfaceClient implements AutoCloseable {
                     }
                     executeWithCallbacks(clientCallback -> {
                         if (mSession != null) {
-                            Preconditions.checkState(
-                                    mSession.getSurfacePackage().getSurfaceControl()
-                                            .isSameSurface(surfacePackage.getSurfaceControl()));
+                            final SurfaceControl activeSurface =
+                                    mSession.getSurfacePackage().getSurfaceControl();
+                            final SurfaceControl releasedSurface =
+                                    surfacePackage.getSurfaceControl();
+                            if (activeSurface != null && releasedSurface != null) {
+                                Preconditions.checkState(
+                                        activeSurface.isSameSurface(releasedSurface));
+                            } else {
+                                if (DEBUG) {
+                                    Log.d(TAG, "onSurfaceReleased: skipping surface check "
+                                            + "due to null SurfaceControl (active: "
+                                            + activeSurface + ", released: "
+                                            + releasedSurface + ")");
+                                }
+                            }
                             clientCallback.onSessionDestroyed(mSession);
                             mSession.close();
                             mSession = null;
@@ -230,19 +243,21 @@ public class InsightSurfaceClient implements AutoCloseable {
                             return;
                         }
 
-                        // SurfacePackage's SurfaceControl can be null if the SurfaceControlViewHost
-                        // has been detached from its window before the update has arrived.
-                        if (mSession.getSurfacePackage().getSurfaceControl() == null) {
+                        final SurfaceControl activeSurface =
+                                mSession.getSurfacePackage().getSurfaceControl();
+                        final SurfaceControl updatedSurface =
+                                surfacePackage.getSurfaceControl();
+                        if (activeSurface == null || updatedSurface == null) {
                             if (DEBUG) {
-                                Log.d(TAG,
-                                        "onSurfaceUpdated: skipping update, "
-                                                + "surfaceControl is null");
+                                Log.d(TAG, "onSurfaceUpdated: skipping update, "
+                                        + "surfaceControl is null (active: "
+                                        + activeSurface + ", updated: "
+                                        + updatedSurface + ")");
                             }
                             return;
                         }
 
-                        Preconditions.checkState(mSession.getSurfacePackage().getSurfaceControl()
-                                        .isSameSurface(surfacePackage.getSurfaceControl()));
+                        Preconditions.checkState(activeSurface.isSameSurface(updatedSurface));
                         clientCallback.onSessionUpdated(mSession);
                     });
                 }
