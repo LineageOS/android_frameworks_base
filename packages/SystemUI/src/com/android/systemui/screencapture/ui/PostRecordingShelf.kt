@@ -68,7 +68,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -160,13 +159,6 @@ constructor(
 
     @Composable
     private fun DialogContent(uri: Uri, thumbnail: Icon?, notificationId: Int, window: Window?) {
-        val extraBottomPadding =
-            if (display.displayId > 0) {
-                dimensionResource(com.android.internal.R.dimen.navigation_bar_height)
-            } else {
-                0.dp
-            }
-
         if (!visibleState.targetState && visibleState.isIdle) {
             SideEffect {
                 if (dialog.isShowing) {
@@ -332,13 +324,7 @@ constructor(
                             ),
                 ) {
                     Column(
-                        modifier =
-                            Modifier.padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 16.dp,
-                                bottom = 16.dp + extraBottomPadding,
-                            ),
+                        modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.Start,
                     ) {
                         val thumbnailInteractionSource = remember { MutableInteractionSource() }
