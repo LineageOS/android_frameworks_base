@@ -15406,7 +15406,7 @@ public class TelephonyManager {
     /**
      * SIM port is not available to switch to opportunistic subscription.
      */
-    @Hide
+    @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
     public static final int UPDATE_AVAILABLE_NETWORKS_SIM_PORT_NOT_AVAILABLE = 11;
 
     /**
