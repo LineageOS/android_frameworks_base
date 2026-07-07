@@ -574,7 +574,6 @@ java_defaults {
         "android-non-updatable-stubs-libs-defaults",
     ],
     static_libs: ["framework-res-package-jar"],
-    libs: ["stub-annotations"],
     previous_api: ":android.api.public.latest",
 }
 
