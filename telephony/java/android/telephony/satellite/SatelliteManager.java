@@ -319,6 +319,13 @@ public final class SatelliteManager {
     public static final String KEY_ENABLE_RESPONSE = "enable_response";
 
     /**
+     * Bundle key to get the restriction reasons from
+     * {@link #getSatelliteRestrictionReasons(int, Executor, OutcomeReceiver)}.
+     */
+    @Hide
+    public static final String KEY_SATELLITE_RESTRICTION_REASONS = "satellite_restriction_reasons";
+
+    /**
      * The request was successfully processed.
      */
     @SystemApi
@@ -582,7 +589,7 @@ public final class SatelliteManager {
     public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE = 1;
 
     /**
-     * The reason for satellite enablement request is that user enabled satellite functionality.
+     * The reason for satellite enablement request is that user initiated satellite enablement.
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)
@@ -590,16 +597,24 @@ public final class SatelliteManager {
 
     /**
      * The reason for enabling satellite on a power optimized device, like wearable devices.
+     * @deprecated Power-based enablement is no longer supported as a request reason.
+     * Use {@link #SATELLITE_COMMUNICATION_RESTRICTION_REASON_POWER} with
+     * {@link #addAttachRestrictionForCarrier} and {@link #removeAttachRestrictionForCarrier} instead.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    @Deprecated
     public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_POWER = 3;
 
     /**
      * The reason for satellite enablement request is due to carrier config was updated.
+     * @deprecated Carrier config update is no longer supported as a request reason.
+     * Use {@link #SATELLITE_COMMUNICATION_RESTRICTION_REASON_CARRIER_CONFIG} with
+     * {@link #addAttachRestrictionForCarrier} and {@link #removeAttachRestrictionForCarrier} instead.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    @Deprecated
     public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_CARRIER_CONFIG_UPDATE = 4;
 
     /**
@@ -618,9 +633,13 @@ public final class SatelliteManager {
      * could initiate on demand entitlement through
      * {@link TelephonyManager#notifyEntitlementStatusChanged} on need basis.
      * </p>
+     * @deprecated Entitlement check is handled as a restriction rather than an enablement reason.
+     * Use {@link #SATELLITE_COMMUNICATION_RESTRICTION_REASON_ENTITLEMENT} with
+     * {@link #addAttachRestrictionForCarrier} and {@link #removeAttachRestrictionForCarrier} instead.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    @Deprecated
     public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_ENTITLEMENT = 5;
 
     @Hide
@@ -1293,7 +1312,7 @@ public final class SatelliteManager {
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
-    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
     public void requestIsEnabled(int subId,
             @CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_TYPE int connectType,
             @NonNull @CallbackExecutor Executor executor,
@@ -1837,7 +1856,9 @@ public final class SatelliteManager {
     public @interface DatagramType {}
 
     /**
-     * Satellite communication restricted by user.
+     * Satellite communication restricted by user setting. This can be triggered when user
+     * turns off/on satellite communication from the settings app.
+     *
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)
@@ -1858,11 +1879,35 @@ public final class SatelliteManager {
     @SystemApi
     public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_ENTITLEMENT = 2;
 
+    /**
+     * Satellite communication restricted by carrier configuration.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_CARRIER_CONFIG = 3;
+
+    /**
+     * Satellite communication restricted by power optimization (e.g. battery saver mode).
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_POWER = 4;
+
+    /**
+     * Satellite communication restricted because the service is not provisioned.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_PROVISION = 5;
+
     @Hide
     @IntDef(prefix = "SATELLITE_COMMUNICATION_RESTRICTION_REASON_", value = {
             SATELLITE_COMMUNICATION_RESTRICTION_REASON_USER,
             SATELLITE_COMMUNICATION_RESTRICTION_REASON_GEOLOCATION,
-            SATELLITE_COMMUNICATION_RESTRICTION_REASON_ENTITLEMENT
+            SATELLITE_COMMUNICATION_RESTRICTION_REASON_ENTITLEMENT,
+            SATELLITE_COMMUNICATION_RESTRICTION_REASON_CARRIER_CONFIG,
+            SATELLITE_COMMUNICATION_RESTRICTION_REASON_POWER,
+            SATELLITE_COMMUNICATION_RESTRICTION_REASON_PROVISION
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SatelliteCommunicationRestrictionReason {}
