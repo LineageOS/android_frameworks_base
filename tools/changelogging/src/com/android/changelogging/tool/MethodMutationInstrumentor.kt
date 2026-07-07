@@ -25,7 +25,13 @@ import com.intellij.psi.PsiMethodCallExpression
 class MethodMutationInstrumentor(private val graph: TrackedGraph) {
     fun isTrackedMutation(element: PsiElement): Boolean {
         return when (element) {
-            is PsiMethodCallExpression -> element.isTrackedCollectionMutation()
+            is PsiMethodCallExpression -> {
+                val qualifier = element.methodExpression.qualifierExpression ?: return false
+                val fieldRef = Utils.getTargetFieldRef(qualifier) ?: return false
+                val field = Utils.tryResolveToTrackedField(graph, fieldRef) ?: return false
+                element.isTrackedCollectionMutation(field) ||
+                    element.isTrackedNonInstrumentableTypeMutation(field)
+            }
             else -> false
         }
     }
@@ -38,8 +44,20 @@ class MethodMutationInstrumentor(private val graph: TrackedGraph) {
         val instrumentation = MutationInstrumentation()
         instrumentation.extractScopeIfNeeded(fieldQualifier, counter)
 
-        instrumentation.collectionSetDirtyExpr =
-            "${instrumentation.getQualifierForSetDirtyMethod(fieldQualifier)}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${requireNotNull(trackedField.dirtyBitIndex)});"
+        val setDirtyExpr =
+            if (trackedField.collectionType != CollectionType.NONE) {
+                "${instrumentation.getQualifierForSetDirtyMethod(fieldQualifier)}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${requireNotNull(trackedField.dirtyBitIndex)});"
+            } else {
+                val targetExpr =
+                    if (instrumentation.scopeVar != null) {
+                        "${instrumentation.scopeVar}.${trackedField.name}"
+                    } else {
+                        "${fieldQualifier?.text?.let { "$it." } ?: ""}${trackedField.name}"
+                    }
+                "${InjectedNames.companionClassSetDirtyMethod(trackedField.type.fqn)}($targetExpr);"
+            }
+
+        instrumentation.methodSetDirtyExpr = setDirtyExpr
 
         return instrumentation
     }
@@ -55,24 +73,38 @@ class MethodMutationInstrumentor(private val graph: TrackedGraph) {
             Utils.isBodyOfControlStatement(enclosingStatement)
     }
 
-    private fun PsiMethodCallExpression.isTrackedCollectionMutation(): Boolean {
-        val qualifier = this.methodExpression.qualifierExpression ?: return false
-        val fieldRef = Utils.getTargetFieldRef(qualifier) ?: return false
-        val trackedField = Utils.tryResolveToTrackedField(graph, fieldRef) ?: return false
+    private fun PsiMethodCallExpression.isTrackedCollectionMutation(
+        field: TrackedGraph.Field
+    ): Boolean {
         if (
-            trackedField.collectionType == CollectionType.NONE ||
-                trackedField.collectionType == CollectionType.ARRAY
+            field.collectionType == CollectionType.NONE ||
+                field.collectionType == CollectionType.ARRAY
         ) {
             return false
         }
         val methodName = this.methodExpression.referenceName ?: return false
         val mutatorMethods =
-            when (trackedField.collectionType) {
+            when (field.collectionType) {
                 CollectionType.LIST -> LIST_MUTATOR_METHODS
                 CollectionType.SPARSE_ARRAY -> SPARSE_ARRAY_MUTATOR_METHODS
-                else -> error("Unexpected collection type ${trackedField.collectionType}")
+                else -> error("Unexpected collection type ${field.collectionType}")
             }
         return methodName in mutatorMethods
+    }
+
+    private fun PsiMethodCallExpression.isTrackedNonInstrumentableTypeMutation(
+        field: TrackedGraph.Field
+    ): Boolean {
+        if (field.collectionType != CollectionType.NONE) {
+            return false
+        }
+        val fieldType = graph.getType(field.type.fqn) ?: return false
+        if (fieldType.isInstrumentable) {
+            return false
+        }
+        val dirtySet = fieldType.changeTracking as? ChangeTracking.DirtySet ?: return false
+        val methodName = this.methodExpression.referenceName ?: return false
+        return methodName in dirtySet.mutatorMethods
     }
 
     companion object {

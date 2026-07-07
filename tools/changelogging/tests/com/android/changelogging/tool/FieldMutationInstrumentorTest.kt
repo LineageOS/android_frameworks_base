@@ -862,6 +862,80 @@ class FieldMutationInstrumentorTest : TestBase() {
             )
     }
 
+    @Test
+    fun assignmentOfFieldOfNonInstrumentableMutableType() {
+        val code =
+            """
+            package com.example;
+
+            import android.graphics.Rect;
+
+            class MyClass {
+                Rect getRect() { return null; }
+
+                void mutateRect(Rect rect) {
+                    rect.left = 10;
+                    rect.top++;
+                    getRect().left = 20;
+                }
+            }
+            """
+                .trimIndent()
+
+        val instrumentedCode = instrument(code, emptyList(), Config.NON_INSTRUMENTABLE_TYPES)
+
+        assertThat(instrumentedCode)
+            .isEqualTo(
+                """
+                package com.example;
+
+                import android.graphics.Rect;
+
+                class MyClass {
+                    Rect getRect() { return null; }
+
+                    void mutateRect(Rect rect) {
+                        int ${'$'}ChangeLog_oldValue_0 = rect.left; rect.left = 10; if (${'$'}ChangeLog_oldValue_0 != rect.left) { android.graphics.ChangeLog_Rect.setDirty(rect); }
+                        int ${'$'}ChangeLog_oldValue_1 = rect.top; rect.top++; if (${'$'}ChangeLog_oldValue_1 != rect.top) { android.graphics.ChangeLog_Rect.setDirty(rect); }
+                        android.graphics.Rect ${'$'}ChangeLog_scope_2 = getRect(); int ${'$'}ChangeLog_oldValue_3 = ${'$'}ChangeLog_scope_2.left; ${'$'}ChangeLog_scope_2.left = 20; if (${'$'}ChangeLog_oldValue_3 != ${'$'}ChangeLog_scope_2.left) { android.graphics.ChangeLog_Rect.setDirty(${'$'}ChangeLog_scope_2); }
+                    }
+                }
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun mutationWithinNonInstrumentableClassIsNotInstrumented() {
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.MyClass", ChangeTracking.DirtySet())
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
+
+        val code =
+            """
+            package com.example;
+
+            class MyClass {
+                int mTrackedField;
+
+                void assign() {
+                    mTrackedField = 10;
+                }
+            }
+            """
+                .trimIndent()
+
+        val instrumentedCode = instrument(code, types, listOf(nonInstrumentableType))
+
+        assertThat(instrumentedCode).isEqualTo(code)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInReturnIsNotSupported() {
         val types =
@@ -1032,35 +1106,6 @@ class FieldMutationInstrumentorTest : TestBase() {
                 .trimIndent()
 
         instrument(code, types)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun mutationWithinNonInstrumentableClassIsNotSupported() {
-        val nonInstrumentableType =
-            NonInstrumentableType("com.example.MyClass", ChangeTracking.DirtySet())
-        val types =
-            listOf(
-                RawType(
-                    classFqn = "com.example.MyClass",
-                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
-                )
-            )
-
-        val code =
-            """
-            package com.example;
-
-            class MyClass {
-                int mTrackedField;
-
-                void assign() {
-                    mTrackedField = 10;
-                }
-            }
-            """
-                .trimIndent()
-
-        instrument(code, types, listOf(nonInstrumentableType))
     }
 
     private fun instrument(
