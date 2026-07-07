@@ -39,7 +39,10 @@ java_defaults {
         // into AOSP
         "//vendor:__subpackages__",
     ],
-    defaults_visibility: ["//frameworks/base/packages/SystemUI/pods:__subpackages__"],
+    defaults_visibility: [
+        "//frameworks/base/packages/SystemUI/pods:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
 }
 
 // Represents code in the "api" folder of a pod
@@ -54,7 +57,10 @@ java_defaults {
         "jsr330", // javax.inject.*
     ],
     visibility: ["//visibility:public"],
-    defaults_visibility: ["//frameworks/base/packages/SystemUI/pods:__subpackages__"],
+    defaults_visibility: [
+        "//frameworks/base/packages/SystemUI/pods:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
 }
 
 // Represents code in the "dagger" folder of a pod
@@ -75,7 +81,10 @@ java_defaults {
     visibility: [
         "//frameworks/base/packages/SystemUI/pods/bundle:__subpackages__",
     ],
-    defaults_visibility: ["//frameworks/base/packages/SystemUI/pods:__subpackages__"],
+    defaults_visibility: [
+        "//frameworks/base/packages/SystemUI/pods:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
 }
 
 // Represents code in the "test" folder of a pod
@@ -109,7 +118,10 @@ java_defaults {
         "truth",
     ],
     visibility: ["//visibility:public"],
-    defaults_visibility: ["//frameworks/base/packages/SystemUI/pods:__subpackages__"],
+    defaults_visibility: [
+        "//frameworks/base/packages/SystemUI/pods:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
 }
 
 // Represents code in the "testFixtures" folder (unlike other targets, this should be a
@@ -120,7 +132,10 @@ filegroup_defaults {
         "src/testFixtures/**/*.kt",
     ],
     visibility: ["//frameworks/base/packages/SystemUI/pods"],
-    defaults_visibility: ["//frameworks/base/packages/SystemUI/pods:__subpackages__"],
+    defaults_visibility: [
+        "//frameworks/base/packages/SystemUI/pods:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
 }
 
 // Represents code in the "preview" folder of a pod
@@ -133,7 +148,10 @@ java_defaults {
     libs: [
         "androidx.compose.ui_ui-tooling-preview",
     ],
-    defaults_visibility: ["//frameworks/base/packages/SystemUI/pods:__subpackages__"],
+    defaults_visibility: [
+        "//frameworks/base/packages/SystemUI/pods:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
 }
 
 java_defaults {

@@ -104,6 +104,9 @@ java_library {
         "com.android.systemui.notifications.intelligence.rules_main",
         // go/keep-sorted end
     ],
+    visibility: [
+        "//visibility:public",
+    ],
 }
 
 java_library {
