@@ -39,6 +39,8 @@ class DisabledWifiRepository @Inject constructor() : RealWifiRepository {
 
     override val isWifiDefault: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
 
+    override val isWifiRestricted: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+
     override val wifiNetwork: StateFlow<WifiNetworkModel> = MutableStateFlow(NETWORK).asStateFlow()
 
     override val secondaryNetworks: StateFlow<List<WifiNetworkModel>> =
