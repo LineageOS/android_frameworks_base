@@ -179,10 +179,15 @@ constructor(
     }
     val shouldShowMarkupButton: Boolean by derivedStateOf {
         screenCaptureRecordFeaturesInteractor.isMarkupAvailable &&
+            markupInteractor.allowed &&
             captureTargetModel?.currentTargetModel?.canUseMarkup == true
     }
 
-    val shouldShowSettingsButton: Boolean by derivedStateOf { isRecording }
+    val shouldShowSettingsButton: Boolean by derivedStateOf {
+        isRecording &&
+            (recordDetailsParametersViewModel.canUseFrontCamera ||
+                recordDetailsTargetViewModel.canShowTouches)
+    }
 
     val shouldShowCameraBackgroundButton: Boolean by derivedStateOf {
         if (!screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {

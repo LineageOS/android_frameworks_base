@@ -23,6 +23,8 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureLabelInteractor
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureMarkupInteractor
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureRecentTaskInteractor
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
+import com.android.systemui.screencapture.common.shared.model.screenCaptureUiParameters
 import com.android.systemui.screencapture.record.camera.domain.interactor.screenRecordCameraSurfaceInteractor
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordParametersInteractor
 import com.android.systemui.screencapture.record.smallscreen.data.repository.recordDetailsTargetRepository
@@ -33,6 +35,7 @@ val Kosmos.recordDetailsTargetInteractor: RecordDetailsTargetInteractor by
         RecordDetailsTargetInteractor(
             display = defaultDisplay,
             coroutineScope = applicationCoroutineScope,
+            parameters = screenCaptureUiParameters as ScreenCaptureUiParameters.Record,
             recordDetailsTargetRepository = recordDetailsTargetRepository,
             recordingServiceInteractor = screenRecordingServiceInteractor,
             recentTaskInteractor = screenCaptureRecentTaskInteractor,

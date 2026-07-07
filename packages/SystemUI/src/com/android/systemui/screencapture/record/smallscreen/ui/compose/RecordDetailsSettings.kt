@@ -128,7 +128,7 @@ fun RecordDetailsSettings(
                 modifier = Modifier,
             ) {
                 RichSwitch(
-                    visible = true,
+                    visible = parametersViewModel.canUseDeviceAudio,
                     icon =
                         loadIcon(
                             viewModel = drawableLoaderViewModel,
@@ -144,7 +144,7 @@ fun RecordDetailsSettings(
                     modifier = Modifier,
                 )
                 RichSwitch(
-                    visible = true,
+                    visible = parametersViewModel.canUseMicrophoneAudio,
                     icon =
                         loadIcon(
                             viewModel = drawableLoaderViewModel,
@@ -173,7 +173,8 @@ fun RecordDetailsSettings(
                     modifier = Modifier,
                 )
                 RichSwitch(
-                    visible = targetViewModel.canShowTouches,
+                    visible =
+                        targetViewModel.canShowTouches && parametersViewModel.canUseShowTouches,
                     icon =
                         loadIcon(
                             viewModel = drawableLoaderViewModel,

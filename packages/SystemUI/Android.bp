@@ -431,6 +431,7 @@ android_library {
         "android.app.flags-aconfig",
         "android.net.platform.flags-aconfig",
         "android.service.personalcontext.flags-aconfig",
+        "com.android.media.flags.projection-aconfig",
         "com_android_systemui_flags",
         "uilatencystats_flags",
     ],

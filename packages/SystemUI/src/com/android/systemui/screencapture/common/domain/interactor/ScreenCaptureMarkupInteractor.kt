@@ -25,6 +25,7 @@ import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureScope
 import com.android.systemui.screencapture.common.data.repository.ScreenCaptureMarkupRepository
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -39,10 +40,14 @@ class ScreenCaptureMarkupInteractor
 @Inject
 constructor(
     @Main resources: Resources,
-    @ScreenCapture private val coroutineScope: CoroutineScope,
+    @param:ScreenCapture private val coroutineScope: CoroutineScope,
+    @ScreenCapture parameters: ScreenCaptureUiParameters.Record,
     private val repository: ScreenCaptureMarkupRepository,
     private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
 ) {
+
+    val allowed: Boolean = parameters.recordingUiParameters.markup.isAllowed
+
     val availableColors: List<Int> =
         resources.obtainTypedArray(R.array.screen_record_color_palette).use { array ->
             array.map { index -> getColor(index, Color.TRANSPARENT) }

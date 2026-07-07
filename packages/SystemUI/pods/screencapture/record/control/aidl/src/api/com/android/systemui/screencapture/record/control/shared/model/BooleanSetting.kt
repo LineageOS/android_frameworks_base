@@ -26,6 +26,10 @@ data class BooleanSetting(val isAllowed: Boolean = true, val isEnabled: Boolean 
         parcel: Parcel
     ) : this(isAllowed = parcel.readBoolean(), isEnabled = parcel.readBoolean())
 
+    init {
+        require(isAllowed || !isEnabled) { "Can't enable a setting that isn't allowed" }
+    }
+
     override fun describeContents(): Int = 0
 
     override fun writeToParcel(dest: Parcel, flags: Int) {

@@ -20,6 +20,8 @@ import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.screencapture.common.data.repository.screenCaptureMarkupRepository
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
+import com.android.systemui.screencapture.common.shared.model.screenCaptureUiParameters
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 
 val Kosmos.screenCaptureMarkupInteractor: ScreenCaptureMarkupInteractor by
@@ -27,6 +29,7 @@ val Kosmos.screenCaptureMarkupInteractor: ScreenCaptureMarkupInteractor by
         ScreenCaptureMarkupInteractor(
             resources = applicationContext.resources,
             coroutineScope = applicationCoroutineScope,
+            parameters = screenCaptureUiParameters as ScreenCaptureUiParameters.Record,
             repository = screenCaptureMarkupRepository,
             screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
         )

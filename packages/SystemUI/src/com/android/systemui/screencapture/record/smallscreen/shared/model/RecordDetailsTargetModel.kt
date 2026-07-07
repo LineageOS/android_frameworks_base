@@ -21,6 +21,7 @@ import com.android.systemui.common.shared.model.Text
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarget
+import com.android.systemui.screencapture.record.control.shared.model.RecordingTarget
 
 sealed interface RecordDetailsTargetModel {
 
@@ -32,6 +33,8 @@ sealed interface RecordDetailsTargetModel {
     val canUseCamera: Boolean
     val shouldShowAppSelector: Boolean
     val warningMessageRes: Int
+
+    @RecordingTarget val apiTargetIdentifier: Int
 
     data class EntireScreen(
         override val screenCaptureTarget: ScreenCaptureTarget,
@@ -50,6 +53,7 @@ sealed interface RecordDetailsTargetModel {
         override val shouldShowAppSelector: Boolean = false
         override val warningMessageRes: Int =
             R.string.screenrecord_permission_dialog_warning_entire_screen
+        override val apiTargetIdentifier: Int = RecordingTarget.ENTIRE_SCREEN
     }
 
     data class SingleApp(val task: ScreenCaptureRecentTask, val appLabel: CharSequence?) :
@@ -66,6 +70,7 @@ sealed interface RecordDetailsTargetModel {
         override val shouldShowAppSelector: Boolean = true
         override val warningMessageRes: Int =
             R.string.screenrecord_permission_dialog_warning_single_app
+        override val apiTargetIdentifier: Int = RecordingTarget.SINGLE_APP
     }
 
     data object SingleAppNoRecents : RecordDetailsTargetModel {
@@ -79,5 +84,6 @@ sealed interface RecordDetailsTargetModel {
         override val shouldShowAppSelector: Boolean = false
         override val warningMessageRes: Int =
             R.string.screenrecord_permission_dialog_warning_single_app
+        override val apiTargetIdentifier: Int = RecordingTarget.SINGLE_APP
     }
 }

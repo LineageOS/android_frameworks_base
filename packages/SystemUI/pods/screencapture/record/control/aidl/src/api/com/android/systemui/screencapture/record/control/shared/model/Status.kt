@@ -60,7 +60,8 @@ sealed class Status(protected val status: Int) : Parcelable {
                         STATUS_STARTED -> Started
                         STATUS_CANCELLED -> Cancelled
                         STATUS_SAVED -> {
-                            val uri = source.readParcelable<Uri>(Uri::class.java.classLoader)
+                            val uri =
+                                source.readParcelable(Uri::class.java.classLoader, Uri::class.java)
                             uri?.let { Saved(it) }
                         }
                         else -> null
