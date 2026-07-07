@@ -2051,7 +2051,7 @@ aconfig_declarations {
     exportable: true,
     package: "android.app.supervision.flags",
     container: "system",
-    srcs: ["core/java/android/app/supervision/flags.aconfig"],
+    srcs: ["core/java/android/app/supervision/*.aconfig"],
 }
 
 java_aconfig_library {

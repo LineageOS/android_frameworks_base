@@ -3743,12 +3743,14 @@ package android.app.supervision {
   @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public class SupervisionManager {
     method @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public android.content.Intent createConfirmSupervisionCredentialsIntent();
     method @FlaggedApi("android.app.supervision.flags.enable_supervision_manager_policy_apis") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_SUPERVISION) public java.util.List<android.app.supervision.Policy> getPolicies();
+    method @FlaggedApi("android.app.supervision.flags.allow_restricted_approval_methods") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public boolean hasSupervisionCredentials();
     method @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public boolean isSupervisionEnabled();
     method @FlaggedApi("android.app.supervision.flags.enable_supervision_manager_policy_apis") @RequiresPermission(android.Manifest.permission.MANAGE_SUPERVISION) public void setPolicy(@NonNull android.app.supervision.Policy);
     method @FlaggedApi("android.permission.flags.enable_system_supervision_role_behavior") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public boolean shouldAllowBypassingSupervisionRoleQualification();
     field @FlaggedApi("android.app.supervision.flags.enable_confirm_supervision_approval_api") public static final String ACTION_CONFIRM_SUPERVISION_APPROVAL = "android.app.supervision.action.CONFIRM_SUPERVISION_APPROVAL";
     field @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public static final String ACTION_DISABLE_SUPERVISION = "android.app.supervision.action.DISABLE_SUPERVISION";
     field @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public static final String ACTION_ENABLE_SUPERVISION = "android.app.supervision.action.ENABLE_SUPERVISION";
+    field @FlaggedApi("android.app.supervision.flags.allow_restricted_approval_methods") public static final String EXTRA_RESTRICT_APPROVAL_METHODS = "android.app.supervision.extra.RESTRICT_APPROVAL_METHODS";
   }
 
   @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public final class SupervisionRecoveryInfo implements android.os.Parcelable {
