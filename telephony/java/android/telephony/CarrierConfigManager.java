@@ -11997,7 +11997,6 @@ public class CarrierConfigManager {
      * When hidden, the user can only manage their SIM PIN manually.
      */
     @Hide
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public static final String KEY_HIDE_AUTOMATIC_SIM_PIN_MANAGEMENT_BOOL =
             "hide_automatic_sim_pin_management_bool";
 

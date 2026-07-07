@@ -63,7 +63,6 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.provider.settings.validators.SettingsValidators;
 import android.provider.settings.validators.Validator;
-import android.security.Flags;
 import android.telephony.SubscriptionManager;
 import android.test.mock.MockContentProvider;
 import android.test.mock.MockContentResolver;
@@ -1115,7 +1114,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void getPlatformManagedSimPinsData_numberOfSettingsInKeyAreRecordedIfBackedUp() {
         mAgentUnderTest.onCreate(
                 UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.BACKUP);
@@ -1129,7 +1127,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void getPlatformManagedSimPinsData_doesNotBackupIfNotEncrypted() {
         mAgentUnderTest.onCreate(
                 UserHandle.SYSTEM, BackupDestination.DEVICE_TRANSFER, OperationType.BACKUP);
@@ -1142,7 +1139,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void restorePlatformManagedSimPins_restoreIsSuccessful_successMetricsAreLogged() {
         mAgentUnderTest.onCreate(
                 UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
@@ -1157,7 +1153,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public void restorePlatformManagedSimPins_restoreIsNotSuccessful_failureMetricsAreLogged() {
         mAgentUnderTest.onCreate(
                 UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);

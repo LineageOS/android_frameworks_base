@@ -18488,13 +18488,13 @@ package android.telephony {
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public boolean enableDataConnectivity();
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public boolean enableModemForSlot(int, boolean);
     method @Deprecated @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public void enableVideoCalling(boolean);
-    method @FlaggedApi("android.security.auto_sim_pin_management") @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void enrollSimInAutoPinManagement(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<String, android.telephony.TelephonyManager.SimAutoPinManagementException>);
+    method @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void enrollSimInAutoPinManagement(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<String, android.telephony.TelephonyManager.SimAutoPinManagementException>);
     method @Nullable @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public String getAidForAppType(int);
     method @Deprecated @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public java.util.List<android.service.carrier.CarrierIdentifier> getAllowedCarriers(int);
     method @Deprecated @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public long getAllowedNetworkTypes();
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public long getAllowedNetworkTypesBitmask();
     method @Nullable @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public android.content.ComponentName getAndUpdateDefaultRespondViaMessageApplication();
-    method @FlaggedApi("android.security.auto_sim_pin_management") @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void getAutoManagedPinForSim(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<String, android.telephony.TelephonyManager.SimAutoPinManagementException>);
+    method @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void getAutoManagedPinForSim(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<String, android.telephony.TelephonyManager.SimAutoPinManagementException>);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public void getCallForwarding(int, @NonNull java.util.concurrent.Executor, @NonNull android.telephony.TelephonyManager.CallForwardingInfoCallback);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public void getCallWaitingStatus(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) @WorkerThread public int getCarrierIdFromCarrierIdentifier(@NonNull android.service.carrier.CarrierIdentifier);
@@ -18543,7 +18543,7 @@ package android.telephony {
     method public int getSimApplicationState();
     method @Deprecated @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int getSimApplicationState(int);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int getSimApplicationState(int, int);
-    method @FlaggedApi("android.security.auto_sim_pin_management") public int getSimAutoPinManagementEnrollmentStatus();
+    method public int getSimAutoPinManagementEnrollmentStatus();
     method public int getSimCardState();
     method @Deprecated @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int getSimCardState(int);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int getSimCardState(int, int);
@@ -18653,7 +18653,7 @@ package android.telephony {
     method @Deprecated @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public boolean switchSlots(int[]);
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public void toggleRadioOnOff();
     method @FlaggedApi("android.security.sim_pin_auto_management_additions") @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void unenrollSimFromAutoPinManagement(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.telephony.TelephonyManager.SimAutoPinManagementException>);
-    method @FlaggedApi("android.security.auto_sim_pin_management") @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void unenrollSimFromAutoPinManagement(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.telephony.TelephonyManager.SimAutoPinManagementException>);
+    method @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void unenrollSimFromAutoPinManagement(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.telephony.TelephonyManager.SimAutoPinManagementException>);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public void unregisterCarrierPrivilegesCallback(@NonNull android.telephony.TelephonyManager.CarrierPrivilegesCallback);
     method @RequiresPermission(android.Manifest.permission.READ_ACTIVE_EMERGENCY_SESSION) public void updateOtaEmergencyNumberDbFilePath(@NonNull android.os.ParcelFileDescriptor);
     method public void updateServiceLocation();
@@ -18716,8 +18716,8 @@ package android.telephony {
     field public static final int GBA_FAILURE_REASON_NETWORK_FAILURE = 3; // 0x3
     field public static final int GBA_FAILURE_REASON_SECURITY_PROTOCOL_NOT_SUPPORTED = 5; // 0x5
     field public static final int GBA_FAILURE_REASON_UNKNOWN = 0; // 0x0
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int GET_AUTO_MANAGED_PIN_RESULT_FAILED_NOT_ENROLLED = 1; // 0x1
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int GET_AUTO_MANAGED_PIN_RESULT_USER_AUTH_REQUIRED = 2; // 0x2
+    field public static final int GET_AUTO_MANAGED_PIN_RESULT_FAILED_NOT_ENROLLED = 1; // 0x1
+    field public static final int GET_AUTO_MANAGED_PIN_RESULT_USER_AUTH_REQUIRED = 2; // 0x2
     field public static final int INVALID_EMERGENCY_NUMBER_DB_VERSION = -1; // 0xffffffff
     field public static final int KEY_TYPE_EPDG = 1; // 0x1
     field public static final int KEY_TYPE_WLAN = 2; // 0x2
@@ -18750,18 +18750,18 @@ package android.telephony {
     field public static final int SIM_ACTIVATION_STATE_DEACTIVATED = 3; // 0x3
     field public static final int SIM_ACTIVATION_STATE_RESTRICTED = 4; // 0x4
     field public static final int SIM_ACTIVATION_STATE_UNKNOWN = 0; // 0x0
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_CHANGING_PIN = 5; // 0x5
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_INVALID_SIM = 3; // 0x3
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_PUK_REQUIRED = 2; // 0x2
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_SIM_LOCK_ALREADY_ACTIVE = 4; // 0x4
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_WRONG_PIN = 1; // 0x1
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED = 0; // 0x0
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED = 1; // 0x1
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_CHANGE_PIN = 4; // 0x4
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_DISABLE_PIN = 5; // 0x5
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_NOT_ENROLLED = 1; // 0x1
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_PIN_UNAVAILABLE = 3; // 0x3
-    field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_SIM_NOT_PRESENT = 2; // 0x2
+    field public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_CHANGING_PIN = 5; // 0x5
+    field public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_INVALID_SIM = 3; // 0x3
+    field public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_PUK_REQUIRED = 2; // 0x2
+    field public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_SIM_LOCK_ALREADY_ACTIVE = 4; // 0x4
+    field public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_WRONG_PIN = 1; // 0x1
+    field public static final int SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED = 0; // 0x0
+    field public static final int SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED = 1; // 0x1
+    field public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_CHANGE_PIN = 4; // 0x4
+    field public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_DISABLE_PIN = 5; // 0x5
+    field public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_NOT_ENROLLED = 1; // 0x1
+    field public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_PIN_UNAVAILABLE = 3; // 0x3
+    field public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_SIM_NOT_PRESENT = 2; // 0x2
     field public static final int SIM_STATE_LOADED = 10; // 0xa
     field public static final int SIM_STATE_PRESENT = 11; // 0xb
     field @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") public static final int SIM_TYPE_EMBEDDED = 2; // 0x2
@@ -18830,9 +18830,9 @@ package android.telephony {
     field public static final int ERROR_UNKNOWN = 0; // 0x0
   }
 
-  @FlaggedApi("android.security.auto_sim_pin_management") public static final class TelephonyManager.SimAutoPinManagementException extends Exception {
+  public static final class TelephonyManager.SimAutoPinManagementException extends Exception {
     method @FlaggedApi("android.security.sim_pin_auto_management_additions") public int getAttemptsRemaining();
-    method @FlaggedApi("android.security.auto_sim_pin_management") public int getErrorCode();
+    method public int getErrorCode();
     field @FlaggedApi("android.security.sim_pin_auto_management_additions") public static final int NOT_APPLICABLE = -1; // 0xffffffff
   }
 
