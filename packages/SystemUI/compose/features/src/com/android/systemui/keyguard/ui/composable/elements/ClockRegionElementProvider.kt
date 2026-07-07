@@ -17,6 +17,9 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +42,7 @@ import com.android.compose.animation.scene.ElementContentScope
 import com.android.systemui.Flags
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardClockViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSmartspaceViewModel
 import com.android.systemui.plugins.keyguard.VRectF
@@ -49,6 +56,7 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenSc
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope.Companion.LockscreenElement
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
+import dagger.Lazy
 import javax.inject.Inject
 
 @SysUISingleton
@@ -59,6 +67,7 @@ constructor(
     @param:ShadeDisplayAware private val context: Context,
     private val keyguardClockViewModel: KeyguardClockViewModel,
     private val keyguardSmartspaceViewModel: KeyguardSmartspaceViewModel,
+    private val deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy {
         listOf(SmallClockRegionElement(), LargeClockRegionElement())
@@ -176,7 +185,28 @@ constructor(
                         LockscreenElement(
                             Clock.Large,
                             Modifier.widthIn(min = clockBounds.width.toDp())
-                                .heightIn(min = clockBounds.height.toDp()),
+                                .heightIn(min = clockBounds.height.toDp())
+                                .pointerInput(deviceEntryInteractor) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                                        if (down.type == PointerType.Mouse) {
+                                            val up =
+                                                waitForUpOrCancellation(
+                                                    pass = PointerEventPass.Initial
+                                                )
+                                            if (
+                                                up != null &&
+                                                    (up.position - down.position).getDistance() <
+                                                        viewConfiguration.touchSlop
+                                            ) {
+                                                up.consume()
+                                                deviceEntryInteractor
+                                                    .get()
+                                                    .attemptDeviceEntry("Clock clicked")
+                                            }
+                                        }
+                                    }
+                                },
                         )
                     }
                     if (shouldDateWeatherBeBelowLargeClock) {
