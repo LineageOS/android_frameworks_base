@@ -57,7 +57,7 @@ abstract class StartScreenRecordingAppSelectorFromQS() : TestScenarioBase() {
 
     @Test
     open fun startMediaProjection() {
-        mediaProjectionAppHelper.startMediaProjectionAppSelector(wmHelper)
+        mediaProjectionAppHelper.startMediaProjectionAppSelector()
     }
 
     @After
@@ -70,9 +70,6 @@ abstract class StartScreenRecordingAppSelectorFromQS() : TestScenarioBase() {
 
         val screenRecordTile = quickSettings.findComposeTile("Screen record")
         screenRecordTile.click()
-
-        // Wait for the app selection to launch
-        Root.get().mediaProjectionPermissionDialog
     }
 
     companion object {

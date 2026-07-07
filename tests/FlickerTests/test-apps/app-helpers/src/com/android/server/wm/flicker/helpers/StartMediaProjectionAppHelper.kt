@@ -110,16 +110,15 @@ constructor(
             .waitForAndVerify()
     }
 
-    fun startMediaProjectionAppSelector(wmHelper: WindowManagerStateHelper) {
-        val mediaProjectionAppSelector =
-            ComponentNameMatcher(SYSTEMUI_PACKAGE, APP_SELECTOR_CLASS_NAME)
-
-        chooseSingleAppOption()
-        startScreenSharing()
-        wmHelper
-            .StateSyncBuilder()
-            .withWindowSurfaceAppeared(mediaProjectionAppSelector)
-            .waitForAndVerify()
+    fun startMediaProjectionAppSelector() {
+        // Click on screen share option selector
+        findObject(By.res(CAPTURE_TARGET_OPTIONS_TEST_TAG)).also { it.click() }
+        // Select single app from drop down
+        findObject(By.textContains(SINGLE_APP_TEXT)).also { it.click() }
+        // Click the app selector button
+        findObject(By.text(APP_SELECTOR_TEXT)).also { it.click() }
+        // Confirm the app selector shows up
+        findObject(By.textContains(APP_SELECTOR_TITLE_SUBSTRING))
     }
 
     private fun clickStartMediaProjectionButton() {
@@ -197,6 +196,10 @@ constructor(
         const val TAG: String = "StartMediaProjectionAppHelper"
         const val TIMEOUT: Long = 5000L
         const val ACCEPT_RESOURCE_ID: String = "android:id/button1"
+        const val CAPTURE_TARGET_OPTIONS_TEST_TAG: String = "captureTargetOptions"
+        const val SINGLE_APP_TEXT: String = "Single app"
+        const val APP_SELECTOR_TEXT: String = "App to record"
+        const val APP_SELECTOR_TITLE_SUBSTRING: String = "app to record"
         const val SHARE_BUTTON_TEST_TAG: String = "ShareButton"
         const val SHARE_CONTENT_LIST_TEST_TAG: String = "ShareContentList"
         const val SHARE_APP_WINDOW_TEST_TAG: String = "ShareAppWindowOption"
@@ -205,7 +208,5 @@ constructor(
         const val START_MEDIA_PROJECTION_NEW_INTENT_BUTTON_ID: String = "button_start_mp_new_intent"
         const val SCREEN_SHARE_SPINNER_ID: String = "screen_share_mode_options"
         const val MEDIA_PROJECTION_RECENT_TASKS: String = "media_projection_recent_tasks_recycler"
-        const val APP_SELECTOR_CLASS_NAME: String =
-            "com.android.systemui.mediaprojection.appselector.MediaProjectionAppSelectorActivity"
     }
 }
