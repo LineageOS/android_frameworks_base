@@ -17,4 +17,4 @@
 package android.app.admin.dataleakprevention;
 
 /** @hide */
-parcelable DataLeakPreventionVerdictAllow {}
+parcelable DataLeakPreventionVerdictAllow;
