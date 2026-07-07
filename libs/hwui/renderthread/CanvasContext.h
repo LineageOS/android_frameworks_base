@@ -77,6 +77,9 @@ class Frame;
 // TODO: Rename to Renderer or some other per-window, top-level manager
 class CanvasContext : public IFrameCallback, public IGpuContextCallback {
 public:
+    static constexpr int64_t VSYNC_ID_NONE = -1;
+    static constexpr int64_t VSYNC_ID_UNKNOWN = -2;
+
     static CanvasContext* create(RenderThread& thread, bool translucent, RenderNode* rootRenderNode,
                                  IContextFactory* contextFactory, pid_t uiThreadId,
                                  pid_t renderThreadId, bool useIpcCanvas = false);
@@ -184,6 +187,7 @@ public:
     // IFrameCallback, Choreographer-driven frame callback entry point
     virtual void doFrame() override;
     virtual std::chrono::nanoseconds getExpectedDuration() override;
+    virtual int64_t getPendingVsyncId() override { return mPendingVsyncId; }
     void prepareAndDraw(RenderNode* node);
 
     void buildLayer(RenderNode* node);
@@ -196,6 +200,8 @@ public:
 
     void stopDrawing();
     void notifyFramePending();
+    void notifyNoFrame();
+    void notifyFrameVsyncId(int64_t vsyncId);
 
     FrameInfoVisualizer& profiler() { return mProfiler; }
     std::mutex& profilerLock() { return mFrameInfoMutex; }
@@ -318,6 +324,7 @@ private:
     FrameInfo* getFrameInfoFromLastFew(uint64_t frameNumber, uint32_t surfaceControlId);
 
     Frame getFrame();
+    bool removeFrameCallback();
 
     // The same type as Frame.mWidth and Frame.mHeight
     int32_t mLastFrameWidth = 0;
@@ -439,6 +446,7 @@ private:
     void determineColors(const RenderNode* target);
 
     int64_t mExpectedFrameCallbackDuration;
+    int64_t mPendingVsyncId = VSYNC_ID_NONE;
 };
 
 } /* namespace renderthread */

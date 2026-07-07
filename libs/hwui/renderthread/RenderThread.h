@@ -67,6 +67,7 @@ class IFrameCallback {
 public:
     virtual void doFrame() = 0;
     virtual std::chrono::nanoseconds getExpectedDuration() = 0;
+    virtual int64_t getPendingVsyncId() = 0;
 
 protected:
     virtual ~IFrameCallback() {}
@@ -96,6 +97,7 @@ public:
     // Mimics android.view.Choreographer
     void postFrameCallback(IFrameCallback* callback);
     bool removeFrameCallback(IFrameCallback* callback);
+    void runFrameCallbackImmediately(IFrameCallback* callback);
     // If the callback is currently registered, it will be pushed back until
     // the next vsync. If it is not currently registered this does nothing.
     void pushBackFrameCallback(IFrameCallback* callback);
@@ -186,6 +188,7 @@ private:
     // the previous one
     std::set<IFrameCallback*> mPendingRegistrationFrameCallbacks;
     bool mFrameCallbackTaskPending;
+    int mFrameCallbackGeneration = 0;
 
     TimeLord mTimeLord;
     RenderState* mRenderState;
