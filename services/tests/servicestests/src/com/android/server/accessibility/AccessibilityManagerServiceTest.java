@@ -828,68 +828,85 @@ public class AccessibilityManagerServiceTest {
 
     @SmallTest
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testOnClientChange_magnificationEnabledAndCapabilityAll_requestConnection() {
         when(mProxyManager.canRetrieveInteractiveWindowsLocked()).thenReturn(false);
 
-        final AccessibilityUserState userState = mA11yms.mUserStates.get(
-                mA11yms.getCurrentUserIdLocked());
-        userState.updateShortcutTargetsLocked(Set.of(MAGNIFICATION_CONTROLLER_NAME), HARDWARE);
-        userState.setMagnificationCapabilitiesLocked(
-                ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.updateShortcutTargetsLocked(Set.of(MAGNIFICATION_CONTROLLER_NAME),
+                    HARDWARE);
+            userState.setMagnificationCapabilitiesLocked(
+                    ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+        }
 
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
 
         verify(mMockMagnificationConnectionManager).requestConnection(true);
     }
 
     @SmallTest
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testOnClientChange_magnificationTripleTapEnabled_requestConnection() {
         when(mProxyManager.canRetrieveInteractiveWindowsLocked()).thenReturn(false);
 
-        final AccessibilityUserState userState = mA11yms.mUserStates.get(
-                mA11yms.getCurrentUserIdLocked());
-        userState.setMagnificationCapabilitiesLocked(
-                ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
-        userState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationCapabilitiesLocked(
+                    ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+            userState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+        }
 
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
 
         verify(mMockMagnificationConnectionManager).requestConnection(true);
     }
 
     @SmallTest
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testOnClientChange_magnificationTripleTapDisabled_requestDisconnection() {
         when(mProxyManager.canRetrieveInteractiveWindowsLocked()).thenReturn(false);
 
-        final AccessibilityUserState userState = mA11yms.mUserStates.get(
-                mA11yms.getCurrentUserIdLocked());
-        userState.setMagnificationCapabilitiesLocked(
-                ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
-        userState.setMagnificationSingleFingerTripleTapEnabledLocked(false);
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationCapabilitiesLocked(
+                    ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+            userState.setMagnificationSingleFingerTripleTapEnabledLocked(false);
+        }
 
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
 
         verify(mMockMagnificationConnectionManager).requestConnection(false);
     }
 
     @SmallTest
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testOnClientChange_boundServiceCanControlMagnification_requestConnection() {
         when(mProxyManager.canRetrieveInteractiveWindowsLocked()).thenReturn(false);
         doReturn(true).when(mMockSecurityPolicy).canControlMagnification(any());
 
-        setupAccessibilityServiceConnection(0);
-        final AccessibilityUserState userState = mA11yms.mUserStates.get(
-                mA11yms.getCurrentUserIdLocked());
-        userState.getEnabledServicesLocked().add(COMPONENT_NAME);
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            setupAccessibilityServiceConnection(0);
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.getEnabledServicesLocked().add(COMPONENT_NAME);
+        }
 
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
         mTestableLooper.processAllMessages();
 
         verify(mMockMagnificationConnectionManager, atLeastOnce()).requestConnection(true);
@@ -897,14 +914,18 @@ public class AccessibilityManagerServiceTest {
 
     @SmallTest
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testOnClientChange_magnificationTripleTapDisabled_removeMagnificationButton() {
-        final AccessibilityUserState userState = mA11yms.mUserStates.get(
-                mA11yms.getCurrentUserIdLocked());
-        userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
-        userState.setMagnificationSingleFingerTripleTapEnabledLocked(false);
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+            userState.setMagnificationSingleFingerTripleTapEnabledLocked(false);
+        }
 
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
 
         verify(mMockMagnificationConnectionManager, atLeastOnce())
                 .removeMagnificationButton(anyInt());
@@ -912,28 +933,38 @@ public class AccessibilityManagerServiceTest {
 
     @SmallTest
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testOnClientChange_magnificationTripleTapEnabled_keepMagnificationButton() {
-        final AccessibilityUserState userState = mA11yms.mUserStates.get(
-                mA11yms.getCurrentUserIdLocked());
-        userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
-        userState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+            userState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+        }
 
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
 
         verify(mMockMagnificationConnectionManager, never()).removeMagnificationButton(anyInt());
     }
 
     @SmallTest
     @Test
+    @SuppressWarnings("GuardedBy")
     public void userStateChanged_fullscreenOnlyCapability_showMagnificationButton() {
-        final AccessibilityUserState userState = mA11yms.mUserStates.get(
-                mA11yms.getCurrentUserIdLocked());
-        userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
-        userState.updateShortcutTargetsLocked(Set.of(MAGNIFICATION_CONTROLLER_NAME), SOFTWARE);
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationCapabilitiesLocked(
+                    ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+            userState.updateShortcutTargetsLocked(Set.of(MAGNIFICATION_CONTROLLER_NAME),
+                    SOFTWARE);
+        }
 
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
 
         verify(mMockMagnificationConnectionManager, never()).removeMagnificationButton(anyInt());
     }
@@ -1225,6 +1256,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void onPackageChanged_disableComponent_updateInstalledServices() {
         // Sets up two accessibility services as installed services
         setupShortcutTargetServices();
@@ -1234,8 +1266,12 @@ public class AccessibilityManagerServiceTest {
         AccessibilityServiceInfo installedService1 = installedServices.getFirst();
         ResolveInfo resolveInfo1 = installedService1.getResolveInfo();
         AccessibilityServiceInfo installedService2 = installedServices.getLast();
+        final int userId;
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+        }
         // Invokes client change to trigger onUserStateChanged.
-        mA11yms.onClientChangeLocked(false);
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, userId);
 
         // Disables `installedService2`
         when(mMockPackageManager.queryIntentServicesAsUser(any(), anyInt(), anyInt()))
@@ -1245,7 +1281,7 @@ public class AccessibilityManagerServiceTest {
         packageIntent.setData(
                 Uri.parse("package:" + installedService2.getResolveInfo().serviceInfo.packageName));
         packageIntent.putExtra(Intent.EXTRA_UID, UserHandle.myUserId());
-        packageIntent.putExtra(Intent.EXTRA_USER_HANDLE, mA11yms.getCurrentUserIdLocked());
+        packageIntent.putExtra(Intent.EXTRA_USER_HANDLE, userId);
         packageIntent.putExtra(Intent.EXTRA_CHANGED_COMPONENT_NAME_LIST,
                 new String[]{
                         installedService2.getComponentName().flattenToString()});

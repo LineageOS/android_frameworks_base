@@ -5981,16 +5981,22 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     @Override
-    public void onClientChangeLocked(boolean serviceInfoChanged) {
-        onClientChangeLocked(serviceInfoChanged, false);
+    @GuardedBy("mLock")
+    public void onClientChangeLocked(boolean serviceInfoChanged, @UserIdInt int userId) {
+        onClientChangeLocked(serviceInfoChanged, false, userId);
     }
 
     /**
      * Called when the state of a service or proxy has changed
      * @param serviceInfoChanged if the service info has changed
      * @param forceUpdate whether to force an update of state for app clients
+     * @param userId the user id associated with the client change
      */
-    public void onClientChangeLocked(boolean serviceInfoChanged, boolean forceUpdate) {
+    @GuardedBy("mLock")
+    private void onClientChangeLocked(boolean serviceInfoChanged, boolean forceUpdate,
+            @UserIdInt int userId) {
+        // TODO(b/435231844): Use the passed userId when concurrent UiAutomation is enabled in
+        // follow-up CL [10/n].
         AccessibilityUserState userState = getUserStateLocked(mCurrentUserId);
         onUserStateChangedLocked(userState, forceUpdate);
         if (serviceInfoChanged) {
@@ -6009,12 +6015,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * associated with the default user id.
      */
     @Override
+    @GuardedBy("mLock")
     public void removeDeviceIdLocked(int deviceId) {
         resetClientsLocked(deviceId, getCurrentUserStateLocked().mUserClients);
         resetClientsLocked(deviceId, mGlobalClients);
         // Force an update of A11yManagers if the state was previously a proxy state and needs to be
         // returned to the default device state.
-        onClientChangeLocked(true, true);
+        // We hardcode mCurrentUserId here because proxy devices are currently only tracked and
+        // reset for the primary foreground user (getCurrentUserStateLocked()) and global clients.
+        onClientChangeLocked(true, true, mCurrentUserId);
     }
 
     private void resetClientsLocked(int deviceId,

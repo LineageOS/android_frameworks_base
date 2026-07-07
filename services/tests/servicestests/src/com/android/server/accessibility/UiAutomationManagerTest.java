@@ -187,7 +187,7 @@ public class UiAutomationManagerTest {
         verify(mMockOwner).linkToDeath(captor.capture(), anyInt());
         captor.getValue().binderDied();
         mMessageCapturingHandler.sendAllMessages();
-        verify(mMockSystemSupport).onClientChangeLocked(false);
+        verify(mMockSystemSupport).onClientChangeLocked(false, TEST_USER_ID);
     }
 
     @Test
@@ -195,7 +195,7 @@ public class UiAutomationManagerTest {
             throws Exception {
         register(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY);
         unregister();
-        verify(mMockSystemSupport).onClientChangeLocked(false);
+        verify(mMockSystemSupport).onClientChangeLocked(false, TEST_USER_ID);
     }
 
     @Test
