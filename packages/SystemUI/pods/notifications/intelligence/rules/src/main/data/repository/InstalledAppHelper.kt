@@ -61,7 +61,7 @@ object InstalledAppHelper {
     fun UserVisibleAppModel.toAppModel(): AppModel {
         return AppModel(
             uid = this.uid,
-            label = this.launcherLabel.toString(),
+            label = this.launcherActivityInfo.label?.toString() ?: "",
             packageName = this.packageName,
         )
     }
