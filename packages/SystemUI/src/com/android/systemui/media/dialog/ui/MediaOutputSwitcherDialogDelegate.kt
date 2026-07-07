@@ -89,6 +89,7 @@ constructor(
                         MediaOutputDialogContent(
                             uiState = uiState,
                             onQuickAccessButtonClick = viewModel::onQuickAccessButtonClick,
+                            onGroupExpandClick = viewModel::toggleGroupList,
                         )
                     }
                 }
