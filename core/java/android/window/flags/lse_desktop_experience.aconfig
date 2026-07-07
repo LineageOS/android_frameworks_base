@@ -308,14 +308,6 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
-
-flag {
-    name: "enable_auto_rotate_on_slate_state"
-    namespace: "lse_desktop_experience"
-    description: "Enables Auto Rotate when a device is in SLATE state"
-    bug: "394947531"
-}
-
 flag {
     name: "enable_bug_fixes_for_secondary_display"
     namespace: "lse_desktop_experience"
