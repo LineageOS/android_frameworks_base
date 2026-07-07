@@ -168,9 +168,7 @@ extern int register_android_os_UEventObserver(JNIEnv* env);
 extern int register_android_os_HidlMemory(JNIEnv* env);
 extern int register_android_os_MemoryFile(JNIEnv* env);
 extern int register_android_os_SharedMemory(JNIEnv* env);
-#ifdef ANDROID_NATIVE_FRAMEWORK_PROTOTYPE
 extern int register_android_os_NativeZygoteProcess(JNIEnv* env);
-#endif
 extern int register_android_service_DataLoaderService(JNIEnv* env);
 extern int register_android_os_incremental_IncrementalManager(JNIEnv* env);
 extern int register_android_net_LocalSocketImpl(JNIEnv* env);
@@ -1642,9 +1640,7 @@ static const RegJNIRec gRegJNI[] = {
         REG_JNI(register_android_net_LocalSocketImpl),
         REG_JNI(register_android_os_MemoryFile),
         REG_JNI(register_android_os_SharedMemory),
-#ifdef ANDROID_NATIVE_FRAMEWORK_PROTOTYPE
         REG_JNI(register_android_os_NativeZygoteProcess),
-#endif
         REG_JNI(register_android_os_incremental_IncrementalManager),
         REG_JNI(register_com_android_internal_content_om_OverlayConfig),
         REG_JNI(register_com_android_internal_content_om_OverlayManagerImpl),
