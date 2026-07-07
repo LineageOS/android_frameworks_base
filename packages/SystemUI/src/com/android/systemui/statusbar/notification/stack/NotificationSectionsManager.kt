@@ -82,7 +82,7 @@ internal constructor(
     private lateinit var parent: NotificationStackScrollLayout
     private var initialized = false
 
-    private lateinit var sections: MutableList<NotificationSection>
+    private lateinit var sections: List<NotificationSection>
 
     @VisibleForTesting
     val silentHeaderView: SectionHeaderView?
@@ -121,7 +121,7 @@ internal constructor(
     }
 
     fun createSectionsForBuckets() {
-        sections = PriorityBucket.getAllInOrder().map { NotificationSection(it) }.toMutableList()
+        sections = PriorityBucket.getAllInOrder().map { NotificationSection(it) }
     }
 
     /** Reinflates the entire notification header, including all decoration views. */
