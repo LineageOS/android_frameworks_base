@@ -878,6 +878,13 @@ flag {
 }
 
 flag {
+  name: "gesture_navigation_surface_optimization"
+  namespace: "systemui"
+  description: "Reduces the surface of the gesture navigation monitors to only the relevant areas"
+  bug: "466226558"
+}
+
+flag {
   name: "glanceable_hub_allow_keyguard_when_dreaming"
   namespace: "systemui"
   description: "Allows users to exit dream to keyguard with glanceable hub enabled"
