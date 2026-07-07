@@ -163,6 +163,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
@@ -6504,6 +6505,11 @@ public class TelephonyManager {
                         .getTelephonyServiceManager()
                         .getOpportunisticNetworkServiceRegisterer()
                         .get());
+    }
+
+    private OpportunisticNetworkManager getOpportunisticNetworkManager() {
+        if (mContext == null) return null;
+        return mContext.getSystemService(OpportunisticNetworkManager.class);
     }
 
     //
@@ -14608,6 +14614,34 @@ public class TelephonyManager {
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)
     public boolean setOpportunisticNetworkState(boolean enable) {
+        if (Flags.useOnsMainline()) {
+            OpportunisticNetworkManager opportunisticNetworkManager =
+                    getOpportunisticNetworkManager();
+            if (opportunisticNetworkManager != null) {
+                final CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
+                opportunisticNetworkManager.requestSetOpportunisticNetworkEnabled(
+                        enable,
+                        Runnable::run,
+                        new OutcomeReceiver<Void, OpportunisticNetworkException>() {
+                            @Override
+                            public void onResult(Void result) {
+                                resultFuture.complete(true);
+                            }
+
+                            @Override
+                            public void onError(OpportunisticNetworkException error) {
+                                Rlog.e(TAG, "setOpportunisticNetworkState error", error);
+                                resultFuture.complete(false);
+                            }
+                        });
+                try {
+                    return resultFuture.get();
+                } catch (Exception e) {
+                    Rlog.e(TAG, "setOpportunisticNetworkState interrupted/failed", e);
+                    return false;
+                }
+            }
+        }
         String pkgForDebug = mContext != null ? getOpPackageName() : "<unknown>";
         boolean ret = false;
         try {
@@ -14639,6 +14673,33 @@ public class TelephonyManager {
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)
     public boolean isOpportunisticNetworkEnabled() {
+        if (Flags.useOnsMainline()) {
+            OpportunisticNetworkManager opportunisticNetworkManager =
+                    getOpportunisticNetworkManager();
+            if (opportunisticNetworkManager != null) {
+                final CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
+                opportunisticNetworkManager.requestIsOpportunisticNetworkEnabled(
+                        Runnable::run,
+                        new OutcomeReceiver<Boolean, OpportunisticNetworkException>() {
+                            @Override
+                            public void onResult(Boolean result) {
+                                resultFuture.complete(result);
+                            }
+
+                            @Override
+                            public void onError(OpportunisticNetworkException error) {
+                                Rlog.e(TAG, "isOpportunisticNetworkEnabled error", error);
+                                resultFuture.complete(false);
+                            }
+                        });
+                try {
+                    return resultFuture.get();
+                } catch (Exception e) {
+                    Rlog.e(TAG, "isOpportunisticNetworkEnabled interrupted/failed", e);
+                    return false;
+                }
+            }
+        }
         String pkgForDebug = mContext != null ? getOpPackageName() : "<unknown>";
         boolean isEnabled = false;
 
@@ -15435,6 +15496,48 @@ public class TelephonyManager {
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_DATA)
     public void setPreferredOpportunisticDataSubscription(int subId, boolean needValidation,
             @Nullable @CallbackExecutor Executor executor, @Nullable Consumer<Integer> callback) {
+        if (Flags.useOnsMainline()) {
+            OpportunisticNetworkManager opportunisticNetworkManager =
+                    getOpportunisticNetworkManager();
+            if (opportunisticNetworkManager != null) {
+                if (executor == null || callback == null) {
+                    return;
+                }
+                SetPreferredDataSubscriptionRequest request =
+                        new SetPreferredDataSubscriptionRequest.Builder(subId)
+                                .setValidationNeeded(needValidation)
+                                .build();
+                opportunisticNetworkManager.requestSetPreferredDataSubscription(request, executor,
+                        new OutcomeReceiver<Void, PreferredDataSubscriptionUpdateException>() {
+                            @Override
+                            public void onResult(Void result) {
+                                callback.accept(SET_OPPORTUNISTIC_SUB_SUCCESS);
+                            }
+
+                            @Override
+                            public void onError(PreferredDataSubscriptionUpdateException error) {
+                                int errorCode = error.getErrorCode();
+                                if (errorCode == PreferredDataSubscriptionUpdateException
+                                        .SET_OPPORTUNISTIC_SUB_SERVICE_NOT_AVAILABLE) {
+                                    if (Compatibility.isChangeEnabled(NULL_TELEPHONY_THROW_NO_CB)) {
+                                        throw new IllegalStateException(
+                                                "Opportunistic Network Service is null");
+                                    }
+                                    errorCode = SET_OPPORTUNISTIC_SUB_REMOTE_SERVICE_EXCEPTION;
+                                }
+
+                                if (errorCode == SET_OPPORTUNISTIC_SUB_REMOTE_SERVICE_EXCEPTION) {
+                                    if (!Compatibility.isChangeEnabled(
+                                            CALLBACK_ON_MORE_ERROR_CODE_CHANGE)) {
+                                        errorCode = SET_OPPORTUNISTIC_SUB_INACTIVE_SUBSCRIPTION;
+                                    }
+                                }
+                                callback.accept(errorCode);
+                            }
+                        });
+                return;
+            }
+        }
         String pkgForDebug = mContext != null ? getOpPackageName() : "<unknown>";
         try {
             IOns iOpportunisticNetworkService = getIOns();
@@ -15500,6 +15603,38 @@ public class TelephonyManager {
     })
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_DATA)
     public int getPreferredOpportunisticDataSubscription() {
+        if (Flags.useOnsMainline()) {
+            OpportunisticNetworkManager opportunisticNetworkManager =
+                    getOpportunisticNetworkManager();
+            if (opportunisticNetworkManager != null) {
+                final CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
+                opportunisticNetworkManager.requestGetPreferredDataSubscriptionId(
+                        Runnable::run,
+                        new OutcomeReceiver<Integer, OpportunisticNetworkException>() {
+                            @Override
+                            public void onResult(Integer result) {
+                                resultFuture.complete(result);
+                            }
+
+                            @Override
+                            public void onError(OpportunisticNetworkException error) {
+                                Rlog.e(TAG,
+                                        "getPreferredOpportunisticDataSubscription error",
+                                        error);
+                                resultFuture.complete(
+                                        SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+                            }
+                        });
+                try {
+                    return resultFuture.get();
+                } catch (Exception e) {
+                    Rlog.e(TAG,
+                            "getPreferredOpportunisticDataSubscription interrupted/failed",
+                            e);
+                    return SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+                }
+            }
+        }
         String packageName = mContext != null ? getOpPackageName() : "<unknown>";
         String attributionTag = mContext != null ? getAttributionTag() : null;
         int subId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
@@ -15540,6 +15675,47 @@ public class TelephonyManager {
     public void updateAvailableNetworks(@NonNull List<AvailableNetworkInfo> availableNetworks,
             @Nullable @CallbackExecutor Executor executor,
             @UpdateAvailableNetworksResult @Nullable Consumer<Integer> callback) {
+        if (Flags.useOnsMainline()) {
+            OpportunisticNetworkManager opportunisticNetworkManager =
+                    getOpportunisticNetworkManager();
+            if (opportunisticNetworkManager != null) {
+                Objects.requireNonNull(availableNetworks, "availableNetworks must not be null.");
+                if (executor == null || callback == null) {
+                    return;
+                }
+                opportunisticNetworkManager.requestUpdateAvailableNetworks(availableNetworks,
+                        executor,
+                        new OutcomeReceiver<Void, UpdateAvailableNetworksException>() {
+                            @Override
+                            public void onResult(Void result) {
+                                callback.accept(UPDATE_AVAILABLE_NETWORKS_SUCCESS);
+                            }
+
+                            @Override
+                            public void onError(UpdateAvailableNetworksException error) {
+                                int errorCode = error.getErrorCode();
+                                if (errorCode == UpdateAvailableNetworksException
+                                        .UPDATE_AVAILABLE_NETWORKS_SERVICE_NOT_AVAILABLE) {
+                                    if (Compatibility.isChangeEnabled(NULL_TELEPHONY_THROW_NO_CB)) {
+                                        throw new IllegalStateException(
+                                                "Opportunistic Network Service is null");
+                                    }
+                                    errorCode = UPDATE_AVAILABLE_NETWORKS_REMOTE_SERVICE_EXCEPTION;
+                                }
+
+                                if (errorCode
+                                        == UPDATE_AVAILABLE_NETWORKS_REMOTE_SERVICE_EXCEPTION) {
+                                    if (!Compatibility.isChangeEnabled(
+                                            CALLBACK_ON_MORE_ERROR_CODE_CHANGE)) {
+                                        errorCode = UPDATE_AVAILABLE_NETWORKS_UNKNOWN_FAILURE;
+                                    }
+                                }
+                                callback.accept(errorCode);
+                            }
+                        });
+                return;
+            }
+        }
         String pkgForDebug = mContext != null ? getOpPackageName() : "<unknown>";
         Objects.requireNonNull(availableNetworks, "availableNetworks must not be null.");
         try {

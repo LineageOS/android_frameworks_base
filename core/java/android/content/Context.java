@@ -5695,6 +5695,19 @@ public abstract class Context {
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.telephony.OpportunisticNetworkManager} for handling opportunistic network
+     * operations.
+     *
+     * @see #getSystemService(String)
+     * @see android.telephony.OpportunisticNetworkManager
+     */
+    @SuppressLint("ServiceName")
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
+    public static final String TELEPHONY_ONS_SERVICE = "ions";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.telephony.PhoneNumberManager} for parsing phone numbers.
      *
      * @see #getSystemService(String)
