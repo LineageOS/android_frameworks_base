@@ -33,6 +33,7 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.data.repository.fakeScreenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.domain.interactor.screenCaptureComponentInteractor
@@ -58,6 +59,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
 @EnableFlags(Flags.FLAG_SCREEN_REACTIONS_NEW_EDU)
@@ -95,6 +97,7 @@ class ScreenCaptureCoreStartableTest : SysuiTestCase() {
                 screenCaptureTracingInteractor = screenCaptureTracingInteractor,
                 broadcastDispatcher = broadcastDispatcher,
                 screenCaptureUiReceiver = screenCaptureUiReceiver,
+                displayRepository = displayRepository,
             )
         }
     }
@@ -129,6 +132,30 @@ class ScreenCaptureCoreStartableTest : SysuiTestCase() {
 
             verify(screenCaptureUiDialogFactory).createJoinedDialog(displayCaptor.capture(), any())
             assertThat(displayCaptor.lastValue.displayId).isEqualTo(display1.displayId)
+        }
+
+    @Test
+    fun displayRemovedWhileUiVisible_hidesUiInsteadOfMovingToFallbackDisplay() =
+        kosmos.runTest {
+            val display1 = display(id = 1)
+            val display2 = display(id = 2)
+            displayRepository.addDisplays(display1, display2)
+            fakeFocusedDisplayRepository.setDisplayId(display2.displayId)
+
+            underTest.start()
+            screenCaptureUiInteractor.show(ScreenCaptureUiParameters.Record())
+
+            verify(screenCaptureUiDialogFactory, times(1))
+                .createJoinedDialog(displayCaptor.capture(), any())
+            assertThat(displayCaptor.lastValue.displayId).isEqualTo(display2.displayId)
+            assertThat(screenCaptureUiInteractor.isVisible(ScreenCaptureType.RECORD)).isTrue()
+
+            // Remove display 2 while UI is visible
+            displayRepository.removeDisplay(display2.displayId)
+
+            // Verify that createJoinedDialog() was not called a second time (e.g. for display 1)
+            verify(screenCaptureUiDialogFactory, times(1)).createJoinedDialog(any(), any())
+            assertThat(screenCaptureUiInteractor.isVisible(ScreenCaptureType.RECORD)).isFalse()
         }
 
     @Test

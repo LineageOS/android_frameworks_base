@@ -18,6 +18,7 @@ package com.android.systemui.screencapture
 
 import android.content.applicationContext
 import com.android.systemui.broadcast.broadcastDispatcher
+import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.plugins.activityStarter
@@ -44,5 +45,6 @@ val Kosmos.screenCaptureCoreStartable: ScreenCaptureCoreStartable by
             screenCaptureTracingInteractor,
             broadcastDispatcher,
             screenCaptureUiReceiver,
+            displayRepository,
         )
     }
