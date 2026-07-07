@@ -46,7 +46,6 @@ import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
-import com.android.systemui.scene.domain.interactor.SceneBackInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -107,7 +106,6 @@ constructor(
     private val remoteInputInteractor: RemoteInputInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     private val sceneInteractor: LegacySceneInteractor,
-    sceneBackInteractor: SceneBackInteractor,
     // TODO(b/336364825) Remove Lazy when SceneContainerFlag is released. While the flag is off,
     //  creating this object too early results in a crash.
     keyguardInteractor: Lazy<KeyguardInteractor>,
