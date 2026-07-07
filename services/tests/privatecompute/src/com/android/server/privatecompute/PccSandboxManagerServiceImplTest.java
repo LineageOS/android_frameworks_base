@@ -39,6 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.AlarmManager;
+import android.app.KeyguardManager;
 import android.app.privatecompute.DataMigrationToPccService;
 import android.app.privatecompute.IDataMigrationToPccService;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
@@ -60,6 +61,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
 import android.os.Process;
+import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -263,6 +265,43 @@ public class PccSandboxManagerServiceImplTest {
                 new String[]{"enable-trust-instrumented-clients"}, null, null);
         verify(mInternal, never()).setTrustInstrumentedClients(anyBoolean());
         verify(mInternal, never()).addTrustedInstrumentedPackage(anyString());
+    }
+
+    @Test
+    public void testAuditStart_notRootOrShell_denied() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        ResultReceiver resultReceiver = mock(ResultReceiver.class);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"audit-start"}, null, resultReceiver);
+        verify(resultReceiver).send(eq(-1), any());
+    }
+
+    @Test
+    public void testAuditStop_notRootOrShell_denied() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        ResultReceiver resultReceiver = mock(ResultReceiver.class);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"audit-stop"}, null, resultReceiver);
+        verify(resultReceiver).send(eq(-1), any());
+    }
+
+    @Test
+    public void testReadIntelligenceAuditLog_notRootOrShell_denied() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        ResultReceiver resultReceiver = mock(ResultReceiver.class);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"read-intelligence-audit-log"}, null, resultReceiver);
+        verify(resultReceiver).send(eq(-1), any());
+        verify(mContext, never()).getSystemService(KeyguardManager.class);
+    }
+
+    @Test
+    public void testHelp_notRootOrShell_allowed() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        ResultReceiver resultReceiver = mock(ResultReceiver.class);
+        mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"help"}, null, resultReceiver);
+        verify(resultReceiver).send(eq(0), any());
     }
 
     @Test
