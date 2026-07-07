@@ -200,6 +200,7 @@ cc_library_static {
     proto: {
         export_proto_headers: true,
         type: "lite",
+        include_dirs: ["frameworks/base/tools"],
     },
     defaults: ["aapt2_defaults"],
     min_sdk_version: "apex_inherit",
