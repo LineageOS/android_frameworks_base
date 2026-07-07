@@ -128,6 +128,7 @@ public class MediaSessionRecord extends MediaSessionRecordImpl implements IBinde
             MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
             MediaMetadata.METADATA_KEY_ART_URI,
             MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI};
+
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     /**
@@ -1471,7 +1472,10 @@ public class MediaSessionRecord extends MediaSessionRecordImpl implements IBinde
         for (String key : urisToSanitize) {
             metadataBuilder.putString(key, null);
         }
-        MediaMetadata sanitizedMetadata = metadataBuilder.build();
+        // Note: We call build(false) to skip scaling of artwork bitmaps in the system server.
+        // The bitmaps should have already been scaled client-side when setMetadata was called.
+        // Re-scaling them here is unnecessary and can trigger OOM crashes in system_server.
+        MediaMetadata sanitizedMetadata = metadataBuilder.build(false);
         // sanitizedMetadata.size() guarantees that the underlying bundle is unparceled
         // before we set it to prevent concurrent reads from throwing an
         // exception
