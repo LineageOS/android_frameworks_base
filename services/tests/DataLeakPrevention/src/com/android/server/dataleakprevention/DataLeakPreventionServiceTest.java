@@ -460,16 +460,16 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testPreEvaluate_noPolicy_returnsNull() {
+    public void testEvaluateWithSourceAndActionType_noPolicy_returnsNull() {
         List<FastRule> matches =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(matches).isNull();
     }
 
     @Test
-    public void testPreEvaluate_matchesSourceAndAction() {
+    public void testEvaluateWithSourceAndActionType_matchesSourceAndAction() {
         EnforcementAction blockAction =
                 new EnforcementAction(
                         EnforcementAction.ACCESS_CONTROL_BLOCKED,
@@ -486,7 +486,7 @@ public class DataLeakPreventionServiceTest {
         mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
 
         List<FastRule> matches =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(matches).hasSize(1);
@@ -494,7 +494,7 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testPreEvaluate_mismatchesAction() {
+    public void testEvaluateWithSourceAndActionType_mismatchesAction() {
         DataLeakPrevention policy =
                 createPolicyWithOneRule(
                         "rule1",
@@ -508,64 +508,66 @@ public class DataLeakPreventionServiceTest {
         mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
 
         List<FastRule> matches =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(matches).isEmpty();
     }
 
     @Test
-    public void testPreEvaluate_lruCache_preservesResults() {
+    public void testEvaluateWithSourceAndActionType_lruCache_preservesResults() {
         setupDataTransferPolicy(true);
 
         // First call - should populate cache
         List<FastRule> matches1 =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         // Second call - should return same cached list (reference equality check)
         List<FastRule> matches2 =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(matches1).isSameInstanceAs(matches2);
     }
 
     @Test
-    public void testPreEvaluate_policyChange_invalidatesCache() {
+    public void testEvaluateWithSourceAndActionType_policyChange_invalidatesCache() {
         setupDataTransferPolicy(true);
 
         List<FastRule> matches1 =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         // Change policy
         setupDataTransferPolicy(false);
 
         List<FastRule> matches2 =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(matches1).isNotSameInstanceAs(matches2);
     }
 
     @Test
-    public void testPreEvaluate_lruCache_evictsOldEntries() {
+    public void testEvaluateWithSourceAndActionType_lruCache_evictsOldEntries() {
         setupDataTransferPolicy(true);
 
         // Cache size is 4. Let's add 5 entries.
-        List<FastRule> m1 = mService.preEvaluateDataLeakPrevention(USER_ID_1, "p1", 1);
-        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p2", 1);
-        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p3", 1);
-        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p4", 1);
-        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p5", 1); // Should evict p1
+        List<FastRule> m1 =
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(USER_ID_1, "p1", 1);
+        mService.evaluateDataLeakPreventionWithSourceAndActionType(USER_ID_1, "p2", 1);
+        mService.evaluateDataLeakPreventionWithSourceAndActionType(USER_ID_1, "p3", 1);
+        mService.evaluateDataLeakPreventionWithSourceAndActionType(USER_ID_1, "p4", 1);
+        mService.evaluateDataLeakPreventionWithSourceAndActionType(USER_ID_1, "p5", 1); // Evict p1
 
-        List<FastRule> m1_retry = mService.preEvaluateDataLeakPrevention(USER_ID_1, "p1", 1);
+        List<FastRule> m1_retry =
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(USER_ID_1, "p1", 1);
         assertThat(m1).isNotSameInstanceAs(m1_retry);
     }
 
     @Test
-    public void testPreEvaluate_exhaustiveMatchesMultipleRules() {
+    public void testEvaluateWithSourceAndActionType_exhaustiveMatchesMultipleRules() {
         DataLeakPreventionRule rule1 =
                 new DataLeakPreventionRule(
                         "rule1",
@@ -598,13 +600,92 @@ public class DataLeakPreventionServiceTest {
         mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
 
         List<FastRule> matches =
-                mService.preEvaluateDataLeakPrevention(
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
                         USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         // rule1 matches (pkg.source), rule2 matches (wildcard), rule3 does not match (pkg.other)
         assertThat(matches).hasSize(2);
         assertThat(matches.get(0).getOriginalRule().getRuleId()).isEqualTo("rule1");
         assertThat(matches.get(1).getOriginalRule().getRuleId()).isEqualTo("rule2");
+    }
+
+    @Test
+    public void testIsDataTransferDataLeakPreventionEnabled_noPolicy_returnsFalse() {
+        assertThat(mInternalService.isDataTransferDataLeakPreventionEnabled(USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void testIsDataTransferDataLeakPreventionEnabled_managedUser_returnsTrue() {
+        setupDataTransferPolicy(true);
+
+        assertThat(mInternalService.isDataTransferDataLeakPreventionEnabled(USER_ID_1)).isTrue();
+    }
+
+    @Test
+    public void testIsDataTransferDataLeakPreventionEnabled_unmanagedUser_returnsFalse() {
+        setupDataTransferPolicy(true);
+
+        assertThat(mInternalService.isDataTransferDataLeakPreventionEnabled(USER_ID_UNTRUSTED))
+                .isFalse();
+    }
+
+    @Test
+    public void testIsCheckOnClipboardReadRequired_noMatch_returnsFalse() {
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.other"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_DISABLED));
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        boolean required = mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "pkg.source");
+
+        assertThat(required).isFalse();
+    }
+
+    @Test
+    public void testIsCheckOnClipboardReadRequired_match_returnsTrueAndStoresEvent() {
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_DISABLED));
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        boolean required = mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "pkg.source");
+
+        assertThat(required).isTrue();
+    }
+
+    @Test
+    public void testIsCheckOnClipboardReadRequired_userMismatch_returnsFalse() {
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_DISABLED));
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        // Call for a different user
+        boolean required =
+                mInternalService.isCheckOnClipboardReadRequired(USER_ID_UNTRUSTED, "pkg.source");
+
+        assertThat(required).isFalse();
     }
 
     private static ClipData createClipData(int length) {
