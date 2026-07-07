@@ -82,6 +82,41 @@ public class ClipDataEncoderTest {
         EncodedClipDataItem encodedItem = encoded.items().get(0);
         assertEquals(TEXT, encodedItem.text());
         assertEquals(HTML_TEXT, encodedItem.htmlText());
+        assertEquals(URI, encodedItem.uri());
+    }
+
+    @Test
+    public void testEncode_item() {
+        ClipData.Item item =
+                new ClipData.Item.Builder()
+                        .setText(TEXT)
+                        .setHtmlText(HTML_TEXT)
+                        .setUri(URI)
+                        .build();
+
+        EncodedClipDataItem encodedItem = mEncoder.encode(item);
+
+        assertNotNull(encodedItem);
+        assertEquals(TEXT, encodedItem.text());
+        assertEquals(HTML_TEXT, encodedItem.htmlText());
+        assertEquals(URI, encodedItem.uri());
+    }
+
+    @Test
+    public void testDecode_item() {
+        EncodedClipDataItem encodedItem =
+                new EncodedClipDataItem.Builder()
+                        .setText(TEXT)
+                        .setHtmlText(HTML_TEXT)
+                        .setUri(URI)
+                        .build();
+
+        ClipData.Item decodedItem = mEncoder.decode(encodedItem);
+
+        assertNotNull(decodedItem);
+        assertEquals(TEXT, decodedItem.getText().toString());
+        assertEquals(HTML_TEXT, decodedItem.getHtmlText());
+        assertEquals(URI, decodedItem.getUri());
     }
 
     @Test
