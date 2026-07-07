@@ -14168,9 +14168,11 @@ public class NotificationManagerService extends SystemService {
         public void onUserRemoved(int user) {
             super.onUserRemoved(user);
             if (nmContextualDisplayLaunch()) {
-                mDeniedAdjustments.remove(user);
-                mNasUnsupported.remove(user);
-                mAdjustmentKeyDeniedPackages.remove(user);
+                synchronized (mLock) {
+                    mDeniedAdjustments.remove(user);
+                    mNasUnsupported.remove(user);
+                    mAdjustmentKeyDeniedPackages.remove(user);
+                }
             }
         }
 
