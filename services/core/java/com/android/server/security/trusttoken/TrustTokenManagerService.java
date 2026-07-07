@@ -424,6 +424,15 @@ public class TrustTokenManagerService extends SystemService {
             }
         }
 
+        boolean canVerifyTokens() {
+            mTrustAnchorReadLock.lock();
+            try {
+                return mTrustAnchor != null;
+            } finally {
+                mTrustAnchorReadLock.unlock();
+            }
+        }
+
         void refillTokens(
                 TrustTokenProvider provider,
                 int num,
@@ -809,6 +818,16 @@ public class TrustTokenManagerService extends SystemService {
             // TODO(b/472383812): Implement this method.
             // TODO(b/472383812): Protect with permissions
             Slog.w(TAG, "updatePreparedIdentities is not yet implemented.");
+        }
+
+        @RequiresNoPermission
+        @Override
+        public boolean canVerifyTokens() {
+            try {
+                return impl().canVerifyTokens();
+            } catch (TrustTokenUnavailableException e) {
+                return false;
+            }
         }
 
         @PermissionManuallyEnforced
