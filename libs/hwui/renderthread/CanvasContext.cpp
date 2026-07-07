@@ -1044,7 +1044,7 @@ static int64_t calculateExpectedDuration(const int64_t current, const int64_t pr
         return current;
     }
 
-    static const float kAlpha = 0.8f;
+    static const float kAlpha = 0.2f;
     return (1 - kAlpha) * previous + kAlpha * current;
 }
 
