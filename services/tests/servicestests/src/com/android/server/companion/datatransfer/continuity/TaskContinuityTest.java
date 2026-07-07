@@ -16,7 +16,10 @@
 
 package com.android.server.companion.datatransfer.continuity;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityTaskManager;
@@ -24,19 +27,26 @@ import android.app.AppOpsManager;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
+import android.content.IClipboard;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.testing.AndroidTestingRunner;
+
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.List;
 
 @RunWith(AndroidTestingRunner.class)
 public abstract class TaskContinuityTest {
@@ -51,6 +61,7 @@ public abstract class TaskContinuityTest {
     @Mock public ActivityTaskManagerInternal mMockActivityTaskManagerInternal;
     @Mock public PackageManagerInternal mMockPackageManagerInternal;
     @Mock public TaskContinuityMessenger mMockTaskContinuityMessenger;
+    @Mock public IClipboard mMockIClipboard;
 
     @Before
     public void initMocks() {
@@ -59,6 +70,7 @@ public abstract class TaskContinuityTest {
         when(mMockContext.getSystemService(Context.ACTIVITY_TASK_SERVICE))
                 .thenReturn(mMockActivityTaskManager);
         when(mMockContext.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mMockAppOpsManager);
+        when(mMockContext.getSystemService(Context.CLIPBOARD_SERVICE)).thenReturn(mMockIClipboard);
         LocalServices.addService(
                 ActivityTaskManagerInternal.class, mMockActivityTaskManagerInternal);
         LocalServices.addService(PackageManagerInternal.class, mMockPackageManagerInternal);
@@ -86,10 +98,27 @@ public abstract class TaskContinuityTest {
     }
 
     public AssociationInfo createAssociationInfo(int userId, int associationId) {
+        return createAssociationInfo(
+                userId, associationId, CompanionDeviceManager.FLAG_TASK_CONTINUITY);
+    }
+
+    public AssociationInfo createAssociationInfo(int userId, int associationId, int flags) {
         String deviceName = "name" + associationId;
         return new AssociationInfo.Builder(associationId, userId, COMPANION_APP_PACKAGE_NAME)
                 .setDisplayName(deviceName)
-                .setSystemDataSyncFlags(CompanionDeviceManager.FLAG_TASK_CONTINUITY)
+                .setSystemDataSyncFlags(flags)
                 .build();
+    }
+
+    public List<TaskContinuityMessage> verifyMessageSent(int times) {
+        ArgumentCaptor<TaskContinuityMessage> messageCaptor =
+                ArgumentCaptor.forClass(TaskContinuityMessage.class);
+        verify(mMockTaskContinuityMessenger, times(times)).sendMessage(messageCaptor.capture());
+        return messageCaptor.getAllValues();
+    }
+
+    public void setSendMessageResult(TaskContinuityMessenger.SendMessageResult result) {
+        when(mMockTaskContinuityMessenger.sendMessage(any(TaskContinuityMessage.class)))
+                .thenReturn(result);
     }
 }

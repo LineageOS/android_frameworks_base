@@ -24,6 +24,8 @@ import android.companion.datatransfer.continuity.IHandoffFeatureStateListener;
 import android.companion.datatransfer.continuity.IHandoffRequestCallback;
 import android.companion.datatransfer.continuity.IRemoteTaskListener;
 import android.content.Context;
+import android.os.PermissionEnforcer;
+import android.os.test.FakePermissionEnforcer;
 import android.testing.AndroidTestingRunner;
 
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffController;
@@ -51,12 +53,22 @@ public class TaskContinuityManagerServiceImplTest {
     @Mock private IHandoffRequestCallback mHandoffRequestCallback;
     @Mock private IHandoffFeatureStateListener mHandoffFeatureStateListener;
 
+    private final FakePermissionEnforcer mFakePermissionEnforcer = new FakePermissionEnforcer();
+
     private TaskContinuityManagerServiceImpl mServiceImpl;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         when(mHandoffControllerCache.getOrCreateResource(anyInt())).thenReturn(mHandoffController);
+
+        when(mContext.getSystemService(Context.PERMISSION_ENFORCER_SERVICE))
+                .thenReturn(mFakePermissionEnforcer);
+
+        mFakePermissionEnforcer.grant(android.Manifest.permission.READ_REMOTE_TASKS);
+        mFakePermissionEnforcer.grant(android.Manifest.permission.REQUEST_TASK_HANDOFF);
+        mFakePermissionEnforcer.grant(android.Manifest.permission.MODIFY_HANDOFF_SETTINGS);
+        mFakePermissionEnforcer.grant(android.Manifest.permission.READ_HANDOFF_SETTINGS);
 
         mServiceImpl =
                 new TaskContinuityManagerServiceImpl(
