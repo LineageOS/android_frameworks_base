@@ -1079,6 +1079,7 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      *   <li>{@link #COLOR_CORRECTION_MODE_TRANSFORM_MATRIX TRANSFORM_MATRIX}</li>
      *   <li>{@link #COLOR_CORRECTION_MODE_FAST FAST}</li>
      *   <li>{@link #COLOR_CORRECTION_MODE_HIGH_QUALITY HIGH_QUALITY}</li>
+     *   <li>{@link #COLOR_CORRECTION_MODE_CCT CCT}</li>
      * </ul>
      *
      * <p><b>Available values for this device:</b><br>
@@ -1099,6 +1100,7 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      * @see #COLOR_CORRECTION_MODE_TRANSFORM_MATRIX
      * @see #COLOR_CORRECTION_MODE_FAST
      * @see #COLOR_CORRECTION_MODE_HIGH_QUALITY
+     * @see #COLOR_CORRECTION_MODE_CCT
      */
     @PublicKey
     @NonNull
@@ -1216,7 +1218,6 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_COLOR_TEMPERATURE)
     public static final Key<Integer> COLOR_CORRECTION_COLOR_TEMPERATURE =
             new Key<Integer>("android.colorCorrection.colorTemperature", int.class);
 
@@ -1245,7 +1246,6 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_COLOR_TEMPERATURE)
     public static final Key<Integer> COLOR_CORRECTION_COLOR_TINT =
             new Key<Integer>("android.colorCorrection.colorTint", int.class);
 
