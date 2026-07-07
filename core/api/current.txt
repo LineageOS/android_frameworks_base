@@ -55109,6 +55109,7 @@ package android.view {
     field public static final int AXIS_TOOL_MINOR = 7; // 0x7
     field public static final int AXIS_TOUCH_MAJOR = 4; // 0x4
     field public static final int AXIS_TOUCH_MINOR = 5; // 0x5
+    field @FlaggedApi("com.android.input.flags.enable_axis_twist") public static final int AXIS_TWIST = 54; // 0x36
     field public static final int AXIS_VSCROLL = 9; // 0x9
     field public static final int AXIS_WHEEL = 21; // 0x15
     field public static final int AXIS_X = 0; // 0x0
