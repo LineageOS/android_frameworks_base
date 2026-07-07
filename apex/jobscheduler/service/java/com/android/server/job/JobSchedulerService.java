@@ -6246,6 +6246,9 @@ public class JobSchedulerService extends com.android.server.SystemService
         // We don't need to persist mProxiedJobsCounts to disk, because we can
         // rebuild it on boot from the persisted jobs.
         synchronized (mLock) {
+            // Clear any counts from jobs scheduled during early boot phases to prevent double
+            // counting when we rebuild the counts from the current state of mJobs.
+            mProxiedJobsCounts.clear();
             mJobs.forEachJob((job) -> {
                 if (isSystemProxiedJob(job)) {
                     incrementProxiedJobCountLocked(
