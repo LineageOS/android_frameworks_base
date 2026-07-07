@@ -78,9 +78,7 @@ public class UniversalClipboardController extends FeatureController {
 
         TaskContinuityMessenger.SendMessageResult sendChangedMessageResult =
                 mTaskContinuityMessenger.sendMessage(
-                        new TaskContinuityMessage.Builder()
-                                .setUniversalClipboardClipChangedMessage(clipChangedMessage)
-                                .build());
+                        new TaskContinuityMessage.Builder().setData(clipChangedMessage).build());
 
         if (sendChangedMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
             Slog.e(getTag(), "Failed to send clip changed message");

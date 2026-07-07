@@ -106,9 +106,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
         HandoffRequestMessage handoffRequestMessage = new HandoffRequestMessage(taskId);
         mHandoffController.onMessageReceived(
                 associationId,
-                new TaskContinuityMessage.Builder()
-                        .setHandoffRequestMessage(handoffRequestMessage)
-                        .build());
+                new TaskContinuityMessage.Builder().setData(handoffRequestMessage).build());
 
         verify(mMockInboundHandoffRequestHandlerFactory)
                 .startRequest(eq(associationId), eq(taskId), any());
@@ -143,9 +141,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
                 new HandoffRequestResultMessage(1, 1, List.of());
         mHandoffController.onMessageReceived(
                 associationId,
-                new TaskContinuityMessage.Builder()
-                        .setHandoffRequestResultMessage(handoffRequestResultMessage)
-                        .build());
+                new TaskContinuityMessage.Builder().setData(handoffRequestResultMessage).build());
         verify(mMockOutboundHandoffRequestHandler)
                 .onHandoffRequestResultMessageReceived(associationId, handoffRequestResultMessage);
     }

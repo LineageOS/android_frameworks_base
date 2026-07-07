@@ -16,17 +16,30 @@
 
 package com.android.server.companion.datatransfer.continuity.handoff.messages;
 
+import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_HANDOFF_REQUEST;
+
 import android.annotation.NonNull;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
 import java.io.IOException;
 import java.util.Objects;
 
 /** Deserialized version of the HandoffRequestMessage proto. */
-public record HandoffRequestMessage(int taskId) implements Proto {
+public record HandoffRequestMessage(int taskId) implements TaskContinuityMessage.Data {
+
+    @Override
+    public int getDataField() {
+        return (int) android.companion.TaskContinuityMessage.HANDOFF_REQUEST;
+    }
+
+    @Override
+    public int getTypeForMetrics() {
+        return TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_HANDOFF_REQUEST;
+    }
 
     public static class Builder extends Proto.Builder<HandoffRequestMessage> {
         private int taskId = 0;

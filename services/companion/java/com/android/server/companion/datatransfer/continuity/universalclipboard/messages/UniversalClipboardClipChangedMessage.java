@@ -16,16 +16,30 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
+import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNKNOWN;
+
 import android.annotation.NonNull;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
 import java.io.IOException;
 import java.util.Objects;
 
-public record UniversalClipboardClipChangedMessage(long creationTimestampMs) implements Proto {
+public record UniversalClipboardClipChangedMessage(long creationTimestampMs)
+        implements TaskContinuityMessage.Data {
+
+    @Override
+    public int getDataField() {
+        return (int) android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_CHANGED;
+    }
+
+    @Override
+    public int getTypeForMetrics() {
+        return TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNKNOWN;
+    }
 
     public static class Builder extends Proto.Builder<UniversalClipboardClipChangedMessage> {
         private long creationTimestampMs = 0L;
