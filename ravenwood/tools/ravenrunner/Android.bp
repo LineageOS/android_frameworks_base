@@ -14,6 +14,7 @@ java_binary_host {
     static_libs: [
         "junit",
         "guava",
+        "tradefed-lite",
     ],
     visibility: ["//visibility:public"],
 }

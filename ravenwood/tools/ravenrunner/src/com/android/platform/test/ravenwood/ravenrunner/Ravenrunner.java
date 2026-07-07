@@ -22,6 +22,8 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -153,7 +155,7 @@ public class Ravenrunner {
      *
      * @param args Command-line arguments.
      */
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         CommandLineParser parser = new CommandLineParser();
         try {
             parser.parse(args);
@@ -487,7 +489,7 @@ public class Ravenrunner {
         System.exit(allPassed ? 0 : 1);
     }
 
-    private static List<String> readClasspathConfig(File runtimeDir) throws IOException {
+    static List<String> readClasspathConfig(File runtimeDir) throws IOException {
         File configFile = new File(runtimeDir, "ravenwood-data/ravenwood-classpath.txt");
         List<String> jars = new ArrayList<>();
         if (!configFile.exists()) {
@@ -505,6 +507,25 @@ public class Ravenrunner {
             }
         }
         return jars;
+    }
+
+    static ClassLoader createRuntimeClassLoader(File runtimeDir) throws IOException {
+        if (runtimeDir == null || !runtimeDir.exists()) {
+            return Ravenrunner.class.getClassLoader();
+        }
+        List<URL> urlList = new ArrayList<>();
+        List<String> runtimeJars = readClasspathConfig(runtimeDir);
+        for (String jar : runtimeJars) {
+            if ("{TEST_JARS}".equals(jar)) {
+                continue;
+            }
+            File runtimeJarFile = new File(runtimeDir, jar);
+            if (runtimeJarFile.exists()) {
+                urlList.add(runtimeJarFile.toURI().toURL());
+            }
+        }
+        return URLClassLoader.newInstance(urlList.toArray(new URL[0]),
+                Ravenrunner.class.getClassLoader());
     }
 
     private static boolean runTestClass(String moduleName, File testJar,
