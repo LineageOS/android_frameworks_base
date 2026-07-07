@@ -918,9 +918,10 @@ class ActivityClientController extends IActivityClientController.Stub {
                     transition = r.mTransitionController.isShellTransitionsEnabled()
                             && !r.mTransitionController.isCollecting()
                             ? r.mTransitionController.createTransition(TRANSIT_CHANGE) : null;
+                    if (transition != null) {
+                        transition.collect(r);
+                    }
                 }
-
-                r.mTransitionController.collect(r);
 
                 r.setRequestedOrientation(requestedOrientation);
 
