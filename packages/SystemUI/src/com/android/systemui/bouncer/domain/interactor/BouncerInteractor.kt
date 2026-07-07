@@ -233,6 +233,16 @@ constructor(
             .distinctUntilChanged()
             .traceAsCounter("bouncer_expansion") { (it * 100f).toInt() }
 
+    /** Flow indicating if the user should be signed out when going back on the bouncer. */
+    val shouldSignOutOnBouncerBack: Flow<Boolean> =
+        combine(
+            userLogoutInteractor.isLogoutToSystemUserEnabled,
+            userLockedInteractor.isUserUnlocked(UserHandle.CURRENT),
+            deviceProvisioningInteractor.isDeviceProvisioned,
+        ) { isLogoutEnabled, isUnlocked, isProvisioned ->
+            isLogoutEnabled && !isUnlocked && isProvisioned
+        }
+
     /**
      * Returns true if a passive authentication method (such as face authentication or watch unlock)
      * may authenticate the device before the user has the opportunity to enter their
@@ -372,19 +382,6 @@ constructor(
     suspend fun onImeHiddenByUser() {
         _onImeHiddenByUser.emit(Unit)
     }
-
-    /**
-     * Flow indicating if the user should be signed out when going back on the bouncer. True if
-     * logout is enabled, the device is provisioned, and the user's CE storage is not yet unlocked.
-     */
-    val shouldSignOutOnBouncerBack: Flow<Boolean> =
-        combine(
-            userLogoutInteractor.isLogoutToSystemUserEnabled,
-            userLockedInteractor.isUserUnlocked(UserHandle.CURRENT),
-            deviceProvisioningInteractor.isDeviceProvisioned,
-        ) { isLogoutEnabled, isUnlocked, isProvisioned ->
-            isLogoutEnabled && !isUnlocked && isProvisioned
-        }
 
     private fun mapBackEventProgressToScale(progress: Float): Float {
         // TODO(b/263819310): Update the interpolator to match spec.
