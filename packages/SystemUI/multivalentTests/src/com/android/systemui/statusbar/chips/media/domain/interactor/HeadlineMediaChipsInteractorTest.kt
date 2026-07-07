@@ -25,7 +25,6 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kairos.runKairosTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
@@ -35,7 +34,6 @@ import com.android.systemui.statusbar.notification.stack.data.repository.headsUp
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -99,10 +97,7 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             val mediaChipInteractor = chips[fakeActiveMediaData.instanceId]!!
 
             // Show the alert
-            val mediaAlert = testScope.launch { mediaChipInteractor.sample().showMediaAlert() }
-
-            // It should be waiting for isShowing to become true (pinned)
-            assertThat(mediaAlert.isCompleted).isFalse()
+            mediaChipInteractor.sample().showMediaAlert()
 
             // Verify it called showMediaAlert
             val rowRepo =
@@ -114,12 +109,14 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             rowRepo.pinnedStatus.value = PinnedStatus.PinnedBySystem
 
             // It should be waiting for isShowing to become false (unpinned)
-            assertThat(mediaAlert.isCompleted).isFalse()
+            assertThat(headsUpNotificationRepository.removedAlerts)
+                .doesNotContain(fakeActiveMediaData.instanceId.toString())
 
             // Simulate unpinned
             rowRepo.pinnedStatus.value = PinnedStatus.NotPinned
 
             // Verify that it has completed
-            assertThat(mediaAlert.isCompleted).isTrue()
+            assertThat(headsUpNotificationRepository.removedAlerts)
+                .contains(fakeActiveMediaData.instanceId.toString())
         }
 }

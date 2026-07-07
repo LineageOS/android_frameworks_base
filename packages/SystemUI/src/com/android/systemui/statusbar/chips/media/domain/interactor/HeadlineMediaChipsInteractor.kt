@@ -24,9 +24,18 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.headline.shared.HeadlineUmo
+import com.android.systemui.kairos.BuildScope
+import com.android.systemui.kairos.ConflatedMutableEvents
+import com.android.systemui.kairos.EventsLoop
 import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.State
+import com.android.systemui.kairos.asyncEvent
+import com.android.systemui.kairos.buildSpec
+import com.android.systemui.kairos.emptyEvents
 import com.android.systemui.kairos.map
+import com.android.systemui.kairos.mapCheap
+import com.android.systemui.kairos.mergeWith
+import com.android.systemui.kairos.switchEvents
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
@@ -53,9 +62,9 @@ import kotlinx.coroutines.withContext
 class HeadlineMediaChipsInteractor
 @Inject
 constructor(
-    headsUpInteractor: HeadsUpNotificationInteractor,
-    @Background snapshotFlowBuilder: SnapshotFlowBuilder,
+    private val headsUpInteractor: HeadsUpNotificationInteractor,
     private val mediaInteractor: MediaInteractor,
+    @Background snapshotFlowBuilder: SnapshotFlowBuilder,
     @param:Main private val mainDispatcher: CoroutineDispatcher,
 ) : BaseKairosActivatableWithBuilder() {
     private val mediaSessions: Flow<Set<MediaSessionData>> =
@@ -88,18 +97,14 @@ constructor(
                 // associateIncrementally will automatically coalesce updates to the same key.
                 .associateIncrementally(
                     extractKey = { it.id },
-                    initializeValue = { _, session: State<MediaSessionData> ->
-                        session.map {
-                            MediaChipInteractorImpl(
-                                it,
-                                headsUpInteractor,
-                                mediaInteractor,
-                                mainDispatcher,
-                            )
-                        }
+                    initializeValue = { key, session ->
+                        // Stand up a BuildScope for the lifetime of each session, alive for as long
+                        // as the session is in [mediaSession] (via "applyLatestSpecForKey" below)
+                        buildSpec { activeMediaSession(key, session) }
                     },
                 )
                 .applyStateful()
+                .applyLatestSpecForKey()
         }
 
     private fun extractData(model: MediaSessionModel) =
@@ -109,6 +114,47 @@ constructor(
             appIconModel = model.appIconModel,
             state = model.state,
         )
+
+    private fun BuildScope.activeMediaSession(
+        key: InstanceId,
+        session: State<MediaSessionData>,
+    ): State<MediaChipInteractor> {
+        // Emits when a heads-up alert is requested.
+        val hunShowEvents = ConflatedMutableEvents<Unit>()
+        // Emits when the heads-up alert disappears (see below).
+        var hunDisappearEvents by EventsLoop<Unit>()
+        // Tracks whether the heads-up alert is visible, based on the appear/disappear events above.
+        val hunVisible: State<Boolean> =
+            hunShowEvents
+                .mapCheap { true }
+                .mergeWith(hunDisappearEvents.mapCheap { false })
+                .holdState(false)
+        hunDisappearEvents =
+            hunVisible
+                .mapLatestBuild { visible ->
+                    // when the heads-up alert is visible, show the media alert and return its
+                    // completion event.
+                    if (visible) asyncEvent { showMediaAlert(key) } else emptyEvents
+                }
+                // switch-in the completion event for the current alert, if present
+                .switchEvents()
+        return session.map { MediaChipInteractorImpl(it, hunShowEvents) }
+    }
+
+    private suspend fun showMediaAlert(sessionId: InstanceId) {
+        withContext(mainDispatcher) {
+            val alert = headsUpInteractor.showMediaAlert(sessionId)
+            try {
+                // wait for the alert to appear (heads-up manager might have something else
+                // queued)
+                alert.isShowing.first { it }
+                // once it has appeared, wait for the alert to disappear.
+                alert.isShowing.first { !it }
+            } finally {
+                alert.dismissImmediately()
+            }
+        }
+    }
 
     /** Interactor for an individual media chip in the Headline. */
     interface MediaChipInteractor {
@@ -121,21 +167,16 @@ constructor(
         /** @see com.android.systemui.media.remedia.domain.model.MediaSessionModel.state */
         val state: MediaSessionState
 
-        /**
-         * Shows a media heads-up alert and suspends until the alert ends . If canceled, the alert
-         * will be dismissed.
-         */
-        suspend fun showMediaAlert()
+        /** Shows a media heads-up alert. */
+        fun showMediaAlert()
 
         /** Shows the application associated with this chip's media session. */
         fun showApplication(expandable: Expandable?)
     }
 
-    private class MediaChipInteractorImpl(
+    private inner class MediaChipInteractorImpl(
         private val session: MediaSessionData,
-        private val headsUpInteractor: HeadsUpNotificationInteractor,
-        private val mediaInteractor: MediaInteractor,
-        private val mainDispatcher: CoroutineDispatcher,
+        private val hunEvents: ConflatedMutableEvents<Unit>,
     ) : MediaChipInteractor {
 
         override val sessionId: InstanceId
@@ -150,8 +191,8 @@ constructor(
         override val state: MediaSessionState
             get() = session.state
 
-        override suspend fun showMediaAlert() {
-            showMediaAlert(session.id)
+        override fun showMediaAlert() {
+            hunEvents.emit(Unit)
         }
 
         override fun showApplication(expandable: Expandable?) {
@@ -159,21 +200,6 @@ constructor(
                 .firstOrNull { it.key == session.id }
                 ?.onClick
                 ?.invoke(expandable)
-        }
-
-        private suspend fun showMediaAlert(sessionId: InstanceId) {
-            withContext(mainDispatcher) {
-                val alert = headsUpInteractor.showMediaAlert(sessionId)
-                try {
-                    // wait for the alert to appear (heads-up manager might have something else
-                    // queued)
-                    alert.isShowing.first { it }
-                    // once it has appeared, wait for the alert to disappear.
-                    alert.isShowing.first { !it }
-                } finally {
-                    alert.dismissImmediately()
-                }
-            }
         }
     }
 

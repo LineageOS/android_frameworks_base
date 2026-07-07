@@ -414,8 +414,14 @@ private constructor(
     }
 }
 
+/**
+ * A [MutableEvents] that automatically conflates emissions, such that in the face of backpressure,
+ * older emissions are dropped.
+ */
+typealias ConflatedMutableEvents<T> = CoalescingMutableEvents<T, T>
+
 /** Returns a [CoalescingMutableEvents] that can emit values into this [KairosNetwork]. */
-fun <T> ConflatedMutableEvents(name: NameTag? = null): CoalescingMutableEvents<T, T> =
+fun <T> ConflatedMutableEvents(name: NameTag? = null): ConflatedMutableEvents<T> =
     CoalescingMutableEvents(
         name.toNameData("CoalescingMutableEvents"),
         coalesce = { _, new -> new },
