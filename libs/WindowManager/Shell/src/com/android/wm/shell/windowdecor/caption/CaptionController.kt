@@ -205,13 +205,17 @@ abstract class CaptionController<T>(
                     localCaptionBounds = localCaptionBounds,
                 )
             val touchableRegion =
-                CaptionRegionHelper.calculateLimitedTouchableRegion(
-                    context = decorWindowContext,
-                    taskInfo = taskInfo,
-                    displayExclusionRegion = params.displayExclusionRegion,
-                    elements = elements,
-                    localCaptionBounds = localCaptionBounds,
-                )
+                if (shouldShowCaptionProtected(params.shouldForceShowCaption)) {
+                    CaptionRegionHelper.calculateLimitedTouchableRegion(
+                        context = decorWindowContext,
+                        taskInfo = taskInfo,
+                        displayExclusionRegion = params.displayExclusionRegion,
+                        elements = elements,
+                        localCaptionBounds = localCaptionBounds,
+                    )
+                } else {
+                    Region()
+                }
             val excludeCaptionFromTaskSnapshot = shouldExcludeCaptionFromTaskSnapshot()
 
             ProtoLog.d(
