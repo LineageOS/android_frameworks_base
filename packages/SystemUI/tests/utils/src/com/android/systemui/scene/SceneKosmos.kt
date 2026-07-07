@@ -2,25 +2,31 @@ package com.android.systemui.scene
 
 import android.content.res.mainResources
 import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
 import com.android.systemui.brightness.domain.interactor.brightnessMirrorShowingInteractor
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
+import com.android.systemui.communal.ui.compose.communalScene
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.desktop.domain.interactor.desktopModeInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.display.domain.interactor.focusedDisplayInteractor
+import com.android.systemui.dreams.ui.composable.dreamScene
 import com.android.systemui.haptics.msdl.msdlPlayer
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
+import com.android.systemui.keyguard.ui.composable.lockscreenScene
 import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.keyguard.ui.viewmodel.lightRevealScrimViewModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.navigation.domain.interactor.navigationInteractor
+import com.android.systemui.occluded.ui.composable.occludedScene
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.animateQsTilesViewModelFactory
+import com.android.systemui.qs.ui.composable.quickSettingsScene
 import com.android.systemui.scene.domain.interactor.navigationBarVisibilityInteractor
 import com.android.systemui.scene.domain.interactor.onBootTransitionInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -30,7 +36,9 @@ import com.android.systemui.scene.shared.model.SceneContainerConfig
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.FakeOverlay
 import com.android.systemui.scene.ui.composable.ConstantSceneContainerTransitionsBuilder
+import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.SceneContainerTransitions
+import com.android.systemui.scene.ui.composable.goneScene
 import com.android.systemui.scene.ui.viewmodel.SceneContainerHapticsViewModel
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
@@ -40,6 +48,7 @@ import com.android.systemui.scene.ui.viewmodel.toBouncerTransitionViewModelFacto
 import com.android.systemui.shade.domain.interactor.shadeDisplaysInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.domain.interactor.remoteInputInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationContainerInteractor
 import com.android.systemui.statusbar.ui.systemBarUtilsState
@@ -61,6 +70,21 @@ var Kosmos.sceneKeys by Fixture {
         Scenes.QuickSettings,
         Scenes.Shade,
     )
+}
+
+var Kosmos.scenesByKey by Fixture {
+    sceneKeys.associateWith<SceneKey, Scene> {
+        when (it) {
+            Scenes.Gone -> goneScene
+            Scenes.Lockscreen -> lockscreenScene
+            Scenes.QuickSettings -> quickSettingsScene
+            Scenes.Shade -> shadeScene
+            Scenes.Communal -> communalScene
+            Scenes.Dream -> dreamScene
+            Scenes.Occluded -> occludedScene
+            else -> throw Error("Unknown scene key $it")
+        }
+    }
 }
 
 var Kosmos.sceneNavigationDistances by Fixture {
