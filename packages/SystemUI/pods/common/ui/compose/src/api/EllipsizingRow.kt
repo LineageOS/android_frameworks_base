@@ -79,7 +79,7 @@ fun EllipsizingRow(
                 object : EllipsizingRowScope {
                     val items = mutableListOf<ItemData>()
 
-                    override fun item(key: Any?, content: @Composable () -> Unit) {
+                    override fun item(key: Any, content: @Composable () -> Unit) {
                         items.add(ItemData(key, content))
                     }
                 }
@@ -383,10 +383,10 @@ internal object EllipsizingRowDefaults {
 }
 
 interface EllipsizingRowScope {
-    fun item(key: Any? = null, content: @Composable () -> Unit)
+    fun item(key: Any, content: @Composable () -> Unit)
 }
 
-internal data class ItemData(val key: Any?, val content: @Composable () -> Unit)
+internal data class ItemData(val key: Any, val content: @Composable () -> Unit)
 
 /**
  * A modifier that enables an item to participate in the overflow animation of an [EllipsizingRow].
@@ -575,4 +575,5 @@ internal data class MeasureResult(
 internal class IconLayoutState {
     var previousOverflowCount = 0
     val previousPositions = mutableMapOf<Any, Float>()
+    val currentPositions = mutableMapOf<Any, Float>()
 }
