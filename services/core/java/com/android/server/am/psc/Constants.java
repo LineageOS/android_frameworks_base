@@ -209,4 +209,6 @@ public final class Constants {
     // Activity manager's version of Process.THREAD_GROUP_FOREGROUND_WINDOW
     // The priority is like between default and top-app.
     public static final int SCHED_GROUP_FOREGROUND_WINDOW = 5;
+
+    public static final String PSC_VALIDATION_TRACK_NAME = "psc_validation";
 }

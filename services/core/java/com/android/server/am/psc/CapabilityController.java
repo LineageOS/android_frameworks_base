@@ -42,6 +42,7 @@ import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
 import static android.media.audio.Flags.roForegroundAudioControl;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
+import static com.android.server.am.psc.Constants.PSC_VALIDATION_TRACK_NAME;
 import static com.android.server.am.psc.OomAdjuster.ALL_CPU_TIME_CAPABILITIES;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_ALLOW_LIST;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
@@ -67,6 +68,9 @@ import android.os.PerfettoCategories;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
 
+import com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidCapabilitySummaryEvent;
+import com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidCapabilityUpdateEvent;
+import com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
@@ -654,7 +658,7 @@ final class CapabilityController {
         propagate();
 
         if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()
-                || PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()) {
+                || PerfettoCategories.PSC_VALIDATION_CATEGORY.isEnabled()) {
             mTracer.tracePartialUpdate(reachableNodes, oomAdjReason);
         }
     }
@@ -681,7 +685,7 @@ final class CapabilityController {
         propagate();
 
         if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()
-                || PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()) {
+                || PerfettoCategories.PSC_VALIDATION_CATEGORY.isEnabled()) {
             mTracer.traceFullUpdate(systemNode, oomAdjReason);
         }
     }
@@ -747,7 +751,8 @@ final class CapabilityController {
             mTotalProcesses = 0;
             mDiscrepantProcesses = 0;
             systemNode.forEachOutgoingEdge(mTraceTargetConsumer);
-            emitSummary("full", oomAdjReason, mTotalProcesses, mDiscrepantProcesses);
+            emitSummary(/* isFullUpdate= */ true, oomAdjReason, mTotalProcesses,
+                    mDiscrepantProcesses);
         }
 
         private void traceTarget(@NonNull GraphEdge edge) {
@@ -757,7 +762,7 @@ final class CapabilityController {
             if (hasDiscrepancy) {
                 mDiscrepantProcesses++;
             }
-            traceProcessNode(target, "full", mCurOomAdjReason, hasDiscrepancy);
+            traceProcessNode(target, /* isFullUpdate= */ true, mCurOomAdjReason, hasDiscrepancy);
         }
 
         /**
@@ -776,9 +781,10 @@ final class CapabilityController {
                 if (hasDiscrepancy) {
                     discrepantProcesses++;
                 }
-                traceProcessNode(node, "partial", oomAdjReason, hasDiscrepancy);
+                traceProcessNode(node, /* isFullUpdate= */ false, oomAdjReason, hasDiscrepancy);
             }
-            emitSummary("partial", oomAdjReason, totalProcesses, discrepantProcesses);
+            emitSummary(/* isFullUpdate= */ false, oomAdjReason, totalProcesses,
+                    discrepantProcesses);
         }
 
         /**
@@ -796,63 +802,62 @@ final class CapabilityController {
         /**
          * Emits summary trace events to the enabled Perfetto categories.
          *
-         * @param updateType The type of update ("full" or "partial").
+         * @param isFullUpdate Whether the update is a full update.
          * @param oomAdjReason The reason for the OOM adjustment.
          * @param totalProcesses The total number of processes evaluated during the update.
          * @param discrepantProcesses The number of processes with discrepancies.
          */
-        private static void emitSummary(@NonNull String updateType, @OomAdjReason int oomAdjReason,
+        private static void emitSummary(boolean isFullUpdate, @OomAdjReason int oomAdjReason,
                 int totalProcesses, int discrepantProcesses) {
+            if (PerfettoCategories.PSC_VALIDATION_CATEGORY.isEnabled()) {
+                PerfettoTrace.instant(PerfettoCategories.PSC_VALIDATION_CATEGORY,
+                        "capability_summary")
+                        .usingProcessNamedTrack(
+                                PSC_VALIDATION_TRACK_NAME.hashCode(),
+                                PSC_VALIDATION_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(FrameworksBaseTrackEvent.CAPABILITY_SUMMARY_EVENT)
+                        .addField(AndroidCapabilitySummaryEvent.IS_FULL_UPDATE,
+                                isFullUpdate ? 1 : 0)
+                        .addField(AndroidCapabilitySummaryEvent.REASON, oomAdjReason)
+                        .addField(AndroidCapabilitySummaryEvent.TOTAL_PROCESSES, totalProcesses)
+                        .addField(AndroidCapabilitySummaryEvent.DISCREPANT_PROCESSES,
+                                discrepantProcesses)
+                        .endNested()
+                        .endProto()
+                        .emit();
+            }
             if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
-                emitSummary(PerfettoCategories.DEBUG_CAPABILITY_CATEGORY, updateType,
-                        oomAdjReason, totalProcesses, discrepantProcesses);
+                PerfettoTrace.instant(
+                        PerfettoCategories.DEBUG_CAPABILITY_CATEGORY,
+                        "capability_summary")
+                        .addArg("isFullUpdate", isFullUpdate)
+                        .addArg("oomAdjReason", oomAdjReason)
+                        .addArg("totalProcesses", totalProcesses)
+                        .addArg("discrepantProcesses", discrepantProcesses)
+                        .emit();
             }
-            if (PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()) {
-                emitSummary(PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY,
-                        updateType, oomAdjReason, totalProcesses, discrepantProcesses);
-            }
-        }
-
-        /**
-         * Emits a Perfetto trace event summarizing the total and discrepant process counts for
-         * the capability update.
-         *
-         * @param category The Perfetto category to emit the trace event to.
-         * @param updateType The type of update ("full" or "partial").
-         * @param oomAdjReason The reason for the OOM adjustment.
-         * @param totalProcesses The total number of processes evaluated during the update.
-         * @param discrepantProcesses The number of processes with discrepancies.
-         */
-        private static void emitSummary(@NonNull PerfettoTrace.Category category,
-                @NonNull String updateType, @OomAdjReason int oomAdjReason,
-                int totalProcesses, int discrepantProcesses) {
-            PerfettoTrace.instant(category, "Summary")
-                    .addArg("updateType", updateType)
-                    .addArg("oomAdjReason", oomAdjReason)
-                    .addArg("totalProcesses", totalProcesses)
-                    .addArg("discrepantProcesses", discrepantProcesses)
-                    .emit();
         }
 
         /**
          * Emits a Perfetto trace event containing the detailed capability state of a process node.
          *
          * @param node The process node to trace.
-         * @param updateType The type of update ("full" or "partial").
+         * @param isFullUpdate Whether the update is a full update.
          * @param oomAdjReason The reason for the OOM adjustment.
          * @param hasDiscrepancy Whether the process has a capability or CPU reason discrepancy.
          */
-        private static void traceProcessNode(@NonNull ProcessNode node, @NonNull String updateType,
+        private static void traceProcessNode(@NonNull ProcessNode node, boolean isFullUpdate,
                 @OomAdjReason int oomAdjReason, boolean hasDiscrepancy) {
             final @ProcessCapability int capability = node.getCapability();
             final @CpuTimeReasons int cpuTimeReasons = node.getCpuTimeReasons();
             final @ImplicitCpuTimeReasons int implicitCpuTimeReasons =
                     node.getImplicitCpuTimeReasons();
 
-            final @ProcessCapability int oomAdjusterCapability = node.getOomAdjusterCapability();
-            final @CpuTimeReasons int oomAdjusterCpuTimeReasons =
+            final @ProcessCapability int legacyCapability = node.getOomAdjusterCapability();
+            final @CpuTimeReasons int legacyCpuTimeReasons =
                     node.getOomAdjusterCpuTimeReasons();
-            final @ImplicitCpuTimeReasons int oomAdjusterImplicitCpuTimeReasons =
+            final @ImplicitCpuTimeReasons int legacyImplicitCpuTimeReasons =
                     node.getOomAdjusterImplicitCpuTimeReasons();
 
             final int flags =
@@ -863,45 +868,53 @@ final class CapabilityController {
                     | (node.isPendingFinishAttach() ? TRACE_FLAG_PENDING_FINISH_ATTACH : 0)
                     | (node.hasForegroundActivities() ? TRACE_FLAG_FOREGROUND_ACTIVITIES : 0);
 
-            if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
-                emitUpdate(PerfettoCategories.DEBUG_CAPABILITY_CATEGORY, node, updateType,
-                        oomAdjReason, capability, cpuTimeReasons, implicitCpuTimeReasons,
-                        oomAdjusterCapability, oomAdjusterCpuTimeReasons,
-                        oomAdjusterImplicitCpuTimeReasons, flags);
-            }
-            if (PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()
+            if (PerfettoCategories.PSC_VALIDATION_CATEGORY.isEnabled()
                     && hasDiscrepancy) {
-                emitUpdate(PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY, node,
-                        updateType, oomAdjReason, capability, cpuTimeReasons,
-                        implicitCpuTimeReasons, oomAdjusterCapability,
-                        oomAdjusterCpuTimeReasons, oomAdjusterImplicitCpuTimeReasons,
-                        flags);
+                PerfettoTrace.instant(PerfettoCategories.PSC_VALIDATION_CATEGORY,
+                        "capability_update")
+                        .usingProcessNamedTrack(
+                                PSC_VALIDATION_TRACK_NAME.hashCode(),
+                                PSC_VALIDATION_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(FrameworksBaseTrackEvent.CAPABILITY_UPDATE_EVENT)
+                        .addField(AndroidCapabilityUpdateEvent.IS_FULL_UPDATE, isFullUpdate ? 1 : 0)
+                        .addField(AndroidCapabilityUpdateEvent.REASON, oomAdjReason)
+                        .addField(AndroidCapabilityUpdateEvent.PID, node.getPid())
+                        .addField(AndroidCapabilityUpdateEvent.CAPABILITY, capability)
+                        .addField(AndroidCapabilityUpdateEvent.CPU_REASONS, cpuTimeReasons)
+                        .addField(AndroidCapabilityUpdateEvent.IMPLICIT_CPU_REASONS,
+                                implicitCpuTimeReasons)
+                        .addField(AndroidCapabilityUpdateEvent.LEGACY_CAPABILITY, legacyCapability)
+                        .addField(AndroidCapabilityUpdateEvent.LEGACY_CPU_REASONS,
+                                legacyCpuTimeReasons)
+                        .addField(AndroidCapabilityUpdateEvent.LEGACY_IMPLICIT_CPU_REASONS,
+                                legacyImplicitCpuTimeReasons)
+                        .addField(AndroidCapabilityUpdateEvent.OOM_ADJ, node.getCurAdj())
+                        .addField(AndroidCapabilityUpdateEvent.PROC_STATE,
+                                ActivityManager.processStateAmToProto(node.getCurProcState()))
+                        .addField(AndroidCapabilityUpdateEvent.FLAGS, flags)
+                        .endNested()
+                        .endProto()
+                        .emit();
             }
-        }
-
-        private static void emitUpdate(@NonNull PerfettoTrace.Category category,
-                @NonNull ProcessNode node, @NonNull String updateType,
-                @OomAdjReason int oomAdjReason, @ProcessCapability int capability,
-                @CpuTimeReasons int cpuTimeReasons,
-                @ImplicitCpuTimeReasons int implicitCpuTimeReasons,
-                @ProcessCapability int oomAdjusterCapability,
-                @CpuTimeReasons int oomAdjusterCpuTimeReasons,
-                @ImplicitCpuTimeReasons int oomAdjusterImplicitCpuTimeReasons,
-                int flags) {
-            PerfettoTrace.instant(category, "Update")
-                    .addArg("updateType", updateType)
-                    .addArg("oomAdjReason", oomAdjReason)
-                    .addArg("pid", node.getPid())
-                    .addArg("capability", getCapabilitiesSummary(capability))
-                    .addArg("cpuReasons", cpuTimeReasons)
-                    .addArg("implicitCpuReasons", implicitCpuTimeReasons)
-                    .addArg("oomAdjCap", getCapabilitiesSummary(oomAdjusterCapability))
-                    .addArg("oomAdjCpu", oomAdjusterCpuTimeReasons)
-                    .addArg("oomAdjImplicitCpu", oomAdjusterImplicitCpuTimeReasons)
-                    .addArg("oomAdj", node.getCurAdj())
-                    .addArg("procState", node.getCurProcState())
-                    .addArg("flags", flags)
-                    .emit();
+            if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
+                PerfettoTrace.instant(
+                        PerfettoCategories.DEBUG_CAPABILITY_CATEGORY,
+                        "capability_update")
+                        .addArg("isFullUpdate", isFullUpdate)
+                        .addArg("oomAdjReason", oomAdjReason)
+                        .addArg("pid", node.getPid())
+                        .addArg("capability", getCapabilitiesSummary(capability))
+                        .addArg("cpuReasons", cpuTimeReasons)
+                        .addArg("implicitCpuReasons", implicitCpuTimeReasons)
+                        .addArg("legacyCapability", getCapabilitiesSummary(legacyCapability))
+                        .addArg("legacyCpuReasons", legacyCpuTimeReasons)
+                        .addArg("legacyImplicitCpuReasons", legacyImplicitCpuTimeReasons)
+                        .addArg("oomAdj", node.getCurAdj())
+                        .addArg("procState", node.getCurProcState())
+                        .addArg("flags", flags)
+                        .emit();
+            }
         }
     }
 }
