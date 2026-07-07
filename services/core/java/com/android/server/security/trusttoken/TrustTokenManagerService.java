@@ -219,6 +219,7 @@ public class TrustTokenManagerService extends SystemService {
         private final ReadWriteLock mMasterKeyLock = new ReentrantReadWriteLock();
         private final Lock mMasterKeyReadLock = mMasterKeyLock.readLock();
         private TrustAnchor mTrustAnchor;
+        private long mTrustAnchorUpdatedAtMillis = 0;
         private final ReadWriteLock mTrustAnchorLock = new ReentrantReadWriteLock();
         private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
         private boolean mAuthorityFallback = false;
@@ -427,7 +428,11 @@ public class TrustTokenManagerService extends SystemService {
         boolean canVerifyTokens() {
             mTrustAnchorReadLock.lock();
             try {
-                return mTrustAnchor != null;
+                getTrustAnchor();
+                // No exception is good.
+                return true;
+            } catch (TrustTokenUnavailableException unused) {
+                return false;
             } finally {
                 mTrustAnchorReadLock.unlock();
             }
@@ -658,6 +663,7 @@ public class TrustTokenManagerService extends SystemService {
             mTrustAnchorLock.writeLock().lock();
             TrustAnchor oldAnchor = mTrustAnchor;
             mTrustAnchor = newAnchor;
+            mTrustAnchorUpdatedAtMillis = configuration.getUpdatedAt().toEpochMilli();
             mTrustAnchorLock.writeLock().unlock();
             if (oldAnchor != null) {
                 oldAnchor.close();
@@ -667,7 +673,9 @@ public class TrustTokenManagerService extends SystemService {
         @NonNull
         @GuardedBy("mTrustAnchorReadLock")
         private TrustAnchor getTrustAnchor() throws TrustTokenUnavailableException {
-            if (mTrustAnchor == null) {
+            if (mTrustAnchor == null
+                    || mTrustAnchorUpdatedAtMillis + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS
+                            < mClock.currentTimeMillis()) {
                 throw new TrustTokenUnavailableException(
                         TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR,
                         "missing trust anchor");
