@@ -3283,6 +3283,8 @@ final class ActivityRecord extends WindowToken {
         // Exclude "locked" because it is not explicit portrait or landscape.
         return orientation != ActivityInfo.SCREEN_ORIENTATION_LOCKED
                 && ActivityInfo.isFixedOrientation(orientation)
+                && !mAppCompatController.getOrientationOverrides()
+                        .mOrientationOverridesState.mIsOverrideAnyOrientationEnabled
                 && isUniversalResizeable();
     }
 
