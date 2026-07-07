@@ -766,6 +766,30 @@ public class TransitionUtil {
     }
 
     /**
+     * Copies the content of {@code from} into {@code state}.
+     */
+    public static void copyState(@NonNull WindowAnimationState state,
+            @NonNull WindowAnimationState from) {
+        state.alpha = from.alpha;
+        state.bounds = new RectF(from.bounds);
+        state.topLeftRadius = from.topLeftRadius;
+        state.bottomLeftRadius = from.bottomLeftRadius;
+        state.topRightRadius = from.topRightRadius;
+        state.bottomRightRadius = from.bottomRightRadius;
+        state.timestamp = from.timestamp;
+        state.velocityPxPerMs = new PointF(from.velocityPxPerMs);
+        state.scale = from.scale;
+    }
+
+    /** Makes a new copy of {@code state}. */
+    @NonNull
+    public static WindowAnimationState copyOfState(@NonNull WindowAnimationState from) {
+        final WindowAnimationState state = new WindowAnimationState();
+        copyState(state, from);
+        return state;
+    }
+
+    /**
      * Construct an anim state based on the starting state of {@code change}.
      */
     @NonNull
