@@ -19,6 +19,8 @@ package com.android.server.security.keychain;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
+import android.os.UserHandle;
+import android.security.KeyChainManager;
 import android.util.LongArray;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -321,5 +323,25 @@ public class KeyChainStorageTest {
         assertThat(dumpOutput).contains("KeyChainStorage metadata:");
         assertThat(dumpOutput).contains("selectable=false");
         assertThat(dumpOutput).contains("installerPkg=package1");
+    }
+
+    @Test
+    public void testGetGrantedKeyPairAliases_userAndDeviceScopes() {
+        KeyPairAlias alias1 = KeyPairAlias.user("alias1", 10);
+        KeyPairAlias alias2 = KeyPairAlias.user("alias2", 10);
+        KeyPairAlias aliasDevice = KeyPairAlias.device("deviceAlias");
+        int uid = 10001;
+
+        mStorage.setGrant(alias1, uid, true);
+        mStorage.setGrant(alias2, uid, true);
+        mStorage.setGrant(aliasDevice, uid, true);
+
+        List<String> userPairs = mStorage.getGrantedKeyPairAliases(
+                uid, KeyChainManager.KEYPAIR_SCOPE_USER, 10);
+        assertThat(userPairs).containsExactly("alias1", "alias2");
+
+        List<String> devicePairs = mStorage.getGrantedKeyPairAliases(
+                uid, KeyChainManager.KEYPAIR_SCOPE_DEVICE, UserHandle.USER_ALL);
+        assertThat(devicePairs).containsExactly("deviceAlias");
     }
 }
