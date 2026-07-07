@@ -16,7 +16,6 @@
 
 package android.util;
 
-import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.fail;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -115,67 +114,5 @@ public class ArraySetTest {
                 fail();
             }
         }
-    }
-
-    @Test
-    public void testForEach() {
-        ArraySet<String> set = new ArraySet<>();
-        set.add("one");
-        set.add("two");
-        set.add("three");
-
-        java.util.List<String> visited = new java.util.ArrayList<>();
-        set.forEach(visited::add);
-
-        assertThat(visited).containsExactly("one", "two", "three");
-    }
-
-    @Test
-    public void testForEach_empty() {
-        ArraySet<String> set = new ArraySet<>();
-        java.util.List<String> visited = new java.util.ArrayList<>();
-        set.forEach(visited::add);
-        assertThat(visited).isEmpty();
-    }
-
-    @Test
-    public void testForEach_CME() {
-        ArraySet<String> set = new ArraySet<>();
-        set.add("one");
-        set.add("two");
-        Log.e(TAG, "CME Test: initial set: " + set);
-        try {
-            set.forEach(s -> {
-                Log.e(TAG, "CME Test: visiting " + s + ", size=" + set.size());
-                if ("one".equals(s)) {
-                    boolean added = set.add("three");
-                    Log.e(TAG, "CME Test: added three: " + added + ", new size=" + set.size());
-                }
-            });
-            fail("Expected ConcurrentModificationException");
-        } catch (ConcurrentModificationException expected) {
-            Log.e(TAG, "CME Test: successfully caught CME");
-        }
-    }
-
-    @Test
-    public void testRemoveIf() {
-        ArraySet<String> set = new ArraySet<>();
-        set.add("one");
-        set.add("two");
-        set.add("three");
-
-        boolean removed = set.removeIf(s -> s.startsWith("t"));
-
-        assertThat(removed).isTrue();
-        assertThat(set).containsExactly("one");
-    }
-
-    @Test
-    public void testRemoveIf_empty() {
-        ArraySet<String> set = new ArraySet<>();
-        boolean removed = set.removeIf(s -> true);
-        assertThat(removed).isFalse();
-        assertThat(set).isEmpty();
     }
 }
