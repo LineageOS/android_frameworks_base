@@ -421,6 +421,14 @@ final class VibrationSettings {
         return mPrimitivePwleFallbackEffects;
     }
 
+    /**
+     * Return {@code true} if BasicPWLE effects should fallback directly to On/Off vibration
+     * on devices lacking envelope support, even if amplitude control is available.
+     */
+    public boolean shouldFallbackToOnOffDirectly() {
+        return mVibrationConfig.shouldFallbackToOnOffDirectly();
+    }
+
     /** Return {@code true} if input devices should vibrate instead of this device. */
     public boolean shouldVibrateInputDevices() {
         return mVibrateInputDevices;
