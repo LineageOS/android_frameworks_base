@@ -139,12 +139,6 @@ flag {
     is_fixed_read_only: true
 }
 
-flag {
-    name: "enable_activity_manager_structured_service"
-    namespace: "system_performance"
-    description: "Enable ActivityManagerStructured Service"
-    bug: "419409018"
-}
 
 flag {
     name: "set_initial_oom_score_adj"
