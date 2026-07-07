@@ -21,20 +21,19 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
-import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.annotation.WorkerThread;
 import android.app.Activity;
-import android.app.admin.flags.Flags;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -54,14 +53,13 @@ import android.system.keystore2.Domain;
 import android.system.keystore2.KeyDescriptor;
 import android.util.Log;
 
-import com.android.internal.util.Preconditions;
 import com.android.org.conscrypt.TrustedCertificateStore;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.io.ByteArrayInputStream;
 import java.io.Closeable;
 import java.io.Serializable;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.security.KeyPair;
 import java.security.Principal;
 import java.security.PrivateKey;
@@ -72,12 +70,12 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Collection;
-import java.util.concurrent.Executor;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -854,7 +852,6 @@ public final class KeyChain {
         if (keyPair != null) {
             return keyPair.getPrivate();
         }
-
         return null;
     }
 
@@ -866,7 +863,13 @@ public final class KeyChain {
     @Hide
     public static final String GRANT_ALIAS_PREFIX = "ks2_keychain_grant_id:";
 
-    private static KeyDescriptor getGrantDescriptor(String keyid) {
+    /**
+     * Returns the KeyDescriptor for a grant alias.
+     *
+     * @param keyid The grant alias.
+     * @return The KeyDescriptor, or null if the alias is invalid.
+     */
+    static KeyDescriptor getGrantDescriptor(String keyid) {
         KeyDescriptor result = new KeyDescriptor();
         result.domain = Domain.GRANT;
         result.blob = null;
@@ -906,18 +909,35 @@ public final class KeyChain {
             throw new KeyChainException(e);
         }
 
-        if (keyId == null) {
-            return null;
+        if (keyId != null) {
+            try {
+                return android.security.keystore2.AndroidKeyStoreProvider
+                        .loadAndroidKeyStoreKeyPairFromKeystore(
+                                KeyStore2.getInstance(),
+                                getGrantDescriptor(keyId));
+            } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
+                throw new KeyChainException(e);
+            }
         }
 
-        try {
-            return android.security.keystore2.AndroidKeyStoreProvider
-                    .loadAndroidKeyStoreKeyPairFromKeystore(
-                            KeyStore2.getInstance(),
-                            getGrantDescriptor(keyId));
-        } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
-            throw new KeyChainException(e);
+        if (android.security.Flags.enableDeviceCertificates()) {
+            KeyChainManager kcm = context.getSystemService(KeyChainManager.class);
+            if (kcm != null) {
+                String deviceKeyId = kcm.requestDevicePrivateKey(alias);
+                if (deviceKeyId != null) {
+                    try {
+                        return android.security.keystore2.AndroidKeyStoreProvider
+                                .loadAndroidKeyStoreKeyPairFromKeystore(
+                                        KeyStore2.getInstance(),
+                                        getGrantDescriptor(deviceKeyId));
+                    } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
+                        throw new KeyChainException(e);
+                    }
+                }
+            }
         }
+
+        return null;
     }
 
     /**

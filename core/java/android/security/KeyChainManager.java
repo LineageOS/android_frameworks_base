@@ -19,11 +19,19 @@ package android.security;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemService;
+import android.annotation.WorkerThread;
 import android.content.Context;
+import android.os.RemoteException;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
+import android.util.Log;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.security.PrivateKey;
+import java.security.UnrecoverableKeyException;
 
 /**
  * Manages KeyChain certificates and grants.
@@ -33,6 +41,7 @@ import java.lang.annotation.RetentionPolicy;
 public final class KeyChainManager {
     private static final String TAG = "KeyChainManager";
 
+    private final Context mContext;
     private final IKeyChainManager mService;
 
     /**
@@ -62,7 +71,83 @@ public final class KeyChainManager {
     public static final int KEYPAIR_SCOPE_USER = 2;
 
     @Hide
-    public KeyChainManager(IKeyChainManager service) {
+    public KeyChainManager(Context context, IKeyChainManager service) {
+        mContext = context;
         mService = service;
+    }
+
+    /**
+     * Returns the device-wide private key grant for the given alias.
+     */
+    @Hide
+    @Nullable
+    public String requestDevicePrivateKey(@NonNull String alias) {
+        try {
+            return mService.requestDevicePrivateKey(alias);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the private key for the given alias and scope.
+     *
+     * @param alias The alias of the desired key pair.
+     * @param scope The scope to search ({@link #KEYPAIR_SCOPE_USER} or
+     *              {@link #KEYPAIR_SCOPE_DEVICE}).
+     * @return The {@link PrivateKey}, or {@code null} if no key exists for the given alias/scope
+     *         or if access to the key is not granted.
+     * @throws IllegalArgumentException if {@code scope} is invalid.
+     */
+    @Nullable
+    @WorkerThread
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public PrivateKey getPrivateKey(@NonNull String alias,
+            @KeyPairScope int scope) {
+        if (scope != KEYPAIR_SCOPE_USER && scope != KEYPAIR_SCOPE_DEVICE) {
+            throw new IllegalArgumentException("Invalid scope: " + scope);
+        }
+
+        String grantString;
+        if (scope == KEYPAIR_SCOPE_USER) {
+            // For USER scope, bind directly to the KeyChain service from the client process.
+            // This ensures the binder calling UID is the app's actual UID, allowing the
+            // KeyChain app to correctly verify and apply the key grant in Keystore.
+            // Going through the system server (KeyChainSystemService) would clear the calling
+            // identity, making the caller SYSTEM_UID (1000) and causing Keystore to reject
+            // the grant for the app.
+            try (KeyChain.KeyChainConnection keyChainConnection =
+                    KeyChain.bind(mContext.getApplicationContext())) {
+                IKeyChainService keyChainService = keyChainConnection.getService();
+                if (keyChainService == null) {
+                    return null;
+                }
+                grantString = keyChainService.requestPrivateKey(alias);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                Log.w(TAG, "Interrupted while binding to KeyChainService", e);
+                return null;
+            } catch (RemoteException e) {
+                Log.e(TAG, "RemoteException while requesting private key for alias: " + alias, e);
+                return null;
+            }
+        } else {
+            // DEVICE scope keys are managed by the system server.
+            grantString = requestDevicePrivateKey(alias);
+        }
+
+        if (grantString == null) {
+            return null;
+        }
+        try {
+            return android.security.keystore2.AndroidKeyStoreProvider
+                    .loadAndroidKeyStoreKeyPairFromKeystore(
+                            KeyStore2.getInstance(),
+                            KeyChain.getGrantDescriptor(grantString))
+                    .getPrivate();
+        } catch (UnrecoverableKeyException | KeyPermanentlyInvalidatedException e) {
+            Log.e(TAG, "Failed to load key pair from Keystore for alias: " + alias, e);
+            return null;
+        }
     }
 }

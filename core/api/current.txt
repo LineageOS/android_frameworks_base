@@ -42982,6 +42982,7 @@ package android.security {
   }
 
   @FlaggedApi("android.security.enable_device_certificates") public final class KeyChainManager {
+    method @FlaggedApi("android.security.enable_device_certificates") @Nullable @WorkerThread public java.security.PrivateKey getPrivateKey(@NonNull String, int);
     field @FlaggedApi("android.security.enable_device_certificates") public static final int KEYPAIR_SCOPE_DEVICE = 1; // 0x1
     field @FlaggedApi("android.security.enable_device_certificates") public static final int KEYPAIR_SCOPE_USER = 2; // 0x2
   }

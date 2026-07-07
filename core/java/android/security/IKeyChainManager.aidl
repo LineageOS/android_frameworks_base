@@ -20,4 +20,6 @@ package android.security;
  * @hide
  */
 interface IKeyChainManager {
+    @RequiresNoPermission
+    String requestDevicePrivateKey(String alias);
 }
