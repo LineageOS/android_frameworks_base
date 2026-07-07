@@ -461,12 +461,11 @@ class DesktopTasksController(
                     }
 
                     override fun onAnimationStart(
-                        taskId: Int,
+                        change: TransitionInfo.Change,
                         t: SurfaceControl.Transaction,
                         bounds: Rect,
-                        shouldShowVeil: Boolean,
                     ) {
-                        listener.onAnimationStart(taskId, t, bounds, shouldShowVeil)
+                        listener.onAnimationStart(change, t, bounds)
                     }
 
                     override fun onBoundsChange(

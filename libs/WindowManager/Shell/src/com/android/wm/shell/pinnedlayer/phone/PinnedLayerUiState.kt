@@ -18,6 +18,7 @@ package com.android.wm.shell.pinnedlayer.phone
 
 import android.graphics.Rect
 import android.view.SurfaceControl
+import android.window.TransitionInfo
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 
 /**
@@ -42,13 +43,17 @@ class PinnedLayerUiState {
     /**
      * Dispatches an update that window move/resize has started.
      *
-     * @param taskId a task id that represents a window that being moved/resized.
+     * @param change transition change of the task that's being moved/resized.
      * @param t a start transaction to be applied on the animation start.
      * @param bounds a [Rect] that represent window bound on the animation start.
      * @see OnTaskResizeAnimationListener.onAnimationStart
      */
-    fun onResizeMoveStarted(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect) {
-        resizeAnimationListener?.onAnimationStart(taskId, t, bounds)
+    fun onResizeMoveStarted(
+        change: TransitionInfo.Change,
+        t: SurfaceControl.Transaction,
+        bounds: Rect,
+    ) {
+        resizeAnimationListener?.onAnimationStart(change, t, bounds)
     }
 
     /**

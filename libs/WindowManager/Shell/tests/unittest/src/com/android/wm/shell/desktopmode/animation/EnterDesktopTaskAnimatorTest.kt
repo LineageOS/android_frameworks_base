@@ -121,10 +121,9 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
 
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
-                taskId = eq(task.taskId),
+                change = eq(change),
                 t = eq(startTransaction),
                 bounds = eq(startBounds),
-                shouldShowVeil = eq(true),
             )
 
         animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS)
@@ -214,10 +213,9 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
         // Verify that we don't show veil (shouldShowVeil = false)
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
-                taskId = eq(task.taskId),
+                change = eq(change),
                 t = eq(startTransaction),
                 bounds = eq(startBounds),
-                shouldShowVeil = eq(false),
             )
 
         // Verify that startTransaction hides the taskLeash (done by VeilLessResizeAnimationHelper)

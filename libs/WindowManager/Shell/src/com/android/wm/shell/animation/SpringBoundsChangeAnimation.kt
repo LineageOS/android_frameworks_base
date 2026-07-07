@@ -67,7 +67,7 @@ class SpringBoundsChangeAnimation(
 
         if (onTaskResizeAnimationListener != null) {
             onTaskResizeAnimationListener.onAnimationStart(
-                taskId,
+                change,
                 (startTransaction ?: updateTransaction),
                 liveBounds,
             )

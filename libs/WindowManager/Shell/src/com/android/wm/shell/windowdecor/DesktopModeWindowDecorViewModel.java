@@ -77,6 +77,7 @@ import android.window.DesktopExperienceFlags;
 import android.window.DesktopModeFlags;
 import android.window.TaskSnapshot;
 import android.window.TaskSnapshotManager;
+import android.window.TransitionInfo;
 import android.window.WindowContainerTransaction;
 
 import androidx.annotation.Nullable;
@@ -2219,11 +2220,14 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
          * Notifies that the task resize animation is starting.
          */
         @Override
-        public void onAnimationStart(int taskId, Transaction t, Rect bounds,
-                boolean shouldShowVeil) {
-            final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+        public void onAnimationStart(TransitionInfo.Change change, Transaction t, Rect bounds) {
+            final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+            if (taskInfo == null) return;
+            final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskInfo.taskId);
             if (decoration == null) return;
-            if (shouldShowVeil) {
+            final boolean isVeilLess = DesktopModeUtils.isVeilLessResizeAnimationEnabled(
+                    mContext, change.getTaskInfo(), mDesktopConfig);
+            if (!isVeilLess || change.getSnapshot() == null) {
                 decoration.showResizeVeil(t, bounds);
             }
             decoration.setAnimatingTaskResizeOrReposition(true);

@@ -184,12 +184,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
             .show(leash)
-        onTaskResizeAnimationListener.onAnimationStart(
-            taskId,
-            startTransaction,
-            startBounds,
-            shouldShowVeil = veilLessHelper == null,
-        )
+        onTaskResizeAnimationListener.onAnimationStart(change, startTransaction, startBounds)
         startTransaction.apply()
 
         val boundsHolder =
