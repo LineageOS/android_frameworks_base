@@ -192,14 +192,18 @@ class UnifiedProfilePasswordCrypto {
         final byte[] iv;
         final byte[] ciphertext;
         try {
-            KeyGenerator keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES);
+            SecretKey secretKey;
             if (android.security.Flags.profilePasswordAes256()) {
-                keyGenerator.init(AES_256_KEY_BITS, new SecureRandom());
+                secretKey =
+                        SecureRandomUtils.randomKey(
+                                KeyProperties.KEY_ALGORITHM_AES, AES_256_KEY_BITS);
             } else {
+                KeyGenerator keyGenerator =
+                        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES);
                 // This uses Conscrypt's default AES key size which is 128 bits.
                 keyGenerator.init(new SecureRandom());
+                secretKey = keyGenerator.generateKey();
             }
-            SecretKey secretKey = keyGenerator.generateKey();
             try {
                 keyStore.setEntry(
                         encryptAlias,

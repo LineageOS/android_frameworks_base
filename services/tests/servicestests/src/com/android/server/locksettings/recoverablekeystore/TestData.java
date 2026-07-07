@@ -16,23 +16,18 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
-import static com.google.common.truth.Truth.assertThat;
-
-import com.android.server.locksettings.recoverablekeystore.certificate.CertUtils;
+import com.android.server.locksettings.SecureRandomUtils;
 
 import java.io.ByteArrayInputStream;
-import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.PublicKey;
-import java.security.cert.CertificateFactory;
 import java.security.cert.CertPath;
-import java.security.spec.ECPrivateKeySpec;
+import java.security.cert.CertificateFactory;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
 public final class TestData {
@@ -174,9 +169,7 @@ public final class TestData {
     }
 
     public static SecretKey generateKey() throws Exception {
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(KEY_ALGORITHM);
-        keyGenerator.init(/*keySize=*/ 256);
-        return keyGenerator.generateKey();
+        return SecureRandomUtils.randomKey(KEY_ALGORITHM, /* keyBits= */ 256);
     }
 
     private static final String INSECURE_CERT_XML_HEADER = ""

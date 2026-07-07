@@ -34,6 +34,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockscreenCredential;
+import com.android.server.locksettings.SecureRandomUtils;
 import com.android.server.locksettings.recoverablekeystore.storage.RecoverableKeyStoreDb;
 import com.android.server.locksettings.recoverablekeystore.storage.RecoverySnapshotStorage;
 
@@ -47,7 +48,6 @@ import java.security.KeyStoreException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
-import java.security.SecureRandom;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.CertPath;
 import java.security.cert.CertificateException;
@@ -55,7 +55,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.crypto.KeyGenerator;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
@@ -419,7 +418,7 @@ public class KeySyncTask implements Runnable {
     }
 
     private long generateAndStoreCounterId(int recoveryAgentUid) throws IOException {
-        long counter = new SecureRandom().nextLong();
+        long counter = SecureRandomUtils.randomLong();
         long updatedRows = mRecoverableKeyStoreDb.setCounterId(mUserId, recoveryAgentUid, counter);
         if (updatedRows < 0) {
             Log.e(TAG, "Failed to set the snapshot version in the local DB.");
@@ -507,9 +506,7 @@ public class KeySyncTask implements Runnable {
      * @return The salt.
      */
     private static byte[] generateSalt() {
-        byte[] salt = new byte[SALT_LENGTH_BYTES];
-        new SecureRandom().nextBytes(salt);
-        return salt;
+        return SecureRandomUtils.randomBytes(SALT_LENGTH_BYTES);
     }
 
     /**
@@ -545,9 +542,7 @@ public class KeySyncTask implements Runnable {
     }
 
     private static SecretKey generateRecoveryKey() throws NoSuchAlgorithmException {
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(RECOVERY_KEY_ALGORITHM);
-        keyGenerator.init(RECOVERY_KEY_SIZE_BITS);
-        return keyGenerator.generateKey();
+        return SecureRandomUtils.randomKey(RECOVERY_KEY_ALGORITHM, RECOVERY_KEY_SIZE_BITS);
     }
 
     private static List<WrappedApplicationKey> createApplicationKeyEntries(
