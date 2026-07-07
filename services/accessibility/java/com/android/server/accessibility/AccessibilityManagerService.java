@@ -5983,7 +5983,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @Override
     @GuardedBy("mLock")
     public void onClientChangeLocked(boolean serviceInfoChanged, @UserIdInt int userId) {
-        onClientChangeLocked(serviceInfoChanged, false, userId);
+        int targetUserId = Flags.enableConcurrentUiAutomation()
+                ? userId : mCurrentUserId;
+        onClientChangeLocked(serviceInfoChanged, false, targetUserId);
     }
 
     /**
@@ -5995,9 +5997,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @GuardedBy("mLock")
     private void onClientChangeLocked(boolean serviceInfoChanged, boolean forceUpdate,
             @UserIdInt int userId) {
-        // TODO(b/435231844): Use the passed userId when concurrent UiAutomation is enabled in
-        // follow-up CL [10/n].
-        AccessibilityUserState userState = getUserStateLocked(mCurrentUserId);
+        AccessibilityUserState userState = getUserStateLocked(userId);
         onUserStateChangedLocked(userState, forceUpdate);
         if (serviceInfoChanged) {
             scheduleNotifyClientsOfServicesStateChangeLocked(userState);

@@ -4494,6 +4494,77 @@ public class AccessibilityManagerServiceTest {
                 anyInt(), anyInt(), anyLong(), anyInt(), anyInt());
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @SuppressWarnings("GuardedBy")
+    public void testOnClientChange_concurrentUiAutomationEnabled_routesToPassedUser() {
+        final int userId;
+        final int bgUserId = TEST_USER_ID_2;
+
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            // Set up foreground user state
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+            userState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+
+            // Set up background user state
+            AccessibilityUserState bgUserState = new AccessibilityUserState(bgUserId,
+                    mTestableContext, mA11yms, new Object());
+            bgUserState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+            bgUserState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+            mA11yms.mUserStates.put(bgUserId, bgUserState);
+        }
+
+        // Mock bgUserId as visible background user, so its magnification update returns early
+        when(mMockUserManagerInternal.isVisibleBackgroundFullUser(bgUserId)).thenReturn(true);
+        when(mMockUserManagerInternal.isVisibleBackgroundFullUser(userId)).thenReturn(false);
+
+        Mockito.clearInvocations(mMockMagnificationConnectionManager);
+
+        // Invokes client change for background user.
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, bgUserId);
+
+        // Magnification connection should NOT be requested as it routed to bgUserId
+        // which returned early.
+        verify(mMockMagnificationConnectionManager, never()).requestConnection(anyBoolean());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @SuppressWarnings("GuardedBy")
+    public void testOnClientChange_concurrentUiAutomationDisabled_routesToCurrentUser() {
+        final int userId;
+        final int bgUserId = TEST_USER_ID_2;
+
+        synchronized (mA11yms.getLock()) {
+            userId = mA11yms.getCurrentUserIdLocked();
+            // Set up foreground user state
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+            userState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+
+            // Set up background user state
+            AccessibilityUserState bgUserState = new AccessibilityUserState(bgUserId,
+                    mTestableContext, mA11yms, new Object());
+            bgUserState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+            bgUserState.setMagnificationSingleFingerTripleTapEnabledLocked(true);
+            mA11yms.mUserStates.put(bgUserId, bgUserState);
+        }
+
+        // Mock bgUserId as visible background user
+        when(mMockUserManagerInternal.isVisibleBackgroundFullUser(bgUserId)).thenReturn(true);
+        when(mMockUserManagerInternal.isVisibleBackgroundFullUser(userId)).thenReturn(false);
+
+        Mockito.clearInvocations(mMockMagnificationConnectionManager);
+
+        // Invokes client change for background user.
+        mA11yms.onClientChangeLocked(/* serviceInfoChanged= */ false, bgUserId);
+
+        // Magnification connection SHOULD be requested because it routed to foreground user
+        verify(mMockMagnificationConnectionManager).requestConnection(true);
+    }
+
     private void flushBackgroundThread() {
         BackgroundThread.getHandler().runWithScissors(() -> {}, 0);
     }
