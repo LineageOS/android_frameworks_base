@@ -488,6 +488,43 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    public void testConvertFromBubble_flagEnabled_updatesStartAbsBounds() {
+        when(mTransitions.startTransition(anyInt(), any(), any())).thenReturn(mock(IBinder.class));
+        final ActivityManager.RunningTaskInfo taskInfo = setupBubble();
+        final BubbleTransitions.BubbleTransition bt =
+                mBubbleTransitions.startConvertFromBubble(mBubble, taskInfo);
+        final BubbleTransitions.ConvertFromBubble cfb = (BubbleTransitions.ConvertFromBubble) bt;
+
+        final TransitionInfo info = new TransitionInfo(TRANSIT_CHANGE, 0);
+        final TransitionInfo.Change chg =
+                new TransitionInfo.Change(taskInfo.token, mock(SurfaceControl.class));
+        chg.setMode(TRANSIT_CHANGE);
+        chg.setTaskInfo(taskInfo);
+        chg.getStartAbsBounds().set(10, 10, 110, 110);
+        info.addChange(chg);
+        info.addRoot(new TransitionInfo.Root(0, mock(SurfaceControl.class), 0, 0));
+
+        final BubbleBarExpandedView bbev = setUpBubbleBarExpandedView(mBubble);
+        doAnswer(
+                        invocation -> {
+                            int[] loc = invocation.getArgument(0);
+                            loc[0] = 300;
+                            loc[1] = 50;
+                            return null;
+                        })
+                .when(bbev)
+                .getLocationOnScreen(any());
+        when(bbev.getWidth()).thenReturn(400);
+        when(bbev.getHeight()).thenReturn(600);
+
+        final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        cfb.startAnimation(cfb.mTransition, info, startT, finishT, wct -> {});
+
+        assertThat(chg.getStartAbsBounds()).isEqualTo(new Rect(300, 50, 700, 650));
+    }
+
+    @Test
     public void testConvertFromBubble_resetsExcludeTaskFromRecents() {
         final ActivityManager.RunningTaskInfo taskInfo = setupBubble();
         final BubbleTransitions.BubbleTransition bt = mBubbleTransitions.startConvertFromBubble(

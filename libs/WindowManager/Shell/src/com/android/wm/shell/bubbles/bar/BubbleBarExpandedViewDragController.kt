@@ -28,6 +28,7 @@ import com.android.wm.shell.R
 import com.android.wm.shell.bubbles.BubblePositioner
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.DismissView
+import com.android.wm.shell.shared.bubbles.DragZone
 import com.android.wm.shell.shared.bubbles.DragZoneFactory
 import com.android.wm.shell.shared.bubbles.DraggedObject
 import com.android.wm.shell.shared.bubbles.DropTargetManager
@@ -296,9 +297,12 @@ class BubbleBarExpandedViewDragController(
 
         private fun finishDrag() {
             if (!isStuckToDismiss) {
+                val isDraggedToFullscreen = dropTargetManager.currentDragZone is DragZone.FullScreen
                 dropTargetManager.onDragEnded()
                 dragListener.onReleased(inDismiss = false)
-                animationHelper.animateToRestPosition()
+                if (!isDraggedToFullscreen) {
+                    animationHelper.animateToRestPosition()
+                }
                 dismissView.hide()
             }
             isMoving = false
