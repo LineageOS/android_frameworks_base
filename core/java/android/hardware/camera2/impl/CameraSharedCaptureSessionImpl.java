@@ -46,7 +46,6 @@ public class CameraSharedCaptureSessionImpl
     private volatile CameraCaptureSessionImpl mSessionImpl;
     private final ConditionVariable mInitialized = new ConditionVariable();
     private final android.hardware.camera2.impl.CameraDeviceImpl mCameraDevice;
-    private final Executor mDeviceExecutor;
     private final long mConstructorThreadId;
 
     /**
@@ -58,7 +57,6 @@ public class CameraSharedCaptureSessionImpl
             Executor deviceStateExecutor, boolean configureSuccess) {
         mConstructorThreadId = Thread.currentThread().getId();
         mCameraDevice = deviceImpl;
-        mDeviceExecutor = deviceStateExecutor;
         CameraCaptureSession.StateCallback wrapperCallback = new WrapperCallback(callback);
         mSessionImpl = new CameraCaptureSessionImpl(id, /*input*/null, wrapperCallback,
                 stateExecutor, deviceImpl, deviceStateExecutor, configureSuccess);
