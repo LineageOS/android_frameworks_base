@@ -24,6 +24,7 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.media.dialog.MediaOutputDialogDelegate
 import com.android.systemui.media.dialog.ui.viewmodel.MediaOutputViewModel
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.google.common.truth.Truth.assertThat
@@ -32,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
@@ -58,9 +60,11 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
         }
 
         dialog.stub { on { window } doReturn window }
+        val layoutParams = WindowManager.LayoutParams()
+        window.stub { on { attributes } doReturn layoutParams }
     }
 
-    private fun createDelegate(aboveStatusBar: Boolean, withListener: Boolean = false) {
+    private fun createDelegate(withListener: Boolean = false) {
         delegate =
             MediaOutputSwitcherDialogDelegate(
                 context = mContext,
@@ -71,7 +75,7 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
                 userHandle = android.os.UserHandle.CURRENT,
                 mediaSwitchingType = null,
                 useSystemColors = false,
-                aboveStatusBar = aboveStatusBar,
+                aboveStatusBar = false,
                 systemUIDialogFactory = systemUIDialogFactory,
                 viewModelFactory = viewModelFactory,
             )
@@ -79,21 +83,14 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
 
     @Test
     fun createDialog_returnsDialog() {
-        createDelegate(aboveStatusBar = true)
+        createDelegate()
         val result = delegate.createDialog()
         assertThat(result).isEqualTo(dialog)
     }
 
     @Test
-    fun createDialog_aboveStatusBarFalse_setsWindowType() {
-        createDelegate(aboveStatusBar = false)
-        delegate.createDialog()
-        verify(window).setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-    }
-
-    @Test
     fun onCreate_callsListenerOnCreate() {
-        createDelegate(aboveStatusBar = true, withListener = true)
+        createDelegate(withListener = true)
         val savedInstanceState = Bundle()
         delegate.onCreate(dialog, savedInstanceState)
         verify(onDialogEventListener).onCreate(dialog)
@@ -101,16 +98,32 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
 
     @Test
     fun onStop_callsListenerOnStop() {
-        createDelegate(aboveStatusBar = true, withListener = true)
+        createDelegate(withListener = true)
         delegate.onStop(dialog)
         verify(onDialogEventListener).onStop(dialog)
     }
 
     @Test
     fun dismiss_dismissesCurrentDialog() {
-        createDelegate(aboveStatusBar = true)
+        createDelegate()
         delegate.createDialog()
         delegate.dismiss()
         verify(dialog).dismiss()
+    }
+
+    @Test
+    fun createDialog_usesComposeTheme() {
+        createDelegate()
+        delegate.createDialog()
+
+        verify(systemUIDialogFactory)
+            .create(
+                context = eq(mContext),
+                theme = eq(R.style.Theme_SystemUI_Dialog_Media),
+                dismissOnDeviceLock = eq(true),
+                refreshBackgroundOnThemeChange = eq(true),
+                dialogDelegate = eq(delegate),
+                isTransient = eq(false),
+            )
     }
 }

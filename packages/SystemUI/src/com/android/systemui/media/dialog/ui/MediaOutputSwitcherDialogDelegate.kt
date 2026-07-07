@@ -18,7 +18,9 @@ package com.android.systemui.media.dialog.ui
 
 import android.content.Context
 import android.os.Bundle
-import android.view.WindowManager
+import android.os.UserHandle
+import android.view.Gravity
+import android.view.WindowInsets
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.theme.PlatformTheme
@@ -76,10 +78,12 @@ constructor(
                             analyticsInstanceId,
                         )
                     }
+
                 val uiState by
                     viewModel.uiStateFlow.collectAsStateWithLifecycle(
                         initialValue = viewModel.getInitialState()
                     )
+
                 PlatformTheme {
                     MediaOutputTheme(seedColors = uiState.seedColors) {
                         MediaOutputDialogContent(
@@ -91,10 +95,6 @@ constructor(
             }
 
         currentDialog = dialog
-
-        if (!aboveStatusBar) {
-            dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-        }
 
         return dialog
     }
@@ -111,7 +111,7 @@ constructor(
             analyticsInstanceId: InstanceId,
             @Assisted(PACKAGE_NAME) packageName: String?,
             token: android.media.session.MediaSession.Token?,
-            userHandle: android.os.UserHandle,
+            userHandle: UserHandle,
             mediaSwitchingType: MediaSwitchingType?,
             @Assisted(USE_SYSTEM_COLORS) useSystemColors: Boolean,
             @Assisted(ABOVE_STATUS_BAR) aboveStatusBar: Boolean,
@@ -120,6 +120,19 @@ constructor(
 
     override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
         super.onCreate(dialog, savedInstanceState)
+        dialog.window?.let { window ->
+            val lp =
+                window.attributes.apply {
+                    gravity = Gravity.CENTER
+                    setFitInsetsTypes(
+                        WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
+                    )
+                    setFitInsetsSides(WindowInsets.Side.all())
+                    setFitInsetsIgnoringVisibility(true)
+                }
+            window.attributes = lp
+        }
+
         onDialogEventListener?.onCreate(dialog)
     }
 

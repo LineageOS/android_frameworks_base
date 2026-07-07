@@ -56,7 +56,14 @@ fun MediaOutputDialogContent(
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // TODO: b/524172011 - Header will be implemented here in subsequent tasks.
+            MediaMetadataSection(
+                metadata = uiState.metadata,
+                modifier =
+                    Modifier.padding(
+                        horizontal =
+                            dimensionResource(id = R.dimen.media_output_dialog_margin_horizontal)
+                    ),
+            )
 
             MediaOutputQuickAccessShelf(
                 buttons = uiState.quickAccessShelfButtonList,
