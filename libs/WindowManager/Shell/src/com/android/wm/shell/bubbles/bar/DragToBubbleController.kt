@@ -26,8 +26,8 @@ import android.widget.FrameLayout
 import androidx.annotation.VisibleForTesting
 import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.draganddrop.DragAndDropController.DragAndDropListener
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.DragToBubblesZoneChangeListener
@@ -41,7 +41,8 @@ import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 
 /** Handles scenarios when launcher icon is being dragged to the bubble bar drop zones. */
-class DragToBubbleController(val context: Context, val bubbleController: BubbleController) :
+@VisibleForTesting
+open class DragToBubbleController(val context: Context, val bubbleController: BubbleController) :
     DragAndDropListener {
 
     private val containerView: FrameLayout =
@@ -87,7 +88,8 @@ class DragToBubbleController(val context: Context, val bubbleController: BubbleC
      *
      * @return true if drag is over any bubble bar drop zones
      */
-    fun onDragUpdate(x: Int, y: Int): Boolean {
+    @VisibleForTesting
+    open fun onDragUpdate(x: Int, y: Int): Boolean {
         lastDragZone = dropTargetManager.onDragUpdated(x, y)
         return lastDragZone != null
     }
@@ -98,7 +100,8 @@ class DragToBubbleController(val context: Context, val bubbleController: BubbleC
     }
 
     /** Called when the item with the [ShortcutInfo] is dropped over the bubble bar drop target. */
-    fun onItemDropped(shortcutInfo: ShortcutInfo) {
+    @VisibleForTesting
+    open fun onItemDropped(shortcutInfo: ShortcutInfo) {
         BubbleLog.d("DragToBubbleController.onItemDropped() DROP shortcut info=%s", shortcutInfo)
         val dropLocation = lastDragZone?.getBubbleBarLocation() ?: return
         isDropHandled = true
@@ -113,7 +116,8 @@ class DragToBubbleController(val context: Context, val bubbleController: BubbleC
      * Called when the item with the [PendingIntent] and the [UserHandle] is dropped over the bubble
      * bar drop target.
      */
-    fun onItemDropped(pendingIntent: PendingIntent, userHandle: UserHandle) {
+    @VisibleForTesting
+    open fun onItemDropped(pendingIntent: PendingIntent, userHandle: UserHandle) {
         BubbleLog.d("DragToBubbleController.onItemDropped() DROP pendingIntent=%s", pendingIntent)
         val dropLocation = lastDragZone?.getBubbleBarLocation() ?: return
         isDropHandled = true
