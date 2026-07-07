@@ -608,6 +608,9 @@ public class Ravenrunner {
                 pb.environment().put("LD_LIBRARY_PATH", ldLibraryPath);
             }
 
+            // Set RAVENWOOD_RUNTIME_DIR to allow native code to get the path
+            pb.environment().put("RAVENWOOD_RUNTIME_DIR", runtimeDir.getAbsolutePath() + "/");
+
             // Set working directory to test jar directory
             pb.directory(testJar.getParentFile());
 
@@ -625,6 +628,8 @@ public class Ravenrunner {
                             .append(escapeShellArg(ldLibraryPath)).append(" ");
                 }
             }
+            sb.append("RAVENWOOD_RUNTIME_DIR=")
+                    .append(escapeShellArg(runtimeDir.getAbsolutePath() + "/")).append(" ");
             for (String arg : cmd) {
                 sb.append(escapeShellArg(arg)).append(" ");
             }
