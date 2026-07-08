@@ -99,7 +99,7 @@ object ChangeLoggingTool {
 
         // Process java files: inject declarations, instrument tracked field mutations
         val declarationsInjector = DeclarationsInjector(graph)
-        val fieldMutationInstrumentor = FieldMutationInstrumentor(graph)
+        val mutationInstrumentor = MutationInstrumentor(graph)
         val companionClassGenerator = CompanionClassGenerator(graph)
         reader.files
             .asSequence()
@@ -110,8 +110,7 @@ object ChangeLoggingTool {
                 // Process instrumentable types: inject declarations, instrument tracked field
                 // mutations
                 val codeChanges =
-                    declarationsInjector.inject(psiFile) +
-                        fieldMutationInstrumentor.instrument(psiFile)
+                    declarationsInjector.inject(psiFile) + mutationInstrumentor.instrument(psiFile)
                 val originalCode = javaFile.fileOnDisk.readText()
                 val transformedCode = CodeTransformer().transform(originalCode, codeChanges)
                 writer.write(javaFile.path, transformedCode)
