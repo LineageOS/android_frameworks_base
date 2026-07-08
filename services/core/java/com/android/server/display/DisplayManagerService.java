@@ -2186,7 +2186,8 @@ public final class DisplayManagerService extends SystemService {
             throw new IllegalArgumentException("virtualDisplayConfig must not be null");
         }
         if (supportSingleAppMirroring() && projection != null
-                && virtualDisplayConfig.getTaskToMirror() != null) {
+                && virtualDisplayConfig.getMirroringDisplayConfig() != null
+                && virtualDisplayConfig.getMirroringDisplayConfig().getTaskToMirror() != null) {
             throw new IllegalArgumentException(
                     "Cannot set both taskToMirror and mediaProjection");
         }
@@ -2415,7 +2416,8 @@ public final class DisplayManagerService extends SystemService {
         }
 
         if (supportSingleAppMirroring()
-                && virtualDisplayConfig.getTaskToMirror() != null
+                && virtualDisplayConfig.getMirroringDisplayConfig() != null
+                && virtualDisplayConfig.getMirroringDisplayConfig().getTaskToMirror() != null
                 && (flags & VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR) == 0) {
             throw new IllegalArgumentException(
                     "Task to mirror can only be set on auto-mirror virtual displays.");
@@ -2510,13 +2512,23 @@ public final class DisplayManagerService extends SystemService {
                     if (taskWindowContainerToken == null) {
                         if (projection.isRecordingOverlay()) {
                             // Record an overlay session.
+                            int displayIdToMirror = Display.DEFAULT_DISPLAY;
+                            if (virtualDisplayConfig.getMirroringDisplayConfig() != null) {
+                                displayIdToMirror = virtualDisplayConfig.getMirroringDisplayConfig()
+                                        .getDisplayIdToMirror();
+                            }
                             session = ContentRecordingSession.createOverlaySession(
-                                    virtualDisplayConfig.getDisplayIdToMirror(), ownerUid,
+                                    displayIdToMirror, ownerUid,
                                     projection.getRecordingOverlayStopAtLayer());
                         } else {
                             // Record a particular display.
+                            int displayIdToMirror = Display.DEFAULT_DISPLAY;
+                            if (virtualDisplayConfig.getMirroringDisplayConfig() != null) {
+                                displayIdToMirror = virtualDisplayConfig.getMirroringDisplayConfig()
+                                        .getDisplayIdToMirror();
+                            }
                             session = ContentRecordingSession.createDisplaySession(
-                                    virtualDisplayConfig.getDisplayIdToMirror());
+                                    displayIdToMirror);
                         }
                     } else {
                         // Record a single task indicated by the launch cookie.
@@ -2525,10 +2537,13 @@ public final class DisplayManagerService extends SystemService {
                                         taskWindowContainerToken, taskId);
                     }
                 } else if (supportSingleAppMirroring()
-                        && virtualDisplayConfig.getTaskToMirror() != null) {
+                        && virtualDisplayConfig.getMirroringDisplayConfig() != null
+                        && virtualDisplayConfig.getMirroringDisplayConfig().getTaskToMirror()
+                                != null) {
                     // Initialize task recording session for VDM single-app mirroring.
                     IBinder taskWindowContainerToken =
-                            virtualDisplayConfig.getTaskToMirror().binder;
+                            virtualDisplayConfig.getMirroringDisplayConfig()
+                                    .getTaskToMirror().binder;
                     if (taskWindowContainerToken != null) {
                         session = ContentRecordingSession.createTaskSession(
                                 taskWindowContainerToken);

@@ -63,9 +63,8 @@ public final class VirtualDisplayConfig implements Parcelable {
     private final int mFlags;
     private final Surface mSurface;
     private final String mUniqueId;
-    private final int mDisplayIdToMirror;
-    private final ActivityOptions.LaunchCookie mTaskToMirror;
-    private final boolean mWindowManagerMirroringEnabled;
+    @Nullable
+    private final MirroringDisplayConfig mMirroringDisplayConfig;
     private final ArraySet<String> mDisplayCategories;
     private final float mRequestedRefreshRate;
     private final boolean mIsHomeSupported;
@@ -83,9 +82,7 @@ public final class VirtualDisplayConfig implements Parcelable {
             @VirtualDisplayFlag int flags,
             @Nullable Surface surface,
             @Nullable String uniqueId,
-            int displayIdToMirror,
-            @Nullable ActivityOptions.LaunchCookie taskToMirror,
-            boolean windowManagerMirroringEnabled,
+            @Nullable MirroringDisplayConfig mirroringDisplayConfig,
             @NonNull ArraySet<String> displayCategories,
             float requestedRefreshRate,
             boolean isHomeSupported,
@@ -101,9 +98,7 @@ public final class VirtualDisplayConfig implements Parcelable {
         mFlags = flags;
         mSurface = surface;
         mUniqueId = uniqueId;
-        mDisplayIdToMirror = displayIdToMirror;
-        mTaskToMirror = taskToMirror;
-        mWindowManagerMirroringEnabled = windowManagerMirroringEnabled;
+        mMirroringDisplayConfig = mirroringDisplayConfig;
         mDisplayCategories = displayCategories;
         mRequestedRefreshRate = requestedRefreshRate;
         mIsHomeSupported = isHomeSupported;
@@ -220,26 +215,14 @@ public final class VirtualDisplayConfig implements Parcelable {
     }
 
     /**
-     * Returns the id of the display that the virtual display should mirror, or
-     * {@link android.view.Display#DEFAULT_DISPLAY} if there is none.
-     */
-    @Hide
-    public int getDisplayIdToMirror() {
-        return mDisplayIdToMirror;
-    }
-
-    /**
-     * Returns the launch cookie identifying the single task to be mirrored to this virtual
-     * display, or {@code null} if single-app mirroring is not configured.
+     * Returns the configuration for mirroring another display or task, or {@code null} if mirroring
+     * is not configured.
      */
     @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     @SystemApi
     @Nullable
-    public ActivityOptions.LaunchCookie getTaskToMirror() {
-        if (!supportSingleAppMirroring()) {
-            throw new UnsupportedOperationException("Single-app mirroring is disabled");
-        }
-        return mTaskToMirror;
+    public MirroringDisplayConfig getMirroringDisplayConfig() {
+        return mMirroringDisplayConfig;
     }
 
 
@@ -250,7 +233,8 @@ public final class VirtualDisplayConfig implements Parcelable {
      */
     @Hide
     public boolean isWindowManagerMirroringEnabled() {
-        return mWindowManagerMirroringEnabled;
+        return mMirroringDisplayConfig != null
+                && mMirroringDisplayConfig.isWindowManagerMirroringEnabled();
     }
 
     /**
@@ -305,9 +289,7 @@ public final class VirtualDisplayConfig implements Parcelable {
         dest.writeInt(mFlags);
         dest.writeTypedObject(mSurface, flags);
         dest.writeString8(mUniqueId);
-        dest.writeInt(mDisplayIdToMirror);
-        dest.writeTypedObject(mTaskToMirror, flags);
-        dest.writeBoolean(mWindowManagerMirroringEnabled);
+        dest.writeTypedObject(mMirroringDisplayConfig, flags);
         dest.writeArraySet(mDisplayCategories);
         dest.writeFloat(mRequestedRefreshRate);
         dest.writeBoolean(mIsHomeSupported);
@@ -337,9 +319,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                 && mFlags == that.mFlags
                 && Objects.equals(mSurface, that.mSurface)
                 && Objects.equals(mUniqueId, that.mUniqueId)
-                && mDisplayIdToMirror == that.mDisplayIdToMirror
-                && Objects.equals(mTaskToMirror, that.mTaskToMirror)
-                && mWindowManagerMirroringEnabled == that.mWindowManagerMirroringEnabled
+                && Objects.equals(mMirroringDisplayConfig, that.mMirroringDisplayConfig)
                 && Objects.equals(mDisplayCategories, that.mDisplayCategories)
                 && mRequestedRefreshRate == that.mRequestedRefreshRate
                 && mIsHomeSupported == that.mIsHomeSupported
@@ -361,13 +341,11 @@ public final class VirtualDisplayConfig implements Parcelable {
                         mFlags,
                         mSurface,
                         mUniqueId,
-                        mDisplayIdToMirror,
-                        mWindowManagerMirroringEnabled,
+                        mMirroringDisplayConfig,
                         mDisplayCategories,
                         mRequestedRefreshRate,
                         mIsHomeSupported,
                         mDisplayCutout,
-                        mTaskToMirror,
                         mIgnoreActivitySizeRestrictions,
                         mDefaultBrightness,
                         mDimBrightness,
@@ -386,8 +364,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                 + " mFlags=" + mFlags
                 + " mSurface=" + mSurface
                 + " mUniqueId=" + mUniqueId
-                + " mDisplayIdToMirror=" + mDisplayIdToMirror
-                + " mWindowManagerMirroringEnabled=" + mWindowManagerMirroringEnabled
+                + " mMirroringDisplayConfig=" + mMirroringDisplayConfig
                 + " mDisplayCategories=" + mDisplayCategories
                 + " mRequestedRefreshRate=" + mRequestedRefreshRate
                 + " mIsHomeSupported=" + mIsHomeSupported
@@ -395,7 +372,6 @@ public final class VirtualDisplayConfig implements Parcelable {
                 + " mIgnoreActivitySizeRestrictions=" + mIgnoreActivitySizeRestrictions
                 + " mDefaultBrightness=" + mDefaultBrightness
                 + " mDimBrightness=" + mDimBrightness
-                + " mTaskToMirror=" + mTaskToMirror
                 + ")";
     }
 
@@ -407,9 +383,7 @@ public final class VirtualDisplayConfig implements Parcelable {
         mFlags = in.readInt();
         mSurface = in.readTypedObject(Surface.CREATOR);
         mUniqueId = in.readString8();
-        mDisplayIdToMirror = in.readInt();
-        mTaskToMirror = in.readTypedObject(ActivityOptions.LaunchCookie.CREATOR);
-        mWindowManagerMirroringEnabled = in.readBoolean();
+        mMirroringDisplayConfig = in.readTypedObject(MirroringDisplayConfig.CREATOR);
         mDisplayCategories = (ArraySet<String>) in.readArraySet(null);
         mRequestedRefreshRate = in.readFloat();
         mIsHomeSupported = in.readBoolean();
@@ -479,9 +453,8 @@ public final class VirtualDisplayConfig implements Parcelable {
         private int mFlags = 0;
         private Surface mSurface = null;
         private String mUniqueId = null;
-        private int mDisplayIdToMirror = DEFAULT_DISPLAY;
-        private ActivityOptions.LaunchCookie mTaskToMirror = null;
-        private boolean mWindowManagerMirroringEnabled = false;
+        @Nullable
+        private MirroringDisplayConfig.Builder mMirroringDisplayConfigBuilder = null;
         private ArraySet<String> mDisplayCategories = new ArraySet<>();
         private float mRequestedRefreshRate = 0.0f;
         private boolean mIsHomeSupported = false;
@@ -520,6 +493,32 @@ public final class VirtualDisplayConfig implements Parcelable {
             mWidth = width;
             mHeight = height;
             mDensityDpi = densityDpi;
+        }
+
+        /**
+         * Creates a new Builder initiating with the values from the given config.
+         */
+        @Hide
+        public Builder(@NonNull VirtualDisplayConfig config) {
+            mName = config.getName();
+            mWidth = config.getWidth();
+            mHeight = config.getHeight();
+            mDensityDpi = config.getDensityDpi();
+            mFlags = config.getFlags();
+            mSurface = config.getSurface();
+            mUniqueId = config.getUniqueId();
+            if (config.getMirroringDisplayConfig() != null) {
+                mMirroringDisplayConfigBuilder = new MirroringDisplayConfig.Builder(
+                        config.getMirroringDisplayConfig());
+            }
+            mDisplayCategories.addAll(config.getDisplayCategories());
+            mRequestedRefreshRate = config.getRequestedRefreshRate();
+            mIsHomeSupported = config.isHomeSupported();
+            mDisplayCutout = config.getDisplayCutout();
+            mIgnoreActivitySizeRestrictions = config.isIgnoreActivitySizeRestrictions();
+            mDefaultBrightness = config.getDefaultBrightness();
+            mDimBrightness = config.getDimBrightness();
+            mBrightnessListener = config.getBrightnessListener();
         }
 
         /**
@@ -564,54 +563,23 @@ public final class VirtualDisplayConfig implements Parcelable {
         }
 
         /**
-         * Sets the id of the display that the virtual display should mirror.
-         */
-        @Hide
-        @NonNull
-        public Builder setDisplayIdToMirror(int displayIdToMirror) {
-            mDisplayIdToMirror = displayIdToMirror;
-            return this;
-        }
-
-        /**
-         * Enables single-app mirroring on this virtual display by setting the launch cookie
-         * of the target task to be mirrored.
+         * Sets the configuration for mirroring another display or task.
          *
-         * <p>To mirror a specific app task, the virtual device owner should generate an
-         * {@link ActivityOptions.LaunchCookie} and pass it to this method. The same cookie must
-         * be set on the launch options (using {@link ActivityOptions#setLaunchCookie}) when
-         * launching the initial activity of the task.
-         *
-         * <p>The system uses this launch cookie to identify the newly created task and
-         * automatically mirrors all activities hosted within that task onto the virtual display,
-         * ensuring robust task-level isolation.
-         *
-         * @param taskToMirror the launch cookie representing the task to mirror.
+         * @param mirroringDisplayConfig the configuration for mirroring.
          * @return this builder.
          */
         @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
         @SystemApi
         @NonNull
-        public Builder setTaskToMirror(
-                @NonNull ActivityOptions.LaunchCookie taskToMirror) {
-            if (!supportSingleAppMirroring()) {
+        public Builder setMirroringDisplayConfig(
+                @Nullable MirroringDisplayConfig mirroringDisplayConfig) {
+            if (mirroringDisplayConfig != null && mirroringDisplayConfig.getTaskToMirror() != null
+                    && !supportSingleAppMirroring()) {
                 throw new UnsupportedOperationException("Single-app mirroring is disabled");
             }
-            mTaskToMirror = taskToMirror;
-            mWindowManagerMirroringEnabled = true;
-            return this;
-        }
-
-
-
-        /**
-         * Sets whether WindowManager is responsible for mirroring content to this VirtualDisplay.
-         * If unset or false, DisplayManager should record contents instead.
-         */
-        @Hide
-        @NonNull
-        public Builder setWindowManagerMirroringEnabled(boolean windowManagerMirroringEnabled) {
-            mWindowManagerMirroringEnabled = windowManagerMirroringEnabled;
+            mMirroringDisplayConfigBuilder = mirroringDisplayConfig != null
+                    ? new MirroringDisplayConfig.Builder(mirroringDisplayConfig)
+                    : null;
             return this;
         }
 
@@ -792,6 +760,10 @@ public final class VirtualDisplayConfig implements Parcelable {
                 throw new IllegalArgumentException(
                         "The dim brightness must not be greater than the default brightness");
             }
+            MirroringDisplayConfig mirroringConfig = null;
+            if (mMirroringDisplayConfigBuilder != null) {
+                mirroringConfig = mMirroringDisplayConfigBuilder.build();
+            }
             return new VirtualDisplayConfig(
                     mName,
                     mWidth,
@@ -800,9 +772,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                     mFlags,
                     mSurface,
                     mUniqueId,
-                    mDisplayIdToMirror,
-                    mTaskToMirror,
-                    mWindowManagerMirroringEnabled,
+                    mirroringConfig,
                     mDisplayCategories,
                     mRequestedRefreshRate,
                     mIsHomeSupported,
@@ -811,6 +781,165 @@ public final class VirtualDisplayConfig implements Parcelable {
                     mDefaultBrightness,
                     mDimBrightness,
                     mBrightnessListener);
+        }
+    }
+
+    /**
+     * Configuration for a virtual display that mirrors another display or task.
+     */
+    @SystemApi
+    @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public static final class MirroringDisplayConfig implements Parcelable {
+        private final int mDisplayIdToMirror;
+        @Nullable
+        private final ActivityOptions.LaunchCookie mTaskToMirror;
+        private final boolean mWindowManagerMirroringEnabled;
+
+        private MirroringDisplayConfig(int displayIdToMirror,
+                @Nullable ActivityOptions.LaunchCookie taskToMirror,
+                boolean windowManagerMirroringEnabled) {
+            mDisplayIdToMirror = displayIdToMirror;
+            mTaskToMirror = taskToMirror;
+            mWindowManagerMirroringEnabled = windowManagerMirroringEnabled;
+        }
+
+        /**
+         * Returns the id of the display to mirror, or {@link Display#INVALID_DISPLAY} if none.
+         */
+        @Hide
+        public int getDisplayIdToMirror() {
+            return mDisplayIdToMirror;
+        }
+
+        /**
+         * Returns the launch cookie identifying the single task to be mirrored to this virtual
+         * display, or {@code null} if single-app mirroring is not configured.
+         */
+        @Nullable
+        public ActivityOptions.LaunchCookie getTaskToMirror() {
+            return mTaskToMirror;
+        }
+
+        /**
+         * Returns whether WindowManager is responsible for mirroring content.
+         */
+        @Hide
+        public boolean isWindowManagerMirroringEnabled() {
+            return mWindowManagerMirroringEnabled;
+        }
+
+        @Override
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            dest.writeInt(mDisplayIdToMirror);
+            dest.writeTypedObject(mTaskToMirror, flags);
+            dest.writeBoolean(mWindowManagerMirroringEnabled);
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof MirroringDisplayConfig)) return false;
+            MirroringDisplayConfig that = (MirroringDisplayConfig) o;
+            return mDisplayIdToMirror == that.mDisplayIdToMirror
+                    && Objects.equals(mTaskToMirror, that.mTaskToMirror)
+                    && mWindowManagerMirroringEnabled == that.mWindowManagerMirroringEnabled;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mDisplayIdToMirror, mTaskToMirror, mWindowManagerMirroringEnabled);
+        }
+
+        @Override
+        public String toString() {
+            return "MirroringDisplayConfig{"
+                    + "mDisplayIdToMirror=" + mDisplayIdToMirror
+                    + ", mTaskToMirror=" + mTaskToMirror
+                    + ", mWindowManagerMirroringEnabled=" + mWindowManagerMirroringEnabled
+                    + '}';
+        }
+
+        @NonNull
+        public static final Parcelable.Creator<MirroringDisplayConfig> CREATOR =
+                new Parcelable.Creator<MirroringDisplayConfig>() {
+            @Override
+            public MirroringDisplayConfig createFromParcel(Parcel in) {
+                return new MirroringDisplayConfig(
+                        in.readInt(),
+                        in.readTypedObject(ActivityOptions.LaunchCookie.CREATOR),
+                        in.readBoolean());
+            }
+
+            @Override
+            public MirroringDisplayConfig[] newArray(int size) {
+                return new MirroringDisplayConfig[size];
+            }
+        };
+
+        /**
+         * A builder for {@link MirroringDisplayConfig}.
+         */
+        public static final class Builder {
+            private int mDisplayIdToMirror = Display.INVALID_DISPLAY;
+            @Nullable
+            private ActivityOptions.LaunchCookie mTaskToMirror = null;
+            private boolean mWindowManagerMirroringEnabled = false;
+
+            public Builder() {}
+
+            @Hide
+            public Builder(@NonNull MirroringDisplayConfig config) {
+                mDisplayIdToMirror = config.getDisplayIdToMirror();
+                mTaskToMirror = config.getTaskToMirror();
+                mWindowManagerMirroringEnabled = config.isWindowManagerMirroringEnabled();
+            }
+
+            /**
+             * Sets the id of the display that the virtual display should mirror.
+             */
+            @Hide
+            @NonNull
+            public Builder setDisplayIdToMirror(int displayIdToMirror) {
+                mDisplayIdToMirror = displayIdToMirror;
+                return this;
+            }
+
+            /**
+             * Enables single-app mirroring on this virtual display by setting the launch cookie
+             * of the target task to be mirrored.
+             */
+            @NonNull
+            public Builder setTaskToMirror(@NonNull ActivityOptions.LaunchCookie taskToMirror) {
+                mTaskToMirror = Objects.requireNonNull(taskToMirror);
+                return this;
+            }
+
+            /**
+             * Sets whether WindowManager is responsible for mirroring content.
+             */
+            @Hide
+            @NonNull
+            public Builder setWindowManagerMirroringEnabled(boolean enabled) {
+                mWindowManagerMirroringEnabled = enabled;
+                return this;
+            }
+
+            /**
+             * Builds the {@link MirroringDisplayConfig} instance.
+             */
+            @NonNull
+            public MirroringDisplayConfig build() {
+                if (mTaskToMirror != null) {
+                    mWindowManagerMirroringEnabled = true;
+                }
+                return new MirroringDisplayConfig(mDisplayIdToMirror, mTaskToMirror,
+                        mWindowManagerMirroringEnabled);
+            }
         }
     }
 }

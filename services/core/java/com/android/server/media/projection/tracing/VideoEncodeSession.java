@@ -188,7 +188,10 @@ class VideoEncodeSession {
                 new VirtualDisplayConfig
                         .Builder(VIRTUAL_DISPLAY_NAME_PREFIX + mDisplayId, width, height,
                                 DEFAULT_VIRTUAL_DISPLAY_DPI)
-                        .setDisplayIdToMirror(mDisplayId)
+                        .setMirroringDisplayConfig(
+                                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                                        .setDisplayIdToMirror(mDisplayId)
+                                        .build())
                         .setSurface(mInputSurface)
                         .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
                         .build();

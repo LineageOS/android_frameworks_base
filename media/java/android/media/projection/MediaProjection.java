@@ -181,8 +181,12 @@ public final class MediaProjection {
         if (surface != null) {
             builder.setSurface(surface);
         }
-        builder.setDisplayIdToMirror(mDisplayId);
-        return createVirtualDisplay(builder, callback, handler);
+        builder.setMirroringDisplayConfig(
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(mDisplayId)
+                        .setWindowManagerMirroringEnabled(true)
+                        .build());
+        return createVirtualDisplay(builder.build(), callback, handler);
     }
 
   /**
@@ -260,8 +264,12 @@ public final class MediaProjection {
         if (surface != null) {
             builder.setSurface(surface);
         }
-        builder.setDisplayIdToMirror(mDisplayId);
-        return createVirtualDisplay(builder, callback, handler);
+        builder.setMirroringDisplayConfig(
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(mDisplayId)
+                        .setWindowManagerMirroringEnabled(true)
+                        .build());
+        return createVirtualDisplay(builder.build(), callback, handler);
     }
 
     /**
@@ -280,20 +288,19 @@ public final class MediaProjection {
     @Hide
     @Nullable
     public VirtualDisplay createVirtualDisplay(
-            @NonNull VirtualDisplayConfig.Builder virtualDisplayConfig,
+            @NonNull VirtualDisplayConfig virtualDisplayConfig,
             @Nullable VirtualDisplay.Callback callback, @Nullable Handler handler) {
         // Pass in the current session details, so they are guaranteed to only be set in
         // WindowManagerService AFTER a VirtualDisplay is constructed (assuming there are no
         // errors during set-up).
         // Do not introduce a separate aidl call here to prevent a race
         // condition between setting up the VirtualDisplay and checking token validity.
-        virtualDisplayConfig.setWindowManagerMirroringEnabled(true);
         // Do not declare a display id to mirror; default to the default display.
         // DisplayManagerService will ask MediaProjectionManagerService to check if the app
         // is re-using consent. Always return the projection instance to keep this call
         // non-blocking; no content is sent to the app until the user re-grants consent.
         final VirtualDisplay virtualDisplay = mDisplayManager.createVirtualDisplay(this,
-                virtualDisplayConfig.build(), callback, handler);
+                virtualDisplayConfig, callback, handler);
         if (virtualDisplay == null) {
             // Since WindowManager handling a new display and DisplayManager creating a new
             // VirtualDisplay is async, WindowManager may have tried to start task recording

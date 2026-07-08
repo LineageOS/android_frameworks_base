@@ -1419,7 +1419,10 @@ public final class DisplayManager {
         if (surface != null) {
             builder.setSurface(surface);
         }
-        builder.setDisplayIdToMirror(getDisplayIdToMirror());
+        builder.setMirroringDisplayConfig(
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(getDisplayIdToMirror())
+                        .build());
         return createVirtualDisplay(builder.build(), handler, callback);
     }
 
@@ -1498,7 +1501,10 @@ public final class DisplayManager {
         if (surface != null) {
             builder.setSurface(surface);
         }
-        builder.setDisplayIdToMirror(getDisplayIdToMirror());
+        builder.setMirroringDisplayConfig(
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(getDisplayIdToMirror())
+                        .build());
         return createVirtualDisplay(projection, builder.build(), callback, handler);
     }
 
@@ -2077,7 +2083,10 @@ public final class DisplayManager {
         VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(name, width,
                 height, 1 /* densityDpi */)
                 .setFlags(VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
-                .setDisplayIdToMirror(displayIdToMirror);
+                .setMirroringDisplayConfig(
+                        new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                                .setDisplayIdToMirror(displayIdToMirror)
+                                .build());
         if (surface != null) {
             builder.setSurface(surface);
         }
