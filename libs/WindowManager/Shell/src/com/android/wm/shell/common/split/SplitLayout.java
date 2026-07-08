@@ -1369,11 +1369,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
     public boolean setRecentsAnimating(boolean animating) {
         if (mRecentsAnimating == animating) return false;
         mRecentsAnimating = animating;
-        if (mRecentsAnimating && isImeAdjusted()) {
-            mImePositionProcessor.reset();
-            return true;
-        }
-        return false;
+        return isImeAdjusted();
     }
 
     /** Apply recorded surface layout to the {@link SurfaceControl.Transaction}. */
@@ -1791,7 +1787,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
             final boolean showDim = (mDimValue1 > 0.001f || mDimValue2 > 0.001f)
                     && !mRecentsAnimating;
             boolean adjusted = false;
-            if (mYOffsetForIme != 0) {
+            if (mYOffsetForIme != 0 && !mRecentsAnimating) {
                 if (dividerLeash != null) {
                     getDividerLeashBounds(mTempRect);
                     mTempRect.offset(0, mYOffsetForIme);
