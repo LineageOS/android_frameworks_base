@@ -120,12 +120,12 @@ object BubbleTestUtils {
             assertThat(change.disableLaunchAdjacent).isFalse()
             assertThat(change.configuration.windowConfiguration.bounds).isEqualTo(Rect())
         } else {
+            assertThat(wct.changes[taskToken]).isNotNull()
+            val change = wct.changes[taskToken]!!
+            assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_UNDEFINED)
+            assertThat(change.interceptBackPressed).isFalse()
             if (resetBounds) {
-                assertThat(wct.changes[taskToken]).isNotNull()
-                val change = wct.changes[taskToken]!!
                 assertThat(change.configuration.windowConfiguration.bounds).isEqualTo(Rect())
-            } else {
-                assertThat(wct.changes[taskToken]).isNull()
             }
         }
     }
