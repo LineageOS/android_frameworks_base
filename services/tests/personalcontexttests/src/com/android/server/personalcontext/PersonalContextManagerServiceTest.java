@@ -60,6 +60,7 @@ import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.service.personalcontext.Flags;
@@ -77,7 +78,6 @@ import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.R;
@@ -95,6 +95,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
 import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 import org.mockito.ArgumentMatcher;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -108,7 +109,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledExecutorService;
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(Parameterized.class)
 public class PersonalContextManagerServiceTest {
     private static final int USER_ID_1 = 10;
     private static final int USER_ID_2 = 11;
@@ -156,6 +157,16 @@ public class PersonalContextManagerServiceTest {
     private SystemService.TargetUser mSystemUser;
     private PersonalContextManagerMetadata mMetadataUser1;
     private PersonalContextManagerMetadata mMetadataUser2;
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<FlagsParameterization> getParams() {
+        return FlagsParameterization.allCombinationsOf(
+                Flags.FLAG_SERVICE_EXECUTOR, Flags.FLAG_LOCAL_SERVICE_EXECUTOR);
+    }
+
+    public PersonalContextManagerServiceTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+    }
 
     @Before
     public void setUp() throws Exception {
