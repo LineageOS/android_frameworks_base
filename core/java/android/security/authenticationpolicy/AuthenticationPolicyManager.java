@@ -852,9 +852,8 @@ public final class AuthenticationPolicyManager {
      * @param callback the receiver for the decrypted device state on success, or an exception on
      *                failure
      */
+    @Hide
     @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
-    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-    @SystemApi
     public void parseCrossDeviceAuthenticationRequest(
             @NonNull byte[] encryptedRequest,
             @NonNull String originatingPackage,
