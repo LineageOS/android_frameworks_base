@@ -481,7 +481,6 @@ open class DesktopFullscreenRequestHandler(
             requireNotNull(info.changes.firstOrNull { c -> c.taskInfo?.taskId == taskId }) {
                 "The task moving to fullscreen must exist in the transition"
             }
-        val rootLeash = TransitionUtil.getRootFor(change, info).leash
         DesktopToFullscreenTaskAnimator(
                 context,
                 animationConfig,
@@ -491,7 +490,6 @@ open class DesktopFullscreenRequestHandler(
             )
             .animate(
                 change = change,
-                rootLeash = rootLeash,
                 startTransaction = startTransaction,
                 finishTransaction = finishTransaction,
                 finishCallback = finishCallback,
@@ -583,7 +581,6 @@ open class DesktopFullscreenRequestHandler(
             return
         }
 
-        val rootLeash = TransitionUtil.getRootFor(changeToAnimate, info).leash
         EnterDesktopTaskAnimator(
                 context,
                 animationConfig,
@@ -593,7 +590,6 @@ open class DesktopFullscreenRequestHandler(
             )
             .animate(
                 change = changeToAnimate,
-                rootLeash = rootLeash,
                 startTransaction = startTransaction,
                 finishTransaction = finishTransaction,
                 finishCallback = finishCallback,

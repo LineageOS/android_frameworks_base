@@ -199,12 +199,10 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
                     mOnAnimationStartCallback.accept(taskInfo.taskId, startT);
                 }
             }
-            SurfaceControl rootLeash = TransitionUtil.getRootFor(change, info).getLeash();
             new DesktopToFullscreenTaskAnimator(mContext, mAnimationConfig, mDesktopConfig,
                     mTransactionSupplier::get, mOnTaskResizeAnimationListener)
                     .animate(
                             /* change = */ change,
-                            /* rootLeash = */ rootLeash,
                             /* startTransaction = */ startT,
                             /* finishTransaction = */ finishT,
                             /* finishCallback = */ finishCallback,

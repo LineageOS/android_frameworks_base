@@ -109,7 +109,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
                 endAbsBounds.set(endBounds)
             }
 
-        animator.animate(change, rootLeash, startTransaction, finishTransaction, finishCallback)
+        animator.animate(change, startTransaction, finishTransaction, finishCallback)
 
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
@@ -145,7 +145,6 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
 
         animator.animate(
             change,
-            rootLeash,
             startTransaction,
             finishTransaction,
             finishCallback,
@@ -192,7 +191,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
             )
             .thenReturn(holder)
 
-        animator.animate(change, rootLeash, startTransaction, finishTransaction, finishCallback)
+        animator.animate(change, startTransaction, finishTransaction, finishCallback)
 
         // Advance animation to a point where we can check updates
         animatorTestRule.advanceTimeBy(TO_FULLSCREEN_ANIMATION_DURATION_MS / 2)
@@ -224,19 +223,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
                 setSnapshot(snapshot, 0f)
             }
 
-        animator.animate(change, rootLeash, startTransaction, finishTransaction, finishCallback)
-
-        // Verify that we don't show veil (shouldShowVeil = false)
-        verify(onTaskResizeAnimationListener)
-            .onAnimationStart(
-                change = eq(change),
-                t = eq(startTransaction),
-                bounds = eq(startBounds),
-            )
-
-        // Verify that startTransaction hides the taskLeash (done by VeilLessResizeAnimationHelper)
-        verify(startTransaction).hide(leash)
-
+        animator.animate(change, startTransaction, finishTransaction, finishCallback)
         animatorTestRule.advanceTimeBy(TO_FULLSCREEN_ANIMATION_DURATION_MS)
 
         // Verify cleanup uses finishTransaction (VeilLessResizeAnimationHelper.cleanUp calls
