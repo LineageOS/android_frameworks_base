@@ -707,6 +707,19 @@ class Owners {
         }
     }
 
+    boolean isSecurityLoggingPerUserMigrated() {
+        synchronized (mData) {
+            return mData.mSecurityLoggingPerUserMigrated;
+        }
+    }
+
+    void markSecurityLoggingPerUserMigrated() {
+        synchronized (mData) {
+            mData.mSecurityLoggingPerUserMigrated = true;
+            mData.writeDeviceOwner();
+        }
+    }
+
     void markPostUpgradeMigration() {
         synchronized (mData) {
             mData.mPoliciesMigratedPostUpdate = true;
@@ -914,5 +927,19 @@ class Owners {
     @VisibleForTesting
     File getProfileOwnerFile(int userId) {
         return mData.getProfileOwnerFile(userId);
+    }
+
+    @VisibleForTesting
+    void setSecurityLoggingMigratedForTesting(boolean migrated) {
+        synchronized (mData) {
+            mData.mSecurityLoggingMigrated = migrated;
+        }
+    }
+
+    @VisibleForTesting
+    void setSecurityLoggingPerUserMigratedForTesting(boolean migrated) {
+        synchronized (mData) {
+            mData.mSecurityLoggingPerUserMigrated = migrated;
+        }
     }
 }
