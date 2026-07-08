@@ -30,6 +30,7 @@ enum class EntryPoint : Parcelable {
     ALL_APPS_ICON_DRAG,
     NOTIFICATION,
     NOTIFICATION_BUBBLE_BUTTON,
+    OVERVIEW_ICON_MENU,
     APP_HANDLE_MENU,
     APP_HANDLE_DRAG,
 }
