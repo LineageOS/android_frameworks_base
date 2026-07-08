@@ -129,7 +129,7 @@ constructor(
         chooseSmartRepliesAndActions(entry)
 
     private fun Button.getButtonType(): SmartButtonType? {
-        return (this.layoutParams as? SmartReplyView.LayoutParams)?.mButtonType
+        return (this.layoutParams as? SmartReplyView.LayoutParams)?.buttonType
     }
 
     private fun getSortedButtons(
@@ -467,7 +467,7 @@ constructor(
                 else onClickListener
             )
             // Mark this as an Action button
-            (layoutParams as SmartReplyView.LayoutParams).mButtonType = SmartButtonType.ACTION
+            (layoutParams as SmartReplyView.LayoutParams).buttonType = SmartButtonType.ACTION
         }
         return button
     }
@@ -563,7 +563,7 @@ constructor(
                         info.addAction(action)
                     }
                 }
-            (layoutParams as SmartReplyView.LayoutParams).mButtonType = SmartButtonType.REPLY
+            (layoutParams as SmartReplyView.LayoutParams).buttonType = SmartButtonType.REPLY
         }
         return button
     }

@@ -730,7 +730,7 @@ public class SmartReplyViewTest extends SysuiTestCase {
                                     actionButton.setLayoutParams(srvLayoutParams); // Apply the new LayoutParams
                                 }
                                 // Set the button type to make it animated action
-                                srvLayoutParams.mButtonType = SmartReplyView.SmartButtonType.ANIMATED_ACTION;
+                                srvLayoutParams.setButtonType(SmartReplyView.SmartButtonType.ANIMATED_ACTION);
                             }
 
                             return actionButton;
@@ -825,7 +825,7 @@ public class SmartReplyViewTest extends SysuiTestCase {
         SmartReplyView.LayoutParams params =
                 (SmartReplyView.LayoutParams) actual.getLayoutParams();
         assertEquals("Button " + index + " should be of type ANIMATED_ACTION",
-                SmartReplyView.SmartButtonType.ANIMATED_ACTION, params.mButtonType);
+                SmartReplyView.SmartButtonType.ANIMATED_ACTION, params.getButtonType());
     }
 
     private static void assertReplyButtonShown(View view) {
