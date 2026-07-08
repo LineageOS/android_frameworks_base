@@ -169,3 +169,12 @@ flag {
     bug: "453646234"
     is_exported: true
 }
+
+#OWNER=jrdrake TARGET=26Q4
+flag {
+    name: "enable_flag_unmountable"
+    namespace: "documentsui"
+    description: "This flag enables the FLAG_UNMOUNTABLE API to identify unsupported storage roots."
+    bug: "522075975"
+    is_exported: true
+}
