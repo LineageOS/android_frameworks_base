@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.shared.bubbles
 
+import android.graphics.PointF
 import android.graphics.Rect
 import kotlin.math.hypot
 
@@ -46,6 +47,13 @@ sealed interface DragZone {
                 is RectZone -> rect.contains(x, y)
                 is CircleZone -> hypot((x - this.x).toFloat(), (y - this.y).toFloat()) < radius
             }
+
+        val center: PointF
+            get() =
+                when (this) {
+                    is RectZone -> PointF(rect.exactCenterX(), rect.exactCenterY())
+                    is CircleZone -> PointF(x.toFloat(), y.toFloat())
+                }
 
         data class RectZone(val rect: Rect) : Bounds
 
