@@ -1576,7 +1576,6 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_AE_PRIORITY)
     public static final Key<int[]> CONTROL_AE_AVAILABLE_PRIORITY_MODES =
             new Key<int[]>("android.control.aeAvailablePriorityModes", int[].class);
 
