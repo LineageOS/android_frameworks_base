@@ -52,6 +52,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -81,6 +82,7 @@ import android.os.Bundle;
 import android.os.DeadObjectException;
 import android.os.IBinder;
 import android.os.PowerExemptionManager;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -274,6 +276,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         }).when(mAms).registerUidObserver(any(), anyInt(),
                 eq(ActivityManager.PROCESS_STATE_TOP), any());
 
+        mEmptyHistory = spy(mEmptyHistory);
         mQueue = new BroadcastQueueImpl(mAms, mHandlerThread.getThreadHandler(),
                 mConstants, mConstants, mSkipPolicy, mEmptyHistory);
         mAms.setBroadcastQueueForTest(mQueue);
@@ -3158,5 +3161,39 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
 
         // Verify that it went through the normal queue delivery path to the receiver's process
         verifyScheduleReceiver(receiverApp, intent);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNGRADE_SELF_BROADCASTS)
+    public void testSelfBroadcast_LoggedToHistory() throws Exception {
+        final ProcessRecord app = new ActiveProcBuilder(PACKAGE_RED).build();
+        final Intent intent = new Intent(Intent.ACTION_TIME_TICK);
+        final BroadcastFilter receiver = makeRegisteredReceiver(app);
+
+        final BroadcastRecord record = makeBroadcastRecord(intent, app, List.of(receiver));
+        enqueueBroadcast(record);
+
+        waitForIdle();
+
+        verify(mEmptyHistory).addSelfBroadcastToHistoryLocked(eq(record));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNGRADE_SELF_BROADCASTS)
+    public void testSelfBroadcast_RemoteException_LoggedAsFailureToHistory() throws Exception {
+        final ProcessRecord app = new ActiveProcBuilder(PACKAGE_RED).build();
+        final IApplicationThread thread = app.getOnewayThread();
+        doThrow(new RemoteException("Binder overflow")).when(thread).scheduleSelfBroadcast(any());
+
+        final Intent intent = new Intent(Intent.ACTION_TIME_TICK);
+        final BroadcastFilter receiver = makeRegisteredReceiver(app);
+        final BroadcastRecord record = makeBroadcastRecord(intent, app, List.of(receiver));
+
+        enqueueBroadcast(record);
+        waitForIdle();
+
+        assertThat(record.getDeliveryState(0)).isEqualTo(BroadcastRecord.DELIVERY_FAILURE);
+        assertThat(record.finishTime).isGreaterThan(0L);
+        verify(mEmptyHistory).addSelfBroadcastToHistoryLocked(eq(record));
     }
 }

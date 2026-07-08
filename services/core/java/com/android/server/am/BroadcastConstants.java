@@ -272,6 +272,15 @@ public class BroadcastConstants {
             ActivityManager.isLowRamDeviceStatic() ? 64 : 256;
 
     /**
+     * For {@link BroadcastQueueImpl}: Maximum number of historical
+     * self-broadcasts to retain for debugging purposes.
+     */
+    public int MAX_SELF_BROADCAST_HISTORY = DEFAULT_MAX_SELF_BROADCAST_HISTORY;
+    private static final String KEY_MAX_SELF_BROADCAST_HISTORY = "bcast_max_self_broadcast_history";
+    private static final int DEFAULT_MAX_SELF_BROADCAST_HISTORY =
+            DEFAULT_MAX_HISTORY_COMPLETE_SIZE / 2;
+
+    /**
      * For {@link BroadcastQueueImpl}: Maximum number of summarized
      * historical broadcasts to retain for debugging purposes.
      */
@@ -479,6 +488,9 @@ public class BroadcastConstants {
             MAX_HISTORY_COMPLETE_SIZE = getDeviceConfigInt(properties,
                     KEY_MAX_HISTORY_COMPLETE_SIZE,
                     DEFAULT_MAX_HISTORY_COMPLETE_SIZE);
+            MAX_SELF_BROADCAST_HISTORY = getDeviceConfigInt(properties,
+                    KEY_MAX_SELF_BROADCAST_HISTORY,
+                    DEFAULT_MAX_SELF_BROADCAST_HISTORY);
             MAX_HISTORY_SUMMARY_SIZE = getDeviceConfigInt(properties,
                     KEY_MAX_HISTORY_SUMMARY_SIZE,
                     DEFAULT_MAX_HISTORY_SUMMARY_SIZE);
@@ -528,6 +540,7 @@ public class BroadcastConstants {
             case KEY_DELAY_FOREGROUND_PROC_MILLIS -> DELAY_FOREGROUND_PROC_MILLIS;
             case KEY_DELAY_PERSISTENT_PROC_MILLIS -> DELAY_PERSISTENT_PROC_MILLIS;
             case KEY_MAX_HISTORY_COMPLETE_SIZE -> MAX_HISTORY_COMPLETE_SIZE;
+            case KEY_MAX_SELF_BROADCAST_HISTORY -> MAX_SELF_BROADCAST_HISTORY;
             case KEY_MAX_HISTORY_SUMMARY_SIZE -> MAX_HISTORY_SUMMARY_SIZE;
             case KEY_CORE_DEFER_UNTIL_ACTIVE -> CORE_DEFER_UNTIL_ACTIVE;
             case KEY_PENDING_COLD_START_CHECK_INTERVAL_MILLIS ->
@@ -583,6 +596,7 @@ public class BroadcastConstants {
             pw.print(KEY_DELAY_PERSISTENT_PROC_MILLIS,
                     TimeUtils.formatDuration(DELAY_PERSISTENT_PROC_MILLIS)).println();
             pw.print(KEY_MAX_HISTORY_COMPLETE_SIZE, MAX_HISTORY_COMPLETE_SIZE).println();
+            pw.print(KEY_MAX_SELF_BROADCAST_HISTORY, MAX_SELF_BROADCAST_HISTORY).println();
             pw.print(KEY_MAX_HISTORY_SUMMARY_SIZE, MAX_HISTORY_SUMMARY_SIZE).println();
             pw.print(KEY_MAX_CONSECUTIVE_URGENT_DISPATCHES,
                     MAX_CONSECUTIVE_URGENT_DISPATCHES).println();
