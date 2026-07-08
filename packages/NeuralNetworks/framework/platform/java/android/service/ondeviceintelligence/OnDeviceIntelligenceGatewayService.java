@@ -16,19 +16,26 @@
 
 package android.service.ondeviceintelligence;
 
+import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4;
+import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
+
+import android.annotation.CallSuper;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
-import android.annotation.FlaggedApi;
 import android.annotation.SdkConstant;
+import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.util.Slog;
-import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4;
+
+import java.util.Objects;
 
 /**
  * Abstract base class for the On-Device Intelligence Gateway Service.
@@ -51,9 +58,27 @@ import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELL
 public abstract class OnDeviceIntelligenceGatewayService extends Service {
     private static final String TAG = OnDeviceIntelligenceGatewayService.class.getSimpleName();
 
-    /** Constructor for the {@link OnDeviceIntelligenceGatewayService}. */
-    @Hide
-    protected OnDeviceIntelligenceGatewayService() {}
+    private volatile Handler mHandler;
+
+    @CallSuper
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        mHandler = new Handler(Looper.getMainLooper(), null /* callback */, true /* async */);
+    }
+
+    private Handler getHandler() {
+        if (mHandler == null) {
+            synchronized (this) {
+                if (mHandler == null) {
+                    mHandler =
+                            new Handler(
+                                    Looper.getMainLooper(), null /* callback */, true /* async */);
+                }
+            }
+        }
+        return mHandler;
+    }
 
     /**
      * Key used to retrieve the service version (as a {@code long}) from the {@link
@@ -72,16 +97,25 @@ public abstract class OnDeviceIntelligenceGatewayService extends Service {
                 @Override
                 public void getServiceDetails(
                         IOnDeviceIntelligenceGatewayServiceCallback callback) {
-                    try {
-                        IBinder binder = OnDeviceIntelligenceGatewayService.this.onBindGateway();
-                        PersistableBundle serviceMetadata =
-                                OnDeviceIntelligenceGatewayService.this.onGetServiceMetadata();
-                        callback.onServiceDetailsReceived(binder, serviceMetadata);
-                    } catch (RemoteException e) {
-                        Slog.e(TAG, "Error returning service details", e);
-                    }
+                    Objects.requireNonNull(callback);
+                    getHandler()
+                            .executeOrSendMessage(
+                                    obtainMessage(
+                                            OnDeviceIntelligenceGatewayService::onGetServiceDetails,
+                                            OnDeviceIntelligenceGatewayService.this,
+                                            callback));
                 }
             };
+
+    private void onGetServiceDetails(IOnDeviceIntelligenceGatewayServiceCallback callback) {
+        try {
+            IBinder binder = onBindGateway();
+            PersistableBundle serviceMetadata = onGetServiceMetadata();
+            callback.onServiceDetailsReceived(binder, serviceMetadata);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Error returning service details", e);
+        }
+    }
 
     /**
      * Returns the custom Binder implementation of the AI service. OEMs must override this method to
