@@ -7317,7 +7317,6 @@ public abstract class Context {
      * @see #getSystemService(String)
      * @see android.service.chooser.ChooserManager
      */
-    @FlaggedApi(android.service.chooser.Flags.FLAG_INTERACTIVE_CHOOSER)
     public static final String CHOOSER_SERVICE = "chooser";
 
     /**
