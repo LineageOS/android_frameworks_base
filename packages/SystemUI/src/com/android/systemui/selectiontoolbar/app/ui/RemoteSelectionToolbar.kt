@@ -472,7 +472,7 @@ class RemoteSelectionToolbar(
     /** Dismiss the specified selection toolbar. */
     override fun dismiss(uid: Int) {
         debugLog("dismiss for uid: $uid")
-        textClassifier.cancel()
+        textClassifier.destroy()
         classificationPendingIntent = null
         lastShowInfo = null
         if (state == TOOLBAR_STATE_DISMISSED) {
@@ -1910,6 +1910,11 @@ internal class SelectionTextClassifier(
     fun cancel() {
         activeFuture?.cancel(true)
         sequenceNumber = Int.MAX_VALUE
+    }
+
+    fun destroy() {
+        cancel()
+        executor.shutdown()
     }
 }
 
