@@ -675,6 +675,110 @@ public class ViewRootImplTest {
         });
     }
 
+    @Test
+    public void windowFocusChanged_withRightDirection_requestsFocusInDirection() {
+        final View[] views = new View[2];
+        LinearLayout layout = new LinearLayout(sContext);
+        layout.setOrientation(LinearLayout.HORIZONTAL);
+        sInstrumentation.runOnMainSync(() -> {
+            views[0] = new View(sContext);
+            views[0].setFocusable(true);
+            views[0].setFocusableInTouchMode(true);
+            views[0].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            views[1] = new View(sContext);
+            views[1].setFocusable(true);
+            views[1].setFocusableInTouchMode(true);
+            views[1].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            layout.addView(views[0]);
+            layout.addView(views[1]);
+        });
+        attachViewToWindow(layout);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl = layout.getViewRootImpl();
+            layout.clearFocus();
+            views[0].requestFocus();
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(true, View.FOCUS_RIGHT);
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            assertThat(views[0].isFocused()).isTrue();
+        });
+    }
+
+    @Test
+    public void windowFocusChanged_withDownDirection_requestsFocusInDirection() {
+        final View[] views = new View[2];
+        LinearLayout layout = new LinearLayout(sContext);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        sInstrumentation.runOnMainSync(() -> {
+            views[0] = new View(sContext);
+            views[0].setFocusable(true);
+            views[0].setFocusableInTouchMode(true);
+            views[0].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            views[1] = new View(sContext);
+            views[1].setFocusable(true);
+            views[1].setFocusableInTouchMode(true);
+            views[1].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            layout.addView(views[0]);
+            layout.addView(views[1]);
+        });
+        attachViewToWindow(layout);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl = layout.getViewRootImpl();
+            layout.clearFocus();
+            views[0].requestFocus();
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(true, View.FOCUS_DOWN);
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            assertThat(views[0].isFocused()).isTrue();
+        });
+    }
+
+    @Test
+    public void windowFocusChanged_withUpDirection_andNullFocus_requestsFocusInDirection() {
+        final View[] views = new View[2];
+        LinearLayout layout = new LinearLayout(sContext);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        sInstrumentation.runOnMainSync(() -> {
+            views[0] = new View(sContext);
+            views[0].setFocusable(true);
+            views[0].setFocusableInTouchMode(true);
+            views[0].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            views[1] = new View(sContext);
+            views[1].setFocusable(true);
+            views[1].setFocusableInTouchMode(true);
+            views[1].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            layout.addView(views[0]);
+            layout.addView(views[1]);
+        });
+        attachViewToWindow(layout);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl = layout.getViewRootImpl();
+            layout.clearFocus();
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(true, View.FOCUS_UP);
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            assertThat(views[1].isFocused()).isTrue();
+        });
+    }
+
     /**
      * When window is in ambient mode, keys should be dropped
      */
