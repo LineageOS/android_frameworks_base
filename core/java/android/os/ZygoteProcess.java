@@ -304,7 +304,8 @@ public class ZygoteProcess implements IZygoteProcess {
     @Override
     public final Process.ProcessStartResult start(@NonNull final String processClass,
                                                   final String niceName,
-                                                  int uid, int gid, @Nullable int[] gids,
+                                                  int uid, int cgroupUid, int gid,
+                                                  @Nullable int[] gids,
                                                   int runtimeFlags, int mountExternal,
                                                   int targetSdkVersion,
                                                   @Nullable String seInfo,
@@ -333,7 +334,7 @@ public class ZygoteProcess implements IZygoteProcess {
         }
 
         try {
-            return startViaZygote(processClass, niceName, uid, gid, gids,
+            return startViaZygote(processClass, niceName, uid, cgroupUid, gid, gids,
                     runtimeFlags, mountExternal, targetSdkVersion, seInfo,
                     abi, instructionSet, appDataDir, invokeWith, /*startChildZygote=*/ false,
                     packageName, zygotePolicyFlags, isTopApp, disabledCompatChanges,
@@ -592,8 +593,8 @@ public class ZygoteProcess implements IZygoteProcess {
      */
     private Process.ProcessStartResult startViaZygote(@NonNull final String processClass,
                                                       @Nullable final String niceName,
-                                                      final int uid, final int gid,
-                                                      @Nullable final int[] gids,
+                                                      final int uid, final int cgroupUid,
+                                                      final int gid, @Nullable final int[] gids,
                                                       int runtimeFlags, int mountExternal,
                                                       int targetSdkVersion,
                                                       @Nullable String seInfo,
@@ -765,6 +766,8 @@ public class ZygoteProcess implements IZygoteProcess {
 
             argsForZygote.add(sb.toString());
         }
+
+        argsForZygote.add(Zygote.CGROUP_UID_ARG + cgroupUid);
 
         argsForZygote.add(processClass);
 
@@ -1298,7 +1301,7 @@ public class ZygoteProcess implements IZygoteProcess {
         try {
             // We will bind mount app data dirs so app zygote can't access /data/data, while
             // we don't need to bind mount storage dirs as /storage won't be mounted.
-            result = startViaZygote(processClass, niceName, uid, gid,
+            result = startViaZygote(processClass, niceName, uid, uid, gid,
                     gids, runtimeFlags, 0 /* mountExternal */, 0 /* targetSdkVersion */, seInfo,
                     abi, instructionSet, null /* appDataDir */, null /* invokeWith */,
                     true /* startChildZygote */, null /* packageName */,

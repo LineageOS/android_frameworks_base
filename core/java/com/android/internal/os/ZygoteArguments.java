@@ -64,6 +64,12 @@ public class ZygoteArguments {
     boolean mUidSpecified;
 
     /**
+     * from --cgroup-uid
+     */
+    int mCgroupUid = -1;
+    boolean mCgroupUidSpecified;
+
+    /**
      * from --setgid
      */
     int mGid = 0;
@@ -309,6 +315,13 @@ public class ZygoteArguments {
                 }
                 mUidSpecified = true;
                 mUid = Integer.parseInt(getAssignmentValue(arg));
+            } else if (arg.startsWith(Zygote.CGROUP_UID_ARG)) {
+                if (mCgroupUidSpecified) {
+                    throw new IllegalArgumentException(
+                        "Duplicate arg specified");
+                }
+                mCgroupUidSpecified = true;
+                mCgroupUid = Integer.parseInt(getAssignmentValue(arg));
             } else if (arg.startsWith("--setgid=")) {
                 if (mGidSpecified) {
                     throw new IllegalArgumentException(
@@ -529,6 +542,10 @@ public class ZygoteArguments {
                 throw new IllegalArgumentException("--start-child-zygote specified "
                         + "without " + Zygote.CHILD_ZYGOTE_SOCKET_NAME_ARG);
             }
+        }
+
+        if (!mCgroupUidSpecified) {
+            mCgroupUid = mUid;
         }
     }
 
