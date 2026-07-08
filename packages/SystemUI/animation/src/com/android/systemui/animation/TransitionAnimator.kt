@@ -327,16 +327,18 @@ class TransitionAnimator(
      * spring-based animation. It should be selected based on the position of the start state
      * relative to the end state, to prevent any of the bounds from overshooting the target.
      */
-    internal enum class AnimationPivot {
-        CENTER,
-        LEFT,
-        TOP_LEFT,
-        TOP,
-        TOP_RIGHT,
-        RIGHT,
-        BOTTOM_RIGHT,
-        BOTTOM,
-        BOTTOM_LEFT,
+    internal class AnimationPivot(
+        val useLeft: Boolean = false,
+        val useTop: Boolean = false,
+        val useRight: Boolean = false,
+        val useBottom: Boolean = false,
+    ) {
+        init {
+            check((!useLeft || !useRight) && (!useTop || !useBottom)) {
+                "The pivot cannot be on opposite edges at the same time: [useLeft=$useLeft, " +
+                    "useTop=$useTop, useRight=$useRight, useBottom=$useBottom]."
+            }
+        }
     }
 
     /** Supported [SpringState] properties with getters and setters to update them. */
@@ -552,6 +554,9 @@ class TransitionAnimator(
      * using it for the initial momentum will be used instead of the default interpolators. In this
      * case, [startFrameTime] (if non-negative) represents the frame time at which the springs
      * should be started.
+     *
+     * If [useDynamicPivot] is true, an [AnimationPivot] will be automatically selected to guide the
+     * behavior of the springs (if applicable). Otherwise, the center will be used.
      */
     fun startAnimation(
         controller: Controller,
@@ -831,60 +836,43 @@ class TransitionAnimator(
         useDynamicPivot: Boolean = false,
     ): Animation {
         var endState = startState
-        var pivot = AnimationPivot.CENTER
+        var pivot = AnimationPivot()
 
         /** Recalculates the end state and the animation pivot. */
         fun updateEndStateAndPivot() {
             endState = calculateEndState()
 
             if (!useDynamicPivot) {
-                pivot = AnimationPivot.CENTER
+                pivot = AnimationPivot()
                 return
             }
 
-            val useTopPivot =
-                endState.height < startState.height &&
-                    endState.top > startState.top &&
-                    endState.bottom > startState.bottom
-            val useBottomPivot =
-                endState.height < startState.height &&
-                    endState.top < startState.top &&
-                    endState.bottom < startState.bottom
-            val useLeftPivot =
-                endState.width < startState.width &&
-                    endState.left > startState.left &&
-                    endState.right > startState.right
-            val useRightPivot =
-                endState.width < startState.width &&
-                    endState.left < startState.left &&
-                    endState.right < startState.right
-            pivot =
-                when {
-                    useLeftPivot && useTopPivot -> AnimationPivot.TOP_LEFT
-                    useTopPivot && useRightPivot -> AnimationPivot.TOP_RIGHT
-                    useRightPivot && useBottomPivot -> AnimationPivot.BOTTOM_RIGHT
-                    useBottomPivot && useLeftPivot -> AnimationPivot.BOTTOM_LEFT
-                    useLeftPivot -> AnimationPivot.LEFT
-                    useTopPivot -> AnimationPivot.TOP
-                    useRightPivot -> AnimationPivot.RIGHT
-                    useBottomPivot -> AnimationPivot.BOTTOM
-                    else -> AnimationPivot.CENTER
-                }
+            val useTop = endState.top > startState.top && endState.bottom > startState.bottom
+            val useBottom = endState.top < startState.top && endState.bottom < startState.bottom
+            val useLeft = endState.left > startState.left && endState.right > startState.right
+            val useRight = endState.left < startState.left && endState.right < startState.right
+            pivot = AnimationPivot(useLeft, useTop, useRight, useBottom)
         }
 
         /** Extracts a set of coordinates from [state] representing the [pivot] point. */
         fun extractPivotAttributes(state: State, pivot: AnimationPivot): Pair<Float, Float> {
-            return when (pivot) {
-                AnimationPivot.LEFT -> Pair(state.left.toFloat(), state.centerY)
-                AnimationPivot.TOP_LEFT -> Pair(state.left.toFloat(), state.top.toFloat())
-                AnimationPivot.TOP -> Pair(state.centerX, state.top.toFloat())
-                AnimationPivot.TOP_RIGHT -> Pair(state.right.toFloat(), state.top.toFloat())
-                AnimationPivot.RIGHT -> Pair(state.right.toFloat(), state.centerY)
-                AnimationPivot.BOTTOM_RIGHT -> Pair(state.right.toFloat(), state.bottom.toFloat())
-                AnimationPivot.BOTTOM -> Pair(state.centerX, state.bottom.toFloat())
-                AnimationPivot.BOTTOM_LEFT -> Pair(state.left.toFloat(), state.bottom.toFloat())
-                AnimationPivot.CENTER -> Pair(state.centerX, state.centerY)
-            }
+            val x =
+                if (pivot.useLeft) {
+                    state.left.toFloat()
+                } else if (pivot.useRight) {
+                    state.right.toFloat()
+                } else {
+                    state.centerX
+                }
+            val y =
+                if (pivot.useTop) {
+                    state.top.toFloat()
+                } else if (pivot.useBottom) {
+                    state.bottom.toFloat()
+                } else {
+                    state.centerY
+                }
+            return Pair(x, y)
         }
 
         var springX: SpringAnimation? = null
@@ -939,74 +927,24 @@ class TransitionAnimator(
             val height =
                 MathUtils.lerp(startState.height.toFloat(), endState.height.toFloat(), state.scale)
 
-            val left: Float
-            val top: Float
-            val right: Float
-            val bottom: Float
-
-            when (pivot) {
-                AnimationPivot.LEFT -> {
-                    left = state.x
-                    top = state.y - height / 2
-                    right = state.x + width
-                    bottom = state.y + height / 2
-                }
-
-                AnimationPivot.TOP_LEFT -> {
-                    left = state.x
-                    top = state.y
-                    right = state.x + width
-                    bottom = state.y + height
-                }
-
-                AnimationPivot.TOP -> {
-                    left = state.x - width / 2
-                    top = state.y
-                    right = state.x + width / 2
-                    bottom = state.y + height
-                }
-
-                AnimationPivot.TOP_RIGHT -> {
-                    left = state.x - width
-                    top = state.y
-                    right = state.x
-                    bottom = state.y + height
-                }
-
-                AnimationPivot.RIGHT -> {
-                    left = state.x - width
-                    top = state.y - height / 2
-                    right = state.x
-                    bottom = state.y + height / 2
-                }
-
-                AnimationPivot.BOTTOM_RIGHT -> {
-                    left = state.x - width
-                    top = state.y - height
-                    right = state.x
-                    bottom = state.y
-                }
-
-                AnimationPivot.BOTTOM -> {
-                    left = state.x - width / 2
-                    top = state.y - height
-                    right = state.x + width / 2
-                    bottom = state.y
-                }
-
-                AnimationPivot.BOTTOM_LEFT -> {
-                    left = state.x
-                    top = state.y - height
-                    right = state.x + width
-                    bottom = state.y
-                }
-
-                AnimationPivot.CENTER -> {
-                    left = state.x - width / 2
-                    top = state.y - height / 2
-                    right = state.x + width / 2
-                    bottom = state.y + height / 2
-                }
+            // Initiate assuming center pivot, and update each bound if applicable.
+            var left = state.x - width / 2
+            var top = state.y - height / 2
+            var right = state.x + width / 2
+            var bottom = state.y + height / 2
+            if (pivot.useLeft) {
+                left = state.x
+                right = state.x + width
+            } else if (pivot.useRight) {
+                left = state.x - width
+                right = state.x
+            }
+            if (pivot.useTop) {
+                top = state.y
+                bottom = state.y + height
+            } else if (pivot.useBottom) {
+                top = state.y - height
+                bottom = state.y
             }
 
             val newState =
