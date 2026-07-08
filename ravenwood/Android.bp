@@ -184,6 +184,7 @@ java_library {
         ":framework-configinfrastructure-ravenwood-sources",
         ":framework-ravenwood-sources",
         ":libcore-ravenwood-sources",
+        ":icu-ravenwood-sources",
         ":services.fakes-sources",
         ":ravenwood-test-annotations",
         "runtime/src-ravenwood-junit-impl/**/*.java",
@@ -294,6 +295,8 @@ cc_library_host_shared {
         "libinput",
         "libandroid_runtime_ravenwood",
         "libjavacore-ravenwood",
+        "libicu_jni-ravenwood",
+        "libicuuc",
     ],
 }
 
@@ -601,6 +604,18 @@ filegroup {
     visibility: ["//visibility:private"],
 }
 
+filegroup {
+    name: "ravenwood-tzdata",
+    device_first_srcs: [
+        ":apex_tz_version_ver10",
+        ":apex_tzdata_ver10",
+        ":apex_tzlookup.xml_ver10",
+        ":apex_telephonylookup.xml_ver10",
+        ":apex_icu_res_files_ver10",
+    ],
+    visibility: ["//visibility:private"],
+}
+
 // The libraries listed in ravenwood-runtime.* should be in sync with
 // texts/ravenwood-classpath.txt.
 // ravenwood-classpath.txt determines the order of the jar files in the classpath.
@@ -683,6 +698,10 @@ android_ravenwood_libgroup {
         {
             path: "keymaps",
             srcs: [":ravenwood-keyboard-files"],
+        },
+        {
+            path: "tzdata",
+            srcs: [":ravenwood-tzdata"],
         },
     ],
     subruntimes: [

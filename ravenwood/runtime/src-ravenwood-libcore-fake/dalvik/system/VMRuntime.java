@@ -21,7 +21,7 @@ package dalvik.system;
 
 import android.platform.test.ravenwood.RavenwoodVmState;
 
-import com.android.ravenwood.OpenJdkWorkaround;
+import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 
 import java.lang.reflect.Array;
 

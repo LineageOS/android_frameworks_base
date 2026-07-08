@@ -18,8 +18,10 @@
 #include <android_runtime/AndroidRuntime.h>
 #include <android_view_KeyCharacterMap.h>
 #include <utils/misc.h>
-#include <unicode/utypes.h>
 #include <nativehelper/ScopedUtfChars.h>
+
+#include <unicode/putil.h>
+#include <unicode/utypes.h>
 
 #include "jni_helper.h"
 
@@ -50,6 +52,17 @@ static void initFrameworkNativeCode(JNIEnv* env, jclass, jstring javaRuntimePath
 
     runtime.onVmCreated(env);
     runtime.start("RavenwoodRuntime", args, false);
+
+    auto tzPath = std::string(runtimePath.c_str()) + "tzdata";
+    UErrorCode status = U_ZERO_ERROR;
+    u_setTimeZoneFilesDirectory(tzPath.c_str(), &status);
+    if (U_FAILURE(status)) {
+        ALOGE("Failed to set timezone files directory to %s: %s",
+              tzPath.c_str(), u_errorName(status));
+    }
+
+    extern void register_libicu_jni(JNIEnv*);
+    register_libicu_jni(env);
 }
 
 // Creates a KeyCharacterMap from a key character map file

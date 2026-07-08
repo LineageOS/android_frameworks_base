@@ -21,7 +21,8 @@ import android.system.OsConstants;
 import android.system.StructStat;
 import android.util.Log;
 
-import com.android.ravenwood.OpenJdkWorkaround;
+import com.android.icu.util.ExtendedTimeZone;
+import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 
 import org.apache.harmony.xml.parsers.DocumentBuilderFactoryImpl;
 
@@ -36,6 +37,7 @@ import java.net.Socket;
 import java.net.SocketImpl;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.regex.Pattern;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -50,6 +52,11 @@ public class RavenwoodJdkPatch {
     public static final InetAddress Inet4Address_LOOPBACK;
     public static final InetAddress Inet4Address_ALL;
     private static final String SYSTEM_TAG = "System";
+
+    /**
+     * Implements DateFormat#is24Hour
+     */
+    public static Boolean DateFormat_is24Hour;
 
     static {
         try {
@@ -251,5 +258,20 @@ public class RavenwoodJdkPatch {
      */
     public static String getHostAddress(Inet4Address addr) {
         return getHostAddress((InetAddress) addr);
+    }
+
+    /**
+     * Implements java.text.DateFormat.set24HourTimePref(Boolean)
+     */
+    public static void set24HourTimePref(Boolean is24Hour) {
+        DateFormat_is24Hour = is24Hour;
+    }
+
+    /**
+     * Implements java.util.TimeZone.setDefault(TimeZone)
+     */
+    public static void setDefaultTimeZone(TimeZone zone) {
+        TimeZone.setDefault(zone);
+        ExtendedTimeZone.clearDefaultTimeZone();
     }
 }

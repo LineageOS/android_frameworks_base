@@ -13,25 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.ravenwood;
+package com.android.ravenwood.jdkpatch;
 
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 
 /**
- * FileOutputStream tracking fd ownership, emulating libcore behavior.
+ * FileInputStream tracking fd ownership, emulating libcore behavior.
  */
-public class RavenwoodFileOutputStream extends FileOutputStream {
+public class FileInputStream extends java.io.FileInputStream {
 
     private final boolean mIsFdOwner;
 
     /**
      * {@inheritDoc}
      */
-    public RavenwoodFileOutputStream(String name) throws FileNotFoundException {
+    public FileInputStream(String name) throws FileNotFoundException {
         super(name);
         mIsFdOwner = true;
     }
@@ -39,15 +38,7 @@ public class RavenwoodFileOutputStream extends FileOutputStream {
     /**
      * {@inheritDoc}
      */
-    public RavenwoodFileOutputStream(String name, boolean append) throws FileNotFoundException {
-        super(name, append);
-        mIsFdOwner = true;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public RavenwoodFileOutputStream(File file) throws FileNotFoundException {
+    public FileInputStream(File file) throws FileNotFoundException {
         super(file);
         mIsFdOwner = true;
     }
@@ -55,22 +46,14 @@ public class RavenwoodFileOutputStream extends FileOutputStream {
     /**
      * {@inheritDoc}
      */
-    public RavenwoodFileOutputStream(File file, boolean append) throws FileNotFoundException {
-        super(file, append);
-        mIsFdOwner = true;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public RavenwoodFileOutputStream(FileDescriptor fdObj) {
+    public FileInputStream(FileDescriptor fdObj) {
         this(fdObj, false);
     }
 
     /**
      * {@inheritDoc}
      */
-    public RavenwoodFileOutputStream(FileDescriptor fdObj, boolean isFdOwner) {
+    public FileInputStream(FileDescriptor fdObj, boolean isFdOwner) {
         super(fdObj);
         this.mIsFdOwner = isFdOwner;
     }

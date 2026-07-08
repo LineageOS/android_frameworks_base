@@ -25,7 +25,6 @@ import android.app.RavenwoodAppDriver;
 import android.util.Log;
 import android.util.Pair;
 
-import com.android.ravenwood.RavenwoodRuntimeNative;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 
 import org.junit.runner.Description;

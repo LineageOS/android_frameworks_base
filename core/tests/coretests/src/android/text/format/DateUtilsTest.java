@@ -117,7 +117,8 @@ public class DateUtilsTest {
     }
 
     @Test
-    @DisabledOnRavenwood(reason = "DateFormat.set24HourTimePref is not available on host JVM")
+    @DisabledOnRavenwood(reason = "ICU/JDK formatting mismatch "
+            + "(space vs narrow no-break space before AM/PM)")
     public void testFormatSameDayTime() {
         // This test assumes a default DateFormat.is24Hour setting.
         DateFormat.set24HourTimePref(null);

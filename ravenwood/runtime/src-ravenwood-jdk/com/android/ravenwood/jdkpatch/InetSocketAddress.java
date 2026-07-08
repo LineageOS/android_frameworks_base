@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.ravenwood;
+package com.android.ravenwood.jdkpatch;
 
 import com.android.ravenwood.common.SneakyThrow;
 
@@ -22,16 +22,19 @@ import org.objenesis.instantiator.ObjectInstantiator;
 
 import java.lang.reflect.Field;
 import java.net.InetAddress;
-import java.net.InetSocketAddress;
 
-public class RavenwoodInetSocketAddress extends InetSocketAddress {
+/**
+ * Add a default constructor to {@link java.net.InetSocketAddress} that
+ * is meant to have its internal replaced by native code.
+ */
+public class InetSocketAddress extends java.net.InetSocketAddress {
 
     private static final Field sHolderRef;
     private static final ObjectInstantiator<?> sHolderBuilder;
 
     static {
         try {
-            sHolderRef = InetSocketAddress.class.getDeclaredField("holder");
+            sHolderRef = java.net.InetSocketAddress.class.getDeclaredField("holder");
             sHolderRef.setAccessible(true);
 
             var clz = Class.forName("java.net.InetSocketAddress$InetSocketAddressHolder");
@@ -42,9 +45,10 @@ public class RavenwoodInetSocketAddress extends InetSocketAddress {
         }
     }
 
-    public RavenwoodInetSocketAddress() {
+    public InetSocketAddress() {
         this(0);
         // To be more accurate to the libcore implementation, replace the holder field
+        // with a completely empty instance.
         try {
             sHolderRef.set(this, sHolderBuilder.newInstance());
         } catch (IllegalAccessException e) {
@@ -52,15 +56,15 @@ public class RavenwoodInetSocketAddress extends InetSocketAddress {
         }
     }
 
-    public RavenwoodInetSocketAddress(int port) {
+    public InetSocketAddress(int port) {
         super(port);
     }
 
-    public RavenwoodInetSocketAddress(InetAddress addr, int port) {
+    public InetSocketAddress(InetAddress addr, int port) {
         super(addr, port);
     }
 
-    public RavenwoodInetSocketAddress(String hostname, int port) {
+    public InetSocketAddress(String hostname, int port) {
         super(hostname, port);
     }
 }

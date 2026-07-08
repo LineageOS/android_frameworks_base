@@ -26,10 +26,10 @@ import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.ravenwood.OpenJdkWorkaround;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
 import com.android.ravenwood.common.StackTrace;
+import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 
 import org.junit.AssumptionViolatedException;
 import org.junit.runner.Description;

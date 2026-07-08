@@ -19,7 +19,7 @@
 #include <nativehelper/JNIHelp.h>
 
 constexpr const char* kRunnerState = "android/platform/test/ravenwood/RavenwoodRunnerState";
-constexpr const char* kRuntimeNative = "com/android/ravenwood/RavenwoodRuntimeNative";
+constexpr const char* kRuntimeNative = "android/platform/test/ravenwood/RavenwoodRuntimeNative";
 constexpr const char* kNativeLoader = "android/platform/test/ravenwood/RavenwoodNativeLoader";
 constexpr const char* kVmState =
         "android/platform/test/ravenwood/RavenwoodVmState";
