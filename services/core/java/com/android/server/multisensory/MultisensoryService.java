@@ -77,8 +77,6 @@ public class MultisensoryService extends IMultisensoryService.Stub {
         public void onBootPhase(int phase) {
             if (phase == SystemService.PHASE_DEVICE_SPECIFIC_SERVICES_READY) {
                 mService.initialize();
-            } else if (phase == SystemService.PHASE_BOOT_COMPLETED) {
-                mService.onBootCompleted();
             }
         }
     }
@@ -108,18 +106,6 @@ public class MultisensoryService extends IMultisensoryService.Stub {
     /** Return whether the service has initialized */
     public boolean isInitialized() {
         return mServiceScope != null;
-    }
-
-    @VisibleForTesting
-    void onBootCompleted() {
-        Trace.traceBegin(TRACE_TAG_VIBRATOR, "MultisensoryService#onBootCompleted");
-        try {
-            if (isInitialized()) {
-                mServiceScope.onBootCompleted();
-            }
-        } finally {
-            Trace.traceEnd(TRACE_TAG_VIBRATOR);
-        }
     }
 
     @Override
