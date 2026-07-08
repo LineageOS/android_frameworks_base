@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.quickactions.ui.compose
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -35,10 +34,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -130,98 +133,111 @@ fun QuickActionPopupChip(
         textIsHovered = false
         widthModifier = Modifier
     }
-    val indication = if (hoveredState) null else LocalIndication.current
     val chipShape = RoundedCornerShape(cornerRadius)
+    val indication =
+        if (hoveredState) {
+            null
+        } else {
+            ripple(focusRingShape = chipShape)
+        }
     val chipBackgroundColor =
         colors.chipBackground(isSelected = isSelected, colorScheme = MaterialTheme.colorScheme)
 
-    // Use a Box with `fillMaxHeight` to create a larger click surface for the chip. The visible
-    // height of the chip is determined by the height of the background of the Row below. The
-    // `indication` for Clicks is applied in the Row below as well.
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            modifier
-                .minimumInteractiveComponentSize()
-                .contentDescription(contentDescription)
-                .clickable(
-                    onClick = onClick,
-                    indication = null,
-                    interactionSource = interactionSource,
-                )
-                .semantics { isTraversalGroup = true },
+    // TODO(b/507561771): The M3 focus ring config will be removed after the flag is
+    // enabled
+    CompositionLocalProvider(
+        LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // Use a Box with `fillMaxHeight` to create a larger click surface for the chip. The visible
+        // height of the chip is determined by the height of the background of the Row below. The
+        // `indication` for Clicks is applied in the Row below as well.
+        Box(
+            contentAlignment = Alignment.Center,
             modifier =
-                Modifier.height(dimensionResource(R.dimen.ongoing_appops_chip_height))
-                    .then(widthModifier)
-                    .clip(chipShape)
-                    .background(chipBackgroundColor)
-                    .border(
-                        width = dimensionResource(id = R.dimen.ongoing_activity_chip_outline_width),
-                        color =
-                            colors.chipOutline(
-                                isSelected = isSelected,
-                                colorScheme = MaterialTheme.colorScheme,
-                            ),
-                        shape = chipShape,
+                modifier
+                    .minimumInteractiveComponentSize()
+                    .contentDescription(contentDescription)
+                    .clickable(
+                        onClick = onClick,
+                        indication = null,
+                        interactionSource = interactionSource,
                     )
-                    .indication(interactionSource, indication)
-                    .padding(horizontalPadding),
+                    .semantics { isTraversalGroup = true },
         ) {
-            ChipIcons(
-                chipIcons = chipIcons,
-                colors = colors,
-                isSelected = isSelected,
-                iconSize = resolvedIconSize,
-            )
-
-            when (chipContent) {
-                is PopupChipContent.Text -> {
-                    ChipText(
-                        text = chipContent.text,
-                        colors = colors,
-                        isSelected = isSelected,
-                        modifier =
-                            if (useUpdatedMediaChip) Modifier.weight(1f, fill = false)
-                            else Modifier,
-                        textStyle = textStyle,
-                        isHovered = textIsHovered,
-                        useUpdatedMediaChip = useUpdatedMediaChip,
-                    )
-                }
-                is PopupChipContent.Timer -> {
-                    val timerState =
-                        rememberChronometerState(
-                            chronometer = chipContent.chronometer,
-                            timeSource = chipContent.timeSource,
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier.height(dimensionResource(R.dimen.ongoing_appops_chip_height))
+                        .then(widthModifier)
+                        .clip(chipShape)
+                        .background(chipBackgroundColor)
+                        .border(
+                            width =
+                                dimensionResource(id = R.dimen.ongoing_activity_chip_outline_width),
+                            color =
+                                colors.chipOutline(
+                                    isSelected = isSelected,
+                                    colorScheme = MaterialTheme.colorScheme,
+                                ),
+                            shape = chipShape,
                         )
-                    timerState.currentTimeText?.let {
+                        .indication(interactionSource, indication)
+                        .padding(horizontalPadding),
+            ) {
+                ChipIcons(
+                    chipIcons = chipIcons,
+                    colors = colors,
+                    isSelected = isSelected,
+                    iconSize = resolvedIconSize,
+                )
+
+                when (chipContent) {
+                    is PopupChipContent.Text -> {
                         ChipText(
-                            text = it,
+                            text = chipContent.text,
                             colors = colors,
                             isSelected = isSelected,
-                            textStyle =
-                                MaterialTheme.typography.labelLarge.copy(
-                                    fontFeatureSettings = "tnum"
+                            modifier =
+                                if (useUpdatedMediaChip) Modifier.weight(1f, fill = false)
+                                else Modifier,
+                            textStyle = textStyle,
+                            isHovered = textIsHovered,
+                            useUpdatedMediaChip = useUpdatedMediaChip,
+                        )
+                    }
+                    is PopupChipContent.Timer -> {
+                        val timerState =
+                            rememberChronometerState(
+                                chronometer = chipContent.chronometer,
+                                timeSource = chipContent.timeSource,
+                            )
+                        timerState.currentTimeText?.let {
+                            ChipText(
+                                text = it,
+                                colors = colors,
+                                isSelected = isSelected,
+                                textStyle =
+                                    MaterialTheme.typography.labelLarge.copy(
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                            )
+                        }
+                    }
+                    is PopupChipContent.IconOnly -> {
+                        Icon(
+                            icon = chipContent.icon,
+                            modifier =
+                                Modifier.size(13.3.dp).clip(CircleShape).clickable { onClick() },
+                            tint =
+                                colors.chipContent(
+                                    isSelected = isSelected,
+                                    colorScheme = MaterialTheme.colorScheme,
                                 ),
                         )
                     }
+                    null -> {}
                 }
-                is PopupChipContent.IconOnly -> {
-                    Icon(
-                        icon = chipContent.icon,
-                        modifier = Modifier.size(13.3.dp).clip(CircleShape).clickable { onClick() },
-                        tint =
-                            colors.chipContent(
-                                isSelected = isSelected,
-                                colorScheme = MaterialTheme.colorScheme,
-                            ),
-                    )
-                }
-                null -> {}
             }
         }
     }
@@ -304,16 +320,20 @@ private fun ChipIcons(
 ) {
     val iconBackgroundColor =
         colors.iconBackground(isSelected = isSelected, colorScheme = MaterialTheme.colorScheme)
-
     for (chipIcon in chipIcons) {
-
+        val iconInteractionSource = remember(chipIcon) { MutableInteractionSource() }
         Icon(
             icon = chipIcon.icon,
             modifier =
                 Modifier.size(iconSize)
                     .thenIf(chipIcon.onClick != null) {
                         Modifier.clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = chipIcon.onClick!!)
+                            .clickable(
+                                onClick = chipIcon.onClick!!,
+                                role = Role.Button,
+                                interactionSource = iconInteractionSource,
+                                indication = ripple(focusRingShape = CircleShape),
+                            )
                     }
                     .thenIf(chipIcon.isHighlighted && iconBackgroundColor != Color.Unspecified) {
                         Modifier.background(color = iconBackgroundColor, shape = CircleShape)
