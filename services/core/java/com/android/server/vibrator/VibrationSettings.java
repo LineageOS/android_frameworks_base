@@ -66,6 +66,7 @@ import android.os.Vibrator;
 import android.os.Vibrator.VibrationIntensity;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.Flags;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.provider.Settings;
@@ -363,6 +364,14 @@ final class VibrationSettings {
      */
     public int getRampDownDuration() {
         return mVibrationConfig.getRampDownDurationMs();
+    }
+
+    /**
+     * Returns the configured primary vibrator ID, or -1 if none is configured. Respects the
+     * multi-motor primary routing flag.
+     */
+    public int getPrimaryVibratorId() {
+        return Flags.multiMotorPrimaryRouting() ? mVibrationConfig.getPrimaryVibratorId() : -1;
     }
 
     /**

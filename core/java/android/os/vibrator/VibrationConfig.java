@@ -67,6 +67,7 @@ public class VibrationConfig {
 
     private final float mHapticChannelMaxVibrationAmplitude;
     private final int mDefaultVibrationAmplitude;
+    private final int mPrimaryVibratorId;
     private final int mRampDownDurationMs;
     private final int mRequestVibrationParamsTimeoutMs;
     private final int[] mRequestVibrationParamsForUsages;
@@ -101,6 +102,7 @@ public class VibrationConfig {
     @Hide
     public VibrationConfig(@NonNull Builder builder) {
         mDefaultVibrationAmplitude = builder.mDefaultVibrationAmplitude;
+        mPrimaryVibratorId = builder.mPrimaryVibratorId;
         mHapticChannelMaxVibrationAmplitude = builder.mHapticChannelMaxVibrationAmplitude;
         mRampDownDurationMs = builder.mRampDownDurationMs;
         mRequestVibrationParamsTimeoutMs = builder.mRequestVibrationParamsTimeoutMs;
@@ -207,6 +209,11 @@ public class VibrationConfig {
             return DEFAULT_AMPLITUDE;
         }
         return mDefaultVibrationAmplitude;
+    }
+
+    /** Return the device primary vibrator ID. */
+    public int getPrimaryVibratorId() {
+        return mPrimaryVibratorId;
     }
 
     /**
@@ -382,6 +389,7 @@ public class VibrationConfig {
         return "VibrationConfig{"
                 + "mIgnoreVibrationsOnWirelessCharger=" + mIgnoreVibrationsOnWirelessCharger
                 + ", mDefaultVibrationAmplitude=" + mDefaultVibrationAmplitude
+                + ", mPrimaryVibratorId=" + mPrimaryVibratorId
                 + ", mHapticChannelMaxVibrationAmplitude=" + mHapticChannelMaxVibrationAmplitude
                 + ", mRampDownDurationMs=" + mRampDownDurationMs
                 + ", mRequestVibrationParamsForUsages="
@@ -441,6 +449,7 @@ public class VibrationConfig {
     public static final class Builder {
         private float mHapticChannelMaxVibrationAmplitude;
         private int mDefaultVibrationAmplitude;
+        private int mPrimaryVibratorId;
         private int mRampDownDurationMs;
         private int mRequestVibrationParamsTimeoutMs;
         private int[] mRequestVibrationParamsForUsages;
@@ -471,6 +480,8 @@ public class VibrationConfig {
             mDefaultVibrationAmplitude = loadInteger(resources,
                     com.android.internal.R.integer.config_defaultVibrationAmplitude,
                     DEFAULT_AMPLITUDE);
+            mPrimaryVibratorId = loadInteger(resources,
+                    com.android.internal.R.integer.config_primaryVibratorId, -1);
             mHapticChannelMaxVibrationAmplitude = loadFloat(resources,
                     com.android.internal.R.dimen.config_hapticChannelMaxVibrationAmplitude);
             mRampDownDurationMs = loadInteger(resources,
@@ -513,6 +524,10 @@ public class VibrationConfig {
 
         public void setDefaultVibrationAmplitude(int amplitude) {
             mDefaultVibrationAmplitude = amplitude;
+        }
+
+        public void setPrimaryVibratorId(int primaryVibratorId) {
+            mPrimaryVibratorId = primaryVibratorId;
         }
 
         public void setHapticChannelMaxVibrationAmplitude(float amplitude) {

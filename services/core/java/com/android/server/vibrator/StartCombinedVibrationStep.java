@@ -31,6 +31,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -133,7 +134,7 @@ final class StartCombinedVibrationStep extends Step {
         for (int i = 0; i < vibratorCount; i++) {
             steps[i] =
                     conductor.vibrationStartStep(
-                            conductor.getVibrators().get(effectMapping.vibratorIdAt(i)),
+                            conductor.getAvailableVibrators().get(effectMapping.vibratorIdAt(i)),
                             effectMapping.effectAt(i));
         }
 
@@ -291,21 +292,21 @@ final class StartCombinedVibrationStep extends Step {
         private final long mRequiredSyncCapabilities;
 
         DeviceEffectMap(CombinedVibration.Mono mono) {
-            SparseArray<HalVibrator> vibrators = conductor.getVibrators();
+            // Respects primary motor routing restrictions for mono vibrations.
+            int[] targetVibratorIds = conductor.getTargetVibratorIds(mono);
             VibrationEffect effect = mono.getEffect();
-            mVibratorEffects = new SparseArray<>(vibrators.size());
-            mVibratorIds = new int[vibrators.size()];
 
-            for (int i = 0; i < vibrators.size(); i++) {
-                int vibratorId = vibrators.keyAt(i);
-                mVibratorEffects.put(vibratorId, effect);
-                mVibratorIds[i] = vibratorId;
+            mVibratorEffects = new SparseArray<>(targetVibratorIds.length);
+            mVibratorIds = Arrays.copyOf(targetVibratorIds, targetVibratorIds.length);
+
+            for (int targetVibratorId : targetVibratorIds) {
+                mVibratorEffects.put(targetVibratorId, effect);
             }
             mRequiredSyncCapabilities = calculateRequiredSyncCapabilities(mVibratorEffects);
         }
 
         DeviceEffectMap(CombinedVibration.Stereo stereo) {
-            SparseArray<HalVibrator> vibrators = conductor.getVibrators();
+            SparseArray<HalVibrator> vibrators = conductor.getAvailableVibrators();
             SparseArray<VibrationEffect> stereoEffects = stereo.getEffects();
             mVibratorEffects = new SparseArray<>();
             for (int i = 0; i < stereoEffects.size(); i++) {

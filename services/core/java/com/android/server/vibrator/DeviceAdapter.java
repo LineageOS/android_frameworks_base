@@ -30,7 +30,7 @@ import java.util.List;
 
 /**
  * Adapts a {@link CombinedVibration} to a device by transforming each {@link VibrationEffect} to
- * the available device vibrator capabilities defined by {@link VibratorInfo}.
+ * the device vibrator capabilities defined by {@link VibratorInfo}.
  */
 final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
     private static final String TAG = "DeviceAdapter";
@@ -39,6 +39,7 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
      * The HalVibrator.getInfo might trigger HAL binder calls, so just keep a reference to
      * the system vibrators until the adaptor is triggered by the VibrationThread.
      */
+    private final VibrationSettings mSettings;
     private final SparseArray<HalVibrator> mAvailableVibrators;
     private final int[] mAvailableVibratorIds;
 
@@ -112,6 +113,8 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
                 // Validate preset segments based on device support
                 new PresetSegmentsValidator()
         );
+
+        mSettings = settings;
         mAvailableVibrators = vibrators;
         mAvailableVibratorIds = new int[vibrators.size()];
         for (int i = 0; i < vibrators.size(); i++) {
@@ -123,9 +126,51 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         return mAvailableVibrators;
     }
 
+    /**
+     * Returns the list of all vibrator IDs available on the device.
+     */
     @Override
     public int[] getAvailableVibratorIds() {
         return mAvailableVibratorIds;
+    }
+
+    /**
+     * Returns the list of target vibrator IDs for default single-vibrator haptics.
+     * Restricts to the primary vibrator ID when primary routing is active, falling back to all
+     * available vibrators if unconfigured.
+     *
+     * <p>This zero-argument method is called for system-level queries (such as
+     * {@link VibratorManagerService#getTargetVibratorIds()}) when no specific vibration effect
+     * instance exists.
+     */
+    public int[] getTargetVibratorIds() {
+        int primaryId = mSettings.getPrimaryVibratorId();
+        if (primaryId >= 0) {
+            if (mAvailableVibrators.indexOfKey(primaryId) >= 0) {
+                return new int[] { primaryId };
+            }
+            android.util.Slog.w(TAG, "Configured primary vibrator ID " + primaryId
+                    + " is not available on this device. Falling back to all vibrators.");
+        }
+        return mAvailableVibratorIds;
+    }
+
+    /**
+     * Returns the list of target vibrator IDs for a given combined vibration instance.
+     *
+     * <p>This method implements {@link
+     * CombinedVibration.VibratorAdapter#getTargetVibratorIds(CombinedVibration)} and evaluates
+     * dynamic vibration routing during dispatch: default mono vibrations return the default target
+     * vibrators from {@link #getTargetVibratorIds()}, while parallel vibrations return all
+     * available vibrators from {@link #getAvailableVibratorIds()}.
+     */
+    @Override
+    public int[] getTargetVibratorIds(CombinedVibration vibration) {
+        if ((vibration instanceof CombinedVibration.Mono mono)
+                && mono.isDefaultVibratorTarget()) {
+            return getTargetVibratorIds();
+        }
+        return getAvailableVibratorIds();
     }
 
     @Override

@@ -4615,6 +4615,17 @@
          dumpsys, in ms. -->
     <integer name="config_vibratorControlServiceDumpAggregationTimeMillisLimit">60000</integer>
 
+    <!-- The ID of the primary physical vibrator. When the device has multiple vibrators,
+         mono vibrations (e.g. requested via the Vibrator class rather than VibratorManager)
+         will be routed to this vibrator.
+         Set to -1 to use all available vibrators (default behavior).
+
+         If configured with an invalid ID (e.g., set to 2 when the device only has vibrators
+         0 and 1), the haptic framework will fallback to the default behavior (vibrate all
+         available vibrators) and log a warning in logcat. This ensures haptics continue to
+         work even with a misconfiguration. -->
+    <integer name="config_primaryVibratorId">-1</integer>
+
     <!-- The default vibration strength, must be between 1 and 255 inclusive. -->
     <integer name="config_defaultVibrationAmplitude">255</integer>
 

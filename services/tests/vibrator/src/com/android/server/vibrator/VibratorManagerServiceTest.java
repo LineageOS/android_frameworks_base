@@ -498,9 +498,36 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
     public void getVibratorIds_withNonEmptyResultFromHal_returnsSameArray() {
-        mHalHelper.setVibratorIds(new int[]{2, 1});
-        assertArrayEquals(new int[]{2, 1}, createSystemReadyService().getVibratorIds());
+        mHalHelper.setVibratorIds(new int[] {2, 1});
+        assertThat(createSystemReadyService().getVibratorIds()).asList().containsExactly(2, 1);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
+    public void getTargetVibratorIds_withFlagDisabled_returnsAllVibrators() {
+        mHalHelper.setVibratorIds(new int[] {2, 1});
+        assertThat(createSystemReadyService().getTargetVibratorIds())
+                .asList()
+                .containsExactly(1, 2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
+    public void getTargetVibratorIds_withPrimaryRouting_returnsAllForManagerAndPrimaryForDefault() {
+        mHalHelper.setVibratorIds(new int[] {2, 1});
+        Resources resSpy = spy(mContextSpy.getResources());
+        int resId =
+                mContextSpy
+                        .getResources()
+                        .getIdentifier("config_primaryVibratorId", "integer", "android");
+        when(resSpy.getInteger(resId)).thenReturn(1);
+        when(mContextSpy.getResources()).thenReturn(resSpy);
+
+        VibratorManagerService service = createSystemReadyService();
+        assertThat(service.getVibratorIds()).asList().containsExactly(1, 2);
+        assertArrayEquals(new int[] {1}, service.getTargetVibratorIds());
     }
 
     @Test
@@ -629,6 +656,34 @@ public class VibratorManagerServiceTest {
         assertEquals(mHalHelper.getVibratorHelper(1).getAlwaysOnEffect(1), expected);
         assertNull(mHalHelper.getVibratorHelper(2).getAlwaysOnEffect(1));
         assertEquals(mHalHelper.getVibratorHelper(3).getAlwaysOnEffect(1), expected);
+    }
+
+    @Test
+    public void setAlwaysOnEffect_withPrimaryRouting_enablesAlwaysOnEffectToPrimaryOnly() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = 1;
+
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        mHalHelper.setVibratorIds(new int[]{1, 2, 3});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
+        mHalHelper.getVibratorHelper(3).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
+
+        CombinedVibration effect = CombinedVibration.createDefault(
+                VibrationEffect.createPredefined(EFFECT_CLICK));
+        assertTrue(createSystemReadyService().setAlwaysOnEffect(
+                UID, PACKAGE_NAME, 1, effect, ALARM_ATTRS));
+
+        PrebakedSegment expected = new PrebakedSegment(EFFECT_CLICK, false, EFFECT_STRENGTH_MEDIUM);
+
+        // Only primary vibrator 1 should get the always-on effect, despite 3 having capabilities
+        assertEquals(mHalHelper.getVibratorHelper(1).getAlwaysOnEffect(1), expected);
+        assertNull(mHalHelper.getVibratorHelper(2).getAlwaysOnEffect(1));
+        assertNull(mHalHelper.getVibratorHelper(3).getAlwaysOnEffect(1));
     }
 
     @Test
@@ -5141,7 +5196,7 @@ public class VibratorManagerServiceTest {
     private HalVibration vibrateAndWaitUntilFinished(VibratorManagerService service,
             VibrationEffect effect, VibrationAttributes attrs) throws InterruptedException {
         return vibrateAndWaitUntilFinished(
-                service, CombinedVibration.createParallel(effect), attrs);
+                service, CombinedVibration.createDefault(effect), attrs);
     }
 
     private HalVibration vibrateAndWaitUntilFinished(VibratorManagerService service,
@@ -5223,5 +5278,154 @@ public class VibratorManagerServiceTest {
                 .thenReturn(PackageManager.PERMISSION_DENIED);
         doThrow(new SecurityException()).when(mContextSpy)
                 .enforceCallingOrSelfPermission(eq(permission), anyString());
+    }
+
+    @Test
+    public void vibrate_withPrimaryRouting_vibratesPrimaryOnly()
+            throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = 0;
+
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        mHalHelper.setVibratorIds(new int[] {0, 1});
+        mHalHelper.getVibratorHelper(0).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        VibratorManagerService service = createSystemReadyService();
+
+        vibrateAndWaitUntilFinished(
+                service, VibrationEffect.createOneShot(100, 100), HAPTIC_FEEDBACK_ATTRS);
+
+        assertFalse(mHalHelper.getVibratorHelper(0).getEffectSegments().isEmpty());
+        assertTrue(mHalHelper.getVibratorHelper(1).getEffectSegments().isEmpty());
+    }
+
+    @Test
+    public void performHapticFeedback_withPrimaryRouting_vibratesPrimaryOnly()
+            throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = 0;
+
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        mHapticFeedbackVibrationMap.put(
+                HapticFeedbackConstants.KEYBOARD_TAP,
+                VibrationEffect.createOneShot(100, 100));
+
+        mHalHelper.setVibratorIds(new int[] {0, 1});
+        mHalHelper.getVibratorHelper(0).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        VibratorManagerService service = createSystemReadyService();
+
+        performHapticFeedbackAndWaitUntilFinished(
+                service, HapticFeedbackConstants.KEYBOARD_TAP, /* always= */ false);
+
+        assertFalse(mHalHelper.getVibratorHelper(0).getEffectSegments().isEmpty());
+        assertTrue(mHalHelper.getVibratorHelper(1).getEffectSegments().isEmpty());
+    }
+
+    @Test
+    public void getCombinedVibratorInfo_primaryRoutingEnabled_returnsCombinedInfo()
+            throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = 1;
+
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        mHalHelper.setVibratorIds(new int[] {0, 1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        mHalHelper.getVibratorHelper(0).setCapabilities(0);
+
+        VibratorManagerService service = createSystemReadyService();
+
+        VibratorInfo combinedInfo = service.getCombinedVibratorInfo();
+        assertNotNull(combinedInfo);
+        assertFalse(combinedInfo.hasAmplitudeControl());
+    }
+
+    @Test
+    public void getTargetVibratorIds_withPrimaryRoutingEnabled() throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = 1;
+
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        mHalHelper.setVibratorIds(new int[] {0, 1});
+        VibratorManagerService service = createSystemReadyService();
+
+        // getVibratorIds() returns full hardware set [0, 1]
+        assertThat(service.getVibratorIds())
+                .isEqualTo(new int[] {0, 1});
+
+        // getTargetVibratorIds() returns primary vibrator ID [1]
+        assertThat(service.getTargetVibratorIds())
+                .isEqualTo(new int[] {primaryId});
+    }
+
+    @Test
+    public void vibrate_withPrimaryRoutingDisabled_vibratesAllVibrators() throws Exception {
+        mSetFlagsRule.disableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = 0;
+
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        mHalHelper.setVibratorIds(new int[] {0, 1});
+        mHalHelper.getVibratorHelper(0).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        VibratorManagerService service = createSystemReadyService();
+
+        vibrateAndWaitUntilFinished(
+                service, VibrationEffect.createOneShot(100, 100), HAPTIC_FEEDBACK_ATTRS);
+
+        assertFalse(mHalHelper.getVibratorHelper(0).getEffectSegments().isEmpty());
+        assertFalse(mHalHelper.getVibratorHelper(1).getEffectSegments().isEmpty());
+    }
+
+    @Test
+    public void vibrate_withPrimaryRoutingEnabledAndNoPrimary_vibratesAllVibrators()
+            throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = -1; // Not configured
+
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        mHalHelper.setVibratorIds(new int[] {0, 1});
+        mHalHelper.getVibratorHelper(0).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        VibratorManagerService service = createSystemReadyService();
+
+        vibrateAndWaitUntilFinished(
+                service, VibrationEffect.createOneShot(100, 100), HAPTIC_FEEDBACK_ATTRS);
+
+        assertFalse(mHalHelper.getVibratorHelper(0).getEffectSegments().isEmpty());
+        assertFalse(mHalHelper.getVibratorHelper(1).getEffectSegments().isEmpty());
     }
 }

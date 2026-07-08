@@ -68,6 +68,20 @@ public abstract class VibratorManager {
     public abstract int[] getVibratorIds();
 
     /**
+     * Returns the target vibrator IDs for default single-vibrator haptics.
+     * When primary routing is active, returns the primary vibrator ID.
+     *
+     * <p>Subclasses (such as {@link SystemVibratorManager}) should override this method to return
+     * the target-routed vibrator IDs. The default implementation falls back to returning all
+     * available vibrator IDs from {@link #getVibratorIds()}.
+     */
+    @Hide
+    @NonNull
+    public int[] getTargetVibratorIds() {
+        return getVibratorIds();
+    }
+
+    /**
      * Return true if the vibrator manager has all capabilities, false otherwise.
      */
     @Hide

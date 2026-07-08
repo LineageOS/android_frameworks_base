@@ -29,6 +29,16 @@ import android.os.vibrator.IHapticGeneratorSessionCallback;
 /** @hide */
 interface IVibratorManagerService {
     int[] getVibratorIds();
+    /**
+     * Returns the target vibrator IDs designated to execute default
+     * single-vibrator haptics.
+     *
+     * <p>Target vibrators represent the specific vibrator IDs that default
+     * (untargeted) haptic requests route to. When primary routing is active,
+     * this returns the primary vibrator ID; otherwise, it falls back to
+     * returning all available hardware vibrator IDs.
+     */
+    int[] getTargetVibratorIds();
     int getCapabilities();
     VibratorInfo getVibratorInfo(int vibratorId);
     @EnforcePermission("ACCESS_VIBRATOR_STATE")
