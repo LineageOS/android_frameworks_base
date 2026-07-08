@@ -479,22 +479,51 @@ public class TelephonyManager {
             "cache_key.telephony.phone_account_to_subid";
     private static final int CACHE_MAX_SIZE = 4;
 
+    private static final class PhoneAccountHandleCacheQuery {
+        public final PhoneAccountHandle phoneAccountHandle;
+        public final String callingPackage;
+        public final String callingFeatureId;
+
+        PhoneAccountHandleCacheQuery(PhoneAccountHandle phoneAccountHandle,
+                String callingPackage, String callingFeatureId) {
+            this.phoneAccountHandle = phoneAccountHandle;
+            this.callingPackage = callingPackage;
+            this.callingFeatureId = callingFeatureId;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(phoneAccountHandle, callingPackage, callingFeatureId);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof PhoneAccountHandleCacheQuery)) return false;
+            PhoneAccountHandleCacheQuery that = (PhoneAccountHandleCacheQuery) o;
+            return Objects.equals(phoneAccountHandle, that.phoneAccountHandle)
+                    && Objects.equals(callingPackage, that.callingPackage)
+                    && Objects.equals(callingFeatureId, that.callingFeatureId);
+        }
+    }
+
     /**
-     * A {@link PropertyInvalidatedCache} which lives in an app's {@link TelephonyManager} instance.
-     * Caches any queries for a mapping between {@link PhoneAccountHandle} and {@code subscription
-     * id}.  The cache may be invalidated from Telephony when phone account re-registration takes
-     * place.
+     * A {@link PropertyInvalidatedCache} that caches queries for a mapping between
+     * {@link PhoneAccountHandle} and {@code subscription id}.  The cache may be
+     * invalidated from Telephony when phone account re-registration takes place.
      */
-    private PropertyInvalidatedCache<PhoneAccountHandle, Integer> mPhoneAccountHandleToSubIdCache =
-            new PropertyInvalidatedCache<PhoneAccountHandle, Integer>(CACHE_MAX_SIZE,
+    private static final PropertyInvalidatedCache<PhoneAccountHandleCacheQuery, Integer>
+            sPhoneAccountHandleToSubIdCache =
+            new PropertyInvalidatedCache<PhoneAccountHandleCacheQuery, Integer>(CACHE_MAX_SIZE,
                     CACHE_KEY_PHONE_ACCOUNT_TO_SUBID) {
                 @Override
-                public Integer recompute(PhoneAccountHandle phoneAccountHandle) {
+                public Integer recompute(@NonNull PhoneAccountHandleCacheQuery query) {
                     try {
                         ITelephony telephony = getITelephony();
                         if (telephony != null) {
-                            return telephony.getSubIdForPhoneAccountHandle(phoneAccountHandle,
-                                    getOpPackageName(), getAttributionTag());
+                            return telephony.getSubIdForPhoneAccountHandle(
+                                    query.phoneAccountHandle, query.callingPackage,
+                                    query.callingFeatureId);
                         }
                     } catch (RemoteException e) {
                         throw e.rethrowAsRuntimeException();
@@ -12745,7 +12774,9 @@ public class TelephonyManager {
     @RequiresPermission(android.Manifest.permission.READ_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
     public int getSubscriptionId(@NonNull PhoneAccountHandle phoneAccountHandle) {
-        return mPhoneAccountHandleToSubIdCache.query(phoneAccountHandle);
+        return sPhoneAccountHandleToSubIdCache.query(
+                new PhoneAccountHandleCacheQuery(phoneAccountHandle,
+                        getOpPackageName(), getAttributionTag()));
     }
 
     /**
