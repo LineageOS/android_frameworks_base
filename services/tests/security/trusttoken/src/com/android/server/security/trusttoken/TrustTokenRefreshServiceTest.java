@@ -252,4 +252,61 @@ public final class TrustTokenRefreshServiceTest {
 
         verify(mMockJobScheduler).schedule(any());
     }
+
+    @Test
+    public void scheduler_scheduleAdaptiveRefresh() {
+        mScheduler.scheduleAdaptiveRefresh();
+
+        org.mockito.ArgumentCaptor<JobInfo> captor =
+                org.mockito.ArgumentCaptor.forClass(JobInfo.class);
+        verify(mMockJobScheduler).schedule(captor.capture());
+        JobInfo jobInfo = captor.getValue();
+        assertEquals(TrustTokenRefreshService.ADAPTIVE_REFRESH_JOB_ID, jobInfo.getId());
+    }
+
+    @Test
+    public void scheduler_scheduleAdaptiveRefresh_alreadyPending() {
+        JobInfo mockJobInfo = mock(JobInfo.class);
+        when(mMockJobScheduler.getPendingJob(anyInt())).thenReturn(mockJobInfo);
+
+        mScheduler.scheduleAdaptiveRefresh();
+
+        verify(mMockJobScheduler, never()).schedule(any());
+    }
+
+    @Test
+    public void scheduler_scheduleAdaptiveRefresh_notThrottled() {
+        long now = 1000000000L;
+        when(mClock.currentTimeMillis()).thenReturn(now);
+        mScheduler.setLastAdaptiveRefill(
+                Instant.ofEpochMilli(now - Duration.ofMinutes(31).toMillis()));
+
+        mScheduler.scheduleAdaptiveRefresh();
+
+        verify(mMockJobScheduler).schedule(any());
+    }
+
+    @Test
+    public void scheduler_scheduleAdaptiveRefresh_throttled() {
+        long now = 1000000000L;
+        when(mClock.currentTimeMillis()).thenReturn(now);
+        mScheduler.setLastAdaptiveRefill(
+                Instant.ofEpochMilli(now - Duration.ofMinutes(29).toMillis()));
+
+        mScheduler.scheduleAdaptiveRefresh();
+
+        verify(mMockJobScheduler, never()).schedule(any());
+    }
+
+    @Test
+    public void scheduler_scheduleAdaptiveRefresh_systemTimeChanged_notThrottled() {
+        long now = 1000000000L;
+        when(mClock.currentTimeMillis()).thenReturn(now);
+        mScheduler.setLastAdaptiveRefill(
+                Instant.ofEpochMilli(now + Duration.ofMinutes(1).toMillis()));
+
+        mScheduler.scheduleAdaptiveRefresh();
+
+        verify(mMockJobScheduler).schedule(any());
+    }
 }
