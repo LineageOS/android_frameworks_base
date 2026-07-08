@@ -225,7 +225,8 @@ public class MultisensoryServiceScope {
                     mRepository.getHapticEffect(tokenConstant).createSingleVibrationEffect();
             String audioEffect = mRepository.getSoundEffect(tokenConstant);
 
-            if (singleEffect == null) continue;
+            // Haptics-only tokens don't play in the remote player. Skip loading if audio is missing
+            if (audioEffect == null) continue;
 
             synchronized (mLock) {
                 boolean loadSuccessful =
