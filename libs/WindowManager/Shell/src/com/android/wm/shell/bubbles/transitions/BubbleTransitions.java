@@ -2083,6 +2083,14 @@ public class BubbleTransitions {
             SurfaceControl dest = null;
             final View expandedView = getExpandedView(mBubble);
             if (expandedView != null) {
+                int[] loc = new int[2];
+                expandedView.getLocationOnScreen(loc);
+                taskChg.getStartAbsBounds()
+                        .set(
+                                loc[0],
+                                loc[1],
+                                loc[0] + expandedView.getWidth(),
+                                loc[1] + expandedView.getHeight());
                 ViewRootImpl viewRoot = expandedView.getViewRootImpl();
                 if (viewRoot != null) {
                     dest = viewRoot.getSurfaceControl();

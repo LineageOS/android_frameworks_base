@@ -54,6 +54,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -275,6 +277,48 @@ class BubbleBarExpandedViewDragControllerTest {
         sendTouch(MotionEvent.ACTION_DOWN, 100f, 100f)
         sendTouch(MotionEvent.ACTION_MOVE, 100f, 150f)
         assertThat(listener.isOnSwipeDownCalled()).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, Flags.FLAG_ENABLE_BUBBLE_ANYTHING)
+    fun testOnUp_dragToFullscreen_flagEnabled_skipsAnimateToRestPosition() {
+        val mockAnimationHelper = mock<BubbleBarAnimationHelper>()
+        val customDragZoneFactory =
+            createDragZoneFactory(
+                deviceConfig =
+                    DeviceConfig(
+                        isLargeScreen = true,
+                        isSmallTablet = true,
+                        isLandscape = true,
+                        isRtl = false,
+                        windowBounds = Rect(0, 0, 1000, 2000),
+                        insets = Insets.of(0, 0, 0, 0),
+                    )
+            )
+        controller =
+            BubbleBarExpandedViewDragController(
+                context,
+                expandedView,
+                dismissView,
+                mockAnimationHelper,
+                positioner,
+                dropTargetManager,
+                customDragZoneFactory,
+                listener,
+            )
+
+        getInstrumentation().runOnMainSync {
+            sendTouch(MotionEvent.ACTION_DOWN, 500f, 100f)
+            sendTouch(MotionEvent.ACTION_MOVE, 600f, 20f)
+        }
+
+        assertThat(controller.isDragged).isTrue()
+        assertThat(dropTargetManager.currentDragZone).isInstanceOf(DragZone.FullScreen::class.java)
+
+        getInstrumentation().runOnMainSync { sendTouch(MotionEvent.ACTION_UP, 600f, 20f) }
+
+        verify(mockAnimationHelper, never()).animateToRestPosition()
+        assertThat(controller.isDragged).isFalse()
     }
 
     private fun sendTouch(action: Int, x: Float, y: Float, eventTime: Long = 0) {
