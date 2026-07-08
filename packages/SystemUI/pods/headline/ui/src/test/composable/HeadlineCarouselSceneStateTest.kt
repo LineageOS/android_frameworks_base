@@ -142,7 +142,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
     }
 
     @Test
-    fun onItemsChanged_contentUpdateOnly_doesNotChangeScene() {
+    fun onStateChanged_contentUpdateOnly_doesNotChangeScene() {
         // Start with chip1, chip2, chip3
         val viewModel =
             MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1, CHIP_2, CHIP_3)) }
@@ -178,7 +178,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
     @SuppressLint("VisibleForTests")
     @Test
     @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    fun onItemsChanged_currentSceneRemoved_transitionsToPreferredScene() {
+    fun onStateChanged_currentSceneRemoved_transitionsToPreferredScene() {
         // Start with chip1 and chip2
         val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1, CHIP_2)) }
         lateinit var underTest: HeadlineCarouselSceneState
@@ -206,8 +206,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
     @SuppressLint("VisibleForTests")
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    fun onItemsChanged_newItemAtTop_movesToNewScene() {
+    fun onStateChanged_newItemAtTop_movesToNewScene() {
         // Start with chip1
         val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1)) }
         lateinit var underTest: HeadlineCarouselSceneState
@@ -235,6 +234,58 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // Wait for LaunchedEffect in rememberHeadlineCarouselSceneState to run
         composeTestRule.waitForIdle()
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun onStateChanged_hunAppears_transitionsToGoneScene() {
+        val viewModel =
+            MutableHeadlineViewModelImpl().apply {
+                updateChips(listOf(CHIP_1))
+                updateHasVisibleHun(false)
+            }
+        lateinit var underTest: HeadlineCarouselSceneState
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            underTest = rememberHeadlineCarouselSceneState(viewModel)
+            Headline(viewModel, underTest)
+        }
+
+        // Should be on chip1
+        assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
+
+        // Show HUN
+        viewModel.updateHasVisibleHun(true)
+        advanceFrameAndAwaitIdle()
+
+        // Should move to Gone because the HUN is showing
+        assertThat(underTest.state.currentScene).isEqualTo(GoneScene)
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun onStateChanged_hunDisappears_transitionsToChipScene() {
+        val viewModel =
+            MutableHeadlineViewModelImpl().apply {
+                updateChips(listOf(CHIP_1))
+                updateHasVisibleHun(true)
+            }
+        lateinit var underTest: HeadlineCarouselSceneState
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            underTest = rememberHeadlineCarouselSceneState(viewModel)
+            Headline(viewModel, underTest)
+        }
+
+        // Should be on Gone
+        assertThat(underTest.state.currentScene).isEqualTo(GoneScene)
+
+        // Show HUN
+        viewModel.updateHasVisibleHun(false)
+        advanceFrameAndAwaitIdle()
+
+        // Should move to chip1 because the HUN is gone
+        assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
     }
 
     private companion object {

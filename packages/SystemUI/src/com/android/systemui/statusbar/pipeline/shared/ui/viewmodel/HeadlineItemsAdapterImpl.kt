@@ -85,14 +85,10 @@ constructor(
 
     private val logger = Logger(logBuffer, TAG)
 
-    private val ongoingChips: Flow<Sequence<HeadlineChipItemViewModel>> =
-        combine(
-            ongoingActivityChipsViewModel.chips.map { it.active },
-            headsUpNotificationInteractor.visibleHuns,
-        ) { activeChips, visibleHuns ->
-            activeChips
-                .asSequence()
-                .filterNot { it.isHidden || it.notificationKey in visibleHuns }
+    private val ongoingChips: Flow<List<HeadlineChipItemViewModel>> =
+        ongoingActivityChipsViewModel.chips.map { chips ->
+            chips.active
+                .filterNot { it.isHidden }
                 .map { ongoingActivityChip(it, notifCollection, activityStarter) }
         }
 
@@ -144,9 +140,7 @@ constructor(
             combine(activeChips, headsUpNotificationInteractor.visibleHuns) {
                 activeChips,
                 visibleHuns ->
-                val hunHeadlineKeys =
-                    visibleHuns.mapTo(HashSet()) { HeadlineItemKey.HeadlineChipItemKey(it) }
-                activeChips.any { it.key in hunHeadlineKeys }
+                activeChips.any { it.key.key in visibleHuns }
             }
         } else {
             flowOf(false)
@@ -166,7 +160,7 @@ private fun ongoingActivityChip(
     activityStarter: ActivityStarter,
 ): HeadlineChipItemViewModel =
     HeadlineChipItemViewModel(
-        key = HeadlineItemKey.HeadlineChipItemKey(chip.key),
+        key = HeadlineItemKey.HeadlineChipItemKey(chip.notificationKey ?: chip.key),
         startContents = chip.startContents(),
         endContents = chip.endContents(),
         expandable = chip.expandable ?: Expandable.empty(),
