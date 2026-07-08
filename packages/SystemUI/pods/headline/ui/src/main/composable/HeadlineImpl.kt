@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -676,17 +677,19 @@ fun HeadlineItemContents(
                     val modifier =
                         Modifier.size(width = IconSize * 2, height = IconSize)
                             .clip(RoundedCornerShape(percent = 50))
-                    val painter =
-                        when (val icon = content.icon) {
-                            is Icon.Loaded -> rememberDrawablePainter(icon.drawable)
-                            is Icon.Resource -> painterResource(icon.resId)
-                        }
-                    Image(
-                        painter = painter,
-                        contentDescription = content.icon.contentDescription?.load(),
-                        modifier = modifier,
-                        contentScale = ContentScale.Crop,
-                    )
+                    Crossfade(targetState = content.icon, modifier = modifier) { icon ->
+                        val painter =
+                            when (icon) {
+                                is Icon.Loaded -> rememberDrawablePainter(icon.drawable)
+                                is Icon.Resource -> painterResource(icon.resId)
+                            }
+                        Image(
+                            painter = painter,
+                            contentDescription = content.icon.contentDescription?.load(),
+                            modifier = modifier,
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
                 }
                 is HeadlineItemContent.ImageViewItem -> {
                     StatusBarIcon(content.contentDescription.load()) {

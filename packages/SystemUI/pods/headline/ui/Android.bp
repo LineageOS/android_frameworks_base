@@ -53,6 +53,7 @@ java_library {
         "PlatformAnimationLib",
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
+        "androidx.compose.animation_animation",
         "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
