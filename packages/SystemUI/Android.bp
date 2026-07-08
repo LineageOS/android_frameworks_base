@@ -685,6 +685,7 @@ pod_monolith_api_modules = [
     "com.android.systemui.common.ui.compose.windowinsets_api",
     "com.android.systemui.common.ui.compose_api",
     "com.android.systemui.common.ui.icons_api",
+    "com.android.systemui.common_api",
     "com.android.systemui.compose.modifiers_api",
     "com.android.systemui.demomode_api",
     "com.android.systemui.dump.util_api",
