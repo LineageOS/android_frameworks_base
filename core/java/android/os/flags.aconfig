@@ -227,6 +227,13 @@ flag {
 }
 
 flag {
+    name: "enable_angle_denylist_wildcard"
+    namespace: "gpu"
+    description: "Enable wildcard support in ANGLE deny list"
+    bug: "445275223"
+}
+
+flag {
     name: "enable_angle_for_games"
     namespace: "gpu"
     description: "Whether to use angle driver for games not in the denylist"
