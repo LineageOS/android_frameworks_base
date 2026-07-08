@@ -24,13 +24,18 @@ internal interface Scheduler {
     fun schedule(depth: Int, node: MuxNode<*, *, *, *>)
 
     fun scheduleIndirect(indirectDepth: Int, node: MuxNode<*, *, *, *>)
+
+    fun isEmpty(): Boolean
 }
+
+@Suppress("NOTHING_TO_INLINE") internal inline fun Scheduler.isNotEmpty(): Boolean = !isEmpty()
 
 internal sealed class SchedulerBase : Scheduler {
     private val scheduledQ =
         PriorityQueue<MuxNode<*, *, *, *>> { a, b ->
             Integer.compare(a.scheduledDepth, b.scheduledDepth)
         }
+    private val toVisit = ArrayList<MuxNode<*, *, *, *>>()
 
     abstract var MuxNode<*, *, *, *>.scheduledDepth: Int
     abstract var MuxNode<*, *, *, *>.isEnqueued: Boolean
@@ -54,6 +59,8 @@ internal sealed class SchedulerBase : Scheduler {
     override fun scheduleIndirect(indirectDepth: Int, node: MuxNode<*, *, *, *>) {
         schedule(Int.MIN_VALUE + indirectDepth, node)
     }
+
+    override fun isEmpty(): Boolean = scheduledQ.isEmpty()
 
     internal fun drainEval(logIndent: Int, network: Network, evalScope: EvalScope): Int =
         drain(logIndent) { runStep ->
@@ -103,7 +110,7 @@ internal sealed class SchedulerBase : Scheduler {
         crossinline visit: (MuxNode<*, *, *, *>) -> Unit,
     ): Int {
         var total = 0
-        val toVisit = mutableListOf<MuxNode<*, *, *, *>>()
+        toVisit.clear()
         while (scheduledQ.peek()?.scheduledDepth?.let { it <= maxDepth } == true) {
             val node = scheduledQ.remove()
             val d = node.scheduledDepth
@@ -119,6 +126,7 @@ internal sealed class SchedulerBase : Scheduler {
             }
         }
         toVisit.fastForEach(visit)
+        toVisit.clear()
         return total
     }
 }
