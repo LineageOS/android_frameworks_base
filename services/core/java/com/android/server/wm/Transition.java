@@ -3268,7 +3268,9 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             for (int i = parent.getChildCount() - 1; i >= 0; --i) {
                 final WindowContainer<?> sibling = parent.getChildAt(i);
                 final ChangeInfo siblingChange = changes.get(sibling);
-                if (siblingChange.mVisible || sibling.isVisibleRequested()) {
+                if (siblingChange != null
+                        && targets.wasParticipated(siblingChange)
+                        && (siblingChange.mVisible || sibling.isVisibleRequested())) {
                     ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
                             "      target is invisible, check first visible sibling: %s",
                             sibling);
