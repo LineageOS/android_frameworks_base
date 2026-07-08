@@ -179,7 +179,7 @@ public class ParsedProcessUtils {
                     }
                     break;
                 case "memory-budget":
-                    if (android.content.pm.Flags.memoryBudgetManifest()) {
+                    if (android.app.Flags.memoryBudgetsEnabled()) {
                         final ParseResult<MemoryBudget> memoryBudgetResult =
                                 MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
                         result = memoryBudgetResult;

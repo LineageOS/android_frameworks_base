@@ -2686,7 +2686,7 @@ public class ParsingPackageUtils {
             case "profileable":
                 return parseProfileable(input, pkg, res, parser);
             case "memory-budget":
-                if (Flags.memoryBudgetManifest()) {
+                if (android.app.Flags.memoryBudgetsEnabled()) {
                     final ParseResult<MemoryBudget> memoryBudgetResult =
                             MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
                     if (memoryBudgetResult.isSuccess()) {

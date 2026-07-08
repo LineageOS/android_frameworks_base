@@ -15,6 +15,7 @@
  */
 package com.android.server.pm;
 
+import static android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED;
 import static android.content.UriRelativeFilter.PATH;
 import static android.content.UriRelativeFilter.QUERY;
 import static android.content.UriRelativeFilter.FRAGMENT;
@@ -848,7 +849,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudget() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_APK);
         try {
@@ -874,7 +875,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetWithFeatures() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_WITH_FEATURES_APK);
         try {
@@ -914,7 +915,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetFutureAttribute() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_FUTURE_ATTRIBUTE_APK);
         try {
@@ -940,7 +941,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetNoState() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_NO_STATE_APK);
         try {
@@ -956,7 +957,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetInvalidMaxMb() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_MAX_MB_APK);
         try {
@@ -970,7 +971,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetInvalidAdditionalBytes() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_ADDITIONAL_BYTES_APK);
         try {
@@ -985,7 +986,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetInvalidAdditionalMbPerDensity() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_DENSITY_APK);
         try {
@@ -1000,7 +1001,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetInvalidFeature() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_FEATURE_APK);
         try {
@@ -1014,7 +1015,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetDuplicateState() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_DUPLICATE_STATE_APK);
         try {
@@ -1029,7 +1030,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetPerProcess() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_APK);
         try {
@@ -1048,7 +1049,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetPerProcessDuplicateState() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_DUPLICATE_STATE_APK);
         try {
@@ -1070,7 +1071,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetPerProcessInvalidMaxMb() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_MAX_MB_APK);
         try {
@@ -1084,7 +1085,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetPerProcessInvalidAdditionalBytes() throws Exception {
         final File testFile =
                 extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_ADDITIONAL_BYTES_APK);
@@ -1100,7 +1101,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetPerProcessInvalidAdditionalMbPerDensity() throws Exception {
         final File testFile =
                 extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_DENSITY_APK);
@@ -1116,7 +1117,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetPerProcessMissingPkgBudget() throws Exception {
         final File testFile =
                 extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_MISSING_PKG_BUDGET_APK);
@@ -1137,7 +1138,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudgetPerProcessPkgBudgetOrdering() throws Exception {
         final File testFile =
                 extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_PKG_BUDGET_ORDERING_APK);
@@ -1157,7 +1158,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    @DisableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
     public void testParseMemoryBudget_flagDisabled() throws Exception {
         final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_APK);
         try {
