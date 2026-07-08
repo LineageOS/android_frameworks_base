@@ -14,28 +14,19 @@
  * limitations under the License.
  */
 
-package com.android.systemui.scene.ui
+package com.android.systemui.occluded.ui.composable
 
-import android.content.res.mainResources
-import com.android.systemui.keyguard.ui.composable.elements.notificationStackElementProvider
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
-import com.android.systemui.scene.ui.composable.GoneScene
-import com.android.systemui.scene.ui.viewmodel.GoneUserActionsViewModel
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.occluded.ui.viewmodel.occludedUserActionsViewModelFactory
 import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 
-val Kosmos.goneScene by Fixture {
-    GoneScene(
+/** Creates a [OccludedScene] instance configured for testing. */
+val Kosmos.occludedScene by Fixture {
+    OccludedScene(
         notificationStackScrollView = { notificationScrollView },
         notificationsPlaceholderViewModelFactory = notificationsPlaceholderViewModelFactory,
-        notificationStackElementProvider = { notificationStackElementProvider },
-        viewModelFactory =
-            object : GoneUserActionsViewModel.Factory {
-                override fun create(): GoneUserActionsViewModel {
-                    return GoneUserActionsViewModel(shadeModeInteractor, mainResources)
-                }
-            },
+        viewModelFactory = occludedUserActionsViewModelFactory,
     )
 }
