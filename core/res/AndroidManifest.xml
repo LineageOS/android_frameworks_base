@@ -3102,12 +3102,10 @@
          omit any screen content from the provided AssistStructure.
 
          <p>Protection level: normal
-         @FlaggedApi(android.permission.flags.Flags.FLAG_RESTRICT_ASSIST_STRUCTURE_SCREEN_CONTENT_ENABLED)
      -->
     <permission
         android:name="android.permission.READ_ASSIST_STRUCTURE_SCREEN_CONTENT"
         android:protectionLevel="normal"
-        android:featureFlag="android.permission.flags.restrict_assist_structure_screen_content_enabled"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- Allows an application to manage voice interaction read screen context requests (e.g.
