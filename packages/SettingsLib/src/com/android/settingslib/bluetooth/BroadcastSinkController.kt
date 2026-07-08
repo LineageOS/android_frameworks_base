@@ -1179,6 +1179,11 @@ constructor(
             } catch (exception: Exception) {
                 Log.w(TAG, "unregisterAudioPolicy(): Error stopping audioRecord", exception)
             }
+            try {
+                localRecord.release()
+            } catch (exception: Exception) {
+                Log.w(TAG, "unregisterAudioPolicy(): Error releasing audioRecord", exception)
+            }
         }
     }
 

@@ -47,6 +47,7 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
 import org.mockito.Mockito
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
@@ -69,7 +70,13 @@ import org.robolectric.annotation.Implements
 class ShadowAudioPolicy {
     @Implementation
     fun createAudioRecordSink(mix: AudioMix): AudioRecord? {
-        return mock(AudioRecord::class.java)
+        val mockRecord = mockAudioRecord ?: mock(AudioRecord::class.java)
+        `when`(mockRecord.read(any<ByteArray>(), anyInt(), anyInt())).thenReturn(AudioRecord.ERROR)
+        return mockRecord
+    }
+
+    companion object {
+        var mockAudioRecord: AudioRecord? = null
     }
 }
 
@@ -89,6 +96,7 @@ class BroadcastSinkControllerTest {
     @Mock lateinit var captioningManager: CaptioningManager
     @Mock lateinit var audioManager: AudioManager
     @Mock lateinit var packageManager: PackageManager
+    @Mock lateinit var audioRecord: AudioRecord
     @Mock lateinit var callback: BroadcastSinkController.Callback
 
     private lateinit var controller: BroadcastSinkController
@@ -188,6 +196,8 @@ class BroadcastSinkControllerTest {
     @Before
     fun setUp() {
         mockitoSession = MockitoAnnotations.openMocks(this)
+        `when`(audioRecord.read(any<ByteArray>(), anyInt(), anyInt())).thenReturn(AudioRecord.ERROR)
+        ShadowAudioPolicy.mockAudioRecord = audioRecord
         val realContext =
             androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
         context = spy(realContext)
@@ -257,6 +267,7 @@ class BroadcastSinkControllerTest {
 
     @After
     fun tearDown() {
+        ShadowAudioPolicy.mockAudioRecord = null
         mockitoSession?.close()
     }
 
@@ -626,6 +637,7 @@ class BroadcastSinkControllerTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         verify(audioManager).unregisterAudioPolicy(any())
+        verify(audioRecord, atLeastOnce()).release()
     }
 
     private fun mockMetadata(broadcastId: Int): BluetoothLeBroadcastMetadata {
