@@ -433,6 +433,17 @@ public class TaskInfo {
     public AppCompatTaskInfo appCompatTaskInfo = AppCompatTaskInfo.create();
 
     /**
+     * Indicates whether the parent task of this task has no visible content (active activities).
+     *
+     * @deprecated This is a temporary signal for empty parent task stack transitions, to be
+     * replaced when shell hierarchies are fully supported.
+     * TODO(b/463244845): remove once shell hierarchies are fully supported.
+     */
+    @Deprecated
+    @Hide
+    public boolean parentTaskHasNoContent = false;
+
+    /**
      * Whether the Task should be an App Bubble.
      * Please use this with caution. This is just a short-term solution which should be migrated
      * to a more generic model vs. implying the Task is an App Bubble here.
@@ -758,6 +769,7 @@ public class TaskInfo {
         requestedVisibleTypes = source.readInt();
         topActivityRequestOpenInBrowserEducationTimestamp = source.readLong();
         appCompatTaskInfo = source.readTypedObject(AppCompatTaskInfo.CREATOR);
+        parentTaskHasNoContent = source.readBoolean();
         topActivityMainWindowFrame = source.readTypedObject(Rect.CREATOR);
         isAppBubble = source.readBoolean();
         isInteractive = source.readBoolean();
@@ -821,6 +833,7 @@ public class TaskInfo {
         dest.writeInt(requestedVisibleTypes);
         dest.writeLong(topActivityRequestOpenInBrowserEducationTimestamp);
         dest.writeTypedObject(appCompatTaskInfo, flags);
+        dest.writeBoolean(parentTaskHasNoContent);
         dest.writeTypedObject(topActivityMainWindowFrame, flags);
         dest.writeBoolean(isAppBubble);
         dest.writeBoolean(isInteractive);
