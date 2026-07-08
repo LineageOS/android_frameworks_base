@@ -180,6 +180,11 @@ public class SecureSettingsValidators {
         VALIDATORS.put(Secure.MIRROR_BUILT_IN_DISPLAY, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Secure.INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY, BOOLEAN_VALIDATOR);
         VALIDATORS.put(
+                Secure.EXTERNAL_DISPLAY_NAVBAR_MODE,
+                new InclusiveIntegerRangeValidator(
+                        Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO,
+                        Secure.EXTERNAL_DISPLAY_NAVBAR_MODE_NEVER));
+        VALIDATORS.put(
                 Secure.MATCH_CONTENT_FRAME_RATE,
                 new DiscreteValueValidator(new String[] {"0", "1", "2"}));
         VALIDATORS.put(Secure.NIGHT_DISPLAY_CUSTOM_START_TIME, NON_NEGATIVE_INTEGER_VALIDATOR);

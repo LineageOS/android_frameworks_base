@@ -10562,6 +10562,51 @@ public final class Settings {
         public static final String MIRROR_BUILT_IN_DISPLAY = "mirror_built_in_display";
 
         /**
+         * Navigation bar mode for external displays: Auto.
+         *
+         * Show when touchpad is unavailable or built-in display has gesture navigation OFF.
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE
+         */
+        @Hide
+        public static final int EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO = 0;
+
+        /**
+         * Navigation bar mode for external displays: Always.
+         *
+         * Always show 3-button navigation on external displays.
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE
+         */
+        @Hide
+        public static final int EXTERNAL_DISPLAY_NAVBAR_MODE_ALWAYS = 1;
+
+        /**
+         * Navigation bar mode for external displays: Never.
+         *
+         * Never show 3-button navigation on external displays.
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE
+         */
+        @Hide
+        public static final int EXTERNAL_DISPLAY_NAVBAR_MODE_NEVER = 2;
+
+        /**
+         * Navigation bar mode for external displays.
+         *
+         * <p>Values:
+         * 0 - Auto (Show when touchpad is unavailable or built-in display gesture navigation OFF)
+         * 1 - Always (Always show 3-button navigation on external displays)
+         * 2 - Never (Never show 3-button navigation on external displays)
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE_ALWAYS
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE_NEVER
+         */
+        @Hide
+        public static final String EXTERNAL_DISPLAY_NAVBAR_MODE = "external_display_navbar_mode";
+
+        /**
          * Whether to include the default display in the display topology.
          *
          * Note that this value is used for projected mode.
