@@ -7912,7 +7912,11 @@ class DesktopTasksController(
         val destinationDisplay = dragEvent.displayId
         if (
             !desktopState.isDesktopModeSupportedOnDisplay(destinationDisplay) ||
-                getFocusedNonDesktopTasks(destinationDisplay, userId).isNotEmpty()
+                // Ignore DesktopWallpaperActivity because it can be a focused fullscreen activity
+                // in an empty desk, where we should handle the drag and drop request.
+                getFocusedNonDesktopTasks(destinationDisplay, userId).any {
+                    !DesktopWallpaperActivity.isWallpaperTask(it)
+                }
         ) {
             // Destination display does not support desktop or has focused
             // non-freeform task; ignore the drop.
