@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,6 +44,7 @@ import java.time.Instant;
 @RunWith(AndroidJUnit4.class)
 public final class TrustTokenAdaptiveRefillTest {
     private TrustTokenDatabase mDatabase;
+    private TrustTokenRefreshService.Scheduler mRefillScheduler;
     private Clock mClock;
     private TrustTokenAdaptiveRefill.RefillFunction mRefillFunction;
     private OutcomeReceiver<Void, Throwable> mCallback;
@@ -50,6 +52,7 @@ public final class TrustTokenAdaptiveRefillTest {
     @Before
     public void setUp() {
         mDatabase = mock(TrustTokenDatabase.class);
+        mRefillScheduler = mock(TrustTokenRefreshService.Scheduler.class);
         mClock = mock(Clock.class);
         when(mClock.currentTimeMillis()).thenReturn(1000000L);
         mRefillFunction = mock(TrustTokenAdaptiveRefill.RefillFunction.class);
@@ -71,7 +74,8 @@ public final class TrustTokenAdaptiveRefillTest {
 
         when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class))).thenReturn(0);
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         refill.refill(mRefillFunction, mCallback);
 
         ArgumentCaptor<Integer> refillNumCaptor = ArgumentCaptor.forClass(Integer.class);
@@ -84,13 +88,59 @@ public final class TrustTokenAdaptiveRefillTest {
     }
 
     @Test
+    public void testOnTokenUsed_lowInventory() {
+        int initialTarget = 200;
+        when(mDatabase.getTargetInventory()).thenReturn(initialTarget);
+        when(mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE)).thenReturn(1);
+        when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class))).thenReturn(1);
+
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
+        refill.onTokenUsed();
+
+        verify(mRefillScheduler).scheduleAdaptiveRefresh();
+
+        refill.refill(mRefillFunction, mCallback);
+
+        ArgumentCaptor<Integer> refillNumCaptor = ArgumentCaptor.forClass(Integer.class);
+        verify(mRefillFunction).refill(refillNumCaptor.capture(), any());
+        assertThat(refillNumCaptor.getValue()).isGreaterThan(initialTarget);
+        ArgumentCaptor<Integer> targetCaptor = ArgumentCaptor.forClass(Integer.class);
+        verify(mDatabase).updateTargetInventory(targetCaptor.capture());
+        assertThat(targetCaptor.getValue()).isGreaterThan(initialTarget);
+
+        reset(mRefillScheduler);
+
+        refill.onTokenUsed();
+
+        verify(mRefillScheduler, never()).scheduleAdaptiveRefresh();
+    }
+
+    @Test
+    public void testOnTokenUsed_highInventory() {
+        int initialTarget = 200;
+        when(mDatabase.getTargetInventory()).thenReturn(initialTarget);
+        when(mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE))
+                .thenReturn(initialTarget);
+        when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class)))
+                .thenReturn(initialTarget);
+
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
+        refill.onTokenUsed();
+
+        verify(mRefillScheduler, never()).scheduleAdaptiveRefresh();
+    }
+
+    @Test
     public void testRefill_targetIncrease() {
         int initialTarget = 200;
         when(mDatabase.getTargetInventory()).thenReturn(initialTarget);
         when(mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE)).thenReturn(0);
         when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class))).thenReturn(0);
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         refill.refill(mRefillFunction, mCallback);
 
         ArgumentCaptor<Integer> refillNumCaptor = ArgumentCaptor.forClass(Integer.class);
@@ -107,7 +157,8 @@ public final class TrustTokenAdaptiveRefillTest {
         when(mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE)).thenReturn(0);
         when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class))).thenReturn(0);
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         // Make the target increase a large number of times so that it hit the maximum target.
         for (int i = 0; i < 100; i += 1) {
             refill.refill(mRefillFunction, mCallback);
@@ -128,7 +179,8 @@ public final class TrustTokenAdaptiveRefillTest {
         when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class)))
                 .thenReturn(initialTarget - 50);
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         for (int i = 0; i < 50; i++) {
             refill.onTokenUsed();
         }
@@ -149,7 +201,8 @@ public final class TrustTokenAdaptiveRefillTest {
         when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class)))
                 .thenReturn(initialTarget - 50);
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         refill.refill(mRefillFunction, mCallback);
 
         verify(mRefillFunction, never()).refill(anyInt(), any());
@@ -166,7 +219,8 @@ public final class TrustTokenAdaptiveRefillTest {
                 .thenReturn(smallTarget);
         when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class))).thenReturn(10);
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         // Make the target decrease a large number of times so that it hit the minimum target.
         for (int i = 0; i < 100; i += 1) {
             refill.refill(mRefillFunction, mCallback);
@@ -193,7 +247,8 @@ public final class TrustTokenAdaptiveRefillTest {
                 .when(mRefillFunction)
                 .refill(anyInt(), any());
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         refill.refill(mRefillFunction, mCallback);
 
         ArgumentCaptor<Integer> refillNumCaptor = ArgumentCaptor.forClass(Integer.class);
@@ -210,7 +265,8 @@ public final class TrustTokenAdaptiveRefillTest {
         when(mDatabase.countTrustTokenSetsValidAfter(anyInt(), any(Instant.class)))
                 .thenReturn(initialTarget - 200);
 
-        TrustTokenAdaptiveRefill refill = new TrustTokenAdaptiveRefill(mClock, mDatabase);
+        TrustTokenAdaptiveRefill refill =
+                new TrustTokenAdaptiveRefill(mClock, mDatabase, mRefillScheduler);
         for (int i = 0; i < 150; i++) {
             refill.onTokenUsed();
         }

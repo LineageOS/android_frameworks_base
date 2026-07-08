@@ -16,6 +16,7 @@
 
 package com.android.server.security.trusttoken;
 
+import android.os.Binder;
 import android.os.OutcomeReceiver;
 import android.util.Slog;
 
@@ -62,11 +63,15 @@ final class TrustTokenAdaptiveRefill {
     private static final double INCREASE_REFILL_TARGET_MULTIPLIER = 2.0;
     // The multiplier controls how fast to decrease the target.
     private static final double DECREASE_REFILL_TARGET_MULTIPLIER = 0.9;
+    // The threshold of low inventory with regarding to the target inventory.
+    private static final double LOW_INVENTORY_RATIO = 0.1;
     // Refill additional tokens to replace the ones expiring within REFILL_EXPIRATION_BUFFER.
     private static final Duration REFILL_EXPIRATION_BUFFER = Duration.ofDays(3);
 
     private final TrustTokenDatabase mDatabase;
+    private final TrustTokenRefreshService.Scheduler mRefillScheduler;
     private final AtomicInteger mTokenUsed = new AtomicInteger(0);
+    private final AtomicInteger mEstimatedInventory = new AtomicInteger(0);
     private int mTargetInventory = MIN_TARGET_INVENTORY;
     // The lock to ensure mTokenUsed, mTargetInventory are updated atomically during
     // the refill.
@@ -74,8 +79,12 @@ final class TrustTokenAdaptiveRefill {
 
     private final Clock mClock;
 
-    TrustTokenAdaptiveRefill(Clock clock, TrustTokenDatabase database) {
+    TrustTokenAdaptiveRefill(
+            Clock clock,
+            TrustTokenDatabase database,
+            TrustTokenRefreshService.Scheduler refillScheduler) {
         mDatabase = database;
+        mRefillScheduler = refillScheduler;
         int inventory = mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE);
         Integer targetInventory = mDatabase.getTargetInventory();
         if (targetInventory == null) {
@@ -87,11 +96,15 @@ final class TrustTokenAdaptiveRefill {
             mTokenUsed.set(Math.max(targetInventory - inventory, 0));
         }
         mTargetInventory = targetInventory;
+        mEstimatedInventory.set(inventory);
         mClock = clock;
     }
 
     void onTokenUsed() {
         mTokenUsed.incrementAndGet();
+        if (mEstimatedInventory.decrementAndGet() < mTargetInventory * LOW_INVENTORY_RATIO) {
+            Binder.withCleanCallingIdentity(() -> mRefillScheduler.scheduleAdaptiveRefresh());
+        }
     }
 
     @FunctionalInterface
@@ -127,6 +140,7 @@ final class TrustTokenAdaptiveRefill {
                         synchronized (mLock) {
                             persistNewTarget(newTarget);
                         }
+                        mEstimatedInventory.getAndUpdate((v) -> Math.max(v, 0) + numToRefill);
                         callback.onResult(result);
                     }
 
@@ -138,6 +152,7 @@ final class TrustTokenAdaptiveRefill {
         refillFunction.refill(numToRefill, wrappedCallback);
     }
 
+    @GuardedBy("mLock")
     private int adjustTarget(int tokenUsed, int currentTarget) {
         if (tokenUsed > currentTarget * (1 - UNDER_REFILL_RATIO)) {
             // Used too many tokens, increase the target.

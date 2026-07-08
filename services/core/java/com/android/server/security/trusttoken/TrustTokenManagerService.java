@@ -263,17 +263,17 @@ public class TrustTokenManagerService extends SystemService {
                 }
             }
             mMasterKey = masterKey;
-            if (mEnableAdaptiveRefill) {
-                mAdaptiveRefill = new TrustTokenAdaptiveRefill(clock, mDatabase);
-            } else {
-                mAdaptiveRefill = null;
-            }
             mClock = clock;
             mContext = context;
             mRefreshScheduler = new TrustTokenRefreshService.Scheduler(context, clock);
             mRefreshScheduler.scheduleRegularRefresh();
             mCleanUpScheduler = new TrustTokenCleanUpService.Scheduler(context);
             mCleanUpScheduler.scheduleRegularCleanUp();
+            if (mEnableAdaptiveRefill) {
+                mAdaptiveRefill = new TrustTokenAdaptiveRefill(clock, mDatabase, mRefreshScheduler);
+            } else {
+                mAdaptiveRefill = null;
+            }
 
             TrustConfiguration configuration = mDatabase.getTrustConfiguration();
             if (configuration != null) {
