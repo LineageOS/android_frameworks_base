@@ -629,14 +629,12 @@ public class StatusBarManager {
     /**
      * Unknwown result of calling {@link #showPowerMenu}. Used for compatibility purposes.
      */
-    @FlaggedApi(Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public static final int SHOW_POWER_MENU_RESULT_UNKNOWN = -1;
 
     /**
      * Result returned in a callback when a call to {@link #showPowerMenu} has succeeded and the
      * Power Menu is currently showing.
      */
-    @FlaggedApi(Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public static final int SHOW_POWER_MENU_RESULT_SHOWING = 0;
 
     /**
@@ -644,7 +642,6 @@ public class StatusBarManager {
      * to the Power Menu being currently disabled.
      * @see DevicePolicyManager#LOCK_TASK_FEATURE_GLOBAL_ACTIONS
      */
-    @FlaggedApi(Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1;
 
     @Hide
@@ -1446,7 +1443,6 @@ public class StatusBarManager {
      * @param executor an {@link Executor} in which the methods of {@code callback} will be called
      * @param receiver will call back with the result of the request, or a possible error
      */
-    @FlaggedApi(Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     @RequiresPermission(anyOf = {
             Manifest.permission.SHOW_POWER_MENU,
             Manifest.permission.SHOW_POWER_MENU_PRIVILEGED
