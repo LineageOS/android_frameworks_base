@@ -44,6 +44,8 @@ java_library_static {
     static_libs: [
         "services.core",
         "profcollectd_flags_java_lib",
+        "profcollect_flags_java_lib",
+        "android.frameworks.debugfileupload-V1-java",
     ],
     libs: ["service-art.stubs.system_server"],
 }
@@ -53,4 +55,9 @@ aconfig_declarations {
     package: "com.android.server.profcollect",
     container: "system",
     srcs: ["flags.aconfig"],
+}
+
+java_aconfig_library {
+    name: "profcollect_flags_java_lib",
+    aconfig_declarations: "profcollect_flags",
 }
