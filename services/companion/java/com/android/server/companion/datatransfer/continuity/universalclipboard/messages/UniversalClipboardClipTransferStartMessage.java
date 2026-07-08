@@ -42,9 +42,8 @@ public record UniversalClipboardClipTransferStartMessage(
     }
 
     @Override
-    public int getDataField() {
-        return (int)
-                android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_TRANSFER_START;
+    public long getDataField() {
+        return android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_TRANSFER_START;
     }
 
     @Override

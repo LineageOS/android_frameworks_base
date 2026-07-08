@@ -43,8 +43,8 @@ public record HandoffRequestResultMessage(
     }
 
     @Override
-    public int getDataField() {
-        return (int) android.companion.TaskContinuityMessage.HANDOFF_REQUEST_RESULT;
+    public long getDataField() {
+        return android.companion.TaskContinuityMessage.HANDOFF_REQUEST_RESULT;
     }
 
     @Override

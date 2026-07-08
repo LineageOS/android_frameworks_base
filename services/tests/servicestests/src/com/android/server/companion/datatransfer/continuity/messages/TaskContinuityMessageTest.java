@@ -16,9 +16,15 @@
 
 package com.android.server.companion.datatransfer.continuity.messages;
 
-import org.junit.Test;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
-import java.util.function.Supplier;
+import org.junit.Test;
 
 public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> {
     @Override
@@ -28,12 +34,31 @@ public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> 
 
     @Test
     public void testRoundTrip_allDataBuilders_work() throws Exception {
-        for (Supplier<? extends Proto.Builder<? extends TaskContinuityMessage.Data>>
-                builderSupplier : TaskContinuityMessage.DATA_BUILDERS.values()) {
-            verifyRoundTrip(
-                    new TaskContinuityMessage.Builder()
-                            .setData(builderSupplier.get().build())
-                            .build());
-        }
+        RemoteTaskInfo remoteTaskInfo = new RemoteTaskInfo.Builder().setId(1).build();
+
+        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
+                new TaskStackBroadcastMessage.Builder()
+                        .addRemoteTask(remoteTaskInfo)
+                        .build())
+                .build());
+        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
+                new HandoffRequestMessage.Builder().setTaskId(1).build()).build());
+        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
+                new HandoffRequestResultMessage.Builder().setTaskId(1).build()).build());
+        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
+                new UniversalClipboardClipTransferStartMessage.Builder()
+                        .setTransferId("1")
+                        .build())
+                .build());
+        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
+                new UniversalClipboardClipTransferChunkMessage.Builder()
+                        .setTransferId("1")
+                        .build())
+                .build());
+        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
+                new UniversalClipboardClipChangedMessage.Builder()
+                        .setCreationTimestampMs(1)
+                        .build())
+                .build());
     }
 }
