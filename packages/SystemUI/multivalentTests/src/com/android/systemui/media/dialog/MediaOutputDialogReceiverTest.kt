@@ -16,28 +16,23 @@
 
 package com.android.systemui.media.dialog
 
-import android.content.Intent
 import android.content.Context
-import android.hardware.display.DisplayManager
+import android.content.Intent
 import android.media.session.MediaSession
 import android.os.UserHandle
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.media.flags.Flags
 import com.android.settingslib.media.MediaOutputConstants
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.res.R
 import com.android.systemui.settings.FakeUserTracker
-import org.mockito.Mockito.doReturn
-import org.mockito.Mockito.spy
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
-import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
+import org.mockito.Mockito.spy
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -180,7 +175,7 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
+    @EnableFlags(Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
     fun launchMediaOutputDialog_resolvesFocusedDisplayContext() {
         val contextSpy = spy(mContext)
         whenever(mockFocusedDisplayContext.getDisplayContext()).thenReturn(mockDisplayContext)
@@ -206,7 +201,7 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
+    @EnableFlags(Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
     fun launchSystemMediaOutputDialog_resolvesFocusedDisplayContext() {
         val contextSpy = spy(mContext)
         whenever(mockFocusedDisplayContext.getDisplayContext()).thenReturn(mockDisplayContext)

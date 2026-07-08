@@ -34,7 +34,6 @@ import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import com.android.internal.logging.InstanceId
 import com.android.internal.logging.UiEventLogger
-import com.android.media.flags.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.dialogTransitionAnimator
@@ -441,7 +440,6 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MEDIA_OUTPUT_SWITCHER_ENTRY_POINT_THEMING)
     fun refresh_withoutUsingSystemColors_updatesColorScheme() {
         mediaOutputDialogDelegate = createDelegate(useSystemColors = false)
         val dialog = mediaOutputDialogDelegate.createDialog()
@@ -459,7 +457,6 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MEDIA_OUTPUT_SWITCHER_ENTRY_POINT_THEMING)
     fun refresh_withUsingSystemColors_doesNotUpdateColorScheme() {
         mediaOutputDialogDelegate = createDelegate(useSystemColors = true)
         val dialog = mediaOutputDialogDelegate.createDialog()
