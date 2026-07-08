@@ -167,6 +167,7 @@ constructor(
     private val activeControllerModels = mutableMapOf<InstanceId, MediaControllerDataModel>()
     // To store active polling jobs
     private val positionPollers = mutableMapOf<InstanceId, Job>()
+    private val metadataDebounceJobs = mutableMapOf<InstanceId, Job>()
     private val mediaMutex = Mutex()
 
     private var _allowMediaOnLockscreen by mutableStateOf(super.allowMediaPlayerOnLockscreen.value)
@@ -326,7 +327,7 @@ constructor(
                     }
                 val (iconModel, background) =
                     getIconAndBackground(mediaData, currentModel, updateModel)
-                val mediaModel = toDataModel(controller, iconModel, background)
+                val mediaModel = toDataModel(controller, iconModel, background, currentModel)
                 sortedMap[sortKey] = mediaModel
 
                 // Only setup controller when needed a new one.
@@ -377,14 +378,27 @@ constructor(
         controller: MediaController?,
         iconModel: MediaAppIconModel,
         background: Icon?,
+        previousModel: MediaDataModel?,
     ): MediaDataModel {
         return withContext(backgroundDispatcher) {
             val metadata = controller?.metadata
             val currentPlaybackState = controller?.playbackState
-
-            val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-            val position = currentPlaybackState?.position ?: 0L
+            val currentDuration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
             val state = currentPlaybackState?.state ?: PlaybackState.STATE_NONE
+            val (duration, position, canShowSeekbar) =
+                if (
+                    currentDuration <= 0L && (previousModel != null && previousModel.canShowSeekbar)
+                ) {
+                    // Check if current duration of 0L persists after update threshold period.
+                    checkMetadataUpdate(controller, instanceId)
+                    Triple(previousModel.durationMs, previousModel.positionMs, true)
+                } else {
+                    Triple(
+                        currentDuration,
+                        currentPlaybackState?.computeActualPosition(currentDuration) ?: 0,
+                        canShowSeekbar(currentPlaybackState, currentDuration),
+                    )
+                }
             val durationDesc = formatTimeContentDescription(duration)
             MediaDataModel(
                 instanceId = instanceId,
@@ -411,7 +425,7 @@ constructor(
                 positionMs = position,
                 seekbarContentDescription = getSeekbarContentDescription(position, durationDesc),
                 cachedDurationDescription = durationDesc,
-                canShowSeekbar = canShowSeekbar(currentPlaybackState, metadata),
+                canShowSeekbar = canShowSeekbar,
                 canBeScrubbed = isSeekAvailable(currentPlaybackState),
                 canBeDismissed = isClearable,
                 isActive = active,
@@ -608,26 +622,33 @@ constructor(
                         mediaMutex.withLock {
                             val duration =
                                 metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-                            currentMedia
-                                .find { it.instanceId == instanceId }
-                                ?.let { latestModel ->
-                                    updateMediaModelInStateLocked(latestModel) { model ->
-                                        val playbackState = controller.playbackState
-                                        val durationDesc = formatTimeContentDescription(duration)
-                                        model.copy(
-                                            canBeScrubbed = isSeekAvailable(playbackState),
-                                            canShowSeekbar =
-                                                canShowSeekbar(playbackState, metadata),
-                                            durationMs = duration,
-                                            seekbarContentDescription =
-                                                getSeekbarContentDescription(
-                                                    latestModel.positionMs,
-                                                    durationDesc,
-                                                ),
-                                            cachedDurationDescription = durationDesc,
-                                        )
+                            if (duration <= 0L) {
+                                checkMetadataUpdate(controller, instanceId)
+                            } else {
+                                currentMedia
+                                    .find { it.instanceId == instanceId }
+                                    ?.let { latestModel ->
+                                        metadataDebounceJobs[instanceId]?.cancel()
+                                        metadataDebounceJobs.remove(instanceId)
+                                        updateMediaModelInStateLocked(latestModel) { model ->
+                                            val playbackState = controller.playbackState
+                                            val durationDesc =
+                                                formatTimeContentDescription(duration)
+                                            model.copy(
+                                                canBeScrubbed = isSeekAvailable(playbackState),
+                                                canShowSeekbar =
+                                                    canShowSeekbar(playbackState, duration),
+                                                durationMs = duration,
+                                                seekbarContentDescription =
+                                                    getSeekbarContentDescription(
+                                                        latestModel.positionMs,
+                                                        durationDesc,
+                                                    ),
+                                                cachedDurationDescription = durationDesc,
+                                            )
+                                        }
                                     }
-                                }
+                            }
                         }
                     }
                 }
@@ -643,6 +664,42 @@ constructor(
 
         // Initial polling setup.
         controller.playbackState?.let { updatePollingState(instanceId, it, requireUpdate = false) }
+    }
+
+    @GuardedBy("mediaMutex")
+    private suspend fun checkMetadataUpdate(controller: MediaController?, instanceId: InstanceId) {
+        val duration = controller?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        if (duration <= 0L) {
+            metadataDebounceJobs[instanceId]?.cancel()
+            metadataDebounceJobs[instanceId] =
+                applicationScope.launch(backgroundDispatcher) {
+                    delay(POSITION_UPDATE_INTERVAL_MILLIS)
+                    currentMedia
+                        .find { it.instanceId == instanceId }
+                        ?.let { latestModel ->
+                            updateMediaModelInStateLocked(latestModel) { model ->
+                                val latestMetadata = controller?.metadata
+                                val latestDuration =
+                                    latestMetadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
+                                        ?: 0L
+                                val playbackState = controller?.playbackState
+                                val durationDesc = formatTimeContentDescription(latestDuration)
+                                model.copy(
+                                    canBeScrubbed = isSeekAvailable(playbackState),
+                                    canShowSeekbar = canShowSeekbar(playbackState, latestDuration),
+                                    durationMs = latestDuration,
+                                    seekbarContentDescription =
+                                        getSeekbarContentDescription(
+                                            latestModel.positionMs,
+                                            durationDesc,
+                                        ),
+                                    cachedDurationDescription = durationDesc,
+                                )
+                            }
+                            metadataDebounceJobs.remove(instanceId)
+                        }
+                }
+        }
     }
 
     private fun updatePollingState(
@@ -726,6 +783,8 @@ constructor(
     private fun clearControllerStateLocked(instanceId: InstanceId) {
         positionPollers[instanceId]?.cancel()
         positionPollers.remove(instanceId)
+        metadataDebounceJobs[instanceId]?.cancel()
+        metadataDebounceJobs.remove(instanceId)
         activeControllerModels[instanceId]?.let { it.controller.unregisterCallback(it.callback) }
         activeControllerModels.remove(instanceId)
 
@@ -787,8 +846,7 @@ constructor(
         }
     }
 
-    private fun canShowSeekbar(playbackState: PlaybackState?, metadata: MediaMetadata?): Boolean {
-        val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+    private fun canShowSeekbar(playbackState: PlaybackState?, duration: Long): Boolean {
         val state = playbackState?.state ?: PlaybackState.STATE_NONE
         return duration > 0L && state != PlaybackState.STATE_NONE
     }
