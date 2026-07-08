@@ -789,7 +789,7 @@ public class AppLockActivityTest {
         final String expectedPromoDialogTitle = mContext.getString(
                 R.string.app_lock_settings_promo_dialog_title);
         final String expectedPromoDialogMessage = mContext.getString(
-                R.string.app_lock_settings_promo_dialog_description);
+                R.string.app_lock_settings_promo_dialog_description, TEST_APP_LABEL);
 
         try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
             scenario.onActivity(activity -> {
@@ -797,6 +797,7 @@ public class AppLockActivityTest {
                         Activity.RESULT_OK, null);
                 captureAuthenticationCallback().onAuthenticationSucceeded(mock(
                         BiometricPrompt.AuthenticationResult.class));
+                assertThat(TestAppLockActivity.sShownToastText).isNull();
             });
 
             onView(withText(expectedPromoDialogTitle)).check(matches(isDisplayed()));
