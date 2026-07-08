@@ -18,12 +18,17 @@ package com.android.systemui.scene.ui.composable.transitions
 
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.UserActionDistance
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 
 fun TransitionBuilder.lockscreenToSplitShadeTransition(
     transitionDistancePx: Float,
     durationScale: Double = 1.0,
+    isBlurredWallpaperOnShadeSupported: Boolean = false,
 ) {
-    lockscreenFadeOutTransition(durationScale)
+    fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
+    if (isBlurredWallpaperOnShadeSupported) {
+        fade(LockscreenElementKeys.Root)
+    }
     toSplitShadeTransition(durationScale)
 
     distance = UserActionDistance { _, _, _ -> transitionDistancePx }

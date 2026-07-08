@@ -19,13 +19,18 @@ package com.android.systemui.scene.ui.composable.transitions
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 
 fun TransitionBuilder.lockscreenToQuickSettingsOverlayTransition(
     durationScale: Double = 1.0,
     shadeExpansionMotion: VerticalExpandContainerSpec,
     revealHaptics: ContainerRevealHaptics,
+    isBlurredWallpaperOnShadeSupported: Boolean = false,
 ) {
-    lockscreenFadeOutTransition(durationScale = durationScale)
+    fractionRange(end = 0.05f) { fade(LockscreenElementKeys.StatusBar) }
+    if (isBlurredWallpaperOnShadeSupported) {
+        fade(LockscreenElementKeys.Root)
+    }
     toQuickSettingsShadeTransition(
         durationScale = durationScale,
         shadeExpansionMotion = shadeExpansionMotion,
