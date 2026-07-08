@@ -22,7 +22,6 @@ import androidx.collection.emptyScatterSet
 import androidx.collection.mutableScatterSetOf
 import com.android.systemui.kairos.internal.util.Bag
 import com.android.systemui.kairos.internal.util.fastForEach
-import java.util.TreeMap
 
 internal val InputTracker = DepthTracker().apply { snapshotIsDirect = true }
 
@@ -85,8 +84,8 @@ internal class DepthTracker {
     private inline val trackIndirectRootDiffs
         get() = !snapshotIsDirect // && !snapshotIsIndirectRoot
 
-    private val dirty_directUpstreamDepths = TreeMap<Int, Int>()
-    private var dirty_indirectUpstreamDepths: TreeMap<Int, Int>? = null
+    private val dirty_directUpstreamDepths = SmallIntMap()
+    private var dirty_indirectUpstreamDepths: SmallIntMap? = null
     private var dirty_indirectUpstreamRoots: Bag<MuxDeferredNode<*, *, *, *>>? = null
     var dirty_directDepth = 0
     private var dirty_indirectDepth = 0
@@ -115,17 +114,14 @@ internal class DepthTracker {
     // returns true if depth has changed
     fun addDirectUpstream(oldDepth: Int?, newDepth: Int): Boolean {
         if (oldDepth != null) {
-            dirty_directUpstreamDepths.compute(oldDepth) { _, count ->
-                count?.minus(1)?.takeIf { it > 0 }
-            }
+            dirty_directUpstreamDepths.add(oldDepth, -1)
         }
-        dirty_directUpstreamDepths.compute(newDepth) { _, current -> current?.plus(1) ?: 1 }
+        dirty_directUpstreamDepths.add(newDepth, 1)
         return recalcDepth()
     }
 
     private fun recalcDepth(): Boolean {
-        val newDepth =
-            dirty_directUpstreamDepths.lastEntry()?.let { (maxDepth, _) -> maxDepth + 1 } ?: 0
+        val newDepth = dirty_directUpstreamDepths.maxKey()?.let { it + 1 } ?: 0
 
         val isDirect = dirty_directUpstreamDepths.isNotEmpty()
         val isDirectChanged = dirty_depthIsDirect != isDirect
@@ -136,14 +132,13 @@ internal class DepthTracker {
     }
 
     private fun recalcIndirDepth(): Boolean {
-        val newDepth =
-            dirty_indirectUpstreamDepths?.lastEntry()?.let { (maxDepth, _) -> maxDepth + 1 } ?: 0
+        val newDepth = dirty_indirectUpstreamDepths?.maxKey()?.let { it + 1 } ?: 0
         return (!dirty_depthIsDirect && !dirty_isIndirectRoot && newDepth != dirty_indirectDepth)
             .also { dirty_indirectDepth = newDepth }
     }
 
     fun removeDirectUpstream(depth: Int): Boolean {
-        dirty_directUpstreamDepths.compute(depth) { _, count -> count?.minus(1)?.takeIf { it > 0 } }
+        dirty_directUpstreamDepths.add(depth, -1)
         return recalcDepth()
     }
 
@@ -152,25 +147,21 @@ internal class DepthTracker {
             false
         } else {
             if (oldDepth != null) {
-                dirty_indirectUpstreamDepths?.compute(oldDepth) { _, current ->
-                    current?.minus(1)?.takeIf { it > 0 }
-                }
-                if (dirty_indirectUpstreamDepths?.isEmpty() == true) {
+                dirty_indirectUpstreamDepths?.add(oldDepth, -1)
+                if (dirty_indirectUpstreamDepths?.isNotEmpty() == false) {
                     dirty_indirectUpstreamDepths = null
                 }
             }
             val depths =
                 dirty_indirectUpstreamDepths
-                    ?: TreeMap<Int, Int>().also { dirty_indirectUpstreamDepths = it }
-            depths.compute(newDepth) { _, current -> current?.plus(1) ?: 1 }
+                    ?: SmallIntMap().also { dirty_indirectUpstreamDepths = it }
+            depths.add(newDepth, 1)
             recalcIndirDepth()
         }
 
     fun removeIndirectUpstream(depth: Int): Boolean {
-        dirty_indirectUpstreamDepths?.compute(depth) { _, current ->
-            current?.minus(1)?.takeIf { it > 0 }
-        }
-        if (dirty_indirectUpstreamDepths?.isEmpty() == true) {
+        dirty_indirectUpstreamDepths?.add(depth, -1)
+        if (dirty_indirectUpstreamDepths?.isNotEmpty() == false) {
             dirty_indirectUpstreamDepths = null
         }
         return recalcIndirDepth()
@@ -581,4 +572,75 @@ internal fun scheduleAll(
     downstreamSet.outputs.forEach { output -> output.schedule(logIndent, evalScope) }
     downstreamSet.stateWriters.fastForEach { writer -> writer.schedule(logIndent, evalScope) }
     return downstreamSet.isNotEmpty()
+}
+
+internal class SmallIntMap {
+    private var array = IntArray(8) // key-value pairs: [k0, v0, k1, v1, ...]
+    private var size = 0
+    private var cachedMaxKey: Int? = null
+
+    fun add(key: Int, delta: Int) {
+        for (i in 0 until size) {
+            if (array[i * 2] == key) {
+                val newValue = array[i * 2 + 1] + delta
+                if (newValue <= 0) {
+                    removeAt(i)
+                    if (key == cachedMaxKey) {
+                        recomputeMaxKey()
+                    }
+                } else {
+                    array[i * 2 + 1] = newValue
+                }
+                return
+            }
+        }
+        if (delta > 0) {
+            ensureCapacity()
+            array[size * 2] = key
+            array[size * 2 + 1] = delta
+            size++
+            cachedMaxKey = if (cachedMaxKey == null) key else maxOf(cachedMaxKey!!, key)
+        }
+    }
+
+    private fun removeAt(index: Int) {
+        val lastIndex = size - 1
+        if (index < lastIndex) {
+            array[index * 2] = array[lastIndex * 2]
+            array[index * 2 + 1] = array[lastIndex * 2 + 1]
+        }
+        size--
+    }
+
+    private fun recomputeMaxKey() {
+        if (size == 0) {
+            cachedMaxKey = null
+            return
+        }
+        var max = array[0]
+        for (i in 1 until size) {
+            val key = array[i * 2]
+            if (key > max) max = key
+        }
+        cachedMaxKey = max
+    }
+
+    private fun ensureCapacity() {
+        if (size * 2 >= array.size) {
+            array = array.copyOf(array.size * 2)
+        }
+    }
+
+    fun isNotEmpty(): Boolean = size > 0
+
+    fun maxKey(): Int? = cachedMaxKey
+
+    override fun toString() = buildString {
+        append("{")
+        for (i in 0 until size) {
+            if (i > 0) append(", ")
+            append(array[i * 2]).append("=").append(array[i * 2 + 1])
+        }
+        append("}")
+    }
 }
