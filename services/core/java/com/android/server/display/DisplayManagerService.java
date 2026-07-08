@@ -761,7 +761,8 @@ public final class DisplayManagerService extends SystemService {
                 this::shouldIncludeDefaultDisplayInTopology,
                 topologyChangedCallback, new HandlerExecutor(mHandler), mSyncRoot,
                 backupManager::dataChanged, mFlags,
-                displayId -> getDisplayInfoInternal(displayId, Process.myUid()));
+                displayId -> getDisplayInfoInternal(displayId, Process.myUid()),
+                this::getDisplayDeviceInfoInternal);
         Predicate<DisplayInfo> isDisplayAllowedInTopoogy =
                 mDisplayTopologyCoordinator::isDisplayAllowedInTopology;
         mModeRequestManager = injector.getModeRequestManager(mHandler.getLooper(),
@@ -4730,11 +4731,12 @@ public final class DisplayManagerService extends SystemService {
                 Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                 Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
                 Runnable topologySavedCallback, DisplayManagerFlags flags,
-                DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                DisplayDeviceInfoProvider displayDeviceInfoProvider) {
             return new DisplayTopologyCoordinator(isExtendedDisplayAllowed, defaultPositionProvider,
                     shouldIncludeDefaultDisplayInTopology, onTopologyChangedCallback,
                     topologyChangeExecutor, syncRoot, topologySavedCallback, flags,
-                    displayInfoProvider);
+                    displayInfoProvider, displayDeviceInfoProvider);
         }
     }
 
@@ -7819,6 +7821,11 @@ public final class DisplayManagerService extends SystemService {
     interface DisplayInfoProvider {
         @Nullable
         DisplayInfo get(int displayId);
+    }
+
+    interface DisplayDeviceInfoProvider {
+        @Nullable
+        DisplayDeviceInfo get(int displayId);
     }
 
     private record DisplayInfoChangedFields(int changedGroups,
