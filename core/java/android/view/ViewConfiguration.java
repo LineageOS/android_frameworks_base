@@ -1568,6 +1568,9 @@ public class ViewConfiguration {
      */
     @FlaggedApi(android.view.flags.Flags.FLAG_HW_ROTARY_NAVIGATION)
     public boolean isFocusNavigationEnabled(int inputDeviceId, int axis, int source) {
+        if (!Flags.hwRotaryNavigation()) {
+            return false;
+        }
         if (!isInputDeviceInfoValid(inputDeviceId, axis, source)) {
             return false;
         }
@@ -1594,6 +1597,9 @@ public class ViewConfiguration {
      */
     @FlaggedApi(android.view.flags.Flags.FLAG_HW_ROTARY_NAVIGATION)
     public int getFocusTraversalThreshold(int inputDeviceId, int axis, int source) {
+        if (!Flags.hwRotaryNavigation()) {
+            return -1;
+        }
         if (!isInputDeviceInfoValid(inputDeviceId, axis, source)) {
             return -1;
         }
