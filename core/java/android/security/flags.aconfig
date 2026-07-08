@@ -281,3 +281,13 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "lockless_separate_profile_challenge_key_read"
+    namespace: "security"
+    description: "Remove unnecessary lock on read of SEPARATE_PROFILE_CHALLENGE_KEY"
+    bug: "461782120"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
