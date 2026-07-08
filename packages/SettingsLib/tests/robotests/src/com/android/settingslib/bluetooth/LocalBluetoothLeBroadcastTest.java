@@ -212,4 +212,19 @@ public class LocalBluetoothLeBroadcastTest {
                                                 .equals(intent.getAction()));
         assertThat(hasPrivateBroadcastIntent).isTrue();
     }
+
+    @Test
+    public void stopLocalSourceReceivers_nullBroadcastAssistant_doesNotCrash() {
+        BluetoothProfile.ServiceListener listener = mShadowBluetoothAdapter.getServiceListener();
+        listener.onServiceConnected(BluetoothProfile.LE_AUDIO_BROADCAST, mBluetoothLeBroadcast);
+
+        ArgumentCaptor<BluetoothLeBroadcast.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(BluetoothLeBroadcast.Callback.class);
+        verify(mBluetoothLeBroadcast, atLeastOnce())
+                .registerCallback(any(), callbackCaptor.capture());
+        BluetoothLeBroadcast.Callback callback = callbackCaptor.getValue();
+
+        // Trigger onBroadcastStopped while assistant is null, should complete successfully
+        callback.onBroadcastStopped(1, 9739);
+    }
 }
