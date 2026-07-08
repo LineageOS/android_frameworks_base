@@ -20,6 +20,7 @@
 #include <vector>
 #include <queue>
 #include <climits>
+#include <string>
 
 #include <stdint.h>
 #include <sys/types.h>
@@ -135,6 +136,12 @@ public:
         int colorTransitionEnd = 0; // End frame of dynamic color transition.
         float startColors[4][3]; // Start colors of dynamic color transition.
         float endColors[4][3];   // End colors of dynamic color transition.
+        struct ColorPalette {
+            std::string sku;
+            float colors[4][3];
+        };
+        std::vector<ColorPalette> colorPalettes;
+        bool hasDeviceColors = false;
     };
 
     // Collects all attributes that must be tracked per physical display.
@@ -292,6 +299,7 @@ private:
     bool        mDynamicColorsApplied = false;
     bool        mDecodeOpaqueImageTo565 = false;
     bool        mMultithreadedImgDecodeEnabled = false;
+    bool        mUnifiedBootanimEnabled = false;
     String8     mZipFileName;
     SortedVector<String8> mLoadedFiles;
     sp<TimeCheckThread> mTimeCheckThread = nullptr;

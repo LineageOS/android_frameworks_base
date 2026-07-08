@@ -21,6 +21,7 @@
 
 #include <filesystem>
 #include <vector>
+#include <string>
 
 #include <stdint.h>
 #include <inttypes.h>
@@ -162,6 +163,8 @@ BootAnimation::BootAnimation(sp<Callbacks> callbacks)
     mSession = sp<SurfaceComposerClient>::make();
     mMultithreadedImgDecodeEnabled =
         com::android::graphics::bootanimation::flags::multithreaded_image_load();
+    mUnifiedBootanimEnabled =
+        com::android::graphics::bootanimation::flags::boot_animation_unify();
 
     std::string powerCtl = android::base::GetProperty("sys.powerctl", "");
     if (powerCtl.empty()) {
@@ -1288,6 +1291,11 @@ bool BootAnimation::parseAnimationDesc(Animation& animation)  {
         char start_color_1[7] = "000000";
         char start_color_2[7] = "000000";
         char start_color_3[7] = "000000";
+        char skuName[4];
+        char color_0[7] = "000000";
+        char color_1[7] = "000000";
+        char color_2[7] = "000000";
+        char color_3[7] = "000000";
 
         int nextReadPos;
 
@@ -1356,6 +1364,22 @@ bool BootAnimation::parseAnimationDesc(Animation& animation)  {
             }
             parsePosition(clockPos1, clockPos2, &part.clockPosX, &part.clockPosY);
             animation.parts.add(part);
+        }
+        else if (mUnifiedBootanimEnabled &&
+                 sscanf(l, "device_colors %3s #%6s #%6s #%6s #%6s",
+                        skuName, color_0, color_1, color_2, color_3) == 5) {
+            Animation::ColorPalette palette;
+            palette.sku = skuName;
+            bool parseSuccess = parseColor(color_0, palette.colors[0]) &&
+                                parseColor(color_1, palette.colors[1]) &&
+                                parseColor(color_2, palette.colors[2]) &&
+                                parseColor(color_3, palette.colors[3]);
+            if (parseSuccess) {
+                animation.colorPalettes.push_back(palette);
+                animation.hasDeviceColors = true;
+            } else {
+                SLOGW("Failed to parse all colors for SKU '%s' in desc.txt", skuName);
+            }
         }
         else if (strcmp(l, "$SYSTEM") == 0) {
             // SLOGD("> SYSTEM");
@@ -1644,21 +1668,57 @@ void BootAnimation::drawTexturedQuad(float xStart, float yStart,
     glDrawArrays(GL_TRIANGLES, 0,
         sizeof(quadPositions) / sizeof(quadPositions[0]) / 2);
 }
-
 void BootAnimation::initDynamicColors() {
     ATRACE_CALL();
-    for (int i = 0; i < DYNAMIC_COLOR_COUNT; i++) {
-        const auto syspropName = "persist.bootanim.color" + std::to_string(i + 1);
-        const auto syspropValue = android::base::GetProperty(syspropName, "");
-        if (syspropValue != "") {
-            SLOGI("Loaded dynamic color: %s -> %s", syspropName.c_str(), syspropValue.c_str());
+
+    const bool isFirstBoot = android::base::GetIntProperty("ro.boot.theme", 0) == 0;
+
+    // 1. OOBE First Boot prioritization: apply hardware SKU colors first
+    if (mUnifiedBootanimEnabled && isFirstBoot && mAnimation->hasDeviceColors) {
+        const std::string sku = android::base::GetProperty("ro.boot.hardware.color", "");
+        bool skuMatched = false;
+        if (!sku.empty()) {
+            for (const auto& palette : mAnimation->colorPalettes) {
+                if (palette.sku == sku) {
+                    for (int i = 0; i < DYNAMIC_COLOR_COUNT; i++) {
+                        memcpy(mAnimation->endColors[i], palette.colors[i],
+                               sizeof(float) * 3);
+                    }
+                    mDynamicColorsApplied = true;
+                    skuMatched = true;
+                    break;
+                }
+            }
+        }
+        if (!skuMatched && !mAnimation->colorPalettes.empty()) {
+            const auto& defaultPalette = mAnimation->colorPalettes[0];
+            for (int i = 0; i < DYNAMIC_COLOR_COUNT; i++) {
+                memcpy(mAnimation->endColors[i], defaultPalette.colors[i],
+                       sizeof(float) * 3);
+            }
             mDynamicColorsApplied = true;
         }
-        parseColorDecimalString(syspropValue,
-            mAnimation->endColors[i], mAnimation->startColors[i]);
     }
+
+    // 2. Normal boot or legacy asset: apply Dynamic Theme wallpaper colors
+    if (!mDynamicColorsApplied) {
+        for (int i = 0; i < DYNAMIC_COLOR_COUNT; i++) {
+            const auto syspropName = "persist.bootanim.color" + std::to_string(i + 1);
+            const auto syspropValue = android::base::GetProperty(syspropName, "");
+            if (syspropValue != "") {
+                SLOGI("Loaded dynamic color: %s -> %s",
+                      syspropName.c_str(), syspropValue.c_str());
+                mDynamicColorsApplied = true;
+            }
+            parseColorDecimalString(syspropValue,
+                mAnimation->endColors[i], mAnimation->startColors[i]);
+        }
+    }
+
     glUseProgram(mImageShader);
-    SLOGI("Dynamically coloring boot animation. Sysprops loaded? %i", mDynamicColorsApplied);
+    SLOGI("Dynamically coloring boot animation. Sysprops loaded? %i",
+          mDynamicColorsApplied);
+
     for (int i = 0; i < DYNAMIC_COLOR_COUNT; i++) {
         float *startColor = mAnimation->startColors[i];
         float *endColor = mAnimation->endColors[i];
