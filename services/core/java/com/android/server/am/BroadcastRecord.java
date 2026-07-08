@@ -1155,7 +1155,8 @@ final class BroadcastRecord extends Binder {
                 }
                 final int receiverUid = info.activityInfo.getUid();
                 if (callingUid != android.os.Process.SYSTEM_UID && isSingleton
-                        && service.isValidSingletonCall(callingUid, receiverUid)) {
+                        && service.isValidSingletonCall(
+                                info.activityInfo.processName, callingUid, receiverUid)) {
                     info.activityInfo = service.getActivityInfoForUser(info.activityInfo,
                             UserHandle.USER_SYSTEM);
                 }

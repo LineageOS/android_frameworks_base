@@ -5505,7 +5505,8 @@ public final class ActiveServices {
 
                     if (mAm.isSingleton(sInfo.processName, sInfo.applicationInfo,
                             sInfo.name, sInfo.flags)
-                            && mAm.isValidSingletonCall(callingUid, getServiceUid(sInfo))) {
+                            && mAm.isValidSingletonCall(sInfo.processName, callingUid,
+                                    getServiceUid(sInfo))) {
                         userId = 0;
                         smap = getServiceMapLocked(0);
                         // Bypass INTERACT_ACROSS_USERS permission check
