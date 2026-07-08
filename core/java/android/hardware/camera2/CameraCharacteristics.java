@@ -921,7 +921,6 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_COLOR_TEMPERATURE)
     public static final Key<android.util.Range<Integer>> COLOR_CORRECTION_COLOR_TEMPERATURE_RANGE =
             new Key<android.util.Range<Integer>>("android.colorCorrection.colorTemperatureRange", new TypeReference<android.util.Range<Integer>>() {{ }});
 
@@ -940,7 +939,6 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_COLOR_TEMPERATURE)
     public static final Key<int[]> COLOR_CORRECTION_AVAILABLE_MODES =
             new Key<int[]>("android.colorCorrection.availableModes", int[].class);
 
