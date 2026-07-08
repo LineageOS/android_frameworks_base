@@ -144,6 +144,7 @@ import android.util.Xml;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.camera.flags.Flags;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.pm.RoSystemFeatures;
@@ -807,7 +808,8 @@ public class ApplicationPackageManager extends PackageManager {
                 FeatureInfo fi = list.get(i);
                 // This is a temporary compatibility treatment for b/490021436
                 // TODO: Remove according to the plan in b/524455565
-                if (overrideCamera && fi.name != null
+                if (!com.android.internal.camera.flags.Flags.removeSingleCameraCompatTreatment() &&
+                        overrideCamera && fi.name != null
                         && fi.name.equals(PackageManager.FEATURE_CAMERA_FRONT)) {
                     FeatureInfo overridden = new FeatureInfo(fi);
                     overridden.name = PackageManager.FEATURE_CAMERA;
@@ -867,21 +869,24 @@ public class ApplicationPackageManager extends PackageManager {
 
         // This is a temporary compatibility treatment for b/490021436
         // TODO: Remove according to the plan in b/524455565
-        boolean shouldOverrideCameraFeatures = false;
-        if ((name != null) && (name.equals(PackageManager.FEATURE_CAMERA) ||
-                name.equals(PackageManager.FEATURE_CAMERA_FRONT))) {
-            shouldOverrideCameraFeatures = shouldOverrideCameraFeatures();
-        }
-
-        if (shouldOverrideCameraFeatures) {
-            if (name.equals(PackageManager.FEATURE_CAMERA)) {
-            // We look for FEATURE_CAMERA_ANY here since this case is explicitly for
-            // compat treatment for apps which are specifically looking for a BACK camera
-            // regardless of what camera (EXTERNAL, FRONT) is available.
-                return hasSystemFeatureInternal(PackageManager.FEATURE_CAMERA_ANY, version);
+        if (!com.android.internal.camera.flags.Flags.removeSingleCameraCompatTreatment()) {
+            boolean shouldOverrideCameraFeatures = false;
+            if ((name != null) && (name.equals(PackageManager.FEATURE_CAMERA) ||
+                    name.equals(PackageManager.FEATURE_CAMERA_FRONT))) {
+                shouldOverrideCameraFeatures = shouldOverrideCameraFeatures();
             }
-            // PackageManager.FEATURE_CAMERA_FRONT false in case the camera features are overridden
-            return false;
+
+            if (shouldOverrideCameraFeatures) {
+                if (name.equals(PackageManager.FEATURE_CAMERA)) {
+                // We look for FEATURE_CAMERA_ANY here since this case is explicitly for
+                // compat treatment for apps which are specifically looking for a BACK camera
+                // regardless of what camera (EXTERNAL, FRONT) is available.
+                    return hasSystemFeatureInternal(PackageManager.FEATURE_CAMERA_ANY, version);
+                }
+                // PackageManager.FEATURE_CAMERA_FRONT false in case the camera features are
+                // overridden
+                return false;
+            }
         }
 
         return hasSystemFeatureInternal(name, version);
@@ -909,6 +914,9 @@ public class ApplicationPackageManager extends PackageManager {
     }
 
     private boolean shouldOverrideCameraFeatures() {
+        if (com.android.internal.camera.flags.Flags.removeSingleCameraCompatTreatment()) {
+            return false;
+        }
         String packageName = mContext.getOpPackageName();
         boolean overrideCameraFeaturesThroughPmProperty = true;
         if (packageName != null) {
