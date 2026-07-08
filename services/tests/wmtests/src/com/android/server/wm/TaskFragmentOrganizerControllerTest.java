@@ -91,6 +91,8 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.TypedValue;
 import android.view.RemoteAnimationDefinition;
@@ -111,6 +113,8 @@ import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
 import androidx.test.filters.SmallTest;
+
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -1804,6 +1808,64 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_INVISIBLE_TASK)
+    public void testDispatchTransaction_skipDeferIfTaskInvisible() {
+        setupMockParent(mTaskFragment, mTask);
+        // Make the task invisible
+        doReturn(false).when(mTask).isVisibleRequested();
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should NOT defer transition because the task is invisible.
+        assertFalse(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_INVISIBLE_TASK)
+    public void testDispatchTransaction_cancelDeferIfTaskBecomesInvisible() {
+        setupMockParent(mTaskFragment, mTask);
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should defer transition because the task is initially visible.
+        assertTrue(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+
+        // Make the task invisible requested
+        doReturn(false).when(mTask).isVisibleRequested();
+
+        // Notify the controller
+        mController.onTaskInvisibleRequested(mIOrganizer, mTask);
+
+        // Should cancel defer (condition is met).
+        assertTrue(hasReadyCondition(transit, "task-fragment transaction", true /* met */));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_INVISIBLE_TASK)
+    public void testDispatchTransaction_deferIfTaskInvisibleFlagDisabled() {
+        setupMockParent(mTaskFragment, mTask);
+        // Make the task invisible
+        doReturn(false).when(mTask).isVisibleRequested();
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should STILL defer transition because the flag is disabled.
+        assertTrue(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+    }
+
+    @Test
     public void testWindowOrganizerApplyTransaction_throwException() {
         // Not allow to use #applyTransaction(WindowContainerTransaction).
         assertThrows(RuntimeException.class, () -> mOrganizer.applyTransaction(mTransaction));
@@ -2428,15 +2490,18 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
     }
 
     /** Setups the mock Task as the parent of the given TaskFragment. */
-    private static void setupMockParent(TaskFragment taskFragment, Task mockParent) {
+    private void setupMockParent(TaskFragment taskFragment, Task mockParent) {
         doReturn(mockParent).when(taskFragment).getTask();
         doReturn(new TaskFragmentParentInfo(
                 new Configuration(), DEFAULT_DISPLAY, mockParent.mTaskId, true, true,
                 null /* decorSurface */)).when(mockParent).getTaskFragmentParentInfo();
+        final IBinder token = taskFragment.getFragmentToken();
+        doReturn(taskFragment).when(mWindowOrganizerController).getTaskFragment(token);
 
         // Task needs to be visible
         mockParent.lastActiveTime = 100;
         doReturn(true).when(mockParent).shouldBeVisible(any());
+        doReturn(true).when(mockParent).isVisibleRequested();
     }
 
     private static void assertIntentsEqualForOrganizer(@NonNull Intent expected,
