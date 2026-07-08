@@ -27,9 +27,14 @@ import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.display.data.repository.display
+import com.android.systemui.display.data.repository.displayRepository
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.data.repository.fakeScreenCaptureDeviceStateRepository
+import com.android.systemui.screencapture.record.smallscreen.ui.PostRecordSnackbarDialogs
+import com.android.systemui.screencapture.ui.ConfirmDeletionDialogsFactory
 import com.android.systemui.screenshot.ui.viewmodel.ActionButtonAppearance
 import com.android.systemui.screenshot.ui.viewmodel.PreviewAction
 import com.android.systemui.testKosmosNew
@@ -94,7 +99,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             verify(actionsCallback, times(2))
-                .provideActionButton(any(),  actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             actionButtonCaptor.allValues.forEach { it.invoke() }
             verifyNoMoreInteractions(actionExecutor)
         }
@@ -109,7 +114,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             verify(actionsCallback, times(2))
-                .provideActionButton(any(),  actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             actionButtonCaptor.firstValue.invoke()
 
             assertThat(uiEventLoggerFake.eventId(0))
@@ -251,7 +256,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionsProvider.onScrollChipInvalidated()
             // share, edit, scroll
             verify(actionsCallback, times(3))
-                .provideActionButton(any(),  actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             actionButtonCaptor.thirdValue.invoke()
 
             verify(onScrollClick, never()).invoke(any())
@@ -273,7 +278,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             // share, edit, scroll
             verify(actionsCallback, times(3))
-                .provideActionButton(any(),  actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             actionButtonCaptor.thirdValue.invoke()
 
             verify(onScrollClick2).invoke(validResult.uri)
@@ -418,6 +423,83 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             assertThat(buttonDescriptions)
                 .contains(context.getString(R.string.screenshot_delete_description))
         }
+    }
+
+    @Test
+    fun deleteAction_showsDialogOnCorrectDisplay_andShowsSnackbarOnCorrectDisplay() =
+        kosmos.runTest {
+            val targetDisplayId = 2
+            val targetDisplay = display(id = targetDisplayId)
+            kosmos.displayRepository.addDisplays(targetDisplay)
+
+            val mockDeletionDialogFactory =
+                mock<ConfirmDeletionDialogsFactory> {
+                    onBlocking { confirmScreenshotDelete(any(), eq(targetDisplay)) } doReturn true
+                }
+            val mockSnackbarDialogs = mock<PostRecordSnackbarDialogs>()
+
+            kosmos.set("confirmDeletionDialogsFactory", mockDeletionDialogFactory)
+            kosmos.set("postRecordSnackbarDialogs", mockSnackbarDialogs)
+
+            fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+
+            val requestWithDisplay = request.copy(displayId = targetDisplayId)
+            actionsProvider =
+                kosmos.screenshotActionsProviderFactory.create(
+                    UUID.randomUUID(),
+                    requestWithDisplay,
+                    actionExecutor,
+                    actionsCallback,
+                )
+            actionsProvider.setCompletedScreenshot(validResult)
+
+            val actionButtonCaptor = argumentCaptor<() -> Unit>()
+            verify(actionsCallback, times(3))
+                .provideActionButton(any(), actionButtonCaptor.capture())
+
+            withContext(Dispatchers.Main) { actionButtonCaptor.lastValue.invoke() }
+            runCurrent()
+
+            verify(mockDeletionDialogFactory).confirmScreenshotDelete(any(), eq(targetDisplay))
+            verify(mockSnackbarDialogs)
+                .showScreenshotDeleted(eq(validResult.uri), eq(targetDisplay))
+        }
+
+    @Test
+    fun deleteAction_dialogCancelled_doesNotShowSnackbar() = kosmos.runTest {
+        val targetDisplayId = 2
+        val targetDisplay = display(id = targetDisplayId)
+        kosmos.displayRepository.addDisplays(targetDisplay)
+
+        val mockDeletionDialogFactory =
+            mock<ConfirmDeletionDialogsFactory> {
+                onBlocking { confirmScreenshotDelete(any(), eq(targetDisplay)) } doReturn false
+            }
+        val mockSnackbarDialogs = mock<PostRecordSnackbarDialogs>()
+
+        kosmos.set("confirmDeletionDialogsFactory", mockDeletionDialogFactory)
+        kosmos.set("postRecordSnackbarDialogs", mockSnackbarDialogs)
+
+        fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+
+        val requestWithDisplay = request.copy(displayId = targetDisplayId)
+        actionsProvider =
+            kosmos.screenshotActionsProviderFactory.create(
+                UUID.randomUUID(),
+                requestWithDisplay,
+                actionExecutor,
+                actionsCallback,
+            )
+        actionsProvider.setCompletedScreenshot(validResult)
+
+        val actionButtonCaptor = argumentCaptor<() -> Unit>()
+        verify(actionsCallback, times(3)).provideActionButton(any(), actionButtonCaptor.capture())
+
+        withContext(Dispatchers.Main) { actionButtonCaptor.lastValue.invoke() }
+        runCurrent()
+
+        verify(mockDeletionDialogFactory).confirmScreenshotDelete(any(), eq(targetDisplay))
+        verify(mockSnackbarDialogs, never()).showScreenshotDeleted(any(), any())
     }
 
     private fun createActionsProvider(): ScreenshotActionsProvider {
