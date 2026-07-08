@@ -21,6 +21,7 @@ import android.app.IAppInteractionSession;
 import android.app.IAppInteractionSessionCreateCallback;
 import android.app.IOnAppInteractionAccessChangeListener;
 import android.content.Intent;
+
 import java.util.List;
 
 /**
@@ -29,23 +30,18 @@ import java.util.List;
  * @hide
  */
 interface IAppInteractionManager {
-    @RequiresNoPermission Intent createRequestAccessIntent(in String targetPackageName);
-
-    int getAccessRequestState(in String agentPackageName, int agentUserId,
+    int getAccessFlags(in String interactorPackageName, int interactorUserId,
             in String targetPackageName, int targetUserId);
 
-    int getAccessFlags(in String agentPackageName, int agentUserId, in String targetPackageName,
-            int targetUserId);
-
-    boolean updateAccessFlags(in String agentPackageName, int agentUserId,
+    boolean updateAccessFlags(in String interactorPackageName, int interactorUserId,
             in String targetPackageName, int targetUserId, int flagMask, int flags);
 
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
-    List<String> getAgentPackageNames(int userId);
+    List<String> getInteractorPackageNames(int userId);
 
     @SuppressWarnings(value = {"untyped-collection"})
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
-    @nullable Map getAgentAccessFlags(in String packageName, int userId);
+    @nullable Map getInteractorAccessFlags(in String packageName, int userId);
 
     @SuppressWarnings(value = {"untyped-collection"})
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")

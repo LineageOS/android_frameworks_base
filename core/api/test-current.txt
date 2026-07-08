@@ -215,11 +215,10 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
-    field public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
-    field public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
-    field public static final int ACCESS_FLAG_MASK_USER = 12; // 0xc
-    field public static final int ACCESS_FLAG_PREGRANTED = 1; // 0x1
-    field public static final int ACCESS_FLAG_UPGRADE_GRANTED = 2; // 0x2
+    field public static final int ACCESS_FLAG_MASK_ALL = 503; // 0x1f7
+    field public static final int ACCESS_FLAG_MASK_OTHER = 3; // 0x3
+    field public static final int ACCESS_FLAG_MASK_USER = 112; // 0x70
+    field public static final int ACCESS_FLAG_PREGRANTED = 256; // 0x100
   }
 
   public class AppOpsManager {

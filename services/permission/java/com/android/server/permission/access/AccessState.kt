@@ -110,7 +110,7 @@ sealed class ExternalState(
     permissionAllowlist: PermissionAllowlist,
     implicitToSourcePermissions: IndexedMap<String, IndexedListSet<String>>,
     isSystemReady: Boolean,
-    agentAllowlist: Set<SignedPackage>?,
+    interactorAllowlist: Set<SignedPackage>?,
 ) : Immutable<MutableExternalState> {
     val userIds: IntSet
         get() = userIdsReference.get()
@@ -147,7 +147,7 @@ sealed class ExternalState(
     var isSystemReady: Boolean = isSystemReady
         protected set
 
-    var agentAllowlist: Set<SignedPackage>? = agentAllowlist
+    var interactorAllowlist: Set<SignedPackage>? = interactorAllowlist
         protected set
 
     override fun toMutable(): MutableExternalState = MutableExternalState(this)
@@ -166,7 +166,7 @@ private constructor(
     permissionAllowlist: PermissionAllowlist,
     implicitToSourcePermissions: IndexedMap<String, IndexedListSet<String>>,
     isSystemReady: Boolean,
-    agentAllowlist: Set<SignedPackage>?,
+    interactorAllowlist: Set<SignedPackage>?,
 ) :
     ExternalState(
         userIdsReference,
@@ -180,7 +180,7 @@ private constructor(
         permissionAllowlist,
         implicitToSourcePermissions,
         isSystemReady,
-        agentAllowlist,
+        interactorAllowlist,
     ) {
     constructor() :
         this(
@@ -212,7 +212,7 @@ private constructor(
         externalState.permissionAllowlist,
         externalState.implicitToSourcePermissions,
         externalState.isSystemReady,
-        externalState.agentAllowlist,
+        externalState.interactorAllowlist,
     )
 
     fun mutateUserIds(): MutableIntSet = userIdsReference.mutate()
@@ -268,9 +268,9 @@ private constructor(
         this.isSystemReady = isSystemReady
     }
 
-    @JvmName("setAgentAllowlistPublic")
-    fun setAgentAllowlist(agentAllowlist: Set<SignedPackage>?) {
-        this.agentAllowlist = agentAllowlist
+    @JvmName("setInteractorAllowlistPublic")
+    fun setInteractorAllowlist(interactorAllowlist: Set<SignedPackage>?) {
+        this.interactorAllowlist = interactorAllowlist
     }
 }
 

@@ -16,47 +16,59 @@
 
 package android.app;
 
+import android.annotation.CallbackExecutor;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.pm.SignedPackage;
+import android.annotation.UserIdInt;
+import android.content.IntentSender;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 @Hide
 public interface AppInteractionAccessServiceInterface {
 
-    /** @see AppInteractionManager#getAccessRequestState(String, String)  */
-    @AppInteractionManager.AppInteractionAccessState
-    int getAccessRequestState(@NonNull String agentPackageName, int agentUserId,
-            @NonNull String targetPackageName, int targetUserId);
+    /**
+     * Checks the App Interaction access state for the specified interactor and target packages for
+     * a given user.
+     */
+    int checkAccess(@NonNull String interactorPackageName, @NonNull String targetPackageName,
+            int userId);
+
+    /**
+     * Creates an {@link IntentSender} which can be launched to request App Interaction access for
+     * the specified target applications.
+     */
+    @Nullable
+    IntentSender createRequestAccessIntentSender(@NonNull String interactorPackageName,
+            @NonNull String[] targetPackageNames, @UserIdInt int userId, int displayId,
+            @CallbackExecutor @NonNull Executor executor,
+            @NonNull Consumer<@AppInteractionManager.RequestAccessResult int[]> callback);
 
     /** @see AppInteractionManager#getAccessFlags(String, String)  */
     @AppInteractionManager.AppInteractionAccessFlags
-    int getAccessFlags(@NonNull String agentPackageName, int agentUserId,
+    int getAccessFlags(@NonNull String interactorPackageName, int interactorUserId,
             @NonNull String targetPackageName, int targetUserId);
 
     /** @see AppInteractionManager#updateAccessFlags(String, String, int, int)  */
-    boolean updateAccessFlags(@NonNull String agentPackageName, int agentUserId,
+    boolean updateAccessFlags(@NonNull String interactorPackageName, int interactorUserId,
             @NonNull String targetPackageName, int targetUserId,
             @AppInteractionManager.AppInteractionAccessFlags int flagMask,
             @AppInteractionManager.AppInteractionAccessFlags int flags)
             throws IllegalArgumentException;
 
-    /** Set the agent allowlist */
-    void setAgentAllowlist(@Nullable Set<SignedPackage> agentAllowlist);
-
-    /** @see AppInteractionManager#getAgents() */
+    /** @see AppInteractionManager#getInteractorPackageNames() */
     @NonNull
-    List<String> getAgentPackageNames(int userId);
+    List<String> getInteractorPackageNames(int userId);
 
-    /** @see AppInteractionManager#getAgentAccessFlags() */
+    /** @see AppInteractionManager#getInteractorAccessFlags(String) */
     @Nullable
-    Map<String, Integer> getAgentAccessFlags(@NonNull String packageName, int userId);
+    Map<String, Integer> getInteractorAccessFlags(@NonNull String packageName, int userId);
 
-    /** @see AppInteractionManager#getTargetAccessFlags() */
+    /** @see AppInteractionManager#getTargetAccessFlags(String) */
     @Nullable
     Map<String, Integer> getTargetAccessFlags(@NonNull String packageName, int userId);
 

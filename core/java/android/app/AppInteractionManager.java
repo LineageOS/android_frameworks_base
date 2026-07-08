@@ -20,7 +20,6 @@ import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
 import static android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS;
 import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED;
 
-import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -35,15 +34,16 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.content.Context;
-import android.content.Intent;
 import android.content.IntentSender;
 import android.os.Binder;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 
+import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -57,8 +57,8 @@ public final class AppInteractionManager {
     private static final String TAG = "AppInteractionManager";
 
     /**
-     * Activity action: Launches a UI that shows list of all agents and provides management of App
-     * Interaction access of those agents.
+     * Activity action: Launches a UI that shows list of all interactors and provides management of
+     * App Interaction access of those interactors.
      *
      * <p>Input: Nothing.
      *
@@ -69,38 +69,55 @@ public final class AppInteractionManager {
             "android.app.action.MANAGE_APP_INTERACTION_ACCESS";
 
     /**
-     * Activity action: Launches a UI that shows a list of all targets that the specified agent
+     * Activity action: Launches a UI that shows a list of all targets that the specified interactor
      * package can access, and provides management of App Interaction access of those targets.
      *
-     * <p>Input: {@link android.content.Intent#EXTRA_PACKAGE_NAME} specifies the package whose
-     * access will be managed by the launched UI.
+     * <p>Input: {@link #EXTRA_INTERACTOR_PACKAGE_NAME} specifies the package whose access will be
+     * managed by the launched UI.
      *
      * <p>Output: Nothing.
      */
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_MANAGE_AGENT_APP_INTERACTION_ACCESS =
-            "android.app.action.MANAGE_AGENT_APP_INTERACTION_ACCESS";
+    public static final String ACTION_MANAGE_INTERACTOR_ACCESS =
+            "android.app.action.MANAGE_INTERACTOR_ACCESS";
 
     /**
-     * Activity action: Launches a UI that shows list of all agents for a specific target and
-     * provides management of App Interaction access by those agents.
+     * Activity action: Launches a UI that shows list of all interactors for a specific target and
+     * provides management of App Interaction access by those interactors.
      *
-     * <p>Input: {@link android.content.Intent#EXTRA_PACKAGE_NAME} specifies the package whose
-     * access will be managed by the launched UI.
+     * <p>Input: {@link #EXTRA_TARGET_PACKAGE_NAME} specifies the package whose access will be
+     * managed by the launched UI.
      *
      * <p>Output: Nothing.
      */
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_MANAGE_TARGET_APP_INTERACTION_ACCESS =
-            "android.app.action.MANAGE_TARGET_APP_INTERACTION_ACCESS";
+    public static final String ACTION_MANAGE_TARGET_ACCESS =
+            "android.app.action.MANAGE_TARGET_ACCESS";
 
     /**
-     * Activity action: Launches a UI for an agent to request App Interaction access of a target.
+     * Activity action: Launches a UI that provides management of App Interaction access of a
+     * specific interactor to a specific target.
      *
-     * <p>Input: {@link android.content.Intent#EXTRA_PACKAGE_NAME} specifies the package for which
-     * the calling agent is requesting access of.
+     * <p>Input: {@link #EXTRA_INTERACTOR_PACKAGE_NAME} specifies the interactor package name.
+     * <p>Input: {@link  #EXTRA_TARGET_PACKAGE_NAME} specifies the target package name.
      *
      * <p>Output: Nothing.
+     */
+    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_MANAGE_INTERACTOR_TARGET_ACCESS =
+            "android.app.action.MANAGE_INTERACTOR_TARGET_ACCESS";
+
+    /**
+     * Activity action: Launches a UI for an interactor to request App Interaction automation access
+     * for the specified target applications.
+     *
+     * <p>Input: {@link #EXTRA_INTERACTOR_PACKAGE_NAME} specifies the package name of the
+     * interactor requesting access.
+     * <p>Input: {@link #EXTRA_TARGET_PACKAGE_NAMES} specifies the array of target
+     * package names that the interactor is requesting access to automate.
+     *
+     * <p>Output: {@link #EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT} containing an {@code int[]}
+     * array of results corresponding to each target package requested.
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -108,85 +125,138 @@ public final class AppInteractionManager {
             "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
 
     /**
-     * App Interaction access request state indicating that the access has been granted for a
-     * particular agent and target
+     * Intent extra: A {@link String} specifying the package name of the interactor when requesting
+     * or managing App Interaction access.
      */
-    public static final int ACCESS_REQUEST_STATE_GRANTED = 0;
+    public static final String EXTRA_INTERACTOR_PACKAGE_NAME =
+            "android.app.extra.INTERACTOR_PACKAGE_NAME";
 
     /**
-     * App Interaction access request state indicating that the access has been denied for a
-     * particular agent and target
+     * Intent extra: A {@code String} specifying the target package name when managing App
+     * Interaction access.
      */
-    public static final int ACCESS_REQUEST_STATE_DENIED = 1;
+    public static final String EXTRA_TARGET_PACKAGE_NAME = "android.app.extra.TARGET_PACKAGE_NAME";
 
     /**
-     * App Interaction access request state indicating that the access is not able to be granted for
-     * a particular agent and target, due to the agent not being granted the {@link
-     * Manifest.permission#EXECUTE_APP_FUNCTIONS} permission, or the target not having an
-     * {@link android.app.appfunctions.AppFunctionService}, or the agent not being in the device
-     * allowlist, or one or both apps not being installed.
+     * Intent extra: A {@code String[]} array specifying the target package names for which
+     * the interactor is requesting App Interaction access.
      */
-    public static final int ACCESS_REQUEST_STATE_UNREQUESTABLE = 2;
+    @SystemApi
+    public static final String EXTRA_TARGET_PACKAGE_NAMES =
+            "android.app.extra.TARGET_PACKAGE_NAMES";
+
+    /**
+     * Intent extra: An {@code int[]} array containing the results of the App Interaction access
+     * request for each target package in {@link #EXTRA_TARGET_PACKAGE_NAMES}.
+     *
+     * <p>Each element in the array is one of {@link #REQUEST_ACCESS_RESULT_ALLOWED},
+     * {@link #REQUEST_ACCESS_RESULT_ONE_TIME}, or {@link #REQUEST_ACCESS_RESULT_DENIED}.
+     */
+    @SystemApi
+    public static final String EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT =
+            "android.app.extra.REQUEST_APP_INTERACTION_ACCESS_RESULT";
+
+    /**
+     * Request access result indicating that App Interaction access was denied by the user.
+     */
+    @SystemApi
+    public static final int REQUEST_ACCESS_RESULT_DENIED = 0;
+
+    /**
+     * Request access result indicating that App Interaction access was permanently allowed by
+     * the user.
+     */
+    @SystemApi
+    public static final int REQUEST_ACCESS_RESULT_ALLOWED = 1;
+
+    /**
+     * Request access result indicating that App Interaction access was allowed only for one
+     * session.
+     */
+    @SystemApi
+    public static final int REQUEST_ACCESS_RESULT_ONE_TIME = 2;
 
     @Hide
     @IntDef(
-            prefix = {"ACCESS_REQUEST_STATE_"},
+            prefix = {"REQUEST_ACCESS_RESULT_"},
             value = {
-                ACCESS_REQUEST_STATE_DENIED,
-                ACCESS_REQUEST_STATE_GRANTED,
-                ACCESS_REQUEST_STATE_UNREQUESTABLE
+                    REQUEST_ACCESS_RESULT_ALLOWED,
+                    REQUEST_ACCESS_RESULT_ONE_TIME,
+                    REQUEST_ACCESS_RESULT_DENIED
             })
+    @Target({ElementType.TYPE_USE, ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER})
     @Retention(RetentionPolicy.SOURCE)
-    @interface AppInteractionAccessState {}
-
-    /**
-     * A flag indicating the app interaction access state has been pregranted by the system
-     */
-    // TODO(b/522801985): re-enabled once pregrant policy is finalized
-    @TestApi
-    public static final int ACCESS_FLAG_PREGRANTED = 1;
-
-    /**
-     * A flag indicating the app interaction access state has been granted as part of a system
-     * upgrade
-     */
-    // TODO(b/522802210): re-enable once upgrade strategy finalized
-    @TestApi
-    public static final int ACCESS_FLAG_UPGRADE_GRANTED = 1 << 1;
-
-    /**
-     * A flag indicating the user granted the app interaction access state through UI
-     */
-    @SystemApi
-    public static final int ACCESS_FLAG_USER_GRANTED = 1 << 2;
-
-    /**
-     * A flag indicating the app interaction access state has been denied by the user. If set,
-     * overrides the {@link #ACCESS_FLAG_PREGRANTED} flag.
-     */
-    @SystemApi
-    public static final int ACCESS_FLAG_USER_DENIED = 1 << 3;
+    public @interface RequestAccessResult {}
 
     /**
      * A flag indicating the app interaction access is granted through a mechanism not tied to any
      * other flag (e.g. ADB)
      */
     @SystemApi
-    public static final int ACCESS_FLAG_OTHER_GRANTED = 1 << 4;
+    public static final int ACCESS_FLAG_OTHER_GRANTED = 1;
 
     /**
      * A flag indicating the app interaction access state has been denied by some other mechanism
      * not covered by another flag (e.g. ADB, self revoke)
      */
     @SystemApi
-    public static final int ACCESS_FLAG_OTHER_DENIED = 1 << 5;
+    public static final int ACCESS_FLAG_OTHER_DENIED = 1 << 1;
+
+    /**
+     * A flag indicating the app interaction access state has been granted as part of a system
+     * upgrade
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_UPGRADE_GRANTED = 1 << 2;
+
+    /**
+     * A flag indicating that the app interaction access has been granted for compatibility. For
+     * example, for interactors that were using EXECUTE_APP_FUNCTION before the app function user
+     * consent is supported. Use this flag to keep the app working for compatibility.
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_COMPAT_GRANTED = 1 << 3;
+
+    /**
+     * A flag indicating the user granted the app interaction access state through UI
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_USER_GRANTED = 1 << 4;
+
+    /**
+     * A flag indicating the app interaction access state has been denied by the user. If set,
+     * overrides the {@link #ACCESS_FLAG_PREGRANTED} flag.
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_USER_DENIED = 1 << 5;
+
+    /**
+     * A flag indicating that the app interaction access has been granted for one time or this
+     * session only by the user.
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_ONE_TIME = 1 << 6;
+
+    /**
+     * A flag indicating that the app interaction access cannot be requested from the user.
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_UNREQUESTABLE = 1 << 7;
+
+    /**
+     * A flag indicating the app interaction access state has been pregranted by the system
+     */
+    // TODO(b/522801985): re-enabled once pregrant policy is finalized
+    @TestApi
+    public static final int ACCESS_FLAG_PREGRANTED = 1 << 8;
 
     /**
      * All USER flags
      */
+    @SuppressLint("OverlappingConstants")
     @TestApi
     public static final int ACCESS_FLAG_MASK_USER =
-            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_DENIED;
+            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_DENIED | ACCESS_FLAG_ONE_TIME;
 
     /**
      * All OTHER flags
@@ -206,19 +276,23 @@ public final class AppInteractionManager {
                     | ACCESS_FLAG_OTHER_GRANTED
                     | ACCESS_FLAG_OTHER_DENIED
                     | ACCESS_FLAG_USER_GRANTED
-                    | ACCESS_FLAG_USER_DENIED;
+                    | ACCESS_FLAG_USER_DENIED
+                    | ACCESS_FLAG_UNREQUESTABLE
+                    | ACCESS_FLAG_ONE_TIME;
 
     @Hide
     @IntDef(
             prefix = {"ACCESS_FLAG_"},
             flag = true,
             value = {
-                ACCESS_FLAG_PREGRANTED,
-                ACCESS_FLAG_UPGRADE_GRANTED,
-                ACCESS_FLAG_OTHER_GRANTED,
-                ACCESS_FLAG_OTHER_DENIED,
-                ACCESS_FLAG_USER_GRANTED,
-                ACCESS_FLAG_USER_DENIED
+                    ACCESS_FLAG_PREGRANTED,
+                    ACCESS_FLAG_UPGRADE_GRANTED,
+                    ACCESS_FLAG_OTHER_GRANTED,
+                    ACCESS_FLAG_OTHER_DENIED,
+                    ACCESS_FLAG_USER_GRANTED,
+                    ACCESS_FLAG_USER_DENIED,
+                    ACCESS_FLAG_UNREQUESTABLE,
+                    ACCESS_FLAG_ONE_TIME
             })
     @Retention(RetentionPolicy.SOURCE)
     @interface AppInteractionAccessFlags {}
@@ -244,85 +318,22 @@ public final class AppInteractionManager {
     }
 
     /**
-     * Creates an intent which can be used to request App Interaction access for the given target
-     * app.
+     * Get the access flags for a given interactor and target. These flags include extra information
+     * about the access state (whether it is pregranted, if the user has set state, etc.).
      *
-     * <p>The intent MUST be used with {@link android.app.Activity#startActivityForResult}. The
-     * result code of the activity will be {@link android.app.Activity#RESULT_OK} if the request was
-     * granted, {@link android.app.Activity#RESULT_CANCELED} if not.</p>
-     *
-     * @param targetPackageName The app access is being requested for.
-     * @return The created intent.
-     */
-    public @NonNull Intent createRequestAccessIntent(@NonNull String targetPackageName) {
-        try {
-            return mService.createRequestAccessIntent(targetPackageName);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Checks whether the given agent has access to app functions of the given target app, or if the
-     * access is not {@link #getAccessRequestState(String) valid}. Requires the {@link
-     * Manifest.permission#MANAGE_APP_INTERACTION_ACCESS} permission if the
-     * {@code agentPackageName} is not the calling app.
-     *
-     * @param agentPackageName The package name of the agent
+     * @param interactorPackageName The package name of the interactor
      * @param targetPackageName The package name of the target
-     * @return The state of the access, one of {@link #ACCESS_REQUEST_STATE_GRANTED}, {@link
-     *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
-     */
-    @SystemApi
-    @RequiresPermission(value = MANAGE_APP_INTERACTION_ACCESS, conditional = true)
-    @AppInteractionAccessState
-    public int getAccessRequestState(
-            @NonNull String agentPackageName, @NonNull String targetPackageName) {
-        try {
-            return mService.getAccessRequestState(
-                    agentPackageName,
-                    mContext.getUserId(),
-                    targetPackageName,
-                    mContext.getUserId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Checks whether the calling app has access to app interactions of the given target app or
-     * if the access is invalid (not able to be requested). An access is valid if:
-     * 1. The agent (calling app) and target apps are both installed, and the agent has visibility
-     * of the target.
-     * 2. The agent has the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS} permission granted.
-     * 3. The agent is allowlisted by the system.
-     * 4. The target has an {@link android.app.appfunctions.AppFunctionService}.
-     *
-     * @param targetPackageName The package name of the target
-     * @return The state of the access, one of {@link #ACCESS_REQUEST_STATE_GRANTED}, {@link
-     *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
-     */
-    @AppInteractionAccessState
-    public int getAccessRequestState(@NonNull String targetPackageName) {
-        return getAccessRequestState(mContext.getOpPackageName(), targetPackageName);
-    }
-
-    /**
-     * Get the access flags for a given agent and target. These flags include extra information
-     * about the access state (whether it is pregranted, if the user has set state, etc.). Returns 0
-     * if the access is not {@link #getAccessRequestState(String) valid}.
-     *
-     * @param agentPackageName The package name of the agent
-     * @param targetPackageName The package name of the target
-     * @return The flags for the given agent and target app, or 0 if the combination is not valid
+     * @return The flags for the given interactor and target app, or 0 if the combination is not
+     * valid
      */
     @SystemApi
     @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
     @AppInteractionAccessFlags
-    public int getAccessFlags(@NonNull String agentPackageName, @NonNull String targetPackageName) {
+    public int getAccessFlags(@NonNull String interactorPackageName,
+            @NonNull String targetPackageName) {
         try {
             return mService.getAccessFlags(
-                    agentPackageName,
+                    interactorPackageName,
                     mContext.getUserId(),
                     targetPackageName,
                     mContext.getUserId());
@@ -332,10 +343,9 @@ public final class AppInteractionManager {
     }
 
     /**
-     * Updates the access flags for the given agent and target. If the access is not {@link
-     * #getAccessRequestState(String) valid}, this method is a no-op.
+     * Updates the access flags for the given interactor and target.
      *
-     * @param agentPackageName The package name of the agent
+     * @param interactorPackageName The package name of the interactor
      * @param targetPackageName The package name of the target
      * @param flagMask The mask determining which flag values will be changed
      * @param flags The flag values to be changed
@@ -347,13 +357,13 @@ public final class AppInteractionManager {
     @SystemApi
     @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
     public void updateAccessFlags(
-            @NonNull String agentPackageName,
+            @NonNull String interactorPackageName,
             @NonNull String targetPackageName,
             @AppInteractionAccessFlags int flagMask,
             @AppInteractionAccessFlags int flags) {
         try {
             mService.updateAccessFlags(
-                    agentPackageName,
+                    interactorPackageName,
                     mContext.getUserId(),
                     targetPackageName,
                     mContext.getUserId(),
@@ -365,46 +375,46 @@ public final class AppInteractionManager {
     }
 
     /**
-     * Gets all {@link #getAccessRequestState(String) valid} agent package names.
+     * Gets all interactor apps that are in the allowlist.
      *
-     * @return A list of all agent package names
+     * @return A list of all interactor package names
      */
     @SystemApi
     @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
-    public @NonNull List<String> getAgentPackageNames() {
+    public @NonNull List<String> getInteractorPackageNames() {
         try {
-            return mService.getAgentPackageNames(mContext.getUserId());
+            return mService.getInteractorPackageNames(mContext.getUserId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
     }
 
     /**
-     * Get the package names and access flags for targets of a given agent.
+     * Get the package names and access flags for targets of a given interactor.
      *
-     * @param packageName agent package name
+     * @param packageName interactor package name
      * @return A map of target package names to their {@link AppInteractionAccessFlags}, or {@code
-     *     null} if the provided {@code packageName} is not a valid agent.
+     *     null} if the provided {@code packageName} is not a valid interactor.
      */
     @SystemApi
     @RequiresPermission(value = MANAGE_APP_INTERACTION_ACCESS)
     // NullableCollection suppressed to differentiate empty state from absence of value following
     // API guidelines
     @SuppressLint("NullableCollection")
-    public @Nullable Map<String, Integer> getAgentAccessFlags(@NonNull String packageName) {
+    public @Nullable Map<String, Integer> getInteractorAccessFlags(@NonNull String packageName) {
         try {
-            return mService.getAgentAccessFlags(packageName, mContext.getUserId());
+            return mService.getInteractorAccessFlags(packageName, mContext.getUserId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
     }
 
     /**
-     * Get the package names and access flags for agents of a given target.
+     * Get the package names and access flags for interactors of a given target.
      *
      * @param packageName target package name
-     * @return A map of agent package names to their {@link AppInteractionAccessFlags}, or {@code
-     *     null} if the provided {@code packageName} is not a valid target.
+     * @return A map of interactor package names to their {@link AppInteractionAccessFlags}, or
+     *     {@code null} if the provided {@code packageName} is not a valid target.
      */
     @SystemApi
     @RequiresPermission(value = MANAGE_APP_INTERACTION_ACCESS)
@@ -562,10 +572,10 @@ public final class AppInteractionManager {
         }
 
         @Override
-        public void onAppInteractionAccessChanged(int agentUid) {
+        public void onAppInteractionAccessChanged(int interactorUid) {
             final long token = Binder.clearCallingIdentity();
             try {
-                mExecutor.execute(() -> mListener.onAppInteractionAccessChanged(agentUid));
+                mExecutor.execute(() -> mListener.onAppInteractionAccessChanged(interactorUid));
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
