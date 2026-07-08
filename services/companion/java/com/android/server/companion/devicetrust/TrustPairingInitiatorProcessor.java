@@ -25,7 +25,6 @@ import static android.companion.CompanionDeviceManager.ERROR_TRUST_PAIRING_ASSOC
 import static android.companion.CompanionDeviceManager.ERROR_TRUST_PAIRING_CANCELED;
 import static android.companion.CompanionDeviceManager.ERROR_TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG;
 import static android.companion.CompanionDeviceManager.ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED;
-import static android.companion.CompanionResources.EXTRA_APPLICATION_CALLBACK;
 import static android.companion.CompanionResources.EXTRA_ASSOCIATION_ID;
 import static android.companion.CompanionResources.EXTRA_PIN_CODE;
 import static android.companion.CompanionResources.EXTRA_REMOTE_DEVICE_NAME;
@@ -60,6 +59,7 @@ import android.os.Handler;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
+import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -165,7 +165,7 @@ public class TrustPairingInitiatorProcessor {
                         }
                     }
 
-                    List<ITrustPairingCallback> callbacksToFail = null;
+                    List<Pair<Integer, PairingState>> pairingsToCancel = null;
                     synchronized (mLock) {
                         for (int i = mPairingStates.size() - 1; i >= 0; i--) {
                             int associationId = mPairingStates.keyAt(i);
@@ -176,21 +176,35 @@ public class TrustPairingInitiatorProcessor {
                                 PairingState state = mPairingStates.valueAt(i);
                                 mPairingStates.removeAt(i);
 
-                                if (state != null && state.mCallback != null) {
-                                    if (callbacksToFail == null) {
-                                        callbacksToFail = new ArrayList<>();
+                                if (state != null) {
+                                    if (pairingsToCancel == null) {
+                                        pairingsToCancel = new ArrayList<>();
                                     }
-                                    callbacksToFail.add(state.mCallback);
+                                    pairingsToCancel.add(Pair.create(associationId, state));
                                 }
                             }
                         }
                     }
 
-                    if (callbacksToFail != null) {
-                        for (ITrustPairingCallback callback : callbacksToFail) {
-                            try {
-                                callback.onFailure(ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
-                            } catch (RemoteException ignored) {
+                    if (pairingsToCancel != null) {
+                        for (Pair<Integer, PairingState> pair : pairingsToCancel) {
+                            int associationId = pair.first;
+                            PairingState state = pair.second;
+                            mBluetoothOobPairingInitiatorProcessor.removeOobPairingState(
+                                    associationId);
+
+                            if (state.mCallback != null) {
+                                try {
+                                    state.mCallback.onFailure(
+                                            ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                                } catch (RemoteException ignored) {
+                                }
+
+                                AssociationInfo association = mAssociationStore
+                                        .getAssociationById(associationId);
+                                if (association != null) {
+                                    cancelTrustPairingActivity(association, state.mCallback);
+                                }
                             }
                         }
                     }
@@ -228,34 +242,8 @@ public class TrustPairingInitiatorProcessor {
         mBluetoothOobPairingInitiatorProcessor.removeOobPairingState(associationId);
 
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
-        if (association != null) {
-            int packageUid = mPackageManagerInternal.getPackageUid(association.getPackageName(),
-                    0, association.getUserId());
-
-            Intent cancelIntent = new Intent();
-            cancelIntent.setComponent(mTrustPairingInitiatorActivity);
-            cancelIntent.putExtra(EXTRA_ASSOCIATION_ID, associationId);
-            cancelIntent.putExtra("cancel", true);
-            cancelIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-            PendingIntent pendingCancelIntent = Binder.withCleanCallingIdentity(() ->
-                    PendingIntent.getActivityAsUser(
-                            mContext, /*requestCode */ -packageUid, cancelIntent,
-                            FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
-                            ActivityOptions.makeBasic()
-                                    .setPendingIntentCreatorBackgroundActivityStartMode(
-                                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                                    .toBundle(),
-                            UserHandle.CURRENT)
-            );
-
-            if (state != null && state.mCallback != null) {
-                try {
-                    state.mCallback.onTrustPairingCanceledFromRemote(association,
-                            pendingCancelIntent.getIntentSender());
-                } catch (RemoteException ignored) {
-                }
-            }
+        if (association != null && state != null) {
+            cancelTrustPairingActivity(association, state.mCallback);
         }
     }
 
@@ -317,17 +305,10 @@ public class TrustPairingInitiatorProcessor {
                 + "], oob=[" + requestOobPairing + "]");
         AssociationInfo association = mAssociationStore
                 .getAssociationWithCallerChecks(associationId);
-        if (association.isTrusted()) {
-            Slog.i(TAG, "Association id=[" + associationId + "] is already trusted, "
-                    + "skipping pairing flow.");
-            if (callback != null) {
-                try {
-                    callback.onDeviceTrusted(association);
-                } catch (RemoteException ignored) {
-                }
-            }
-            return;
-        }
+
+        // Do not check if the association is already trusted here, because we need to recover the
+        // case where the association is trusted on one device but not the other, although this is
+        // highly unlikely.
 
         if (requestOobPairing != null) {
             if (!requestOobPairing.isBluetoothPairingRequested()) {
@@ -526,7 +507,6 @@ public class TrustPairingInitiatorProcessor {
                     association.getUserId());
             extras.putString(android.companion.CompanionResources.EXTRA_DEVICE_PROFILE,
                     association.getDeviceProfile());
-            extras.putBinder(EXTRA_APPLICATION_CALLBACK, callback.asBinder());
             extras.putParcelable(EXTRA_RESULT_RECEIVER,
                     prepareForIpc(mOnTrustPairingConfirmationReceiver));
 
@@ -579,19 +559,19 @@ public class TrustPairingInitiatorProcessor {
                         return;
                     }
 
-                    ITrustPairingCallback callback = data != null
-                            && data.getBinder(EXTRA_APPLICATION_CALLBACK) != null
-                            ? ITrustPairingCallback.Stub.asInterface(
-                                    data.getBinder(EXTRA_APPLICATION_CALLBACK))
-                            : null;
-
-                    if (callback == null) {
-                        Slog.w(TAG, "Callback is missing from trust pairing confirmation.");
+                    PairingState state;
+                    synchronized (mLock) {
+                        state = mPairingStates.get(associationId);
+                    }
+                    if (state == null || state.mCallback == null) {
+                        Slog.w(TAG, "Pairing state or callback missing for confirmation id=["
+                                + associationId + "]");
                         synchronized (mLock) {
                             mPairingStates.remove(associationId);
                         }
                         return;
                     }
+                    ITrustPairingCallback callback = state.mCallback;
 
                     if (resultCode == RESULT_CODE_TRUST_PAIRING_APPROVED) {
                         Slog.i(TAG, "Trust pairing approved for association id=["
@@ -617,10 +597,10 @@ public class TrustPairingInitiatorProcessor {
                                         } else {
                                             boolean readyToComplete = false;
                                             synchronized (mLock) {
-                                                PairingState state = mPairingStates.get(associationId);
-                                                if (state != null) {
-                                                    state.mLocalConsented = true;
-                                                    readyToComplete = state.mRemoteAckReceived;
+                                                PairingState current = mPairingStates.get(associationId);
+                                                if (current != null) {
+                                                    current.mLocalConsented = true;
+                                                    readyToComplete = current.mRemoteAckReceived;
                                                 } else {
                                                     Slog.w(TAG, "Pairing state is null when receiving "
                                                             + "local consent on initiator for id=["
@@ -646,26 +626,73 @@ public class TrustPairingInitiatorProcessor {
                     } else {
                         Slog.i(TAG, "Trust pairing cancelled for association id=["
                                 + associationId + "]");
-
-                        Transport transport = mTransportManager.getTransport(associationId);
-                        if (transport != null) {
-                            try {
-                                transport.sendMessage(MESSAGE_REQUEST_TRUST_PAIRING,
-                                        new byte[] { TRUST_PAIRING_MSG_CANCEL });
-                            } catch (Exception e) {
-                                Slog.e(TAG, "Failed to send trust pairing CANCEL message "
-                                        + "from initiator", e);
-                            }
-                        }
-
-                        try {
-                            callback.onFailure(ERROR_TRUST_PAIRING_CANCELED);
-                        } catch (RemoteException ignored) {
-                        }
-                        synchronized (mLock) {
-                            mPairingStates.remove(associationId);
-                        }
+                        cancelTrustPairing(associationId, callback);
                     }
                 }
             };
+
+    /**
+     * Cancels the local trust pairing activity if
+     * 1. The transport is detached.
+     * 2. The trust pairing is canceled from the remote device.
+     */
+    private void cancelTrustPairingActivity(AssociationInfo association,
+            ITrustPairingCallback callback) {
+        if (callback == null) {
+            return;
+        }
+
+        int associationId = association.getId();
+        Slog.i(TAG, "cancelTrustPairingActivity() for association id=[" + associationId + "]");
+        Intent cancelIntent = new Intent();
+        cancelIntent.setComponent(mTrustPairingInitiatorActivity);
+        cancelIntent.putExtra(EXTRA_ASSOCIATION_ID, associationId);
+        cancelIntent.putExtra("cancel", true);
+        cancelIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        PendingIntent pendingCancelIntent = Binder.withCleanCallingIdentity(() ->
+                PendingIntent.getActivityAsUser(
+                        mContext, /*requestCode */ -associationId, cancelIntent,
+                        FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
+                        ActivityOptions.makeBasic()
+                                .setPendingIntentCreatorBackgroundActivityStartMode(
+                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                                .toBundle(),
+                        UserHandle.CURRENT)
+        );
+
+        try {
+            callback.onTrustPairingCanceledFromRemote(association,
+                    pendingCancelIntent.getIntentSender());
+        } catch (RemoteException ignored) {
+        }
+    }
+
+    /**
+     * Cancels the trust pairing and removes the pairing state for the given association if
+     * the local trust pairing activity is canceled.
+     */
+    private void cancelTrustPairing(int associationId, ITrustPairingCallback callback) {
+        Slog.i(TAG, "cancelTrustPairing() for association id=[" + associationId + "]");
+        Transport transport = mTransportManager.getTransport(associationId);
+        if (transport != null) {
+            try {
+                transport.sendMessage(MESSAGE_REQUEST_TRUST_PAIRING,
+                        new byte[] { TRUST_PAIRING_MSG_CANCEL });
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to send trust pairing CANCEL message", e);
+            }
+        }
+
+        if (callback != null) {
+            try {
+                callback.onFailure(ERROR_TRUST_PAIRING_CANCELED);
+            } catch (RemoteException ignored) {
+            }
+        }
+        synchronized (mLock) {
+            mPairingStates.remove(associationId);
+        }
+        mBluetoothOobPairingInitiatorProcessor.removeOobPairingState(associationId);
+    }
 }

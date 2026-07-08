@@ -176,7 +176,7 @@ public class CompanionDeviceManagerService extends SystemService {
     private final CrossDeviceSyncController mCrossDeviceSyncController;
     private final LocalMetadataStore mLocalMetadataStore;
     private final DataSyncProcessor mDataSyncProcessor;
-    private final TrustedDeviceProcessor mTrustedDeviceProcessor;
+    // private final TrustedDeviceProcessor mTrustedDeviceProcessor;
     private final TrustPairingInitiatorProcessor mTrustPairingInitiatorProcessor;
     private final TrustPairingResponderProcessor mTrustPairingResponderProcessor;
     private final ActionRequestProcessor mActionRequestProcessor;
@@ -250,10 +250,11 @@ public class CompanionDeviceManagerService extends SystemService {
         mDataSyncProcessor = new DataSyncProcessor(mAssociationStore, mLocalMetadataStore,
                 mTransportManager);
 
-        mTrustedDeviceProcessor = new TrustedDeviceProcessor(context, mAssociationStore,
-                mTrustedDeviceStore, mTransportManager);
-        mTrustedDeviceProcessor.addPskProvider(
-                new BluetoothPasskeyProvider(context, mAssociationStore));
+        // TODO: Turn off the legacy trust logic for now. To be removed.
+        // mTrustedDeviceProcessor = new TrustedDeviceProcessor(context, mAssociationStore,
+        //         mTrustedDeviceStore, mTransportManager);
+        // mTrustedDeviceProcessor.addPskProvider(
+        //         new BluetoothPasskeyProvider(context, mAssociationStore));
 
         mTrustPairingInitiatorProcessor = new TrustPairingInitiatorProcessor(context,
                 mAssociationStore, mTransportManager, packageManagerInternal,
@@ -347,7 +348,7 @@ public class CompanionDeviceManagerService extends SystemService {
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
         executor.execute(() -> {
-            mTrustedDeviceProcessor.loadKeysForUser(userId);
+            // mTrustedDeviceProcessor.loadKeysForUser(userId);
             mTrustKeyStore.readSessionUniqueForUser(userId);
             mCompanionExemptionProcessor.updateAutoRevokeExemptions(userId);
         });
@@ -793,11 +794,11 @@ public class CompanionDeviceManagerService extends SystemService {
             mTransportManager.overrideTransportType(typeOverride);
 
             // When using raw channel, enable a random key provider for testing
-            if (typeOverride == 1) {
-                mTrustedDeviceProcessor.addPskProvider(new RandomKeyProvider());
-            } else {
-                mTrustedDeviceProcessor.removePskProvider(RandomKeyProvider.NAME);
-            }
+            // if (typeOverride == 1) {
+            //     mTrustedDeviceProcessor.addPskProvider(new RandomKeyProvider());
+            // } else {
+            //     mTrustedDeviceProcessor.removePskProvider(RandomKeyProvider.NAME);
+            // }
         }
 
         @Override
