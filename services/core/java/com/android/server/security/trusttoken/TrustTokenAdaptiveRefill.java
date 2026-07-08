@@ -16,6 +16,7 @@
 
 package com.android.server.security.trusttoken;
 
+import android.annotation.NonNull;
 import android.os.OutcomeReceiver;
 import android.util.Slog;
 
@@ -23,6 +24,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.Clock;
 
+import java.io.PrintWriter;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -149,6 +151,12 @@ final class TrustTokenAdaptiveRefill {
                     }
                 };
         refillFunction.refill(numToRefill, wrappedCallback);
+    }
+
+    void dump(@NonNull PrintWriter fout) {
+        fout.println("targetInventory: " + mTargetInventory);
+        fout.println("tokenUsed: " + mTokenUsed.get());
+        fout.println("estimatedInventory: " + mEstimatedInventory.get());
     }
 
     @GuardedBy("mLock")

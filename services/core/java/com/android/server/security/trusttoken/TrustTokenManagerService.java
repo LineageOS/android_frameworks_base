@@ -48,6 +48,7 @@ import android.security.trusttoken.TrustTokenIdentitySet;
 import android.security.trusttoken.TrustTokenUnavailableException;
 import android.security.trusttoken.TrustTokenWithChallenge;
 import android.util.Base64;
+import android.util.IndentingPrintWriter;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.StatsEvent;
@@ -67,6 +68,7 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.nio.ByteBuffer;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -633,11 +635,19 @@ public class TrustTokenManagerService extends SystemService {
                     "incarnation: "
                             + HexFormat.of().formatHex(mDatabase.getMasterKeyIncarnation()));
             fout.println("hasTrustAnchor: " + (mTrustAnchor != null));
+            fout.println(
+                    "trustTokenUpdatedAt: " + Instant.ofEpochMilli(mTrustAnchorUpdatedAtMillis));
+            fout.println("canVerifyTokens: " + canVerifyTokens());
             fout.println("authorityFallback: " + mAuthorityFallback);
             fout.println("numRootKey: " + mNumRootKey);
+            fout.println("estimatedInventory: " + mEstimatedTokenInventory.get());
             fout.println(
                     "deviceTokenCounts: "
                             + mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+            if (mEnableAdaptiveRefill) {
+                fout.println("AdaptiveRefill:");
+                mAdaptiveRefill.dump(new IndentingPrintWriter(fout).increaseIndent());
+            }
         }
 
         private void updateTrustAnchor(@NonNull TrustConfiguration configuration) {
