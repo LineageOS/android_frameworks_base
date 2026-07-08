@@ -15,13 +15,8 @@
  */
 package com.android.settingslib.graph
 
-import android.content.Intent
+data class SetPreferencesResult(
+    val results: List<SetResult>
+) 
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
 
-@Parcelize
-data class Screen(
-    val params: Parameters?,
-    val intent: Intent? = null
-) : Parcelable

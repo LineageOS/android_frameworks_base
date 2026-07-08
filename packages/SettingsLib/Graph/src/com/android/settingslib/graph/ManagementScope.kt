@@ -16,15 +16,11 @@
 
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 /**
  * This defines from the point of view of the process hosting a single instance of the APIs, which
  * users it can act on behalf of.
  */
-@Parcelize
-enum class ManagementScope : Parcelable {
+enum class ManagementScope  {
     /** The preference can only manage data for the user the application is running on. */
     OWN_USER,
 

@@ -15,11 +15,16 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
+/**
+ * A reference to a [TypeSpecDefinition] using its key, specifying a relation type and
+ * optional parameter values.
+ *
+ * @property typeSpecKey The unique key of the referenced type specification.
+ * @property relationType The type of relation to the referenced type specification.
+ * @property parametersMap Optional parameters associated with this reference.
+ */
 data class TypeSpecReference(
-	val key: String?,
-	val parameters: Parameters? = null
-) : Parcelable
+    val typeSpecKey: String,
+    val relationType: RelationType = RelationType.ofMatchContainer(),
+    val parametersMap: ParametersMap? = null
+)

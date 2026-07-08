@@ -15,8 +15,20 @@
  */
 package com.android.settingslib.graph
 
+/**
+ * Represents the basic data types supported by the catalyst.
+ */
 enum class BasicType {
+    /** An unknown or unsupported type. */
+    UNKNOWN,
+    /** String data type. */
     STRING,
+    /** Integer data type. */
     INT,
-    BOOLEAN
+    /** Boolean data type. */
+    BOOLEAN,
+    /** Double-precision floating-point data type. */
+    DOUBLE,
+    /** Long integer data type. */
+    LONG
 }

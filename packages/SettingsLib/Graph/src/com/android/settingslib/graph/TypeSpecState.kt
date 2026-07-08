@@ -13,7 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.settingslib.graph
 
-package com.android.settingslib.graph;
+/**
+ * Represents the state of a type specification, comprising its definition and its
+ * associated instances.
+ *
+ * @property definition The definition of the type specification.
+ * @property instances The set of current instances of this type specification.
+ */
+data class TypeSpecState(
+    val definition: TypeSpecDefinition,
+    val instances: Set<TypeSpecInstance>
+)
 
-parcelable GetScreensRequest;

@@ -27,12 +27,32 @@ import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.runBlocking
+import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.preferencesapi.safe
+import com.android.settingslib.metadata.preferencesapi.types.AnyInt
+import com.android.settingslib.metadata.preferencesapi.types.DirectFiniteOptionsType
+import com.android.settingslib.metadata.preferencesapi.types.EType
+import com.android.settingslib.metadata.preferencesapi.types.IntInRange
+import com.android.settingslib.metadata.PreferenceMetadata
+import com.android.settingslib.metadata.PersistentPreference
+import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.metadata.KeyValueStoreProvider
+import com.android.settingslib.datastore.AllOfPermissions
+import com.android.settingslib.datastore.AnyOfPermissions
+import com.android.settingslib.datastore.Permissions
+import com.android.settingslib.datastore.SharedPreferencesStorage
+import com.android.settingslib.metadata.preferencesapi.SafetyAnnotated
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ModelConvertersTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val fakeApiContext = object : ApiContext {
+        override fun getString(resId: Int): String = ""
+    }
 
     @Test
     fun toScreenDefinition_preferencesApiScreen_populatesPermissionsAndPreconditions() {
@@ -51,10 +71,10 @@ class ModelConvertersTest {
         val screenDef = screen.toScreenDefinition(context, null, emptySet())
 
         assertThat(screenDef.key).isEqualTo("test_screen")
-        assertThat(screenDef.permissions).isEqualTo(PermissionRequirement.permission("android.permission.TEST_PERMISSION"))
+        assertThat(screenDef.permissions).isEqualTo(PermissionRequirement.ofPermission("android.permission.TEST_PERMISSION"))
         assertThat(screenDef.preconditions).hasSize(1)
         val precondition = screenDef.preconditions.first()
-        assertThat(precondition.key).isEqualTo("test_precondition")
+        assertThat(precondition.preconditionKey).isEqualTo("test_precondition")
     }
 
     @Test
@@ -76,9 +96,130 @@ class ModelConvertersTest {
         val screenDef = screen.toScreenDefinition(context, null, emptySet())
 
         assertThat(screenDef.key).isEqualTo("test_screen")
-
-        assertThat(screenDef.permissions)
-            .isEqualTo(PermissionRequirement.permission("android.permission.READ_SYSTEM_PREFERENCES"))
+        assertThat(screenDef.permissions).isEqualTo(PermissionRequirement.ofPermission("android.permission.READ_SYSTEM_PREFERENCES"))
         assertThat(screenDef.preconditions).isEmpty()
+    }
+
+    @Test
+    fun toTypeSpecResponse_anyInt_populatesUnitOfMeasurement() = runBlocking {
+        val anyInt = AnyInt("dB")
+        val response = anyInt.toTypeSpecResponse(context, fakeApiContext)
+        assertThat(response.definition.unitOfMeasurement).isEqualTo("dB")
+    }
+
+    @Test
+    fun toTypeSpecResponse_intInRange_populatesFiniteAndUnitOfMeasurement() {
+        runBlocking {
+            val intInRange = IntInRange(min = 0, max = 100, step = 5, unitOfMeasurement = "percentage")
+            val response = intInRange.toTypeSpecResponse(context, fakeApiContext)
+            assertThat(response.definition.finite).isTrue()
+            assertThat(response.definition.unitOfMeasurement).isEqualTo("percentage")
+        }
+    }
+
+    @Test
+    fun toTypeSpecResponse_finiteOptionsType_populatesDescribedValuesInInstance() {
+        runBlocking {
+            val finiteType = object : DirectFiniteOptionsType<String> {
+                override val externalType = EType.String
+                override suspend fun getOptions(
+                    context: Context,
+                    apiContext: ApiContext
+                ): List<Pair<SafetyAnnotated<String>, SafetyAnnotated<String>>> {
+                    return listOf(
+                        "val1".safe() to "Desc 1".safe(),
+                        "val2".safe() to "Desc 2".safe()
+                    )
+                }
+                override fun getDescription(context: Context): String = "Test Finite Type"
+                override fun getKey(): String = "test_finite_type"
+            }
+
+            val response = finiteType.toTypeSpecResponse(context, fakeApiContext)
+            assertThat(response.definition.finite).isTrue()
+            assertThat(response.instances).isNotNull()
+            val instance = response.instances!!.first()
+            assertThat(instance.parametersMap.params).isEmpty()
+            assertThat(instance.values).containsExactly(
+                DescribedValue(BasicValue.ofString("val1"), "Desc 1"),
+                DescribedValue(BasicValue.ofString("val2"), "Desc 2")
+            )
+        }
+    }
+
+    @Test
+    fun toRequirement_allOfPermissions_returnsAndRequirement() {
+        val permissions = Permissions.allOf("perm1", "perm2")
+        val req = permissions.toRequirement()
+        assertThat(req).isEqualTo(
+            PermissionRequirement.and(
+                PermissionRequirement.ofPermission("perm1"),
+                PermissionRequirement.ofPermission("perm2")
+            )
+        )
+    }
+
+    @Test
+    fun toRequirement_anyOfPermissions_returnsOrRequirement() {
+        val permissions = Permissions.anyOf("perm1", "perm2")
+        val req = permissions.toRequirement()
+        assertThat(req).isEqualTo(
+            PermissionRequirement.or(
+                PermissionRequirement.ofPermission("perm1"),
+                PermissionRequirement.ofPermission("perm2")
+            )
+        )
+    }
+
+    @Test
+    fun toDefinition_simpleMetadata_populatesCorrectly() {
+        val metadata = object : PreferenceMetadata {
+            override val key = "simple_key"
+            override val purpose = 1
+            override val title = 10
+            override val summary = 20
+            override val icon = 30
+            override val sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+        }
+        val screen = object : PreferenceScreenMetadata {
+            override val key = "screen_key"
+            override val purpose = 1
+            override fun fragmentClass(): Class<out Fragment>? = null
+            override fun getPreferenceHierarchy(context: Context, coroutineScope: CoroutineScope) = throw UnsupportedOperationException()
+            override fun tags(context: Context) = emptyArray<String>()
+        }
+
+        val def = runBlocking {
+            metadata.toDefinition(context, screen, fakeApiContext, mutableSetOf())
+        }
+
+        assertThat(def.key).isEqualTo("simple_key")
+        assertThat(def.isReadOnly).isTrue()
+        assertThat(def.sensitivity).isEqualTo(SensitivityLevel.NO_SENSITIVITY)
+        assertThat(def.readPermissions).isNull()
+        assertThat(def.writePermissions).isNull()
+    }
+
+    @Test
+    fun readValue_persistentPreference_returnsValueFromStorage() {
+        runBlocking {
+            val sharedPreferences = context.getSharedPreferences("test_shared_prefs", Context.MODE_PRIVATE)
+            sharedPreferences.edit().putBoolean("pref_key", true).commit()
+
+            val storage = SharedPreferencesStorage(context, "test_shared_prefs", sharedPreferences)
+            PreferenceScreenRegistry.setKeyValueStoreProvider { _, _ -> storage }
+
+            val metadata = object : PersistentPreference<Boolean> {
+                override val key = "pref_key"
+                override val valueType = Boolean::class.javaObjectType
+                override val purpose = 1
+                override val supportsWrite = false
+            }
+
+            val value = metadata.readValue(context, fakeApiContext)
+            assertThat(value).isEqualTo(BasicValue.ofBoolean(true))
+
+            sharedPreferences.edit().clear().commit()
+        }
     }
 }

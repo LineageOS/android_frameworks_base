@@ -13,17 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.settingslib.graph
 
-package com.android.settingslib.graph;
+/**
+ * Represents a concrete instance of a type specification, bound to specific parameter values,
+ * and containing its associated values.
+ *
+ * @property parametersMap The map of parameter values that define this specific instance.
+ * @property values The set of described values available for this instance.
+ */
+data class TypeSpecInstance(
+    val parametersMap: ParametersMap,
+    val values: Set<DescribedValue>,
+)
 
-import com.android.settingslib.graph.GetScreensRequest;
-import com.android.settingslib.graph.GetScreensResponse;
-import com.android.settingslib.graph.SetPreferencesRequest;
-import com.android.settingslib.graph.GetTypeSpecsRequest;
-import com.android.settingslib.graph.GetTypeSpecsResponse;
-
-interface IGetScreensService {
-    GetScreensResponse getScreens(in GetScreensRequest request);
-    void setPreferences(in SetPreferencesRequest request);
-    GetTypeSpecsResponse getTypeSpecs(in GetTypeSpecsRequest request);
-}

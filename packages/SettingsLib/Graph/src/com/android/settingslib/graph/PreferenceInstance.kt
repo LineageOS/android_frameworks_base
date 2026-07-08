@@ -13,21 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 /**
- * Combined response payload containing a type specification's static definition and its runtime instances.
+ * Represents an instance of a preference with specific parameters and an optional value.
  *
- * @property definition The static structural schema and metadata of the type ([TypeSpecDefinition]).
- * @property instances A set of runtime or cached specializations ([TypeSpec]) discovered for this type,
- *   or `null` if dynamic instance data was not requested or none were discovered.
+ * @property parametersMap The map of parameter keys to their values for this specific instance.
+ * @property value The current value of this preference instance.
  */
-@Parcelize
-data class TypeSpecDefinitionResponse(
-    val definition: TypeSpecDefinition,
-    val instances: Set<TypeSpec>? = null
-) : Parcelable
+data class PreferenceInstance(
+    val parametersMap: ParametersMap?,
+    val value: BasicValue? = null,
+)

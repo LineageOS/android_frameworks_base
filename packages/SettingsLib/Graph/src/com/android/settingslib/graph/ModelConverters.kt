@@ -17,32 +17,45 @@
 package com.android.settingslib.graph
 
 import android.content.Context
+import android.service.settings.preferences.SettingsPreferenceMetadata
 import com.android.settingslib.datastore.AllOfPermissions
 import com.android.settingslib.datastore.AnyOfPermissions
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.Permissions
+import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.SensitivityLevel
-import com.android.settingslib.metadata.getTrampolinedLaunchIntent
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
-import com.android.settingslib.metadata.KeyParametersSchema
+import com.android.settingslib.metadata.preferencesapi.extractSafety
+import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
 import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
-import com.android.settingslib.datastore.ApiContext
-import com.android.settingslib.metadata.preferencesapi.extractSafety
+import com.android.settingslib.metadata.preferencesapi.types.IntInRange
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition as MetadataPrecondition
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
-import com.android.settingslib.metadata.preferencesapi.multiusers.ManagementScope as MetadataManagementScope
 
 /**
- * Converts [PreferenceMetadata] to [PreferenceDefinition] directly.
+ * Converts a [PreferenceMetadata] object to a [PreferenceDefinition].
+ *
+ * @param context The application context.
+ * @param screenMetadata The metadata of the screen containing this preference.
+ * @param apiContext The context used for API evaluations.
+ * @param allTypeSpecs A mutable set where resolved [TypeSpecState]s are collected.
+ * @param typeSpecGenerator The generator to resolve type specifications.
+ * @param screenParamsSchema Optional parameters schema map of the containing screen.
+ * @param typeSpecsIncluded Whether type specifications should be resolved and added to [allTypeSpecs].
+ * @return The resolved [PreferenceDefinition].
  */
-fun PreferenceMetadata.toDefinition(
+suspend fun PreferenceMetadata.toDefinition(
     context: Context,
     screenMetadata: PreferenceScreenMetadata,
-    apiContext: ApiContext
+    apiContext: ApiContext,
+    allTypeSpecs: MutableSet<TypeSpecState>,
+    typeSpecGenerator: TypeSpecGenerator,
+    screenParamsSchema: ParametersSchemaMap? = null,
+    typeSpecsIncluded: Boolean = true
 ): PreferenceDefinition {
     val readPerms = (this as? PersistentPreference<*>)?.getReadPermissions(context)
     val writePerms = (this as? PersistentPreference<*>)?.getWritePermissions(context)
@@ -50,21 +63,11 @@ fun PreferenceMetadata.toDefinition(
     val readReq = readPerms?.toRequirement()
     val writeReq = writePerms?.toRequirement()
 
-    val permissionsRequirement = if (readReq != null && writeReq != null) {
-        PermissionRequirement.and(readReq, writeReq)
-    } else {
-        readReq ?: writeReq
-        ?: PermissionRequirement.permission("android.permission.READ_SYSTEM_PREFERENCES")
-    }
-
     val isWritable = when (this) {
         is ApiPreference<*, *> -> set != null
         is PersistentPreference<*> -> supportsWrite
         else -> false
     }
-
-    val readPermit = (this as? PersistentPreference<*>)?.evalReadPermit(context, apiContext, 0, 0)
-    val writePermit = (this as? PersistentPreference<*>)?.evalWritePermit(context, apiContext, 0, 0)
 
     val tagsSet = this.tags(context).toSet()
 
@@ -75,18 +78,20 @@ fun PreferenceMetadata.toDefinition(
             this.purpose.toString()
         }
     } else ""
-    val preconditions = if (this is ApiPreference<*, *>) {
+    val hasParamsSchema = (this is ApiPreference<*, *> && this.getParametersSchema() != null) || screenParamsSchema != null
+
+    val readPreconditions = if (this is ApiPreference<*, *>) {
         val list = mutableListOf<PreconditionRelation>()
-        this.preconditions.forEach { list.add(it.toPreconditionRelation(context)) }
-        this.get.preconditions.forEach { list.add(it.toPreconditionRelation(context)) }
+        this.preconditions.forEach { list.add(it.toPreconditionRelation(context, hasParamsSchema)) }
+        this.get.preconditions.forEach { list.add(it.toPreconditionRelation(context, hasParamsSchema)) }
         list.toSet()
     } else {
         emptySet()
     }
 
-    val setPreconditions = if (this is ApiPreference<*, *>) {
+    val writePreconditions = if (this is ApiPreference<*, *>) {
         val list = mutableListOf<PreconditionRelation>()
-        this.set?.preconditions?.forEach { list.add(it.toPreconditionRelation(context)) }
+        this.set?.preconditions?.forEach { list.add(it.toPreconditionRelation(context, hasParamsSchema)) }
         list.toSet()
     } else {
         emptySet()
@@ -98,60 +103,98 @@ fun PreferenceMetadata.toDefinition(
     }
 
     val appliesTo = (this as? ApiPreference<*, *>)?.appliesTo
-    val preferenceTarget = when (appliesTo) {
-        is com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.DEVICE -> PreferenceTarget.DEVICE
-        is com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.PROFILE_GROUP -> PreferenceTarget.PROFILE_GROUP
-        is com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER -> PreferenceTarget.USER
-        null -> null
+    val userScope = when (appliesTo) {
+        is com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.DEVICE -> PreferenceDefinition.USER_SCOPE_DEVICE
+        is com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.PROFILE_GROUP -> PreferenceDefinition.USER_SCOPE_PROFILE_GROUP
+        is com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER -> PreferenceDefinition.USER_SCOPE_USER
+        null -> PreferenceDefinition.USER_SCOPE_UNKNOWN
     }
-    val preferenceManagementScope = when (appliesTo) {
-        is com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER -> appliesTo.canManage.toGraph()
-        else -> null
+
+    val paramsSchema = if (this is ApiPreference<*, *>) {
+        this.getParametersSchema()?.toParametersSchema(context, apiContext, allTypeSpecs, typeSpecGenerator, typeSpecsIncluded)
+            ?: screenParamsSchema
+    } else {
+        screenParamsSchema
+    }
+
+    if (typeSpecsIncluded && this is ApiPreference<*, *>) {
+        val typeSpecResponse = typeSpecGenerator.generate(this.type, screenParamsSchema)
+        allTypeSpecs.add(typeSpecResponse)
     }
 
     return PreferenceDefinition(
         key = key,
+        params = paramsSchema,
         purpose = resolvedPurpose,
-        permissions = permissionsRequirement,
-        preferenceTarget = preferenceTarget,
-        preferenceManagementScope = preferenceManagementScope,
-        preconditions = preconditions,
-        setPreconditions = setPreconditions,
+        readPreconditions = readPreconditions,
+        writePreconditions = writePreconditions,
         type = TypeSpecReference(typeKey),
-        isWritable = isWritable,
-        sensitivity = sensitivityLevel.toSensitivity(),
+        isReadOnly = !isWritable,
+        sensitivity = sensitivityLevel,
         tags = tagsSet,
-        readPermit = readPermit,
-        writePermit = writePermit,
         readPermissions = readReq,
         writePermissions = writeReq,
+        userScope = userScope
     )
 }
 
 /**
- * Converts [PreferenceMetadata] to [Preference] directly.
+ * Converts a [PreferenceMetadata] object to a [PreferenceDefinition] using a default [TypeSpecGenerator].
+ *
+ * @param context The application context.
+ * @param screenMetadata The metadata of the screen containing this preference.
+ * @param apiContext The context used for API evaluations.
+ * @param allTypeSpecs A mutable set where resolved [TypeSpecState]s are collected.
+ * @param screenParamsSchema Optional parameters schema map of the containing screen.
+ * @return The resolved [PreferenceDefinition].
  */
-fun PreferenceMetadata.toPreference(
+suspend fun PreferenceMetadata.toDefinition(
     context: Context,
     screenMetadata: PreferenceScreenMetadata,
-    parameters: Parameters?,
+    apiContext: ApiContext,
+    allTypeSpecs: MutableSet<TypeSpecState>,
+    screenParamsSchema: ParametersSchemaMap? = null
+): PreferenceDefinition = toDefinition(
+    context,
+    screenMetadata,
+    apiContext,
+    allTypeSpecs,
+    TypeSpecGenerator(context, apiContext),
+    screenParamsSchema,
+    true
+)
+
+/**
+ * Converts a [PreferenceMetadata] object to a [PreferenceInstance].
+ *
+ * @param context The application context.
+ * @param screenMetadata The metadata of the screen containing this preference.
+ * @param parametersMap Optional map containing parameter values for this instance.
+ * @param flags Context flags.
+ * @return The created [PreferenceInstance].
+ */
+fun PreferenceMetadata.toPreferenceInstance(
+    context: Context,
+    screenMetadata: PreferenceScreenMetadata,
+    parametersMap: ParametersMap?,
     flags: Int
-): Preference {
-    return Preference(
-        params = parameters,
+): PreferenceInstance {
+    return PreferenceInstance(
+        parametersMap = parametersMap,
         value = null, // Value is not typically returned in getScreens unless includeDynamicData is true
-        intent = screenMetadata.getTrampolinedLaunchIntent(this)
     )
 }
 
 /**
- * Converts [Permissions] to [PermissionRequirement].
+ * Converts [Permissions] into a structured [PermissionRequirement].
+ *
+ * @return The mapped [PermissionRequirement] or `null` if the permissions are empty.
  */
 fun Permissions.toRequirement(): PermissionRequirement? {
     val reqs = mutableListOf<PermissionRequirement>()
     this.forEach { permission ->
         when (permission) {
-            is String -> reqs.add(PermissionRequirement.permission(permission))
+            is String -> reqs.add(PermissionRequirement.ofPermission(permission))
             is Permissions -> permission.toRequirement()?.let { reqs.add(it) }
         }
     }
@@ -169,12 +212,16 @@ fun Permissions.toRequirement(): PermissionRequirement? {
 }
 
 /**
- * Reads the current value of a [PreferenceMetadata].
+ * Reads the current basic value of a [PreferenceMetadata] from its storage.
+ *
+ * @param context The application context.
+ * @param apiContext The API context.
+ * @return The [BasicValue] read, or `null` if the preference is not persistent or a read error occurs.
  */
 fun PreferenceMetadata.readValue(
     context: Context,
     apiContext: ApiContext
-): PreferenceValue? =
+): BasicValue? =
     try {
         if (this is PersistentPreference<*>) {
             val storage = this.getStorage(context, apiContext)
@@ -183,17 +230,17 @@ fun PreferenceMetadata.readValue(
                 Boolean::class.java,
                 Boolean::class.javaObjectType -> storage
                     .getBoolean(key)
-                    ?.let { PreferenceValue.Boolean(it) }
+                    ?.let { BasicValue.ofBoolean(it) }
 
                 CharSequence::class.java,
                 CharSequence::class.javaObjectType,
                 String::class.java,
                 String::class.javaObjectType -> storage
                     .getString(key)
-                    ?.let { PreferenceValue.String(it) }
+                    ?.let { BasicValue.ofString(it) }
 
                 Int::class.java,
-                Int::class.javaObjectType -> storage.getInt(key)?.let { PreferenceValue.Int(it) }
+                Int::class.javaObjectType -> storage.getInt(key)?.let { BasicValue.ofInt(it) }
 
                 else -> null
             }
@@ -206,12 +253,18 @@ fun PreferenceMetadata.readValue(
     }
 
 /**
- * Converts [ApiType] to [TypeSpecDefinitionResponse].
+ * Converts an [ApiType] definition to a [TypeSpecState].
+ *
+ * @param context The application context.
+ * @param apiContext The API context.
+ * @param screenParamsSchema Optional parameters schema map.
+ * @return The generated [TypeSpecState] for this type.
  */
 suspend fun ApiType<*, *>.toTypeSpecResponse(
     context: Context,
-    apiContext: ApiContext
-): TypeSpecDefinitionResponse {
+    apiContext: ApiContext,
+    screenParamsSchema: ParametersSchemaMap? = null
+): TypeSpecState {
     val typeKey = this.getKey()
     val basicType = when (this.getType()) {
         Int::class.java, Int::class.javaObjectType -> BasicType.INT
@@ -220,16 +273,7 @@ suspend fun ApiType<*, *>.toTypeSpecResponse(
         else -> BasicType.STRING
     }
 
-    val typeDef = TypeSpecDefinition(
-        key = typeKey,
-        type = basicType,
-        description = this.getDescription(context) ?: "",
-        finite = this is FiniteOptionsType<*, *>,
-        preconditions = emptySet(),
-    )
-
-    val values = mutableSetOf<PreferenceValue>()
-    val staticParams = mutableMapOf<String, String>()
+    val describedValues = mutableSetOf<DescribedValue>()
 
     if (this is FiniteOptionsType<*, *>) {
         val options = this.getCachedOptions(context, apiContext)
@@ -237,41 +281,67 @@ suspend fun ApiType<*, *>.toTypeSpecResponse(
             val extractedVal = extractSafety(value, markup = false)
             val keyStr = extractedVal.toString()
             val valStr = extractSafety(desc, markup = false).toString()
-            staticParams[keyStr] = valStr
 
-            values.add(
-                when (extractedVal) {
-                    is Int -> PreferenceValue.Int(extractedVal)
-                    is Boolean -> PreferenceValue.Boolean(extractedVal)
-                    is String -> PreferenceValue.String(extractedVal)
-                    else -> PreferenceValue.String(keyStr)
-                }
-            )
+            val basicVal = when (extractedVal) {
+                is Int -> BasicValue.ofInt(extractedVal)
+                is Boolean -> BasicValue.ofBoolean(extractedVal)
+                is String -> BasicValue.ofString(extractedVal)
+                else -> BasicValue.ofString(keyStr)
+            }
+            describedValues.add(DescribedValue(basicVal, valStr))
         }
     }
 
-    val typeParams =
-        if (staticParams.isNotEmpty()) Parameters(typeKey, staticParams) else Parameters(typeKey)
-    val typeInstances =
-        if (values.isNotEmpty()) setOf(TypeSpec(params = typeParams, values = values)) else null
+    val unit = when (this) {
+        is AnyInt -> this.unitOfMeasurement
+        is IntInRange -> this.unitOfMeasurement
+        else -> null
+    }
 
-    return TypeSpecDefinitionResponse(typeDef, typeInstances)
+    val typeDef = TypeSpecDefinition(
+        typeSpecKey = typeKey,
+        params = screenParamsSchema,
+        type = basicType,
+        description = this.getDescription(context) ?: "",
+        finite = this is FiniteOptionsType<*, *> || this is IntInRange,
+        preconditions = emptySet(),
+        unitOfMeasurement = unit
+    )
+
+    val typeInstances = if (describedValues.isNotEmpty()) {
+        setOf(TypeSpecInstance(ParametersMap.empty(), describedValues))
+    } else {
+        emptySet()
+    }
+
+    return TypeSpecState(typeDef, typeInstances)
 }
 
 /**
- * Converts [KeyParametersSchema] to [ParametersSchema] and populates [allTypeSpecs].
+ * Converts [KeyParametersSchema] to [ParametersSchemaMap] and populates [allTypeSpecs].
+ *
+ * @param context The application context.
+ * @param apiContext The API context.
+ * @param allTypeSpecs A mutable set where resolved [TypeSpecState]s are collected.
+ * @param typeSpecGenerator The generator to resolve type specifications.
+ * @param typeSpecsIncluded Whether type specifications should be resolved and added to [allTypeSpecs].
+ * @return The mapped [ParametersSchemaMap].
  */
 suspend fun KeyParametersSchema.toParametersSchema(
     context: Context,
     apiContext: ApiContext,
-    allTypeSpecs: MutableSet<TypeSpecDefinitionResponse>
-): ParametersSchema {
+    allTypeSpecs: MutableSet<TypeSpecState>,
+    typeSpecGenerator: TypeSpecGenerator,
+    typeSpecsIncluded: Boolean = true
+): ParametersSchemaMap {
     val parameters = mutableMapOf<String, ParameterSchema>()
     for ((name, def) in this.schema) {
         val apiType = def.type
         val typeKey = apiType.getKey()
-        val typeSpecResponse = apiType.toTypeSpecResponse(context, apiContext)
-        allTypeSpecs.add(typeSpecResponse)
+        if (typeSpecsIncluded) {
+            val typeSpecResponse = typeSpecGenerator.generate(apiType)
+            allTypeSpecs.add(typeSpecResponse)
+        }
 
         parameters[name] = ParameterSchema(
             purpose = if (def.purpose != 0) {
@@ -284,15 +354,34 @@ suspend fun KeyParametersSchema.toParametersSchema(
             type = TypeSpecReference(typeKey),
         )
     }
-    return ParametersSchema(parameters)
+    return ParametersSchemaMap(parameters)
 }
 
 /**
+ * Converts [KeyParametersSchema] to [ParametersSchemaMap] and populates [allTypeSpecs] using a default [TypeSpecGenerator].
+ *
+ * @param context The application context.
+ * @param apiContext The API context.
+ * @param allTypeSpecs A mutable set where resolved [TypeSpecState]s are collected.
+ * @return The mapped [ParametersSchemaMap].
+ */
+suspend fun KeyParametersSchema.toParametersSchema(
+    context: Context,
+    apiContext: ApiContext,
+    allTypeSpecs: MutableSet<TypeSpecState>
+): ParametersSchemaMap = toParametersSchema(context, apiContext, allTypeSpecs, TypeSpecGenerator(context, apiContext), true)
+
+/**
  * Converts [PreferenceScreenMetadata] to [ScreenDefinition].
+ *
+ * @param context The application context.
+ * @param parametersSchema The parameters schema map for this screen.
+ * @param preferenceRefs A set of preference definitions referenced by this screen.
+ * @return The mapped [ScreenDefinition].
  */
 fun PreferenceScreenMetadata.toScreenDefinition(
     context: Context,
-    parametersSchema: ParametersSchema?,
+    parametersSchema: ParametersSchemaMap?,
     preferenceRefs: Set<PreferenceDefinitionReference>
 ): ScreenDefinition {
     val resolvedPurpose = if (this.purpose != 0) {
@@ -304,50 +393,87 @@ fun PreferenceScreenMetadata.toScreenDefinition(
     } else ""
 
     val permissionsRequirement = (this as? PreferencesApiScreen)?.screenPermissions?.toRequirement()
-        ?: PermissionRequirement.permission("android.permission.READ_SYSTEM_PREFERENCES")
+        ?: PermissionRequirement.ofPermission("android.permission.READ_SYSTEM_PREFERENCES")
     val preconditionsRequirement = (this as? PreferencesApiScreen)?.screenPreconditions
-        ?.map { it.toPreconditionRelation(context) }?.toSet() ?: emptySet()
+        ?.map { it.toPreconditionRelation(context, parametersSchema != null) }?.toSet() ?: emptySet()
 
-    val launchIntent = this.getTrampolinedLaunchIntent(null)
-    val managementScope = (this as? PreferencesApiScreen)?.canManage?.toGraph()
+    val frameworkSensitivity = sensitivityLevel
+
+    val screenTags = this.tags(context).toSet()
 
     return ScreenDefinition(
         key = this.key,
         purpose = resolvedPurpose,
         permissions = permissionsRequirement,
-        managementScope = managementScope,
         preconditions = preconditionsRequirement,
         elements = preferenceRefs.map { ref ->
-            PreferenceRelation(key = ref.key, relationType = MatchParent())
+            val relationType = if (ref.parametersMap != null) {
+                RelationType.ofMatchContainer()
+            } else {
+                RelationType.ofNotApplicable()
+            }
+            PreferenceRelation(key = ref.key, relationType = relationType)
         },
-        parameters = parametersSchema,
-        intent = launchIntent,
+        params = parametersSchema,
+        sensitivity = frameworkSensitivity,
+        tags = screenTags,
     )
 }
 
 /**
- * Converts [PreconditionsConfig] to [Precondition].
+ * Converts a [MetadataPrecondition] (metadata precondition) to a [PreconditionDefinition].
+ *
+ * @param context The application context.
+ * @param paramsSchema Optional parameters schema map.
+ * @return The converted [PreconditionDefinition].
  */
-fun MetadataPrecondition.toPrecondition(context: Context): Precondition {
+fun MetadataPrecondition.toPrecondition(context: Context, paramsSchema: ParametersSchemaMap? = null): PreconditionDefinition {
     val desc = this.getDescription(context)
     val id = this.descriptionRes?.toString() ?: desc
-    return Precondition(
-        id = id,
+    return PreconditionDefinition(
+        preconditionKey = id,
         description = desc,
-        preconditionStability = PreconditionStability.UNSTABLE
+        params = paramsSchema
     )
 }
 
-fun MetadataPrecondition.toPreconditionRelation(context: Context): PreconditionRelation {
+/**
+ * Converts a [MetadataPrecondition] to a [PreconditionRelation].
+ *
+ * @param context The application context.
+ * @param hasParamsSchema Whether the preference has a parameters schema.
+ * @return The converted [PreconditionRelation].
+ */
+fun MetadataPrecondition.toPreconditionRelation(context: Context, hasParamsSchema: Boolean = false): PreconditionRelation {
     val desc = this.getDescription(context)
     val id = this.descriptionRes?.toString() ?: desc
-    return PreconditionRelation(key = id, relationType = MatchParent())
+    val relationType = if (hasParamsSchema) RelationType.ofMatchContainer() else RelationType.ofNotApplicable()
+    return PreconditionRelation(preconditionKey = id, relationType = relationType)
 }
 
-fun MetadataManagementScope.toGraph(): ManagementScope {
-    return when (this) {
-        MetadataManagementScope.OWN_USER -> ManagementScope.OWN_USER
-        MetadataManagementScope.PROFILE_GROUP -> ManagementScope.PROFILE_GROUP
+
+/**
+ * Generator that resolves and caches type specifications for [ApiType]s.
+ *
+ * @property context The application context.
+ * @property apiContext The API context.
+ */
+class TypeSpecGenerator(private val context: Context, private val apiContext: ApiContext) {
+    private val cache = mutableMapOf<String, TypeSpecState>()
+
+    /**
+     * Resolves a type specification for the given [apiType].
+     *
+     * Cached results will be returned if available.
+     *
+     * @param apiType The API type to resolve.
+     * @param screenParamsSchema Optional parameters schema map.
+     * @return The resolved [TypeSpecState].
+     */
+    suspend fun generate(apiType: ApiType<*, *>, screenParamsSchema: ParametersSchemaMap? = null): TypeSpecState {
+        val key = apiType.getKey()
+        return cache.getOrPut(key) {
+            apiType.toTypeSpecResponse(context, apiContext, screenParamsSchema)
+        }
     }
 }
-

@@ -16,39 +16,42 @@
 
 package com.android.settingslib.graph
 
-import android.content.Intent
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
+/**
+ * Represents the definition of a preference screen.
+ *
+ * @property key The unique key identifying the screen.
+ * @property params The schema defining parameters for parameterized screens.
+ * @property purpose The purpose or role of this screen.
+ * @property managementScope The user/management scope this screen belongs to.
+ * @property permissions The required permission configurations to access this screen.
+ * @property preconditions Preconditions relation for accessing this screen.
+ * @property elements The list of UI elements contained in the screen.
+ * @property sensitivity The sensitivity level of the screen data.
+ * @property tags The set of tags categorized under this screen.
+ */
 data class ScreenDefinition(
     val key: String,
-    val parameters: ParametersSchema? = null,
+    val params: ParametersSchemaMap? = null,
     val purpose: String,
     val managementScope: ManagementScope? = null,
     val permissions: PermissionRequirement?,
     val preconditions: Set<PreconditionRelation>,
     val elements: List<ScreenElement> = emptyList(),
-    val intent: Intent?
-) : Parcelable
+    val sensitivity: Int = 1, // Sensitivity.LEVEL_LOW
+    val tags: Set<String> = emptySet()
+) 
 
 /** Represents an element on the screen. */
-interface ScreenElement : Parcelable
+interface ScreenElement 
 
-/** Type of relation between preferences. */
-interface RelationType : Parcelable {
-    val value: String
-}
-
-/** Relation between preferences and screen parameters */
-@Parcelize
+/**
+ * Relation between preferences and screen parameters.
+ *
+ * @property key The key of the preference in this relation.
+ * @property relationType The type of relationship between the preference and parameters.
+ */
 data class PreferenceRelation(
     val key: String,
     val relationType: RelationType,
 ) : ScreenElement
 
-/** Relation type indicating it matches parent. */
-@Parcelize
-data class MatchParent(
-    override val value: String = "MATCHES_PARENT"
-) : RelationType

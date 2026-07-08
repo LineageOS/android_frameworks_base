@@ -16,11 +16,18 @@
 
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
+/**
+ * Describes a relation to a precondition, identified by [preconditionKey]
+ * and its specific [relationType].
+ */
 data class PreconditionRelation(
-    val key: String,
+    /**
+     * Unique key identifying the target precondition.
+     */
+    val preconditionKey: String,
+
+    /**
+     * The type of relationship to the target precondition.
+     */
     val relationType: RelationType,
-) : Parcelable
+) 

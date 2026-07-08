@@ -15,13 +15,8 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
 data class SetPreferenceRequest(
-    val id: String,
-    val key: String,
-    val params: Parameters? = null,
-    val value: PreferenceValue
-) : Parcelable
+    val preferenceKey: String,
+    val parametersMap: ParametersMap? = null,
+    val value: BasicValue
+) 

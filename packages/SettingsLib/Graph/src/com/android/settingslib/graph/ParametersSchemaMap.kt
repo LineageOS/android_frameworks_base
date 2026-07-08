@@ -15,10 +15,11 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
-data class ParametersSchema(
-	val parameters: Map<String, ParameterSchema>
-) : Parcelable
+/**
+ * A wrapper map containing parameter schemas associated with their names.
+ *
+ * @property params A map of parameter names to [ParameterSchema] definitions.
+ */
+data class ParametersSchemaMap(
+    val params: Map<String, ParameterSchema>
+)

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.android.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,21 +13,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.android.settingslib.graph
 
+/**
+ * Defines a precondition schema, outlining its identifier key,
+ * description, and expected parameters layout.
+ */
+data class PreconditionDefinition(
+    /**
+     * Unique identifier key for this precondition.
+     */
+    val preconditionKey: String?,
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
+    /**
+     * An optional human-readable description of what this precondition checks.
+     */
+    val description: String?,
 
-@Parcelize
-data class GetScreensFilter(
-    val key: String?,
-    val parameters: Set<Parameters>? = null,
-    val tag: String? = null
-) : Parcelable {
-    companion object {
-        fun keyWithAllParameters(key: String) = GetScreensFilter(key)
-        fun allKeysAllParameters() = setOf(GetScreensFilter(null, null))
-    }
-}
+    /**
+     * The schema detailing the expected parameters for this precondition.
+     */
+    val params: ParametersSchemaMap? = null
+) 

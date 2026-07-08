@@ -15,11 +15,18 @@
  */
 package com.android.settingslib.graph
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
+/**
+ * References a preference definition by its [key], optionally providing a concrete
+ * [parametersMap] if the preference definition expects parameters.
+ */
 data class PreferenceDefinitionReference(
-	val key: String,
-	val parameters: Parameters? = null
-) : Parcelable
+    /**
+     * The unique key of the preference definition being referenced.
+     */
+    val key: String,
+
+    /**
+     * Map of actual parameter values used for identifying the instance.
+     */
+    val parametersMap: ParametersMap? = null
+) 
