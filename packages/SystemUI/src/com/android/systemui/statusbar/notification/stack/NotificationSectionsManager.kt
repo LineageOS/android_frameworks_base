@@ -52,7 +52,8 @@ import javax.inject.Inject
 @SysUISingleton
 class NotificationSectionsManager
 @Inject
-internal constructor(
+@VisibleForTesting
+constructor(
     @param:ShadeDisplayAware private val configurationController: ConfigurationController,
     private val keyguardMediaController: KeyguardMediaController,
     private val mediaContainerController: MediaContainerController,

@@ -20,3 +20,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.util.mockito.mock
 
 var Kosmos.silentHeaderController by Kosmos.Fixture { mock<SectionHeaderController>() }
+var Kosmos.incomingHeaderController by Kosmos.Fixture { mock<SectionHeaderController>() }
+var Kosmos.peopleHeaderController by Kosmos.Fixture { mock<SectionHeaderController>() }
+var Kosmos.alertingHeaderController by Kosmos.Fixture { mock<SectionHeaderController>() }
+var Kosmos.highlightsHeaderController by Kosmos.Fixture { mock<SectionHeaderController>() }
