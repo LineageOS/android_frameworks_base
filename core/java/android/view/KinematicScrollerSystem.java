@@ -162,6 +162,26 @@ public interface KinematicScrollerSystem {
     void setInitialState(float initialPosition, float initialVelocity, long initialTimeMillis);
 
     /**
+     * Sets a multiplier to scale the effective drag forces applied during deceleration.
+     *
+     * <p>A value of {@code 1.0f} represents standard platform friction and drag behavior. Values
+     * greater than {@code 1.0f} increase deceleration, resulting in shorter travel distance and
+     * faster settling time. Values between {@code 0.0f} (exclusive) and {@code 1.0f} decrease
+     * deceleration, allowing the motion to travel further and last longer.
+     *
+     * @param multiplier The drag multiplier to apply. Must be greater than zero.
+     * @throws IllegalArgumentException If {@code multiplier} is less than or equal to zero.
+     */
+    void setDragMultiplier(float multiplier);
+
+    /**
+     * Gets the multiplier that scales drag forces. See {@link #setDragMultiplier(float)}.
+     *
+     * @return The current drag multiplier.
+     */
+    float getDragMultiplier();
+
+    /**
      * Attempts to accumulate the given {@code extraVelocity} onto the current velocity of the
      * system, provided they are in the same direction.
      *

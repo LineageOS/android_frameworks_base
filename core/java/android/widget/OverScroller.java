@@ -627,6 +627,7 @@ public class OverScroller {
 
         // Fling friction
         private float mFlingFriction;
+        private float mDefaultFriction;
 
         // Current state of the animation.
         private int mState = SPLINE;
@@ -694,6 +695,9 @@ public class OverScroller {
 
         void setFriction(float friction) {
             mFlingFriction = friction;
+            if (mKinematicScrollerSystem != null && mDefaultFriction > 0) {
+                mKinematicScrollerSystem.setDragMultiplier(friction / mDefaultFriction);
+            }
         }
 
         SplineOverScroller(Context context, LongSupplier clock, boolean flywheel,
@@ -706,10 +710,11 @@ public class OverScroller {
                     * 39.37f // inch/meter
                     * ppi
                     * 0.84f; // look and feel tuning
-            mFlingFriction = Flags.viewconfigurationApis()
-                    ? ViewConfiguration.get(context).getScrollFrictionAmount()
-                    : ViewConfiguration.getScrollFriction();
-
+            mDefaultFriction =
+                    mFlingFriction =
+                            Flags.viewconfigurationApis()
+                                    ? ViewConfiguration.get(context).getScrollFrictionAmount()
+                                    : ViewConfiguration.getScrollFriction();
             boolean physicalScrollingEnabled = physicalScrolling() && (isHorizontal
                     ? physicalScrollingHorizontal()
                     : physicalScrollingFeature());
