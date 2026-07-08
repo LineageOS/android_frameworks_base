@@ -454,11 +454,13 @@ public final class PictureInPictureParams implements Parcelable {
             in.readTypedList(mUserActions, RemoteAction.CREATOR);
         }
         mPrimaryAction = in.readTypedObject(RemoteAction.CREATOR);
+        final boolean primaryActionInitiallyNonNull = (mPrimaryAction != null);
         if (in.readInt() != 0) {
             mOverlayActions = new ArrayList<>();
             in.readTypedList(mOverlayActions, RemoteAction.CREATOR);
         }
         mPrimaryOverlayAction = in.readTypedObject(RemoteAction.CREATOR);
+        final boolean primaryOverlayActionInitiallyNonNull = (mPrimaryOverlayAction != null);
         mCloseAction = in.readTypedObject(RemoteAction.CREATOR);
         if (in.readInt() != 0) {
             mSourceRectHint = Rect.CREATOR.createFromParcel(in);
@@ -479,7 +481,17 @@ public final class PictureInPictureParams implements Parcelable {
             mIsLaunchIntoPip = in.readBoolean();
         }
         sanitizePrimaryAction();
+        if (primaryActionInitiallyNonNull && mPrimaryAction == null) {
+            throw new android.os.BadParcelableException(
+                    "Invalid PictureInPictureParams from parcel: mPrimaryAction was present but "
+                            + "invalidated by cross-field checks.");
+        }
         sanitizePrimaryOverlayAction();
+        if (primaryOverlayActionInitiallyNonNull && mPrimaryOverlayAction == null) {
+            throw new android.os.BadParcelableException(
+                    "Invalid PictureInPictureParams from parcel: mPrimaryOverlayAction was "
+                            + "present but invalidated by cross-field checks.");
+        }
     }
 
     @Hide
