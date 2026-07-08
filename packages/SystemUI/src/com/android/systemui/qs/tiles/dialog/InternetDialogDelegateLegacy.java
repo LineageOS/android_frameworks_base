@@ -249,7 +249,7 @@ public class InternetDialogDelegateLegacy implements
         mBackgroundExecutor = executor;
         mInternetDialogManager = internetDialogManager;
         mInternetDetailsContentController = internetDetailsContentController;
-        mDefaultDataSubId = mInternetDetailsContentController.getDefaultDataSubscriptionId();
+        mDefaultDataSubId = mInternetDetailsContentController.getCachedDefaultDataSubId();
         mCanConfigMobileData = canConfigMobileData;
         mCanConfigWifi = canConfigWifi;
         mCanChangeWifiState = WifiEnterpriseRestrictionUtils.isChangeWifiStateAllowed(context);
@@ -1049,6 +1049,7 @@ public class InternetDialogDelegateLegacy implements
 
     @Override
     public void onRefreshCarrierInfo() {
+        mDefaultDataSubId = mInternetDetailsContentController.getCachedDefaultDataSubId();
         updateDialog(true /* shouldUpdateMobileNetwork */);
     }
 
