@@ -332,7 +332,7 @@ public class TrustedPresentationListenerController {
         ArrayMap<ITrustedPresentationListener, Pair<IntArray, IntArray>> listenerUpdates =
                 new ArrayMap<>();
 
-        ArrayMap<IBinder, ArrayList<Pair<Float, Float>>> windowStates = new ArrayMap<>();
+        ArrayMap<IBinder, ArrayList<WindowRenderState>> windowStates = new ArrayMap<>();
 
         for (int i = 0; i < mLastWindowHandles.first.length; ++i) {
             InputWindowHandle windowHandle = mLastWindowHandles.first[i];
@@ -382,7 +382,7 @@ public class TrustedPresentationListenerController {
                         scaleX, scaleY);
 
                 windowStates.computeIfAbsent(windowToken, k -> new ArrayList<>())
-                        .add(new Pair<>(fractionRendered, windowHandle.alpha));
+                        .add(new WindowRenderState(fractionRendered, windowHandle.alpha));
             }
 
             coveredRegionsAbove.op(tmpRect, Region.Op.UNION);
@@ -429,7 +429,7 @@ public class TrustedPresentationListenerController {
     private void checkIfInThreshold(
             ArrayList<TrustedPresentationInfo> listeners,
             ArrayMap<ITrustedPresentationListener, Pair<IntArray, IntArray>> listenerUpdates,
-            ArrayList<Pair<Float, Float>> states, long currTimeMs) {
+            ArrayList<WindowRenderState> states, long currTimeMs) {
         if (states == null) {
             states = new ArrayList<>();
         }
@@ -438,9 +438,9 @@ public class TrustedPresentationListenerController {
             boolean newState = false;
             float bestAlpha = 0f;
             float bestFraction = 0f;
-            for (Pair<Float, Float> state : states) {
-                float fractionRendered = state.first;
-                float alpha = state.second;
+            for (WindowRenderState state : states) {
+                float fractionRendered = state.mFractionRendered;
+                float alpha = state.mAlpha;
                 boolean meetsThreshold =
                         (alpha >= trustedPresentationInfo.mThresholds.getMinAlpha())
                         && (fractionRendered >= trustedPresentationInfo.mThresholds
@@ -555,6 +555,16 @@ public class TrustedPresentationListenerController {
             mThresholds = thresholds;
             mId = id;
             mListener = listener;
+        }
+    }
+
+    private static class WindowRenderState {
+        final float mFractionRendered;
+        final float mAlpha;
+
+        WindowRenderState(float fractionRendered, float alpha) {
+            mFractionRendered = fractionRendered;
+            mAlpha = alpha;
         }
     }
 }
