@@ -42,7 +42,6 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
-import static android.view.flags.Flags.FLAG_ATOMIC_TRAVERSAL_BARRIER;
 import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
@@ -2836,12 +2835,7 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ATOMIC_TRAVERSAL_BARRIER)
     public void testTraversalBarrierStress() throws Exception {
-        Field barrierEnabledField = ViewRootImpl.class.getDeclaredField("mAtomicTraversalBarrier");
-        barrierEnabledField.setAccessible(true);
-        boolean barrierEnabled = (boolean) barrierEnabledField.get(mViewRootImpl);
-        assertTrue("mAtomicTraversalBarrier must be enabled for this test", barrierEnabled);
 
         Field enforceField = ViewRootImpl.class.getDeclaredField("mEnforceThreadChecksCompat");
         enforceField.setAccessible(true);
@@ -2907,40 +2901,18 @@ public class ViewRootImplTest {
         assertEquals("Exceptions occurred during test", 0, failures.get());
 
         {
-            Field stateField;
-            try {
-                stateField = ViewRootImpl.class.getDeclaredField("mTraversalState");
-            } catch (NoSuchFieldException e) {
-                stateField = ViewRootImpl.class.getDeclaredField("mTraversalBarrierAtomic");
-            }
+            Field stateField = ViewRootImpl.class.getDeclaredField("mTraversalState");
             stateField.setAccessible(true);
 
             unscheduleMethod.invoke(mViewRootImpl);
 
-            long stateVal;
-            if (stateField.getType() == long.class || stateField.getType() == Long.class) {
-                stateVal = (long) stateField.get(mViewRootImpl);
-            } else {
-                stateVal = ((AtomicLong) stateField.get(mViewRootImpl)).get();
-            }
+            long stateVal = ((AtomicLong) stateField.get(mViewRootImpl)).get();
 
-            long unsetVal = -1L;
-            try {
-                Field unsetField = ViewRootImpl.class.getDeclaredField("STATE_UNSET");
-                unsetField.setAccessible(true);
-                unsetVal = ((Number) unsetField.get(null)).longValue();
-            } catch (NoSuchFieldException e) {
-                try {
-                    Field unsetField = ViewRootImpl.class.getDeclaredField("UNSET_TRAVERSAL_BARRIER");
-                    unsetField.setAccessible(true);
-                    unsetVal = ((Number) unsetField.get(null)).longValue();
-                } catch (NoSuchFieldException e2) {
-                    unsetVal = 0L;
-                }
-            }
+            Method isUnsetMethod = ViewRootImpl.class.getDeclaredMethod("isUnset", long.class);
+            isUnsetMethod.setAccessible(true);
+            boolean isUnset = (boolean) isUnsetMethod.invoke(null, stateVal);
 
-            assertWithMessage("State machine is stuck in non-unset state")
-                    .that((int) stateVal).isEqualTo((int) unsetVal);
+            assertTrue("State machine is stuck in non-unset state: " + stateVal, isUnset);
         }
     }
 
