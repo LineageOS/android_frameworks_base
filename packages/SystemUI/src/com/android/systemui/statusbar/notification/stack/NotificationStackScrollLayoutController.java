@@ -2218,6 +2218,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             row.setHeadsUpAnimatingAwayListener(animatingAway -> {
                 mHeadsUpAppearanceController.updateHeader(row);
                 mHeadsUpAppearanceController.updateHeadsUpAndPulsingRoundness(row);
+                mHeadsUpManager.onAlertAnimatingAwayChanged(row);
                 if (!animatingAway) {
                     // invalidate list to make sure the row is sorted to the correct section
                     row.getEntryAdapter().onEntryAnimatingAwayEnded();

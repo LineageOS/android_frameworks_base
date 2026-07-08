@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -247,8 +248,10 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         // When: call setHeadsUpAnimatingAway to change set mHeadsupDisappearRunning to true
         row.setHeadsUpAnimatingAway(true);
 
-        // Then: mHeadsUpManager.onEntryAnimatingAwayEnded is not called
+        // Then: mHeadsUpManager.onEntryAnimatingAwayEnded is not called, but
+        // onAlertAnimatingAwayChanged is
         verify(mKosmos.getMockHeadsUpManager(), never()).onAlertAnimatingAwayEnded(any());
+        verify(mKosmos.getMockHeadsUpManager()).onAlertAnimatingAwayChanged(row);
     }
 
     @Test
@@ -262,12 +265,15 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         ExpandableNotificationRow row = mKosmos.createRow(entry);
         listContainer.bindRow(row);
         row.setHeadsUpAnimatingAway(true);
+        clearInvocations(mKosmos.getMockHeadsUpManager());
 
         // When: call setHeadsUpAnimatingAway to change set mHeadsupDisappearRunning to false
         row.setHeadsUpAnimatingAway(false);
 
-        // Then: mHeadsUpManager.onEntryAnimatingAwayEnded is called
+        // Then: mHeadsUpManager.onEntryAnimatingAwayEnded is called, and
+        // onAlertAnimatingAwayChanged is
         verify(mKosmos.getMockHeadsUpManager()).onAlertAnimatingAwayEnded(entry);
+        verify(mKosmos.getMockHeadsUpManager()).onAlertAnimatingAwayChanged(row);
     }
     @Test
     public void testOnDensityOrFontScaleChanged_reInflatesFooterViews() {
