@@ -108,6 +108,16 @@ class AppListTest {
     }
 
     @Test
+    fun whenNoApps_couldShowHeader() {
+        setContent(appEntries = emptyList(), header = { Text(HEADER) })
+
+        composeTestRule.waitUntilExactlyOneExists(
+            matcher = hasText(HEADER),
+            timeoutMillis = 5_000,
+        )
+    }
+
+    @Test
     fun whenNotGrouped_groupTitleDoesNotExist() {
         setContent(appEntries = listOf(APP_ENTRY_A, APP_ENTRY_B), enableGrouping = false)
 
