@@ -261,15 +261,20 @@ public final class DataLeakPreventionService {
 
         @Override
         public boolean isDataTransferDataLeakPreventionEnabled(@UserIdInt int userId) {
-            // TODO: Implement user managed check.
-            return false;
+            synchronized (getLockObject()) {
+                return userId == mCurrentUserId;
+            }
         }
 
         @Override
         public boolean isCheckOnClipboardReadRequired(
                 @UserIdInt int userId, @NonNull String sourcePackage) {
-            // TODO: Implement write operation check.
-            return false;
+            List<FastRule> rules =
+                    evaluateDataLeakPreventionWithSourceAndActionType(
+                            userId, sourcePackage, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+            // TODO: check if all access policies are allowing and all reporting policies are
+            // disabling reporting.
+            return rules != null && !rules.isEmpty();
         }
 
         @Override
@@ -298,9 +303,9 @@ public final class DataLeakPreventionService {
      * matched.
      *
      * @param userId the ID of the user requesting the evaluation
-     * @param sourcePkg the source package name
+     * @param sourcePackage the source package name
      * @param destUserId the destination user ID
-     * @param destPkg the destination package name
+     * @param destPackage the destination package name
      * @param actionType the transfer action type
      * @return the matching rule, or null if no match found
      */
@@ -308,11 +313,11 @@ public final class DataLeakPreventionService {
     @Nullable
     DataLeakPreventionRule evaluateDataLeakPrevention(
             int userId,
-            @NonNull String sourcePkg,
+            @NonNull String sourcePackage,
             int destUserId,
-            @NonNull String destPkg,
+            @NonNull String destPackage,
             @TransferAction.ActionType int actionType) {
-        if (userId == destUserId && sourcePkg.equals(destPkg)) {
+        if (userId == destUserId && sourcePackage.equals(destPackage)) {
             return null;
         }
 
@@ -335,7 +340,7 @@ public final class DataLeakPreventionService {
         for (int i = 0; i < activeRules.size(); i++) {
             FastRule rule = activeRules.get(i);
 
-            if (rule.matches(sourcePkg, destPkg, destTrustedLevel, actionType)) {
+            if (rule.matches(sourcePackage, destPackage, destTrustedLevel, actionType)) {
                 return rule.getOriginalRule();
             }
         }
@@ -349,15 +354,15 @@ public final class DataLeakPreventionService {
      * <p>This is an exhaustive evaluation. All matches are returned.
      *
      * @param userId the ID of the user requesting the evaluation
-     * @param sourcePkg the source package name
+     * @param sourcePackage the source package name
      * @param actionType the transfer action type
      * @return the list of ordered matching rules, or null if there is no policy for the given user
      */
     @VisibleForTesting
     @Nullable
-    List<FastRule> preEvaluateDataLeakPrevention(
-            int userId, @NonNull String sourcePkg, @TransferAction.ActionType int actionType) {
-        PreEvaluationKey key = new PreEvaluationKey(sourcePkg, actionType);
+    List<FastRule> evaluateDataLeakPreventionWithSourceAndActionType(
+            int userId, @NonNull String sourcePackage, @TransferAction.ActionType int actionType) {
+        PreEvaluationKey key = new PreEvaluationKey(sourcePackage, actionType);
         List<FastRule> activeRules;
         synchronized (getLockObject()) {
             if (userId != mCurrentUserId) {
@@ -377,7 +382,7 @@ public final class DataLeakPreventionService {
         List<FastRule> matches = new ArrayList<>();
         for (int i = 0; i < activeRules.size(); i++) {
             FastRule rule = activeRules.get(i);
-            if (rule.partiallyMatches(sourcePkg, actionType)) {
+            if (rule.matchesSourceAndActionType(sourcePackage, actionType)) {
                 matches.add(rule);
             }
         }

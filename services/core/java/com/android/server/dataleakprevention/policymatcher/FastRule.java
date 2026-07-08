@@ -34,8 +34,8 @@ import java.util.List;
  */
 public final class FastRule {
     private final DataLeakPreventionRule originalRule;
-    private final @Nullable ArraySet<String> sourcePkgs;
-    private final @Nullable ArraySet<String> destPkgs;
+    private final @Nullable ArraySet<String> sourcePackages;
+    private final @Nullable ArraySet<String> destPackages;
 
     /**
      * A bitmask representing allowed destination trust levels. Each bit corresponds to a {@link
@@ -57,10 +57,10 @@ public final class FastRule {
         this.originalRule = rule;
 
         SourceMatcher sm = rule.getSourceMatcher();
-        this.sourcePkgs = buildPackageSet(sm != null ? sm.getAppMatcher() : null);
+        this.sourcePackages = buildPackageSet(sm != null ? sm.getAppMatcher() : null);
 
         DestinationMatcher dm = rule.getDestinationMatcher();
-        this.destPkgs = buildPackageSet(dm != null ? dm.getAppMatcher() : null);
+        this.destPackages = buildPackageSet(dm != null ? dm.getAppMatcher() : null);
 
         int dtlMask = 0;
         if (dm != null) {
@@ -95,55 +95,55 @@ public final class FastRule {
     /**
      * Checks if a given event matches this rule's criteria.
      *
-     * @param sourcePkg the source package name
-     * @param destPkg the destination package name
+     * @param sourcePackage the source package name
+     * @param destPackage the destination package name
      * @param destTrustedLevel the destination trusted level
      * @param actionType the transfer action type
      * @return true if all criteria match, false otherwise.
      */
     public boolean matches(
-            @NonNull String sourcePkg,
-            @NonNull String destPkg,
+            @NonNull String sourcePackage,
+            @NonNull String destPackage,
             int destTrustedLevel,
             int actionType) {
-        // 1. Check Source Package
-        if (sourcePkgs != null && !sourcePkgs.contains(sourcePkg)) {
-            return false;
-        }
-
-        // 2. Check Destination Package
-        if (destPkgs != null && !destPkgs.contains(destPkg)) {
-            return false;
-        }
-
-        // 3. Check Destination Trusted Level
-        if (destTrustedLevelMask != 0 && (destTrustedLevelMask & (1 << destTrustedLevel)) == 0) {
-            return false;
-        }
-
-        // 4. Check Action
-        if (actionMask != 0 && (actionMask & (1 << actionType)) == 0) {
-            return false;
-        }
-
-        return true;
+        return matchesSourceAndActionType(sourcePackage, actionType)
+                && matchesDestination(destPackage, destTrustedLevel);
     }
 
     /**
-     * Checks if a given partial event matches this rule's criteria.
+     * Checks if a given partial event matches this rule's source package and action type criteria.
      *
-     * @param sourcePkg the source package name
+     * @param sourcePackage the source package name
      * @param actionType the transfer action type
-     * @return true if the criteria potentially match, false otherwise
+     * @return true if the criteria matches, false otherwise
      */
-    public boolean partiallyMatches(@NonNull String sourcePkg, int actionType) {
-        // 1. Check Source Package
-        if (sourcePkgs != null && !sourcePkgs.contains(sourcePkg)) {
+    public boolean matchesSourceAndActionType(@NonNull String sourcePackage, int actionType) {
+        return matchesSource(sourcePackage) && matchesActionType(actionType);
+    }
+
+    private boolean matchesSource(@NonNull String sourcePackage) {
+        return sourcePackages == null || sourcePackages.contains(sourcePackage);
+    }
+
+    private boolean matchesActionType(int actionType) {
+        return actionMask == 0 || (actionMask & (1 << actionType)) != 0;
+    }
+
+    /**
+     * Checks if a given partial event matches this rule's destination criteria.
+     *
+     * @param destPackage the destination package name
+     * @param destTrustedLevel the destination trusted level
+     * @return true if the criteria matches, false otherwise
+     */
+    public boolean matchesDestination(@NonNull String destPackage, int destTrustedLevel) {
+        // 1. Check Destination Package
+        if (destPackages != null && !destPackages.contains(destPackage)) {
             return false;
         }
 
-        // 2. Check Action
-        if (actionMask != 0 && (actionMask & (1 << actionType)) == 0) {
+        // 2. Check Destination Trusted Level
+        if (destTrustedLevelMask != 0 && (destTrustedLevelMask & (1 << destTrustedLevel)) == 0) {
             return false;
         }
 

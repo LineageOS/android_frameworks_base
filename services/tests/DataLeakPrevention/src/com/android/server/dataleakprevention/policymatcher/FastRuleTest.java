@@ -133,7 +133,7 @@ public class FastRuleTest {
                                 new AppMatcher(
                                         Collections
                                                 .emptyList())), // Empty list acts as wildcard for
-                                                                // pkgs inside matcher
+                        // pkgs inside matcher
                         null,
                         DUMMY_ACTION);
 
@@ -282,7 +282,7 @@ public class FastRuleTest {
     }
 
     @Test
-    public void testPartiallyMatches_allWildcards_matchesAnyEvent() {
+    public void testMatchesSourceAndActionType_allWildcards_matchesAnyEvent() {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule(
                         TEST_RULE_ID,
@@ -294,12 +294,13 @@ public class FastRuleTest {
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
-                rule.partiallyMatches("com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                        rule.matchesSourceAndActionType(
+                                "com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
     }
 
     @Test
-    public void testPartiallyMatches_specificSource_matchesOnlyThatSource() {
+    public void testMatchesSourceAndActionType_specificSource_matchesOnlyThatSource() {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule(
                         TEST_RULE_ID,
@@ -311,15 +312,17 @@ public class FastRuleTest {
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
-                rule.partiallyMatches("com.org.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                        rule.matchesSourceAndActionType(
+                                "com.org.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
         assertThat(
-                rule.partiallyMatches("com.wrong.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                        rule.matchesSourceAndActionType(
+                                "com.wrong.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
     }
 
     @Test
-    public void testPartiallyMatches_specificAction_matchesOnlyThatAction() {
+    public void testMatchesSourceAndActionType_specificAction_matchesOnlyThatAction() {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule(
                         TEST_RULE_ID,
@@ -334,15 +337,17 @@ public class FastRuleTest {
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
-                rule.partiallyMatches("com.any.source", TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                        rule.matchesSourceAndActionType(
+                                "com.any.source", TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
                 .isTrue();
         assertThat(
-                rule.partiallyMatches("com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                        rule.matchesSourceAndActionType(
+                                "com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
     }
 
     @Test
-    public void testPartiallyMatches_ignoresDestination() {
+    public void testMatchesSourceAndActionType_ignoresDestination() {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule(
                         TEST_RULE_ID,
@@ -355,9 +360,99 @@ public class FastRuleTest {
 
         FastRule rule = new FastRule(dlpr);
 
-        // partiallyMatches should return true regardless of destination constraints
+        // MatchesSourceAndActionType should return true regardless of destination constraints
         assertThat(
-                rule.partiallyMatches("com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                        rule.matchesSourceAndActionType(
+                                "com.any.source", TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+    }
+
+    @Test
+    public void testMatchesDestination_allWildcards_matchesAnyEvent() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule(
+                        TEST_RULE_ID,
+                        null, // Any Source
+                        null, // Any Destination
+                        null, // Any Action
+                        DUMMY_ACTION);
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesDestination(
+                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                .isTrue();
+    }
+
+    @Test
+    public void testMatchesDestination_specificDestination_matchesOnlyThatDestination() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule(
+                        TEST_RULE_ID,
+                        null,
+                        new DestinationMatcher(
+                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED},
+                                new AppMatcher(Arrays.asList("com.org.dest"))),
+                        null,
+                        DUMMY_ACTION);
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesDestination(
+                                "com.org.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                .isTrue();
+        assertThat(
+                        rule.matchesDestination(
+                                "com.wrong.dest",
+                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesDestination_specificDestTrustedLevel_matchesOnlyThatLevel() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule(
+                        TEST_RULE_ID,
+                        null,
+                        new DestinationMatcher(
+                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                                new AppMatcher(Collections.emptyList())),
+                        null,
+                        DUMMY_ACTION);
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesDestination(
+                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF))
+                .isTrue();
+        assertThat(
+                        rule.matchesDestination(
+                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatchesDestination_ignoresSourceAndAction() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule(
+                        TEST_RULE_ID,
+                        new SourceMatcher(new AppMatcher(Arrays.asList("com.org.source"))),
+                        null,
+                        new TransferActionMatcher(
+                                Arrays.asList(
+                                        new TransferAction(
+                                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE))),
+                        DUMMY_ACTION);
+
+        FastRule rule = new FastRule(dlpr);
+
+        // MatchesDestination should return true regardless of source and action constraints
+        assertThat(
+                        rule.matchesDestination(
+                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
                 .isTrue();
     }
 }
