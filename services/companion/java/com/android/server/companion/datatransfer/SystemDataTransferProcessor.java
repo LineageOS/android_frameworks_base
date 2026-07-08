@@ -101,7 +101,7 @@ public class SystemDataTransferProcessor {
         IOnMessageReceivedListener messageListener = new IOnMessageReceivedListener() {
             @Override
             public void onMessageReceived(int associationId, byte[] data) throws RemoteException {
-                onReceivePermissionRestore(data);
+                onReceivePermissionRestore(associationId, data);
             }
 
             @Override
@@ -270,7 +270,7 @@ public class SystemDataTransferProcessor {
         });
     }
 
-    private void onReceivePermissionRestore(byte[] message) {
+    private void onReceivePermissionRestore(int associationId, byte[] message) {
         // TODO: Disable Permissions Sync for non-watch devices until we figure out a better UX
         //       model
         if (!Build.isDebuggable() && !mContext.getPackageManager().hasSystemFeature(
@@ -279,10 +279,16 @@ public class SystemDataTransferProcessor {
             return;
         }
         Slog.i(LOG_TAG, "Applying permissions.");
-        // Start applying permissions
         UserHandle user = mContext.getUser();
 
         Binder.withCleanCallingIdentity(() -> {
+            PermissionSyncRequest request = getPermissionSyncRequest(associationId);
+            if (request == null || !request.isUserConsented()) {
+                Slog.w(LOG_TAG, "Dropping inbound permission restore for association "
+                        + associationId + ": local user has not consented.");
+                return;
+            }
+
             // TODO: refactor to work with streams of data
             mPermissionControllerManager.stageAndApplyRuntimePermissionsBackup(
                     message, user);
