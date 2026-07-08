@@ -16,6 +16,7 @@
 
 package com.android.internal.inputmethod;
 
+import android.view.InputChannel;
 import android.view.inputmethod.ImeTracker;
 import com.android.internal.inputmethod.InputBindResult;
 
@@ -24,7 +25,7 @@ import com.android.internal.inputmethod.InputBindResult;
  * itself and receive information about changes to the global manager state.
  */
 oneway interface IInputMethodClient {
-    void onBindMethod(in InputBindResult res);
+    void onBindMethod(in @nullable InputChannel channel, in InputBindResult res);
     void onStartInputResult(in InputBindResult res, int startInputSeq);
     void onBindAccessibilityService(in InputBindResult res, int id);
     void onUnbindMethod(int sequence, int unbindReason);

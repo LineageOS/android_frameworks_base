@@ -21,6 +21,7 @@ import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_DEBUG;
 import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_WITH_LOGCAT;
 import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
+import static android.view.inputmethod.Flags.zeroDupInputChannel;
 
 import static com.android.internal.inputmethod.StartInputReason.BOUND_TO_IMMS;
 import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.DISPLAY_ID;
@@ -1147,7 +1148,13 @@ public final class InputMethodManager {
                     return;
                 }
                 case MSG_BIND: {
-                    final InputBindResult res = (InputBindResult) msg.obj;
+                    final SomeArgs args = (SomeArgs) msg.obj;
+                    final InputChannel explicitChannel = (InputChannel) args.arg1;
+                    if (zeroDupInputChannel()) {
+                        Objects.requireNonNull(explicitChannel);
+                    }
+                    final InputBindResult res = (InputBindResult) args.arg2;
+                    args.recycle();
                     if (DEBUG) {
                         Log.i(TAG, "handleMessage: MSG_BIND " + res.sequence + "," + res.id);
                     }
@@ -1159,13 +1166,21 @@ public final class InputMethodManager {
                                     "Ignoring onBind: cur seq=%d, given seq=%d",
                                     curBindSequence,
                                     res.sequence);
-                            if (res.channel != null) {
-                                res.channel.dispose();
+                            if (zeroDupInputChannel()) {
+                                explicitChannel.dispose();
+                            } else {
+                                if (res.channel != null) {
+                                    res.channel.dispose();
+                                }
                             }
                             return;
                         }
 
-                        updateInputChannelLocked(res.channel);
+                        if (zeroDupInputChannel()) {
+                            updateInputChannelLocked(explicitChannel);
+                        } else {
+                            updateInputChannelLocked(res.channel);
+                        }
                         mCurBindState = new BindState(res);
                     }
                     startInputInner(StartInputReason.BOUND_TO_IMMS, null, 0, 0, 0);
@@ -1191,7 +1206,9 @@ public final class InputMethodManager {
                                 "Starting input: Bind result=%s",
                                 res);
                         if (res.id != null) {
-                            updateInputChannelLocked(res.channel);
+                            if (!zeroDupInputChannel()) {
+                                updateInputChannelLocked(res.channel);
+                            }
                             mCurBindState = new BindState(res);
                             mAccessibilityInputMethodSession.clear();
                             if (res.accessibilitySessions != null) {
@@ -1494,8 +1511,11 @@ public final class InputMethodManager {
         }
 
         @Override
-        public void onBindMethod(InputBindResult res) {
-            mH.obtainMessage(MSG_BIND, res).sendToTarget();
+        public void onBindMethod(InputChannel channel, InputBindResult res) {
+            final SomeArgs args = SomeArgs.obtain();
+            args.arg1 = channel;
+            args.arg2 = res;
+            mH.obtainMessage(MSG_BIND, args).sendToTarget();
         }
 
         @Override

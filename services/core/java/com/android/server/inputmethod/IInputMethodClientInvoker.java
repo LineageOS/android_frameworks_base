@@ -25,6 +25,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Slog;
+import android.view.InputChannel;
 import android.view.inputmethod.ImeTracker;
 
 import com.android.internal.inputmethod.IInputMethodClient;
@@ -101,23 +102,27 @@ final class IInputMethodClientInvoker {
     }
 
     @AnyThread
-    void onBindMethod(@NonNull InputBindResult res) {
+    void onBindMethod(@Nullable InputChannel channel, @NonNull InputBindResult res) {
         if (mIsProxy) {
-            onBindMethodInternal(res);
+            onBindMethodInternal(channel, res);
         } else {
-            mHandler.post(() -> onBindMethodInternal(res));
+            mHandler.post(() -> onBindMethodInternal(channel, res));
         }
     }
 
     @AnyThread
-    private void onBindMethodInternal(@NonNull InputBindResult res) {
+    private void onBindMethodInternal(
+            @Nullable InputChannel channel, @NonNull InputBindResult res) {
         try {
-            mTarget.onBindMethod(res);
+            mTarget.onBindMethod(channel, res);
         } catch (RemoteException e) {
             logRemoteException(e);
         } finally {
             // Dispose the channel if the input method is not local to this process
             // because the remote proxy will get its own copy when unparceled.
+            if (channel != null && mIsProxy) {
+                channel.dispose();
+            }
             if (res.channel != null && mIsProxy) {
                 res.channel.dispose();
             }
