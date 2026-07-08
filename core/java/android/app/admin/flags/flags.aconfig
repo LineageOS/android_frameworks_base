@@ -1104,3 +1104,11 @@ flag {
   description: "Enables content protection policy migration to MUM"
   bug: "444381054"
 }
+
+flag {
+  name: "policy_streamlining_security_logging_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Redirect set/isSecurityLoggingEnabled to the generic set/getPolicy APIs."
+  bug: "491048428"
+}

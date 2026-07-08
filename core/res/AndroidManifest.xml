@@ -4517,6 +4517,22 @@
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING"
                 android:protectionLevel="internal|role" />
 
+    <!-- Allows an application to set policy related to device-global security logging.
+         <p>Protection level: internal|role
+         <p>Intended for use by the DEVICE_POLICY_MANAGEMENT and DEVICE_CONTROLLER role only.
+         @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED) -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_security_logging_enabled" />
+
+    <!-- Allows an application to set policy related to per-user security logging.
+         <p>Protection level: internal|role
+         <p>Intended for use by the DEVICE_POLICY_MANAGEMENT and DEVICE_CONTROLLER role only.
+         @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED) -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_security_logging_enabled" />
+
     <!-- Allows an application to use audit logging API.
         @hide
         @SystemApi

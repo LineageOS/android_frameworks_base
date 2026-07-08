@@ -182,6 +182,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_DEFAULT_SMS = "android.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS";
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final String MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS = "android.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS";
     field public static final String MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS = "android.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS";
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") public static final String MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING = "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING";
     field public static final String MANAGE_DEVICE_POLICY_DISPLAY = "android.permission.MANAGE_DEVICE_POLICY_DISPLAY";
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_ethernet_state") public static final String MANAGE_DEVICE_POLICY_ETHERNET = "android.permission.MANAGE_DEVICE_POLICY_ETHERNET";
     field public static final String MANAGE_DEVICE_POLICY_FACTORY_RESET = "android.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET";
@@ -240,6 +241,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING = "android.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING";
     field public static final String MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER = "android.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER";
     field public static final String MANAGE_DEVICE_POLICY_USERS = "android.permission.MANAGE_DEVICE_POLICY_USERS";
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") public static final String MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING = "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING";
     field public static final String MANAGE_DEVICE_POLICY_VPN = "android.permission.MANAGE_DEVICE_POLICY_VPN";
     field public static final String MANAGE_DEVICE_POLICY_WALLPAPER = "android.permission.MANAGE_DEVICE_POLICY_WALLPAPER";
     field public static final String MANAGE_DEVICE_POLICY_WIFI = "android.permission.MANAGE_DEVICE_POLICY_WIFI";
@@ -9557,9 +9559,13 @@ package android.app.admin.policy {
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVICE_SECURITY_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_DISABLED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_ENABLED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") public static final int SECURITY_LOGGING_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") public static final int SECURITY_LOGGING_ENABLED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USER_SECURITY_LOGGING;
   }
 
 }

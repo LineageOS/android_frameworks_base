@@ -221,10 +221,26 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
+                Reporting.DEVICE_SECURITY_LOGGING,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(
+                                    PolicyEnforcerCallbacks::enforceDeviceSecurityLogging)
+                            .build();
+                });
+        addFactory(
                 Reporting.NETWORK_LOGGING,
                 builder -> {
                     return builder.get()
                             .setEnforcerCallback(PolicyEnforcerCallbacks::enforceNetworkLogging)
+                            .build();
+                });
+        addFactory(
+                Reporting.USER_SECURITY_LOGGING,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(
+                                    PolicyEnforcerCallbacks::enforceUserSecurityLogging)
                             .build();
                 });
 
