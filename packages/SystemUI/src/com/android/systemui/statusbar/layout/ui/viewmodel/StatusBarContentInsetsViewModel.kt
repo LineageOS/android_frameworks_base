@@ -20,6 +20,7 @@ import android.graphics.Insets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsChangedListener
@@ -27,11 +28,13 @@ import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
 import javax.inject.Inject
 
 /** A recommended architecture version of [StatusBarContentInsetsProvider]. */
+@SystemUIDisplaySubcomponent.PerDisplaySingleton
 class StatusBarContentInsetsViewModel
 @Inject
 constructor(
-    @DisplayAware private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider
-) : HydratedActivatable() {
+    @DisplayAware private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider,
+    @DisplayAware private val displayId: Int,
+) : HydratedActivatable(traceName = "StatusBarContentInsetsViewModel[$displayId]") {
     /** Holds the status bar content insets for the given rotation in absolute bounds. */
     var contentInsets by mutableStateOf(Insets.of(0, 0, 0, 0))
         private set

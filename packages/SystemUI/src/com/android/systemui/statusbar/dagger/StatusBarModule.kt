@@ -31,7 +31,6 @@ import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.ShareToAppCh
 import com.android.systemui.statusbar.data.StatusBarDataLayerModule
 import com.android.systemui.statusbar.data.repository.LightBarControllerStore
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
-import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
 import com.android.systemui.statusbar.phone.AutoHideController
 import com.android.systemui.statusbar.phone.AutoHideControllerImpl
 import com.android.systemui.statusbar.phone.LightBarController
@@ -146,14 +145,6 @@ interface StatusBarModule {
         ): StatusBarContentInsetsProvider {
             val displaySubcomponent = displaySubcomponentRepo[Display.DEFAULT_DISPLAY]!!
             return displaySubcomponent.statusBarContentInsetsProvider
-        }
-
-        @Provides
-        @SysUISingleton
-        fun contentInsetsViewModel(
-            insetsProvider: StatusBarContentInsetsProvider
-        ): StatusBarContentInsetsViewModel {
-            return StatusBarContentInsetsViewModel(insetsProvider)
         }
 
         @Provides
