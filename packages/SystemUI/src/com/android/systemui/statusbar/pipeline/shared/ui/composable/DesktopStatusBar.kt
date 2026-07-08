@@ -576,7 +576,7 @@ private fun QuickSettingsChip(
                 SystemStatusIcons(
                     viewModelFactory = viewModel.systemStatusIconsViewModelFactory,
                     tint = tint,
-                    modifier = modifier,
+                    modifier = modifier.fillMaxHeight().align(Alignment.CenterVertically),
                     systemStatusIconBlocklistInteractor =
                         viewModel.systemStatusIconBlockListInteractor,
                 )
