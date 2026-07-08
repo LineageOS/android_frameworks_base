@@ -18,7 +18,13 @@ package com.android.systemui.qs.tiles.impl.screenrecord
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.qsEventLogger
+import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenrecord.ScreenRecordModule
 
 val Kosmos.qsScreenRecordTileConfig by
-    Kosmos.Fixture { ScreenRecordModule.provideScreenRecordTileConfig(qsEventLogger) }
+    Kosmos.Fixture {
+        ScreenRecordModule.provideScreenRecordTileConfig(
+            qsEventLogger,
+            screenCaptureRecordFeaturesInteractor,
+        )
+    }
