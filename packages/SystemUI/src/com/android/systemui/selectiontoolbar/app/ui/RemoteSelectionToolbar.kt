@@ -423,7 +423,7 @@ class RemoteSelectionToolbar(
         cancelOverflowAnimations()
         clearPanels()
 
-        val toolbarWidth = getAdjustedToolbarWidth(suggestedWidth, menuItems)
+        val toolbarWidth = getAdjustedToolbarWidth(suggestedWidth)
         val mainMenuItems = layoutStackedPanelItems(menuItems, toolbarWidth)
 
         layoutMainPanelItems(mainMenuItems, toolbarWidth).let {
@@ -1009,10 +1009,7 @@ class RemoteSelectionToolbar(
         maybeComputeTransitionDurationScale()
     }
 
-    private fun getAdjustedToolbarWidth(
-        suggestedWidth: Int,
-        menuItems: List<ToolbarMenuItem>?,
-    ): Int {
+    private fun getAdjustedToolbarWidth(suggestedWidth: Int): Int {
         var width = suggestedWidth
         val maximumWidth =
             viewPortOnScreen.width() -
@@ -1021,9 +1018,7 @@ class RemoteSelectionToolbar(
                         R.dimen.floating_toolbar_horizontal_margin
                     )
 
-        val hasAssist = menuItems?.any { it.itemId == android.R.id.textAssist } ?: false
-
-        if (width <= 0 || hasAssist) {
+        if (width <= 0) {
             val preferredWidth =
                 context.resources.getDimensionPixelSize(R.dimen.floating_toolbar_preferred_width)
             width = max(width, preferredWidth)
