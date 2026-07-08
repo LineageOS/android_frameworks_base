@@ -73,7 +73,7 @@ public interface IZygoteProcess {
      */
     Process.ProcessStartResult start(@NonNull String processClass,
                                      String niceName,
-                                     int uid, int gid, @Nullable int[] gids,
+                                     int uid, int cgroupUid, int gid, @Nullable int[] gids,
                                      int runtimeFlags, int mountExternal,
                                      int targetSdkVersion,
                                      @Nullable String seInfo,

@@ -765,7 +765,7 @@ public class Process {
     @Hide
     public static ProcessStartResult start(@NonNull final String processClass,
                                            @Nullable final String niceName,
-                                           int uid, int gid, @Nullable int[] gids,
+                                           int uid, int cgroupUid, int gid, @Nullable int[] gids,
                                            int runtimeFlags,
                                            int mountExternal,
                                            int targetSdkVersion,
@@ -792,7 +792,7 @@ public class Process {
         boolean isNative = android.os.Flags.nativeFrameworkPrototype()
                 && (zygotePolicyFlags & ZYGOTE_POLICY_FLAG_NATIVE_PROCESS) != 0;
         IZygoteProcess process = isNative ? NATIVE_ZYGOTE_PROCESS : ZYGOTE_PROCESS;
-        return process.start(processClass, niceName, uid, gid, gids,
+        return process.start(processClass, niceName, uid, cgroupUid, gid, gids,
                     runtimeFlags, mountExternal, targetSdkVersion, seInfo,
                     abi, instructionSet, appDataDir, invokeWith, packageName,
                     zygotePolicyFlags, isTopApp, disabledCompatChanges,
@@ -826,6 +826,7 @@ public class Process {
                     processClass,
                     niceName,
                     uid,
+                    uid, // cgroupUid
                     gid,
                     gids,
                     runtimeFlags,
@@ -857,6 +858,7 @@ public class Process {
                         processClass,
                         niceName,
                         uid,
+                        uid, // cgroupUid
                         gid,
                         gids,
                         runtimeFlags,

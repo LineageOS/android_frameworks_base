@@ -98,7 +98,8 @@ public class NativeZygoteProcess implements IZygoteProcess {
     @Override
     public final Process.ProcessStartResult start(@NonNull final String processClass,
                                                   final String niceName,
-                                                  int uid, int gid, @Nullable int[] gids,
+                                                  int uid, int cgroupUid, int gid,
+                                                  @Nullable int[] gids,
                                                   int runtimeFlags, int mountExternal,
                                                   int targetSdkVersion,
                                                   @Nullable String seInfo,

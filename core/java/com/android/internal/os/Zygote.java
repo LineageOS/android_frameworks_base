@@ -250,6 +250,9 @@ public final class Zygote {
     /** Bind the system properties to an alternate set, for appcompat reasons */
     public static final String BIND_MOUNT_SYSPROP_OVERRIDES = "--bind-mount-sysprop-overrides";
 
+    /** Pass the parent UID to Zygote for cgroup creation under isolated process accounting */
+    public static final String CGROUP_UID_ARG = "--cgroup-uid=";
+
     /**
      * An extraArg passed when a zygote process is forking a child-zygote, specifying a name
      * in the abstract socket namespace. This socket name is what the new child zygote
@@ -378,7 +381,7 @@ public final class Zygote {
      * @return 0 if this is the child, pid of the child
      * if this is the parent, or -1 on error.
      */
-    static int forkAndSpecialize(int uid, int gid, int[] gids, int runtimeFlags,
+    static int forkAndSpecialize(int uid, int cgroupUid, int gid, int[] gids, int runtimeFlags,
             int[][] rlimits, int mountExternal, String seInfo, String niceName, int[] fdsToClose,
             int[] fdsToIgnore, boolean startChildZygote, String instructionSet, String appDataDir,
             boolean isTopApp, String[] pkgDataInfoList, String[] allowlistedDataInfoList,
@@ -388,10 +391,10 @@ public final class Zygote {
 
         boolean useFifoUi = SystemProperties.getInt("sys.use_fifo_ui", 0) == 1;
         int pid = nativeForkAndSpecialize(
-                uid, gid, gids, runtimeFlags, rlimits, mountExternal, seInfo, niceName, fdsToClose,
-                fdsToIgnore, startChildZygote, instructionSet, appDataDir, isTopApp, useFifoUi,
-                pkgDataInfoList, allowlistedDataInfoList, bindMountAppDataDirs,
-                bindMountAppStorageDirs, bindMountSyspropOverrides);
+                uid, cgroupUid, gid, gids, runtimeFlags, rlimits, mountExternal, seInfo,
+                niceName, fdsToClose, fdsToIgnore, startChildZygote, instructionSet, appDataDir,
+                isTopApp, useFifoUi, pkgDataInfoList, allowlistedDataInfoList,
+                bindMountAppDataDirs, bindMountAppStorageDirs, bindMountSyspropOverrides);
         if (pid == 0) {
             // Note that this event ends at the end of handleChildProc,
             Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "PostFork");
@@ -409,7 +412,7 @@ public final class Zygote {
         return pid;
     }
 
-    private static native int nativeForkAndSpecialize(int uid, int gid, int[] gids,
+    private static native int nativeForkAndSpecialize(int uid, int cgroupUid, int gid, int[] gids,
             int runtimeFlags, int[][] rlimits, int mountExternal, String seInfo, String niceName,
             int[] fdsToClose, int[] fdsToIgnore, boolean startChildZygote, String instructionSet,
             String appDataDir, boolean isTopApp, boolean useFifoUi, String[] pkgDataInfoList,
@@ -447,16 +450,16 @@ public final class Zygote {
      * @param bindMountSyspropOverrides True if the zygote needs to mount the override system
      *                                  properties
      */
-    private static void specializeAppProcess(int uid, int gid, int[] gids, int runtimeFlags,
-            int[][] rlimits, int mountExternal, String seInfo, String niceName,
+    private static void specializeAppProcess(int uid, int cgroupUid, int gid, int[] gids,
+            int runtimeFlags, int[][] rlimits, int mountExternal, String seInfo, String niceName,
             boolean startChildZygote, String instructionSet, String appDataDir, boolean isTopApp,
             String[] pkgDataInfoList, String[] allowlistedDataInfoList,
             boolean bindMountAppDataDirs, boolean bindMountAppStorageDirs,
             boolean bindMountSyspropOverrides) {
-        nativeSpecializeAppProcess(uid, gid, gids, runtimeFlags, rlimits, mountExternal, seInfo,
-                niceName, startChildZygote, instructionSet, appDataDir, isTopApp,
-                pkgDataInfoList, allowlistedDataInfoList,
-                bindMountAppDataDirs, bindMountAppStorageDirs, bindMountSyspropOverrides);
+        nativeSpecializeAppProcess(uid, cgroupUid, gid, gids, runtimeFlags, rlimits,
+                mountExternal, seInfo, niceName, startChildZygote, instructionSet, appDataDir,
+                isTopApp, pkgDataInfoList, allowlistedDataInfoList, bindMountAppDataDirs,
+                bindMountAppStorageDirs, bindMountSyspropOverrides);
 
         // Note that this event ends at the end of handleChildProc.
         Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "PostFork");
@@ -477,10 +480,10 @@ public final class Zygote {
         ZygoteHooks.postForkCommon();
     }
 
-    private static native void nativeSpecializeAppProcess(int uid, int gid, int[] gids,
-            int runtimeFlags, int[][] rlimits, int mountExternal, String seInfo, String niceName,
-            boolean startChildZygote, String instructionSet, String appDataDir, boolean isTopApp,
-            String[] pkgDataInfoList, String[] allowlistedDataInfoList,
+    private static native void nativeSpecializeAppProcess(int uid, int cgroupUid, int gid,
+            int[] gids, int runtimeFlags, int[][] rlimits, int mountExternal, String seInfo,
+            String niceName, boolean startChildZygote, String instructionSet, String appDataDir,
+            boolean isTopApp, String[] pkgDataInfoList, String[] allowlistedDataInfoList,
             boolean bindMountAppDataDirs, boolean bindMountAppStorageDirs,
             boolean bindMountSyspropOverrides);
 
@@ -890,7 +893,7 @@ public final class Zygote {
                 }
             }
 
-            specializeAppProcess(args.mUid, args.mGid, args.mGids,
+            specializeAppProcess(args.mUid, args.mCgroupUid, args.mGid, args.mGids,
                                  args.mRuntimeFlags, rlimits, args.mMountExternal,
                                  args.mSeInfo, args.mNiceName, args.mStartChildZygote,
                                  args.mInstructionSet, args.mAppDataDir, args.mIsTopApp,

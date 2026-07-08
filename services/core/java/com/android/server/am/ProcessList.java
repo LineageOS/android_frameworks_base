@@ -2610,7 +2610,8 @@ public final class ProcessList extends ProcessListInternal
             } else {
                 regularZygote = true;
                 startResult = Process.start(entryPoint,
-                        app.processName, uid, uid, gids, runtimeFlags, mountExternal,
+                        app.processName, uid, app.getCgroupUid(), uid, gids,
+                        runtimeFlags, mountExternal,
                         app.info.targetSdkVersion, seInfo, requiredAbi, instructionSet,
                         app.info.dataDir, invokeWith, app.info.packageName, zygotePolicyFlags,
                         isTopApp, app.getDisabledCompatChanges(), app.getEnabledCompatChanges(),
