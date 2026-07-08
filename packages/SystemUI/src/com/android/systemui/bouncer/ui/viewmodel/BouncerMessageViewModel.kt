@@ -53,7 +53,6 @@ import com.android.systemui.util.kotlin.combine
 import com.android.systemui.util.time.SystemClock
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -479,7 +478,8 @@ constructor(
                 BouncerMessageStrings.class3AuthLockedOut(authMethod)
             DeviceEntryRestrictionReason.NonStrongFaceLockedOut ->
                 BouncerMessageStrings.faceLockedOut(authMethod, isFingerprintAllowedOnBouncer)
-            DeviceEntryRestrictionReason.NonStrongBiometricsSecurityTimeout ->
+            DeviceEntryRestrictionReason.NonStrongBiometricsSecurityTimeout,
+            DeviceEntryRestrictionReason.NonStrongBiometricsIdleTimeout ->
                 BouncerMessageStrings.nonStrongAuthTimeout(
                     authMethod,
                     isFingerprintAllowedOnBouncer,

@@ -126,12 +126,20 @@ constructor(
                     faceAuthInteractor.isLockedOut,
                     fingerprintAuthInteractor.isLockedOut,
                     trustInteractor.isTrustAgentCurrentlyAllowed,
-                ) { authFlags, isFaceLockedOut, isFingerprintLockedOut, trustManaged ->
+                    biometricSettingsInteractor.isNonStrongBiometricExplicitlyDisallowed,
+                ) {
+                    authFlags,
+                    isFaceLockedOut,
+                    isFingerprintLockedOut,
+                    trustManaged,
+                    isNonStrongBiometricExplicitlyDisallowed ->
                     authFlags.getDeviceEntryRestrictionReason(
                         isFaceLockedOut = isFaceLockedOut,
                         isFingerprintLockedOut = isFingerprintLockedOut,
                         trustEnabled = trustEnabled,
                         trustManaged = trustManaged,
+                        isNonStrongBiometricExplicitlyDisallowed =
+                            isNonStrongBiometricExplicitlyDisallowed,
                     )
                 }
             } else {
@@ -154,6 +162,8 @@ constructor(
                 isFingerprintLockedOut = fingerprintAuthInteractor.isLockedOut.value,
                 trustEnabled = trustAgentEnabled.value,
                 trustManaged = trustInteractor.isTrustAgentCurrentlyAllowed.value,
+                isNonStrongBiometricExplicitlyDisallowed =
+                    biometricSettingsInteractor.isNonStrongBiometricExplicitlyDisallowed.value,
             )
         } else {
             when {
@@ -475,6 +485,7 @@ constructor(
             DeviceEntryRestrictionReason.UnattendedUpdate -> false
             DeviceEntryRestrictionReason.NonStrongFaceLockedOut -> false
             DeviceEntryRestrictionReason.UserNotUnlockedSinceSignOut -> false
+            DeviceEntryRestrictionReason.NonStrongBiometricsIdleTimeout -> false
         }
     }
 
@@ -487,6 +498,7 @@ constructor(
         isFingerprintLockedOut: Boolean,
         trustEnabled: Boolean,
         trustManaged: Boolean,
+        isNonStrongBiometricExplicitlyDisallowed: Boolean,
     ): DeviceEntryRestrictionReason? {
         return when {
             isPrimaryAuthRequiredForSecureLockDevice ->
@@ -517,6 +529,11 @@ constructor(
                 DeviceEntryRestrictionReason.TrustAgentDisabled
             strongerAuthRequiredAfterNonStrongBiometricsTimeout ->
                 DeviceEntryRestrictionReason.NonStrongBiometricsSecurityTimeout
+            // If isStrongBiometricAuthRequiredForSecureLockDevice is false, then
+            // isNonStrongBiometricExplicitlyDisallowed can only be true because of the idle
+            // timeout.
+            isNonStrongBiometricExplicitlyDisallowed ->
+                DeviceEntryRestrictionReason.NonStrongBiometricsIdleTimeout
             else -> null
         }
     }

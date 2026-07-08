@@ -145,6 +145,12 @@ interface BiometricSettingsRepository {
 
     /** Authentication flags set for the current user. */
     val authenticationFlags: StateFlow<AuthenticationFlags>
+
+    /**
+     * Whether non-strong biometrics are currently explicitly disallowed for the current user and
+     * not just because all biometrics are disallowed.
+     */
+    val isNonStrongBiometricExplicitlyDisallowed: StateFlow<Boolean>
 }
 
 private const val TAG = "BiometricsRepositoryImpl"
@@ -396,6 +402,9 @@ constructor(
             ),
         )
 
+    override val isNonStrongBiometricExplicitlyDisallowed: StateFlow<Boolean> =
+        strongAuthTracker.isNonStrongBiometricExplicitlyDisallowed
+
     private val isFingerprintBiometricAllowed: Flow<Boolean> =
         fingerprintPropertyRepository.strength.flatMapLatest {
             if (it == SensorStrength.STRONG) isStrongBiometricAllowed
@@ -509,21 +518,36 @@ private class StrongAuthTracker(
     val isStrongBiometricAllowed: Flow<Boolean> =
         currentUserAuthFlags.map { isBiometricAllowedForUser(true, it.userId) }
 
-    /** isNonStrongBiometricAllowed for the current user. */
-    val isNonStrongBiometricAllowed: Flow<Boolean> =
-        combine(
-            selectedUserId.flatMapLatest { userId ->
+    /** isNonStrongBiometricExplicitlyDisallowed for the current user. */
+    val isNonStrongBiometricExplicitlyDisallowed: StateFlow<Boolean> =
+        selectedUserId
+            .flatMapLatest { userId ->
                 _nonStrongBiometricAllowed
                     .filter { it.first == userId }
-                    .map { it.second }
+                    .map { !it.second }
+                    .onStart { emit(!isNonStrongBiometricAllowedAfterIdleTimeout(userId)) }
+                    .distinctUntilChanged()
                     .onEach {
-                        Log.d(TAG, "isNonStrongBiometricAllowed changed for current user: $it")
+                        Log.d(
+                            TAG,
+                            "isNonStrongBiometricExplicitlyDisallowed changed for current user: $it",
+                        )
                     }
-                    .onStart { emit(isNonStrongBiometricAllowedAfterIdleTimeout(userId)) }
-            },
-            isStrongBiometricAllowed,
-        ) { nonStrongBiometricAllowed, strongBiometricAllowed ->
-            nonStrongBiometricAllowed && strongBiometricAllowed
+            }
+            .stateIn(
+                scope,
+                SharingStarted.WhileSubscribed(),
+                !isNonStrongBiometricAllowedAfterIdleTimeout(
+                    userRepository.getSelectedUserInfo().id
+                ),
+            )
+
+    /** isNonStrongBiometricAllowed for the current user. */
+    val isNonStrongBiometricAllowed: Flow<Boolean> =
+        combine(isNonStrongBiometricExplicitlyDisallowed, isStrongBiometricAllowed) {
+            nonStrongBiometricExplicitlyDisallowed,
+            strongBiometricAllowed ->
+            !nonStrongBiometricExplicitlyDisallowed && strongBiometricAllowed
         }
 
     private val currentUserId
