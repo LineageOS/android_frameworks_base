@@ -94,6 +94,7 @@ import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.AtomicFile;
 import android.util.EventLog;
+import android.util.LocalLog;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -172,6 +173,7 @@ import java.util.Objects;
 import java.util.Queue;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntConsumer;
@@ -180,6 +182,15 @@ import java.util.function.IntConsumer;
 public class UserBackupManagerService {
     // Persistently track the need to do a full init.
     private static final String INIT_SENTINEL_FILE_NAME = "_need_init_";
+
+    // Keep a history of the latest backup sizes
+    private final ConcurrentHashMap<String, Long> mBackupSizes = new ConcurrentHashMap<>();
+
+    public void recordBackupSize(String packageName, long size) {
+        if (Flags.logPackageSizeDuringBackupAndRestore()) {
+            mBackupSizes.put(packageName, size);
+        }
+    }
 
     // System-private key used for backing up an app's widget state.  Must
     // begin with U+FFxx by convention (we reserve all keys starting
@@ -4178,7 +4189,11 @@ public class UserBackupManagerService {
             Set<String> processedPackages = mProcessedPackagesJournal.getPackagesCopy();
             pw.println(userPrefix + "Ever backed up: " + processedPackages.size());
             for (String pkg : processedPackages) {
-                pw.println("    " + pkg);
+                pw.print("    " + pkg);
+                if (Flags.logPackageSizeDuringBackupAndRestore() && mBackupSizes.containsKey(pkg)) {
+                    pw.print(" (Size: " + mBackupSizes.get(pkg) + " bytes)");
+                }
+                pw.println();
             }
 
             pw.println(userPrefix + "Pending key/value backup: " + mPendingBackups.size());

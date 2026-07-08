@@ -260,6 +260,7 @@ public class KeyValueBackupReporter {
     }
 
     void onPackageBackupComplete(String packageName, long size) {
+        mBackupManagerService.recordBackupSize(packageName, size);
         BackupObserverUtils.sendBackupOnPackageResult(
                 mObserver, packageName, BackupManager.SUCCESS);
         EventLog.writeEvent(EventLogTags.BACKUP_PACKAGE, packageName, size);
