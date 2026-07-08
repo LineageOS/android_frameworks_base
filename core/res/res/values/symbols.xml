@@ -2285,6 +2285,7 @@
   <java-symbol type="integer" name="config_vibratorControlServiceDumpSizeLimit" />
   <java-symbol type="integer" name="config_vibratorControlServiceDumpAggregationTimeMillisLimit" />
   <java-symbol type="integer" name="config_defaultVibrationAmplitude" />
+  <java-symbol type="bool" name="config_hapticsFallbackToOnOffDirectly" />
   <java-symbol type="array" name="config_vibrationIntensityScaleFactors" />
   <java-symbol type="array" name="config_keyboardVibrationIntensityScaleFactors" />
   <java-symbol type="array" name="config_externalVibrationIntensityScaleFactors" />

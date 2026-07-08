@@ -77,6 +77,7 @@ public class VibrationConfig {
     private final boolean mIgnoreVibrationsOnWirelessCharger;
     private final boolean mKeyboardVibrationSettingsSupported;
     private final boolean mKeyboardVibrationSettingsIntensitySupported;
+    private final boolean mHapticsFallbackToOnOffDirectly;
     private final int mVibrationPipelineMaxDurationMs;
 
     @VibrationIntensity
@@ -108,6 +109,7 @@ public class VibrationConfig {
         mKeyboardVibrationSettingsSupported = builder.mKeyboardVibrationSettingsSupported;
         mKeyboardVibrationSettingsIntensitySupported =
                 builder.mKeyboardVibrationSettingsIntensitySupported;
+        mHapticsFallbackToOnOffDirectly = builder.mHapticsFallbackToOnOffDirectly;
         mVibrationPipelineMaxDurationMs = builder.mVibrationPipelineMaxDurationMs;
         mDefaultVibrationScaleLevelGain = builder.mDefaultVibrationScaleLevelGain;
         mVibrationScaleFactors = builder.mVibrationScaleFactors;
@@ -339,6 +341,14 @@ public class VibrationConfig {
                 && Flags.keyboardIntensitySliderEnabled();
     }
 
+    /**
+     * Whether BasicPWLE effects should fallback directly to On/Off vibration on devices without
+     * envelope support, even if amplitude control is supported.
+     */
+    public boolean shouldFallbackToOnOffDirectly() {
+        return mHapticsFallbackToOnOffDirectly;
+    }
+
     /** Get the default vibration intensity for given usage. */
     @VibrationIntensity
     public int getDefaultVibrationIntensity(@VibrationAttributes.Usage int usage) {
@@ -386,6 +396,7 @@ public class VibrationConfig {
                 + ", mKeyboardVibrationSettingsSupported=" + mKeyboardVibrationSettingsSupported
                 + ", mKeyboardVibrationSettingsIntensitySupported="
                 + mKeyboardVibrationSettingsIntensitySupported
+                + ", mHapticsFallbackToOnOffDirectly=" + mHapticsFallbackToOnOffDirectly
                 + ", mVibrationScaleFactors=" + Arrays.toString(mVibrationScaleFactors)
                 + ", mExternalVibrationScaleFactors="
                 + Arrays.toString(mExternalVibrationScaleFactors)
@@ -400,6 +411,7 @@ public class VibrationConfig {
         pw.println("VibrationConfig:");
         pw.increaseIndent();
         pw.println("ignoreVibrationsOnWirelessCharger = " + mIgnoreVibrationsOnWirelessCharger);
+        pw.println("hapticsFallbackToOnOffDirectly = " + mHapticsFallbackToOnOffDirectly);
         pw.println("defaultVibrationAmplitude = " + mDefaultVibrationAmplitude);
         pw.println("hapticChannelMaxAmplitude = " + mHapticChannelMaxVibrationAmplitude);
         pw.println("vibrationScaleFactors = " + Arrays.toString(mVibrationScaleFactors));
@@ -439,6 +451,7 @@ public class VibrationConfig {
         private boolean mIgnoreVibrationsOnWirelessCharger;
         private boolean mKeyboardVibrationSettingsSupported;
         private boolean mKeyboardVibrationSettingsIntensitySupported;
+        private boolean mHapticsFallbackToOnOffDirectly;
         private int mVibrationPipelineMaxDurationMs;
 
         @VibrationIntensity
@@ -473,6 +486,8 @@ public class VibrationConfig {
             mKeyboardVibrationSettingsIntensitySupported = loadBoolean(resources,
                     com.android.internal.R.bool
                             .config_keyboardVibrationSettingsIntensitySupported);
+            mHapticsFallbackToOnOffDirectly = loadBoolean(resources,
+                    com.android.internal.R.bool.config_hapticsFallbackToOnOffDirectly);
             mVibrationPipelineMaxDurationMs = loadInteger(resources,
                     com.android.internal.R.integer.config_vibrationPipelineMaxDuration);
             mVibrationScaleFactors = loadIntensityScaleFactors(resources,
@@ -518,6 +533,10 @@ public class VibrationConfig {
 
         public void setIgnoreVibrationsOnWirelessCharger(boolean shouldIgnore) {
             mIgnoreVibrationsOnWirelessCharger = shouldIgnore;
+        }
+
+        public void setHapticsFallbackToOnOffDirectly(boolean fallbackToOnOffDirectly) {
+            mHapticsFallbackToOnOffDirectly = fallbackToOnOffDirectly;
         }
 
         public void setKeyboardVibrationSettingsSupported(boolean isSupported) {

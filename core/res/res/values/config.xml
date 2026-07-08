@@ -4618,6 +4618,12 @@
     <!-- The default vibration strength, must be between 1 and 255 inclusive. -->
     <integer name="config_defaultVibrationAmplitude">255</integer>
 
+    <!-- Whether BasicPWLE haptic effects should fallback directly to On/Off vibration on
+         devices that do not support envelope composition (PWLE), even if the device supports
+         amplitude control. If true, BasicPWLE effects will fallback to discrete On/Off step
+         segments instead of waveform staircases with amplitude control. -->
+    <bool name="config_hapticsFallbackToOnOffDirectly">false</bool>
+
     <!-- The scale factor to be applied at each vibration intensity level supported by the device,
      defined by a positive float value.
      The default framework scaling will be applied if this is not set, based on the user and the

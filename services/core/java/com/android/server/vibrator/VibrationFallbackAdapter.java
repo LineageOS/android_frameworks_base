@@ -132,19 +132,33 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                             }
                         }
 
-                    List<VibrationEffectSegment> fallbackSegments = new ArrayList<>(
-                            VibrationAdapterUtil.adaptBasicPwleToStepWaveform(
-                                    basicPwleSegments,
-                                    Float.isNaN(info.getQFactor()) || info.getQFactor() <= 0f
-                                            ? DEFAULT_Q_FACTOR
-                                            : info.getQFactor(),
-                                    info.hasAmplitudeControl(),
-                                    basicPwleSegments.get(0).getStartTimeMillis(),
-                                    info,
-                                    tracker));
-                    segments.subList(basicPwleStartIndex, basicPwleEndIndex).clear();
-                    segments.addAll(basicPwleStartIndex, fallbackSegments);
-                    pwleToWaveformConverted = true;
+                        List<VibrationEffectSegment> fallbackSegments =
+                                new ArrayList<>(
+                                        VibrationAdapterUtil.adaptBasicPwleToStepWaveform(
+                                                basicPwleSegments,
+                                                Float.isNaN(info.getQFactor())
+                                                                || info.getQFactor() <= 0f
+                                                        ? DEFAULT_Q_FACTOR
+                                                        : info.getQFactor(),
+                                                info.hasAmplitudeControl(),
+                                                basicPwleSegments.get(0).getStartTimeMillis(),
+                                                info,
+                                                tracker));
+                        if (info.hasAmplitudeControl()
+                                && mSettings.shouldFallbackToOnOffDirectly()) {
+                            // Pass -1 for repeatIndex because BasicPwleSegments in a Composed
+                            // effect do not loop internally. The outer repeatIndex is updated
+                            // below after inserting fallbackSegments into the main list.
+                            applyOnOffFallbackAndMerge(
+                                    fallbackSegments,
+                                    /* repeatIndex= */ -1,
+                                    tracker,
+                                    "OEM configuration requires BasicPWLE to fallback directly to"
+                                            + " On/Off");
+                        }
+                        segments.subList(basicPwleStartIndex, basicPwleEndIndex).clear();
+                        segments.addAll(basicPwleStartIndex, fallbackSegments);
+                        pwleToWaveformConverted = true;
 
                         int numOfAddedSegments = fallbackSegments.size();
                         int numOfRemovedSegments = basicPwleEndIndex - basicPwleStartIndex;
@@ -179,7 +193,12 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             // Pass 3: For devices without amplitude control, fill time gaps and apply On/Off
             // fallback.
             if (!info.hasAmplitudeControl()) {
-                repeatIndex = applyOnOffFallbackAndMerge(segments, repeatIndex, tracker);
+                repeatIndex =
+                        applyOnOffFallbackAndMerge(
+                                segments,
+                                repeatIndex,
+                                tracker,
+                                "device lacks amplitude control (applied On/Off fallback)");
             }
 
             tracker.recordState(segments, repeatIndex);
@@ -193,7 +212,8 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
 
     /** Recursively resolves a single unsupported segment into a sequence of supported segments. */
     private List<VibrationEffectSegment> resolvePreConfiguredSegments(
-            VibrationEffectSegment originalSegment, VibratorInfo info,
+            VibrationEffectSegment originalSegment,
+            VibratorInfo info,
             VibrationFallbackTracker tracker) {
 
         if (isDirectlySupported(originalSegment, info)) {
@@ -211,9 +231,10 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                 // control is not supported).
                 VibrationEffect fallback = mSettings.getFallbackEffects().get(effectId);
                 if (fallback instanceof VibrationEffect.Composed composedFallback) {
-                    tracker.addReason("Prebaked effect "
-                            + VibrationEffect.effectIdToString(effectId)
-                            + " unsupported by hardware");
+                    tracker.addReason(
+                            "Prebaked effect "
+                                    + VibrationEffect.effectIdToString(effectId)
+                                    + " unsupported by hardware");
                     fallbackSequence.addAll(composedFallback.getSegments());
                     shiftStartTimes(fallbackSequence, originalSegment.getStartTimeMillis());
                 }
@@ -235,9 +256,11 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             // fallbackSequence remains empty, and the original segment is preserved at the end of
             // this method.
             if (chosenFallback instanceof VibrationEffect.Composed composedFallback) {
-                tracker.addReason("Primitive "
-                        + VibrationEffect.Composition.primitiveToString(primitive.getPrimitiveId())
-                        + " unsupported by hardware");
+                tracker.addReason(
+                        "Primitive "
+                                + VibrationEffect.Composition.primitiveToString(
+                                        primitive.getPrimitiveId())
+                                + " unsupported by hardware");
                 // We already mapped the primitive delay to a pause in the
                 // PrimitiveDelayAdapter.
                 if (primitive.getDelay() > 0) {
@@ -252,9 +275,10 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             VibrationEffect fallback =
                     mSettings.getPrimitiveWaveformFallbackEffects().get(preset.getPresetId());
             if (fallback instanceof VibrationEffect.Composed composedFallback) {
-                tracker.addReason("Preset "
-                        + VibrationEffect.Preset.presetToString(preset.getPresetId())
-                        + " unsupported by hardware");
+                tracker.addReason(
+                        "Preset "
+                                + VibrationEffect.Preset.presetToString(preset.getPresetId())
+                                + " unsupported by hardware");
                 for (VibrationEffectSegment s : composedFallback.getSegments()) {
                     fallbackSequence.add(s.scale(preset.getScale()));
                 }
@@ -290,8 +314,10 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
     // Returns the index of the repeat segment in the new list of segments, or -1 if there is no
     // repeat.
     private static int applyOnOffFallbackAndMerge(
-            List<VibrationEffectSegment> segments, int repeatIndex,
-            VibrationFallbackTracker tracker) {
+            List<VibrationEffectSegment> segments,
+            int repeatIndex,
+            VibrationFallbackTracker tracker,
+            String reason) {
         if (segments.isEmpty()) return repeatIndex;
 
         Trace.traceBegin(
@@ -308,8 +334,8 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
 
             // lastStepDuration and lastStepEndTime are only valid if the last segment is a
             // StepSegment.
-            long lastStepDuration = lastSeg instanceof StepSegment
-                    ? ((StepSegment) lastSeg).getDuration() : 0;
+            long lastStepDuration =
+                    lastSeg instanceof StepSegment ? ((StepSegment) lastSeg).getDuration() : 0;
             long lastStepEndTime = Math.max(0, lastSeg.getStartTimeMillis()) + lastStepDuration;
 
             for (int currSegmentIdx = 1; currSegmentIdx < segments.size(); currSegmentIdx++) {
@@ -325,9 +351,11 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                         && (currSegStartTime < 0 || currSegStartTime == lastStepEndTime)
                         && lastStep.getAmplitude() == currStep.getAmplitude()
                         && currSegmentIdx != repeatIndex) {
-                    lastSeg = new StepSegment(lastStep.getAmplitude(),
-                            (int) (lastStep.getDuration() + currStep.getDuration()),
-                            lastStep.getStartTimeMillis());
+                    lastSeg =
+                            new StepSegment(
+                                    lastStep.getAmplitude(),
+                                    (int) (lastStep.getDuration() + currStep.getDuration()),
+                                    lastStep.getStartTimeMillis());
                     modified = true;
                 } else {
                     merged.add(lastSeg);
@@ -338,14 +366,15 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                 }
 
                 if (currSeg instanceof StepSegment) {
-                    lastStepEndTime = (currSegStartTime >= 0 ? currSegStartTime : lastStepEndTime)
-                            + currSeg.getDuration();
+                    lastStepEndTime =
+                            (currSegStartTime >= 0 ? currSegStartTime : lastStepEndTime)
+                                    + currSeg.getDuration();
                 }
             }
             merged.add(lastSeg);
 
             if (modified) {
-                tracker.addReason("device lacks amplitude control (applied On/Off fallback)");
+                tracker.addReason(reason);
                 segments.clear();
                 segments.addAll(merged);
             }
@@ -360,14 +389,14 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
      * Shifts the start times of the given segments by a specified offset.
      *
      * <p>This is used when expanding a segment into a fallback sequence. The fallback segments
-     * might have their own start times (relative to the beginning of the fallback sequence).
-     * We need to shift these start times by the {@code originalStartTime} of the segment being
+     * might have their own start times (relative to the beginning of the fallback sequence). We
+     * need to shift these start times by the {@code originalStartTime} of the segment being
      * replaced so they align correctly in the global timeline.
      *
      * <p>For the first segment in the fallback sequence, we always apply the offset (making it
      * start at {@code originalStartTime} even if it had no explicit start time). For subsequent
-     * segments, we only shift them if they have an explicit, non-negative start time; segments
-     * with negative start times are meant to play sequentially and should remain relative.
+     * segments, we only shift them if they have an explicit, non-negative start time; segments with
+     * negative start times are meant to play sequentially and should remain relative.
      */
     private static void shiftStartTimes(
             List<VibrationEffectSegment> segments, long originalStartTime) {
