@@ -240,3 +240,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "freeform_deprecation_enabled"
+    description: "Gates deprecation of WINDOWING_MODE_FREEFORM"
+    bug: "410687864"
+}
