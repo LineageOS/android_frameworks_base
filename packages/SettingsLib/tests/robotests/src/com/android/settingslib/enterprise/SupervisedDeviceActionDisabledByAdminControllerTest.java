@@ -121,7 +121,6 @@ public class SupervisedDeviceActionDisabledByAdminControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SUPERVISION_MANAGER_APIS)
     @DisableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void buttonClicked_enforcingAdmin_supervisionSystem_sessionUpdatesDisabled() {
         String restriction = "no_add_user";
@@ -145,10 +144,7 @@ public class SupervisedDeviceActionDisabledByAdminControllerTest {
     }
 
     @Test
-    @EnableFlags({
-            Flags.FLAG_SUPERVISION_MANAGER_APIS,
-            Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES
-    })
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void buttonClicked_enforcingAdmin_supervisionSystem_sessionUpdatesEnabled() {
         DialogInterface.OnClickListener listener =
                 mController.getPositiveButtonListener(mContext, SUPERVISION_SYSTEM);
