@@ -34,6 +34,7 @@ import static com.android.server.am.psc.Constants.CACHED_APP_MIN_ADJ;
 import static com.android.server.am.psc.Constants.HOME_APP_ADJ;
 
 import android.annotation.NonNull;
+import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityThread;
 import android.app.ForegroundServiceTypePolicy;
@@ -885,6 +886,7 @@ final class ActivityManagerConstants extends ContentObserver {
 
     private int mOverrideMaxCachedProcesses = -1;
     private final int mCustomizedMaxCachedProcesses;
+    private final int mCustomizedMaxEmptyProcesses;
 
     // The maximum number of cached processes we will keep around before killing them.
     // NOTE: this constant is *only* a control to not let us go too crazy with
@@ -1460,14 +1462,10 @@ final class ActivityManagerConstants extends ContentObserver {
                 .map(ComponentName::unflattenFromString).collect(Collectors.toSet()));
         mCustomizedMaxCachedProcesses = context.getResources().getInteger(
                 com.android.internal.R.integer.config_customizedMaxCachedProcesses);
+        mCustomizedMaxEmptyProcesses = context.getResources().getInteger(
+                com.android.internal.R.integer.config_customizedMaxEmptyProcesses);
         CUR_MAX_CACHED_PROCESSES = mCustomizedMaxCachedProcesses;
-        CUR_MAX_EMPTY_PROCESSES = computeEmptyProcessLimit(CUR_MAX_CACHED_PROCESSES);
-
-        final int rawMaxEmptyProcesses = computeEmptyProcessLimit(
-                Integer.min(CUR_MAX_CACHED_PROCESSES, MAX_CACHED_PROCESSES));
-        CUR_TRIM_EMPTY_PROCESSES = rawMaxEmptyProcesses / 2;
-        CUR_TRIM_CACHED_PROCESSES = (Integer.min(CUR_MAX_CACHED_PROCESSES, MAX_CACHED_PROCESSES)
-                    - rawMaxEmptyProcesses) / 3;
+        updateMaxEmptyProcessLimits();
         mDefaultDisableAppProfilerPssProfiling = context.getResources().getBoolean(
                 R.bool.config_am_disablePssProfiling);
         APP_PROFILER_PSS_PROFILING_DISABLED = mDefaultDisableAppProfilerPssProfiling;
@@ -2077,17 +2075,30 @@ final class ActivityManagerConstants extends ContentObserver {
                     "Unable to parse flag for max_cached_processes: " + maxCachedProcessesFlag, e);
             CUR_MAX_CACHED_PROCESSES = mCustomizedMaxCachedProcesses;
         }
-        CUR_MAX_EMPTY_PROCESSES = computeEmptyProcessLimit(CUR_MAX_CACHED_PROCESSES);
-
-        final int rawMaxEmptyProcesses = computeEmptyProcessLimit(
-                Integer.min(CUR_MAX_CACHED_PROCESSES, MAX_CACHED_PROCESSES));
-        CUR_TRIM_EMPTY_PROCESSES = rawMaxEmptyProcesses / 2;
-        CUR_TRIM_CACHED_PROCESSES = (Integer.min(CUR_MAX_CACHED_PROCESSES, MAX_CACHED_PROCESSES)
-                    - rawMaxEmptyProcesses) / 3;
+        updateMaxEmptyProcessLimits();
 
         mService.mProcessStateController.setCurMaxCachedProcesses(CUR_MAX_CACHED_PROCESSES);
         mService.mProcessStateController.setCurMaxEmptyProcesses(CUR_MAX_EMPTY_PROCESSES);
         mService.mProcessStateController.setCurTrimEmptyProcesses(CUR_TRIM_EMPTY_PROCESSES);
+    }
+
+    private void updateMaxEmptyProcessLimits() {
+        CUR_MAX_EMPTY_PROCESSES = computeEmptyProcessLimit(CUR_MAX_CACHED_PROCESSES);
+        if (android.app.Flags.customEmptyProcessLimit()
+                && ActivityManager.isLowRamDeviceStatic()) {
+            CUR_MAX_EMPTY_PROCESSES = Integer.min(
+                    mCustomizedMaxEmptyProcesses, CUR_MAX_EMPTY_PROCESSES);
+        }
+
+        int rawMaxEmptyProcesses = computeEmptyProcessLimit(
+                Integer.min(CUR_MAX_CACHED_PROCESSES, MAX_CACHED_PROCESSES));
+        if (android.app.Flags.customEmptyProcessLimit()
+                && ActivityManager.isLowRamDeviceStatic()) {
+            rawMaxEmptyProcesses = Integer.min(mCustomizedMaxEmptyProcesses, rawMaxEmptyProcesses);
+        }
+        CUR_TRIM_EMPTY_PROCESSES = rawMaxEmptyProcesses / 2;
+        CUR_TRIM_CACHED_PROCESSES = (Integer.min(CUR_MAX_CACHED_PROCESSES, MAX_CACHED_PROCESSES)
+                    - rawMaxEmptyProcesses) / 3;
     }
 
     private void updateProactiveKillsEnabled() {
@@ -2595,6 +2606,7 @@ final class ActivityManagerConstants extends ContentObserver {
             pw.print("  mOverrideMaxCachedProcesses="); pw.println(mOverrideMaxCachedProcesses);
         }
         pw.print("  mCustomizedMaxCachedProcesses="); pw.println(mCustomizedMaxCachedProcesses);
+        pw.print("  mCustomizedMaxEmptyProcesses="); pw.println(mCustomizedMaxEmptyProcesses);
         pw.print("  CUR_MAX_CACHED_PROCESSES="); pw.println(CUR_MAX_CACHED_PROCESSES);
         pw.print("  CUR_MAX_EMPTY_PROCESSES="); pw.println(CUR_MAX_EMPTY_PROCESSES);
         pw.print("  CUR_TRIM_EMPTY_PROCESSES="); pw.println(CUR_TRIM_EMPTY_PROCESSES);

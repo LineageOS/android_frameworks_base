@@ -94,3 +94,10 @@ flag {
      description: "Gates the platform-side infrastructure for anomaly treatments (crash/kill)."
      bug: "527171058"
 }
+
+flag {
+     namespace: "system_performance"
+     name: "custom_empty_process_limit"
+     description: "Guard the change to allow setting a custom empty process limit."
+     bug: "525408393"
+}
