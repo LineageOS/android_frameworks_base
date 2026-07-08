@@ -215,7 +215,6 @@ import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_
 import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_TELEPHONY_PAUSED_BODY;
 import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_TELEPHONY_PAUSED_TITLE;
 import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_TELEPHONY_PAUSED_TURN_ON_BUTTON;
-import static android.app.admin.PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
 import static android.app.admin.PolicySizeVerifier.MAX_LONG_SUPPORT_MESSAGE_LENGTH;
 import static android.app.admin.PolicySizeVerifier.MAX_ORG_NAME_LENGTH;
 import static android.app.admin.PolicySizeVerifier.MAX_PROFILE_NAME_LENGTH;
@@ -384,6 +383,7 @@ import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.Branding;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DateTime;
+import android.app.admin.policy.DeviceRadioState;
 import android.app.admin.policy.Reporting;
 import android.app.backup.IBackupManager;
 import android.app.role.OnRoleHoldersChangedListener;
@@ -23965,12 +23965,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
         Integer policy = mDevicePolicyEngine
                 .getGlobalPolicySetByAdmin(getPolicyDefinitionForIdentifier(
-                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER), managingAdmin);
+                        DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER), managingAdmin);
 
         if (policy == null) {
             return true;
         }
-        return policy == MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
+        return policy == DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
     }
 
     /**
@@ -23998,7 +23998,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 mDevicePolicyEngine
                         .getGlobalPoliciesSetByAdmins(
                                 getPolicyDefinitionForIdentifier(
-                                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER))
+                                        DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER))
                         .keySet();
 
         for (EnforcingAdmin enforcingAdmin : enforcingAdmins) {
@@ -24020,12 +24020,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Integer currentPolicy =
                 mDevicePolicyEngine.getResolvedPolicy(
                         getPolicyDefinitionForIdentifier(
-                                PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER),
+                                DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER),
                         USER_ALL);
         if (currentPolicy == null) {
             return true;
         }
-        return currentPolicy == MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
+        return currentPolicy == DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
     }
 
     @Override

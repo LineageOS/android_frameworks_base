@@ -114,11 +114,12 @@ HSPLandroid/os/Process;->setThreadPriority(I)V
 # Ensure the GeneratedPolicyMetadata.sPolicySuppliers is initialized during
 # compile time, as long as it is a trivial initialization that doesn't require
 # IO operations, reading flags or system properties.
-Landroid/app/admin/metadata/PolicyIdentifierPolicies;
 Landroid/app/admin/metadata/AdvancedSecurityOverridesPolicies;
+Landroid/app/admin/metadata/ApplicationManagementPolicies;
 Landroid/app/admin/metadata/BrandingPolicies;
+Landroid/app/admin/metadata/DataLeakPreventionPolicies;
 Landroid/app/admin/metadata/DateTimePolicies;
 Landroid/app/admin/metadata/DeviceConnectivityManagementPolicies;
-Landroid/app/admin/metadata/ApplicationManagementPolicies;
+Landroid/app/admin/metadata/DeviceRadioStatePolicies;
+Landroid/app/admin/metadata/PolicyIdentifierPolicies;
 Landroid/app/admin/metadata/ReportingPolicies;
-Landroid/app/admin/metadata/DataLeakPreventionPolicies;

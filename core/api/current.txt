@@ -9558,6 +9558,12 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
+  @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public class DeviceRadioState {
+    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER;
+    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2; // 0x2
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVICE_SECURITY_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_LOGGING;
