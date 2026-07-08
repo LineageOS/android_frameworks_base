@@ -19,7 +19,8 @@ package com.android.systemui.kairos.util
 import android.os.Build
 import android.os.SystemProperties
 
-private val TaggingEnabled: Boolean =
+@PublishedApi
+internal val TaggingEnabled: Boolean =
     (Build.IS_ENG || Build.IS_USERDEBUG) &&
         SystemProperties.getBoolean("persist.debug.kairos_name_tagging", false)
 
@@ -32,10 +33,12 @@ private val TaggingEnabled: Boolean =
 sealed interface NameTag
 
 /** Returns a [NameTag] with a lazy [name]. */
-fun nameTag(name: () -> String): NameTag = PartialNameTag(name)
+inline fun nameTag(noinline name: () -> String): NameTag =
+    if (TaggingEnabled) PartialNameTag(name) else NameTaggingDisabled
 
 /** Returns a [NameTag] containing [name]. */
-fun nameTag(name: String): NameTag = PartialNameTag { name }
+inline fun nameTag(name: String): NameTag =
+    if (TaggingEnabled) PartialNameTag { name } else NameTaggingDisabled
 
 /** Returns a new [NameTag] containing a name lazily transformed by [block]. */
 fun NameTag.map(block: (String) -> String): NameTag =
@@ -52,6 +55,7 @@ internal class FullNameTag(val name: Lazy<String>, val operatorName: String) : N
     override fun toString(): String = "Name(name=${name.value}, operatorName=$operatorName)"
 }
 
+@PublishedApi
 @JvmInline
 internal value class PartialNameTag(val name: () -> String) : NameTag {
     override fun toString(): String = name()
@@ -72,7 +76,7 @@ internal fun NameTag?.toNameData(operatorName: String): NameData =
         }
     }
 
-internal data object NameTaggingDisabled : NameData
+@PublishedApi internal data object NameTaggingDisabled : NameData
 
 internal inline fun NameData.mapName(crossinline block: (String) -> String): NameData =
     if (!TaggingEnabled) {
