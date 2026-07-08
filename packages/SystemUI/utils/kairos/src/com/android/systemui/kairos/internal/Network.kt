@@ -54,22 +54,8 @@ internal class Network(
     override val network
         get() = this
 
-    override val compactor = SchedulerImpl {
-        if (it.markedForCompaction) false
-        else {
-            it.markedForCompaction = true
-            true
-        }
-    }
-
-    override val scheduler = SchedulerImpl {
-        if (it.markedForEvaluation) false
-        else {
-            it.markedForEvaluation = true
-            true
-        }
-    }
-
+    override val compactor = CompactionScheduler()
+    override val scheduler = EvaluationScheduler()
     override val transactionStore = TransactionStore()
 
     private val deferScopeImpl = DeferScopeImpl()

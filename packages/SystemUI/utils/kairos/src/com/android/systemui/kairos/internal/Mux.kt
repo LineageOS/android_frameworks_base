@@ -44,6 +44,9 @@ internal sealed class MuxNode<W, K, V, R>(
     var markedForCompaction = false
     var markedForEvaluation = false
 
+    var scheduledEvalDepth = 0
+    var scheduledCompactDepth = 0
+
     val downstreamSet: DownstreamSet = DownstreamSet()
 
     // TODO: inline DepthTracker? would need to be added to PushNode signature
