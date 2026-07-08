@@ -14,17 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.wm.shell.functional.fundamentals.switching
+package com.android.wm.shell.functional.fundamentals.focus
 
-import android.platform.test.annotations.Presubmit
+import android.platform.test.annotations.Postsubmit
 import android.platform.test.rule.ScreenRecordRule
-import com.android.wm.shell.scenarios.SwitchBetweenDesktopAndFullScreenViaOverview
+import com.android.wm.shell.scenarios.SwitchFocusBetweenApps
 import org.junit.runner.RunWith
 import org.junit.runners.BlockJUnit4ClassRunner
 
-/* Functional test for [SwitchBetweenDesktopAndFullScreenViaOverview]. */
+/* Functional test for [SwitchFocusBetweenApps]. */
 @RunWith(BlockJUnit4ClassRunner::class)
-@Presubmit
+@Postsubmit
 @ScreenRecordRule.ScreenRecord
-class SwitchBetweenDesktopAndFullScreenViaOverviewTest :
-    SwitchBetweenDesktopAndFullScreenViaOverview()
+class SwitchFocusBetweenAppsTest : SwitchFocusBetweenApps()

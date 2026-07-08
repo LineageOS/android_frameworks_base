@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.wm.shell.functional.fundamentals.switching
+package com.android.wm.shell.functional.overview
 
 import android.platform.test.annotations.Presubmit
 import android.platform.test.rule.ScreenRecordRule
-import com.android.wm.shell.scenarios.SwitchToOverviewFromDesktop
+import com.android.wm.shell.scenarios.SwitchBetweenDesktopAndFullScreenViaOverview
 import org.junit.runner.RunWith
 import org.junit.runners.BlockJUnit4ClassRunner
 
-/* Functional test for [SwitchToOverviewFromDesktop]. */
+/* Functional test for [SwitchBetweenDesktopAndFullScreenViaOverview]. */
 @RunWith(BlockJUnit4ClassRunner::class)
 @Presubmit
 @ScreenRecordRule.ScreenRecord
-class SwitchToOverviewFromDesktopTest : SwitchToOverviewFromDesktop()
+class SwitchBetweenDesktopAndFullScreenViaOverviewTest :
+    SwitchBetweenDesktopAndFullScreenViaOverview()

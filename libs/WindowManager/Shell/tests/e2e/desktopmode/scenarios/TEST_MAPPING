@@ -56,10 +56,10 @@
       "name": "FunctionalTestsDesktopMode-fundamentals-exit-ExitDesktopToFullScreenWithAppHeaderMenuTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViaOverviewTest"
+      "name": "FunctionalTestsDesktopMode-overview-SwitchBetweenDesktopAndFullScreenViaOverviewTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToOverviewFromDesktopTest"
+      "name": "FunctionalTestsDesktopMode-overview-SwitchToOverviewFromDesktopTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ActionTabSwitchToDesktopAppTest"
@@ -231,7 +231,7 @@
       "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenUnlimitedAppsTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchFocusBetweenAppsTest"
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-SwitchFocusBetweenAppsTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViewViaQuickSwitchTest"
@@ -548,7 +548,7 @@
       "keywords": ["desktop"]
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViaOverviewTest",
+      "name": "FunctionalTestsDesktopMode-overview-SwitchBetweenDesktopAndFullScreenViaOverviewTest",
       "keywords": ["desktop"]
     },
     {
@@ -556,7 +556,7 @@
       "keywords": ["desktop"]
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchFocusBetweenAppsTest",
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-SwitchFocusBetweenAppsTest",
       "keywords": ["desktop"]
     },
     {
@@ -564,7 +564,7 @@
       "keywords": ["desktop"]
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToOverviewFromDesktopTest",
+      "name": "FunctionalTestsDesktopMode-overview-SwitchToOverviewFromDesktopTest",
       "keywords": ["desktop"]
     },
     {
