@@ -68,22 +68,30 @@ public class ClipDataEncoder {
         encodedClipDataBuilder.setDescription(encodedClipDescriptionBuilder.build());
 
         for (int i = 0; i < clipData.getItemCount(); i++) {
-            EncodedClipDataItem.Builder itemBuilder = new EncodedClipDataItem.Builder();
-            ClipData.Item item = clipData.getItemAt(i);
-            if (item.getText() != null) {
-                itemBuilder.setText(item.getText().toString());
-            }
-            if (item.getHtmlText() != null) {
-                itemBuilder.setHtmlText(item.getHtmlText());
-            }
-
-            encodedClipDataBuilder.addItem(itemBuilder.build());
+            encodedClipDataBuilder.addItem(encode(clipData.getItemAt(i)));
         }
 
         return encodedClipDataBuilder.build();
     }
 
-    /** Decodes an {@link EncodedClipData} into a {@link ClipData}. */
+    /** Encodes a {@link ClipData.Item} into an {@link EncodedClipDataItem}. */
+    @NonNull
+    public EncodedClipDataItem encode(@NonNull ClipData.Item item) {
+        Objects.requireNonNull(item);
+        EncodedClipDataItem.Builder encodedClipDataItemBuilder = new EncodedClipDataItem.Builder();
+        if (item.getText() != null) {
+            encodedClipDataItemBuilder.setText(item.getText().toString());
+        }
+        if (item.getHtmlText() != null) {
+            encodedClipDataItemBuilder.setHtmlText(item.getHtmlText());
+        }
+        if (item.getUri() != null) {
+            encodedClipDataItemBuilder.setUri(item.getUri());
+        }
+        return encodedClipDataItemBuilder.build();
+    }
+
+    /** Decodes clip details into a {@link ClipData}. */
     @Nullable
     public ClipData decode(
             @NonNull EncodedClipDescription encodedDescription,
@@ -98,24 +106,20 @@ public class ClipDataEncoder {
         ArrayList<ClipData.Item> items = new ArrayList<>();
         Set<String> mimeTypes = new HashSet<>();
         for (int i = 0; i < encodedItems.size(); i++) {
-            ClipData.Item.Builder clipDataItemBuilder = new ClipData.Item.Builder();
             EncodedClipDataItem item = encodedItems.get(i);
             if (item.text() != null) {
                 mimeTypes.add(ClipDescription.MIMETYPE_TEXT_PLAIN);
-                clipDataItemBuilder = clipDataItemBuilder.setText(item.text());
             }
 
             if (item.htmlText() != null) {
                 mimeTypes.add(ClipDescription.MIMETYPE_TEXT_HTML);
-                clipDataItemBuilder = clipDataItemBuilder.setHtmlText(item.htmlText());
             }
 
             if (item.uri() != null) {
                 mimeTypes.add(ClipDescription.MIMETYPE_TEXT_URILIST);
-                clipDataItemBuilder = clipDataItemBuilder.setUri(item.uri());
             }
 
-            items.add(clipDataItemBuilder.build());
+            items.add(decode(item));
         }
 
         ClipDescription description =
@@ -128,5 +132,22 @@ public class ClipDataEncoder {
         description.setExtras(extras);
 
         return new ClipData(description, items);
+    }
+
+    /** Decodes an {@link EncodedClipDataItem} into a {@link ClipData.Item}. */
+    @NonNull
+    public ClipData.Item decode(@NonNull EncodedClipDataItem item) {
+        Objects.requireNonNull(item);
+        ClipData.Item.Builder clipDataItemBuilder = new ClipData.Item.Builder();
+        if (item.text() != null) {
+            clipDataItemBuilder.setText(item.text());
+        }
+        if (item.htmlText() != null) {
+            clipDataItemBuilder.setHtmlText(item.htmlText());
+        }
+        if (item.uri() != null) {
+            clipDataItemBuilder.setUri(item.uri());
+        }
+        return clipDataItemBuilder.build();
     }
 }
