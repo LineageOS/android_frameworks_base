@@ -17,7 +17,6 @@
 package com.android.systemui.agenticon.shared.model
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.util.Log
@@ -45,9 +44,9 @@ data class UntrustedIconModel(
                     // be loaded for other users.
                     icon.loadDrawable(context.createPackageContext(appPackageName, /* flags= */ 0))
                 }
-            } catch (e: PackageManager.NameNotFoundException) {
+            } catch (e: Exception) {
                 // TODO(b/514311839): Should this log to a logbuffer or stay in logcat?
-                Log.e("AgentIcon", "Failed to load drawable for $appPackageName", e)
+                Log.e("AgentIcon", "Failed to load drawable", e)
                 return@withContext null
             }
         }
