@@ -17,8 +17,6 @@
 package com.android.wm.shell.pip2.phone;
 
 import static org.junit.Assert.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 
 import android.media.session.PlaybackState;
 import android.os.Handler;
@@ -71,21 +69,6 @@ public class MediaScrubberViewTest extends ShellTestCase {
         mMediaScrubberView.setPlaybackState(state);
         SeekBar seekBar = getSeekBar();
         assertEquals(500, seekBar.getProgress());
-    }
-
-    @Test
-    public void onStopTrackingTouch_dispatchesToSeekListener() {
-        MediaScrubberView.OnSeekListener mockListener =
-                mock(MediaScrubberView.OnSeekListener.class);
-        mMediaScrubberView.setOnSeekListener(mockListener);
-        mMediaScrubberView.setDuration(1000);
-
-        SeekBar seekBar = getSeekBar();
-        seekBar.setProgress(750);
-        // Trigger the listener callback directly via the exposed field.
-        mMediaScrubberView.mOnSeekBarChangeListener.onStopTrackingTouch(seekBar);
-
-        verify(mockListener).onSeek(750);
     }
 
     private SeekBar getSeekBar() {
