@@ -23,11 +23,13 @@ import android.animation.recordMotion
 import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.drawable.GradientDrawable
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.MotionTest
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.activity.EmptyTestActivity
 import com.android.systemui.concurrency.fakeExecutor
@@ -58,6 +60,7 @@ class TransitionAnimatorTest(
     private val isLaunching: Boolean,
     private val useSpring: Boolean,
     private val useDynamicPivot: Boolean,
+    private val useWobblyLanding: Boolean,
 ) : SysuiTestCase() {
     companion object {
         private const val GOLDENS_PATH = "frameworks/base/packages/SystemUI/tests/goldens"
@@ -65,7 +68,7 @@ class TransitionAnimatorTest(
         @get:Parameters(
             name =
                 "fadeBackground={0}, drawHole={1}, isLaunching={2}, useSpring={3}, " +
-                    "useDynamicPivot={4}"
+                    "useDynamicPivot={4}, useWobblyLanding={5}"
         )
         @JvmStatic
         val parameterValues = buildList {
@@ -74,15 +77,18 @@ class TransitionAnimatorTest(
                     booleanArrayOf(true, false).forEach { isLaunching ->
                         booleanArrayOf(true, false).forEach { useSpring ->
                             booleanArrayOf(true, false).forEach { useDynamicPivot ->
-                                add(
-                                    arrayOf(
-                                        fadeBackground,
-                                        drawHole,
-                                        isLaunching,
-                                        useSpring,
-                                        useDynamicPivot,
+                                booleanArrayOf(true, false).forEach { useWobblyLanding ->
+                                    add(
+                                        arrayOf(
+                                            fadeBackground,
+                                            drawHole,
+                                            isLaunching,
+                                            useSpring,
+                                            useDynamicPivot,
+                                            useWobblyLanding,
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -118,8 +124,14 @@ class TransitionAnimatorTest(
         )
 
     @Test
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_SPRING_WOBBLE)
     fun backgroundAnimationTimeSeries() {
-        assumeTrue("Skipping redundant parameter combination", useSpring || !useDynamicPivot)
+        assumeTrue(
+            "Skipping redundant parameter combination",
+            (!useSpring && !useDynamicPivot && !useWobblyLanding) ||
+                (useSpring && !useDynamicPivot && !useWobblyLanding) ||
+                (useSpring && useDynamicPivot),
+        )
 
         val goldenName = buildString {
             append("backgroundAnimationTimeSeries")
@@ -158,6 +170,15 @@ class TransitionAnimatorTest(
                     "_withDynamicPivot"
                 } else {
                     "_withDefaultPivot"
+                }
+            )
+            append(
+                if (!useSpring || !useDynamicPivot) {
+                    ""
+                } else if (useWobblyLanding) {
+                    "_withWobblyLanding"
+                } else {
+                    "_withDefaultLanding"
                 }
             )
         }
@@ -222,6 +243,7 @@ class TransitionAnimatorTest(
                 drawHole,
                 startVelocity = startVelocity,
                 useDynamicPivot = useDynamicPivot,
+                useWobblyLanding = useWobblyLanding,
             )
             .apply { runOnMainThreadAndWaitForIdleSync { start() } }
     }

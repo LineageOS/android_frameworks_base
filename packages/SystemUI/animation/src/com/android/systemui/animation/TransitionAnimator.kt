@@ -141,6 +141,15 @@ class TransitionAnimator(
 
         fun dynamicTargetResolutionEnabled() = Flags.animationLibraryDynamicTargetResolution()
 
+        fun wobblyLandingEnabled() = Flags.animationLibrarySpringWobble()
+
+        private fun assertWobblyLanding() {
+            check(wobblyLandingEnabled()) {
+                "Attempted to use wobbly landing, but the animationLibrarySpringWobble flag is " +
+                    "disabled"
+            }
+        }
+
         internal fun WindowAnimationState.toTransitionState() =
             State().also {
                 bounds?.let { b ->
@@ -557,6 +566,11 @@ class TransitionAnimator(
      *
      * If [useDynamicPivot] is true, an [AnimationPivot] will be automatically selected to guide the
      * behavior of the springs (if applicable). Otherwise, the center will be used.
+     *
+     * If [useWobblyLanding] landing is true, the near edge(s) of the animation target will stick
+     * instead of overshooting, while the opposing edge will be allowed to overshoot, causing a
+     * wobbling effect while the springs settle. Important: wobbling is only enabled if
+     * [useDynamicPivot] is also true.
      */
     fun startAnimation(
         controller: Controller,
@@ -568,6 +582,7 @@ class TransitionAnimator(
         startFrameTime: Long = -1,
         springParams: SpringParams = DEFAULT_SPRING_PARAMS,
         useDynamicPivot: Boolean = false,
+        useWobblyLanding: Boolean = false,
     ): Animation {
         // We add an extra layer with the same color as the dialog/app splash screen background
         // color, which is usually the same color of the app background. We first fade in this layer
@@ -590,6 +605,7 @@ class TransitionAnimator(
                 startFrameTime,
                 springParams,
                 useDynamicPivot,
+                useWobblyLanding,
             )
             .apply { start() }
     }
@@ -606,7 +622,10 @@ class TransitionAnimator(
         startFrameTime: Long = -1,
         springParams: SpringParams = DEFAULT_SPRING_PARAMS,
         useDynamicPivot: Boolean = false,
+        useWobblyLanding: Boolean = false,
     ): Animation {
+        if (useWobblyLanding) assertWobblyLanding()
+
         val transitionContainer = controller.transitionContainer
         val transitionContainerOverlay = transitionContainer.overlay
         val openingWindowSyncView = controller.openingWindowSyncView
@@ -639,6 +658,7 @@ class TransitionAnimator(
                 moveBackgroundLayerWhenAppVisibilityChanges,
                 springParams,
                 useDynamicPivot,
+                useWobblyLanding = useDynamicPivot && useWobblyLanding,
             )
         } else {
             createInterpolatedAnimation(
@@ -834,6 +854,7 @@ class TransitionAnimator(
         moveBackgroundLayerWhenAppVisibilityChanges: Boolean = false,
         springParams: SpringParams,
         useDynamicPivot: Boolean = false,
+        useWobblyLanding: Boolean = false,
     ): Animation {
         var endState = startState
         var pivot = AnimationPivot()
@@ -880,7 +901,11 @@ class TransitionAnimator(
         var movedBackgroundLayer = false
 
         updateEndStateAndPivot()
+        val (startX, startY) = extractPivotAttributes(startState, pivot)
         var (targetX, targetY) = extractPivotAttributes(endState, pivot)
+
+        var isWobblingX = false
+        var isWobblingY = false
 
         /**
          * Recalculate the end state and pivot, and if the target has changed, recalibrate the
@@ -947,6 +972,44 @@ class TransitionAnimator(
                 bottom = state.y
             }
 
+            // Start wobbling in one dimension once the animation first overshoots its corresponding
+            // pivot edge.
+            if (
+                useWobblyLanding &&
+                    !isWobblingX &&
+                    (pivot.useLeft && left >= endState.left ||
+                        pivot.useRight && right <= endState.right)
+            ) {
+                isWobblingX = true
+            }
+            if (
+                useWobblyLanding &&
+                    !isWobblingY &&
+                    (pivot.useTop && top >= endState.top ||
+                        pivot.useBottom && bottom <= endState.bottom)
+            ) {
+                isWobblingY = true
+            }
+
+            // With wobbly landing, the edge first crossed by the directional line of the current
+            // velocity is the one that sticks. This means that once the spring changes directions
+            // and overshoots the other way, the shape will wobble on the other side, while sticking
+            // around the ultimate landing position.
+            if (isWobblingX) {
+                if (left >= endState.left) {
+                    left = endState.left.toFloat()
+                } else if (right <= endState.right) {
+                    right = endState.right.toFloat()
+                }
+            }
+            if (isWobblingY) {
+                if (top >= endState.top) {
+                    top = endState.top.toFloat()
+                } else if (bottom <= endState.bottom) {
+                    bottom = endState.bottom.toFloat()
+                }
+            }
+
             val newState =
                 State(
                         left = left.toInt(),
@@ -1007,7 +1070,6 @@ class TransitionAnimator(
             maybeUpdateEndState()
         }
 
-        val (startX, startY) = extractPivotAttributes(startState, pivot)
         val springState = SpringState(startX, startY)
         val isExpandingFullyAbove = isExpandingFullyAbove(transitionContainer, endState)
 
