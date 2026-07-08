@@ -31,6 +31,7 @@ import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
+import com.android.systemui.common.domain.interactor.packageChangeInteractor
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
@@ -96,6 +97,7 @@ val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
         packageManager = packageManager,
         selectedUserInteractor = selectedUserInteractor,
         userLockedInteractor = userLockedInteractor,
+        packageChangeInteractor = packageChangeInteractor,
         backgroundScope = backgroundScope,
         backgroundExecutor = fakeExecutor,
         agentIconInteractor = realAgentIconInteractor,

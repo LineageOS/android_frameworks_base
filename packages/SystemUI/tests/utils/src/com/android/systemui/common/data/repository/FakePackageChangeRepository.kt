@@ -20,6 +20,7 @@ import android.os.UserHandle
 import com.android.systemui.common.shared.model.PackageChangeModel
 import com.android.systemui.common.shared.model.PackageInstallSession
 import com.android.systemui.util.time.SystemClock
+import kotlin.math.absoluteValue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,10 +31,9 @@ class FakePackageChangeRepository(private val systemClock: SystemClock) : Packag
 
     private var _packageChanged = MutableSharedFlow<PackageChangeModel>()
 
-    override fun packageChanged(user: UserHandle) =
-        _packageChanged.filter {
-            user == UserHandle.ALL || user == UserHandle.getUserHandleForUid(it.packageUid)
-        }
+    override fun packageChanged(user: UserHandle) = _packageChanged.filter {
+        user == UserHandle.ALL || user == UserHandle.getUserHandleForUid(it.packageUid)
+    }
 
     private val _packageInstallSessions = MutableStateFlow<List<PackageInstallSession>>(emptyList())
 
@@ -48,6 +48,21 @@ class FakePackageChangeRepository(private val systemClock: SystemClock) : Packag
         _packageChanged.emit(model)
     }
 
+    suspend fun notifyChange(packageName: String, user: UserHandle) {
+        notifyChange(
+            PackageChangeModel.Changed(
+                packageName = packageName,
+                packageUid =
+                    UserHandle.getUid(
+                        /* userId = */ user.identifier,
+                        // The hashCode could be negative, but appId can never be negative
+                        /* appId = */ packageName.hashCode().absoluteValue,
+                    ),
+                timeMillis = systemClock.currentTimeMillis(),
+            )
+        )
+    }
+
     suspend fun notifyInstall(packageName: String, user: UserHandle) {
         notifyChange(
             PackageChangeModel.Installed(
@@ -55,7 +70,7 @@ class FakePackageChangeRepository(private val systemClock: SystemClock) : Packag
                 packageUid =
                     UserHandle.getUid(
                         /* userId = */ user.identifier,
-                        /* appId = */ packageName.hashCode(),
+                        /* appId = */ packageName.hashCode().absoluteValue,
                     ),
                 timeMillis = systemClock.currentTimeMillis(),
             )
@@ -69,7 +84,7 @@ class FakePackageChangeRepository(private val systemClock: SystemClock) : Packag
                 packageUid =
                     UserHandle.getUid(
                         /* userId = */ user.identifier,
-                        /* appId = */ packageName.hashCode(),
+                        /* appId = */ packageName.hashCode().absoluteValue,
                     ),
                 timeMillis = systemClock.currentTimeMillis(),
             )
@@ -83,7 +98,7 @@ class FakePackageChangeRepository(private val systemClock: SystemClock) : Packag
                 packageUid =
                     UserHandle.getUid(
                         /* userId = */ user.identifier,
-                        /* appId = */ packageName.hashCode(),
+                        /* appId = */ packageName.hashCode().absoluteValue,
                     ),
                 timeMillis = systemClock.currentTimeMillis(),
             )
@@ -97,7 +112,7 @@ class FakePackageChangeRepository(private val systemClock: SystemClock) : Packag
                 packageUid =
                     UserHandle.getUid(
                         /* userId = */ user.identifier,
-                        /* appId = */ packageName.hashCode(),
+                        /* appId = */ packageName.hashCode().absoluteValue,
                     ),
                 timeMillis = systemClock.currentTimeMillis(),
             )
