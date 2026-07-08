@@ -22709,6 +22709,20 @@ public final class Settings {
             "android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT";
 
     /**
+     * Activity Action: Show screen for controlling if the app specified in the data URI of the
+     * intent has MANAGE_ASSISTANT_AUDIO special app access.
+     * <p>
+     * Input: The Intent's data URI MUST specify the application package name whose ability of
+     * managing assistant audio you want to control. For example "package:com.my.app".
+     * <p>
+     * Output: Nothing.
+     */
+    @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL)
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_MANAGE_ASSISTANT_AUDIO =
+            "android.settings.MANAGE_ASSISTANT_AUDIO";
+
+    /**
      * Broadcast Action: A request to have the system feedback handler app collect and send
      * feedback. This is a protected intent that can only be sent by the system.
      * <p>
