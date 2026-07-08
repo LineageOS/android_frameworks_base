@@ -21,6 +21,8 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
@@ -42,7 +44,7 @@ import java.util.Set;
  * UI state, containing the visible windows and their respective visible UI hierarchies.</p>
  */
 @Hide
-public final class ComputerControlUiSnapshot {
+public final class ComputerControlUiSnapshot implements Parcelable {
 
     private final List<WindowNode> mWindows;
 
@@ -73,6 +75,35 @@ public final class ComputerControlUiSnapshot {
         mWindows = Collections.unmodifiableList(windows);
     }
 
+    private ComputerControlUiSnapshot(Parcel in) {
+        List<WindowNode> windows = in.createTypedArrayList(WindowNode.CREATOR);
+        mWindows = windows != null
+                ? Collections.unmodifiableList(windows) : Collections.emptyList();
+    }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeTypedList(mWindows);
+    }
+
+    public static final @NonNull Parcelable.Creator<ComputerControlUiSnapshot> CREATOR =
+            new Parcelable.Creator<ComputerControlUiSnapshot>() {
+                @Override
+                public ComputerControlUiSnapshot createFromParcel(Parcel in) {
+                    return new ComputerControlUiSnapshot(in);
+                }
+
+                @Override
+                public ComputerControlUiSnapshot[] newArray(int size) {
+                    return new ComputerControlUiSnapshot[size];
+                }
+            };
+
     /**
      * Returns the list of visible window nodes present on the screen.
      */
@@ -84,7 +115,7 @@ public final class ComputerControlUiSnapshot {
     /**
      * Represents a visible window in the UI structure snapshot.
      */
-    public static final class WindowNode {
+    public static final class WindowNode implements Parcelable {
         private final Rect mBounds;
         @Nullable private final String mTitle;
         @NonNull private final UiNode mRoot;
@@ -99,6 +130,37 @@ public final class ComputerControlUiSnapshot {
 
             mRoot = UiNode.fromAccessibilityNodeInfo(rootNode);
         }
+
+        private WindowNode(Parcel in) {
+            mBounds = Objects.requireNonNull(in.readTypedObject(Rect.CREATOR));
+            mTitle = in.readString8();
+            mRoot = Objects.requireNonNull(in.readTypedObject(UiNode.CREATOR));
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            dest.writeTypedObject(mBounds, flags);
+            dest.writeString8(mTitle);
+            dest.writeTypedObject(mRoot, flags);
+        }
+
+        public static final @NonNull Parcelable.Creator<WindowNode> CREATOR =
+                new Parcelable.Creator<WindowNode>() {
+                    @Override
+                    public WindowNode createFromParcel(Parcel in) {
+                        return new WindowNode(in);
+                    }
+
+                    @Override
+                    public WindowNode[] newArray(int size) {
+                        return new WindowNode[size];
+                    }
+                };
 
         /**
          * Returns the bounding box of the window in screen pixels.
@@ -128,7 +190,7 @@ public final class ComputerControlUiSnapshot {
     /**
      * Represents a visible UI element (node) within a window in the UI structure snapshot.
      */
-    public static final class UiNode {
+    public static final class UiNode implements Parcelable {
         private static final int FLAG_CLICKABLE = 1 << 0;
         private static final int FLAG_LONG_CLICKABLE = 1 << 1;
         private static final int FLAG_CHECKABLE = 1 << 2;
@@ -213,6 +275,63 @@ public final class ComputerControlUiSnapshot {
 
             mChildren = Collections.unmodifiableList(children);
         }
+
+        private static final ThreadLocal<Integer> sDeserializationDepth =
+                ThreadLocal.withInitial(() -> 0);
+
+        private UiNode(Parcel in) {
+            int depth = sDeserializationDepth.get();
+            if (depth > MAX_DEPTH) {
+                throw new IllegalArgumentException("Sub-tree depth exceeds MAX_DEPTH: " + depth);
+            }
+            sDeserializationDepth.set(depth + 1);
+            try {
+                mBounds = Objects.requireNonNull(in.readTypedObject(Rect.CREATOR));
+                List<UiNode> children = in.createTypedArrayList(UiNode.CREATOR);
+                mChildren = children != null
+                        ? Collections.unmodifiableList(children) : Collections.emptyList();
+                mText = in.readString8();
+                mContentDescription = in.readString8();
+                mHintText = in.readString8();
+                mClassName = in.readString8();
+                mPackageName = in.readString8();
+                mEntryId = in.readString8();
+                mFlags = in.readInt();
+            } finally {
+                sDeserializationDepth.set(depth);
+            }
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            dest.writeTypedObject(mBounds, flags);
+            dest.writeTypedList(mChildren);
+            dest.writeString8(mText);
+            dest.writeString8(mContentDescription);
+            dest.writeString8(mHintText);
+            dest.writeString8(mClassName);
+            dest.writeString8(mPackageName);
+            dest.writeString8(mEntryId);
+            dest.writeInt(mFlags);
+        }
+
+        public static final @NonNull Parcelable.Creator<UiNode> CREATOR =
+                new Parcelable.Creator<UiNode>() {
+                    @Override
+                    public UiNode createFromParcel(Parcel in) {
+                        return new UiNode(in);
+                    }
+
+                    @Override
+                    public UiNode[] newArray(int size) {
+                        return new UiNode[size];
+                    }
+                };
 
         /**
          * Creates a UiNode hierarchy from the given AccessibilityNodeInfo root node.

@@ -19,6 +19,7 @@ package android.companion.virtual.computercontrol;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.AnyThread;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -36,7 +37,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@link AccessibilityDisplayProxy} for gathering A11y signals for apps running on a
  * {@link ComputerControlSession}, and inferring when the session can be considered stable.
  */
-final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
+// TODO: b/524223006 - Move this file to frameworks/base/services/companion/.../computercontrol/
+// and make it package-private again after flags are cleaned up.
+@Hide
+public final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
         implements AutoCloseable {
 
     private final Handler mHandler;
@@ -55,7 +59,7 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
     @GuardedBy("this")
     private boolean mClosed = false;
 
-    ComputerControlAccessibilityProxy(int displayId, @NonNull Handler handler) {
+    public ComputerControlAccessibilityProxy(int displayId, @NonNull Handler handler) {
         super(displayId, handler::post, getAccessibilityServiceInfos());
 
         mHandler = handler;
@@ -74,7 +78,7 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
     /**
      * Called when a frame is available for the display.
      */
-    void onImageAvailable() {
+    public void onImageAvailable() {
         synchronized (this) {
             if (mIsFirstFrameReceived) {
                 return;
@@ -90,7 +94,7 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
      * Called whenever something significant happens in the ComputerControl session (new input
      * events, new apps launched, etc.).
      */
-    void resetStabilityState(@ComputerControlSession.UnstableReason int reason) {
+    public void resetStabilityState(@ComputerControlSession.UnstableReason int reason) {
         synchronized (this) {
             if (mStabilitySignalTracker != null) {
                 mStabilitySignalTracker.resetStabilityState(reason);
@@ -106,7 +110,7 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
      * idle timeout expires.
      */
     @NonNull
-    UnstablePeriod newUnstablePeriod(@ComputerControlSession.UnstableReason int reason) {
+    public UnstablePeriod newUnstablePeriod(@ComputerControlSession.UnstableReason int reason) {
         synchronized (this) {
             if (mStabilitySignalTracker != null) {
                 return mStabilitySignalTracker.newUnstablePeriod(reason);
@@ -116,7 +120,7 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
     }
 
     /** Represents a period during which the session is considered unstable. */
-    interface UnstablePeriod extends AutoCloseable {
+    public interface UnstablePeriod extends AutoCloseable {
         @Override
         void close();
     }
@@ -125,7 +129,8 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
      * Sets a {@link ComputerControlSession.StabilityListener} to be invoked on a given
      * {@link Executor} whenever a session is considered stable.
      */
-    void setStabilityListener(long timeoutMillis, @CallbackExecutor @NonNull Executor executor,
+    public void setStabilityListener(long timeoutMillis,
+            @CallbackExecutor @NonNull Executor executor,
             @NonNull ComputerControlSession.StabilityListener listener) {
         synchronized (this) {
             if (mClosed) {
@@ -165,7 +170,7 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
     /**
      * Clears any {@link ComputerControlSession.StabilityListener} that was set previously.
      */
-    void clearStabilityListener() {
+    public void clearStabilityListener() {
         synchronized (this) {
             if (mClosed) {
                 return;
@@ -244,12 +249,15 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
 
         void resetStabilityState(@ComputerControlSession.UnstableReason int reason) {
             mHandler.post(() -> {
+                boolean reasonChanged = (mUnstableReason == null || mUnstableReason != reason);
                 mUnstableReason = reason;
                 if (mActiveUnstablePeriods == 0) {
                     mEventIdleTracker.reset();
                     mEventIdleTracker.registerOneShotIdleCallback(this);
                 }
-                mStabilityListener.onSessionUnstable(reason);
+                if (reasonChanged) {
+                    mStabilityListener.onSessionUnstable(reason);
+                }
             });
         }
 
@@ -257,10 +265,13 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
         UnstablePeriod newUnstablePeriod(@ComputerControlSession.UnstableReason int reason) {
             AtomicBoolean closed = new AtomicBoolean(false);
             mHandler.post(() -> {
+                boolean reasonChanged = (mUnstableReason == null || mUnstableReason != reason);
                 mActiveUnstablePeriods++;
                 mUnstableReason = reason;
                 mEventIdleTracker.reset();
-                mStabilityListener.onSessionUnstable(reason);
+                if (reasonChanged) {
+                    mStabilityListener.onSessionUnstable(reason);
+                }
             });
             return () -> {
                 if (closed.compareAndSet(false, true)) {
