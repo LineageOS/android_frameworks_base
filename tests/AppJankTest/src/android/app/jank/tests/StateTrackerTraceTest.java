@@ -122,11 +122,7 @@ public class StateTrackerTraceTest {
                                 eq(Trace.TRACE_TAG_APP),
                                 eq(expectedKey),
                                 matches("FT#layerId#12")));
-        verify(
-                () ->
-                        Trace.instant(
-                                eq(Trace.TRACE_TAG_APP),
-                                matches(expectedKey + "#UIThread#-?\\d+")));
+        verify(() -> Trace.instant(eq(Trace.TRACE_TAG_APP), eq(expectedKey + "#UIThread")));
 
         mStateTracker.removeState(
                 AppJankStats.WIDGET_CATEGORY_SCROLL,
