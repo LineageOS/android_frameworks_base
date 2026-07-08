@@ -27,6 +27,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.preview.R
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
@@ -53,6 +54,8 @@ class FakeHeadlineViewModel(
     override fun iconView(key: String): ImageView? = iconViewStore.invoke(key)
 
     override var uiBounds: Rect by mutableStateOf(Rect.Zero)
+
+    override val format: HeadlineFormat = HeadlineFormat.CAROUSEL
 
     fun getCarouselTargetScene(targetIndex: Int?): SceneKey {
         if (targetIndex == null) return HeadlineViewModel.GoneScene

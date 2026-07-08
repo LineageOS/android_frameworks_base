@@ -42,12 +42,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -84,7 +84,6 @@ import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
 import com.android.systemui.common.ui.compose.gestures.detectTapGesturesStrict
-import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.rememberDisplayCutout
 import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
@@ -95,6 +94,7 @@ import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDispla
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.composable.Headline
 import com.android.systemui.headline.ui.composable.drawWithHeadlineScrim
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.initOnBackPressedDispatcherOwner
 import com.android.systemui.lifecycle.WindowLifecycleState
@@ -322,12 +322,6 @@ fun StatusBarRoot(
     }
 
     Box {
-        val displayCutoutState = LocalDisplayCutout.current
-        val showExpandedFormatHeadline by remember {
-            // TODO(b/487716357): Update this logic
-            derivedStateOf { displayCutoutState().location != CutoutLocation.CENTER }
-        }
-
         if (shouldShowAgentIconUi || StatusBarHeadline.isEnabled) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
@@ -349,7 +343,6 @@ fun StatusBarRoot(
                     notificationIconsViewModel = notificationIconsViewModel,
                     headlineComposer = headlineComposer,
                     headlineViewModel = headlineViewModel,
-                    showExpandedFormatHeadline = { showExpandedFormatHeadline },
                 )
 
                 touchableExclusionRegionDisposableHandle =
@@ -395,14 +388,20 @@ fun StatusBarRoot(
                                         LinearLayout.LayoutParams.MATCH_PARENT,
                                     )
                                 setContent {
-                                    LaunchedEffect(showExpandedFormatHeadline) {
-                                        visibility =
-                                            if (showExpandedFormatHeadline) View.VISIBLE
-                                            else View.GONE
+                                    LaunchedEffect(headlineViewModel) {
+                                        snapshotFlow { headlineViewModel.format }
+                                            .collect {
+                                                visibility =
+                                                    if (it == HeadlineFormat.EXPANDED) {
+                                                        View.VISIBLE
+                                                    } else {
+                                                        View.GONE
+                                                    }
+                                            }
                                     }
                                     // TODO(b/487716357): Fix the icons jumping horizontally when
                                     // opening app
-                                    if (showExpandedFormatHeadline) {
+                                    if (headlineViewModel.format == HeadlineFormat.EXPANDED) {
                                         headlineComposer.ExpandedContent(
                                             headlineViewModel,
                                             modifier = Modifier,
@@ -492,7 +491,7 @@ fun StatusBarRoot(
                                 statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
                             }
                     }
-                    .thenIf(headlineViewModel != null && !showExpandedFormatHeadline) {
+                    .thenIf(headlineViewModel?.format == HeadlineFormat.CAROUSEL) {
                         Modifier.drawWithHeadlineScrim(headlineViewModel!!)
                     },
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
@@ -527,9 +526,7 @@ fun StatusBarRoot(
             }
         }
 
-        if (
-            StatusBarHeadline.isEnabled && headlineViewModel != null && !showExpandedFormatHeadline
-        ) {
+        if (StatusBarHeadline.isEnabled && headlineViewModel?.format == HeadlineFormat.CAROUSEL) {
             headlineComposer.Content(headlineViewModel, modifier = Modifier)
         }
     }
@@ -546,7 +543,6 @@ private fun addStartSideComposable(
     notificationIconsViewModel: NotificationIconContainerStatusBarViewModel,
     headlineComposer: Headline,
     headlineViewModel: HeadlineViewModel?,
-    showExpandedFormatHeadline: () -> Boolean,
 ) {
     val startSideExceptHeadsUp =
         phoneStatusBarView.requireViewById<LinearLayout>(R.id.status_bar_start_side_except_heads_up)
@@ -684,8 +680,7 @@ private fun addStartSideComposable(
                                     )
                                     if (
                                         StatusBarHeadline.isEnabled &&
-                                            headlineViewModel != null &&
-                                            showExpandedFormatHeadline()
+                                            headlineViewModel?.format == HeadlineFormat.EXPANDED
                                     ) {
                                         val paddingStart =
                                             with(LocalDensity.current) { 8.sp.toDp() }

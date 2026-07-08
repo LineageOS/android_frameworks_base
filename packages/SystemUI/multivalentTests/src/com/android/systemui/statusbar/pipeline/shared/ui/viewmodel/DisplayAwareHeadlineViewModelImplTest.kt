@@ -19,6 +19,8 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
+import com.android.systemui.display.data.repository.displayStateRepository
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.kosmos.Kosmos
@@ -57,6 +59,20 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
             assertThat(underTest.chips[1].key).isEqualTo(Item2.key)
             assertThat(underTest.chips[2].key).isEqualTo(Item3.key)
         }
+
+    @Test
+    fun format_whenLargeScreen_returnsExpanded() = kosmos.runTest {
+        val repository = displayStateRepository
+        repository.setIsLargeScreen(true)
+        assertThat(underTest.format).isEqualTo(HeadlineFormat.EXPANDED)
+    }
+
+    @Test
+    fun format_whenNotLargeScreen_returnsCarousel() = kosmos.runTest {
+        val repository = displayStateRepository
+        repository.setIsLargeScreen(false)
+        assertThat(underTest.format).isEqualTo(HeadlineFormat.CAROUSEL)
+    }
 
     private companion object {
         fun createEmptyHeadlineItem(key: Int): HeadlineChipItemViewModel {
