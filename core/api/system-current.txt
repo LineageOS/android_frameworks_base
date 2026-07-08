@@ -14388,7 +14388,6 @@ package android.security.authenticationpolicy {
     method @FlaggedApi("android.security.secure_lockdown") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public int enableSecureLockDevice(@NonNull android.security.authenticationpolicy.EnableSecureLockDeviceParams);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public int getSecureLockDeviceAvailability();
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public boolean isSecureLockDeviceEnabled();
-    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES) public void parseCrossDeviceAuthenticationRequest(@NonNull byte[], @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage, android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public void registerSecureLockDeviceStatusListener(@NonNull java.util.concurrent.Executor, @NonNull android.security.authenticationpolicy.AuthenticationPolicyManager.SecureLockDeviceStatusListener);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public void unregisterSecureLockDeviceStatusListener(@NonNull android.security.authenticationpolicy.AuthenticationPolicyManager.SecureLockDeviceStatusListener);
     field @FlaggedApi("android.security.secure_lockdown") public static final int ERROR_ALREADY_ENABLED = 6; // 0x6
@@ -14404,37 +14403,6 @@ package android.security.authenticationpolicy {
   @FlaggedApi("android.security.secure_lock_device") public static interface AuthenticationPolicyManager.SecureLockDeviceStatusListener {
     method public void onSecureLockDeviceAvailableStatusChanged(int);
     method public void onSecureLockDeviceEnabledStatusChanged(boolean);
-  }
-
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticatedMessage implements android.os.Parcelable {
-    method public int describeContents();
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
-    method @NonNull public android.companion.DeviceId getDeviceId();
-    method @NonNull public java.time.Instant getTimestamp();
-    method public boolean getWasCallingPackageInForeground();
-    method public boolean isDeviceLocked();
-    method public boolean isDeviceSecure();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage> CREATOR;
-  }
-
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.Builder {
-    ctor public CrossDeviceAuthenticatedMessage.Builder(@NonNull android.companion.DeviceId);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage build();
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackage(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceLocked(boolean);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceSecure(boolean);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setTimestamp(@NonNull java.time.Instant);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setWasCallingPackageInForeground(boolean);
-  }
-
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.CallingPackage implements android.os.Parcelable {
-    ctor public CrossDeviceAuthenticatedMessage.CallingPackage(@NonNull String, @NonNull java.util.List<android.content.pm.Signature>);
-    method public int describeContents();
-    method @NonNull public String getPackageName();
-    method @NonNull public java.util.List<android.content.pm.Signature> getSignatures();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage> CREATOR;
   }
 
   @FlaggedApi("android.security.secure_lockdown") public final class DisableSecureLockDeviceParams implements android.os.Parcelable {
