@@ -18,6 +18,7 @@ package com.android.hardware.input.test.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -113,7 +114,7 @@ fun MainScreen() {
                         onClick = {
                             viewModel.dismissPermissionDialog(clearDevice = false)
                             val intent =
-                                Intent("android.settings.MANAGE_PERIPHERAL_CUSTOMIZATION").apply {
+                                Intent(Settings.ACTION_MANAGE_PERIPHERAL_CUSTOMIZATION).apply {
                                     data = Uri.fromParts("package", context.packageName, null)
                                 }
                             context.startActivity(intent)

@@ -20,6 +20,8 @@ import static android.app.Flags.systemTermsOfAddressEnabled;
 import static android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES;
 import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API;
 
+import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2;
+
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
@@ -3138,6 +3140,24 @@ public final class Settings {
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_PERSONAL_CONTEXT_SETTINGS =
             "android.settings.PERSONAL_CONTEXT_SETTINGS";
+
+    /**
+     * Activity Action: Show screen for controlling which apps are allowed to manage
+     * customizations for peripherals.
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you
+     * safeguard against this.
+     * <p>
+     * Input: The Intent's data URI can specify the application package name to
+     * directly invoke the management GUI specific to the package name. For example
+     * "package:com.my.app".
+     * <p>
+     * Output: Nothing.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2)
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_MANAGE_PERIPHERAL_CUSTOMIZATION =
+            "android.settings.MANAGE_PERIPHERAL_CUSTOMIZATION";
 
     // End of Intent actions for Settings
 
