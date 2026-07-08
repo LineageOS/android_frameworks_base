@@ -15,6 +15,8 @@
  */
 package com.android.server.searchui;
 
+import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrash;
+
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
@@ -38,6 +40,8 @@ public class RemoteSearchUiService extends
     private static final long TIMEOUT_REMOTE_REQUEST_MILLIS = 2 * DateUtils.SECOND_IN_MILLIS;
 
     private final RemoteSearchUiServiceCallbacks mCallback;
+    private boolean mIsPccService;
+    private boolean mIsPccServiceInitialized;
 
     public RemoteSearchUiService(Context context, String serviceInterface,
             ComponentName componentName, int userId,
@@ -53,6 +57,18 @@ public class RemoteSearchUiService extends
     @Override
     protected ISearchUiService getServiceInterface(IBinder service) {
         return ISearchUiService.Stub.asInterface(service);
+    }
+
+    @Override
+    protected boolean shouldBackoffOnCrash() {
+        if (!implementBackoffOnPccServiceCrash()) {
+            return false;
+        }
+        if (!mIsPccServiceInitialized) {
+            mIsPccService = checkIsPccService();
+            mIsPccServiceInitialized = true;
+        }
+        return mIsPccService;
     }
 
     @Override

@@ -16,6 +16,8 @@
 
 package com.android.server.contentsuggestions;
 
+import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrash;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.contentsuggestions.ClassificationsRequest;
@@ -42,6 +44,8 @@ public class RemoteContentSuggestionsService extends
                                 IContentSuggestionsService> {
 
     private static final long TIMEOUT_REMOTE_REQUEST_MILLIS = 2 * DateUtils.SECOND_IN_MILLIS;
+    private boolean mIsPccService;
+    private boolean mIsPccServiceInitialized;
 
     RemoteContentSuggestionsService(Context context, ComponentName serviceName,
             int userId, Callbacks callbacks,
@@ -55,6 +59,18 @@ public class RemoteContentSuggestionsService extends
     @Override
     protected IContentSuggestionsService getServiceInterface(IBinder service) {
         return IContentSuggestionsService.Stub.asInterface(service);
+    }
+
+    @Override
+    protected boolean shouldBackoffOnCrash() {
+        if (!implementBackoffOnPccServiceCrash()) {
+            return false;
+        }
+        if (!mIsPccServiceInitialized) {
+            mIsPccService = checkIsPccService();
+            mIsPccServiceInitialized = true;
+        }
+        return mIsPccService;
     }
 
     @Override
