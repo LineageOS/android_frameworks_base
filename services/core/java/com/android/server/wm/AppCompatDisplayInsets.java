@@ -23,6 +23,7 @@ import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
 
 import static com.android.server.wm.AppCompatUtils.computeAspectRatio;
+import static com.android.server.wm.AppCompatUtils.isDesktopFirst;
 import static com.android.server.wm.AppCompatUtils.isInDesktopMode;
 
 import android.annotation.NonNull;
@@ -66,10 +67,10 @@ class AppCompatDisplayInsets {
      */
     final Rect[] mStableInsets = new Rect[4];
     /**
-     * Whether the activity was originally launched in desktop mode or not. Used for the heuristic
-     * to determine whether the app should be upscaled or not.
+     * Whether the activity was originally launched in desktop mode on a desktop-first device or
+     * not. Used for the heuristic to determine whether the app should be upscaled or not.
      */
-    final boolean mInDesktopMode;
+    final boolean mInDesktopFirstDesktopMode;
 
     /** Constructs the environment to simulate the bounds behavior of the given container. */
     AppCompatDisplayInsets(@NonNull DisplayContent display, @NonNull ActivityRecord container,
@@ -77,8 +78,9 @@ class AppCompatDisplayInsets {
         mOriginalRotation = display.getRotation();
         mIsFloating = container.getWindowConfiguration().tasksAreFloating();
         mOriginalRequestedOrientation = container.getRequestedConfigurationOrientation();
-        mInDesktopMode = isInDesktopMode(container.mAtmService.mContext,
-                container.getWindowConfiguration().getWindowingMode());
+        mInDesktopFirstDesktopMode = isInDesktopMode(container.mAtmService.mContext,
+                container.getWindowConfiguration().getWindowingMode())
+                && isDesktopFirst(container.getDisplayArea());
         if (mIsFloating) {
             final Rect containerBounds = container.getWindowConfiguration().getBounds();
             mWidth = containerBounds.width();
