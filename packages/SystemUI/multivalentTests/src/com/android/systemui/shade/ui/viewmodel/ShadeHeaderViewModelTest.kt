@@ -28,11 +28,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
+import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -50,7 +50,6 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.data.repository.fakePrivacyChipRepository
 import com.android.systemui.shade.domain.interactor.disableDualShade
 import com.android.systemui.shade.domain.interactor.enableDualShade
-import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeMobileIconsInteractor
@@ -72,6 +71,13 @@ import org.mockito.Mockito.verify
 class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+
+    private val currentScene: SceneKey
+        get() = kosmos.sceneInteractor.currentSceneAsState
+
+    private val currentOverlays: Set<OverlayKey>
+        get() = kosmos.sceneInteractor.currentOverlaysAsState
+
     private val Kosmos.underTest by
         Kosmos.Fixture { shadeHeaderViewModelFactory.create(ignoreTestHarness = true) }
 
@@ -93,24 +99,8 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun onClockClicked_enableDesktopStatusBarFalse_launchesClock() =
+    fun onClockClicked_launchesClock() =
         kosmos.runTest {
-            setUseDesktopStatusBar(enable = false)
-            underTest.onClockClicked()
-
-            verify(activityStarter)
-                .postStartActivityDismissingKeyguard(
-                    argThat(IntentMatcherAction(AlarmClock.ACTION_SHOW_ALARMS)),
-                    anyInt(),
-                )
-        }
-
-    @Test
-    fun onClockClicked_enableDesktopStatusBarTrueAndSingleShade_launchesClock() =
-        kosmos.runTest {
-            setUseDesktopStatusBar(enable = true)
-            enableSingleShade()
-
             underTest.onClockClicked()
 
             verify(activityStarter)
@@ -122,15 +112,13 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onClockClicked_enableDesktopStatusBarTrueAndDualShade_openNotifShade() =
+    fun onNotificationsChipClicked_desktopStatusBarEnabledAndDualShade_openNotifShade() =
         kosmos.runTest {
             setUseDesktopStatusBar(enable = true)
             enableDualShade()
             setDeviceEntered(true)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onClockClicked()
+            underTest.onNotificationsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(currentOverlays).contains(Overlays.NotificationsShade)
@@ -139,16 +127,14 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onClockClicked_enablesetDesktopStatusBarTrueOnNotifShade_closesShade() =
+    fun onNotificationsChipClicked_desktopStatusBarEnabledOnNotifShade_closesShade() =
         kosmos.runTest {
             setUseDesktopStatusBar(enable = true)
             enableDualShade()
             setDeviceEntered(true)
             setOverlay(Overlays.NotificationsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onClockClicked()
+            underTest.onNotificationsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(currentOverlays).isEmpty()
@@ -156,16 +142,14 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onClockClicked_enableDesktopStatusBarTrueOnQSShade_openNotifShade() =
+    fun onNotificationsChipClicked_desktopStatusBarEnabledOnQsShade_openNotifShade() =
         kosmos.runTest {
             setUseDesktopStatusBar(enable = true)
             enableDualShade()
             setDeviceEntered(true)
             setOverlay(Overlays.QuickSettingsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onClockClicked()
+            underTest.onNotificationsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(currentOverlays).contains(Overlays.NotificationsShade)
@@ -174,7 +158,7 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun enableDesktopStatusBarTrue_inactiveChipHighlightReturnsTransparent() =
+    fun inactiveChipHighlight_desktopStatusBarEnabled_transparent() =
         kosmos.runTest {
             setUseDesktopStatusBar(enable = true)
 
@@ -182,7 +166,8 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun enableDesktopStatusBarTrue_inactiveChipHighlightReturnsWeak() =
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun inactiveChipHighlight_desktopStatusBarDisabled_weak() =
         kosmos.runTest {
             setUseDesktopStatusBar(enable = false)
 
@@ -203,28 +188,13 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconChipClicked_locked_collapsesShadeToLockscreen() =
+    fun onSystemIconsGroupClicked_locked_collapsesShadeToLockscreen() =
         kosmos.runTest {
             disableDualShade()
             setDeviceEntered(false)
             setScene(Scenes.Shade)
 
-            underTest.onSystemIconChipClicked()
-
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Lockscreen)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconChipClicked_lockedOnQsShade_collapsesShadeToLockscreen() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(false)
-            setOverlay(Overlays.QuickSettingsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-
-            underTest.onSystemIconChipClicked()
+            underTest.onSystemIconsGroupClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).isEmpty()
@@ -232,15 +202,27 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconChipClicked_lockedOnNotifShade_expandsQsShade() =
+    fun onQuickSettingsChipClicked_lockedOnQsShade_collapsesShadeToLockscreen() =
+        kosmos.runTest {
+            enableDualShade()
+            setDeviceEntered(false)
+            setOverlay(Overlays.QuickSettingsShade)
+
+            underTest.onQuickSettingsChipClicked()
+
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).isEmpty()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun onQuickSettingsChipClicked_lockedOnNotifShade_expandsQsShade() =
         kosmos.runTest {
             enableDualShade()
             setDeviceEntered(false)
             setOverlay(Overlays.NotificationsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onSystemIconChipClicked()
+            underTest.onQuickSettingsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
@@ -249,28 +231,13 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconChipClicked_unlocked_collapsesShadeToGone() =
+    fun onSystemIconsGroupClicked_unlocked_collapsesShadeToGone() =
         kosmos.runTest {
             disableDualShade()
             setDeviceEntered(true)
             setScene(Scenes.Shade)
 
-            underTest.onSystemIconChipClicked()
-
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Gone)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconChipClicked_unlockedOnQsShade_collapsesShadeToGone() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(true)
-            setOverlay(Overlays.QuickSettingsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-
-            underTest.onSystemIconChipClicked()
+            underTest.onSystemIconsGroupClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(currentOverlays).isEmpty()
@@ -278,15 +245,27 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconChipClicked_unlockedOnNotifShade_expandsQsShade() =
+    fun onQuickSettingsChipClicked_unlockedOnQsShade_collapsesShadeToGone() =
+        kosmos.runTest {
+            enableDualShade()
+            setDeviceEntered(true)
+            setOverlay(Overlays.QuickSettingsShade)
+
+            underTest.onQuickSettingsChipClicked()
+
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+            assertThat(currentOverlays).isEmpty()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun onQuickSettingsChipClicked_unlockedOnNotifShade_expandsQsShade() =
         kosmos.runTest {
             enableDualShade()
             setDeviceEntered(true)
             setOverlay(Overlays.NotificationsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onSystemIconChipClicked()
+            underTest.onQuickSettingsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
@@ -295,36 +274,27 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onNotificationIconChipClicked_lockedOnNotifShade_collapsesShadeToLockscreen_opensClock() =
+    fun onNotificationsChipClicked_lockedOnNotifShade_collapsesShadeToLockscreen() =
         kosmos.runTest {
             enableDualShade()
             setDeviceEntered(false)
             setOverlay(Overlays.NotificationsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onNotificationIconChipClicked()
+            underTest.onNotificationsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).isEmpty()
-            verify(activityStarter)
-                .postStartActivityDismissingKeyguard(
-                    argThat(IntentMatcherAction(AlarmClock.ACTION_SHOW_ALARMS)),
-                    anyInt(),
-                )
         }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onNotificationIconChipClicked_lockedOnQsShade_expandsNotifShade() =
+    fun onNotificationsChipClicked_lockedOnQsShade_expandsNotifShade() =
         kosmos.runTest {
             enableDualShade()
             setDeviceEntered(false)
             setOverlay(Overlays.QuickSettingsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onNotificationIconChipClicked()
+            underTest.onNotificationsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).contains(Overlays.NotificationsShade)
@@ -333,36 +303,27 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onNotificationIconChipClicked_unlockedOnNotifShade_collapsesShadeToGone_opensClock() =
+    fun onNotificationsChipClicked_unlockedOnNotifShade_collapsesShadeToGone() =
         kosmos.runTest {
             enableDualShade()
             setDeviceEntered(true)
             setOverlay(Overlays.NotificationsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onNotificationIconChipClicked()
+            underTest.onNotificationsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(currentOverlays).isEmpty()
-            verify(activityStarter)
-                .postStartActivityDismissingKeyguard(
-                    argThat(IntentMatcherAction(AlarmClock.ACTION_SHOW_ALARMS)),
-                    anyInt(),
-                )
         }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onNotificationIconChipClicked_unlockedOnQsShade_expandsNotifShade() =
+    fun onNotificationsChipClicked_unlockedOnQsShade_expandsNotifShade() =
         kosmos.runTest {
             enableDualShade()
             setDeviceEntered(true)
             setOverlay(Overlays.QuickSettingsShade)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            underTest.onNotificationIconChipClicked()
+            underTest.onNotificationsChipClicked()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
             assertThat(currentOverlays).contains(Overlays.NotificationsShade)
