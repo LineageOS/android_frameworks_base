@@ -33,6 +33,7 @@ import static android.hardware.usb.UsbPortStatus.POWER_ROLE_SINK;
 import static android.hardware.usb.UsbPortStatus.POWER_ROLE_SOURCE;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.KeyguardManager;
@@ -217,6 +218,26 @@ public class UsbService extends IUsbManager.Stub {
     // Gets connected device fingerprint from UsbHostManager.
     UsbDeviceFingerprint getConnectedDeviceFingerprintForAddress(String deviceAddress) {
         return mHostManager.getConnectedDeviceFingerprintForAddress(deviceAddress);
+    }
+
+    @Nullable
+    private UsbDevice resolveDevice(@Nullable UsbDevice device) {
+        if (device == null || mHostManager == null || device.getDeviceName() == null) {
+            return null;
+        }
+        return mHostManager.getConnectedDeviceForAddress(device.getDeviceName());
+    }
+
+    @Nullable
+    private UsbAccessory resolveAccessory(@Nullable UsbAccessory accessory) {
+        if (accessory == null || mDeviceManager == null) {
+            return null;
+        }
+        UsbAccessory realAccessory = mDeviceManager.getCurrentAccessory();
+        if (accessory.equals(realAccessory)) {
+            return realAccessory;
+        }
+        return null;
     }
 
     UsbAuthManager getAuthManager() {
@@ -745,8 +766,14 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbDevice authoritativeDevice = resolveDevice(device);
+            if (authoritativeDevice == null) {
+                Slog.w(TAG, "addDevicePackagesToPreferenceDenied: device not connected: "
+                        + device);
+                return;
+            }
             mSettingsManager.getSettingsForProfileGroup(user)
-                    .addDevicePackagesToDenied(device, packageNames, user);
+                    .addDevicePackagesToDenied(authoritativeDevice, packageNames, user);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -763,8 +790,14 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbAccessory authoritativeAccessory = resolveAccessory(accessory);
+            if (authoritativeAccessory == null) {
+                Slog.w(TAG, "addAccessoryPackagesToPreferenceDenied: accessory not connected: "
+                        + accessory);
+                return;
+            }
             mSettingsManager.getSettingsForProfileGroup(user)
-                    .addAccessoryPackagesToDenied(accessory, packageNames, user);
+                    .addAccessoryPackagesToDenied(authoritativeAccessory, packageNames, user);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -781,8 +814,14 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbDevice authoritativeDevice = resolveDevice(device);
+            if (authoritativeDevice == null) {
+                Slog.w(TAG, "removeDevicePackagesFromPreferenceDenied: device not connected: "
+                        + device);
+                return;
+            }
             mSettingsManager.getSettingsForProfileGroup(user)
-                    .removeDevicePackagesFromDenied(device, packageNames, user);
+                    .removeDevicePackagesFromDenied(authoritativeDevice, packageNames, user);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -799,8 +838,14 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbAccessory authoritativeAccessory = resolveAccessory(accessory);
+            if (authoritativeAccessory == null) {
+                Slog.w(TAG, "removeAccessoryPackagesFromPreferenceDenied: accessory not connected: "
+                        + accessory);
+                return;
+            }
             mSettingsManager.getSettingsForProfileGroup(user)
-                    .removeAccessoryPackagesFromDenied(accessory, packageNames, user);
+                    .removeAccessoryPackagesFromDenied(authoritativeAccessory, packageNames, user);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -814,10 +859,15 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbDevice authoritativeDevice = resolveDevice(device);
+            if (authoritativeDevice == null) {
+                Slog.d(TAG, "hasDevicePermission: device not connected or mismatched: " + device);
+                return false;
+            }
             UsbDeviceFingerprint fingerprint =
-                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+                    getConnectedDeviceFingerprintForAddress(authoritativeDevice.getDeviceName());
             return getPermissionsForUser(userId)
-                    .hasPermission(device, fingerprint, packageName, pid, uid);
+                    .hasPermission(authoritativeDevice, fingerprint, packageName, pid, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -830,10 +880,16 @@ public class UsbService extends IUsbManager.Stub {
         hasDevicePermissionWithIdentity_enforcePermission();
 
         final int userId = UserHandle.getUserId(uid);
+        UsbDevice authoritativeDevice = resolveDevice(device);
+        if (authoritativeDevice == null) {
+            Slog.d(TAG, "hasDevicePermissionWithIdentity: device not connected or mismatched: "
+                    + device);
+            return false;
+        }
         UsbDeviceFingerprint fingerprint =
-                getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+                getConnectedDeviceFingerprintForAddress(authoritativeDevice.getDeviceName());
         return getPermissionsForUser(userId)
-                .hasPermission(device, fingerprint, packageName, pid, uid);
+                .hasPermission(authoritativeDevice, fingerprint, packageName, pid, uid);
     }
 
     @Override
@@ -844,7 +900,14 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
-            return getPermissionsForUser(userId).hasPermission(accessory, packageName, pid, uid);
+            UsbAccessory authoritativeAccessory = resolveAccessory(accessory);
+            if (authoritativeAccessory == null) {
+                Slog.d(TAG, "hasAccessoryPermission: accessory not connected or mismatched: "
+                        + accessory);
+                return false;
+            }
+            return getPermissionsForUser(userId)
+                    .hasPermission(authoritativeAccessory, packageName, pid, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -857,21 +920,37 @@ public class UsbService extends IUsbManager.Stub {
         hasAccessoryPermissionWithIdentity_enforcePermission();
 
         final int userId = UserHandle.getUserId(uid);
-        return getPermissionsForUser(userId).hasPermission(accessory, packageName, pid, uid);
+        UsbAccessory authoritativeAccessory = resolveAccessory(accessory);
+        if (authoritativeAccessory == null) {
+            Slog.d(TAG, "hasAccessoryPermissionWithIdentity: accessory not connected or "
+                    + "mismatched: " + accessory);
+            return false;
+        }
+        return getPermissionsForUser(userId)
+                .hasPermission(authoritativeAccessory, packageName, pid, uid);
     }
 
     @Override
     public void requestDevicePermission(UsbDevice device, String packageName, PendingIntent pi) {
+        if (device == null) {
+            Slog.d(TAG, "requestDevicePermission: device is null");
+            return;
+        }
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final int userId = UserHandle.getUserId(uid);
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbDevice authoritativeDevice = resolveDevice(device);
+            if (authoritativeDevice == null) {
+                throw new IllegalArgumentException(
+                        "device " + device.getDeviceName() + " is not found.");
+            }
             UsbDeviceFingerprint fingerprint =
-                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+                    getConnectedDeviceFingerprintForAddress(authoritativeDevice.getDeviceName());
             getPermissionsForUser(userId)
-                    .requestPermission(device, fingerprint, packageName, pi, pid, uid);
+                    .requestPermission(authoritativeDevice, fingerprint, packageName, pi, pid, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -880,13 +959,22 @@ public class UsbService extends IUsbManager.Stub {
     @Override
     public void requestAccessoryPermission(
             UsbAccessory accessory, String packageName, PendingIntent pi) {
+        if (accessory == null) {
+            Slog.d(TAG, "requestAccessoryPermission: accessory is null");
+            return;
+        }
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final int userId = UserHandle.getUserId(uid);
 
         final long token = Binder.clearCallingIdentity();
         try {
-            getPermissionsForUser(userId).requestPermission(accessory, packageName, pi, pid, uid);
+            UsbAccessory authoritativeAccessory = resolveAccessory(accessory);
+            if (authoritativeAccessory == null) {
+                throw new IllegalArgumentException("accessory is not found or does not match");
+            }
+            getPermissionsForUser(userId)
+                    .requestPermission(authoritativeAccessory, packageName, pi, pid, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -901,10 +989,16 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbDevice authoritativeDevice = resolveDevice(device);
+            if (authoritativeDevice == null) {
+                Slog.w(TAG, "grantDevicePermission: device not connected: " + device);
+                return;
+            }
             UsbDeviceFingerprint fingerprint =
-                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+                    getConnectedDeviceFingerprintForAddress(authoritativeDevice.getDeviceName());
             getPermissionsForUser(userId)
-                    .grantDevicePermission(device, fingerprint, packageName, uid, isPersistent);
+                    .grantDevicePermission(authoritativeDevice, fingerprint, packageName, uid,
+                            isPersistent);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -918,7 +1012,13 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
-            getPermissionsForUser(userId).grantAccessoryPermission(accessory, packageName, uid);
+            UsbAccessory authoritativeAccessory = resolveAccessory(accessory);
+            if (authoritativeAccessory == null) {
+                Slog.w(TAG, "grantAccessoryPermission: accessory not connected: " + accessory);
+                return;
+            }
+            getPermissionsForUser(userId).grantAccessoryPermission(authoritativeAccessory,
+                    packageName, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -933,13 +1033,18 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbDevice authoritativeDevice = resolveDevice(device);
+            if (authoritativeDevice == null) {
+                Slog.w(TAG, "revokeDevicePermission: device not connected: " + device);
+                return;
+            }
             UsbDeviceFingerprint fingerprint =
-                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+                    getConnectedDeviceFingerprintForAddress(authoritativeDevice.getDeviceName());
             getPermissionsForUser(userId)
-                    .revokeDevicePermission(device, fingerprint, packageName, uid);
+                    .revokeDevicePermission(authoritativeDevice, fingerprint, packageName, uid);
             mSettingsManager
                     .getSettingsForProfileGroup(user)
-                    .removePackageIfDeviceDefault(device, packageName, user);
+                    .removePackageIfDeviceDefault(authoritativeDevice, packageName, user);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -954,10 +1059,15 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
+            UsbDevice authoritativeDevice = resolveDevice(device);
+            if (authoritativeDevice == null) {
+                Slog.w(TAG, "getPackagesWithDevicePermission: device not connected: " + device);
+                return Collections.emptyList();
+            }
             UsbDeviceFingerprint fingerprint =
-                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+                    getConnectedDeviceFingerprintForAddress(authoritativeDevice.getDeviceName());
             return getPermissionsForUser(userId)
-                    .getPackagesWithDevicePermission(device, fingerprint);
+                    .getPackagesWithDevicePermission(authoritativeDevice, fingerprint);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
