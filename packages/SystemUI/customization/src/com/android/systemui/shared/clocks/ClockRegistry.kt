@@ -15,6 +15,7 @@ package com.android.systemui.shared.clocks
 
 import android.app.ActivityManager
 import android.app.UserSwitchObserver
+import android.app.customization.clock.ClockManager
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
@@ -128,6 +129,12 @@ open class ClockRegistry(
                 scope.launch(bgDispatcher) { querySettings() }
             }
         }
+
+    private val clockChangedListener = ClockManager.OnClockChangedListener {
+        scope.launch(bgDispatcher) { querySettings() }
+        triggerOnCurrentClockChanged()
+        triggerOnAvailableClocksChanged()
+    }
 
     private val pluginListener =
         object : PluginListener<ClockProviderPlugin> {
@@ -505,6 +512,8 @@ open class ClockRegistry(
             /*allowMultiple=*/ true,
         )
 
+        ClockManager.getInstance(context)?.addOnClockChangedListener(clockChangedListener)
+
         scope.launch(bgDispatcher) { querySettings() }
         if (handleAllUsers) {
             context.contentResolver.registerContentObserver(
@@ -532,6 +541,7 @@ open class ClockRegistry(
         isRegistered = false
 
         pluginManager.removePluginListener(pluginListener)
+        ClockManager.getInstance(context)?.removeOnClockChangedListener(clockChangedListener)
         context.contentResolver.unregisterContentObserver(settingObserver)
         if (handleAllUsers) {
             ActivityManager.getService().unregisterUserSwitchObserver(userSwitchObserver)
