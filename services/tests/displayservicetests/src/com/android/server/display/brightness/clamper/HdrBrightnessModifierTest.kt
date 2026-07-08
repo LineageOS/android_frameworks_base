@@ -24,6 +24,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.PowerManager.BRIGHTNESS_MAX
 import android.os.Temperature
+import android.os.UserHandle
 import android.provider.Settings
 import android.util.MathUtils
 import android.util.Spline
@@ -779,6 +780,42 @@ class HdrBrightnessModifierTest {
         )
 
         assertThat(testInjector.registeredThermalListener).isNull()
+    }
+
+    @Test
+    fun testOnSwitchUser_updatesHdrBrightnessSettings() {
+        initHdrModifier()
+        val transitionPoint = 0.55f
+        setupDisplay(
+            width = 100, height = 100, hdrBrightnessData = createHdrBrightnessData(
+                minimumHdrPercentOfScreenForNbm = 0.5f,
+                minimumHdrPercentOfScreenForHbm = 0.7f,
+                transitionPoint = transitionPoint,
+                sdrToHdrRatioSpline = mockSpline
+            )
+        )
+        setupHdrLayer(width = 100, height = 51)
+        verify(mockChangeListener).onChanged()
+        clearInvocations(mockChangeListener)
+
+        testInjector.hdrBrightnessEnabled = false
+        testInjector.hdrBrBoostLevel = 0.5f
+
+        modifier.onSwitchUser()
+        testHandler.flush()
+
+        verify(mockChangeListener).onChanged()
+    }
+
+    @Test
+    fun testOnSwitchUser_noHdrData_doesNothing() {
+        initHdrModifier(hdrBrightnessData = null)
+        clearInvocations(mockChangeListener)
+
+        modifier.onSwitchUser()
+        testHandler.flush()
+
+        verifyNoInteractions(mockChangeListener)
     }
 
     internal class TestInjector() : Injector(mock<Context>(), mock<PluginManager>()) {

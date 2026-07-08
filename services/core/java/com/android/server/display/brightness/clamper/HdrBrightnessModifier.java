@@ -58,7 +58,8 @@ import java.util.Objects;
 
 public class HdrBrightnessModifier implements BrightnessStateModifier,
         BrightnessClamperController.DisplayDeviceDataListener,
-        BrightnessClamperController.StatefulModifier {
+        BrightnessClamperController.StatefulModifier,
+        BrightnessClamperController.UserSwitchListener {
 
     private static final String TAG = "HdrBrightnessModifier";
     static final float DEFAULT_MAX_HDR_SDR_RATIO = 1.0f;
@@ -606,6 +607,17 @@ public class HdrBrightnessModifier implements BrightnessStateModifier,
         }
     }
 
+    @Override
+    public void onSwitchUser() {
+        if (mHdrBrightnessData == null) {
+            return;
+        }
+        mHandler.post(() -> {
+            mHdrSettingsObserver.updateHdrBrightnessEnabled();
+            mHdrSettingsObserver.updateHdrBrightnessBoostLevel();
+        });
+    }
+
     @SuppressLint("MissingPermission")
     static class Injector {
         private final Context mContext;
@@ -650,10 +662,10 @@ public class HdrBrightnessModifier implements BrightnessStateModifier,
         void registerHdrSettingsObserver(ContentObserver observer) {
             mContext.getContentResolver().registerContentObserver(
                     HdrSettingsObserver.HDR_BRIGHTNESS_ENABLED_SETTING, false, observer,
-                    UserHandle.USER_CURRENT);
+                    UserHandle.USER_ALL);
             mContext.getContentResolver().registerContentObserver(
                     HdrSettingsObserver.HDR_BRIGHTNESS_BOOST_LEVEL_SETTING, false, observer,
-                    UserHandle.USER_CURRENT);
+                    UserHandle.USER_ALL);
         }
 
         void unregisterHdrSettingObserver(ContentObserver observer) {
