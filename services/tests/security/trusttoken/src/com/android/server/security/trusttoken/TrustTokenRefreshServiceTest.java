@@ -20,8 +20,10 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,6 +31,8 @@ import android.app.Application;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobScheduler;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 
@@ -56,7 +60,11 @@ public final class TrustTokenRefreshServiceTest {
     private TrustTokenRefreshService mService;
     private JobParameters mJobParams = mock(JobParameters.class);
     private JobScheduler mMockJobScheduler = mock(JobScheduler.class);
+
     private TrustTokenRefreshService.Scheduler mScheduler;
+    private TrustTokenManagerInternal mInternal = mock(TrustTokenManagerInternal.class);
+    private TrustTokenProvider mProvider = mock(TrustTokenProvider.class);
+
     private Clock mClock = mock(Clock.class);
 
     @Before
@@ -78,8 +86,28 @@ public final class TrustTokenRefreshServiceTest {
                 mock(Application.class),
                 null // mocked services don't talk with the activity manager
         );
+        mService.onCreate(mInternal, mProvider);
+
         when(mJobParams.toString()).thenReturn("");
         when(mJobParams.getJobId()).thenReturn(TrustTokenRefreshService.REGULAR_REFRESH_JOB_ID);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_TALISMAN_ADAPTIVE_REFILL)
+    public void onStartJob_adaptiveRefillFlagOn_callsAdaptiveRefillToken() {
+        mService.onStartJob(mJobParams);
+
+        verify(mInternal, timeout(5000)).adaptiveRefillTokens(eq(mProvider), any(), any());
+        verify(mInternal, never()).refillTokens(any(), anyInt(), any(), any());
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_TALISMAN_ADAPTIVE_REFILL)
+    public void onStartJob_adaptiveRefillFlagOff_callsRefillTokens() {
+        mService.onStartJob(mJobParams);
+
+        verify(mInternal, timeout(5000)).refillTokens(eq(mProvider), eq(1500), any(), any());
+        verify(mInternal, never()).adaptiveRefillTokens(any(), any(), any());
     }
 
     @Test

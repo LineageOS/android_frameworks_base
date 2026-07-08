@@ -192,9 +192,9 @@ public final class TrustTokenManagerServiceTest {
         mLogRegistry.add(TrustTokenExtensionAtomsProto.acquireTrustTokenCalled);
         mLogRegistry.add(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         mLogRegistry.add(TrustTokenExtensionAtomsProto.trustTokenState);
-        mDatabase =
+        mDatabase = spy(
                 TrustTokenSqliteDatabase.create(
-                        mContext, mContext.getDatabasePath(DATABASE_NAME), mClock);
+                        mContext, mContext.getDatabasePath(DATABASE_NAME), mClock));
         mMasterKey = spy(TrustTokenMasterKey.generateMasterKey(MASTER_KEY_PREFIX));
         doReturn(CHALLENGE_RESPONSE)
                 .when(mMasterKey)
