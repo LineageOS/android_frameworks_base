@@ -105,14 +105,13 @@ class CaptionControllerTest : ShellTestCase() {
 
             val target =
                 TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = taskInfo,
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                ).apply {
-                    shouldExcludeCaptionFromTaskSnapshotValue = true
-                }
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        taskInfo = taskInfo,
+                        windowDecorViewHostSupplier = mockViewHostSupplier,
+                        taskOrganizer = mockTaskOrganizer,
+                        testScope = testScope.backgroundScope,
+                    )
+                    .apply { shouldExcludeCaptionFromTaskSnapshotValue = true }
 
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -140,14 +139,13 @@ class CaptionControllerTest : ShellTestCase() {
 
             val target =
                 TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = taskInfo,
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                ).apply {
-                    shouldExcludeCaptionFromTaskSnapshotValue = true
-                }
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        taskInfo = taskInfo,
+                        windowDecorViewHostSupplier = mockViewHostSupplier,
+                        taskOrganizer = mockTaskOrganizer,
+                        testScope = testScope.backgroundScope,
+                    )
+                    .apply { shouldExcludeCaptionFromTaskSnapshotValue = true }
 
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -176,14 +174,13 @@ class CaptionControllerTest : ShellTestCase() {
 
             val target =
                 TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = taskInfo,
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                ).apply {
-                    shouldExcludeCaptionFromTaskSnapshotValue = false
-                }
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        taskInfo = taskInfo,
+                        windowDecorViewHostSupplier = mockViewHostSupplier,
+                        taskOrganizer = mockTaskOrganizer,
+                        testScope = testScope.backgroundScope,
+                    )
+                    .apply { shouldExcludeCaptionFromTaskSnapshotValue = false }
 
             val params =
                 WindowDecoration2.RelayoutParams(

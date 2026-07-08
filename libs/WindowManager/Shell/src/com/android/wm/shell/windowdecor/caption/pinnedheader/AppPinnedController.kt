@@ -119,7 +119,7 @@ class AppPinnedController(
                     wct,
                 )
 
-            updateViewHolder(hasGlobalFocus = params.hasGlobalFocus)
+            updateViewHolder(useFocusedStyle = params.hasGlobalFocus)
             viewHolder.setTaskFocusState(params.hasGlobalFocus)
             return relayoutParams
         }
@@ -128,11 +128,11 @@ class AppPinnedController(
 
     override fun updateViewHolder(
         captionLayoutResult: CaptionRelayoutResult?,
-        hasGlobalFocus: Boolean,
+        useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) =
         traceSection("AppPinnedController#updateViewHolder") {
-            viewHolder.bindData(AppPinnedViewHolder.AppPinnedData(taskInfo, hasGlobalFocus))
+            viewHolder.bindData(AppPinnedViewHolder.AppPinnedData(taskInfo, useFocusedStyle))
         }
 
     override val occludingElements: List<OccludingElement> =

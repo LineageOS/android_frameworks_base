@@ -346,7 +346,7 @@ class FullscreenHeaderController(
                 captionLayout.captionY + captionLayout.captionTopPadding,
             )
 
-            updateViewHolder(hasGlobalFocus = params.hasGlobalFocus)
+            updateViewHolder(useFocusedStyle = params.hasGlobalFocus)
 
 
             notifyCaptionStateChanged()
@@ -714,14 +714,14 @@ class FullscreenHeaderController(
     /** Update the view holder for fullscreen header. */
     override fun updateViewHolder(
         captionLayoutResult: CaptionRelayoutResult?,
-        hasGlobalFocus: Boolean,
+        useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) =
         traceSection("FullscreenHeaderController#updateViewHolder") {
             val displayId = taskInfo.displayId
             val displayLayout = displayController.getDisplayLayout(displayId) ?: return@traceSection
             viewHolder.bindData(
-                HeaderData(taskInfo, hasGlobalFocus, true, isVisibleInRecentLayout())
+                HeaderData(taskInfo, useFocusedStyle, true, isVisibleInRecentLayout())
             )
         }
 
