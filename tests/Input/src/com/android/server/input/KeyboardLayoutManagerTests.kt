@@ -88,6 +88,7 @@ fun createKeyboard(
  * Build/Install/Run: atest InputTests:KeyboardLayoutManagerTests
  */
 @Presubmit
+@DisabledOnRavenwood(reason = "Static mocking in bivalent tests is tricky", bug = 310268946)
 class KeyboardLayoutManagerTests {
     companion object {
         const val DEVICE_ID = 1
