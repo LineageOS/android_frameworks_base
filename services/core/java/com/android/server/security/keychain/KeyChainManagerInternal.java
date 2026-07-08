@@ -94,6 +94,14 @@ public abstract class KeyChainManagerInternal {
             boolean granted);
 
     /**
+     * Returns the UIDs that have been granted access to the key pair for the specified scope.
+     *
+     * @param keyPairAlias The identity and scope of the key pair.
+     * @return An array of UIDs that have access to the key pair.
+     */
+    public abstract int[] getGranteeUids(@NonNull KeyPairAlias keyPairAlias);
+
+    /**
      * Removes a key pair and certificate chain from KeyChain for the specified scope.
      *
      * @param keyPairAlias The identity and scope of the key pair to remove.

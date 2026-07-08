@@ -8471,27 +8471,65 @@ public class DevicePolicyManager {
      * delegated the {@link #DELEGATION_CERT_SELECTION} privilege), to query which apps have access
      * to a given KeyChain key.
      *
-     * Key are granted on a per-UID basis, so if several apps share the same UID, granting access to
-     * one of them automatically grants it to others. This method returns a map containing one entry
-     * per grantee UID. Entries have UIDs as keys and sets of corresponding package names as values.
-     * In particular, grantee packages that don't share UID with other packages are represented by
-     * entries having singleton sets as values.
+     * <p>Key are granted on a per-UID basis, so if several apps share the same UID, granting access
+     * to one of them automatically grants it to others. This method returns a map containing one
+     * entry per grantee UID. Entries have UIDs as keys and sets of corresponding package names as
+     * values. In particular, grantee packages that don't share UID with other packages are
+     * represented by entries having singleton sets as values.
      *
      * @param alias The alias of the key to grant access to.
-     * @return apps that have access to a given key, arranged in a map from UID to sets of
-     *       package names.
-     *
-     * @throws SecurityException if the caller is not a device owner, a profile owner or
-     *         delegated certificate chooser.
+     * @return apps that have access to a given key, arranged in a map from UID to sets of package
+     *     names.
+     * @throws SecurityException if the caller is not a device owner, a profile owner or delegated
+     *     certificate chooser.
      * @throws IllegalArgumentException if {@code alias} doesn't correspond to an existing key.
-     *
      * @see #grantKeyPairToApp(ComponentName, String, String)
      */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
     public @NonNull Map<Integer, Set<String>> getKeyPairGrants(@NonNull String alias) {
         throwIfParentInstance("getKeyPairGrants");
         try {
+            if (android.security.Flags.enableDeviceCertificates()) {
+                return mService.getKeyPairGrantsWithScope(
+                                mContext.getPackageName(),
+                                alias,
+                                KeyChainManager.KEYPAIR_SCOPE_USER)
+                        .getPackagesByUid();
+            }
             // The result is wrapped into intermediate parcelable representation.
             return mService.getKeyPairGrants(mContext.getPackageName(), alias).getPackagesByUid();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Called by a device or profile owner, delegated certificate chooser (an app that has been
+     * delegated the {@link #DELEGATION_CERT_SELECTION} privilege), or permission caller, to query
+     * which apps have access to a given KeyChain key in the specified scope.
+     *
+     * @param alias The alias of the key to query grants for.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or {@link
+     *     KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return apps that have access to a given key, arranged in a map from UID to sets of package
+     *     names.
+     * @throws SecurityException if the caller is not a device owner, a profile owner, delegated
+     *     certificate chooser, or permission caller.
+     * @throws IllegalStateException if {@code KEYPAIR_SCOPE_DEVICE} is requested by a
+     *     non-affiliated user.
+     * @throws IllegalArgumentException if {@code alias} doesn't correspond to an existing key or is
+     *     empty.
+     * @see #grantKeyPairToApp(String, String, int)
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public @NonNull Map<Integer, Set<String>> getKeyPairGrants(
+            @NonNull String alias, @KeyChainManager.KeyPairScope int scope) {
+        throwIfParentInstance("getKeyPairGrants");
+        try {
+            return mService.getKeyPairGrantsWithScope(mContext.getPackageName(), alias, scope)
+                    .getPackagesByUid();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

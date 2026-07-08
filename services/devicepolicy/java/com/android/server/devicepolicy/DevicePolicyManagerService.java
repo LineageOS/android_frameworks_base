@@ -6286,6 +6286,48 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return new ParcelableGranteeMap(result);
     }
 
+    @Override
+    public ParcelableGranteeMap getKeyPairGrantsWithScope(String callerPackage, String alias,
+            int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+        if (scope != KeyChainManager.KEYPAIR_SCOPE_USER
+                && scope != KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            throw new IllegalArgumentException("Invalid scope: " + scope);
+        }
+        Preconditions.checkStringNotEmpty(alias, "Alias to check cannot be empty");
+
+        final CallerIdentity caller = getCallerIdentity(callerPackage);
+        Preconditions.checkCallAuthorization(canChooseCertificates(caller));
+
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new IllegalStateException("Only affiliated users can manage device keys.");
+            }
+        }
+
+        final ArrayMap<Integer, Set<String>> result = new ArrayMap<>();
+        KeyPairAlias keyPairAlias = new KeyPairAlias(alias, caller.getUserId(), scope);
+        mInjector.binderWithCleanCallingIdentity(() -> {
+            final KeyChainManagerInternal keyChainLocalService =
+                    mInjector.getKeyChainManagerInternal();
+            final int[] granteeUids = keyChainLocalService.getGranteeUids(keyPairAlias);
+            final PackageManager pm = mInjector.getPackageManager(caller.getUserId());
+
+            for (final int uid : granteeUids) {
+                final String[] packages = pm.getPackagesForUid(uid);
+                if (packages == null) {
+                    Slogf.wtf(LOG_TAG, "No packages found for uid " + uid);
+                    continue;
+                }
+                result.put(uid, new ArraySet<String>(packages));
+            }
+        });
+
+        return new ParcelableGranteeMap(result);
+    }
+
     @VisibleForTesting
     public static int[] translateIdAttestationFlags(
             int idAttestationFlags) {

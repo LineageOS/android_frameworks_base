@@ -864,6 +864,27 @@ public class KeyChainSystemService extends SystemService {
     }
 
     /**
+     * Returns the UIDs that have been granted access to the key pair for the specified scope.
+     *
+     * @param keyPairAlias The identity and scope of the key pair.
+     * @return An array of UIDs that have access to the key pair.
+     */
+    public int[] getGranteeUids(@NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return mStorage.getGranteeUids(keyPairAlias);
+        } else {
+            try {
+                return withKeyChainService(
+                        keyPairAlias.userId,
+                        (service) -> service.getGrants(keyPairAlias.alias));
+            } catch (KeyChainException e) {
+                Slog.e(TAG, "Error getting user grants for alias: " + keyPairAlias.alias, e);
+                return new int[0];
+            }
+        }
+    }
+
+    /**
      * Removes a key pair from KeyChain for the specified scope.
      *
      * @return {@code true} on success.

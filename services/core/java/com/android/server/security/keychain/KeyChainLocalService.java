@@ -78,6 +78,11 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     }
 
     @Override
+    public int[] getGranteeUids(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.getGranteeUids(keyPairAlias);
+    }
+
+    @Override
     public boolean removeKeyPair(@NonNull KeyPairAlias keyPairAlias) {
         return mService.removeKeyPair(keyPairAlias);
     }

@@ -563,6 +563,7 @@ interface IDevicePolicyManager {
     boolean setKeyGrantForApp(in ComponentName admin, String callerPackage, String alias, String packageName, boolean hasGrant);
     boolean setKeyGrantForAppWithScope(in ComponentName admin, String callerPackage, String alias, String packageName, boolean hasGrant, int scope);
     ParcelableGranteeMap getKeyPairGrants(in String callerPackage, in String alias);
+    ParcelableGranteeMap getKeyPairGrantsWithScope(in String callerPackage, in String alias, int scope);
     boolean setKeyGrantToWifiAuth(String callerPackage, String alias, boolean hasGrant);
     boolean setKeyGrantToWifiAuthWithScope(String callerPackage, String alias, boolean hasGrant, int scope);
     boolean isKeyPairGrantedToWifiAuth(String callerPackage, String alias);
