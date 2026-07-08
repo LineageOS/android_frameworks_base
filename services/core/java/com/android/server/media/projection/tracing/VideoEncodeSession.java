@@ -100,7 +100,7 @@ class VideoEncodeSession {
     private Surface mInputSurface;
     private VirtualDisplay mVirtualDisplay;
     private volatile boolean mRunning;
-    private boolean mConfigEmitted;
+    private byte[] mLastConfig;
     private long mFrameNumber;
     // Cumulative payload bytes successfully written for this stream
     // (codec_config + au_data). Drives the SIZE_CAP_HIT cap check.
@@ -230,9 +230,12 @@ class VideoEncodeSession {
                     byte[] data = new byte[info.size];
                     buf.get(data);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                        emitCodecConfig(data);
+                        mLastConfig = data;
                     } else {
                         boolean key = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                        if (key && mLastConfig != null) {
+                            emitCodecConfig(mLastConfig);
+                        }
                         emitAccessUnit(data, key, info.presentationTimeUs);
                     }
                 }
@@ -259,9 +262,6 @@ class VideoEncodeSession {
             // Some hardware encoders deliver the essential sequence/picture parameters
             // (SPS/PPS Codec Specific Data - CSD) inside this format callback instead
             // of as standard CODEC_CONFIG output buffers.
-            if (mConfigEmitted) {
-                return;
-            }
             // For H.264: "csd-0" carries SPS, "csd-1" carries PPS.
             // For HEVC: "csd-0" typically concatenates VPS, SPS, and PPS.
             ByteBuffer csd0 = format.containsKey(KEY_CSD_0)
@@ -280,7 +280,7 @@ class VideoEncodeSession {
             if (csd1 != null) {
                 csd1.get(cfg, off, csd1.remaining());
             }
-            emitCodecConfig(cfg);
+            mLastConfig = cfg;
         }
     };
 
@@ -323,13 +323,12 @@ class VideoEncodeSession {
     }
 
     private void emitCodecConfig(byte[] config) {
-        if (mConfigEmitted || mTornDown) {
+        if (mTornDown) {
             return;
         }
         if (!chargeBudget(config.length)) {
             return;
         }
-        mConfigEmitted = true;
         final long nowNanos = SystemClock.elapsedRealtimeNanos();
         final String codecString = codecStringFromAnnexB(config, mCodecId);
         mDataSource.trace(ctx -> {
