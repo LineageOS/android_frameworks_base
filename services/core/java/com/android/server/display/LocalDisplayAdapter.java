@@ -1487,16 +1487,16 @@ final class LocalDisplayAdapter extends DisplayAdapter {
         }
 
         private int findSfDisplayModeIdLocked(Display.Mode mode, int modeGroup) {
-            int modeId = mode.getModeId();
-            if (mode.getParentModeId() != INVALID_MODE_ID) {
-                modeId = mode.getParentModeId();
-            }
-            return findSfDisplayModeIdLocked(modeId, modeGroup);
+            return findSfDisplayModeIdLocked(mode.getModeId(), modeGroup);
         }
 
         private int findSfDisplayModeIdLocked(int displayModeId, int modeGroup) {
             int matchingSfDisplayModeId = INVALID_MODE_ID;
             DisplayModeRecord record = mSupportedModes.get(displayModeId);
+            // For synthetic mode we shold use parent mode for finding corresponding sf mode
+            if (record != null && record.mMode.getParentModeId() != INVALID_MODE_ID) {
+                record = mSupportedModes.get(record.mMode.getParentModeId());
+            }
             if (record != null) {
                 for (SurfaceControl.DisplayMode mode : mSfDisplayModes) {
                     if (record.hasMatchingMode(mode)) {
