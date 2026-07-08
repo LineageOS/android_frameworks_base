@@ -247,4 +247,17 @@ public final class BrightnessInfo implements Parcelable {
         isBrightnessOverrideByWindow = source.readBoolean();
     }
 
+    @Override
+    public String toString() {
+        return "BrightnessInfo{"
+                + "brightness=" + brightness
+                + ", adjustedBrightness=" + adjustedBrightness
+                + ", brightnessMinimum=" + brightnessMinimum
+                + ", brightnessMaximum=" + brightnessMaximum
+                + ", highBrightnessMode=" + hbmToString(highBrightnessMode)
+                + ", highBrightnessTransitionPoint=" + highBrightnessTransitionPoint
+                + ", brightnessMaxReason=" + briMaxReasonToString(brightnessMaxReason)
+                + ", isBrightnessOverrideByWindow=" + isBrightnessOverrideByWindow
+                + '}';
+    }
 }
