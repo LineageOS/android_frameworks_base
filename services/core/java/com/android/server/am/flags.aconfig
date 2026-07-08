@@ -18,13 +18,6 @@ flag {
 }
 
 flag {
-    name: "skip_unimportant_connections"
-    namespace: "backstage_power"
-    description: "Avoid OomAdjuster calculations for connections that won't change importance"
-    bug: "323376416"
-}
-
-flag {
     name: "trace_update_app_freeze_state_lsp"
     namespace: "backstage_power"
     description: "Output process oom adj and other metadata to trace in updateAppFreezeStateLSP"

@@ -531,11 +531,9 @@ public class OomAdjusterImpl extends OomAdjuster {
     private class ComputeConnectionIgnoringReachableClientsConsumer implements
             BiConsumer<Connection, ProcessRecordInternal> {
         private OomAdjusterArgs mArgs = null;
-        public boolean hasReachableClient = false;
 
         public void init(OomAdjusterArgs args) {
             mArgs = args;
-            hasReachableClient = false;
         }
 
         @Override
@@ -546,11 +544,6 @@ public class OomAdjusterImpl extends OomAdjuster {
             final @OomAdjReason int oomAdjReason = mArgs.mOomAdjReason;
 
             if (client.isReachable()) {
-                hasReachableClient = true;
-                return;
-            }
-
-            if (unimportantConnectionLSP(conn, host, client)) {
                 return;
             }
 
@@ -580,10 +573,6 @@ public class OomAdjusterImpl extends OomAdjuster {
 
             final @ProcessState int prevProcState = host.getCurProcState();
             final @OomAdjust int prevAdj = host.getCurRawAdj();
-
-            if (unimportantConnectionLSP(conn, host, client)) {
-                return;
-            }
 
             conn.computeHostOomAdjLSP(OomAdjusterImpl.this, host, client, now, topApp,
                     fullUpdate, oomAdjReason, cachedAdj);
@@ -884,7 +873,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         // processes cannot change as a part of this update, their current values can be used
         // right now.
         mProcessRecordProcStateNodes.reset();
-        initReachableStatesLSP(reachables, targets.size(), mTmpOomAdjusterArgs);
+        initReachableStatesLSP(reachables, mTmpOomAdjusterArgs);
 
         // Set adj last nodes now, this way a process will only be reevaluated during the adj node
         // iteration if they adj score changed during the procState node iteration.
@@ -1017,33 +1006,8 @@ public class OomAdjusterImpl extends OomAdjuster {
      * if necessary.
      */
     private void initReachableStatesLSP(ArrayList<ProcessRecordInternal> reachables,
-            int targetCount, OomAdjusterArgs args) {
-        int i = 0;
-        boolean initReachables = !Flags.skipUnimportantConnections();
-        for (; i < targetCount && !initReachables; i++) {
-            final ProcessRecordInternal target = reachables.get(i);
-            final @ProcessState int prevProcState = target.getCurProcState();
-            final @OomAdjust int prevAdj = target.getCurRawAdj();
-            final @ProcessCapability int prevCapability = target.getCurCapability();
-
-            args.mApp = target;
-            // If target client is a reachable, reachables need to be reinited in case this
-            // client is important enough to change this target in the computeConnection step.
-            initReachables |= computeOomAdjIgnoringReachablesLSP(args);
-            // If target lowered in importance, reachables need to be reinited because this
-            // target may have been the source of a reachable's current importance.
-            initReachables |= selfImportanceLoweredLSP(target, prevProcState, prevAdj,
-                    prevCapability);
-
-            mProcessRecordProcStateNodes.offer(target);
-            mProcessRecordAdjNodes.offer(target);
-        }
-
-        if (!initReachables) {
-            return;
-        }
-
-        for (int size = reachables.size(); i < size; i++) {
+            OomAdjusterArgs args) {
+        for (int i = 0, size = reachables.size(); i < size; i++) {
             final ProcessRecordInternal reachable = reachables.get(i);
             args.mApp = reachable;
             computeOomAdjIgnoringReachablesLSP(args);
@@ -1058,11 +1022,9 @@ public class OomAdjusterImpl extends OomAdjuster {
      * Calculate initial importance states for {@code app}.
      * Processes not marked reachable cannot change as a part of this update, so connections from
      * those process can be calculated now.
-     *
-     * Returns true if any client connection was skipped due to a reachablity cycle.
      */
     @GuardedBy({"mServiceLock", "mProcLock"})
-    private boolean computeOomAdjIgnoringReachablesLSP(OomAdjusterArgs args) {
+    private void computeOomAdjIgnoringReachablesLSP(OomAdjusterArgs args) {
         final ProcessRecordInternal app = args.mApp;
         final ProcessRecordInternal topApp = args.mTopApp;
         final long now = args.mNow;
@@ -1071,7 +1033,6 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         mComputeConnectionIgnoringReachableClientsConsumer.init(args);
         forEachClientConnectionLSP(app, mComputeConnectionIgnoringReachableClientsConsumer);
-        return mComputeConnectionIgnoringReachableClientsConsumer.hasReachableClient;
     }
 
     /**
@@ -1197,60 +1158,6 @@ public class OomAdjusterImpl extends OomAdjuster {
     //     ProcessGraph.java:ProcessNode_forEachIncomingEdge|
     //     ProcessGraph.java:ServiceBindingEdge_getServiceClient
     // )
-
-    /**
-     * Returns true if at least one the provided values is more important than those in {@code app}.
-     */
-    @GuardedBy({"mServiceLock", "mProcLock"})
-    private static boolean selfImportanceLoweredLSP(ProcessRecordInternal app,
-            @ProcessState int prevProcState, @OomAdjust int prevAdj,
-            @ProcessCapability int prevCapability) {
-        if (app.getCurProcState() > prevProcState) {
-            return true;
-        }
-        if (app.getCurRawAdj() > prevAdj) {
-            return true;
-        }
-        if ((app.getCurCapability() & prevCapability) != prevCapability) {
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * Returns whether a host connection evaluation can be skipped due to lack of importance.
-     * Note: the client and host need to be provided as well for the isolated and sandbox
-     * scenarios.
-     */
-    @GuardedBy({"mServiceLock", "mProcLock"})
-    private static boolean unimportantConnectionLSP(Connection conn,
-            ProcessRecordInternal host, ProcessRecordInternal client) {
-        if (!Flags.skipUnimportantConnections()) {
-            // Feature not enabled, just return false so the connection is evaluated.
-            return false;
-        }
-        if (host.getCurProcState() > client.getCurProcState()) {
-            return false;
-        }
-        if (host.getCurRawAdj() > client.getCurRawAdj())  {
-            return false;
-        }
-        final int serviceCapability = host.getCurCapability();
-        final int clientCapability = client.getCurCapability();
-        if ((serviceCapability & clientCapability) != clientCapability) {
-            // Client has a capability the host does not have.
-            if ((clientCapability & PROCESS_CAPABILITY_BFSL) == PROCESS_CAPABILITY_BFSL
-                    && (serviceCapability & PROCESS_CAPABILITY_BFSL) == 0) {
-                // The BFSL capability does not need a flag to propagate.
-                return false;
-            }
-            if (conn.canAffectCapabilities()) {
-                // One of these bind flags may propagate that capability.
-                return false;
-            }
-        }
-        return true;
-    }
 
     @GuardedBy({"mServiceLock", "mProcLock"})
     private void computeOomAdjLSP(ProcessRecordInternal app, ProcessRecordInternal topApp,
