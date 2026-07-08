@@ -49,26 +49,39 @@ public abstract class CombinedVibration implements Parcelable {
     }
 
     /**
-     * Create a vibration that plays a single effect in parallel on all vibrators.
-     *
-     * A parallel vibration that takes a single {@link VibrationEffect} to be performed by multiple
-     * vibrators at the same time.
-     *
-     * @param effect The {@link VibrationEffect} to perform.
-     * @return The combined vibration representing the single effect to be played in all vibrators.
+     * Create a vibration that plays a single effect on the default vibrator.
      */
+    @Hide
     @NonNull
-    public static CombinedVibration createParallel(@NonNull VibrationEffect effect) {
-        CombinedVibration combined = new Mono(effect);
+    public static CombinedVibration createDefault(@NonNull VibrationEffect effect) {
+        CombinedVibration combined = new Mono(effect, /* isDefaultVibratorTarget= */ true);
         combined.validate();
         return combined;
     }
 
     /**
-     * Start creating a vibration that plays effects in parallel on one or more vibrators.
+     * Create a vibration that plays a single effect in parallel on all available vibrators.
      *
-     * A parallel vibration takes one or more {@link VibrationEffect VibrationEffects} associated to
-     * individual vibrators to be performed at the same time.
+     * <p>This creates a parallel vibration that plays the given {@link VibrationEffect} across all
+     * available vibrators on the device at the same time.
+     *
+     * @param effect The {@link VibrationEffect} to perform.
+     * @return The combined vibration representing the effect to be played in parallel on all
+     *     vibrators.
+     */
+    @NonNull
+    public static CombinedVibration createParallel(@NonNull VibrationEffect effect) {
+        CombinedVibration combined = new Mono(effect, /* isDefaultVibratorTarget= */ false);
+        combined.validate();
+        return combined;
+    }
+
+    /**
+     * Start creating a vibration that plays explicit effects in parallel on specific target
+     * vibrators.
+     *
+     * <p>A parallel combination takes one or more {@link VibrationEffect VibrationEffects} mapped
+     * to explicit vibrator IDs to be performed simultaneously.
      *
      * @see CombinedVibration.ParallelCombination
      */
@@ -181,6 +194,17 @@ public abstract class CombinedVibration implements Parcelable {
          */
         int[] getAvailableVibratorIds();
 
+        /**
+         * Returns the list of target vibrator IDs for a given combined vibration.
+         *
+         * <p>For default vibrations, returns the default target vibrators (such as the primary
+         * vibrator when primary routing is active). For parallel vibrations, returns all
+         * available vibrators.
+         */
+        default int[] getTargetVibratorIds(CombinedVibration vibration) {
+            return getAvailableVibratorIds();
+        }
+
         /** Adapts a {@link VibrationEffect} to a given vibrator. */
         VibrationEffect adaptToVibrator(int vibratorId, @NonNull VibrationEffect effect);
     }
@@ -258,19 +282,36 @@ public abstract class CombinedVibration implements Parcelable {
     }
 
     /**
-     * Represents a single {@link VibrationEffect} that should be played in all vibrators at the
-     * same time.
+     * Represents a single {@link VibrationEffect} to be performed across vibrators.
+     *
+     * <p>Note that device-specific configurations may restrict default vibrations to specific
+     * target vibrators.
      */
     @TestApi
     public static final class Mono extends CombinedVibration {
         private final VibrationEffect mEffect;
+        private final boolean mIsDefaultVibratorTarget;
 
         Mono(Parcel in) {
             mEffect = VibrationEffect.CREATOR.createFromParcel(in);
+            mIsDefaultVibratorTarget = in.dataAvail() > 0 ? in.readBoolean() : false;
         }
 
         Mono(@NonNull VibrationEffect effect) {
+            this(effect, /* isDefaultVibratorTarget= */ false);
+        }
+
+        Mono(@NonNull VibrationEffect effect, boolean isDefaultVibratorTarget) {
             mEffect = effect;
+            mIsDefaultVibratorTarget = isDefaultVibratorTarget;
+        }
+
+        /**
+         * Returns true if this vibration is configured for target vibrator routing.
+         */
+        @Hide
+        public boolean isDefaultVibratorTarget() {
+            return mIsDefaultVibratorTarget;
         }
 
         @NonNull
@@ -327,7 +368,9 @@ public abstract class CombinedVibration implements Parcelable {
                 return this;
             }
             // Make sure the validate methods are triggered
-            return CombinedVibration.createParallel(newEffect);
+            return mIsDefaultVibratorTarget
+                    ? CombinedVibration.createDefault(newEffect)
+                    : CombinedVibration.createParallel(newEffect);
         }
 
         @Hide
@@ -335,7 +378,7 @@ public abstract class CombinedVibration implements Parcelable {
         public CombinedVibration adapt(VibratorAdapter adapter) {
             ParallelCombination combination = CombinedVibration.startParallel();
             boolean hasSameEffects = true;
-            for (int vibratorId : adapter.getAvailableVibratorIds()) {
+            for (int vibratorId : adapter.getTargetVibratorIds(this)) {
                 VibrationEffect newEffect = adapter.adaptToVibrator(vibratorId, mEffect);
                 if (newEffect == null) {
                     // The vibration effect contains unsupported segments and cannot be played.
@@ -372,17 +415,19 @@ public abstract class CombinedVibration implements Parcelable {
                 return false;
             }
             Mono other = (Mono) o;
-            return mEffect.equals(other.mEffect);
+            return mEffect.equals(other.mEffect)
+                    && mIsDefaultVibratorTarget == other.mIsDefaultVibratorTarget;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(mEffect);
+            return Objects.hash(mEffect, mIsDefaultVibratorTarget);
         }
 
         @Override
         public String toString() {
-            return "Mono{mEffect=" + mEffect + '}';
+            return "Mono{mEffect=" + mEffect + ", mIsDefaultVibratorTarget="
+                    + mIsDefaultVibratorTarget + '}';
         }
 
         @Hide
@@ -401,6 +446,7 @@ public abstract class CombinedVibration implements Parcelable {
         public void writeToParcel(@NonNull Parcel out, int flags) {
             out.writeInt(PARCEL_TOKEN_MONO);
             mEffect.writeToParcel(out, flags);
+            out.writeBoolean(mIsDefaultVibratorTarget);
         }
 
         @NonNull

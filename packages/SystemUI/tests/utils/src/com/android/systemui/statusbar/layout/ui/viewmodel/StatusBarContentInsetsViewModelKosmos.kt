@@ -16,8 +16,14 @@
 
 package com.android.systemui.statusbar.layout.ui.viewmodel
 
+import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.layout.statusBarContentInsetsProvider
 
 val Kosmos.statusBarContentInsetsViewModel by
-    Kosmos.Fixture { StatusBarContentInsetsViewModel(statusBarContentInsetsProvider) }
+    Kosmos.Fixture {
+        StatusBarContentInsetsViewModel(
+            statusBarContentInsetsProvider,
+            applicationContext.displayId,
+        )
+    }

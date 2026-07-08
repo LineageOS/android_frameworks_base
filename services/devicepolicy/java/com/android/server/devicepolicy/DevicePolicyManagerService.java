@@ -215,7 +215,6 @@ import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_
 import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_TELEPHONY_PAUSED_BODY;
 import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_TELEPHONY_PAUSED_TITLE;
 import static android.app.admin.DevicePolicyResources.Strings.Core.WORK_PROFILE_TELEPHONY_PAUSED_TURN_ON_BUTTON;
-import static android.app.admin.PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
 import static android.app.admin.PolicySizeVerifier.MAX_LONG_SUPPORT_MESSAGE_LENGTH;
 import static android.app.admin.PolicySizeVerifier.MAX_ORG_NAME_LENGTH;
 import static android.app.admin.PolicySizeVerifier.MAX_PROFILE_NAME_LENGTH;
@@ -384,6 +383,8 @@ import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.Branding;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DateTime;
+import android.app.admin.policy.DeviceRadioState;
+import android.app.admin.policy.Reporting;
 import android.app.backup.IBackupManager;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
@@ -2009,6 +2010,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mDeviceAdmins.getOwners().writeProfileOwner(userHandle);
 
             mDeviceAdmins.removeUserData(userHandle);
+
+            if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+                // TODO(b/491048428): Update to per user buffer when SecurityLogMonitor
+                // changes are landed.
+                mSecurityLogMonitor.setLoggingParams(
+                        userHandle,
+                        /* legacyLogEnabled= */ false,
+                        /* auditLogEnabled= */ false);
+            }
 
             File policyFile =
                     new File(mPathProvider.getUserSystemDirectory(userHandle), DEVICE_POLICIES_XML);
@@ -15779,6 +15789,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         @Override
         public void enforceSecurityLoggingPolicy(boolean enabled) {
+            if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+                // No-Op under streamlining: the legacy global policy is no longer set or used.
+                // Instead, the USER_SECURITY_LOGGING and DEVICE_SECURITY_LOGGING policies are
+                // set, and their respective callbacks configure the behavior of
+                // SecurityLogMonitor and logd.
+                return;
+            }
             Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                     PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
             enforceLoggingPolicy(enabled, Boolean.TRUE.equals(auditLoggingEnabled));
@@ -15789,6 +15806,43 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             Boolean securityLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                     PolicyDefinition.SECURITY_LOGGING, UserHandle.USER_ALL);
             enforceLoggingPolicy(Boolean.TRUE.equals(securityLoggingEnabled), enabled);
+        }
+
+        private void maybeEnableLoggingAndPauseDeviceWide(
+                boolean securityLoggingEnabled, boolean auditLoggingEnabled) {
+            if (securityLoggingEnabled || auditLoggingEnabled) {
+                // TODO(b/491048428): Remove when SecurityLogMonitor handles this.
+                mInjector.securityLogSetLoggingEnabledProperty(true);
+                synchronized (getLockObject()) {
+                    maybePauseDeviceWideLoggingLocked();
+                }
+            }
+        }
+
+        @Override
+        public void enforceUserSecurityLoggingPolicy(int userId, boolean enabled) {
+            Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
+                    PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
+            // TODO(b/491048428): Update to per user buffer when SecurityLogMonitor
+            // changes are landed.
+            mSecurityLogMonitor.setLoggingParams(
+                    userId,
+                    /* legacyLogEnabled= */ enabled,
+                    /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
+            maybeEnableLoggingAndPauseDeviceWide(enabled, Boolean.TRUE.equals(auditLoggingEnabled));
+        }
+
+        @Override
+        public void enforceDeviceSecurityLoggingPolicy(boolean enabled) {
+            Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
+                    PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
+            // TODO(b/491048428): Update to per user buffer when SecurityLogMonitor
+            // changes are landed.
+            mSecurityLogMonitor.setLoggingParams(
+                    UserHandle.USER_SYSTEM,
+                    /* legacyLogEnabled= */ enabled,
+                    /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
+            maybeEnableLoggingAndPauseDeviceWide(enabled, Boolean.TRUE.equals(auditLoggingEnabled));
         }
 
         @Override
@@ -18090,6 +18144,68 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return getOrganizationOwnedProfileUserId();
     }
 
+    /**
+     * Returns true if the caller has the authority to manage device-wide security logging.
+     */
+    private boolean hasDeviceWideSecurityLoggingCapabilities(CallerIdentity caller) {
+        return isCallerDevicePolicyManagementRoleHolder(caller)
+                || isCallerDeviceControllerRoleHolder(caller)
+                || mDeviceAdmins.isDefaultDeviceOwner(caller)
+                || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller);
+    }
+
+    private boolean isSecurityLoggingEnabledInternal(
+            EnforcingAdmin enforcingAdmin, CallerIdentity caller) {
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            Integer userPolicy = mDevicePolicyEngine.getLocalPolicySetByAdmin(
+                    getPolicyDefinitionForIdentifier(Reporting.USER_SECURITY_LOGGING),
+                    enforcingAdmin,
+                    caller.getUserId());
+            boolean userEnabled = userPolicy != null
+                    && userPolicy == Reporting.SECURITY_LOGGING_ENABLED;
+
+            if (hasDeviceWideSecurityLoggingCapabilities(caller)) {
+                Integer devicePolicy = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
+                        getPolicyDefinitionForIdentifier(Reporting.DEVICE_SECURITY_LOGGING),
+                        enforcingAdmin);
+                boolean deviceEnabled = devicePolicy != null
+                        && devicePolicy == Reporting.SECURITY_LOGGING_ENABLED;
+                return userEnabled || deviceEnabled;
+            }
+            return userEnabled;
+        } else {
+            final Boolean policy = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
+                    PolicyDefinition.SECURITY_LOGGING, enforcingAdmin);
+            return Boolean.TRUE.equals(policy);
+        }
+    }
+
+    private void setSecurityLoggingEnabledInternal(
+            EnforcingAdmin admin, CallerIdentity caller, boolean enabled) {
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            IntegerPolicyValue targetValue = new IntegerPolicyValue(enabled
+                    ? Reporting.SECURITY_LOGGING_ENABLED
+                    : Reporting.SECURITY_LOGGING_DISABLED);
+
+            mDevicePolicyEngine.setOrRemoveLocalPolicy(
+                    getPolicyDefinitionForIdentifier(Reporting.USER_SECURITY_LOGGING),
+                    admin,
+                    caller.getUserId(),
+                    targetValue);
+            if (hasDeviceWideSecurityLoggingCapabilities(caller)) {
+                mDevicePolicyEngine.setOrRemoveGlobalPolicy(
+                        getPolicyDefinitionForIdentifier(Reporting.DEVICE_SECURITY_LOGGING),
+                        admin,
+                        targetValue);
+            }
+        } else {
+            mDevicePolicyEngine.setOrRemoveGlobalPolicy(
+                    PolicyDefinition.SECURITY_LOGGING,
+                    admin,
+                    BooleanPolicyValue.createIfNotFalse(enabled));
+        }
+    }
+
     @Override
     public void setSecurityLoggingEnabled(ComponentName who, String packageName,
             boolean enabled) {
@@ -18100,10 +18216,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
         EnforcingAdmin admin = getEnforcingAdmin(caller);
-        mDevicePolicyEngine.setOrRemoveGlobalPolicy(
-                PolicyDefinition.SECURITY_LOGGING,
-                admin,
-                BooleanPolicyValue.createIfNotFalse(enabled));
+        setSecurityLoggingEnabledInternal(admin, caller, enabled);
         DevicePolicyEventLogger
                 .createEvent(DevicePolicyEnums.SET_SECURITY_LOGGING_ENABLED)
                 .setAdmin(caller.getPackageName())
@@ -18120,15 +18233,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
         if (isSystemUid(caller)) {
             // Settings uses this for privacy transparency.
-            // TODO: create a separate @hidden API for settings.
+            // TODO(b/531915761): create a separate @hidden API for settings.
             return mInjector.securityLogGetLoggingEnabledProperty();
         }
 
         mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
         final EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
-        final Boolean policy = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
-                PolicyDefinition.SECURITY_LOGGING, enforcingAdmin);
-        return Boolean.TRUE.equals(policy);
+        return isSecurityLoggingEnabledInternal(enforcingAdmin, caller);
     }
 
     private void recordSecurityLogRetrievalTime() {
@@ -18207,10 +18318,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     || mDeviceAdmins.areAllUsersAffiliatedWithDevice());
         }
 
-        Boolean policy = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
-                PolicyDefinition.SECURITY_LOGGING, enforcingAdmin);
-
-        if (!Boolean.TRUE.equals(policy)) {
+        if (!isSecurityLoggingEnabledInternal(enforcingAdmin, caller)) {
             Slogf.e(LOG_TAG, "%s hasn't enabled security logging but tries to retrieve logs",
                     caller.getPackageName());
             return null;
@@ -18218,7 +18326,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         recordSecurityLogRetrievalTime();
 
-        List<SecurityEvent> logs = mSecurityLogMonitor.retrieveLogs();
+        List<SecurityEvent> logs;
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            // TODO(b/491048428): Use mSecurityLogMonitor.retrieveLogs(caller.getUserId()) once
+            // the isolated monitor is ready.
+            logs = mSecurityLogMonitor.retrieveLogs();
+        } else {
+            logs = mSecurityLogMonitor.retrieveLogs();
+        }
         DevicePolicyEventLogger
                 .createEvent(DevicePolicyEnums.RETRIEVE_SECURITY_LOGS)
                 .setAdmin(caller.getPackageName())
@@ -21813,6 +21928,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return doesCallerHoldRole(caller, RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT);
     }
 
+    private boolean isCallerDeviceControllerRoleHolder(CallerIdentity caller) {
+        return doesCallerHoldRole(caller, RoleManager.ROLE_DEVICE_CONTROLLER);
+    }
+
     private boolean isCallerSystemSupervisionRoleHolder(CallerIdentity caller) {
         return doesCallerHoldRole(caller, RoleManager.ROLE_SYSTEM_SUPERVISION);
     }
@@ -23846,12 +23965,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
         Integer policy = mDevicePolicyEngine
                 .getGlobalPolicySetByAdmin(getPolicyDefinitionForIdentifier(
-                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER), managingAdmin);
+                        DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER), managingAdmin);
 
         if (policy == null) {
             return true;
         }
-        return policy == MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
+        return policy == DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
     }
 
     /**
@@ -23879,7 +23998,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 mDevicePolicyEngine
                         .getGlobalPoliciesSetByAdmins(
                                 getPolicyDefinitionForIdentifier(
-                                        PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER))
+                                        DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER))
                         .keySet();
 
         for (EnforcingAdmin enforcingAdmin : enforcingAdmins) {
@@ -23901,12 +24020,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Integer currentPolicy =
                 mDevicePolicyEngine.getResolvedPolicy(
                         getPolicyDefinitionForIdentifier(
-                                PolicyIdentifier.MANAGED_ESIM_OUTGOING_TRANSFER),
+                                DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER),
                         USER_ALL);
         if (currentPolicy == null) {
             return true;
         }
-        return currentPolicy == MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
+        return currentPolicy == DeviceRadioState.MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED;
     }
 
     @Override

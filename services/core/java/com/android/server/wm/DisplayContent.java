@@ -347,6 +347,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     final ActivityTaskManagerService mAtmService;
 
+    /** Whether system decorations have been started for this display. */
+    boolean mSystemDecorationsStarted = false;
+
     /**
      * Unique logical identifier of this display.
      *

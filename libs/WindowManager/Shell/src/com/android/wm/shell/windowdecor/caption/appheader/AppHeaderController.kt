@@ -31,6 +31,7 @@ import android.view.WindowInsets
 import android.window.TaskSnapshot
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -50,6 +51,7 @@ import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventE
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.desktopmode.isTaskMaximized
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.FocusTransitionListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -244,13 +246,7 @@ class AppHeaderController(
             )
 
             updateLayoutMenu(startT)
-
-            if (
-                !Flags.enableSkipAppHeaderViewUpdateDuringRecentsTransitions() ||
-                    params.shouldUpdateCaptionView
-            ) {
-                updateViewHolder(hasGlobalFocus = params.hasGlobalFocus)
-            }
+            updateViewHolder(useFocusedStyle = params.latchedGlobalFocusDuringRecents)
 
             notifyCaptionStateChanged()
             return captionLayout
@@ -635,10 +631,17 @@ class AppHeaderController(
     /** Update the view holder for app header. */
     override fun updateViewHolder(
         captionLayoutResult: CaptionRelayoutResult?,
-        hasGlobalFocus: Boolean,
+        useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) =
         traceSection("AppHeaderController#updateViewHolder") {
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "%s: updateViewHolder, captionLayoutResult=%s useFocusedStyle=%b",
+                TAG,
+                captionLayoutResult,
+                useFocusedStyle,
+            )
             val displayId = taskInfo.displayId
             val displayLayout = displayController.getDisplayLayout(displayId) ?: return@traceSection
             viewHolder.bindData(
@@ -646,7 +649,7 @@ class AppHeaderController(
                     taskInfo,
                     isTaskMaximized(taskInfo, displayLayout),
                     inFullImmersive,
-                    hasGlobalFocus,
+                    useFocusedStyle,
                     canOpenLayoutMenu(animatingTaskResizeOrReposition),
                     isVisibleInRecentLayout(),
                 )
@@ -655,7 +658,7 @@ class AppHeaderController(
 
     override fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {
         updateViewHolder(
-            hasGlobalFocus = hasGlobalFocus,
+            useFocusedStyle = hasGlobalFocus,
             animatingTaskResizeOrReposition = animatingTaskResizeOrReposition,
         )
     }

@@ -66,13 +66,6 @@ var moduleFlagInfos = []moduleFlagInfo{
 		include:    false,
 		moduleName: telecom,
 	},
-	moduleFlagInfo{
-		releaseFlag: "RELEASE_CONSCRYPT_NSC",
-		// Do NOT include network-security-config as a non updatable module if the release flag
-		//  is enabled for	 mainline.
-		include:    false,
-		moduleName: networkSecurityConfig,
-	},
 }
 
 // getNonUpdatableModules returns a list of modules that are not yet updatable,

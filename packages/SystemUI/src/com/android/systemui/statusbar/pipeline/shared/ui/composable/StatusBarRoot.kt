@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
 import android.content.Context
 import android.graphics.Rect
+import android.view.Display
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -280,8 +281,11 @@ fun StatusBarRoot(
         rememberViewModel("AppHandleBounds") {
             statusBarViewModel.appHandlesViewModelFactory.create(displayId)
         }
+
+    // TODO: b/532166531 - Re-enable agent icon UI on all displays, not just default display.
+    val shouldShowAgentIconUi = StatusBarAgentIcon.isEnabled && displayId == Display.DEFAULT_DISPLAY
     val agentIconViewModel =
-        if (StatusBarAgentIcon.isEnabled) {
+        if (shouldShowAgentIconUi) {
             rememberViewModel("AgentIconViewModel-statusBar") { agentIconViewModelFactory.create() }
         } else {
             null
@@ -324,7 +328,7 @@ fun StatusBarRoot(
             derivedStateOf { displayCutoutState().location != CutoutLocation.CENTER }
         }
 
-        if (StatusBarAgentIcon.isEnabled || StatusBarHeadline.isEnabled) {
+        if (shouldShowAgentIconUi || StatusBarHeadline.isEnabled) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
         }
@@ -496,7 +500,7 @@ fun StatusBarRoot(
 
         // TODO: b/514310130 - Integrate agenticon as part of a nested STL with headline.
         if (
-            StatusBarAgentIcon.isEnabled &&
+            shouldShowAgentIconUi &&
                 agentIconViewModel != null &&
                 statusBarViewModel.isAgentIconVisible
         ) {

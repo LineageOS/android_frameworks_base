@@ -466,9 +466,6 @@ framework_non_updatable_unbundled_impl_libs = [
 }) + select(release_flag("RELEASE_ONDEVICE_INTELLIGENCE_MODULE"), {
     true: [],
     default: ["framework-ondeviceintelligence-platform.impl"],
-}) + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
-    true: [],
-    default: ["framework-network-security-config.impl"],
 })
 
 // Collection of non updatable unbundled jars. The list here should match
@@ -552,14 +549,9 @@ java_library {
         default: [
             "framework-telecom.stubs.module_lib",
         ],
-    }) + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
-        true: [
-            "framework-conscrypt-nsc.stubs.module_lib",
-        ],
-        default: [
-            "framework-network-security-config.stubs.module_lib",
-        ],
-    }),
+    }) + [
+        "framework-conscrypt-nsc.stubs.module_lib",
+    ],
     compile_dex: false,
     headers_only: true,
 }
@@ -683,9 +675,6 @@ java_library {
     ] + select(release_flag("RELEASE_ONDEVICE_INTELLIGENCE_MODULE"), {
         true: [],
         default: ["framework-ondeviceintelligence-platform-compat-config"],
-    }) + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
-        true: [],
-        default: ["framework-network-security-config-compat-config"],
     }) + select(release_flag("RELEASE_TELECOM_MAINLINE_MODULE"), {
         true: [],
         default: ["framework-telecom-compat-config"],

@@ -56,7 +56,15 @@ flag {
     bug: "410570802"
 }
 
-
+flag {
+    name: "computer_control_system_owned_a11y_proxy"
+    namespace: "virtual_devices"
+    description: "Move ComputerControl accessibility proxy ownership to system"
+    bug: "524223006"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
 
 flag {
     name: "device_aware_ui_mode"

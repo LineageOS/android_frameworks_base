@@ -396,6 +396,16 @@ public abstract class DevicePolicyManagerInternal {
     public abstract void enforceSecurityLoggingPolicy(boolean enabled);
 
     /**
+     * Enforces resolved user-specific security logging policy.
+     */
+    public abstract void enforceUserSecurityLoggingPolicy(int userId, boolean enabled);
+
+    /**
+     * Enforces resolved device-wide security logging policy.
+     */
+    public abstract void enforceDeviceSecurityLoggingPolicy(boolean enabled);
+
+    /**
      * Enforces resolved network logging policy, should only be invoked from device policy engine.
      */
     public abstract void enforceNetworkLoggingPolicy(int userId, boolean enabled);

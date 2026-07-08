@@ -37,6 +37,7 @@ import android.app.admin.StringPolicyValue;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.Branding;
+import android.app.admin.policy.Reporting;
 import android.content.ComponentName;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -171,6 +172,7 @@ public class PolicyMigrator {
     /** Migrates the rest of policies to use policy engine. */
     void migratePoliciesToPolicyEngineLocked() {
         maybeMigrateSecurityLoggingPolicyLocked();
+        maybeMigrateSecurityLoggingPerUserPolicyLocked();
         // ID format: <sdk-int>.<auto_increment_id>.<descriptions>'
         String unmanagedBackupId = "35.1.unmanaged-mode";
         boolean unmanagedMigrated = maybeMigrateRequiredPasswordComplexityLocked(unmanagedBackupId);
@@ -684,8 +686,70 @@ public class PolicyMigrator {
         EnforcingAdmin enforcingAdmin =
                 EnforcingAdmin.createEnterpriseEnforcingAdmin(
                         admin.info.getComponent(), admin.getUserHandle().getIdentifier());
-        mDevicePolicyEngine.setGlobalPolicy(
+        final CompletableFuture<Integer> unused = mDevicePolicyEngine.setGlobalPolicy(
                 PolicyDefinition.SECURITY_LOGGING, enforcingAdmin, new BooleanPolicyValue(true));
+
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            final CompletableFuture<Integer> unused2 = mDevicePolicyEngine.setLocalPolicy(
+                    mDelegate.getPolicyDefinitionForIdentifier(Reporting.USER_SECURITY_LOGGING),
+                    enforcingAdmin,
+                    new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED),
+                    admin.getUserHandle().getIdentifier());
+            final CompletableFuture<Integer> unused3 = mDevicePolicyEngine.setGlobalPolicy(
+                    mDelegate.getPolicyDefinitionForIdentifier(Reporting.DEVICE_SECURITY_LOGGING),
+                    enforcingAdmin,
+                    new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED));
+
+            mDeviceAdmins.getOwners().markSecurityLoggingPerUserMigrated();
+        }
+    }
+
+    private void maybeMigrateSecurityLoggingPerUserPolicyLocked() {
+        if (!Flags.policyStreamliningSecurityLoggingEnabled()) {
+            return;
+        }
+        if (mDeviceAdmins.getOwners().isSecurityLoggingPerUserMigrated()) {
+            return;
+        }
+
+        try {
+            migrateSecurityLoggingPerUserPolicyInternalLocked();
+        } catch (Exception e) {
+            Slog.e(LOG_TAG,
+                    "Failed to properly migrate security logging per-user to policy engine", e);
+        }
+
+        Slog.i(LOG_TAG, "Marking security logging per-user policy migration complete");
+        mDeviceAdmins.getOwners().markSecurityLoggingPerUserMigrated();
+    }
+
+    private void migrateSecurityLoggingPerUserPolicyInternalLocked() {
+        Slog.i(LOG_TAG, "Migrating security logging per-user policy to policy engine");
+        final ActiveAdmin admin =
+                mDeviceAdmins.getDeviceOwnerOrProfileOwnerOfOrganizationOwnedDevice();
+        if (admin == null) {
+            Slog.wtf(LOG_TAG, "Security logging is enabled, but no appropriate admin found");
+            return;
+        }
+        EnforcingAdmin enforcingAdmin =
+                EnforcingAdmin.createEnterpriseEnforcingAdmin(
+                        admin.info.getComponent(), admin.getUserHandle().getIdentifier());
+
+        Boolean enabled = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
+                PolicyDefinition.SECURITY_LOGGING, enforcingAdmin);
+        if (!Boolean.TRUE.equals(enabled)) {
+            Slog.i(LOG_TAG, "Security logs not enabled in DPE, exiting per-user migration");
+            return;
+        }
+        final CompletableFuture<Integer> unused = mDevicePolicyEngine.setLocalPolicy(
+                mDelegate.getPolicyDefinitionForIdentifier(Reporting.USER_SECURITY_LOGGING),
+                enforcingAdmin,
+                new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED),
+                admin.getUserHandle().getIdentifier());
+        final CompletableFuture<Integer> unused2 = mDevicePolicyEngine.setGlobalPolicy(
+                mDelegate.getPolicyDefinitionForIdentifier(Reporting.DEVICE_SECURITY_LOGGING),
+                enforcingAdmin,
+                new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED));
     }
 
     private void migrateUserControlDisabledPackagesLocked() {

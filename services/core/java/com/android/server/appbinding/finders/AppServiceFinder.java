@@ -115,6 +115,24 @@ public abstract class AppServiceFinder<TServiceType, TServiceInterfaceType exten
     }
 
     /**
+     * Called when the persistent connection to the service is established or re-established.
+     *
+     * @param userId The user ID of the connected service.
+     * @param packageName The package name of the connected service.
+     */
+    public void onConnected(int userId, String packageName) {
+    }
+
+    /**
+     * Called when the persistent connection to the service is disconnected.
+     *
+     * @param userId The user ID of the disconnected service.
+     * @param packageName The package name of the disconnected service.
+     */
+    public void onDisconnected(int userId, String packageName) {
+    }
+
+    /**
      * Find the target service from the target app on a given user.
      */
     @Nullable

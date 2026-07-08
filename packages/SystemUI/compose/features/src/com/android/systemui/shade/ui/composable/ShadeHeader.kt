@@ -315,7 +315,7 @@ fun ContentScope.CollapsedShadeHeader(
                     ShadeHighlightChip(
                         isClickable = isSplitShade,
                         clipCircleShape = false,
-                        onClick = viewModel::onSystemIconChipClicked,
+                        onClick = viewModel::onSystemIconsGroupClicked,
                     ) {
                         val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                         StatusIcons(
@@ -565,7 +565,7 @@ fun ContentScope.OverlayShadeHeader(
                     backgroundColor = notificationsHighlight.backgroundColor,
                     hoverBackgroundColor = notificationsHighlight.hoverBackgroundColor,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    onClick = viewModel::onNotificationIconChipClicked,
+                    onClick = viewModel::onNotificationsChipClicked,
                     clickTargetModifier =
                         Modifier.fillMaxHeight().padding(horizontal = horizontalPadding),
                     modifier =
@@ -602,7 +602,7 @@ fun ContentScope.OverlayShadeHeader(
                 ShadeHighlightChip(
                     backgroundColor = quickSettingsHighlight.backgroundColor,
                     hoverBackgroundColor = quickSettingsHighlight.hoverBackgroundColor,
-                    onClick = viewModel::onSystemIconChipClicked,
+                    onClick = viewModel::onQuickSettingsChipClicked,
                     clickTargetModifier =
                         Modifier.fillMaxHeight().padding(horizontal = horizontalPadding),
                     modifier =

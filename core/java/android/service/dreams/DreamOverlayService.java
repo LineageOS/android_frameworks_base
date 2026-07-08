@@ -23,7 +23,10 @@ import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.app.Service;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.res.Resources;
+import android.service.dreams.utils.DreamServiceHelper;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
@@ -32,7 +35,6 @@ import android.view.WindowManager;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
-
 
 /**
  * Basic implementation of for {@link IDreamOverlay} for testing.
@@ -98,6 +100,12 @@ public abstract class DreamOverlayService extends Service {
         @Override
         public void comeToFront() {
             applyToDream(dreamOverlayService -> dreamOverlayService.comeToFront(this));
+        }
+
+        @Override
+        public void triggerDreamSwitcherDialog() {
+            applyToDream(
+                    dreamOverlayService -> dreamOverlayService.triggerDreamSwitcherDialog(this));
         }
 
         @Override
@@ -182,6 +190,19 @@ public abstract class DreamOverlayService extends Service {
         });
     }
 
+    private void triggerDreamSwitcherDialog(OverlayClient client) {
+        mExecutor.execute(
+                () -> {
+                    if (mCurrentClient != client) {
+                        return;
+                    }
+
+                    if (DreamServiceHelper.dreamSwitcherKeyboardEventsEnabled(getResources())) {
+                        triggerDreamSwitcherDialog();
+                    }
+                });
+    }
+
     private static class DreamOverlay extends IDreamOverlay.Stub {
         private final WeakReference<DreamOverlayService> mService;
 
@@ -259,6 +280,13 @@ public abstract class DreamOverlayService extends Service {
      */
     @Hide
     public void onComeToFront() {}
+
+    /**
+     * Overridden by implementations to show the dream switcher dialog triggered by external events
+     * (e.g keyboard confirmation key long press)
+     */
+    @Hide
+    public void triggerDreamSwitcherDialog() {}
 
     /**
      * This method is overridden by implementations to handle when the dream has ended. There may

@@ -281,6 +281,20 @@ constructor(
                 ?.let { recentsTransitionStateTracker.forDisplay(it.displayId) }
                 ?.let { it.isRecentsTransitionRunning() && !it.isSyntheticTransition() } ?: false
 
+    /**
+     * Represents the effective focus state of the app, which latches onto focus during a recents
+     * transition. While a transition is running, focus can be granted (if [hasGlobalFocus] becomes
+     * true) but cannot be taken away. Once the decoration runs through [relayout] after the
+     * transition, this value resets to strictly mirror [hasGlobalFocus]. See [hasGlobalFocus] and
+     * [isRealRecentsTransitionRunning].
+     *
+     * This is used for edge cases where captions need to differentiate between the true focus state
+     * and the visual focus state for styling. For example, an app technically loses focus when
+     * swiping up to recents/overview, but due to the transient nature of the recents screen, its
+     * caption should still be styled as if it were focused.
+     */
+    private var latchedGlobalFocusDuringRecents = false
+
     /** Adds the [dragResizeListener] which gets notified on the task being drag resized. */
     fun addDragResizeListener(dragResizeListener: DragEventListener?) {
         taskDragResizer?.addDragEventListener(dragResizeListener)
@@ -418,13 +432,17 @@ constructor(
                     taskInfo.capturedLinkTimestamp,
                 )
             }
-
+            // Focus can be granted during a recents transition, but not taken away.
+            if (!isRealRecentsTransitionRunning || hasGlobalFocus) {
+                latchedGlobalFocusDuringRecents = hasGlobalFocus
+            }
             val relayoutParams =
                 getRelayoutParams(
                     splitScreenController,
                     applyStartTransactionOnDraw,
                     shouldSetTaskVisibilityPositionAndCrop,
                     hasGlobalFocus,
+                    latchedGlobalFocusDuringRecents,
                     displayExclusionRegion,
                     desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(targetTaskInfo),
                     desktopConfig,
@@ -520,6 +538,7 @@ constructor(
         applyStartTransactionOnDraw: Boolean,
         shouldSetTaskVisibilityPositionAndCrop: Boolean,
         hasGlobalFocus: Boolean,
+        latchedGlobalFocusDuringRecents: Boolean,
         displayExclusionRegion: Region,
         shouldExcludeCaptionFromAppBounds: Boolean,
         desktopConfig: DesktopConfig,
@@ -666,13 +685,6 @@ constructor(
                 true
             }
 
-        // If real recents transition is running, app headers should not be updated to prevent
-        // incorrect color changes due to loss of global focus during transition animations.
-        val skipCaptionViewUpdate =
-            Flags.enableSkipAppHeaderViewUpdateDuringRecentsTransitions() &&
-                captionType == CaptionController.CaptionType.APP_HEADER &&
-                isRealRecentsTransitionRunning
-
         // Force controllers to show caption when dragging
         val forceCaptionShow = Flags.enableDelegateShouldShowCaptionToController() && isDragging
 
@@ -698,11 +710,11 @@ constructor(
             applyStartTransactionOnDraw = applyStartTransactionOnDraw,
             setTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
             hasGlobalFocus = hasGlobalFocus,
+            latchedGlobalFocusDuringRecents = latchedGlobalFocusDuringRecents,
             shouldSetBackground = shouldSetBackground,
             shouldUpdateTaskSurfaceOutline = shouldUpdateTaskSurfaceOutline,
             inSyncWithTransition = inSyncWithTransition,
             isDecorationSurfaceNeeded = isDecorationSurfaceNeeded,
-            shouldUpdateCaptionView = !skipCaptionViewUpdate,
             shouldForceShowCaption = forceCaptionShow,
         )
     }

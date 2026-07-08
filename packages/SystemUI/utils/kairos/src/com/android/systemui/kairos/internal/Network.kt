@@ -54,22 +54,8 @@ internal class Network(
     override val network
         get() = this
 
-    override val compactor = SchedulerImpl {
-        if (it.markedForCompaction) false
-        else {
-            it.markedForCompaction = true
-            true
-        }
-    }
-
-    override val scheduler = SchedulerImpl {
-        if (it.markedForEvaluation) false
-        else {
-            it.markedForEvaluation = true
-            true
-        }
-    }
-
+    override val compactor = CompactionScheduler()
+    override val scheduler = EvaluationScheduler()
     override val transactionStore = TransactionStore()
 
     private val deferScopeImpl = DeferScopeImpl()
@@ -196,26 +182,38 @@ internal class Network(
             )
         }
         coroutineScope {
-            logDuration({ "drain launched outputs" }) { evalLaunchedOutputs(this@coroutineScope) }
+            if (outputsByDispatcher.isNotEmpty()) {
+                logDuration({ "drain launched outputs" }) {
+                    evalLaunchedOutputs(this@coroutineScope)
+                }
+            }
 
             // Invalidate caches
             // Note: this needs to occur before deferred switches
             logDuration({ "clear store" }) { transactionStore.clear() }
             epoch++
             // Perform deferred switches
-            logDuration({ "deferred moves" }, trace = true) {
-                runThenDrainDeferrals { evalMuxMovers(evalScope) }
+            if (muxMovers.isNotEmpty()) {
+                logDuration({ "deferred moves" }, trace = true) {
+                    runThenDrainDeferrals { evalMuxMovers(evalScope) }
+                }
             }
             // Compact depths
-            logDuration({ "compact depths" }, trace = true) {
-                scheduler.drainCompact(currentLogIndent, evalScope)
-                compactor.drainCompact(currentLogIndent, evalScope)
+            if (scheduler.isNotEmpty() || compactor.isNotEmpty()) {
+                logDuration({ "compact depths" }, trace = true) {
+                    scheduler.drainCompact(currentLogIndent, evalScope)
+                    compactor.drainCompact(currentLogIndent, evalScope)
+                }
             }
             // Deactivate nodes with no downstream
-            logDuration({ "deactivations" }, trace = true) { evalDeactivations(evalScope) }
+            if (deactivations.isNotEmpty() || outputDeactivations.isNotEmpty()) {
+                logDuration({ "deactivations" }, trace = true) { evalDeactivations(evalScope) }
+            }
         }
         // Complete any defunct Jobs
-        logDuration({ "complete jobs" }, trace = true) { completeJobs() }
+        if (completedJobs.isNotEmpty()) {
+            logDuration({ "complete jobs" }, trace = true) { completeJobs() }
+        }
     }
 
     private fun completeJobs() {
@@ -270,7 +268,7 @@ internal class Network(
             val toDeactivate = outputDeactivations.removeFirst()
             toDeactivate.onDeactivated()
             toDeactivate.upstream?.removeDownstreamAndDeactivateIfNeeded(
-                downstream = toDeactivate.schedulable,
+                downstream = toDeactivate,
                 evalScope = evalScope,
             )
         }

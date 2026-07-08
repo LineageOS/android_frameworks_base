@@ -446,6 +446,24 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
             )
         }
 
+    @Test
+    fun defaultMessage_mapsToDeviceEntryRestrictionReason_whenNonStrongBiometricsIdleTimeout() =
+        testScope.runTest {
+            val message by collectLastValue(underTest.message)
+
+            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
+            kosmos.fakeTrustRepository.setCurrentUserTrustManaged(false)
+            runCurrent()
+
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(true)
+            runCurrent()
+
+            assertThat(message?.text).isEqualTo(enterCredString)
+            assertThat(message?.secondaryText).isEqualTo(resString(R.string.kg_prompt_auth_timeout))
+        }
+
     private suspend fun TestScope.setupSecureLockDeviceState(
         faceAuthCurrentlyAllowed: Boolean = false,
         faceAuthEnrolledAndEnabled: Boolean = false,
@@ -483,6 +501,7 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
 
         if (secureLockDeviceEnabled) {
             kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(true)
             if (secureLockDeviceBiometricAuthActive) {
                 kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
                 kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
@@ -504,6 +523,9 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
                 )
             }
         } else {
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(
+                false
+            )
             kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceDisabled()
         }
         runCurrent()
@@ -1080,9 +1102,7 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
     private fun assertLockedOutMessage(message: String?) {
         assertThat(message).startsWith(lockedOutString)
         assertThat(message)
-            .contains(
-                resString(com.android.internal.R.string.config_lockscreenLockoutShortlink)
-            )
+            .contains(resString(com.android.internal.R.string.config_lockscreenLockoutShortlink))
     }
 
     companion object {

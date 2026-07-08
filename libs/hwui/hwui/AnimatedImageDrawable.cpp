@@ -30,11 +30,11 @@ namespace hwui_flags = com::android::graphics::hwui::flags;
 
 namespace android {
 
-AnimatedImageDrawable::AnimatedImageDrawable(sk_sp<SkAnimatedImage> animatedImage, size_t bytesUsed,
-                                             SkEncodedImageFormat format)
-        : mSkAnimatedImage(std::move(animatedImage)), mBytesUsed(bytesUsed), mFormat(format) {
-    mTimeToShowNextSnapshot = ms2ns(currentFrameDuration());
-    setStagingBounds(mSkAnimatedImage->getBounds());
+AnimatedImageDrawable::AnimatedImageDrawable(std::unique_ptr<FrameProvider> frameProvider,
+                                             size_t bytesUsed)
+        : mFrameProvider(std::move(frameProvider)), mBytesUsed(bytesUsed) {
+    mTimeToShowNextSnapshot = ms2ns(mFrameProvider->currentFrameDuration());
+    setStagingBounds(mFrameProvider->getBounds());
 }
 
 void AnimatedImageDrawable::syncProperties() {
@@ -112,7 +112,6 @@ bool AnimatedImageDrawable::isDirty(nsecs_t* outDelay) {
         // We have not yet updated mTimeToShowNextSnapshot. Read frame duration
         // directly from mSkAnimatedImage.
         lock.unlock();
-        std::unique_lock imageLock{mImageLock};
         *outDelay = ms2ns(currentFrameDuration());
         return true;
     } else {
@@ -126,16 +125,10 @@ bool AnimatedImageDrawable::isDirty(nsecs_t* outDelay) {
 }
 
 // Only called on the AnimatedImageThread.
-AnimatedImageDrawable::Snapshot AnimatedImageDrawable::decodeNextFrame() {
-    Snapshot snap;
-    int currentDurationMs;
-    {
-        std::unique_lock lock{mImageLock};
-        snap.mDurationMS = adjustFrameDuration(mSkAnimatedImage->decodeNextFrame());
-        snap.mPic = mSkAnimatedImage->makePictureSnapshot();
-        currentDurationMs = snap.mDurationMS;
-    }
+Snapshot AnimatedImageDrawable::decodeNextFrame() {
+    Snapshot snap = mFrameProvider->decodeNextFrame();
 
+    int currentDurationMs = snap.mDurationMS;
     if (mFrameRateHintListener) {
         if (currentDurationMs > 0 && std::abs(currentDurationMs - mLastFrameDurationMs) > 0.1f) {
             float fps = 1000.0f / currentDurationMs;
@@ -148,17 +141,10 @@ AnimatedImageDrawable::Snapshot AnimatedImageDrawable::decodeNextFrame() {
 }
 
 // Only called on the AnimatedImageThread.
-AnimatedImageDrawable::Snapshot AnimatedImageDrawable::reset() {
-    Snapshot snap;
-    int currentDurationMs;
-    {
-        std::unique_lock lock{mImageLock};
-        mSkAnimatedImage->reset();
-        snap.mPic = mSkAnimatedImage->makePictureSnapshot();
-        snap.mDurationMS = currentFrameDuration();
-        currentDurationMs = snap.mDurationMS;
-    }
+Snapshot AnimatedImageDrawable::reset() {
+    Snapshot snap = mFrameProvider->reset();
 
+    int currentDurationMs = snap.mDurationMS;
     if (mFrameRateHintListener) {
         if (currentDurationMs > 0 && std::abs(currentDurationMs - mLastFrameDurationMs) > 0.1f) {
             float fps = 1000.0f / currentDurationMs;
@@ -166,6 +152,7 @@ AnimatedImageDrawable::Snapshot AnimatedImageDrawable::reset() {
         }
     }
     mLastFrameDurationMs = currentDurationMs;
+
     return snap;
 }
 
@@ -185,10 +172,10 @@ void AnimatedImageDrawable::onDraw(SkCanvas* canvas) {
     // canvas' matrix) only uses scale and translate, so it must be invertible.
     SkMatrix matrix;
     SkAutoCanvasRestore acr(canvas, true);
-    handleBounds(&matrix, mSkAnimatedImage->getBounds(), mProperties.mBounds);
+    handleBounds(&matrix, mFrameProvider->getBounds(), mProperties.mBounds);
 
     if (mProperties.mMirrored) {
-        matrix.preTranslate(mSkAnimatedImage->getBounds().width(), 0);
+        matrix.preTranslate(mFrameProvider->getBounds().width(), 0);
         matrix.preScale(-1, 1);
     }
 
@@ -204,24 +191,7 @@ void AnimatedImageDrawable::onDraw(SkCanvas* canvas) {
     const bool starting = mStarting;
     mStarting = false;
 
-    const bool drawDirectly = !mSnapshot.mPic;
-    if (drawDirectly) {
-        // The image is not animating, and never was. Draw directly from
-        // mSkAnimatedImage.
-        if (lazyPaint) {
-            SkMatrix inverse;
-            (void) matrix.invert(&inverse);
-            SkRect r = mProperties.mBounds;
-            inverse.mapRect(&r);
-            canvas->saveLayer(r, &*lazyPaint);
-        }
-
-        std::unique_lock lock{mImageLock};
-        mSkAnimatedImage->draw(canvas);
-        if (!mRunning) {
-            return;
-        }
-    } else if (starting) {
+    if (starting) {
         // The image has animated, and now is being reset. Queue up the first
         // frame, but keep showing the current frame until the first is ready.
         auto& thread = uirenderer::AnimatedImageThread::getInstance();
@@ -255,11 +225,8 @@ void AnimatedImageDrawable::onDraw(SkCanvas* canvas) {
         mNextSnapshot = thread.decodeNextFrame(sk_ref_sp(this));
     }
 
-    if (!drawDirectly) {
-        // No other thread will modify mCurrentSnap so this should be safe to
-        // use without locking.
-        canvas->drawPicture(mSnapshot.mPic, nullptr, lazyPaint ? &*lazyPaint : nullptr);
-    }
+    // Delegate drawing to the provider
+    mFrameProvider->drawSnapshot(canvas, mSnapshot, lazyPaint ? &*lazyPaint : nullptr);
 
     if (finalFrame) {
         if (mEndListener) {
@@ -275,10 +242,10 @@ std::chrono::milliseconds AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
     // canvas' matrix) only uses scale and translate, so it must be invertible.
     SkMatrix matrix;
     SkAutoCanvasRestore acr(canvas, true);
-    handleBounds(&matrix, mSkAnimatedImage->getBounds(), mStagingProperties.mBounds);
+    handleBounds(&matrix, mFrameProvider->getBounds(), mStagingProperties.mBounds);
 
     if (mStagingProperties.mMirrored) {
-        matrix.preTranslate(mSkAnimatedImage->getBounds().width(), 0);
+        matrix.preTranslate(mFrameProvider->getBounds().width(), 0);
         matrix.preScale(-1, 1);
     }
 
@@ -297,26 +264,18 @@ std::chrono::milliseconds AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
     }
 
     if (!mRunning) {
-        // Continue drawing the current frame, and return 0 to indicate no need
-        // to redraw.
-        std::unique_lock lock{mImageLock};
-        canvas->drawDrawable(mSkAnimatedImage.get());
+        mFrameProvider->drawCurrentFrame(canvas);
         return std::chrono::milliseconds(0);
     }
 
     if (mStarting) {
         mStarting = false;
-        int durationMS = 0;
-        {
-            std::unique_lock lock{mImageLock};
-            mSkAnimatedImage->reset();
-            durationMS = currentFrameDuration();
-        }
+        Snapshot snap = mFrameProvider->reset();
         {
             std::unique_lock lock{mSwapLock};
             mLastWallTime = 0;
             // The current time will be added later, below.
-            mTimeToShowNextSnapshot = ms2ns(durationMS);
+            mTimeToShowNextSnapshot = ms2ns(snap.mDurationMS);
         }
     }
 
@@ -339,14 +298,11 @@ std::chrono::milliseconds AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
     }
 
     int durationMS = 0;
-    {
-        std::unique_lock lock{mImageLock};
-        if (update) {
-            durationMS = adjustFrameDuration(mSkAnimatedImage->decodeNextFrame());
-        }
-
-        canvas->drawDrawable(mSkAnimatedImage.get());
+    if (update) {
+        durationMS = mFrameProvider->advanceFrame();
     }
+
+    mFrameProvider->drawCurrentFrame(canvas);
 
     std::unique_lock lock{mSwapLock};
     if (update) {
@@ -372,42 +328,7 @@ SkRect AnimatedImageDrawable::onGetBounds() {
     return SkRectMakeLargest();
 }
 
-int AnimatedImageDrawable::adjustFrameDuration(int durationMs) {
-    if (durationMs == SkAnimatedImage::kFinished) {
-        return SkAnimatedImage::kFinished;
-    }
-
-    if (mFormat == SkEncodedImageFormat::kGIF) {
-        // Match Chrome & Firefox behavior that gifs with a duration <= 10ms is bumped to 100ms
-        return durationMs <= 10 ? 100 : durationMs;
-    }
-    return durationMs;
-}
-
 int AnimatedImageDrawable::currentFrameDuration() {
-    return adjustFrameDuration(mSkAnimatedImage->currentFrameDuration());
-}
-
-bool AnimatedImageDrawable::getFilterBitmap() const {
-    const SkFilterMode kFilterBitmap = mSkAnimatedImage->getFilterMode();
-    if (kFilterBitmap == SkFilterMode::kLinear) {
-        return true;
-    }
-    return false;
-}
-
-bool AnimatedImageDrawable::setFilterBitmap(bool filterBitmap) {
-    if (filterBitmap) {
-        if (mSkAnimatedImage->getFilterMode() == SkFilterMode::kLinear) {
-            return false;
-        }
-        mSkAnimatedImage->setFilterMode(SkFilterMode::kLinear);
-    } else {
-        if (mSkAnimatedImage->getFilterMode() == SkFilterMode::kNearest) {
-            return false;
-        }
-        mSkAnimatedImage->setFilterMode(SkFilterMode::kNearest);
-    }
-    return true;
+    return mFrameProvider->currentFrameDuration();
 }
 }  // namespace android

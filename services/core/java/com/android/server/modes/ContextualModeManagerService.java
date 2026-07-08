@@ -552,6 +552,8 @@ public final class ContextualModeManagerService extends SystemService {
             return;
         }
         if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
+            // Warm up reference to avoid lazy-init deadlock on binder thread
+            getNotificationManagerInternal();
             mZenModeHelper.onSystemReady();
             final List<UserInfo> activeUsers = mUserManagerInternal.getUsers(
                     USER_FILTER_WITH_ALL_COMPLETE_USERS);

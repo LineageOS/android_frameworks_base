@@ -136,6 +136,13 @@ flag {
 
 flag {
     namespace: "personal_context"
+    name: "local_service_executor"
+    description: "Runs all LocalService methods on the executor"
+    bug: "520066113"
+}
+
+flag {
+    namespace: "personal_context"
     name: "per_app_setting_resource_default"
     description: "Use resource config for default per-app personal context mode"
     bug: "517542127"

@@ -17,6 +17,8 @@
 package com.android.wm.shell.windowdecor
 
 import com.android.wm.shell.shared.annotations.ExternalThread
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandlePositionCallback
+import java.util.concurrent.Executor
 
 /**
  * Interface used to notify window decorations about status bar events.
@@ -36,4 +38,10 @@ interface WindowDecorations {
      * @param y the absolute Y coordinate of the hover event in window coordinates
      */
     fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float)
+
+    /** Adds a listener to be notified when the position of app handles changes. */
+    fun addAppHandlePositionListener(sysuiExecutor: Executor, listener: AppHandlePositionCallback)
+
+    /** Removes a previously registered app handle position listener. */
+    fun removeAppHandlePositionListener(listener: AppHandlePositionCallback)
 }

@@ -79,7 +79,7 @@ public class OutboundHandoffRequestHandlerTest extends TaskContinuityTest {
                         eq(associationId),
                         eq(
                                 new TaskContinuityMessage.Builder()
-                                        .setHandoffRequestMessage(new HandoffRequestMessage(taskId))
+                                        .setData(new HandoffRequestMessage(taskId))
                                         .build()));
 
         // Simulate a response message.
@@ -152,7 +152,7 @@ public class OutboundHandoffRequestHandlerTest extends TaskContinuityTest {
                         eq(associationId),
                         eq(
                                 new TaskContinuityMessage.Builder()
-                                        .setHandoffRequestMessage(new HandoffRequestMessage(taskId))
+                                        .setData(new HandoffRequestMessage(taskId))
                                         .build()));
     }
 

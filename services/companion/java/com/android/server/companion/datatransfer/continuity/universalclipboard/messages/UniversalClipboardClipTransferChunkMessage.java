@@ -16,22 +16,37 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
+import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNIVERSAL_CLIPBOARD_CHUNK;
+
 import android.annotation.NonNull;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Objects;
 
 public record UniversalClipboardClipTransferChunkMessage(
-        @NonNull String transferId, int chunkId, @NonNull byte[] chunkContent) implements Proto {
+        @NonNull String transferId, int chunkId, @NonNull byte[] chunkContent)
+        implements TaskContinuityMessage.Data {
 
     public UniversalClipboardClipTransferChunkMessage {
         Objects.requireNonNull(transferId);
         Objects.requireNonNull(chunkContent);
+    }
+
+    @Override
+    public int getDataField() {
+        return (int)
+                android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_TRANSFER_CHUNK;
+    }
+
+    @Override
+    public int getTypeForMetrics() {
+        return TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNIVERSAL_CLIPBOARD_CHUNK;
     }
 
     public static class Builder extends Proto.Builder<UniversalClipboardClipTransferChunkMessage> {

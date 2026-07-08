@@ -51,7 +51,7 @@ fun <T : AppRecord> AppListPage(
     matchAnyUserForAdmin: Boolean = false,
     noItemMessage: String? = null,
     moreOptions: @Composable MoreOptionsScope.() -> Unit = {},
-    header: @Composable () -> Unit = {},
+    header: (@Composable () -> Unit)? = null,
     footer: @Composable () -> Unit = {},
     appList: @Composable AppListInput<T>.() -> Unit = { AppList() },
     supportProfiles: Boolean = true,

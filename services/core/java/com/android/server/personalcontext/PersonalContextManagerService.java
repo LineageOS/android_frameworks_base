@@ -2017,11 +2017,24 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public boolean isPersonalContextServiceEnabledForPackage(
                 String packageName, @UserIdInt int userId) {
-            return isPersonalContextModeEnabled(packageName, Process.myUid(), userId);
+            if (Flags.localServiceExecutor()) {
+                try {
+                    return mExecutor
+                            .submit(
+                                    () ->
+                                            isPersonalContextModeEnabled(
+                                                    packageName, Process.myUid(), userId))
+                            .get();
+                } catch (InterruptedException | ExecutionException e) {
+                    Slog.e(TAG, "Exception while executing isPersonalContextModeEnabled");
+                    return false;
+                }
+            } else {
+                return isPersonalContextModeEnabled(packageName, Process.myUid(), userId);
+            }
         }
 
-        @Override
-        public void onNotificationEvent(@NonNull NotificationEvent event) {
+        private void handleNotificationEvent(@NonNull NotificationEvent event) {
             final StatusBarNotification sbn = getSbnFromNotificationEvent(event);
             if (sbn == null) {
                 Slog.e(TAG, "Could not get SBN from notification event.");
@@ -2077,7 +2090,15 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         @Override
-        public void onTextClassifyRequest(
+        public void onNotificationEvent(@NonNull NotificationEvent event) {
+            if (Flags.localServiceExecutor()) {
+                mExecutor.execute(() -> handleNotificationEvent(event));
+            } else {
+                handleNotificationEvent(event);
+            }
+        }
+
+        private void handleTextClassifyRequest(
                 int userId, String sessionId, @NonNull TextClassification.Request request) {
             final UserState userState = getUserStateSynchronized(userId);
             if (userState == null) {
@@ -2116,7 +2137,16 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         @Override
-        public void publishTriggeringHint(@NonNull Set<ContextHint> hints,
+        public void onTextClassifyRequest(
+                int userId, String sessionId, @NonNull TextClassification.Request request) {
+            if (Flags.localServiceExecutor()) {
+                mExecutor.execute(() -> handleTextClassifyRequest(userId, sessionId, request));
+            } else {
+                handleTextClassifyRequest(userId, sessionId, request);
+            }
+        }
+
+        private void handleTriggeringHint(@NonNull Set<ContextHint> hints,
                 @Nullable Set<RenderToken> renderTokens, int userId) {
             if (Flags.surfaceBasedWorkflows()) {
                 startHintProcessingWorkflow(
@@ -2135,6 +2165,19 @@ public class PersonalContextManagerService extends SystemService {
                         hints,
                         renderTokens,
                         Collections.emptySet());
+            }
+        }
+
+        @Override
+        public void publishTriggeringHint(
+                @NonNull Set<ContextHint> hints,
+                @Nullable Set<RenderToken> renderTokens,
+                int userId) {
+            if (Flags.localServiceExecutor()) {
+                mExecutor.execute(
+                        () -> handleTriggeringHint(hints, renderTokens, userId));
+            } else {
+                handleTriggeringHint(hints, renderTokens, userId);
             }
         }
 

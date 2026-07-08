@@ -3560,6 +3560,11 @@ class Task extends TaskFragment {
         info.parentTaskId = parentTask != null && parentTask.mCreatedByOrganizer
                 ? parentTask.mTaskId
                 : INVALID_TASK_ID;
+        if (parentTask != null && parentTask.mCreatedByOrganizer) {
+            info.parentTaskHasNoContent = parentTask.getTopNonFinishingActivity() == null;
+        } else {
+            info.parentTaskHasNoContent = false;
+        }
         info.isFocused = isFocused();
         info.isInteractive = isInteractive();
         info.isVisible = hasVisibleChildren();
@@ -3755,6 +3760,9 @@ class Task extends TaskFragment {
             // ActivityRecord#setVisibleRequested will invoke onProcessActivityStateChanged
             // to update the change to WindowProcessController#mActivityStateFlags.
             mLayerRank = Task.LAYER_RANK_INVISIBLE;
+            // If the task is no longer visible requested, notify the controller to cancel
+            // any in-flight transition defer blocks that were waiting for this task.
+            sendTaskInvisibleRequestedIfNeeded();
         }
         return true;
     }
@@ -3767,7 +3775,18 @@ class Task extends TaskFragment {
         final TaskFragment childOrganizedTf =
                 getTaskFragment(TaskFragment::isOrganizedTaskFragment);
         if (childOrganizedTf != null) {
-            childOrganizedTf.sendTaskFragmentParentInfoChanged();
+            childOrganizedTf.sendTaskFragmentParentInfoChanged(this);
+        }
+    }
+
+    void sendTaskInvisibleRequestedIfNeeded() {
+        if (!isLeafTask()) {
+            return;
+        }
+        final TaskFragment childOrganizedTf =
+                getTaskFragment(TaskFragment::isOrganizedTaskFragment);
+        if (childOrganizedTf != null) {
+            childOrganizedTf.sendTaskInvisibleRequested(this);
         }
     }
 

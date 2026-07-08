@@ -22,6 +22,9 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     -->
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    <uses-permission android:name="android.permission.READ_DREAM_STATE" />
+    <uses-permission android:name="android.permission.WRITE_DREAM_STATE" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
     <application android:debuggable="true"
                  android:testOnly="true">
@@ -30,7 +33,8 @@
 
         <service
             android:name="com.android.server.dreams.TestDreamService"
-            android:exported="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_DREAM_SERVICE"
             android:label="Test Dream" >
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />

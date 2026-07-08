@@ -507,6 +507,16 @@ flag {
 }
 
 flag {
+    name: "enable_app_bubble_drag_mime_validation"
+    namespace: "multitasking"
+    description: "Validate drag mime type before extracting shortcut info when dropping on bubble bar"
+    bug: "517379450"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_mt_proactive_nudge"
     namespace: "multitasking"
     description: "Shows nudges for the user to enter different multitasking windowing modes"

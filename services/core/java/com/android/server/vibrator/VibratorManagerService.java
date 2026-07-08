@@ -427,9 +427,28 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
     }
 
+    /**
+     * Returns the list of vibrator IDs available on the device.
+     */
     @Override // Binder call
     public int[] getVibratorIds() {
         int[] vibratorIds = mVibratorManager.getVibratorIds();
+        return Arrays.copyOf(vibratorIds, vibratorIds.length);
+    }
+
+    /**
+     * Returns the target vibrator IDs for default single-vibrator haptics.
+     * When primary routing is active, returns the primary vibrator ID.
+     *
+     * <p>Queries {@link DeviceAdapter} to retrieve target vibrator IDs from the
+     * system server's centralized device state and routing policy.
+     */
+    @Override // Binder call
+    public int[] getTargetVibratorIds() {
+        int[] vibratorIds = mDeviceAdapter.getTargetVibratorIds();
+        if (vibratorIds == null) {
+            return new int[0];
+        }
         return Arrays.copyOf(vibratorIds, vibratorIds.length);
     }
 
@@ -625,7 +644,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                     "performHapticFeedbackWithEffect; vibration absent for constant " + constant);
             return null;
         }
-        CombinedVibration vib = CombinedVibration.createParallel(effect);
+        CombinedVibration vib = CombinedVibration.createDefault(effect);
         VibratorFrameworkStatsLogger.logPerformHapticsFeedbackIfKeyboard(uid, constant);
         return vibrateWithoutPermissionCheck(uid, deviceId, opPkg, vib, attrs, reason, token);
     }
@@ -1848,7 +1867,13 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         SparseArray<VibrationEffect> effects;
         if (effect instanceof CombinedVibration.Mono) {
             VibrationEffect syncedEffect = ((CombinedVibration.Mono) effect).getEffect();
-            effects = applyToAllVibratorsLocked(unused -> syncedEffect);
+            effects = new SparseArray<>();
+            // Use DeviceAdapter to resolve target vibrator IDs. This ensures default Mono
+            // always-on effects respect the primary motor routing configuration instead of
+            // broadcasting to all available motors.
+            for (int vibratorId : mDeviceAdapter.getTargetVibratorIds(effect)) {
+                effects.put(vibratorId, syncedEffect);
+            }
         } else if (effect instanceof CombinedVibration.Stereo) {
             effects = ((CombinedVibration.Stereo) effect).getEffects();
         } else {
@@ -2805,8 +2830,9 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
     }
 
+    @VisibleForTesting
     @Nullable
-    private VibratorInfo getCombinedVibratorInfo() {
+    VibratorInfo getCombinedVibratorInfo() {
         synchronized (mLock) {
             // This is only initialized at system ready, when all vibrator infos are fully loaded.
             return mCombinedVibratorInfo;

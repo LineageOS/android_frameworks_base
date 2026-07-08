@@ -26,6 +26,11 @@ import android.service.dreams.DreamService;
 public class TestDreamService extends DreamService {
     private KeyguardManager mKeyguardManager;
     private boolean mWakeUpCalled = false;
+    private static boolean sInteractive = false;
+
+    public static void setInteractiveStatic(boolean interactive) {
+        sInteractive = interactive;
+    }
 
     public TestDreamService() {
         super();
@@ -63,6 +68,12 @@ public class TestDreamService extends DreamService {
 
     public boolean wakeUpCalled() {
         return mWakeUpCalled;
+    }
+
+    @Override
+    public void onDreamingStarted() {
+        super.onDreamingStarted();
+        setInteractive(sInteractive);
     }
 
     public void resetWakeUpCalled() {

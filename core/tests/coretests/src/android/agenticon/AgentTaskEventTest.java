@@ -58,7 +58,9 @@ public class AgentTaskEventTest {
 
     @Test
     public void testBuilder_validActivityPendingIntent_succeeds() {
-        AgentTaskEvent event = new AgentTaskEvent.Builder("test", mActivityPendingIntent).build();
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
+                .setClickAction(mActivityPendingIntent)
+                .build();
         assertNotNull(event);
         assertEquals(mActivityPendingIntent, event.getClickAction());
     }
@@ -66,27 +68,16 @@ public class AgentTaskEventTest {
     @Test
     public void testBuilder_invalidBroadcastPendingIntent_throwsException() {
         assertThrows(IllegalArgumentException.class, () -> {
-            new AgentTaskEvent.Builder("test", mBroadcastPendingIntent);
-        });
-    }
-
-    @Test
-    public void testBuilder_setClickAction_validActivity_succeeds() {
-        AgentTaskEvent.Builder builder = new AgentTaskEvent.Builder("test", mActivityPendingIntent);
-        builder.setClickAction(mActivityPendingIntent);
-    }
-
-    @Test
-    public void testBuilder_setClickAction_invalidBroadcast_throwsException() {
-        AgentTaskEvent.Builder builder = new AgentTaskEvent.Builder("test", mActivityPendingIntent);
-        assertThrows(IllegalArgumentException.class, () -> {
-            builder.setClickAction(mBroadcastPendingIntent);
+            new AgentTaskEvent.Builder("test")
+                    .setClickAction(mBroadcastPendingIntent);
         });
     }
 
     @Test
     public void testParcelable() {
-        AgentTaskEvent event = new AgentTaskEvent.Builder("test", mActivityPendingIntent).build();
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
+                .setClickAction(mActivityPendingIntent)
+                .build();
 
         Parcel parcel = Parcel.obtain();
         event.writeToParcel(parcel, 0);
@@ -111,7 +102,7 @@ public class AgentTaskEventTest {
                 Bitmap.createBitmap(maxSize * ratioIcon, maxSize, Bitmap.Config.ARGB_8888)
         );
 
-        AgentTaskEvent event = new AgentTaskEvent.Builder("test", mActivityPendingIntent)
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
                 .setIcon(largeIcon)
                 .setTextBackground(largeIconBackground)
                 .build();
@@ -135,7 +126,7 @@ public class AgentTaskEventTest {
         Icon backgroundIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
         Icon sideIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
 
-        AgentTaskEvent event = new AgentTaskEvent.Builder("test", mActivityPendingIntent)
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
                 .setTextBackground(backgroundIcon)
                 .setIcon(sideIcon)
                 .build();

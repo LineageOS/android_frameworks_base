@@ -171,7 +171,7 @@ public class AppZygote {
             @Nullable String[] zygoteArgs) {
         try {
             return getProcess().getZygoteProcess().start(processClass,
-                    niceName, uid, uid, gids, runtimeFlags, mountExternal,
+                    niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
                     targetSdkVersion, seInfo, abi, instructionSet,
                     appDataDir, null, packageName,
                     /*zygotePolicyFlags=*/ ZYGOTE_POLICY_FLAG_EMPTY, isTopApp,
@@ -189,7 +189,7 @@ public class AppZygote {
         Log.w(LOG_TAG, "retry starting process " + niceName);
         stopZygote();
         return getProcess().getZygoteProcess().start(processClass,
-                niceName, uid, uid, gids, runtimeFlags, mountExternal,
+                niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
                 targetSdkVersion, seInfo, abi, instructionSet,
                 appDataDir, null, packageName,
                 /*zygotePolicyFlags=*/ ZYGOTE_POLICY_FLAG_EMPTY, isTopApp,

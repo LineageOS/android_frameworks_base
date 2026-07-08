@@ -10562,6 +10562,51 @@ public final class Settings {
         public static final String MIRROR_BUILT_IN_DISPLAY = "mirror_built_in_display";
 
         /**
+         * Navigation bar mode for external displays: Auto.
+         *
+         * Show when touchpad is unavailable or built-in display has gesture navigation OFF.
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE
+         */
+        @Hide
+        public static final int EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO = 0;
+
+        /**
+         * Navigation bar mode for external displays: Always.
+         *
+         * Always show 3-button navigation on external displays.
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE
+         */
+        @Hide
+        public static final int EXTERNAL_DISPLAY_NAVBAR_MODE_ALWAYS = 1;
+
+        /**
+         * Navigation bar mode for external displays: Never.
+         *
+         * Never show 3-button navigation on external displays.
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE
+         */
+        @Hide
+        public static final int EXTERNAL_DISPLAY_NAVBAR_MODE_NEVER = 2;
+
+        /**
+         * Navigation bar mode for external displays.
+         *
+         * <p>Values:
+         * 0 - Auto (Show when touchpad is unavailable or built-in display gesture navigation OFF)
+         * 1 - Always (Always show 3-button navigation on external displays)
+         * 2 - Never (Never show 3-button navigation on external displays)
+         *
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE_AUTO
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE_ALWAYS
+         * @see #EXTERNAL_DISPLAY_NAVBAR_MODE_NEVER
+         */
+        @Hide
+        public static final String EXTERNAL_DISPLAY_NAVBAR_MODE = "external_display_navbar_mode";
+
+        /**
          * Whether to include the default display in the display topology.
          *
          * Note that this value is used for projected mode.
@@ -22707,6 +22752,20 @@ public final class Settings {
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT =
             "android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT";
+
+    /**
+     * Activity Action: Show screen for controlling if the app specified in the data URI of the
+     * intent has MANAGE_ASSISTANT_AUDIO special app access.
+     * <p>
+     * Input: The Intent's data URI MUST specify the application package name whose ability of
+     * managing assistant audio you want to control. For example "package:com.my.app".
+     * <p>
+     * Output: Nothing.
+     */
+    @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL)
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_MANAGE_ASSISTANT_AUDIO =
+            "android.settings.MANAGE_ASSISTANT_AUDIO";
 
     /**
      * Broadcast Action: A request to have the system feedback handler app collect and send

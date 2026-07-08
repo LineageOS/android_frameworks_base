@@ -16,11 +16,14 @@
 
 package com.android.server.companion.datatransfer.continuity.handoff.messages;
 
+import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_TASK_STACK_BROADCAST;
+
 import android.annotation.NonNull;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -29,10 +32,20 @@ import java.util.Objects;
 
 /** Deserialized version of the {@link TaskStackBroadcastMessage} proto. */
 public record TaskStackBroadcastMessage(@NonNull List<RemoteTaskInfo> remoteTasks)
-        implements Proto {
+        implements TaskContinuityMessage.Data {
 
     public TaskStackBroadcastMessage {
         Objects.requireNonNull(remoteTasks);
+    }
+
+    @Override
+    public int getDataField() {
+        return (int) android.companion.TaskContinuityMessage.TASK_STACK_BROADCAST;
+    }
+
+    @Override
+    public int getTypeForMetrics() {
+        return TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_TASK_STACK_BROADCAST;
     }
 
     public static class Builder extends Proto.Builder<TaskStackBroadcastMessage> {

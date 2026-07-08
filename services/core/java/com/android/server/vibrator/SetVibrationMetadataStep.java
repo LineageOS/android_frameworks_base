@@ -62,7 +62,7 @@ final class SetVibrationMetadataStep extends Step {
             }
         } else {
             // Mono playbacks (and other non-stereo fallback effects) do not contain any inherent
-            // physical vibrator routing mappings inside the effect structure. We set vibratorMask
+            // vibrator routing mappings inside the effect structure. We set vibratorMask
             // to 0 (the defined VINTF wildcard value) to instruct the HAL to apply this metadata
             // context globally to all active vibrators in the session.
             VibrationMetadata m = new VibrationMetadata();

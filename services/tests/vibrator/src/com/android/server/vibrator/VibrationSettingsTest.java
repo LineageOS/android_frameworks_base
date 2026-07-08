@@ -1121,4 +1121,15 @@ public class VibrationSettingsTest {
         return batteryIntent;
     }
 
+    @Test
+    public void shouldFallbackToOnOffDirectly_defaultFalse() {
+        assertFalse(mVibrationSettings.shouldFallbackToOnOffDirectly());
     }
+
+    @Test
+    public void shouldFallbackToOnOffDirectly_reflectsConfig() {
+        mVibrationConfigBuilder.setHapticsFallbackToOnOffDirectly(true);
+        createSystemReadyVibrationSettings();
+        assertTrue(mVibrationSettings.shouldFallbackToOnOffDirectly());
+    }
+}

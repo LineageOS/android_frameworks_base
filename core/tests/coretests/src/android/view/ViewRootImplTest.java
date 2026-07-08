@@ -42,10 +42,10 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
+import static android.view.flags.Flags.FLAG_ATOMIC_TRAVERSAL_BARRIER;
 import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
-import static android.view.flags.Flags.FLAG_ATOMIC_TRAVERSAL_BARRIER;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 
@@ -89,6 +89,7 @@ import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
 import android.os.Binder;
+import android.os.SystemClock;
 import android.os.VibrationAttributes;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -2591,6 +2592,7 @@ public class ViewRootImplTest {
     private void attachViewToWindow(View view) {
         WindowManager.LayoutParams wmlp = new WindowManager.LayoutParams(TYPE_APPLICATION_OVERLAY);
         wmlp.token = new Binder(); // Set a fake token to bypass 'is your activity running' check
+        wmlp.setCanChangeGlobalTouchMode(true);
 
         sInstrumentation.runOnMainSync(() -> {
             WindowManager wm = sContext.getSystemService(WindowManager.class);
@@ -2975,5 +2977,195 @@ public class ViewRootImplTest {
         } finally {
             sInstrumentation.runOnMainSync(() -> ViewRootImpl.removeConfigCallback(callback));
         }
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_HW_ROTARY_NAVIGATION)
+    public void testRotaryFocusNavigation_exitsTouchModeFirst() throws Throwable {
+        final Context context = sContext;
+        ViewConfiguration mockConfig = mock(ViewConfiguration.class);
+        when(mockConfig.isFocusNavigationEnabled(anyInt(), anyInt(), anyInt())).thenReturn(true);
+        // Set accumulation threshold to "1".
+        when(mockConfig.getFocusTraversalThreshold(anyInt(), anyInt(), anyInt())).thenReturn(1);
+        ViewConfiguration.setInstanceForTesting(context, mockConfig);
+        try {
+            final LinearLayout layout = new LinearLayout(context);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            final View view1 = new View(context);
+            view1.setFocusable(true);
+            final View view2 = new View(context);
+            view2.setFocusable(true);
+            layout.addView(view1, new LinearLayout.LayoutParams(100, 100));
+            layout.addView(view2, new LinearLayout.LayoutParams(100, 100));
+
+            mView = layout;
+            attachViewToWindow(layout);
+            waitForWindowFocus(true);
+            final ViewRootImpl vri = layout.getViewRootImpl();
+            // Start with touch mode.
+            sInstrumentation.setInTouchMode(true);
+            waitForTouchMode(true);
+
+            sInstrumentation.runOnMainSync(() -> {
+                view1.setFocusableInTouchMode(true);
+                view2.setFocusableInTouchMode(true);
+                vri.windowFocusChanged(true);
+                view1.requestFocus();
+                layout.measure(View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
+                layout.layout(0, 0, 200, 200);
+            });
+            sInstrumentation.waitForIdleSync();
+            assertTrue("view1 should be focused", view1.isFocused());
+            assertTrue("Should start in touch mode", view1.isInTouchMode());
+
+            // First event: should exit touch mode but NOT navigate focus.
+            final MotionEvent event1 = createRotaryEvent(-1.0f);
+            sInstrumentation.runOnMainSync(() -> {
+                vri.dispatchInputEvent(event1);
+            });
+            waitForTouchMode(false);
+            assertFalse("Should exit touch mode", view1.isInTouchMode());
+            assertTrue("view1 should still be focused", view1.isFocused());
+
+            // Second event: should now navigate focus since we are already in non-touch mode.
+            final MotionEvent event2 = createRotaryEvent(-1.0f);
+            sInstrumentation.runOnMainSync(() -> {
+                vri.dispatchInputEvent(event2);
+            });
+            sInstrumentation.waitForIdleSync();
+
+            sInstrumentation.runOnMainSync(() -> {
+                assertTrue("view2 should be focused after second event", view2.isFocused());
+            });
+        } finally {
+            ViewConfiguration.resetCacheForTesting();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_HW_ROTARY_NAVIGATION)
+    public void testRotaryFocusNavigation_directNavigationWhenNotInTouchMode() throws Throwable {
+        final Context context = sContext;
+        ViewConfiguration mockConfig = mock(ViewConfiguration.class);
+        when(mockConfig.isFocusNavigationEnabled(anyInt(), anyInt(), anyInt())).thenReturn(true);
+        // Set accumulation threshold to "1".
+        when(mockConfig.getFocusTraversalThreshold(anyInt(), anyInt(), anyInt())).thenReturn(1);
+        ViewConfiguration.setInstanceForTesting(context, mockConfig);
+        try {
+            final LinearLayout layout = new LinearLayout(context);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            final View view1 = new View(context);
+            view1.setFocusable(true);
+            final View view2 = new View(context);
+            view2.setFocusable(true);
+            layout.addView(view1, new LinearLayout.LayoutParams(100, 100));
+            layout.addView(view2, new LinearLayout.LayoutParams(100, 100));
+
+            mView = layout;
+            attachViewToWindow(layout);
+            waitForWindowFocus(true);
+            final ViewRootImpl vri = layout.getViewRootImpl();
+
+            sInstrumentation.runOnMainSync(() -> {
+                view1.setFocusableInTouchMode(true);
+                view2.setFocusableInTouchMode(true);
+                vri.windowFocusChanged(true);
+                view1.requestFocus();
+                layout.measure(View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
+                layout.layout(0, 0, 200, 200);
+            });
+            sInstrumentation.waitForIdleSync();
+            // Start with non touch mode.
+            sInstrumentation.setInTouchMode(false);
+            waitForTouchMode(false);
+
+            assertTrue("view1 should be focused", view1.isFocused());
+            assertFalse("Should start in non-touch mode", view1.isInTouchMode());
+
+            // First event: should navigate immediately because we are already in non-touch mode.
+            final MotionEvent event = createRotaryEvent(-1.0f);
+            sInstrumentation.runOnMainSync(() -> {
+                vri.dispatchInputEvent(event);
+            });
+            sInstrumentation.waitForIdleSync();
+
+            sInstrumentation.runOnMainSync(() -> {
+                // make sure focus check is on main thread because mPrivateFlags is non-volatile,
+                // so its value update on testing thread is flaky.
+                assertTrue("view2 should be focused immediately", view2.isFocused());
+            });
+        } finally {
+            ViewConfiguration.resetCacheForTesting();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_HW_ROTARY_NAVIGATION)
+    public void testRotaryFocusNavigation_whenHwNavDisabled_doesNotNavigate() throws Throwable {
+        final Context context = sContext;
+        ViewConfiguration mockConfig = mock(ViewConfiguration.class);
+        // Disable HW Nav.
+        when(mockConfig.isFocusNavigationEnabled(anyInt(), anyInt(), anyInt())).thenReturn(false);
+        when(mockConfig.getFocusTraversalThreshold(anyInt(), anyInt(), anyInt())).thenReturn(1);
+        ViewConfiguration.setInstanceForTesting(context, mockConfig);
+        try {
+            final LinearLayout layout = new LinearLayout(context);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            final View view1 = new View(context);
+            view1.setFocusable(true);
+            final View view2 = new View(context);
+            view2.setFocusable(true);
+            layout.addView(view1, new LinearLayout.LayoutParams(100, 100));
+            layout.addView(view2, new LinearLayout.LayoutParams(100, 100));
+
+            mView = layout;
+            attachViewToWindow(layout);
+            waitForWindowFocus(true);
+            final ViewRootImpl vri = layout.getViewRootImpl();
+
+            sInstrumentation.runOnMainSync(() -> {
+                view1.setFocusableInTouchMode(true);
+                view2.setFocusableInTouchMode(true);
+                vri.windowFocusChanged(true);
+                view1.requestFocus();
+                layout.measure(View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
+                layout.layout(0, 0, 200, 200);
+            });
+            sInstrumentation.waitForIdleSync();
+            sInstrumentation.setInTouchMode(false);
+            waitForTouchMode(false);
+
+            assertTrue("view1 should be focused", view1.isFocused());
+
+            // Dispatch a rotary event when isFocusNavigationEnabled is false.
+            final MotionEvent event = createRotaryEvent(-1.0f);
+            sInstrumentation.runOnMainSync(() -> {
+                vri.dispatchInputEvent(event);
+            });
+            sInstrumentation.waitForIdleSync();
+
+            assertTrue("view1 should still be focused", view1.isFocused());
+            assertFalse("view2 should not be focused", view2.isFocused());
+        } finally {
+            ViewConfiguration.resetCacheForTesting();
+        }
+    }
+
+    private MotionEvent createRotaryEvent(float scrollValue) {
+        final long eventTime = SystemClock.uptimeMillis();
+        final MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[1];
+        props[0] = new MotionEvent.PointerProperties();
+        props[0].id = 0;
+        final MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[1];
+        coords[0] = new MotionEvent.PointerCoords();
+        coords[0].setAxisValue(MotionEvent.AXIS_SCROLL, scrollValue);
+
+        return MotionEvent.obtain(0 /* downTime */, eventTime, MotionEvent.ACTION_SCROLL,
+                1 /* pointerCount */, props, coords, 0 /* metaState */, 0 /* buttonState */,
+                0f /* xPrecision */, 0f /* yPrecision */, 0 /* deviceId */,
+                0 /* edgeFlags */, InputDevice.SOURCE_ROTARY_ENCODER, 0 /* flags */);
     }
 }

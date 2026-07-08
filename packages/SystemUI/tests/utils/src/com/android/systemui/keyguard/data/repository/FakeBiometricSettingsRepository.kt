@@ -85,6 +85,14 @@ class FakeBiometricSettingsRepository @Inject constructor() : BiometricSettingsR
         _authFlags.value = value
     }
 
+    private val _isNonStrongBiometricExplicitlyDisallowed = MutableStateFlow(false)
+    override val isNonStrongBiometricExplicitlyDisallowed: StateFlow<Boolean>
+        get() = _isNonStrongBiometricExplicitlyDisallowed
+
+    fun setIsNonStrongBiometricExplicitlyDisallowed(value: Boolean) {
+        _isNonStrongBiometricExplicitlyDisallowed.value = value
+    }
+
     fun setIsFingerprintAuthEnrolledAndEnabled(value: Boolean) {
         _isFingerprintEnrolledAndEnabled.value = value
         _isFingerprintAuthCurrentlyAllowed.value = _isFingerprintAuthCurrentlyAllowed.value && value

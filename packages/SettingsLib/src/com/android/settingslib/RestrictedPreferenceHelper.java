@@ -710,14 +710,16 @@ public class RestrictedPreferenceHelper {
         SupervisionManager sm = mContext.getSystemService(SupervisionManager.class);
         mIsSupervisionEnabled = sm != null && sm.isSupervisionEnabled();
 
-        if (userRestriction != null) {
+        // Avoid executing expensive, synchronous Binder IPC calls to getPolicyEnforcementInfo
+        // on the UI thread if supervision is disabled.
+        if (mIsSupervisionEnabled && userRestriction != null) {
             PolicyEnforcementInfo policyEnforcementInfo =
                     getPolicyEnforcementInfo(
                             mContext,
                             DevicePolicyIdentifiers.getIdentifierForUserRestriction(
                                     userRestriction),
                             UserHandle.myUserId());
-            if (policyEnforcementInfo != null && mIsSupervisionEnabled) {
+            if (policyEnforcementInfo != null) {
                 mDisabledBySupervision = policyEnforcementInfo.isOnlyEnforcedBySupervision();
                 mDisabledBySupervisionOverridable =
                         policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity();

@@ -19,6 +19,7 @@ package com.android.server.backup.utils;
 import android.app.backup.BackupAnnotations;
 import android.app.backup.BackupManagerMonitor;
 import android.app.backup.BackupRestoreEventLogger;
+import com.android.server.backup.Flags;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Slog;
@@ -58,6 +59,9 @@ public class BackupManagerMonitorDumpsysUtils {
     private static final long LOGS_RETENTION_PERIOD_MILLISEC = 60 * TimeUnit.DAYS.toMillis(1);
     // Size limit for the text file containing the BMM events
     private static final long BMM_FILE_SIZE_LIMIT_BYTES = 25 * 1024 * 1000; // 2.5 MB
+
+    public static final String EXTRA_LOG_EVENT_PACKAGE_SIZE =
+            "android.app.backup.extra.LOG_EVENT_PACKAGE_SIZE";
 
     // We cache the value of IsAfterRetentionPeriod() to avoid unnecessary disk I/O
     // mIsAfterRetentionPeriodCached tracks if we have cached the value of IsAfterRetentionPeriod()
@@ -143,6 +147,13 @@ public class BackupManagerMonitorDumpsysUtils {
             if (eventBundle.containsKey(BackupManagerMonitor.EXTRA_LOG_EVENT_PACKAGE_NAME)) {
                 pw.println("\tPackage: "
                         + eventBundle.getString(BackupManagerMonitor.EXTRA_LOG_EVENT_PACKAGE_NAME));
+            }
+
+            if (Flags.logPackageSizeDuringBackupAndRestore()
+                    && eventBundle.containsKey(EXTRA_LOG_EVENT_PACKAGE_SIZE)) {
+                pw.println("\tSize: " +
+                        eventBundle.getLong(EXTRA_LOG_EVENT_PACKAGE_SIZE) +
+                                " bytes");
             }
 
             addAgentLogsIfAvailable(eventBundle, pw);

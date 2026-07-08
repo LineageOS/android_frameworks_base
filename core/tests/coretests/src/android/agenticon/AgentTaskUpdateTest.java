@@ -18,9 +18,7 @@ package android.agenticon;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.drawable.Icon;
 
 import androidx.test.InstrumentationRegistry;
@@ -35,22 +33,19 @@ import org.junit.runner.RunWith;
 public class AgentTaskUpdateTest {
 
     private Context mContext = InstrumentationRegistry.getTargetContext();
-    private PendingIntent mActivityPendingIntent =
-            PendingIntent.getActivity(mContext, 0, new Intent(), PendingIntent.FLAG_IMMUTABLE);
 
     // TODO(b/529743196): Write reflection tests to prevent new fields being forgotten
     @Test
     public void testStateAndEventCalledForIconCheck() {
         Icon backgroundIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
         Icon sideIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
-        AgentTaskEvent event = new AgentTaskEvent.Builder("test", mActivityPendingIntent)
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
                 .setTextBackground(backgroundIcon)
                 .setIcon(sideIcon)
                 .build();
 
         Icon icon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
-        AgentTaskState state = new AgentTaskState.Builder(icon, "", mActivityPendingIntent)
-                .build();
+        AgentTaskState state = new AgentTaskState.Builder(icon, "").build();
 
         IconConsumer consumer = new IconConsumer();
 
@@ -67,7 +62,7 @@ public class AgentTaskUpdateTest {
     @Test
     public void testNullEvent_calledForIconCheck_noNPE() {
         Icon icon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
-        AgentTaskState state = new AgentTaskState.Builder(icon, "", mActivityPendingIntent)
+        AgentTaskState state = new AgentTaskState.Builder(icon, "")
                 .build();
 
         AgentTaskUpdate update = new AgentTaskUpdate.Builder()

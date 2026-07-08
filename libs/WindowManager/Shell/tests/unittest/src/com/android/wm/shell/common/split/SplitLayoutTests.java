@@ -193,11 +193,8 @@ public class SplitLayoutTests extends ShellTestCase {
         assertThat(result).isFalse();
         verify(t, never()).setAlpha(any(), anyFloat());
 
-        // recents not animating: we must set up the IME state again because it was reset
-        mSplitLayout.setRecentsAnimating(false);
-        processor.onImeStartPositioning(mContext.getDisplayId(), 0 /* hiddenTop */,
-                100 /* shownTop */, true /* showing */, true /* isFloating */, t);
-        processor.onImePositionChanged(mContext.getDisplayId(), 100 /* imeTop */, t);
+        // recents not animating: IME state should be restored automatically
+        assertThat(mSplitLayout.setRecentsAnimating(false)).isTrue();
 
         result = processor.adjustSurfaceLayoutForIme(t,
                 mock(SurfaceControl.class), mock(SurfaceControl.class),

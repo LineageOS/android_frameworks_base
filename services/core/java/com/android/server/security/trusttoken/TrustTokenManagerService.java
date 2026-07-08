@@ -84,7 +84,7 @@ import java.util.stream.Collectors;
 public class TrustTokenManagerService extends SystemService {
     private static final String TAG = "TrustTokenManagerService";
     private static final int MAX_TOKEN_NUM_PER_TYPE = 20000;
-    private static final int LOW_INVENTORY_THRESHOLD = 50;
+    private static final int LOW_INVENTORY_THRESHOLD = 10;
     private static final int MASTER_KEY_INCARNATION_BYTES = 8;
 
     @VisibleForTesting
@@ -219,6 +219,7 @@ public class TrustTokenManagerService extends SystemService {
         private final ReadWriteLock mMasterKeyLock = new ReentrantReadWriteLock();
         private final Lock mMasterKeyReadLock = mMasterKeyLock.readLock();
         private TrustAnchor mTrustAnchor;
+        private long mTrustAnchorUpdatedAtMillis = 0;
         private final ReadWriteLock mTrustAnchorLock = new ReentrantReadWriteLock();
         private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
         private boolean mAuthorityFallback = false;
@@ -228,6 +229,8 @@ public class TrustTokenManagerService extends SystemService {
         // The estimated number of available tokens. This is only used to facilitate the scheduling
         // of the refills. It's lightweight but inaccurate. Do not use it for other purposes.
         private final AtomicInteger mEstimatedTokenInventory = new AtomicInteger(0);
+        private boolean mEnableAdaptiveRefill = android.security.Flags.talismanAdaptiveRefill();
+        private final TrustTokenAdaptiveRefill mAdaptiveRefill;
 
         Impl(Context context) {
             this(
@@ -266,6 +269,11 @@ public class TrustTokenManagerService extends SystemService {
             mRefreshScheduler.scheduleRegularRefresh();
             mCleanUpScheduler = new TrustTokenCleanUpService.Scheduler(context);
             mCleanUpScheduler.scheduleRegularCleanUp();
+            if (mEnableAdaptiveRefill) {
+                mAdaptiveRefill = new TrustTokenAdaptiveRefill(clock, mDatabase, mRefreshScheduler);
+            } else {
+                mAdaptiveRefill = null;
+            }
 
             TrustConfiguration configuration = mDatabase.getTrustConfiguration();
             if (configuration != null) {
@@ -276,6 +284,11 @@ public class TrustTokenManagerService extends SystemService {
                 }
             } else {
                 Slog.w(TAG, "Trust anchor not available upon initialization");
+            }
+
+            if (mRefillOnLowInventory) {
+                mEstimatedTokenInventory.set(
+                        mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
             }
         }
 
@@ -347,6 +360,9 @@ public class TrustTokenManagerService extends SystemService {
                     mMasterKeyReadLock.unlock();
                 }
                 logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
+                if (mEnableAdaptiveRefill) {
+                    mAdaptiveRefill.onTokenUsed();
+                }
                 if (mRefillOnLowInventory) {
                     if (mEstimatedTokenInventory.decrementAndGet() < LOW_INVENTORY_THRESHOLD) {
                         Binder.withCleanCallingIdentity(
@@ -427,10 +443,28 @@ public class TrustTokenManagerService extends SystemService {
         boolean canVerifyTokens() {
             mTrustAnchorReadLock.lock();
             try {
-                return mTrustAnchor != null;
+                getTrustAnchor();
+                // No exception is good.
+                return true;
+            } catch (TrustTokenUnavailableException unused) {
+                return false;
             } finally {
                 mTrustAnchorReadLock.unlock();
             }
+        }
+
+        void adaptiveRefillTokens(
+                TrustTokenProvider provider,
+                CancellationSignal cancellation,
+                OutcomeReceiver<Void, Throwable> callback) {
+            if (!mEnableAdaptiveRefill) {
+                throw new UnsupportedOperationException("adaptive refill not enabled");
+            }
+            mAdaptiveRefill.refill(
+                    (num, adaptiveCallback) -> {
+                        refillTokens(provider, num, cancellation, adaptiveCallback);
+                    },
+                    callback);
         }
 
         void refillTokens(
@@ -658,6 +692,7 @@ public class TrustTokenManagerService extends SystemService {
             mTrustAnchorLock.writeLock().lock();
             TrustAnchor oldAnchor = mTrustAnchor;
             mTrustAnchor = newAnchor;
+            mTrustAnchorUpdatedAtMillis = configuration.getUpdatedAt().toEpochMilli();
             mTrustAnchorLock.writeLock().unlock();
             if (oldAnchor != null) {
                 oldAnchor.close();
@@ -667,7 +702,9 @@ public class TrustTokenManagerService extends SystemService {
         @NonNull
         @GuardedBy("mTrustAnchorReadLock")
         private TrustAnchor getTrustAnchor() throws TrustTokenUnavailableException {
-            if (mTrustAnchor == null) {
+            if (mTrustAnchor == null
+                    || mTrustAnchorUpdatedAtMillis + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS
+                            < mClock.currentTimeMillis()) {
                 throw new TrustTokenUnavailableException(
                         TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR,
                         "missing trust anchor");
@@ -866,6 +903,14 @@ public class TrustTokenManagerService extends SystemService {
 
     private final TrustTokenManagerInternal mInternal =
             new TrustTokenManagerInternal() {
+                @Override
+                public void adaptiveRefillTokens(
+                        TrustTokenProvider provider,
+                        CancellationSignal cancellation,
+                        OutcomeReceiver<Void, Throwable> callback) {
+                    impl().adaptiveRefillTokens(provider, cancellation, callback);
+                }
+
                 @Override
                 public void refillTokens(
                         TrustTokenProvider provider,

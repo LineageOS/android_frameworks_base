@@ -138,4 +138,11 @@ enum class DeviceEntryRestrictionReason {
      * Restriction: Only bouncer based device entry is allowed.
      */
     UserNotUnlockedSinceSignOut,
+
+    /**
+     * Reason: Device wasn't unlocked with any authentication method for a prolonged period of time.
+     *
+     * Restriction: Only strong biometric (class 3) and primary authentication methods are allowed.
+     */
+    NonStrongBiometricsIdleTimeout,
 }

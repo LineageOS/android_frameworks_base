@@ -40,12 +40,10 @@ import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.media.controls.data.repository.mediaDataRepository
 import com.android.systemui.media.controls.domain.pipeline.MediaDataProcessor
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.controls.domain.pipeline.mediaDataProcessor
 import com.android.systemui.media.remedia.data.repository.fakeDismissibleMediaData
-import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
@@ -112,25 +110,7 @@ class DismissUmoTest : IntegrationTestBase() {
             kosmos.mediaDataProcessor.addInternalListener(listener)
 
             kosmos.fakeSettings.putInt(Settings.Secure.MEDIA_CONTROLS_RESUME, 0)
-            kosmos.mediaCarouselInteractor.start()
             kosmos.unlockDevice()
-
-            // Load paused and clearable media
-            kosmos.mediaDataRepository.addMediaEntry(
-                key = kosmos.fakeDismissibleMediaData.notificationKey!!,
-                data = kosmos.fakeDismissibleMediaData,
-            )
-            kosmos.mediaPipelineRepository.addMediaEntry(
-                key = kosmos.fakeDismissibleMediaData.notificationKey!!,
-                data = kosmos.fakeDismissibleMediaData,
-            )
-            composeTestRule.runOnUiThread {
-                kosmos.mediaDataProcessor.onMediaDataLoaded(
-                    key = kosmos.fakeDismissibleMediaData.notificationKey!!,
-                    oldKey = null,
-                    data = kosmos.fakeDismissibleMediaData,
-                )
-            }
 
             // Swipe away carousel
             dismissUmo_bySwiping(
@@ -157,9 +137,17 @@ class DismissUmoTest : IntegrationTestBase() {
     private fun dismissUmo_bySwiping(swipeAction: TouchInjectionScope.() -> Unit) {
         kosmos.usingMediaInComposeFragment = true
         kosmos.enableSingleShade()
+        kosmos.mediaCarouselInteractor.start()
 
         // Step 1: Set a dismissible media item as the current media.
         kosmos.setFakeCurrentMediaData(listOf(kosmos.fakeDismissibleMediaData))
+        composeTestRule.runOnUiThread {
+            kosmos.mediaDataProcessor.onMediaDataLoaded(
+                key = kosmos.fakeDismissibleMediaData.notificationKey!!,
+                oldKey = null,
+                data = kosmos.fakeDismissibleMediaData,
+            )
+        }
 
         // Step 2: Set the compose content, starting from the Gone scene.
         composeTestRule.setContent {

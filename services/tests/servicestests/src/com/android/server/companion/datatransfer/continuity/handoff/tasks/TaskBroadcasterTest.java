@@ -137,7 +137,7 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
         }
 
         return new TaskContinuityMessage.Builder()
-                .setTaskStackBroadcastMessage(taskStackBroadcastMessageBuilder.build())
+                .setData(taskStackBroadcastMessageBuilder.build())
                 .build();
     }
 }

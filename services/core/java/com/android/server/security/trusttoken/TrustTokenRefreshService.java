@@ -51,6 +51,7 @@ public class TrustTokenRefreshService extends JobService {
     @VisibleForTesting static final int REGULAR_REFRESH_JOB_ID = 1;
     @VisibleForTesting static final int URGENT_REFRESH_JOB_ID = 2;
     @VisibleForTesting static final int LOW_INVENTORY_REFRESH_JOB_ID = 3;
+    @VisibleForTesting static final int ADAPTIVE_REFRESH_JOB_ID = 4;
 
     @NonNull private ExecutorService mExecutorService;
     @NonNull private TrustTokenManagerInternal mInternal;
@@ -60,7 +61,6 @@ public class TrustTokenRefreshService extends JobService {
     @Override
     public void onCreate() {
         var internal = LocalServices.getService(TrustTokenManagerInternal.class);
-        mExecutorService = Executors.newSingleThreadExecutor(JobHelper.getThreadFactory(TAG));
         Context context = getBaseContext();
         ComponentName providerComponent = TrustTokenProvider.getServiceProvider(context);
         TrustTokenProvider provider = null;
@@ -75,6 +75,7 @@ public class TrustTokenRefreshService extends JobService {
     // For unit test.
     void onCreate(TrustTokenManagerInternal internal, TrustTokenProvider provider) {
         super.onCreate();
+        mExecutorService = Executors.newSingleThreadExecutor(JobHelper.getThreadFactory(TAG));
         mInternal = internal;
         mProvider = provider;
     }
@@ -112,22 +113,11 @@ public class TrustTokenRefreshService extends JobService {
         }
         mExecutorService.execute(
                 () -> {
-                    int num = 0;
-                    if (params.getJobId() == URGENT_REFRESH_JOB_ID) {
-                        num = 100;
-                    } else if (params.getJobId() == REGULAR_REFRESH_JOB_ID) {
-                        num = 1500;
-                    } else if (params.getJobId() == LOW_INVENTORY_REFRESH_JOB_ID) {
-                        num = 100;
-                    }
                     var cancellation = new CancellationSignal();
                     synchronized (mCancellations) {
                         mCancellations.put(params.getJobId(), cancellation);
                     }
-                    mInternal.refillTokens(
-                            mProvider,
-                            num,
-                            cancellation,
+                    var callback =
                             new OutcomeReceiver<Void, Throwable>() {
                                 @Override
                                 public void onResult(Void unused) {
@@ -159,7 +149,20 @@ public class TrustTokenRefreshService extends JobService {
                                             /* wantsReschedule= */ params.getJobId()
                                                     == REGULAR_REFRESH_JOB_ID);
                                 }
-                            });
+                            };
+                    if (android.security.Flags.talismanAdaptiveRefill()
+                            && (params.getJobId() == REGULAR_REFRESH_JOB_ID
+                                    || params.getJobId() == ADAPTIVE_REFRESH_JOB_ID)) {
+                        mInternal.adaptiveRefillTokens(mProvider, cancellation, callback);
+                    } else {
+                        int num = switch (params.getJobId()) {
+                            case URGENT_REFRESH_JOB_ID -> 100;
+                            case REGULAR_REFRESH_JOB_ID -> 1500;
+                            case LOW_INVENTORY_REFRESH_JOB_ID -> 100;
+                            default -> 0;
+                        };
+                        mInternal.refillTokens(mProvider, num, cancellation, callback);
+                    }
                 });
         return true;
     }
@@ -185,6 +188,7 @@ public class TrustTokenRefreshService extends JobService {
         private static final Duration URGENT_REFILL_MINIMUM_INTERVAL = Duration.ofMinutes(5);
         private static final Duration LOW_INVENTORY_REFILL_MINIMUM_INTERVAL =
                 Duration.ofMinutes(30);
+        private static final Duration ADAPTIVE_REFILL_MINIMUM_INTERVAL = Duration.ofMinutes(30);
 
         private final JobScheduler mJobScheduler;
         private final Clock mClock;
@@ -192,6 +196,8 @@ public class TrustTokenRefreshService extends JobService {
         private final AtomicReference<Instant> mLastUrgentRefill =
                 new AtomicReference(Instant.EPOCH);
         private final AtomicReference<Instant> mLastLowInventoryRefill =
+                new AtomicReference(Instant.EPOCH);
+        private final AtomicReference<Instant> mLastAdaptiveRefill =
                 new AtomicReference(Instant.EPOCH);
         private final boolean mThrottleRefill = android.security.Flags.talismanThrottleRefill();
 
@@ -308,6 +314,42 @@ public class TrustTokenRefreshService extends JobService {
         @VisibleForTesting
         void setLastLowInventoryRefill(Instant instant) {
             mLastLowInventoryRefill.set(instant);
+        }
+
+        @VisibleForTesting
+        void setLastAdaptiveRefill(Instant instant) {
+            mLastAdaptiveRefill.set(instant);
+        }
+
+        void scheduleAdaptiveRefresh() {
+            if (mJobScheduler.getPendingJob(ADAPTIVE_REFRESH_JOB_ID) != null) {
+                Slog.i(TAG, "A regular refresh job already exists. Do nothing.");
+                return;
+            }
+            Instant now = Instant.ofEpochMilli(mClock.currentTimeMillis());
+            Instant lastRefill = mLastAdaptiveRefill.get();
+            if (lastRefill.isBefore(now)
+                    && lastRefill.plus(ADAPTIVE_REFILL_MINIMUM_INTERVAL).isAfter(now)) {
+                Slog.w(
+                        TAG,
+                        "Adaptive refill throttled, last refill at "
+                                + lastRefill
+                                + ", now is "
+                                + now);
+                return;
+            }
+            JobInfo.Builder jobInfo =
+                    new JobInfo.Builder(ADAPTIVE_REFRESH_JOB_ID, REFRESH_SERVICE_COMPONENT)
+                            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                            .setRequiresDeviceIdle(true)
+                            .setRequiresCharging(true)
+                            .setPersisted(true);
+            if (mJobScheduler.schedule(jobInfo.build()) == JobScheduler.RESULT_SUCCESS) {
+                mLastAdaptiveRefill.set(Instant.ofEpochMilli(mClock.currentTimeMillis()));
+                Slog.i(TAG, "Adaptive trust token refresh scheduled.");
+            } else {
+                Slog.e(TAG, "Adaptive trust token refresh failed to schedule.");
+            }
         }
     }
 }

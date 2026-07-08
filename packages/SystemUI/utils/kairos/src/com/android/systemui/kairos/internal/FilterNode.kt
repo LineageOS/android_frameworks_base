@@ -36,8 +36,6 @@ internal class FilterNode<A>(
         nameData.forceInit()
     }
 
-    val schedulable = Schedulable.N(this)
-
     private val downstreamSet = DownstreamSet()
     lateinit var upstreamConnection: NodeConnection<A>
     private var epoch: Long = Long.MIN_VALUE
@@ -132,16 +130,16 @@ internal class FilterNode<A>(
             upstreamConnection.getPushEvent(currentLogIndent, evalScope)
         }
 
-    override fun addDownstream(downstream: Schedulable) {
+    override fun addDownstream(downstream: SchedulableTarget) {
         downstreamSet.add(downstream)
     }
 
-    override fun removeDownstream(downstream: Schedulable) {
+    override fun removeDownstream(downstream: SchedulableTarget) {
         downstreamSet.remove(downstream)
     }
 
     override fun removeDownstreamAndDeactivateIfNeeded(
-        downstream: Schedulable,
+        downstream: SchedulableTarget,
         evalScope: EvalScope,
     ) {
         removeDownstream(downstream)
@@ -152,7 +150,7 @@ internal class FilterNode<A>(
         if (downstreamSet.isEmpty()) {
             lifecycle.lifecycleState = FilterLifecycleState.Inactive(spec)
             upstreamConnection.removeDownstreamAndDeactivateIfNeeded(
-                downstream = schedulable,
+                downstream = this,
                 evalScope = evalScope,
             )
         }
@@ -177,8 +175,7 @@ internal class FilterActivator<A>(
 
     fun activate(evalScope: EvalScope, lifecycle: FilterLifecycle<A>): FilterNode<A>? {
         val filter = FilterNode(nameData, lifecycle, this, predicate)
-        return evalScope.getUpstream().activate(evalScope, filter.schedulable)?.let {
-            (conn, needsEval) ->
+        return evalScope.getUpstream().activate(evalScope, filter)?.let { (conn, needsEval) ->
             filter.apply {
                 upstreamConnection = conn
                 if (needsEval && evalScope.predicate(conn.getPushEvent(logIndent = 0, evalScope))) {
@@ -200,7 +197,10 @@ internal class FilterLifecycle<A>(
         nameData.forceInit()
     }
 
-    override fun activate(evalScope: EvalScope, downstream: Schedulable): ActivationResult<A>? =
+    override fun activate(
+        evalScope: EvalScope,
+        downstream: SchedulableTarget,
+    ): ActivationResult<A>? =
         when (val state = lifecycleState) {
             is FilterLifecycleState.Dead -> {
                 null

@@ -32,7 +32,7 @@ import java.util.Arrays;
  * EnableResponse is used to store the result of the satellite enablement request
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)
+@FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
 public final class EnableResponse implements Parcelable {
     /**
      * Whether satellite is enabled.
@@ -56,11 +56,38 @@ public final class EnableResponse implements Parcelable {
     private boolean mIsDemoMode;
 
     /**
-     * The reasons for satellite enablement request.
+     * The active request reasons for satellite enablement.
+     *
+     * The various possible satellite enablement request reasons are defined in {@link
+     * SatelliteManager#SatelliteEnablementRequestReason}.
+     *
+     * For example, if user has enabled satellite to purchase a satellite communication plan,
+     * then this array will contain the request reason
+     * {@link SatelliteManager#SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE}.
+     * And lets say if user has initiated to connect to satellite through connect UX, then this
+     * array will contain the request reason
+     * {@link SatelliteManager#SATELLITE_ENABLEMENT_REQUEST_REASON_USER}.
      */
     @NonNull
     @SatelliteManager.SatelliteEnablementRequestReason
     private int[] mSatelliteEnablementRequestReasons;
+
+    /**
+     * The active restrictions blocking satellite communication.
+     *
+     * The various possible satellite communication restrictions are defined in {@link
+     * SatelliteManager#SatelliteCommunicationRestrictionReason}.
+     *
+     * For example, if user has disabled satellite on settings, then this array will contain
+     * the restriction reason
+     * {@link SatelliteManager#SATELLITE_COMMUNICATION_RESTRICTION_REASON_USER}.
+     * And if carrier hasn't entitled the user for satellite communication, then this array will
+     * contain the restriction reason
+     * {@link SatelliteManager#SATELLITE_COMMUNICATION_RESTRICTION_REASON_ENTITLEMENT}.
+     */
+    @NonNull
+    @SatelliteManager.SatelliteCommunicationRestrictionReason
+    private int[] mRestrictions;
 
     /**
      * Constructor for {@link EnableResponse}.
@@ -74,10 +101,28 @@ public final class EnableResponse implements Parcelable {
     public EnableResponse(boolean isEnabled, boolean isEmergencyMode,
             boolean isDemoMode, @NonNull @SatelliteManager.SatelliteEnablementRequestReason
             int[] requestReasons) {
+        this(isEnabled, isEmergencyMode, isDemoMode, requestReasons, new int[0]);
+    }
+
+    /**
+     * Constructor for {@link EnableResponse}.
+     *
+     * @param isEnabled Whether satellite is enabled.
+     * @param isEmergencyMode Whether satellite is enabled for emergency mode.
+     * @param isDemoMode Whether satellite is enabled in demo mode.
+     * @param requestReasons The reasons for satellite enablement request.
+     * @param restrictions The active restrictions blocking satellite communication.
+     */
+    @Hide
+    public EnableResponse(boolean isEnabled, boolean isEmergencyMode,
+            boolean isDemoMode, @NonNull @SatelliteManager.SatelliteEnablementRequestReason
+            int[] requestReasons, @NonNull @SatelliteManager.SatelliteCommunicationRestrictionReason
+            int[] restrictions) {
         mIsEnabled = isEnabled;
         mIsEmergencyMode = isEmergencyMode;
         mIsDemoMode = isDemoMode;
         mSatelliteEnablementRequestReasons = requestReasons;
+        mRestrictions = restrictions;
     }
 
     /**
@@ -118,14 +163,27 @@ public final class EnableResponse implements Parcelable {
         return mSatelliteEnablementRequestReasons;
     }
 
+    /**
+     * Get the active restrictions blocking satellite communication.
+     *
+     * @return The active restrictions.
+     */
+    @NonNull
+    @SatelliteManager.SatelliteCommunicationRestrictionReason
+    public int[] getRestrictions() {
+        return mRestrictions;
+    }
+
     @Override
     public String toString() {
         return "EnableResponse{"
-                + ", mIsEnabled=" + mIsEnabled
+                + "mIsEnabled=" + mIsEnabled
                 + ", mIsEmergencyMode=" + mIsEmergencyMode
                 + ", mIsDemoMode=" + mIsDemoMode
                 + ", mSatelliteEnablementRequestReasons="
                 + Arrays.toString(mSatelliteEnablementRequestReasons)
+                + ", mRestrictions="
+                + Arrays.toString(mRestrictions)
                 + '}';
     }
 
@@ -140,6 +198,7 @@ public final class EnableResponse implements Parcelable {
         dest.writeBoolean(mIsEmergencyMode);
         dest.writeBoolean(mIsDemoMode);
         dest.writeIntArray(mSatelliteEnablementRequestReasons);
+        dest.writeIntArray(mRestrictions);
     }
 
     private EnableResponse(Parcel in) {
@@ -147,6 +206,7 @@ public final class EnableResponse implements Parcelable {
         mIsEmergencyMode = in.readBoolean();
         mIsDemoMode = in.readBoolean();
         mSatelliteEnablementRequestReasons = in.createIntArray();
+        mRestrictions = in.createIntArray();
     }
 
     @NonNull

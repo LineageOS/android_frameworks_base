@@ -512,7 +512,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val endY = startY + verticalChange
         val endX = startX + horizontalChange
 
-        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
+        dragWithHoldForTouch(motionEventHelper, startX, startY, endX, endY)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
@@ -528,8 +528,8 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         inputMethod: MotionEventHelper.InputMethod = MotionEventHelper.InputMethod.TOUCH,
     ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
-        val motionEventHelper = MotionEventHelper(getInstrumentation(), TOUCH, displayId)
-        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
+        val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
+        dragWithHoldForTouch(motionEventHelper, startX, startY, endX, endY)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
@@ -572,12 +572,12 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             }
 
         val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
-        motionEventHelper.drag(
+        dragWithHoldForTouch(
+            motionEventHelper,
             startDraggingPoint.x,
             startDraggingPoint.y,
             endDraggingPoint.x,
-            endDraggingPoint.y,
-            /* steps= */ 100
+            endDraggingPoint.y
         )
         wmHelper
             .StateSyncBuilder()
@@ -627,7 +627,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         // drag the window to snap resize
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
-        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
+        dragWithHoldForTouch(motionEventHelper, startX, startY, endX, endY)
         if (isResizable) {
             waitAndVerifySnapResize(wmHelper, context, isLeft)
         } else {
@@ -652,7 +652,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
 
         // drag the window to to the right by [distance].
         val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
-        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
+        dragWithHoldForTouch(motionEventHelper, startX, startY, endX, endY)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
@@ -720,7 +720,29 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         // drag the app window to top drag zone
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
-        motionEventHelper.drag(startX, startY, endX, endY, /* steps= */ 100)
+        dragWithHoldForTouch(motionEventHelper, startX, startY, endX, endY)
+    }
+
+    /**
+     * Performs automated dragging from start to end coordinates. This method should be used for
+     * drag operations on windows.
+     *
+     * The delay is needed for TOUCH because of the logic in [DragDetector]. To let it recognize
+     * drag correctly, we need to hold down the finger.
+     */
+    private fun dragWithHoldForTouch(
+        motionEventHelper: MotionEventHelper,
+        startX: Int,
+        startY: Int,
+        endX: Int,
+        endY: Int,
+        steps: Int = 100
+    ) {
+        if (motionEventHelper.inputMethod == TOUCH) {
+            motionEventHelper.holdToDrag(startX, startY, endX, endY, steps = steps)
+        } else {
+            motionEventHelper.drag(startX, startY, endX, endY, steps = steps)
+        }
     }
 
     fun enterDesktopModeViaKeyboard(

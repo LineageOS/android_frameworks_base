@@ -24,6 +24,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.CallSuper
 import androidx.annotation.DrawableRes
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
@@ -47,6 +49,31 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
     @CallSuper
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // Proactively query root window insets to apply bottom padding (navigation bar) and enable
+        // edge-to-edge immersion, preventing GPU bounding-box culling at the bottom screen edge.
+        listView?.let { rv ->
+            rv.clipToPadding = false
+            val applyBottomInsets: (View) -> Unit = { v ->
+                val rootInsets = ViewCompat.getRootWindowInsets(v)
+                if (rootInsets != null) {
+                    val insets = rootInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout()
+                    )
+                    v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, insets.bottom)
+                }
+            }
+            rv.post { applyBottomInsets(rv) }
+            rv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    applyBottomInsets(v)
+                }
+                override fun onViewDetachedFromWindow(v: View) {}
+            })
+            ViewCompat.setOnApplyWindowInsetsListener(rv) { v, windowInsets ->
+                applyBottomInsets(v)
+                windowInsets
+            }
+        }
         if (SettingsThemeHelper.isExpressiveTheme(requireContext())) {
             // This null check is to fix b/412578060 on our side;
             // If this will be resolved in the future in PreferenceFragmentCompat this can be removed

@@ -1098,6 +1098,9 @@ public final class ViewRootImpl implements ViewParent,
     /** Tracks last {@link MotionEvent#getToolType(int)} with {@link MotionEvent#ACTION_UP}. **/
     private int mLastClickToolType;
 
+    private float mAccumulatedRotaryEncoderScroll;
+    private long mLastRotaryEncoderEventTime;
+
     private boolean mProfileRendering;
     private Choreographer.FrameCallback mRenderProfiler;
     private boolean mRenderProfilingEnabled;
@@ -9145,11 +9148,75 @@ public final class ViewRootImpl implements ViewParent,
                 }
             }
 
+            final int source = event.getSource();
+            final boolean isRotary = event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)
+                    && event.getAction() == MotionEvent.ACTION_SCROLL;
+            final boolean isHwNavEnabled = mViewConfiguration.isFocusNavigationEnabled(
+                    event.getDeviceId(), MotionEvent.AXIS_SCROLL, source);
+            final boolean allowRotaryHwNav = isRotary && isHwNavEnabled;
+            if (allowRotaryHwNav) {
+                // TODO(b/519739537): remove this source altering and use proper dispatching logic.
+                event.setSource(InputDevice.SOURCE_UNKNOWN);
+            }
+
             // Deliver the event to the view.
             if (mView.dispatchGenericMotionEvent(event)) {
                 return FINISH_HANDLED;
             }
+
+            if (allowRotaryHwNav && handleRotaryFocusNavigation(event, source)) {
+                return FINISH_HANDLED;
+            }
+
             return FORWARD;
+        }
+
+        private boolean handleRotaryFocusNavigation(MotionEvent event, int originalSource) {
+            // TODO(b/519739537): Replace this temporary solution with proper dispatching logic.
+            if (event.getSource() != InputDevice.SOURCE_UNKNOWN) {
+                return false;
+            }
+
+            float scroll = event.getAxisValue(MotionEvent.AXIS_SCROLL);
+            if (scroll == 0) {
+                return false;
+            }
+
+            long time = event.getEventTime();
+            // TODO(b/515536704): Replace timeout with specific API in 26Q4.
+            int scrollTimeoutMilli = ViewConfiguration.getKeyRepeatTimeout();
+            boolean isDirectionChanged = mAccumulatedRotaryEncoderScroll != 0
+                    && Math.signum(scroll) != Math.signum(mAccumulatedRotaryEncoderScroll);
+            boolean isScrollTimeout = mAccumulatedRotaryEncoderScroll != 0
+                    && (time - mLastRotaryEncoderEventTime > scrollTimeoutMilli);
+
+            if (isDirectionChanged || isScrollTimeout) {
+                mAccumulatedRotaryEncoderScroll = 0;
+            }
+
+            mAccumulatedRotaryEncoderScroll += scroll;
+            mLastRotaryEncoderEventTime = time;
+
+            int threshold = mViewConfiguration.getFocusTraversalThreshold(
+                    event.getDeviceId(), MotionEvent.AXIS_SCROLL, originalSource);
+            boolean isThresholdExceeded = threshold > 0
+                    && Math.abs(mAccumulatedRotaryEncoderScroll) >= threshold;
+
+            if (!isThresholdExceeded) {
+                return true;
+            }
+
+            if (isInTouchMode()) {
+                mAccumulatedRotaryEncoderScroll = 0;
+                return ensureTouchMode(false);
+            }
+
+            // TODO(b/520096728): whether reversing direction should be determined by device.
+            int direction = mAccumulatedRotaryEncoderScroll > 0
+                    ? View.FOCUS_BACKWARD : View.FOCUS_FORWARD;
+            ViewRootImpl.this.performFocusNavigation(direction, false);
+            mAccumulatedRotaryEncoderScroll = 0;
+            return true;
         }
     }
 

@@ -26,7 +26,7 @@ import androidx.core.util.Supplier
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.dynamicanimation.animation.SpringForce
 import com.android.wm.shell.animation.FloatProperties
-import com.android.wm.shell.desktopmode.SpringDragToDesktopTransitionHandler.Companion.getAnimationFraction
+import com.android.wm.shell.animation.SpringBoundsChangeAnimation.Companion.getAnimationFraction
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
 import javax.inject.Inject
@@ -110,6 +110,7 @@ constructor(val context: Context, val transactionSupplier: Supplier<Transaction>
                             startBounds = draggedTaskBounds,
                             endBounds = endBounds,
                             animBounds = animBounds,
+                            noChange = 0f,
                         )
                     transaction.apply {
                         setAlpha(change.leash, animFraction)

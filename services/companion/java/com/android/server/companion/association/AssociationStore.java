@@ -411,9 +411,11 @@ public class AssociationStore {
      */
     @NonNull
     public List<AssociationInfo> getTrustedAssociations(@UserIdInt int userId) {
+        // Allow PCC permission holders to get associations irrespective of the trust state.
+        final boolean hasPccPermission = checkCallerCanManageTrustedAssociations(mContext);
         synchronized (mLock) {
             return CollectionUtils.filter(getActiveAssociations(),
-                    a -> (a.isTrusted()
+                    a -> ((a.isTrusted() || hasPccPermission)
                             && (userId == UserHandle.USER_ALL || a.getUserId() == userId)));
         }
     }
@@ -545,7 +547,7 @@ public class AssociationStore {
                     "getAssociationWithCallerChecks() Association id=[" + associationId
                             + "] doesn't exist.");
         }
-        if (checkCallerCanManageTrustedAssociations(mContext) && association.isTrusted()) {
+        if (checkCallerCanManageTrustedAssociations(mContext)) {
             return association;
         }
         enforceCallerCanManageAssociationsForPackage(mContext, association.getUserId(),

@@ -67,6 +67,7 @@ import androidx.annotation.Nullable;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.IconProvider;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.bar.DragToBubbleController;
 import com.android.wm.shell.common.split.SplitScreenUtils;
@@ -584,7 +585,8 @@ public class DragLayout extends LinearLayout
         } else if (mAllowBubbleTarget
                 && appData != null
                 && mIsOverBubblesDropZone) {
-            handleDropOnBubbleBar(appData, Objects.requireNonNull(mDragToBubbleController));
+            handleDropOnBubbleBar(mSession.getClipDescription(), appData,
+                    Objects.requireNonNull(mDragToBubbleController));
         }
         mIsOverBubblesDropZone = false;
 
@@ -596,15 +598,22 @@ public class DragLayout extends LinearLayout
         return handledDrop;
     }
 
-    private void handleDropOnBubbleBar(Intent appData,
+    private void handleDropOnBubbleBar(ClipDescription clipDescription, Intent appData,
             DragToBubbleController dragToBubbleController) {
-        ShortcutInfo shortcutInfo = appData.getParcelableExtra(
-                DragAndDropConstants.EXTRA_SHORTCUT_INFO,
-                ShortcutInfo.class
-        );
-        if (shortcutInfo != null) {
-            dragToBubbleController.onItemDropped(shortcutInfo);
-            return;
+        final boolean shouldValidateMime = Flags.enableAppBubbleDragMimeValidation();
+        final boolean isShortcutMime = !shouldValidateMime
+                || (clipDescription != null
+                && clipDescription.hasMimeType(ClipDescription.MIMETYPE_APPLICATION_SHORTCUT));
+
+        if (isShortcutMime) {
+            ShortcutInfo shortcutInfo = appData.getParcelableExtra(
+                    DragAndDropConstants.EXTRA_SHORTCUT_INFO,
+                    ShortcutInfo.class
+            );
+            if (shortcutInfo != null) {
+                dragToBubbleController.onItemDropped(shortcutInfo);
+                return;
+            }
         }
         UserHandle user = appData.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class);
         PendingIntent pendingIntent = appData.getParcelableExtra(

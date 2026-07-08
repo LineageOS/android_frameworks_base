@@ -101,19 +101,13 @@ combined_apis {
         "framework-virtualization",
         "framework-wifi",
         "i18n.module.public.api",
+        "framework-conscrypt-nsc",
     ] + select(release_flag("RELEASE_ONDEVICE_INTELLIGENCE_MODULE"), {
         true: [
             "framework-ondeviceintelligence",
         ],
         default: [
             "framework-ondeviceintelligence-platform",
-        ],
-    }) + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
-        true: [
-            "framework-conscrypt-nsc",
-        ],
-        default: [
-            "framework-network-security-config",
         ],
     }) + select(release_flag("RELEASE_RANGING_STACK"), {
         true: [

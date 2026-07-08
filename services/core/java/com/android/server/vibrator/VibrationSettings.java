@@ -66,6 +66,7 @@ import android.os.Vibrator;
 import android.os.Vibrator.VibrationIntensity;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.Flags;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.provider.Settings;
@@ -366,6 +367,14 @@ final class VibrationSettings {
     }
 
     /**
+     * Returns the configured primary vibrator ID, or -1 if none is configured. Respects the
+     * multi-motor primary routing flag.
+     */
+    public int getPrimaryVibratorId() {
+        return Flags.multiMotorPrimaryRouting() ? mVibrationConfig.getPrimaryVibratorId() : -1;
+    }
+
+    /**
      * Return default vibration intensity for given usage.
      *
      * @param usageHint one of VibrationAttributes.USAGE_*
@@ -419,6 +428,14 @@ final class VibrationSettings {
     /** The effects to be used as fallback for given primitive effect ids when PWLE is supported. */
     public SparseArray<VibrationEffect> getPrimitivePwleFallbackEffects() {
         return mPrimitivePwleFallbackEffects;
+    }
+
+    /**
+     * Return {@code true} if BasicPWLE effects should fallback directly to On/Off vibration
+     * on devices lacking envelope support, even if amplitude control is available.
+     */
+    public boolean shouldFallbackToOnOffDirectly() {
+        return mVibrationConfig.shouldFallbackToOnOffDirectly();
     }
 
     /** Return {@code true} if input devices should vibrate instead of this device. */

@@ -687,3 +687,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "update_side_none_leashes_during_animation"
+    namespace: "windowing_frontend"
+    description: "Update the leashes for controls that are associated with SIDE_NONE during insets animation."
+    bug: "510215415"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

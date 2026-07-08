@@ -94,6 +94,14 @@ public class AllowlistProviderServiceFinder
         mAllowlistManagerInternal.registerTestProviderChangeListener(mTestProviderChangeListener);
     }
 
+    /**
+     * Re-registers the listener when the service connection is established or re-established.
+     */
+    @Override
+    public void onConnected(int userId, String packageName) {
+        mAllowlistManagerInternal.reRegisterListeners();
+    }
+
     private final AllowlistManagerInternal.TestProviderChangeListener mTestProviderChangeListener =
             () -> mListener.accept(AllowlistProviderServiceFinder.this, UserHandle.USER_SYSTEM);
 

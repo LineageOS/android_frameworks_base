@@ -2764,17 +2764,6 @@ public class CachedBluetoothDeviceTest {
                 Integer.parseInt(TWS_BATTERY_LEFT));
     }
 
-    @Test
-    @EnableFlags({
-            com.android.settingslib.flags.Flags.FLAG_ENABLE_BT_FORCE_DISCONNECT,
-            com.android.bluetooth.flags.Flags.FLAG_ADD_FORCE_DISCONNECT_API
-    })
-    public void disconnect_forceDisconnectEnabled_callsDisconnectAcl() {
-        mCachedDevice.disconnect();
-
-        verify(mDevice).disconnectAcl(BluetoothDevice.TRANSPORT_AUTO);
-        verify(mDevice, never()).disconnect();
-    }
 
     @Test
     @DisableFlags(com.android.settingslib.flags.Flags.FLAG_ENABLE_BT_FORCE_DISCONNECT)

@@ -86,8 +86,14 @@ public class AppServiceConnection extends PersistentConnection<IInterface> {
 
     @Override
     protected void onConnected(@NonNull IInterface service) {
+        mFinder.onConnected(getUserId(), mPackageName);
         scheduleCallbacksNoTimeout();
         scheduleCallbacks();
+    }
+
+    @Override
+    protected void onDisconnected() {
+        mFinder.onDisconnected(getUserId(), mPackageName);
     }
 
     public AppServiceFinder getFinder() {

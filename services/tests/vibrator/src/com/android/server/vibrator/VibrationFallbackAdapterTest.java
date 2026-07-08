@@ -779,4 +779,79 @@ public class VibrationFallbackAdapterTest {
         }
         assertEquals(2000, jndDuration);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_withAmpControl_fallbackToOnOffConfigTrue_mapsToOnOff() {
+        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(true);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(Arrays.asList(new BasicPwleSegment(0.5f, 1f, 0f, 1f, 100, -1)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1));
+
+        for (VibrationEffectSegment s : segments) {
+            assertTrue(s instanceof StepSegment);
+            StepSegment step = (StepSegment) s;
+            assertTrue(step.getAmplitude() == 0f
+                    || step.getAmplitude() == VibrationEffect.DEFAULT_AMPLITUDE);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_withAmpControl_fallbackToOnOffConfigFalse_usesAmpControl() {
+        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(false);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(Arrays.asList(new BasicPwleSegment(0.5f, 1f, 0f, 1f, 100, -1)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1));
+
+        boolean hasIntermediateAmplitude = false;
+        for (VibrationEffectSegment s : segments) {
+            assertTrue(s instanceof StepSegment);
+            StepSegment step = (StepSegment) s;
+            if (step.getAmplitude() > 0f
+                    && step.getAmplitude() != VibrationEffect.DEFAULT_AMPLITUDE) {
+                hasIntermediateAmplitude = true;
+            }
+        }
+        assertTrue(hasIntermediateAmplitude);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_fallbackToOnOff_preservesRepeatIndexAfter() {
+        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(true);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new BasicPwleSegment(0.5f, 1f, 0f, 1f, 50, -1),
+                                new StepSegment(0.5f, 100)));
+
+        int newRepeatIndex = mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, 1);
+
+        assertTrue(newRepeatIndex > 0);
+        assertEquals(segments.size() - 1, newRepeatIndex);
+        assertEquals(new StepSegment(0.5f, 100), segments.get(newRepeatIndex));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_fallbackToOnOff_preservesRepeatIndexAtPwle() {
+        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(true);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new BasicPwleSegment(0.5f, 1f, 0f, 1f, 50, -1),
+                                new StepSegment(0.5f, 100)));
+
+        int newRepeatIndex = mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, 0);
+
+        assertEquals(0, newRepeatIndex);
+        assertTrue(segments.get(0) instanceof StepSegment);
+    }
 }

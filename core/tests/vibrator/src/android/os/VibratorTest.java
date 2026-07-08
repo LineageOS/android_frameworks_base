@@ -20,6 +20,7 @@ import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
 import static junit.framework.TestCase.assertEquals;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -40,6 +41,7 @@ import android.content.ContextWrapper;
 import android.media.AudioAttributes;
 import android.os.test.TestLooper;
 import android.os.vibrator.Flags;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -303,5 +305,71 @@ public class VibratorTest {
 
         VibrationAttributes vibrationAttributes = captor.getValue();
         assertEquals(new VibrationAttributes.Builder().build(), vibrationAttributes);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
+    public void getTargetVibratorIds_withFlagDisabled_returnsIdsFromService() throws Exception {
+        IVibratorManagerService serviceMock = mock(IVibratorManagerService.class);
+        when(serviceMock.getTargetVibratorIds()).thenReturn(new int[] {1, 2});
+
+        SystemVibratorManager vibratorManager = new SystemVibratorManager(mContextSpy);
+        java.lang.reflect.Field serviceField =
+                SystemVibratorManager.class.getDeclaredField("mService");
+        serviceField.setAccessible(true);
+        serviceField.set(vibratorManager, serviceMock);
+
+        assertArrayEquals(new int[] {1, 2}, vibratorManager.getTargetVibratorIds());
+        verify(serviceMock).getTargetVibratorIds();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING)
+    public void getTargetVibratorIds_withFlagEnabled_returnsIdsFromService() throws Exception {
+        IVibratorManagerService serviceMock = mock(IVibratorManagerService.class);
+        when(serviceMock.getTargetVibratorIds()).thenReturn(new int[] {1});
+
+        SystemVibratorManager vibratorManager = new SystemVibratorManager(mContextSpy);
+        java.lang.reflect.Field serviceField =
+                SystemVibratorManager.class.getDeclaredField("mService");
+        serviceField.setAccessible(true);
+        serviceField.set(vibratorManager, serviceMock);
+
+        assertArrayEquals(new int[] {1}, vibratorManager.getTargetVibratorIds());
+        verify(serviceMock).getTargetVibratorIds();
+    }
+
+    @Test
+    public void getInfo_queriesTargetVibratorIds() {
+        VibratorManager mockVibratorManager = mock(VibratorManager.class);
+        when(mContextSpy.getSystemService(Context.VIBRATOR_MANAGER_SERVICE))
+                .thenReturn(mockVibratorManager);
+        when(mockVibratorManager.getTargetVibratorIds()).thenReturn(new int[] {1});
+        Vibrator mockVibrator = mock(Vibrator.class);
+        when(mockVibratorManager.getVibrator(1)).thenReturn(mockVibrator);
+        VibratorInfo realInfo = new VibratorInfo.Builder(1).build();
+        when(mockVibrator.getInfo()).thenReturn(realInfo);
+
+        SystemVibrator systemVibrator = new SystemVibrator(mContextSpy);
+        systemVibrator.getInfo();
+
+        verify(mockVibratorManager).getTargetVibratorIds();
+        verify(mockVibratorManager, never()).getVibratorIds();
+    }
+
+    @Test
+    public void isVibrating_queriesTargetVibratorIds() {
+        VibratorManager mockVibratorManager = mock(VibratorManager.class);
+        when(mContextSpy.getSystemService(Context.VIBRATOR_MANAGER_SERVICE))
+                .thenReturn(mockVibratorManager);
+        when(mockVibratorManager.getTargetVibratorIds()).thenReturn(new int[] {1});
+        Vibrator mockVibrator = mock(Vibrator.class);
+        when(mockVibratorManager.getVibrator(1)).thenReturn(mockVibrator);
+
+        SystemVibrator systemVibrator = new SystemVibrator(mContextSpy);
+        systemVibrator.isVibrating();
+
+        verify(mockVibratorManager).getTargetVibratorIds();
+        verify(mockVibratorManager, never()).getVibratorIds();
     }
 }

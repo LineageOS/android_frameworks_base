@@ -22,7 +22,8 @@ import androidx.collection.ScatterSet
 Dmux
 Muxes + Branch
 */
-internal sealed interface SchedulableNode {
+internal sealed interface SchedulableNode : SchedulableTarget {
+
     /** schedule this node w/ given NodeEvalScope */
     fun schedule(logIndent: Int, evalScope: EvalScope)
 
@@ -57,6 +58,14 @@ internal sealed interface SchedulableNode {
     )
 
     fun removeDirectUpstream(scheduler: Scheduler, depth: Int)
+
+    override fun addTo(downstreamSet: DownstreamSet) {
+        downstreamSet.addSchedulableNode(this)
+    }
+
+    override fun removeFrom(downstreamSet: DownstreamSet) {
+        downstreamSet.removeSchedulableNode(this)
+    }
 }
 
 /*
@@ -80,7 +89,7 @@ internal sealed interface PushNode<A> : PullNode<A> {
 
     val depthTracker: DepthTracker
 
-    fun removeDownstream(downstream: Schedulable)
+    fun removeDownstream(downstream: SchedulableTarget)
 
     /** called during cleanup phase */
     fun deactivateIfNeeded(evalScope: EvalScope)
@@ -88,7 +97,7 @@ internal sealed interface PushNode<A> : PullNode<A> {
     /** called from mux nodes after severs */
     fun scheduleDeactivationIfNeeded(evalScope: EvalScope)
 
-    fun addDownstream(downstream: Schedulable)
+    fun addDownstream(downstream: SchedulableTarget)
 
-    fun removeDownstreamAndDeactivateIfNeeded(downstream: Schedulable, evalScope: EvalScope)
+    fun removeDownstreamAndDeactivateIfNeeded(downstream: SchedulableTarget, evalScope: EvalScope)
 }

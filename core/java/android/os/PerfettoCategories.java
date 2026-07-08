@@ -114,13 +114,12 @@ public final class PerfettoCategories {
             new PerfettoTrace.Category("debug.capability");
 
     /**
-     * Category for tracing only the capability updates that contain discrepancies between
-     * OomAdjuster's outputs and CapabilityController's outputs.
-     * Mainly used to produce correctness metrics.
+     * Category for tracing validation events in ProcessStateController,
+     * such as comparisons between the new controllers and the legacy OomAdjuster.
      */
     @NonNull
-    public static final PerfettoTrace.Category DEBUG_CAPABILITY_DISCREPANCY_CATEGORY =
-            new PerfettoTrace.Category("debug.capability_discrepancy");
+    public static final PerfettoTrace.Category PSC_VALIDATION_CATEGORY =
+            new PerfettoTrace.Category("psc_validation");
 
     @NonNull
     public static final PerfettoTrace.Category DEBUG_RELAYOUT =
@@ -146,7 +145,6 @@ public final class PerfettoCategories {
                     BROADCAST_CATEGORY,
                     CC_CATEGORY,
                     DEBUG_CAPABILITY_CATEGORY,
-                    DEBUG_CAPABILITY_DISCREPANCY_CATEGORY,
                     DEBUG_RELAYOUT,
                     FREEZER_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,
@@ -156,6 +154,7 @@ public final class PerfettoCategories {
                     PROC_STATE_CATEGORY,
                     PROC_STATE_COUNTER_CATEGORY,
                     PROVIDER_STATE_CATEGORY,
+                    PSC_VALIDATION_CATEGORY,
                     SERVICE_STATE_CATEGORY,
                     SYSUI_TRACK_GROUPS_CATEGORY,
                     VIEW_INVALIDATION_CATEGORY

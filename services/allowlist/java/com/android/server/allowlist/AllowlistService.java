@@ -176,6 +176,10 @@ public final class AllowlistService extends SystemService {
         }
     };
 
+    private void reRegisterListeners() {
+        // TODO(b/530305604): Implement re-registration of listeners on service connection.
+    }
+
     public AllowlistService(@NonNull Context context) {
         super(context);
     }
@@ -741,6 +745,11 @@ public final class AllowlistService extends SystemService {
             synchronized (mLock) {
                 mTestProviderChangeListeners.remove(listener);
             }
+        }
+
+        @Override
+        public void reRegisterListeners() {
+            AllowlistService.this.reRegisterListeners();
         }
     }
 

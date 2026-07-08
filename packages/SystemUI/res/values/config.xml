@@ -1298,6 +1298,9 @@
     -->
     <bool name="config_storageNotificationsUseAlertsChannel">false</bool>
 
+    <!-- Whether the bad removal notification should be displayed to users to warn them of device damage. -->
+    <bool name="config_storageShowBadRemovalForNonPrimary">false</bool>
+
     <!-- Whether to use a custom fade animation for SystemUI dialogs (e.g. volume dialog) -->
     <bool name="config_dialogFadeAnimation">false</bool>
 

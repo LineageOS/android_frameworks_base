@@ -104,6 +104,13 @@ flag {
 }
 
 flag {
+    name: "notification_show_bad_removal_for_non_primary"
+    namespace: "notifications"
+    description: "Warn users of unsafe removal of non primary storage volumes"
+    bug: "522075975"
+}
+
+flag {
     name: "notification_storage_alerts_channel"
     namespace: "notifications"
     description: "Use the high priority ALERTS channel for notification storage alerts."

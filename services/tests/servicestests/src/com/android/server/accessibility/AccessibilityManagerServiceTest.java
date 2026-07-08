@@ -64,6 +64,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
@@ -4302,6 +4303,79 @@ public class AccessibilityManagerServiceTest {
         // 5. Verify callback was sent
         assertThat(connection.mCallbackCalled).isTrue();
         assertThat(userState.mEnabledServices).contains(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @SuppressWarnings("GuardedBy")
+    public void testGetUserAssignedToDisplayLocked_flagDisabled_queriesUserManagerInternal() {
+        // Arrange
+        final int testDisplayId = 123;
+        final int testUserId = 100;
+        when(mMockUserManagerInternal.getUserAssignedToDisplay(testDisplayId))
+                .thenReturn(testUserId);
+
+        // Act
+        final int assignedUserId;
+        synchronized (mA11yms.getLock()) {
+            assignedUserId = mA11yms.getUserAssignedToDisplayLocked(testDisplayId);
+        }
+
+        // Assert
+        assertThat(assignedUserId).isEqualTo(testUserId);
+        verify(mMockUserManagerInternal).getUserAssignedToDisplay(testDisplayId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @SuppressWarnings("GuardedBy")
+    public void testGetUserAssignedToDisplayLocked_flagEnabled_cacheMiss() {
+        // Arrange
+        final int testDisplayId = 123;
+        final int initialUserId = 100;
+        when(mMockUserManagerInternal.getUserAssignedToDisplay(testDisplayId))
+                .thenReturn(initialUserId);
+
+        // Act
+        final int assignedUserId;
+        synchronized (mA11yms.getLock()) {
+            assignedUserId = mA11yms.getUserAssignedToDisplayLocked(testDisplayId);
+        }
+
+        // Assert
+        assertThat(assignedUserId).isEqualTo(UserHandle.USER_NULL);
+        verify(mMockUserManagerInternal, never()).getUserAssignedToDisplay(testDisplayId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @SuppressWarnings("GuardedBy")
+    public void testGetUserAssignedToDisplayLocked_flagEnabled_cacheHit() {
+        // Arrange
+        final int testDisplayId = 123;
+        final int initialUserId = 100;
+        final DisplayInfo info = new DisplayInfo();
+        info.type = Display.TYPE_WIFI;
+        final Display testDisplay = new Display(DisplayManagerGlobal.getInstance(),
+                testDisplayId, info, DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        mTestDisplayManagerWrapper.mDisplays.add(testDisplay);
+        when(mMockUserManagerInternal.getUserAssignedToDisplay(testDisplayId))
+                .thenReturn(initialUserId);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mTestDisplayManagerWrapper.mRegisteredListener.onDisplayAdded(testDisplayId);
+        });
+        verify(mMockUserManagerInternal, atLeastOnce()).getUserAssignedToDisplay(testDisplayId);
+        clearInvocations(mMockUserManagerInternal);
+
+        // Act
+        final int assignedUserId;
+        synchronized (mA11yms.getLock()) {
+            assignedUserId = mA11yms.getUserAssignedToDisplayLocked(testDisplayId);
+        }
+
+        // Assert
+        assertThat(assignedUserId).isEqualTo(initialUserId);
+        verify(mMockUserManagerInternal, never()).getUserAssignedToDisplay(testDisplayId);
     }
 
     private void flushBackgroundThread() {

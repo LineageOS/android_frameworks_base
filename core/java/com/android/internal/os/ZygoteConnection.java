@@ -247,8 +247,8 @@ class ZygoteConnection {
                     Log.w(TAG, "Resorting to Java fork code; multipleOK = " + multipleOK
                             + (parsedArgs.mInvokeWith != null ? "; invokeWith used" : ""));
                     // Continue using old code for now. TODO: Handle these cases in the other path.
-                    pid = Zygote.forkAndSpecialize(parsedArgs.mUid, parsedArgs.mGid,
-                            parsedArgs.mGids, parsedArgs.mRuntimeFlags, rlimits,
+                    pid = Zygote.forkAndSpecialize(parsedArgs.mUid, parsedArgs.mCgroupUid,
+                            parsedArgs.mGid, parsedArgs.mGids, parsedArgs.mRuntimeFlags, rlimits,
                             parsedArgs.mMountExternal, parsedArgs.mSeInfo, parsedArgs.mNiceName,
                             fdsToClose, fdsToIgnore, parsedArgs.mStartChildZygote,
                             parsedArgs.mInstructionSet, parsedArgs.mAppDataDir,

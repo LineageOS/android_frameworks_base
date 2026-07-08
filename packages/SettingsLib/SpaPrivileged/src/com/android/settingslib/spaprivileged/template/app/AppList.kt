@@ -21,8 +21,10 @@ import android.content.IntentFilter
 import android.os.UserHandle
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import com.android.settingslib.spa.framework.theme.SettingsSpace
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -81,7 +83,7 @@ data class AppListInput<T : AppRecord>(
     val config: AppListConfig,
     val listModel: AppListModel<T>,
     val state: AppListState,
-    val header: @Composable () -> Unit,
+    val header: (@Composable () -> Unit)? = null,
     val footer: @Composable () -> Unit = {},
     val noItemMessage: String? = null,
     val bottomPadding: Dp,
@@ -140,7 +142,7 @@ private fun SpinnerOptions(
 @Composable
 private fun <T : AppRecord> AppListModel<T>.AppListWidget(
     appListData: State<AppListData<T>?>,
-    header: @Composable () -> Unit,
+    header: (@Composable () -> Unit)?,
     footer: @Composable () -> Unit,
     bottomPadding: Dp,
     noItemMessage: String?,
@@ -156,7 +158,20 @@ private fun <T : AppRecord> AppListModel<T>.AppListWidget(
                     .padding(bottom = bottomPadding)
                     .verticalScroll(rememberScrollState())
             ) {
-                header()
+                if (header != null) {
+                    val headerModifier = if (isSpaExpressiveEnabled) {
+                        Modifier.padding(
+                            start = SettingsSpace.small1,
+                            top = SettingsSpace.extraSmall4,
+                            end = SettingsSpace.small1,
+                        )
+                    } else {
+                        Modifier
+                    }
+                    Box(modifier = headerModifier) {
+                        header()
+                    }
+                }
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -180,7 +195,7 @@ private fun <T : AppRecord> AppListModel<T>.AppListWidget(
                 key = { index -> list[index].record.itemKey(option) },
                 bottomPadding = bottomPadding,
                 state = rememberLazyListStateAndHideKeyboardWhenStartScroll(),
-                header = header,
+                header = header ?: {},
                 footer = footer,
                 groupTitle = { index -> getGroupTitle(option, list[index].record) },
             ) { index: Int ->
@@ -195,7 +210,9 @@ private fun <T : AppRecord> AppListModel<T>.AppListWidget(
                 state = rememberLazyListStateAndHideKeyboardWhenStartScroll(),
                 contentPadding = PaddingValues(bottom = bottomPadding),
             ) {
-                item(contentType = CONTENT_TYPE_HEADER) { header() }
+                if (header != null) {
+                    item(contentType = CONTENT_TYPE_HEADER) { header() }
+                }
 
                 items(count = list.size, key = { list[it].record.itemKey(option) }) {
                     remember(list) { getGroupTitleIfFirst(option, list, it) }

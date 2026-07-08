@@ -32,14 +32,24 @@ import java.util.Set;
 
 /**
  * PolicyHandler for a policy that is modeled as an enum in the policy annotations but which is
- * stored as one of two booleans in the {@code DevicePolicyEngine} based on the scope.
+ * stored as one of two booleans in the {@code DevicePolicyEngine} based on the scope, **AND** as
+ * the enum.
  *
  * <p>Used for preexisting policies that had both a local and a global user restriction.
+ *
+ * <p>Why does this store both the boolean and the enum?
+ * <li>The boolean value 'false' is historically never stored; the policy was either set to 'true'
+ *     or it was not set. Callers started relying on this and make assumptions like 'if there is an
+ *     enforcing admin, the boolean is set to true'. We do not control all callers, so we can not
+ *     change this behavior.
+ * <li>The streamlined enum policy explicitly supports 3 states. Collapsing this on the 'true or
+ *     absent' boolean state is unexpected, and it breaks our CTS tests. So when querying the enum,
+ *     we must be able to distinguish between 'explicitly set to false' and 'unset' .
  */
 public class EnumStoredAsGlobalAndLocalBooleanPolicyHandler extends PolicyHandler<Integer> {
 
-    private final PolicyDefinition<Boolean> mLocalPolicyDefinition;
-    private final PolicyDefinition<Boolean> mGlobalPolicyDefinition;
+    private final PolicyDefinition<Boolean> mLocalBooleanPolicyDefinition;
+    private final PolicyDefinition<Boolean> mGlobalBooleanPolicyDefinition;
     private final int mTrueValue;
     private final int mFalseValue;
 
@@ -50,43 +60,30 @@ public class EnumStoredAsGlobalAndLocalBooleanPolicyHandler extends PolicyHandle
             int trueValue,
             int falseValue) {
         super(identifier);
-        mGlobalPolicyDefinition = globalDefinition;
-        mLocalPolicyDefinition = localDefinition;
+        mGlobalBooleanPolicyDefinition = globalDefinition;
+        mLocalBooleanPolicyDefinition = localDefinition;
         mTrueValue = trueValue;
         mFalseValue = falseValue;
     }
 
     @Override
     protected void storePolicyValue(CallerIdentity caller, int scope, Integer value) {
-        PolicyDefinition<Boolean> definition = getPolicyDefinitionForScope(scope);
-        if (value == null) {
-            clearPolicy(caller, definition, scope);
+        storeEnumValue(caller, scope, value);
+        storeBooleanValue(caller, scope, value);
+    }
+
+    private void storeEnumValue(CallerIdentity caller, int scope, Integer value) {
+        super.storePolicyValue(caller, scope, value);
+    }
+
+    private void storeBooleanValue(CallerIdentity caller, int scope, Integer enumValue) {
+        PolicyDefinition<Boolean> booleanDefinition = getPolicyDefinitionForScope(scope);
+        // Maintain historical behavior: Store the boolean only when set to 'true'.
+        if (enumValue == null || enumValue == mFalseValue) {
+            clearPolicy(caller, booleanDefinition, scope);
         } else {
-            boolean booleanValue = enumToBoolean(value);
-            storePolicy(caller, definition, scope, new BooleanPolicyValue(booleanValue));
+            storePolicy(caller, booleanDefinition, scope, new BooleanPolicyValue(true));
         }
-    }
-
-    @Override
-    protected Integer getPolicyValue(CallerIdentity caller, int scope) {
-        PolicyDefinition<Boolean> definition = getPolicyDefinitionForScope(scope);
-        Boolean booleanValue = getPolicySetByAdmin(caller, definition, scope);
-        return boxedBooleanToEnum(booleanValue);
-    }
-
-    @Override
-    protected Integer getResolvedPerUserPolicyValue(int userId) {
-        Boolean globalValue =
-                getDelegate().getResolvedPerUserPolicy(userId, mGlobalPolicyDefinition);
-        Boolean localValue = getDelegate().getResolvedPerUserPolicy(userId, mLocalPolicyDefinition);
-        return resolveInternal(globalValue, localValue);
-    }
-
-    @Override
-    protected Integer getResolvedDeviceWidePolicyValue() {
-        Boolean globalValue = getDelegate().getResolvedDeviceWidePolicy(mGlobalPolicyDefinition);
-        Boolean localValue = getDelegate().getResolvedDeviceWidePolicy(mLocalPolicyDefinition);
-        return resolveInternal(globalValue, localValue);
     }
 
     @Override
@@ -97,33 +94,13 @@ public class EnumStoredAsGlobalAndLocalBooleanPolicyHandler extends PolicyHandle
         super.initialize(delegate, definition, metadata);
 
         checkAllowedValuesMatchGivenTrueAndFalseValues();
-        checkPolicyDefinitionFactoryIsUpdated(definition);
-    }
-
-    private Integer resolveInternal(Boolean val1, Boolean val2) {
-        if (val1 == null && val2 == null) {
-            return null;
-        }
-        boolean result = Boolean.TRUE.equals(val1) || Boolean.TRUE.equals(val2);
-        return boxedBooleanToEnum(result);
     }
 
     private PolicyDefinition<Boolean> getPolicyDefinitionForScope(int scope) {
-        return (scope == POLICY_SCOPE_DEVICE) ? mGlobalPolicyDefinition : mLocalPolicyDefinition;
-    }
-
-    private Integer boxedBooleanToEnum(Boolean value) {
-        if (value == null) {
-            return null;
-        } else if (value) {
-            return mTrueValue;
-        } else {
-            return mFalseValue;
+        if (scope == POLICY_SCOPE_DEVICE) {
+            return mGlobalBooleanPolicyDefinition;
         }
-    }
-
-    private boolean enumToBoolean(int value) {
-        return (value == mTrueValue);
+        return mLocalBooleanPolicyDefinition;
     }
 
     private void checkAllowedValuesMatchGivenTrueAndFalseValues() {
@@ -138,17 +115,6 @@ public class EnumStoredAsGlobalAndLocalBooleanPolicyHandler extends PolicyHandle
                             + expectedValues
                             + "), but the policy actually accepts "
                             + enumPolicy.getAllowedValues());
-        }
-    }
-
-    private void checkPolicyDefinitionFactoryIsUpdated(
-            @Nullable PolicyDefinition<Integer> generatedDefinition) {
-        if (generatedDefinition != null) {
-            throw new IllegalStateException(
-                    "When using this custom handler you must update "
-                            + "PolicyDefinitionFactory to return `null` for your key ("
-                            + getKey()
-                            + ")");
         }
     }
 }

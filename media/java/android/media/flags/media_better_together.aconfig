@@ -65,14 +65,6 @@ flag {
 }
 
 flag {
-    name: "enable_media_output_switcher_entry_point_theming"
-    namespace: "media_better_together"
-    description: "Theme the Output Switcher dialog based on the entry point (e.g. System colors for Volume Settings)."
-    bug: "394098431"
-}
-
-
-flag {
     name: "enable_media_router_metric_logger_encapsulation"
     namespace: "media_better_together"
     description: "Enable the refactored, thread-safe encapsulation of MediaRouterMetricLogger."

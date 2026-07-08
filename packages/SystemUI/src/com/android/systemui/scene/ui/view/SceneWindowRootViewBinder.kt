@@ -41,6 +41,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.modifiers.thenIf
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
+import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.Flags
 import com.android.systemui.bouncer.ui.composable.BouncerSceneContainer
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -409,49 +410,50 @@ object SceneWindowRootViewBinder {
         }
     }
 
-    /**
-     * Helper function to make all SceneContainer type composables be wrapped in the exact same
-     * logic so they behave the same exact way as each other.
-     *
-     * To use properly, the passed in [content] must apply the [Modifier] it is given to its root
-     * composable.
-     */
-    @Composable
-    private fun SceneContainerContainer(
-        windowInsets: State<WindowInsets?>,
-        tintedIconManagerFactory: TintedIconManager.Factory,
-        tunableRegistry: TunableRegistry,
-        modifier: Modifier = Modifier,
-        content: @Composable (modifier: Modifier) -> Unit,
-    ) {
-        PlatformTheme {
-            CompositionLocalProvider(
-                // TODO(b/507561771): The M3 focus ring config will be removed after the flag is
-                // enabled
-                LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration,
-                LocalScreenCornerRadius provides rememberScreenCornerRadius(),
-                LocalDisplayCutout provides rememberDisplayCutout { windowInsets.value },
-                LocalStatusIconContext provides rememberStatusIconContext(tintedIconManagerFactory),
-                LocalTunableRegistry provides tunableRegistry,
-                LocalIndication provides
-                    rememberShortcutHelperIndication(
-                        InteractionsConfig(
-                            hoverOverlayColor = MaterialTheme.colorScheme.onSurface,
-                            hoverOverlayAlpha = 0.11f,
-                            pressedOverlayColor = MaterialTheme.colorScheme.onSurface,
-                            pressedOverlayAlpha = 0.15f,
-                            // we are OK using this as our content is clipped and all
-                            // corner radius are larger than this
-                            surfaceCornerRadius = 16.dp,
-                        )
-                    ),
-            ) {
-                ObserveReadsRoot { content(modifier.sysUiResTagContainer()) }
-            }
+    private const val TAG = "SceneWindowRootViewBinder"
+}
+
+/**
+ * Helper function to make all SceneContainer type composables be wrapped in the exact same logic so
+ * they behave the same exact way as each other.
+ *
+ * To use properly, the passed in [content] must apply the [Modifier] it is given to its root
+ * composable.
+ */
+@Composable
+@VisibleForTesting
+fun SceneContainerContainer(
+    windowInsets: State<WindowInsets?>,
+    tintedIconManagerFactory: TintedIconManager.Factory,
+    tunableRegistry: TunableRegistry,
+    modifier: Modifier = Modifier,
+    content: @Composable (modifier: Modifier) -> Unit,
+) {
+    PlatformTheme {
+        CompositionLocalProvider(
+            // TODO(b/507561771): The M3 focus ring config will be removed after the flag is
+            // enabled
+            LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration,
+            LocalScreenCornerRadius provides rememberScreenCornerRadius(),
+            LocalDisplayCutout provides rememberDisplayCutout { windowInsets.value },
+            LocalStatusIconContext provides rememberStatusIconContext(tintedIconManagerFactory),
+            LocalTunableRegistry provides tunableRegistry,
+            LocalIndication provides
+                rememberShortcutHelperIndication(
+                    InteractionsConfig(
+                        hoverOverlayColor = MaterialTheme.colorScheme.onSurface,
+                        hoverOverlayAlpha = 0.11f,
+                        pressedOverlayColor = MaterialTheme.colorScheme.onSurface,
+                        pressedOverlayAlpha = 0.15f,
+                        // we are OK using this as our content is clipped and all
+                        // corner radius are larger than this
+                        surfaceCornerRadius = 16.dp,
+                    )
+                ),
+        ) {
+            ObserveReadsRoot { content(modifier.sysUiResTagContainer()) }
         }
     }
-
-    private const val TAG = "SceneWindowRootViewBinder"
 }
 
 open class TouchLoggingViewWrapper(context: Context, private val loggerTag: String) :

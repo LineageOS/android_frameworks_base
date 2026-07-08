@@ -12,14 +12,14 @@
           "comment": ["Existing fw/base TrackEvent extensions"],
           "ranges": [
             [2004, 2006],
-            [2008, 2016]
+            [2008, 2018]
           ],
           "proto": "frameworks/base/proto/tracing/frameworks_base_track_event.proto"
         },
         {
           "name": "unallocated",
           "comment": ["Future fw/base extensions take from here."],
-          "range": [2017, 2099]
+          "range": [2019, 2099]
         }
       ]
     },

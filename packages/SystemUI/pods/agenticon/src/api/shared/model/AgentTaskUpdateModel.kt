@@ -21,7 +21,7 @@ import android.app.PendingIntent
 data class AgentTaskUpdateModel(val state: AgentTaskStateModel?, val event: AgentTaskEventModel?)
 
 /** Represents an agent state. See [android.agenticon.AgentTaskState]. */
-data class AgentTaskStateModel(val icon: UntrustedIconModel, val clickAction: PendingIntent)
+data class AgentTaskStateModel(val icon: UntrustedIconModel, val clickAction: PendingIntent?)
 
 /**
  * Represents an agent event. See [android.agenticon.AgentTaskEvent].
@@ -32,5 +32,5 @@ data class AgentTaskEventModel(
     val text: String,
     val background: UntrustedIconModel? = null,
     val startIcon: UntrustedIconModel? = null,
-    val clickAction: PendingIntent,
+    val clickAction: PendingIntent?,
 )

@@ -2822,11 +2822,17 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         }
     }
 
-    void sendTaskFragmentParentInfoChanged() {
-        final Task parentTask = getParent().asTask();
-        if (mTaskFragmentOrganizer != null && parentTask != null) {
+    void sendTaskFragmentParentInfoChanged(@NonNull Task parentTask) {
+        if (mTaskFragmentOrganizer != null) {
             mTaskFragmentOrganizerController
                     .onTaskFragmentParentInfoChanged(mTaskFragmentOrganizer, parentTask);
+        }
+    }
+
+    void sendTaskInvisibleRequested(@NonNull Task parentTask) {
+        if (mTaskFragmentOrganizer != null) {
+            mTaskFragmentOrganizerController
+                    .onTaskInvisibleRequested(mTaskFragmentOrganizer, parentTask);
         }
     }
 

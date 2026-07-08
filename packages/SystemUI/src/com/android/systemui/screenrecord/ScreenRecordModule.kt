@@ -122,13 +122,21 @@ interface ScreenRecordModule {
         @Provides
         @IntoMap
         @StringKey(SCREEN_RECORD_TILE_SPEC)
-        fun provideScreenRecordTileConfig(uiEventLogger: QsEventLogger): QSTileConfig =
+        fun provideScreenRecordTileConfig(
+            uiEventLogger: QsEventLogger,
+            featuresInteractor: ScreenCaptureRecordFeaturesInteractor,
+        ): QSTileConfig =
             QSTileConfig(
                 tileSpec = TileSpec.create(SCREEN_RECORD_TILE_SPEC),
                 uiConfig =
                     QSTileUIConfig.Resource(
                         iconRes = R.drawable.qs_screen_record_icon_off,
-                        labelRes = R.string.quick_settings_screen_record_label,
+                        labelRes =
+                            if (featuresInteractor.isLargeScreenRecordingEnabled) {
+                                R.string.quick_settings_screen_capture_label
+                            } else {
+                                R.string.quick_settings_screen_record_label
+                            },
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.DISPLAY,

@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
 import android.app.PendingIntent;
+import android.app.StatusBarManager;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -120,10 +121,21 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * as {@link android.content.Intent#FILL_IN_SOURCE_BOUNDS}, then the source bounds will be
      * filled in with the coordinates on screen of the UI element that triggered this intent
      *
+     * <p>Based on the value of {@link StatusBarManager#isAgentTaskLaunchSupported()}, this value
+     * will be used differently by the implementation:
+     * <ul>
+     *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code true}, the value
+     *         will be used as is if {@code non-null}. If the value is {@code null}, the default
+     *         set using {@link StatusBarManager#ACTION_AGENT_TASK_MAIN} will be used as the click
+     *         action for this event.
+     *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code false}, this value
+     *         will be ignored by the implementation, regardless of whether it's {@code null} or
+     *         not.
+     * </ul>
      * @return the action to execute when the element is clicked.
      * @see android.content.Intent#getSourceBounds
      */
-    @NonNull
+    @Nullable
     public PendingIntent getClickAction() {
         return mClickAction;
     }
@@ -170,7 +182,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         private CharSequence mText;
         private Icon mTextBackground;
         private Icon mIcon;
-        private PendingIntent mClickAction;
+        private PendingIntent mClickAction = null;
 
         /**
          * Creates a new Builder.
@@ -179,13 +191,27 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @param action the action to perform on click.
          * @throws IllegalArgumentException if {@code action} does not target an
          * {@link android.app.Activity}.
+         *
+         * @deprecated use {@link Builder(CharSequence)} and {@link #setClickAction} as the
+         *             action is optional
          */
+        // STOPSHIP: Remove once all usages have been removed (b/531687675)
+        @Deprecated(forRemoval = true)
         public Builder(@NonNull CharSequence text, @NonNull PendingIntent action) {
             mText = Objects.requireNonNull(text);
             mClickAction = Objects.requireNonNull(action);
             if (!mClickAction.isActivity()) {
                 throw new IllegalArgumentException("PendingIntent must target an Activity");
             }
+        }
+
+        /**
+         * Creates a new Builder.
+         *
+         * @param text   the text to show.
+         */
+        public Builder(@NonNull CharSequence text) {
+            mText = Objects.requireNonNull(text);
         }
 
         /**
@@ -252,15 +278,26 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * well as {@link android.content.Intent#FILL_IN_SOURCE_BOUNDS}, then the source bounds will
          * be filled in with the coordinates on screen of the UI element that triggered this intent.
          *
+         * <p>Based on the value of {@link StatusBarManager#isAgentTaskLaunchSupported()}, this
+         * value will be used differently by the implementation:
+         * <ul>
+         *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code true}, the
+         *         value will be used as is if {@code non-null}. If the value is {@code null}, the
+         *         default set using {@link StatusBarManager#ACTION_AGENT_TASK_MAIN} will be used as
+         *         the click action for this event.
+         *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code false}, this
+         *         value will be ignored by the implementation, regardless of whether it's
+         *         {@code null} or not.
+         * </ul>
          * @param action a {@link PendingIntent} targeting an {@link android.app.Activity}
          * @return this {@link Builder}
          * @throws IllegalArgumentException if {@code action} does not target an
          * {@link android.app.Activity}.
          */
         @NonNull
-        public Builder setClickAction(@NonNull PendingIntent action) {
-            mClickAction = Objects.requireNonNull(action);
-            if (!mClickAction.isActivity()) {
+        public Builder setClickAction(@Nullable PendingIntent action) {
+            mClickAction = action;
+            if (mClickAction != null && !mClickAction.isActivity()) {
                 throw new IllegalArgumentException("PendingIntent must target an Activity");
             }
             return this;

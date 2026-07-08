@@ -127,12 +127,18 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
         mUserContextProvider = userContextProvider;
         mScreenRecordingServiceInteractor = screenRecordingServiceInteractor;
         mScreenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor;
+
+        refreshState();
     }
 
     @Override
     public BooleanState newTileState() {
         BooleanState state = new BooleanState();
-        state.label = mContext.getString(R.string.quick_settings_screen_record_label);
+        state.label = mContext.getString(
+                mScreenCaptureRecordFeaturesInteractor != null
+                        && mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                        ? R.string.quick_settings_screen_capture_label
+                        : R.string.quick_settings_screen_record_label);
         state.handlesLongClick = false;
         return state;
     }
@@ -240,7 +246,10 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
 
         state.value = isRecording || isStarting;
         state.state = (isRecording || isStarting) ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE;
-        state.label = mContext.getString(R.string.quick_settings_screen_record_label);
+        state.label = mContext.getString(
+                mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                        ? R.string.quick_settings_screen_capture_label
+                        : R.string.quick_settings_screen_record_label);
         state.icon = maybeLoadResourceIcon(state.value
                 ? R.drawable.qs_screen_record_icon_on : R.drawable.qs_screen_record_icon_off);
         // Show expand icon when clicking will open a dialog
@@ -256,7 +265,10 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
                             mMillisUntilFinished);
             state.secondaryLabel = String.format("%d...", countdown);
         } else {
-            state.secondaryLabel = mContext.getString(R.string.quick_settings_screen_record_start);
+            state.secondaryLabel =
+                    mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                            ? null
+                            : mContext.getString(R.string.quick_settings_screen_record_start);
         }
         state.contentDescription = TextUtils.isEmpty(state.secondaryLabel)
                 ? state.label
@@ -276,7 +288,10 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
 
     @Override
     public CharSequence getTileLabel() {
-        return mContext.getString(R.string.quick_settings_screen_record_label);
+        return mContext.getString(
+                mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                        ? R.string.quick_settings_screen_capture_label
+                        : R.string.quick_settings_screen_record_label);
     }
 
     void showDisabledByPolicyToast() {

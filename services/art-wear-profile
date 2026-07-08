@@ -5154,7 +5154,6 @@ HPLcom/android/server/am/Flags;->phantomProcessesFix()Z
 HPLcom/android/server/am/Flags;->pushGlobalStateToOomadjuster()Z
 PLcom/android/server/am/Flags;->resetOnForkEnabled()Z
 HPLcom/android/server/am/Flags;->serviceBindingOomAdjPolicy()Z
-HPLcom/android/server/am/Flags;->skipUnimportantConnections()Z
 PLcom/android/server/am/Flags;->unfreezeBindPolicyFix()Z
 HPLcom/android/server/am/Flags;->useCpuTimeCapability()Z
 PLcom/android/server/am/ForegroundServiceTypeLoggerModule$FgsApiRecord;-><init>(J)V

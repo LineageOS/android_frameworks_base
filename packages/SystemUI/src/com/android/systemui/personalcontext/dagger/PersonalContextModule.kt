@@ -19,6 +19,7 @@ package com.android.systemui.personalcontext.dagger
 import android.app.Service
 import com.android.systemui.CoreStartable
 import com.android.systemui.personalcontext.AutofillAttributionStartable
+import com.android.systemui.personalcontext.AutofillInsightConverterService
 import com.android.systemui.personalcontext.AutofillRendererService
 import com.android.systemui.personalcontext.HaloBridgeService
 import dagger.Binds
@@ -35,6 +36,12 @@ interface PersonalContextModule {
     @IntoMap
     @ClassKey(AutofillRendererService::class)
     fun bindAutofillRenderService(service: AutofillRendererService): Service
+
+    /** Binds the service that converts personal context insights to inline autofill UI. */
+    @Binds
+    @IntoMap
+    @ClassKey(AutofillInsightConverterService::class)
+    fun bindAutofillInsightConverterService(service: AutofillInsightConverterService): Service
 
     /**
      * Binds the {@link CoreStartable} that listens to the autofill attribution broadcast and calls

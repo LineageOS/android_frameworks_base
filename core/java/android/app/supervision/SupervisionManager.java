@@ -163,6 +163,21 @@ public class SupervisionManager {
             "android.app.supervision.action.CONFIRM_SUPERVISION_APPROVAL";
 
     /**
+     * Optional intent extra indicating whether the additional approval methods should be restricted
+     * to those of the calling package.
+     *
+     * <p>Type: Boolean
+     *
+     * <p>When set to {@code true} by an app holding the {@link
+     * android.app.role.RoleManager#ROLE_SUPERVISION}, the user will only be presented with
+     * supervision approval methods provided by the platform and the role holder.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_RESTRICTED_APPROVAL_METHODS)
+    public static final String EXTRA_RESTRICT_APPROVAL_METHODS =
+            "android.app.supervision.extra.RESTRICT_APPROVAL_METHODS";
+
+    /**
      * SupervisionService's identifier for setting policies or restrictions in {@link
      * DevicePolicyManager}.
      */
@@ -363,10 +378,9 @@ public class SupervisionManager {
         return null;
     }
 
-    /**
-     * Returns whether supervision credentials are set up.
-     */
-    @Hide
+    /** Returns whether supervision credentials are set up. */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_RESTRICTED_APPROVAL_METHODS)
     @RequiresPermission(anyOf = {MANAGE_USERS, QUERY_USERS})
     public boolean hasSupervisionCredentials() {
         if (mService != null) {

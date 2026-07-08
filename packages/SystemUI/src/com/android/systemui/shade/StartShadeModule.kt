@@ -52,4 +52,9 @@ internal abstract class StartShadeModule {
     abstract fun bindShadeInstantExpansionCommands(
         startable: ShadeInstantExpansionCommands
     ): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(DualShadeEducationCommand::class)
+    abstract fun bindDualShadeEducationCommand(startable: DualShadeEducationCommand): CoreStartable
 }

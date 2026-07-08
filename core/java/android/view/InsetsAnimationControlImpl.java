@@ -512,6 +512,9 @@ public class InsetsAnimationControlImpl implements InternalInsetsAnimationContro
         updateLeashesForSide(SIDE_TOP, offset.top, params, outState, mPendingAlpha);
         updateLeashesForSide(SIDE_RIGHT, offset.right, params, outState, mPendingAlpha);
         updateLeashesForSide(SIDE_BOTTOM, offset.bottom, params, outState, mPendingAlpha);
+        if (com.android.window.flags.Flags.updateSideNoneLeashesDuringAnimation()) {
+            updateLeashesForSide(SIDE_NONE, 0, params, outState, mPendingAlpha);
+        }
 
         mSurfaceParamsApplier.applySurfaceParams(params.toArray(new SurfaceParams[0]));
         mCurrentInsets = mPendingInsets;
