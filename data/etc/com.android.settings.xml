@@ -73,5 +73,6 @@
         <permission name="android.permission.MANAGE_SAFETY_CENTER" />
         <permission name="android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT"/>
         <permission name="android.permission.MODIFY_AUDIO_ROUTING"/>
+        <permission name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS"/>
     </privapp-permissions>
 </permissions>
