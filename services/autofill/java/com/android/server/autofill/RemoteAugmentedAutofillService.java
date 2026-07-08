@@ -19,6 +19,7 @@ package com.android.server.autofill;
 import static android.service.autofill.FillEventHistory.Event.UI_TYPE_INLINE;
 import static android.service.autofill.augmented.Helper.logResponse;
 import static android.service.personalcontext.Flags.allowNullAutofillValueInHint;
+import static android.service.personalcontext.Flags.enableAugmentedAutofillDestination;
 import static android.service.personalcontext.Flags.enablePersonalContextService;
 
 import static com.android.server.autofill.Helper.sDebug;
@@ -46,6 +47,7 @@ import android.service.autofill.FillEventHistory;
 import android.service.autofill.augmented.AugmentedAutofillService;
 import android.service.autofill.augmented.IAugmentedAutofillService;
 import android.service.autofill.augmented.IFillCallback;
+import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.BundleHint;
 import android.util.Pair;
@@ -636,8 +638,15 @@ final class RemoteAugmentedAutofillService {
                         augmentedAutofillClient)
                         .build();
         mAutofillHint = hint;
-        mPersonalContextManagerInternal.publishTriggeringHint(
-                Set.of(hint), new HashSet<>(), mUserId);
+        if (enableAugmentedAutofillDestination()) {
+            InlineAutofillData inlineAutofillData = new InlineAutofillData(
+                    inlineSuggestionsRequest, sessionId, focusedId);
+            mPersonalContextManagerInternal.publishAugmentedAutofillHint(
+                    hint, inlineAutofillData, mUserId);
+        } else {
+            mPersonalContextManagerInternal.publishTriggeringHint(
+                    Set.of(hint), new HashSet<>(), mUserId);
+        }
         mPersonalContextResultFuture =
                 mInjector
                         .orTimeout(future, mRequestTimeoutMs, TimeUnit.MILLISECONDS)

@@ -17,6 +17,7 @@
 package com.android.server.autofill;
 
 import static android.service.personalcontext.Flags.FLAG_ALLOW_NULL_AUTOFILL_VALUE_IN_HINT;
+import static android.service.personalcontext.Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION;
 import static android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
@@ -215,6 +216,8 @@ public class RemoteAugmentedAutofillServiceTest {
                         USER_ID, // userId
                         mAutofillServiceCallbacks,
                         REQUEST_TIMEOUT_MS);
+        when(mContextManagerInternal.isPersonalContextServiceEnabledForPackage(any(), anyInt()))
+                .thenReturn(true);
     }
 
     @After
@@ -349,6 +352,34 @@ public class RemoteAugmentedAutofillServiceTest {
         assertInlinePresentationResult(AUTOFILL_INLINE_PRESENTATION_SPEC);
     }
 
+    @EnableFlags({FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE, FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION})
+    @Test
+    public void onRequestAutofillLocked_autofillDestinationEnabled_sendsAutofillHint()
+            throws Exception {
+        final int sessionId = 1234;
+        requestAugmentedAutofill(sessionId);
+        triggerAugmentedAutofillRequest(sessionId);
+
+        // Verify publishAugmentedAutofillHint was called instead of publishTriggeringHint.
+        verify(mContextManagerInternal).publishAugmentedAutofillHint(any(), any(), eq(USER_ID));
+        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
+    }
+
+    @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags(FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION)
+    @Test
+    public void onRequestAutofillLocked_autofillDestinationDisabled_sendsTriggeringHint()
+            throws Exception {
+        final int sessionId = 1234;
+        requestAugmentedAutofill(sessionId);
+        triggerAugmentedAutofillRequest(sessionId);
+
+        // Verify publishTriggeringHint was called instead of publishAugmentedAutofillHint.
+        verify(mContextManagerInternal).publishTriggeringHint(any(), any(), eq(USER_ID));
+        verify(mContextManagerInternal, never())
+                .publishAugmentedAutofillHint(any(), any(), anyInt());
+    }
+
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     @Test
     public void onRequestAutofillLocked_fillWindowShowing_noResult() throws Exception {
@@ -423,6 +454,8 @@ public class RemoteAugmentedAutofillServiceTest {
 
         // Personal context request is not sent at all.
         verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
+        verify(mContextManagerInternal, never())
+                .publishAugmentedAutofillHint(any(), any(), anyInt());
 
         // Since there is no inlineSuggestionsRequest, no response is sent.
         assertThat(mInlineFillUiResult).isNull();
