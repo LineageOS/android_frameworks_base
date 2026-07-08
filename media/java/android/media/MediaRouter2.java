@@ -91,8 +91,6 @@ import java.util.stream.Collectors;
  * <p>MediaRouter2 allows applications to control the routing of media channels and streams from
  * the current device to remote speakers and devices.
  */
-// TODO(b/157873330): Add method names at the beginning of log messages. (e.g. selectRoute)
-//       Not only MediaRouter2, but also to service / manager / provider.
 // TODO: ensure thread-safe and document it
 public final class MediaRouter2 {
 
