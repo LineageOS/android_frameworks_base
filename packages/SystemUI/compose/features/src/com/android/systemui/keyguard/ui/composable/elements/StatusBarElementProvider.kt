@@ -44,11 +44,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.modifiers.height
+import com.android.internal.policy.SystemBarUtils
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.ui.composable.AgentIcon
@@ -125,9 +127,11 @@ constructor(
         if (viewModel.useDesktopStatusBar) {
             // When the desktop status bar is enabled, the keyguard status bar should not
             // be shown. However, the parent LockscreenSceneLayout custom Layout expects a fixed
-            // number of children and will crash at runtime if a child is omitted. We render an
-            // empty Spacer to satisfy the layout contract without inflating or binding the view.
-            Spacer(modifier)
+            // number of children and will crash at runtime if a child is omitted. We render a
+            // Spacer matching the physical status bar height to satisfy the layout contract
+            // and properly offset the lockscreen content below it.
+            val statusBarHeightPx = SystemBarUtils.getStatusBarHeight(LocalContext.current)
+            Spacer(modifier.heightDp(with(LocalDensity.current) { statusBarHeightPx.toDp() }))
             return
         }
 
