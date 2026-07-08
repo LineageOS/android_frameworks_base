@@ -7279,7 +7279,6 @@ public abstract class Context {
      * @see android.app.supervision.SupervisionManager
      */
     @SystemApi
-    @FlaggedApi(android.app.supervision.flags.Flags.FLAG_SUPERVISION_MANAGER_APIS)
     public static final String SUPERVISION_SERVICE = "supervision";
 
     /**

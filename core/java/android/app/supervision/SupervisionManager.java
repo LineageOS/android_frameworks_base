@@ -50,7 +50,6 @@ import java.util.List;
  */
 @SystemService(Context.SUPERVISION_SERVICE)
 @SystemApi
-@FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
 public class SupervisionManager {
 
     private static final int GET_POLICIES_CACHE_SIZE = 8;
@@ -123,7 +122,6 @@ public class SupervisionManager {
      * <p>If supervision is already enabled, the operation will return a failure result.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_ENABLE_SUPERVISION =
             "android.app.supervision.action.ENABLE_SUPERVISION";
@@ -139,7 +137,6 @@ public class SupervisionManager {
      * calling app, but supervision will remain enabled.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_DISABLE_SUPERVISION =
             "android.app.supervision.action.DISABLE_SUPERVISION";
@@ -217,7 +214,6 @@ public class SupervisionManager {
      * of the supervision credentials.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
     @RequiresPermission(anyOf = {MANAGE_USERS, QUERY_USERS})
     @Nullable
     public Intent createConfirmSupervisionCredentialsIntent() {
@@ -241,7 +237,6 @@ public class SupervisionManager {
      * Returns whether supervision is enabled for the current user.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
     @RequiresPermission(anyOf = {MANAGE_USERS, QUERY_USERS})
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
     public boolean isSupervisionEnabled() {
