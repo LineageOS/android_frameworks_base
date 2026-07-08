@@ -30,6 +30,7 @@ import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.DATA_ACTIVITY_INOUT
 import android.telephony.TelephonyManager.NETWORK_TYPE_LTE
 import android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.FakeFeatureFlagsClassic
@@ -58,6 +59,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 
@@ -114,6 +116,7 @@ class MobileConnectionTelephonySmokeTests : MobileConnectionTelephonySmokeTestsB
         )
 }
 
+@RunWith(AndroidJUnit4::class)
 abstract class MobileConnectionTelephonySmokeTestsBase : SysuiTestCase() {
     protected lateinit var underTest: MobileConnectionRepository
 

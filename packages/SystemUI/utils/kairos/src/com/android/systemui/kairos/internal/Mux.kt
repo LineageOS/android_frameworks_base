@@ -67,19 +67,19 @@ internal sealed class MuxNode<W, K, V, R>(
     final override fun hasCurrentValue(logIndent: Int, evalScope: EvalScope): Boolean =
         hasCurrentValue(evalScope)
 
-    final override fun addDownstream(downstream: Schedulable) {
+    final override fun addDownstream(downstream: SchedulableTarget) {
         downstreamSet.add(downstream)
     }
 
     open fun die(evalScope: EvalScope) {}
 
-    final override fun removeDownstream(downstream: Schedulable) {
+    final override fun removeDownstream(downstream: SchedulableTarget) {
         // TODO: return boolean?
         downstreamSet.remove(downstream)
     }
 
     final override fun removeDownstreamAndDeactivateIfNeeded(
-        downstream: Schedulable,
+        downstream: SchedulableTarget,
         evalScope: EvalScope,
     ) {
         downstreamSet.remove(downstream)
@@ -206,8 +206,6 @@ internal sealed class MuxNode<W, K, V, R>(
     /** An input branch of a mux node, associated with a key. */
     inner class BranchNode(val key: K) : SchedulableNode {
 
-        val schedulable = Schedulable.N(this)
-
         lateinit var upstream: NodeConnection<V>
 
         override fun schedule(logIndent: Int, evalScope: EvalScope) {
@@ -281,7 +279,10 @@ internal class MuxLifecycle<W, K, V, R>(var lifecycleState: MuxLifecycleState<W,
 
     override fun toString(): String = "MuxLifecycle[$hashString][$lifecycleState]"
 
-    override fun activate(evalScope: EvalScope, downstream: Schedulable): ActivationResult<R>? =
+    override fun activate(
+        evalScope: EvalScope,
+        downstream: SchedulableTarget,
+    ): ActivationResult<R>? =
         when (val state = lifecycleState) {
             is MuxLifecycleState.Dead -> {
                 null
@@ -358,7 +359,7 @@ internal fun <W, K, V, R> MuxNode<W, K, V, R>.initializeUpstream(
         storage.forEach { key, events ->
             val branchNode = BranchNode(key)
             add(
-                events.activate(evalScope, branchNode.schedulable)?.let { (conn, needsEval) ->
+                events.activate(evalScope, branchNode)?.let { (conn, needsEval) ->
                     Triple(
                         key,
                         branchNode.apply { upstream = conn },

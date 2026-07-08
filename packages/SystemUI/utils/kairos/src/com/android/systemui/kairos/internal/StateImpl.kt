@@ -109,7 +109,9 @@ internal sealed class CachedStateStore<S> : StateStore<S>() {
     abstract fun setCacheFromPush(value: S, epoch: Long)
 }
 
-internal class StateSource<S>(init: Lazy<S>, val nameData: NameData) : CachedStateStore<S>() {
+internal class StateSource<S>(init: Lazy<S>, val nameData: NameData) :
+    CachedStateStore<S>(), SchedulableTarget {
+
     constructor(init: S, nameData: NameData) : this(lazyOf(init), nameData)
 
     init {
@@ -130,6 +132,14 @@ internal class StateSource<S>(init: Lazy<S>, val nameData: NameData) : CachedSta
     override fun setCacheFromPush(value: S, epoch: Long) {
         _current = lazyOf(value)
         writeEpoch = epoch + 1
+    }
+
+    override fun addTo(downstreamSet: DownstreamSet) {
+        downstreamSet.addStateWriter(this)
+    }
+
+    override fun removeFrom(downstreamSet: DownstreamSet) {
+        error("WTF: state sources are never removed")
     }
 
     override fun toString(): String =
@@ -162,8 +172,7 @@ internal inline fun <A> activatedStateSource(
     val calm = distinctChanges(getChanges, nameData + "calm", store)
     evalScope.scheduleOutput(
         OneShot(nameData + "activateState") {
-            calm.activate(evalScope = this, downstream = Schedulable.S(store))?.let {
-                (connection, needsEval) ->
+            calm.activate(evalScope = this, downstream = store)?.let { (connection, needsEval) ->
                 store.upstreamConnection = connection
                 if (needsEval) {
                     store.schedule(0, this)

@@ -51,7 +51,7 @@ internal class InputNode<A>(
         }
     }
 
-    override fun removeDownstream(downstream: Schedulable) {
+    override fun removeDownstream(downstream: SchedulableTarget) {
         downstreamSet.remove(downstream)
     }
 
@@ -67,11 +67,11 @@ internal class InputNode<A>(
         }
     }
 
-    override fun addDownstream(downstream: Schedulable) {
+    override fun addDownstream(downstream: SchedulableTarget) {
         downstreamSet.add(downstream)
     }
 
-    fun addDownstreamAndActivateIfNeeded(downstream: Schedulable, evalScope: EvalScope) {
+    fun addDownstreamAndActivateIfNeeded(downstream: SchedulableTarget, evalScope: EvalScope) {
         val needsActivation = run {
             val wasEmpty = downstreamSet.isEmpty()
             downstreamSet.add(downstream)
@@ -83,7 +83,7 @@ internal class InputNode<A>(
     }
 
     override fun removeDownstreamAndDeactivateIfNeeded(
-        downstream: Schedulable,
+        downstream: SchedulableTarget,
         evalScope: EvalScope,
     ) {
         removeDownstream(downstream)
@@ -114,16 +114,16 @@ internal data object AlwaysNode : PushNode<Unit> {
 
     override fun hasCurrentValue(logIndent: Int, evalScope: EvalScope): Boolean = true
 
-    override fun removeDownstream(downstream: Schedulable) {}
+    override fun removeDownstream(downstream: SchedulableTarget) {}
 
     override fun deactivateIfNeeded(evalScope: EvalScope) {}
 
     override fun scheduleDeactivationIfNeeded(evalScope: EvalScope) {}
 
-    override fun addDownstream(downstream: Schedulable) {}
+    override fun addDownstream(downstream: SchedulableTarget) {}
 
     override fun removeDownstreamAndDeactivateIfNeeded(
-        downstream: Schedulable,
+        downstream: SchedulableTarget,
         evalScope: EvalScope,
     ) {}
 

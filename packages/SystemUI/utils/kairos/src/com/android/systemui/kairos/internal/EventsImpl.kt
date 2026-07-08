@@ -18,7 +18,7 @@ package com.android.systemui.kairos.internal
 
 /* Initialized Events */
 internal fun interface EventsImpl<out A> {
-    fun activate(evalScope: EvalScope, downstream: Schedulable): ActivationResult<A>?
+    fun activate(evalScope: EvalScope, downstream: SchedulableTarget): ActivationResult<A>?
 }
 
 internal data class ActivationResult<out A>(
@@ -32,7 +32,7 @@ internal inline fun <A> EventsImplCheap(crossinline cheap: CheapNodeSubscribe<A>
     }
 
 internal typealias CheapNodeSubscribe<A> =
-    EvalScope.(downstream: Schedulable) -> ActivationResult<A>?
+    EvalScope.(downstream: SchedulableTarget) -> ActivationResult<A>?
 
 internal data class NodeConnection<out A>(
     val directUpstream: PullNode<A>,
@@ -40,14 +40,14 @@ internal data class NodeConnection<out A>(
 )
 
 internal fun <A> NodeConnection<A>.removeDownstreamAndDeactivateIfNeeded(
-    downstream: Schedulable,
+    downstream: SchedulableTarget,
     evalScope: EvalScope,
 ) = schedulerUpstream.removeDownstreamAndDeactivateIfNeeded(downstream, evalScope)
 
 internal fun <A> NodeConnection<A>.scheduleDeactivationIfNeeded(evalScope: EvalScope) =
     schedulerUpstream.scheduleDeactivationIfNeeded(evalScope)
 
-internal fun <A> NodeConnection<A>.removeDownstream(downstream: Schedulable) =
+internal fun <A> NodeConnection<A>.removeDownstream(downstream: SchedulableTarget) =
     schedulerUpstream.removeDownstream(downstream)
 
 internal fun <A> NodeConnection<A>.getPushEvent(logIndent: Int, evalScope: EvalScope): A =
