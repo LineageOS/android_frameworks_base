@@ -2358,12 +2358,22 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
         if (!hearingAidNotConnected && mIsActiveDeviceHearingAid) {
             activeDeviceString = activeDeviceStringsArray[1];
-            return mContext.getString(R.string.bluetooth_connected, activeDeviceString);
+            if (batteryLevelPercentageString != null) {
+                return mContext.getString(R.string.bluetooth_connected_battery_level,
+                        batteryLevelPercentageString, activeDeviceString);
+            } else {
+                return mContext.getString(R.string.bluetooth_connected, activeDeviceString);
+            }
         }
 
         if (!leAudioNotConnected && mIsActiveDeviceLeAudio) {
             activeDeviceString = activeDeviceStringsArray[1];
-            return mContext.getString(R.string.bluetooth_connected, activeDeviceString);
+            if (batteryLevelPercentageString != null) {
+                return mContext.getString(R.string.bluetooth_connected_battery_level,
+                        batteryLevelPercentageString, activeDeviceString);
+            } else {
+                return mContext.getString(R.string.bluetooth_connected, activeDeviceString);
+            }
         }
 
         if (profileConnected) {

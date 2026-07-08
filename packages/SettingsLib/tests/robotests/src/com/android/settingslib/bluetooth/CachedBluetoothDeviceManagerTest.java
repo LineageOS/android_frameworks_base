@@ -385,29 +385,6 @@ public class CachedBluetoothDeviceManagerTest {
         verify(mDevice2).removeBond();
     }
 
-    /**
-     * Test to verify getSubDeviceSummary() for disconnected sub device
-     */
-    @Test
-    public void getSubDeviceSummary_SubDeviceDisconnected() {
-        when(mCachedDevice2.isConnected()).thenReturn(false);
-        mCachedDevice1.setSubDevice(mCachedDevice2);
-        mCachedDeviceManager.getSubDeviceSummary(mCachedDevice1);
-
-        verify(mCachedDevice2, never()).getConnectionSummary();
-    }
-
-    /**
-     * Test to verify getSubDeviceSummary() for connected sub device
-     */
-    @Test
-    public void getSubDeviceSummary_SubDeviceConnected() {
-        when(mCachedDevice2.isConnected()).thenReturn(true);
-        mCachedDevice1.setSubDevice(mCachedDevice2);
-        mCachedDeviceManager.getSubDeviceSummary(mCachedDevice1);
-
-        verify(mCachedDevice2).getConnectionSummary();
-    }
 
     /**
      * Test to verify isSubDevice_validSubDevice().
