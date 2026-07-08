@@ -42,6 +42,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
+import com.airbnb.lottie.LottieCompositionFactory
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
@@ -142,9 +145,15 @@ private fun AnchoredTooltip(
     onActionButtonClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val layoutDirection = LocalLayoutDirection.current
     val tooltipState = rememberTooltipState(initialIsVisible = false, isPersistent = true)
     val lottieComposition =
-        illustrationId?.let { rememberLottieComposition(LottieCompositionSpec.RawRes(it)) }
+        key(illustrationId, layoutDirection) {
+            illustrationId?.let { rememberLottieComposition(LottieCompositionSpec.RawRes(it)) }
+        }
+
+    LaunchedEffect(layoutDirection) { LottieCompositionFactory.clearCache(context) }
 
     LaunchedEffect(isVisible) {
         if (isVisible) {
