@@ -151,7 +151,6 @@ public class UserJourneyLoggerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PIN_METRICS)
     public void testCreateSupervisingProfileUserJourney() {
         testCreateProfileUserJourney(UserManager.USER_TYPE_PROFILE_SUPERVISING,
                 FrameworkStatsLog.USER_LIFECYCLE_JOURNEY_REPORTED__USER_TYPE__PROFILE_SUPERVISING);
@@ -236,7 +235,6 @@ public class UserJourneyLoggerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PIN_METRICS)
     public void testRemoveSupervisingProfileUserJourneyWithError() {
         testRemoveProfileUserJourneyWithError(UserManager.USER_TYPE_PROFILE_SUPERVISING,
                 FrameworkStatsLog.USER_LIFECYCLE_JOURNEY_REPORTED__USER_TYPE__PROFILE_SUPERVISING);
