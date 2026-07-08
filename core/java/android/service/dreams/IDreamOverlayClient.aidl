@@ -49,4 +49,7 @@ interface IDreamOverlayClient {
 
     /** Called when the dream is coming to the front. */
     void comeToFront();
+
+    /** Requests to trigger the dream switcher dialog. */
+    void triggerDreamSwitcherDialog();
 }

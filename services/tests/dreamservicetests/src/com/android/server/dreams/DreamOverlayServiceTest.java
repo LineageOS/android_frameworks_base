@@ -24,6 +24,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
 import android.content.Intent;
@@ -34,12 +35,19 @@ import android.service.dreams.IDreamOverlay;
 import android.service.dreams.IDreamOverlayCallback;
 import android.service.dreams.IDreamOverlayClient;
 import android.service.dreams.IDreamOverlayClientCallback;
+import android.content.Context;
+import android.content.res.Resources;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import android.service.dreams.Flags;
+import org.junit.Rule;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -56,6 +64,8 @@ import java.util.concurrent.Executor;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class DreamOverlayServiceTest {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final ComponentName FIRST_DREAM_COMPONENT =
             ComponentName.unflattenFromString("com.foo.bar/.DreamService");
     private static final ComponentName SECOND_DREAM_COMPONENT =
@@ -84,6 +94,7 @@ public class DreamOverlayServiceTest {
             void onStartDream();
             void onEndDream();
             void onWakeUp();
+            void triggerDreamSwitcherDialog();
         }
 
         private final Monitor mMonitor;
@@ -91,6 +102,12 @@ public class DreamOverlayServiceTest {
         TestDreamOverlayService(Monitor monitor, Executor executor) {
             super(executor);
             mMonitor = monitor;
+        }
+
+        TestDreamOverlayService(Monitor monitor, Executor executor, Context context) {
+            super(executor);
+            mMonitor = monitor;
+            attachBaseContext(context);
         }
 
         @Override
@@ -108,6 +125,12 @@ public class DreamOverlayServiceTest {
         public void onWakeUp() {
             mMonitor.onWakeUp();
             super.onWakeUp();
+        }
+
+        @Override
+        public void triggerDreamSwitcherDialog() {
+            mMonitor.triggerDreamSwitcherDialog();
+            super.triggerDreamSwitcherDialog();
         }
     }
 
@@ -277,5 +300,90 @@ public class DreamOverlayServiceTest {
         final OverlayClientCallback callback = new OverlayClientCallback();
         overlay.getClient(callback);
         return callback.retrievedClient;
+    }
+
+    private TestDreamOverlayService createService(
+            TestDreamOverlayService.Monitor monitor, boolean dreamSwitcherConfigEnabled) {
+        final Context context = Mockito.mock(Context.class);
+        final Resources resources = Mockito.mock(Resources.class);
+        when(context.getResources()).thenReturn(resources);
+        when(resources.getBoolean(com.android.internal.R.bool.config_dreamSwitcherEnabled))
+                .thenReturn(dreamSwitcherConfigEnabled);
+        final TestDreamOverlayService service =
+                new TestDreamOverlayService(monitor, mExecutor, context);
+        return service;
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS,
+        Flags.FLAG_DREAMS_SWITCHER
+    })
+    public void testTriggerDreamSwitcherDialogAllEnabledTriggersDialog() throws RemoteException {
+        verifyDreamSwitcherDialogTriggered(
+                /* dreamSwitcherConfigEnabled= */ true, /* shouldTrigger= */ true);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS)
+    @EnableFlags(Flags.FLAG_DREAMS_SWITCHER)
+    public void testTriggerDreamSwitcherDialogKeyEventsFlagDisabledDoesNotTrigger()
+            throws RemoteException {
+        verifyDreamSwitcherDialogTriggered(
+                /* dreamSwitcherConfigEnabled= */ true, /* shouldTrigger= */ false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS)
+    @DisableFlags(Flags.FLAG_DREAMS_SWITCHER)
+    public void testTriggerDreamSwitcherDialogDreamsSwitcherFlagDisabledDoesNotTrigger()
+            throws RemoteException {
+        verifyDreamSwitcherDialogTriggered(
+                /* dreamSwitcherConfigEnabled= */ true, /* shouldTrigger= */ false);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS,
+        Flags.FLAG_DREAMS_SWITCHER
+    })
+    public void testTriggerDreamSwitcherDialogResourceConfigDisabledDoesNotTrigger()
+            throws RemoteException {
+        verifyDreamSwitcherDialogTriggered(
+                /* dreamSwitcherConfigEnabled= */ false, /* shouldTrigger= */ false);
+    }
+
+    private void verifyDreamSwitcherDialogTriggered(
+            boolean dreamSwitcherConfigEnabled, boolean shouldTrigger) throws RemoteException {
+        final TestDreamOverlayService.Monitor monitor =
+                Mockito.mock(TestDreamOverlayService.Monitor.class);
+        final TestDreamOverlayService service = createService(monitor, dreamSwitcherConfigEnabled);
+        final IBinder binder = service.onBind(new Intent());
+        final IDreamOverlay overlay = IDreamOverlay.Stub.asInterface(binder);
+        final IDreamOverlayClient client = getClient(overlay);
+
+        // Start the dream first to set mCurrentClient to client.
+        client.startDream(
+                mLayoutParams,
+                mOverlayCallback,
+                FIRST_DREAM_COMPONENT.flattenToString(),
+                false,
+                false);
+        ArgumentCaptor<Runnable> mRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mExecutor).execute(mRunnableCaptor.capture());
+        mRunnableCaptor.getValue().run();
+
+        clearInvocations(mExecutor);
+
+        client.triggerDreamSwitcherDialog();
+        mRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mExecutor).execute(mRunnableCaptor.capture());
+        mRunnableCaptor.getValue().run();
+
+        if (shouldTrigger) {
+            verify(monitor).triggerDreamSwitcherDialog();
+        } else {
+            verify(monitor, never()).triggerDreamSwitcherDialog();
+        }
     }
 }
