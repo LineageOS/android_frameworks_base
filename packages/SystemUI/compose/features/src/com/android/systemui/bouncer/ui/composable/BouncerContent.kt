@@ -787,7 +787,8 @@ private fun ContentScope.OutputArea(
         // Note that while the `PinInputDisplay` above gets a `pinEntry` resource tag,
         // the corresponding `passwordEntry` resource tag is assigned to a text field within
         // PasswordBouncer.
-        is PasswordBouncerViewModel -> PasswordBouncer(viewModel = nonNullViewModel)
+        is PasswordBouncerViewModel ->
+            PasswordBouncer(viewModel = nonNullViewModel, modifier = modifier)
         else -> Unit
     }
 }
