@@ -192,9 +192,10 @@ public final class TrustTokenManagerServiceTest {
         mLogRegistry.add(TrustTokenExtensionAtomsProto.acquireTrustTokenCalled);
         mLogRegistry.add(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         mLogRegistry.add(TrustTokenExtensionAtomsProto.trustTokenState);
-        mDatabase = spy(
-                TrustTokenSqliteDatabase.create(
-                        mContext, mContext.getDatabasePath(DATABASE_NAME), mClock));
+        mDatabase =
+                spy(
+                        TrustTokenSqliteDatabase.create(
+                                mContext, mContext.getDatabasePath(DATABASE_NAME), mClock));
         mMasterKey = spy(TrustTokenMasterKey.generateMasterKey(MASTER_KEY_PREFIX));
         doReturn(CHALLENGE_RESPONSE)
                 .when(mMasterKey)
@@ -292,6 +293,15 @@ public final class TrustTokenManagerServiceTest {
 
     private void verifyJobScheduled(ComponentName componentName, int jobId) {
         verify(mJobScheduler)
+                .schedule(
+                        argThat(
+                                (jobInfo) ->
+                                        jobInfo.getId() == jobId
+                                                && jobInfo.getService().equals(componentName)));
+    }
+
+    private void verifyJobNotScheduled(ComponentName componentName, int jobId) {
+        verify(mJobScheduler, never())
                 .schedule(
                         argThat(
                                 (jobInfo) ->
@@ -431,6 +441,25 @@ public final class TrustTokenManagerServiceTest {
         mManager.acquireVerifiedDeviceToken(CHALLENGE);
 
         verifyJobScheduled(
+                TrustTokenRefreshService.REFRESH_SERVICE_COMPONENT,
+                TrustTokenRefreshService.LOW_INVENTORY_REFRESH_JOB_ID);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE})
+    @EnableFlags({android.security.Flags.FLAG_TALISMAN_REFILL_ON_LOW_INVENTORY})
+    public void acquireVerifiedDeviceToken_NotTriggersLowInventoryRefresh() throws Exception {
+        doReturn(1000).when(mDatabase).countTrustTokenSets(anyInt());
+        mService = new TrustTokenManagerService(mContext, mMasterKey, mDatabase, mClock);
+        mManager = new TrustTokenManager(ITrustTokenManager.Stub.asInterface(mService.getBinder()));
+        mInternal = mService.getInternal();
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
+
+        mManager.acquireVerifiedDeviceToken(CHALLENGE);
+
+        verifyJobNotScheduled(
                 TrustTokenRefreshService.REFRESH_SERVICE_COMPONENT,
                 TrustTokenRefreshService.LOW_INVENTORY_REFRESH_JOB_ID);
     }

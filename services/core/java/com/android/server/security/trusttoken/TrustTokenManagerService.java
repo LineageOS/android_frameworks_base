@@ -285,6 +285,11 @@ public class TrustTokenManagerService extends SystemService {
             } else {
                 Slog.w(TAG, "Trust anchor not available upon initialization");
             }
+
+            if (mRefillOnLowInventory) {
+                mEstimatedTokenInventory.set(
+                        mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+            }
         }
 
         TrustTokenWithChallenge acquireVerifiedDeviceToken(byte[] challenge) {
