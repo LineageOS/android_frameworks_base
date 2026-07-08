@@ -185,12 +185,6 @@ public class PolicyDefinitionFactory {
                                 .setEnforcerCallback(PolicyEnforcerCallbacks::setMtePolicy)
                                 .build());
         addFactory(
-                AdvancedSecurityOverrides.UNTRUSTED_APPS,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as two booleans inside DPE.
-                    return null;
-                });
-        addFactory(
                 ApplicationManagement.CONTENT_SAFETY_APPS,
                 builder -> {
                     // This policy is stored as a list of package names inside DPE.
