@@ -16,7 +16,6 @@
 
 package com.android.server.security.trusttoken;
 
-import android.os.Binder;
 import android.os.OutcomeReceiver;
 import android.util.Slog;
 
@@ -103,7 +102,7 @@ final class TrustTokenAdaptiveRefill {
     void onTokenUsed() {
         mTokenUsed.incrementAndGet();
         if (mEstimatedInventory.decrementAndGet() < mTargetInventory * LOW_INVENTORY_RATIO) {
-            Binder.withCleanCallingIdentity(() -> mRefillScheduler.scheduleAdaptiveRefresh());
+            mRefillScheduler.scheduleAdaptiveRefresh();
         }
     }
 

@@ -39,6 +39,7 @@ import android.os.OperationCanceledException;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.PermissionEnforcer;
+import android.os.Process;
 import android.os.Trace;
 import android.security.trusttoken.ITrustTokenManager;
 import android.security.trusttoken.TrustConfiguration;
@@ -182,27 +183,22 @@ public class TrustTokenManagerService extends SystemService {
                     TrustTokenUnavailableException.ERROR_BOOT_NOT_COMPLETE,
                     "TrustTokenManager is not available until the boot is complete");
         }
-        final long uid = Binder.clearCallingIdentity();
-        try {
-            // Short-circuit if there's no provider.
-            var provider = TrustTokenProvider.getServiceProvider(mContext);
-            if (provider == null) {
-                Slog.e(TAG, "No provider found. Not initializing.");
-                throw new TrustTokenUnavailableException(
-                        TrustTokenUnavailableException.ERROR_NO_PROVIDER, "no provider found");
-            }
-            Slog.i(TAG, "Initializing...");
-            synchronized (mInitializationLock) {
-                if (mInitialized.get()) {
-                    return mImpl;
-                }
-                mImpl = new Impl(mContext);
-                mInitialized.set(true);
-                Slog.i(TAG, "Initialized.");
+        // Short-circuit if there's no provider.
+        var provider = TrustTokenProvider.getServiceProvider(mContext);
+        if (provider == null) {
+            Slog.e(TAG, "No provider found. Not initializing.");
+            throw new TrustTokenUnavailableException(
+                    TrustTokenUnavailableException.ERROR_NO_PROVIDER, "no provider found");
+        }
+        Slog.i(TAG, "Initializing...");
+        synchronized (mInitializationLock) {
+            if (mInitialized.get()) {
                 return mImpl;
             }
-        } finally {
-            Binder.restoreCallingIdentity(uid);
+            mImpl = new Impl(mContext);
+            mInitialized.set(true);
+            Slog.i(TAG, "Initialized.");
+            return mImpl;
         }
     }
 
@@ -299,8 +295,7 @@ public class TrustTokenManagerService extends SystemService {
                 } catch (TrustTokenUnavailableException e) {
                     logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_EXHAUSTED)
                             .log();
-                    Binder.withCleanCallingIdentity(
-                            () -> mRefreshScheduler.scheduleUrgentRefresh());
+                    mRefreshScheduler.scheduleUrgentRefresh();
                     throw e;
                 }
                 mTrustAnchorReadLock.lock();
@@ -360,8 +355,7 @@ public class TrustTokenManagerService extends SystemService {
                 }
                 if (mRefillOnLowInventory) {
                     if (mEstimatedTokenInventory.decrementAndGet() < LOW_INVENTORY_THRESHOLD) {
-                        Binder.withCleanCallingIdentity(
-                                () -> mRefreshScheduler.scheduleLowInventoryRefresh());
+                        mRefreshScheduler.scheduleLowInventoryRefresh();
                     }
                 }
                 return new TrustTokenWithChallenge(
@@ -422,8 +416,7 @@ public class TrustTokenManagerService extends SystemService {
                                             MetricsLogger.VerifyTokenCalled
                                                     .OUTCOME_ANCHOR_UNAVAILABLE)
                                     .log();
-                            Binder.withCleanCallingIdentity(
-                                    () -> mRefreshScheduler.scheduleUrgentRefresh());
+                            mRefreshScheduler.scheduleUrgentRefresh();
                         }
                         throw e;
                     }
@@ -779,12 +772,7 @@ public class TrustTokenManagerService extends SystemService {
         }
 
         private static void scheduleRepair(Context context) {
-            final long uid = Binder.clearCallingIdentity();
-            try {
-                new TrustTokenRepairService.Scheduler(context).scheduleRepair();
-            } finally {
-                Binder.restoreCallingIdentity(uid);
-            }
+            new TrustTokenRepairService.Scheduler(context).scheduleRepair();
         }
 
         private static byte[] newIncarnation() {
@@ -811,7 +799,8 @@ public class TrustTokenManagerService extends SystemService {
                 })
         public TrustTokenWithChallenge acquireVerifiedDeviceToken(byte[] challenge) {
             acquireVerifiedDeviceToken_enforcePermission();
-            return impl().acquireVerifiedDeviceToken(challenge);
+            return Binder.withCleanCallingIdentity(
+                    () -> impl().acquireVerifiedDeviceToken(challenge));
         }
 
         @RequiresNoPermission
@@ -829,7 +818,10 @@ public class TrustTokenManagerService extends SystemService {
                 TrustToken token, byte[] remoteResponse, byte[] expectedChallenge) {
             // TODO(b/418280383): Replace with correct permissions.
             verifyTrustTokenAndChallenge_enforcePermission();
-            return impl().verifyTrustTokenAndChallenge(token, remoteResponse, expectedChallenge);
+            return Binder.withCleanCallingIdentity(
+                    () ->
+                            impl().verifyTrustTokenAndChallenge(
+                                            token, remoteResponse, expectedChallenge));
         }
 
         @RequiresNoPermission
@@ -855,28 +847,37 @@ public class TrustTokenManagerService extends SystemService {
         @RequiresNoPermission
         @Override
         public boolean canVerifyTokens() {
-            try {
-                return impl().canVerifyTokens();
-            } catch (TrustTokenUnavailableException e) {
-                return false;
-            }
+            return Binder.withCleanCallingIdentity(
+                    () -> {
+                        try {
+                            return impl().canVerifyTokens();
+                        } catch (TrustTokenUnavailableException e) {
+                            return false;
+                        }
+                    });
         }
 
-        @PermissionManuallyEnforced
+        @RequiresNoPermission
         @Override
         protected void dump(
                 @NonNull FileDescriptor fd, @NonNull PrintWriter fout, @Nullable String[] args) {
-            fout.println("initialized: " + mInitialized.get());
-            ComponentName provider = TrustTokenProvider.getServiceProvider(mContext);
-            if (provider == null) {
-                fout.println("provider: null");
-            } else {
-                fout.println(
-                        "provider: " + provider.getPackageName() + "/" + provider.getClassName());
-            }
-            if (mInitialized.get()) {
-                impl().dump(fd, fout, args);
-            }
+            Binder.withCleanCallingIdentity(
+                    () -> {
+                        fout.println("initialized: " + mInitialized.get());
+                        ComponentName provider = TrustTokenProvider.getServiceProvider(mContext);
+                        if (provider == null) {
+                            fout.println("provider: null");
+                        } else {
+                            fout.println(
+                                    "provider: "
+                                            + provider.getPackageName()
+                                            + "/"
+                                            + provider.getClassName());
+                        }
+                        if (mInitialized.get()) {
+                            impl().dump(fd, fout, args);
+                        }
+                    });
         }
 
         @PermissionManuallyEnforced
@@ -886,13 +887,18 @@ public class TrustTokenManagerService extends SystemService {
                 @NonNull ParcelFileDescriptor out,
                 @NonNull ParcelFileDescriptor err,
                 @NonNull String[] args) {
-            return new TrustTokenShellCommand(mContext, mInternal)
-                    .exec(
-                            this,
-                            in.getFileDescriptor(),
-                            out.getFileDescriptor(),
-                            err.getFileDescriptor(),
-                            args);
+            if (Binder.getCallingUid() != Process.ROOT_UID) {
+                throw new SecurityException("root required");
+            }
+            return Binder.withCleanCallingIdentity(
+                    () ->
+                            new TrustTokenShellCommand(mContext, mInternal)
+                                    .exec(
+                                            this,
+                                            in.getFileDescriptor(),
+                                            out.getFileDescriptor(),
+                                            err.getFileDescriptor(),
+                                            args));
         }
     }
 
