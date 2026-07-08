@@ -50077,7 +50077,7 @@ package android.telephony.ims {
     method @NonNull public java.util.Set<String> getFeatureTags();
     method public boolean getFlagRegistrationTypeEmergency();
     method public boolean getFlagVirtualRegistrationForEmergencyCall();
-    method @FlaggedApi("com.android.internal.telephony.flags.pcscf_address") @Nullable public String getPcscfAddress();
+    method @Nullable public String getPcscfAddress();
     method @Nullable public android.telephony.ims.SipDetails getSipDetails();
     method public int getTransportType();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
