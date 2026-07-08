@@ -5706,6 +5706,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         desktopState.enterDesktopByDefaultOnFreeformDisplay = false
         taskRepository.setDeskInactive(deskId = 0)
         val freeformTask = createFreeformTask(displayId = DEFAULT_DISPLAY)
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(freeformTask)).thenReturn(null)
 
         val result = controller.handleRequest(Binder(), createTransition(freeformTask))
 
@@ -5718,6 +5719,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         desktopState.enterDesktopByDefaultOnFreeformDisplay = false
         taskRepository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
         val freeformTask = createFreeformTask(displayId = DEFAULT_DISPLAY)
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(freeformTask)).thenReturn(null)
 
         val result = controller.handleRequest(Binder(), createTransition(freeformTask))
 
@@ -9951,7 +9953,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     ): WindowContainerTransaction {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] =
             desktopSupportedOnDefaultDisplay
-        val displayChange = TransitionRequestInfo.DisplayChange(SECOND_DISPLAY)
+        val displayChange = TransitionRequestInfo.DisplayChange(secondDisplayArea)
         displayChange.disconnectReparentDisplay = DEFAULT_DISPLAY
         val transitionRequestInfo =
             TransitionRequestInfo(
@@ -11954,6 +11956,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         taskRepository.setDeskInactive(0)
 
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, addToRepository = false)
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(task)).thenReturn(null)
 
         controller.handleFreeformTaskPlacement(
             task = task,
