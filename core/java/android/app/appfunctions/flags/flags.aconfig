@@ -78,6 +78,7 @@ flag {
     name: "enable_restricting_function_callers"
     namespace: "app_function"
     description: "Enable restricting function callers."
+    is_exported: true
     bug: "517921814"
 }
 
@@ -86,16 +87,6 @@ flag {
     namespace: "app_function"
     description: "Enable allowlist in get state api."
     bug: "500285390"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "cancel_on_caller_death"
-    namespace: "app_function"
-    description: "Cancel dynamic function execution if the calling process dies"
-    bug: "513139846"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

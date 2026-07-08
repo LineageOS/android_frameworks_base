@@ -9623,19 +9623,27 @@ package android.app.appfunctions {
 
   @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionMetadata implements android.os.Parcelable {
     method public int describeContents();
+    method @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public int getAccessLevel();
     method @NonNull public android.app.appsearch.GenericDocument getMetadataDocument();
     method @NonNull public android.app.appfunctions.AppFunctionName getName();
     method @NonNull public android.app.appfunctions.AppFunctionPackageMetadata getPackageMetadata();
     method @Nullable public android.app.appfunctions.AppFunctionSchemaMetadata getSchemaMetadata();
     method public int getScope();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public static final int ACCESS_LEVEL_ANDROID_TRUSTED = 300; // 0x12c
+    field @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public static final int ACCESS_LEVEL_SELF = 100; // 0x64
+    field @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public static final int ACCESS_LEVEL_SYSTEM = 200; // 0xc8
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionMetadata> CREATOR;
+    field @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public static final String PROPERTY_ACCESS_LEVEL = "accessLevel";
     field public static final String PROPERTY_ENABLED_BY_DEFAULT = "enabledByDefault";
     field public static final String PROPERTY_FUNCTION_ID = "id";
     field public static final String PROPERTY_SCHEMA_CATEGORY = "schemaCategory";
     field public static final String PROPERTY_SCHEMA_NAME = "schemaName";
     field public static final String PROPERTY_SCHEMA_VERSION = "schemaVersion";
     field public static final String PROPERTY_SCOPE = "scope";
+    field @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public static final String PROPERTY_VALUE_ACCESS_LEVEL_ANDROID_TRUSTED = "androidTrusted";
+    field @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public static final String PROPERTY_VALUE_ACCESS_LEVEL_SELF = "self";
+    field @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public static final String PROPERTY_VALUE_ACCESS_LEVEL_SYSTEM = "system";
     field public static final String PROPERTY_VALUE_SCOPE_ACTIVITY = "activity";
     field public static final String PROPERTY_VALUE_SCOPE_GLOBAL = "global";
     field public static final int SCOPE_ACTIVITY = 1; // 0x1
