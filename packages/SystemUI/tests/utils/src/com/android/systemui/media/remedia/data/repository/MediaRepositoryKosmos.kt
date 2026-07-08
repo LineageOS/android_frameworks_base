@@ -27,6 +27,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.media.controls.data.repository.mediaDataRepository
 import com.android.systemui.media.controls.shared.model.MediaAction
 import com.android.systemui.media.controls.shared.model.MediaButton
 import com.android.systemui.media.controls.shared.model.MediaData
@@ -283,7 +284,12 @@ fun Kosmos.setFakeCurrentMedia(mediaList: List<MediaDataModel>) {
 
 fun Kosmos.setFakeCurrentMediaData(mediaDataList: List<MediaData>) {
     Snapshot.withMutableSnapshot {
-        mediaDataList.forEach { data -> mediaRepository.addCurrentUserMediaEntry(data) }
+        mediaDataList.forEach { data ->
+            mediaRepository.addCurrentUserMediaEntry(data)
+            val key = data.notificationKey ?: data.instanceId.toString()
+            mediaRepository.addMediaEntry(key, data)
+            mediaDataRepository.addMediaEntry(key, data)
+        }
         runCurrent()
     }
 }
