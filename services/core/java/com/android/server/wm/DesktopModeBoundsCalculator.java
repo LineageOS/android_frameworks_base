@@ -70,12 +70,15 @@ public final class DesktopModeBoundsCalculator {
         final Rect stableBounds = new Rect();
         displayContent.getStableRect(stableBounds);
 
+        final boolean isUniversalResizeable = Flags.usePreferredDisplayForAppCompatOnLaunchBugfix()
+                && activity != null && activity.isUniversalResizeable();
         final boolean hasFullscreenOverride = activity != null
                 && activity.mAppCompatController.getAspectRatioOverrides().hasFullscreenOverride();
         // If the options bounds size is flexible and no fullscreen override has been applied,
         // update size with calculated desired size.
         final boolean updateOptionBoundsSize = options != null
-                && options.getFlexibleLaunchSize() && !hasFullscreenOverride;
+                && options.getFlexibleLaunchSize() && !hasFullscreenOverride
+                && !isUniversalResizeable;
         // If cascading is also enabled, the position of the options bounds must be respected
         // during the size update.
         final boolean shouldRespectOptionPosition = updateOptionBoundsSize;
@@ -160,12 +163,20 @@ public final class DesktopModeBoundsCalculator {
         if (activity == null) {
             return DesktopModeLaunchBoundsUtils.centerInScreen(idealSize, screenBounds);
         }
+        final boolean isUniversalResizeable = Flags.usePreferredDisplayForAppCompatOnLaunchBugfix()
+                && activity.isUniversalResizeable();
         if (activity.mAppCompatController.getAspectRatioOverrides()
-                .hasFullscreenOverride()) {
+                .hasFullscreenOverride() || isUniversalResizeable) {
             // If the activity has a fullscreen override applied, it should be treated as
             // resizeable and match the device orientation. Thus the ideal size can be
             // applied.
-            return DesktopModeLaunchBoundsUtils.centerInScreen(idealSize, screenBounds);
+            if (Flags.usePreferredDisplayForAppCompatOnLaunchBugfix()) {
+                return applyCascadingIfNeeded(idealSize, stableBounds, options, task,
+                        shouldRespectOptionPosition, isResizeable, appAspectRatio,
+                        activityOrientation, logger);
+            } else {
+                return DesktopModeLaunchBoundsUtils.centerInScreen(idealSize, screenBounds);
+            }
         }
         final int stableBoundsOrientation =
                 DesktopModeCompatUtils.computeConfigOrientation(stableBounds);
