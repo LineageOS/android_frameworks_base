@@ -146,6 +146,16 @@ public final class HintInvalidationInsight extends ContextInsight {
         }
 
         /**
+         * Creates a new builder for a {@link HintInvalidationInsight}.
+         *
+         * @param invalidationHint the hint with information about which hint to invalidate.
+         */
+        @Hide
+        public Builder(@NonNull HintInvalidationHint invalidationHint) {
+            this(new PublishedContextHint(invalidationHint));
+        }
+
+        /**
          * Adds a token to the resulting {@link ContextInsight}.
          *
          * @param token the token to add

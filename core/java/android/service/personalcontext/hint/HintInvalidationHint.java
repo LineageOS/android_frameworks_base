@@ -39,9 +39,11 @@ import java.util.UUID;
  * hold onto. Only the process that reported a hint is allowed to invalidate it, and it should be
  * sent with the same {@link android.service.personalcontext.RenderToken}s as the original hint.
  *
- * <p>The system will automatically convert this hint into a
- * {@link android.service.personalcontext.insight.HintInvalidationInsight} and deliver it to
- * components. Components can subscribe to get hint invalidation by adding
+ * <p>The system will automatically convert a single instance of this hint into a
+ * {@link android.service.personalcontext.insight.HintInvalidationInsight} (or a collection of these
+ * into a {@link android.service.personalcontext.insight.ListInsight} containing
+ * {@link android.service.personalcontext.insight.HintInvalidationInsight} instances), and delivers
+ * it to components. Components can subscribe to get hint invalidation by adding
  * {@link HintInvalidationHint} to a {@link HintFilter} ({@link HintFilter.Builder#addHintType}),
  * or by adding {@link android.service.personalcontext.insight.HintInvalidationInsight} to a
  * {@link android.service.personalcontext.insight.InsightFilter}
