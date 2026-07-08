@@ -207,10 +207,7 @@ flag {
     name: "enable_auto_sim_pin_ui"
     namespace: "security"
     description: "Enables the user interface for automatic management of SIM PIN"
-    bug: "481248675"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
+    bug: "510005434"
 }
 
 flag {
@@ -251,7 +248,7 @@ flag {
     name: "sim_pin_auto_management_additions"
     namespace: "security"
     description: "Adds new necessary APIs for automatic management of SIM PIN"
-    bug: "381850338"
+    bug: "510005434"
     is_exported: true
 }
 
