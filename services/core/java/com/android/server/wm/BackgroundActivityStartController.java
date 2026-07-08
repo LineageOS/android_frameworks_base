@@ -1330,18 +1330,17 @@ public class BackgroundActivityStartController {
         if (state.mCallingUid == Process.ROOT_UID
                 || callingAppId == Process.SYSTEM_UID
                 || callingAppId == Process.NFC_UID
-                || callingAppId == Process.SHELL_UID) {
+                || callingAppId == Process.SHELL_UID
+                || state.mIsCallingUidPersistentSystemProcess) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_UID, "Important callingUid");
         }
         return BalVerdict.BLOCK;
     };
 
     private final BalExemptionCheck mCheckCallerIsAllowlistedComponent = state ->
-            checkAllowlistedComponent(state.mCallingUid, state.mCallingPackage,
-                    state.mIsCallingUidPersistentSystemProcess);
+            checkAllowlistedComponent(state.mCallingUid, state.mCallingPackage);
 
-    private BalVerdict checkAllowlistedComponent(int uid, String packageName,
-            boolean isPersistentSystemProcess) {
+    private BalVerdict checkAllowlistedComponent(int uid, String packageName) {
         // Always allow home application to start activities.
         if (isHomeApp(uid, packageName)) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Home app").allowNewTask();
@@ -1352,12 +1351,6 @@ public class BackgroundActivityStartController {
         final WindowState imeWindow = getService().mRootWindowContainer.getCurrentImeWindow();
         if (imeWindow != null && callingAppId == imeWindow.getUid()) {
             return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Active ime").allowNewTask();
-        }
-
-        // don't abort if the callingUid is a persistent system process
-        if (isPersistentSystemProcess) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT,
-                    "Persistent system process").allowNewTask();
         }
 
         // don't abort if the caller has the same uid as the recents component
@@ -1531,8 +1524,7 @@ public class BackgroundActivityStartController {
 
     private final BalExemptionCheck mCheckRealCallerAllowlistedComponent = state -> {
         if (balUseCommonAllowlistedComponentLogic()) {
-            return checkAllowlistedComponent(state.mRealCallingUid, state.mRealCallingPackage,
-                    state.mIsRealCallingUidPersistentSystemProcess);
+            return checkAllowlistedComponent(state.mRealCallingUid, state.mRealCallingPackage);
         }
         // don't abort if the realCallingUid is an associated companion app
         if (getService().isAssociatedCompanionApp(
