@@ -1401,9 +1401,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         mBrightnessClamperController.setAutoBrightnessState(autoBrightnessState);
         mBrightnessClamperController.setIsHbmAllowed(mHbmController.isHbmCurrentlyAllowed());
 
-        boolean updateScreenBrightnessSetting =
-                displayBrightnessState.shouldUpdateScreenBrightnessSetting();
-
         if (!Float.isNaN(brightnessState)) {
             brightnessState = clampScreenBrightness(brightnessState);
         }
@@ -1435,7 +1432,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         customAnimationRate = Math.max(customAnimationRate, clampedState.getCustomAnimationRate());
         mBrightnessReasonTemp.addModifier(clampedState.getBrightnessReason().getModifier());
 
-        if (updateScreenBrightnessSetting) {
+        if (clampedState.shouldUpdateScreenBrightnessSetting()) {
             // Tell the rest of the system about the new brightness in case we had to change it
             // for things like auto-brightness or high-brightness-mode. Note that we do this
             // only considering maxBrightness (ignoring brightness modifiers like low power or dim)

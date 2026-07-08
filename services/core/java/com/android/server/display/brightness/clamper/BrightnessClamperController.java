@@ -76,7 +76,11 @@ public class BrightnessClamperController {
     private final List<UserSwitchListener> mUserSwitchListeners = new ArrayList<>();
     private final List<DeviceConfigListener> mDeviceConfigListeners = new ArrayList<>();
 
+    // accessed in DisplayControllerHandler
     private ModifiersAggregatedState mModifiersAggregatedState = new ModifiersAggregatedState();
+
+    // accessed in DisplayControllerHandler
+    private boolean mAggregatedStateUpdated = true;
     @Nullable private ExternalBrightnessModifier mExternalBrightnessModifier;
 
     private final DeviceConfig.OnPropertiesChangedListener mOnPropertiesChangedListener;
@@ -179,6 +183,10 @@ public class BrightnessClamperController {
         for (int i = 0; i < mModifiers.size(); i++) {
             mModifiers.get(i).apply(request, builder);
         }
+        if (mAggregatedStateUpdated) {
+            builder.setShouldUpdateScreenBrightnessSetting(true);
+            mAggregatedStateUpdated = false;
+        }
 
         return builder.build();
     }
@@ -236,6 +244,7 @@ public class BrightnessClamperController {
         mStatefulModifiers.forEach((modifier) -> modifier.applyStateChange(newAggregatedState));
 
         if (needToNotifyExternalListener(mModifiersAggregatedState, newAggregatedState)) {
+            mAggregatedStateUpdated = true;
             mClamperChangeListenerExternal.onChanged();
         }
         mModifiersAggregatedState = newAggregatedState;
