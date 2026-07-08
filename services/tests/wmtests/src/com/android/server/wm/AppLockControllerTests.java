@@ -321,12 +321,40 @@ public class AppLockControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void testPackageMonitorOnPackageAppLockDisabled() {
+    public void onPackageAppLockDisabled_packageLocked_notifiesRecentsClearsSnapshots() {
+        final AppLockOverlayController appLockOverlayController =
+                mAppLockController.mAppLockOverlayController;
+        spyOn(appLockOverlayController);
+
+        final AppLockInternal.PackageLockedStateListener listener =
+                captureAppLockListenerInSystemReady();
+        listener.onPackageLockedStateChanged(TEST_PACKAGE_1, TEST_USER_ID_1, true);
+
         final Intent intent = createPackageAppLockBroadcast(TEST_PACKAGE_1, TEST_USER_ID_1,
                 PackageManager.ACTION_PACKAGE_APP_LOCK_ENABLED_STATE_CHANGED, false);
         mAppLockController.mPackageMonitor.doHandlePackageEvent(intent);
 
         verify(mRecentTasks).onPackageAppLockEnabledChanged(TEST_PACKAGE_1, TEST_USER_ID_1, false);
+        verify(appLockOverlayController)
+                .clearAppLockOverlaySnapshots(TEST_PACKAGE_1, TEST_USER_ID_1);
+    }
+
+    @Test
+    public void onPackageAppLockDisabled_packageNotLocked_notifiesRecentsDoesNotClearSnapshots() {
+        final AppLockOverlayController appLockOverlayController =
+                mAppLockController.mAppLockOverlayController;
+        spyOn(appLockOverlayController);
+
+        // Intentionally DO NOT mark the package as locked by App Lock
+        final Intent intent = createPackageAppLockBroadcast(TEST_PACKAGE_1, TEST_USER_ID_1,
+                PackageManager.ACTION_PACKAGE_APP_LOCK_ENABLED_STATE_CHANGED, false);
+        mAppLockController.mPackageMonitor.doHandlePackageEvent(intent);
+
+        verify(mRecentTasks).onPackageAppLockEnabledChanged(TEST_PACKAGE_1, TEST_USER_ID_1, false);
+        // Verify clearAppLockOverlaySnapshots is NOT called because WindowManager doesn't consider
+        // the package locked
+        verify(appLockOverlayController, never()).clearAppLockOverlaySnapshots(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
     }
 
     private AppLockInternal.PackageLockedStateListener captureAppLockListenerInSystemReady() {

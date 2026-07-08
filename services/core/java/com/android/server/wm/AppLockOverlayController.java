@@ -25,6 +25,7 @@ import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.IApplicationThread;
 import android.app.ProfilerInfo;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -32,6 +33,8 @@ import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.view.Display;
+import android.window.TaskSnapshot;
+import android.window.TaskSnapshotManager;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -142,6 +145,7 @@ final class AppLockOverlayController {
     private final WindowManagerService mWmService;
     private ActivityTaskSupervisor mTaskSupervisor;
     private RootWindowContainer mRootWindowContainer;
+    private TaskSnapshotController mTaskSnapshotController;
 
     AppLockOverlayController(WindowManagerService wmService) {
         mWmService = wmService;
@@ -153,6 +157,13 @@ final class AppLockOverlayController {
             mRootWindowContainer = mAtmService.mRootWindowContainer;
         }
         return mRootWindowContainer;
+    }
+
+    private TaskSnapshotController getTaskSnapshotController() {
+        if (mTaskSnapshotController == null) {
+            mTaskSnapshotController = mWmService.mTaskSnapshotController;
+        }
+        return mTaskSnapshotController;
     }
 
     private ActivityTaskSupervisor getTaskSupervisor() {
@@ -563,6 +574,61 @@ final class AppLockOverlayController {
         return packages;
     }
 
+     /**
+     * Clears task snapshots associated with App Lock overlays for a specific package and user.
+     *
+     * <p>This method iterates through all tasks. For tasks belonging to the specified
+     * {@code packageName} and {@code userId}, or tasks whose top activity is an App Lock overlay
+     * for that package and user, it checks the task's snapshot from cache because retrieving
+     * snapshots from disk require us not to hold the WindowManager lock. If the snapshot is null
+     * (meaning it's already been removed) or if the snapshot's top component is
+     * {@link LockedAppActivity}, the snapshot is removed and deleted.
+     *
+     * <p>Note: We retrieve the snapshot only to check its state and top component; we are not
+     * retrieving it to display it. The purpose is to ensure that no stale snapshots of the locked
+     * content or the overlay itself persist.
+     *
+     * @param packageName the package name for which to clear snapshots.
+     * @param userId      the user ID for which to clear snapshots.
+     */
+    void clearAppLockOverlaySnapshots(@NonNull String packageName, int userId) {
+        Objects.requireNonNull(packageName);
+
+        getRootWindowContainer().forAllLeafTasks(task -> {
+            if (task.mUserId != userId) {
+                return;
+            }
+
+            final ActivityRecord topActivity = task.getTopMostActivity();
+            final boolean isTargetPackage = task.realActivity != null
+                    && packageName.equals(task.realActivity.getPackageName());
+            final boolean isTopActivityOverlayForPackage = topActivity != null
+                    && isActivityAppLockOverlayForPackage(topActivity, packageName, userId);
+
+            if (!isTargetPackage && !isTopActivityOverlayForPackage) {
+                return;
+            }
+
+            final TaskSnapshot snapshot = getTaskSnapshotController().getSnapshot(task.mTaskId,
+                    TaskSnapshotManager.RESOLUTION_LOW, TaskSnapshot.REFERENCE_NONE);
+
+            boolean shouldRemoveSnapshot = snapshot == null;
+            if (!shouldRemoveSnapshot) {
+                final ComponentName topComponent = snapshot.getTopActivityComponent();
+                shouldRemoveSnapshot = topComponent == null
+                        || isComponentAppLockOverlayActivity(topComponent);
+            }
+
+            if (shouldRemoveSnapshot) {
+                ProtoLog.d(WM_DEBUG_APP_LOCK, "clearAppLockOverlaySnapshots: Removing "
+                        + "snapshot for package=%s, taskId=%d, userId=%d", packageName,
+                        task.mTaskId, userId);
+                getTaskSnapshotController().removeAndDeleteSnapshot(task.mTaskId, userId);
+                task.onSnapshotReleased();
+            }
+        }, /* traverseTopToBottom= */ true);
+    }
+
     /**
      * Finalizes the setup of an activity-level overlay after it has been successfully launched.
      *
@@ -877,6 +943,11 @@ final class AppLockOverlayController {
         }
     }
 
+    private boolean isComponentAppLockOverlayActivity(@NonNull ComponentName component) {
+        return SYSTEM_PACKAGE_NAME.equals(component.getPackageName())
+                && LockedAppActivity.class.getName().equals(component.getClassName());
+    }
+
     /** Returns {@code true} if the given activity is the App Lock overlay, i.e.
      * {@link LockedAppActivity}. */
     private boolean isActivityAppLockOverlay(@NonNull ActivityRecord activity) {
@@ -886,9 +957,7 @@ final class AppLockOverlayController {
                 && activity.isTaskOverlay()
                 && activity.mActivityComponent != null
                 && activity.intent != null
-                && SYSTEM_PACKAGE_NAME.equals(activity.mActivityComponent.getPackageName())
-                && LockedAppActivity.class.getName().equals(
-                activity.mActivityComponent.getClassName());
+                && isComponentAppLockOverlayActivity(activity.mActivityComponent);
     }
 
     /**
