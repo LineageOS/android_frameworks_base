@@ -459,6 +459,44 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun hasVisibleHun_doesNotHaveHun() = kosmos.runTest {
+        val activeChips =
+            listOf(
+                OngoingActivityChipModel.Active(
+                    key = "visible_chip_key",
+                    icon = null,
+                    content = OngoingActivityChipModel.Content.Text("Visible Chip"),
+                    colors = ColorsModel.SystemThemed,
+                    clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+                    isHidden = false,
+                ),
+                OngoingActivityChipModel.Active(
+                    key = "second_chip_key",
+                    icon = null,
+                    content = OngoingActivityChipModel.Content.Text("Second Chip"),
+                    colors = ColorsModel.SystemThemed,
+                    clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+                    isHidden = false,
+                ),
+            )
+
+        kosmos.chipsRefinerSet.add(
+            object : OngoingActivityChipsRefiner {
+                override fun transform(
+                    input: MultipleOngoingActivityChipsModel
+                ): MultipleOngoingActivityChipsModel {
+                    return MultipleOngoingActivityChipsModel(active = activeChips)
+                }
+            }
+        )
+
+        val latest by collectLastValue(underTest.hasVisibleHun)
+
+        assertThat(latest).isFalse()
+    }
+
+    @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME)
     fun chips_mediaChipsOrder_matchesSessionOrder() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)

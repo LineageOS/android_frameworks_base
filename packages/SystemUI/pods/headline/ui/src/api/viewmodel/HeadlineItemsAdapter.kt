@@ -20,6 +20,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.Headline
 import kotlinx.coroutines.flow.Flow
 
 /** Adapter to provide the list of [HeadlineChipItemViewModel] coming from the SysUI monolith. */
-public interface HeadlineItemsAdapter {
-    public val chips: Flow<List<HeadlineChipItemViewModel>>
+interface HeadlineItemsAdapter {
+    val chips: Flow<List<HeadlineChipItemViewModel>>
+    val hasVisibleHun: Flow<Boolean>
 }

@@ -35,12 +35,15 @@ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Co
 import com.android.systemui.util.time.SystemClock
 
 /** ViewModel for the Headline. */
-public interface HeadlineViewModel {
+interface HeadlineViewModel {
     /** The different chips in the Headline */
-    public val chips: List<HeadlineChipItemViewModel>
+    val chips: List<HeadlineChipItemViewModel>
 
     /** The different full-width briefs in the Headline */
-    public val briefs: List<HeadlineBriefItemViewModel>
+    val briefs: List<HeadlineBriefItemViewModel>
+
+    /** Whether a HUN associated to a Headline item is currently visible. */
+    val hasVisibleHun: Boolean
 
     /** Format to use when displaying Headline. */
     public val format: HeadlineFormat
@@ -49,22 +52,22 @@ public interface HeadlineViewModel {
     fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?)
 
     /** Called when an active item is long clicked. */
-    public fun onItemLongClicked(item: HeadlineItemViewModel)
+    fun onItemLongClicked(item: HeadlineItemViewModel)
 
     /**
      * Returns the [ImageView] associated with the [key] of a [HeadlineItemContent.ImageViewItem],
      * or null if none exists.
      */
-    public fun iconView(key: String): ImageView?
+    fun iconView(key: String): ImageView?
 
-    public var uiBounds: Rect
+    var uiBounds: Rect
 
-    public companion object {
+    companion object {
         /**
          * A special scene that indicates that Headline should be collapsed and should not show any
          * item.
          */
-        public val GoneScene: SceneKey = HeadlineItemKey.None.toSceneKey()
+        val GoneScene: SceneKey = HeadlineItemKey.None.toSceneKey()
     }
 
     interface Factory {
@@ -72,15 +75,15 @@ public interface HeadlineViewModel {
     }
 }
 
-public sealed interface HeadlineItemContent {
+sealed interface HeadlineItemContent {
 
     sealed interface TextBasedContent : HeadlineItemContent {
 
-        public data class TextItem(val text: Text) : TextBasedContent
+        data class TextItem(val text: Text) : TextBasedContent
 
-        public data class TimerItem(val timer: Content.Timer) : TextBasedContent
+        data class TimerItem(val timer: Content.Timer) : TextBasedContent
 
-        public data class ShortTimeDelta(
+        data class ShortTimeDelta(
             @CurrentTimeMillisLong val time: Long,
             val timeSource: SystemClock,
         ) : TextBasedContent
@@ -89,7 +92,7 @@ public sealed interface HeadlineItemContent {
     sealed interface IconBasedContent : HeadlineItemContent {
         val iconBackgroundModel: HeadlineIconBackgroundModel
 
-        public data class IconItem(
+        data class IconItem(
             val icon: Icon,
             override val iconBackgroundModel: HeadlineIconBackgroundModel =
                 HeadlineIconBackgroundModel.Default,
@@ -101,21 +104,21 @@ public sealed interface HeadlineItemContent {
                 HeadlineIconBackgroundModel.Default,
         ) : IconBasedContent
 
-        public data class DrawableItem(
+        data class DrawableItem(
             val drawable: Drawable,
             val contentDescription: ContentDescription,
             override val iconBackgroundModel: HeadlineIconBackgroundModel =
                 HeadlineIconBackgroundModel.Default,
         ) : IconBasedContent
 
-        public data class ImageViewItem(
+        data class ImageViewItem(
             val iconKey: String,
             val contentDescription: ContentDescription,
             override val iconBackgroundModel: HeadlineIconBackgroundModel =
                 HeadlineIconBackgroundModel.Default,
         ) : IconBasedContent
 
-        public data class AnimatedIconItem(
+        data class AnimatedIconItem(
             @RawRes val playingRes: Int,
             @RawRes val inRes: Int,
             @RawRes val outRes: Int,
@@ -167,7 +170,7 @@ sealed interface HeadlineItemKey {
 }
 
 /** Convert this [SceneKey] into the associated [HeadlineItemKey]. */
-public fun SceneKey.toHeadlineItemKey(): HeadlineItemKey {
+fun SceneKey.toHeadlineItemKey(): HeadlineItemKey {
     return (identity as? HeadlineItemKey)
         ?: error("$this was not created using HeadlineItemKey.toScene()")
 }

@@ -24,6 +24,7 @@ import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent.IconItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
@@ -93,6 +94,11 @@ constructor(
                             listOf(briefItem(brief, expandable))
                         } ?: emptyList()
                     )
+                }
+            }
+            if (HeadlineHunAnimation.isEnabled) {
+                launch {
+                    adapter.hasVisibleHun.collect { delegateViewModel.updateHasVisibleHun(it) }
                 }
             }
         }
