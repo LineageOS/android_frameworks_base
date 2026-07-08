@@ -57,7 +57,7 @@ import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.headline.ui.preview.R
 import com.android.systemui.headline.ui.viewmodel.FakeHeadlineViewModel
-import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TimerItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
@@ -99,7 +99,7 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
         // Second item selected.
         FakeStaticHeadline(rememberViewModel(list = items), targetIndex = 1)
 
-        // Last item selected, should fade out on the right.
+        // Last item selected, should fade out on the right and display red icon background
         FakeStaticHeadline(rememberViewModel(list = items), targetIndex = items.lastIndex)
 
         // Icons and text.
@@ -306,7 +306,7 @@ private fun rememberListWithIconAndTextItem(): List<HeadlineItemViewModel> {
                 HeadlineChipItemViewModel(
                     HeadlineChipItemKey("icons"),
                     listOf(
-                        HeadlineItemContent.IconItem(
+                        IconBasedContent.IconItem(
                             Icon.Resource(
                                 R.drawable.directions_car,
                                 ContentDescription.Loaded(null),
@@ -316,7 +316,7 @@ private fun rememberListWithIconAndTextItem(): List<HeadlineItemViewModel> {
                     ),
                     listOf(
                         TextItem(Text.Loaded("3 min")),
-                        HeadlineItemContent.IconItem(
+                        IconBasedContent.IconItem(
                             Icon.Resource(
                                 R.drawable.directions_car,
                                 ContentDescription.Loaded(null),
@@ -342,7 +342,7 @@ private fun rememberListWithIconOnlyItem(): List<HeadlineItemViewModel> {
                         R.drawable.directions_car,
                     )
                     .map {
-                        HeadlineItemContent.IconItem(
+                        IconBasedContent.IconItem(
                             Icon.Resource(it, ContentDescription.Loaded(null))
                         )
                     }
@@ -364,7 +364,7 @@ private fun rememberListWithImageViewOnlyItem(): List<HeadlineItemViewModel> {
         buildList {
             val icons =
                 listOf("timer", "music_note", "phone", "directions_car").map {
-                    HeadlineItemContent.ImageViewItem(
+                    IconBasedContent.ImageViewItem(
                         iconKey = it,
                         contentDescription = ContentDescription.Loaded(null),
                     )

@@ -47,7 +47,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.shape.CircleShape
@@ -129,6 +128,7 @@ import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.shared.HeadlineContentColor
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.CompactHeadlineHeight
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.CompactIconSize
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.Grey30
@@ -140,7 +140,9 @@ import com.android.systemui.headline.ui.composable.HeadlineDefaults.OVERSCROLL_T
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OverscrollMaxDistance
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.StatusBarIconViewId
+import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
@@ -674,31 +676,8 @@ fun HeadlineItemContents(
     ) {
         contents.forEachIndexed { i, content ->
             when (content) {
-                is HeadlineItemContent.IconItem -> {
-                    Icon(content.icon, Modifier.size(IconSize))
-                }
-                is HeadlineItemContent.ClippedIconItem -> {
-                    val modifier =
-                        Modifier.size(width = IconSize * 2, height = IconSize)
-                            .clip(RoundedCornerShape(percent = 50))
-                    Crossfade(targetState = content.icon, modifier = modifier) { icon ->
-                        val painter =
-                            when (icon) {
-                                is Icon.Loaded -> rememberDrawablePainter(icon.drawable)
-                                is Icon.Resource -> painterResource(icon.resId)
-                            }
-                        Image(
-                            painter = painter,
-                            contentDescription = content.icon.contentDescription?.load(),
-                            modifier = modifier,
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                }
-                is HeadlineItemContent.ImageViewItem -> {
-                    StatusBarIcon(content.contentDescription.load()) {
-                        iconViewStore(content.iconKey)
-                    }
+                is IconBasedContent -> {
+                    IconBasedContent(i, content, iconViewStore)
                 }
                 is HeadlineItemContent.TextBasedContent -> {
                     TextBasedHeadlineItem(
@@ -708,21 +687,80 @@ fun HeadlineItemContents(
                         isLast = i == contents.lastIndex,
                     )
                 }
+            }
+        }
+    }
+}
 
-                is HeadlineItemContent.DrawableItem -> {
-                    key(i) {
-                        Image(
-                            painter = rememberDrawablePainter(content.drawable),
-                            contentDescription = content.contentDescription.load(),
-                        )
-                    }
+@Composable
+private fun IconBasedContent(
+    index: Int,
+    content: IconBasedContent,
+    iconViewStore: (key: String) -> ImageView?,
+    modifier: Modifier = Modifier,
+) {
+    IconBackground(model = content.iconBackgroundModel, modifier = modifier) { iconSize ->
+        when (content) {
+            is IconBasedContent.IconItem -> {
+                Icon(content.icon, Modifier.size(iconSize))
+            }
+            is IconBasedContent.ClippedIconItem -> {
+                val modifier =
+                    Modifier.size(width = iconSize * 2, height = iconSize)
+                        .clip(RoundedCornerShape(percent = 50))
+                Crossfade(targetState = content.icon, modifier = modifier) { icon ->
+                    val painter =
+                        when (icon) {
+                            is Icon.Loaded -> rememberDrawablePainter(icon.drawable)
+                            is Icon.Resource -> painterResource(icon.resId)
+                        }
+                    Image(
+                        painter = painter,
+                        contentDescription = content.icon.contentDescription?.load(),
+                        modifier = modifier,
+                        contentScale = ContentScale.Crop,
+                    )
                 }
-
-                is HeadlineItemContent.AnimatedIconItem -> {
-                    AnimatedIcon(content)
+            }
+            is IconBasedContent.ImageViewItem -> {
+                StatusBarIcon(
+                    contentDescription = content.contentDescription.load(),
+                    iconSize = iconSize,
+                ) {
+                    iconViewStore(content.iconKey)
+                }
+            }
+            is IconBasedContent.AnimatedIconItem -> {
+                AnimatedIcon(content, Modifier.size(iconSize))
+            }
+            is IconBasedContent.DrawableItem -> {
+                key(index) {
+                    Image(
+                        painter = rememberDrawablePainter(content.drawable),
+                        contentDescription = content.contentDescription.load(),
+                        modifier = Modifier.size(iconSize),
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun IconBackground(
+    model: HeadlineIconBackgroundModel,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(iconSize: Dp) -> Unit,
+) {
+    val color = model.color(LocalContext.current)?.let { Color(it) }
+    if (color != null) {
+        Box(
+            modifier = modifier.size(IconSize).background(color, CircleShape),
+            contentAlignment = Alignment.Center,
+            content = { content(CompactIconSize) },
+        )
+    } else {
+        Box(content = { content(IconSize) }, modifier = modifier)
     }
 }
 
@@ -819,11 +857,12 @@ private fun HeadlineText(
 private fun StatusBarIcon(
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    iconSize: Dp = IconSize,
     iconFactory: () -> ImageView?,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val iconSizePx = with(density) { IconSize.roundToPx() }
+    val iconSizePx = with(density) { iconSize.roundToPx() }
     val colorTintList = ColorStateList.valueOf(LocalContentColor.current.toArgb())
     AndroidView(
         modifier =
@@ -857,13 +896,19 @@ private fun StatusBarIcon(
         update = { frameLayout ->
             frameLayout.findViewById<ImageView>(StatusBarIconViewId)?.apply {
                 this.imageTintList = colorTintList
+                if (layoutParams?.width != iconSizePx || layoutParams?.height != iconSizePx) {
+                    layoutParams = ViewGroup.LayoutParams(iconSizePx, iconSizePx)
+                }
             }
         },
     )
 }
 
 @Composable
-private fun AnimatedIcon(content: HeadlineItemContent.AnimatedIconItem) {
+private fun AnimatedIcon(
+    content: IconBasedContent.AnimatedIconItem,
+    modifier: Modifier = Modifier,
+) {
     var state by remember { mutableStateOf(IconAnimationState.Idle) }
     val isPlaying = content.isPlaying
 
@@ -885,7 +930,7 @@ private fun AnimatedIcon(content: HeadlineItemContent.AnimatedIconItem) {
             LottieAnimation(
                 composition = playingComposition,
                 progress = { progress },
-                modifier = Modifier.size(IconSize),
+                modifier = modifier,
             )
         }
         IconAnimationState.In -> {
@@ -898,7 +943,7 @@ private fun AnimatedIcon(content: HeadlineItemContent.AnimatedIconItem) {
             LottieAnimation(
                 composition = inComposition,
                 progress = { animState.progress },
-                modifier = Modifier.size(IconSize),
+                modifier = modifier,
             )
         }
         IconAnimationState.Out -> {
@@ -911,13 +956,13 @@ private fun AnimatedIcon(content: HeadlineItemContent.AnimatedIconItem) {
             LottieAnimation(
                 composition = outComposition,
                 progress = { animState.progress },
-                modifier = Modifier.size(IconSize),
+                modifier = modifier,
             )
         }
         IconAnimationState.Idle -> {
             Icon(
                 icon = Icon.Resource(content.idleRes, contentDescription = null),
-                modifier = Modifier.size(IconSize),
+                modifier = modifier,
             )
         }
     }
@@ -1095,6 +1140,7 @@ object HeadlineDefaults {
     val CompactHeadlineHeight: Dp = 24.dp
     val MaxHeadlineChipWidth: Dp = 166.dp
     val MaxHeadlineCompactChipWidth: Dp = 124.dp
+    val CompactIconSize: Dp = 16.dp
     val IconSize: Dp = 20.dp
     val DotIndicatorSize = 8.dp
     val DotIndicatorOffset = DotIndicatorSize * 1.5f
