@@ -17,6 +17,33 @@ data_sources: {
     }
   }
 }
+data_sources: {
+  config: {
+    name: "linux.ftrace"
+    ftrace_config: {
+      atrace_categories: "power"
+      print_filter: {
+        rules: {
+          atrace_msg: {
+            type: "C"
+            prefix: "PlugType|"
+          }
+          allow: true
+        }
+        rules: {
+          atrace_msg: {
+            type: "C"
+            prefix: "BatteryStatus|"
+          }
+          allow: true
+        }
+        rules: {
+          allow: false
+        }
+      }
+    }
+  }
+}
 
 write_into_file: true
 file_write_period_ms: 5000
