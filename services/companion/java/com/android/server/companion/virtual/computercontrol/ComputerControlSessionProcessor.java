@@ -248,8 +248,12 @@ public final class ComputerControlSessionProcessor {
 
     /** Perform initialization tasks (if any). */
     public void initialize() {
-        mAllowlistController.initialize();
-        mConsentController.initialize();
+        final boolean isWatch =
+                mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
+        if (!isWatch) {
+            mAllowlistController.initialize();
+            mConsentController.initialize();
+        }
 
         if (mCompanionDeviceManager == null || !Flags.computerControlCrossDeviceNotifications()) {
             return;
@@ -257,12 +261,14 @@ public final class ComputerControlSessionProcessor {
         // TODO(b/522271783): Handle user switches.
         mCdmMonitor = new ComputerControlCdmMonitor(mCompanionDeviceManager, mContext.getUserId());
 
-        final ComputerControlCrossDeviceHostController hostController =
-                new ComputerControlCrossDeviceHostController(mContext, mCdmMonitor,
-                        this);
-        mCdmMonitor.addListener(hostController);
-        addSessionStateListener(hostController);
-        addTargetPackagesListener(hostController);
+        if (!isWatch) {
+            final ComputerControlCrossDeviceHostController hostController =
+                    new ComputerControlCrossDeviceHostController(mContext, mCdmMonitor,
+                            this);
+            mCdmMonitor.addListener(hostController);
+            addSessionStateListener(hostController);
+            addTargetPackagesListener(hostController);
+        }
 
         final ComputerControlPeripheralNotificationController peripheralNotificationController =
                 new ComputerControlPeripheralNotificationController(
