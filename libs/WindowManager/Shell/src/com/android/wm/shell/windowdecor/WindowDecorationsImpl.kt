@@ -18,6 +18,9 @@ package com.android.wm.shell.windowdecor
 
 import com.android.wm.shell.shared.annotations.ExternalThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleNotifier
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandlePositionCallback
+import java.util.concurrent.Executor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -28,9 +31,21 @@ import kotlinx.coroutines.launch
 @ExternalThread
 class WindowDecorationsImpl(
     private val viewModel: DesktopModeWindowDecorViewModel,
+    private val appHandleNotifier: AppHandleNotifier,
     @ShellMainThreadImmediate private val mainScopeImmediate: CoroutineScope,
 ) : WindowDecorations {
     override fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float) {
         mainScopeImmediate.launch { viewModel.onStatusBarHoverChanged(displayId, hovered, x, y) }
+    }
+
+    override fun addAppHandlePositionListener(
+        sysuiExecutor: Executor,
+        listener: AppHandlePositionCallback,
+    ) {
+        mainScopeImmediate.launch { appHandleNotifier.addListener(sysuiExecutor, listener) }
+    }
+
+    override fun removeAppHandlePositionListener(listener: AppHandlePositionCallback) {
+        mainScopeImmediate.launch { appHandleNotifier.removeListener(listener) }
     }
 }

@@ -88,6 +88,11 @@ public interface ShellInterface {
     default void onOverviewHidden(int displayId) {}
 
     /**
+     * Notifies the Shell when the status bar hover state changes.
+     */
+    default void onStatusBarHoverChanged(int displayId, boolean hovered, float x, float y) {}
+
+    /**
      * Handles a shell command.
      */
     default boolean handleCommand(final String[] args, PrintWriter pw) {

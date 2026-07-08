@@ -2094,6 +2094,17 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         verify(decoration).setAnimatingTaskResizeOrReposition(false)
     }
 
+    @Test
+    fun testConstructor_registersStatusBarHoverListener() {
+        verify(mockShellController).addStatusBarHoverListener(desktopModeWindowDecorViewModel)
+    }
+
+    @Test
+    fun testDestroy_unregistersStatusBarHoverListener() {
+        desktopModeWindowDecorViewModel.destroy()
+        verify(mockShellController).removeStatusBarHoverListener(desktopModeWindowDecorViewModel)
+    }
+
     private fun createOpenTaskDecoration(
         @WindowingMode windowingMode: Int,
         taskSurface: SurfaceControl = SurfaceControl(),

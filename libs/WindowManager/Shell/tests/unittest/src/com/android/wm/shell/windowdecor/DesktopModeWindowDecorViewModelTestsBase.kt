@@ -93,6 +93,7 @@ import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.DesktopModeKeyguardChangeListener
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.DesktopModeOnInsetsChangedListener
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleNotifier
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleViewHolder
 import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderViewHolder
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
@@ -143,6 +144,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
     internal val mockInputMonitorFactory =
         mock<DesktopModeWindowDecorViewModel.InputMonitorFactory>()
     protected val mockShellController = mock<ShellController>()
+    protected val mockAppHandleNotifier = mock<AppHandleNotifier>()
     protected val testShellExecutor = TestShellExecutor()
     protected val mockAppHeaderViewHolderFactory = mock<AppHeaderViewHolder.Factory>()
     protected val mockAppHandleViewHolderFactory = mock<AppHandleViewHolder.Factory>()
@@ -275,6 +277,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mockDesktopUserRepositories,
                 mockDisplayController,
                 mockShellController,
+                mockAppHandleNotifier,
                 displayInsetsController,
                 mockSyncQueue,
                 mockTransitions,
@@ -390,6 +393,9 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
 
     @After
     fun tearDown() {
+        if (::desktopModeWindowDecorViewModel.isInitialized) {
+            desktopModeWindowDecorViewModel.destroy()
+        }
         createdTasks.forEach { task ->
             desktopModeWindowDecorViewModel.destroyWindowDecoration(task)
         }
