@@ -36,6 +36,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 
 import dalvik.system.VMRuntime;
 
@@ -531,7 +532,7 @@ public class GraphicsEnvironment {
             Log.v(TAG, "ANGLE device denylist: " + Arrays.toString(deviceDenylist));
         }
         for (final String deniedPackage : deviceDenylist) {
-            if (deniedPackage.equals(packageName)) {
+            if (isDeniedPackageStringMatch(deniedPackage, packageName)) {
                 Log.v(TAG,
                         packageName + " is listed in device ANGLE denylist, disabling ANGLE");
                 return ANGLE_GL_DRIVER_CHOICE_NATIVE;
@@ -544,7 +545,7 @@ public class GraphicsEnvironment {
             Log.v(TAG, "ANGLE global denylist: " + Arrays.toString(globalDenylist));
         }
         for (final String deniedPackage : globalDenylist) {
-            if (deniedPackage.equals(packageName)) {
+            if (isDeniedPackageStringMatch(deniedPackage, packageName)) {
                 Log.v(TAG,
                         packageName + " is listed in global ANGLE denylist, disabling ANGLE");
                 return ANGLE_GL_DRIVER_CHOICE_NATIVE;
@@ -557,7 +558,7 @@ public class GraphicsEnvironment {
             Log.v(TAG, "ANGLE dynamic denylist: " + dynamicDenylist);
         }
         for (final String deniedPackage : dynamicDenylist) {
-            if (deniedPackage.equals(packageName)) {
+            if (isDeniedPackageStringMatch(deniedPackage, packageName)) {
                 Log.v(TAG, packageName
                         + " is listed in dynamic ANGLE denylist, disabling ANGLE");
                 return ANGLE_GL_DRIVER_CHOICE_NATIVE;
@@ -617,6 +618,28 @@ public class GraphicsEnvironment {
 
         Log.v(TAG, "No special selections for ANGLE, returning default driver choice");
         return ANGLE_GL_DRIVER_CHOICE_DEFAULT;
+    }
+
+    // For denied package name, we currently only allow a single trailing asterisk such as
+    // com.company.prefix* or com.company.pkg.*. Note that the restrictions on how long and how
+    // many components the denied package name should have are not enforced here but in GTS.
+    @VisibleForTesting
+    static boolean isDeniedPackageStringMatch(String deniedPackage, String packageName) {
+        if (!android.os.Flags.enableAngleDenylistWildcard()) {
+            return deniedPackage != null && deniedPackage.equals(packageName);
+        }
+        if (deniedPackage == null || deniedPackage.isEmpty()
+                || packageName == null || packageName.isEmpty()) {
+            return false;
+        }
+        int len = deniedPackage.length();
+        if (deniedPackage.charAt(len - 1) == '*') {
+            // package name should be longer than the denied package prefix
+            if (packageName.length() < len - 1) return false;
+            return packageName.regionMatches(0, deniedPackage, 0, len - 1);
+        } else {
+            return packageName.equals(deniedPackage);
+        }
     }
 
     /**

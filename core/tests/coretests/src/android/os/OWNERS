@@ -28,3 +28,8 @@ per-file PerfettoTrace*Test.java = file:/PERFETTO_OWNERS
 
 # BatteryStats
 per-file *BatteryState* = file:/BATTERY_STATS_OWNERS
+
+# GraphicsEnvironment
+per-file GraphicsEnvironmentTest.java = file:platform/frameworks/native:/opengl/OWNERS
+per-file GraphicsEnvironmentTest.java = file:platform/external/angle:/OWNERS.android
+
