@@ -17,6 +17,7 @@
 package com.android.systemui.notifications.content.centralizedimageloader
 
 import com.android.internal.widget.NotificationDrawableConsumer
+import com.android.internal.widget.NotificationIconManager
 
 /**
  * Extended NotificationDrawableConsumer that holds redaction and cell state context resolved during
@@ -24,4 +25,8 @@ import com.android.internal.widget.NotificationDrawableConsumer
  */
 interface CentralizedNotificationDrawableConsumer : NotificationDrawableConsumer {
     var imageLocation: ImageLocation
+
+    fun getIconManager(): NotificationIconManager?
+
+    fun setIconManager(iconManager: NotificationIconManager?)
 }

@@ -31,4 +31,14 @@ data class ImageLocation(
     val cellState: CellState,
     val redactionState: RedactionState,
     val templateSlot: TemplateSlot,
-)
+) {
+    companion object {
+        val DEFAULT =
+            ImageLocation(
+                notificationKey = "",
+                cellState = CellState.Collapsed,
+                redactionState = RedactionState.UnredactedPrivate,
+                templateSlot = TemplateSlot.LeftIcon,
+            )
+    }
+}
