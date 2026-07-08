@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyChar;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -55,6 +56,8 @@ import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.textclassifier.TextClassification;
+import android.view.textclassifier.TextClassifier;
+import android.view.textclassifier.TextSelection;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -67,6 +70,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.verification.VerificationMode;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * TextViewTest tests {@link TextView}.
@@ -744,7 +750,8 @@ public class TextViewContextMenuTest {
         editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
 
         // Act
-        editor.updateActionModeTextSelection();
+        callbackCaptor.getValue().onPrepareActionMode(
+                mockActionMode, mock(android.view.Menu.class));
 
         // Assert
         verify(mockActionMode).setTextSelection(
@@ -774,7 +781,8 @@ public class TextViewContextMenuTest {
         editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
 
         // Act
-        editor.updateActionModeTextSelection();
+        callbackCaptor.getValue().onPrepareActionMode(
+                mockActionMode, mock(android.view.Menu.class));
 
         // Assert
         verify(mockActionMode, never()).setTextSelection(any(), anyInt(), anyInt(), any());
@@ -805,6 +813,54 @@ public class TextViewContextMenuTest {
 
         // Assert
         verify(mockActionMode).clearTextSelection();
+    }
+
+    @Test
+    @EnableFlags({android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
+            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI})
+    public void testStartSelectionActionModeAsync_skipsClassification_whenAdjustSelectionFalse() {
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test text");
+        et.setSelection(0, 4);
+
+        TextClassifier mockTextClassifier = mock(TextClassifier.class);
+        et.setTextClassifier(mockTextClassifier);
+
+        Editor editor = et.getEditorForTesting();
+        editor.startSelectionActionModeAsync(false /* adjustSelection */);
+
+        verify(mockTextClassifier, never()).suggestSelection(any(TextSelection.Request.class));
+        verify(mockTextClassifier, never()).classifyText(any(TextClassification.Request.class));
+    }
+
+    @Test
+    @EnableFlags({android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
+            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI})
+    public void testStartSelectionActionModeAsync_suggestsOnly_whenAdjustSelectionTrue()
+            throws InterruptedException {
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test text");
+        et.setSelection(0, 4);
+
+        TextClassifier mockTextClassifier = mock(TextClassifier.class);
+        ArgumentCaptor<TextSelection.Request> requestCaptor =
+                ArgumentCaptor.forClass(TextSelection.Request.class);
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            latch.countDown();
+            return new TextSelection.Builder(0, 4).build();
+        })
+                .when(mockTextClassifier)
+                .suggestSelection(requestCaptor.capture());
+        et.setTextClassifier(mockTextClassifier);
+
+        Editor editor = et.getEditorForTesting();
+        editor.startSelectionActionModeAsync(true /* adjustSelection */);
+        latch.await(5, TimeUnit.SECONDS);
+
+        assertThat(requestCaptor.getValue().shouldIncludeTextClassification()).isFalse();
     }
 }
 
