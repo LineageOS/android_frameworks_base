@@ -16,6 +16,8 @@
 
 package com.android.systemui.kairos.internal
 
+import com.android.systemui.kairos.internal.TransactionStore.Key
+
 internal class TransactionStore private constructor(private val storage: ArrayList<Any?>) {
 
     constructor(capacity: Int) : this(ArrayList(capacity))
@@ -23,8 +25,10 @@ internal class TransactionStore private constructor(private val storage: ArrayLi
     constructor() : this(ArrayList())
 
     @Suppress("UNCHECKED_CAST")
-    operator fun <A> get(key: Key<A>): A =
-        storage.getOrElse(key.index) { error("no value for $key in this transaction") } as A
+    fun <A> getWithIndex(index: Int): A =
+        storage.getOrElse(index) { error("no value for index $index in this transaction") } as A
+
+    operator fun <A> get(key: Key<A>): A = getWithIndex(key.index)
 
     fun <A> put(value: A): Key<A> {
         val index = storage.size
@@ -34,11 +38,16 @@ internal class TransactionStore private constructor(private val storage: ArrayLi
 
     fun clear() = storage.clear()
 
-    @JvmInline value class Key<A>(val index: Int)
+    @JvmInline
+    value class Key<out A>(val index: Int) {
+        companion object {
+            val none = Key<Nothing>(-1)
+        }
+    }
 }
 
 internal class TransactionCache<A> {
-    private var key: TransactionStore.Key<A>? = null
+    private var key: Key<A> = Key.none
 
     var epoch: Long = Long.MIN_VALUE
         private set
@@ -48,7 +57,7 @@ internal class TransactionCache<A> {
             epoch = evalScope.epoch
             block().also { key = evalScope.transactionStore.put(it) }
         } else {
-            evalScope.transactionStore[key!!]
+            evalScope.transactionStore[key]
         }
 
     fun put(evalScope: EvalScope, value: A) {
@@ -58,6 +67,6 @@ internal class TransactionCache<A> {
 
     fun getCurrentValue(evalScope: EvalScope): A {
         check(epoch == evalScope.epoch) { "no value for $key in this transaction" }
-        return evalScope.transactionStore[key!!]
+        return evalScope.transactionStore[key]
     }
 }
