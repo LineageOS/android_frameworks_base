@@ -73,6 +73,7 @@ java_library {
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.statusbar.chips.ui_api",
         "com.android.systemui.util.time_api",
+        "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
         "lottie",
         "lottie_compose",

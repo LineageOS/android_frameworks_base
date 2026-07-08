@@ -946,6 +946,13 @@ flag {
 }
 
 flag {
+    name: "headline_umo_animation"
+    namespace: "systemui"
+    description: "Animate the headline media chip indefinitely while playing"
+    bug: "532558839"
+}
+
+flag {
    name: "hide_ringer_button_in_single_volume_mode"
    namespace: "systemui"
    description: "When the device is in single volume mode, hide the ringer button because it doesn't work"

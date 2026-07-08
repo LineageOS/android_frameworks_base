@@ -99,6 +99,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.android.compose.animation.Expandable
@@ -117,6 +118,7 @@ import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionSource
 import com.android.systemui.common.shared.model.Icon
@@ -874,7 +876,9 @@ private fun AnimatedIcon(content: HeadlineItemContent.AnimatedIconItem) {
 
     when (state) {
         IconAnimationState.Playing -> {
-            val progress by animateLottieCompositionAsState(playingComposition, iterations = 2)
+            val iterations = if (Flags.headlineUmoAnimation()) LottieConstants.IterateForever else 2
+            val progress by
+                animateLottieCompositionAsState(playingComposition, iterations = iterations)
             LottieAnimation(
                 composition = playingComposition,
                 progress = { progress },
