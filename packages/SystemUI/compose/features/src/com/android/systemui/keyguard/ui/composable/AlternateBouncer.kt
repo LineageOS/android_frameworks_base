@@ -94,8 +94,8 @@ fun AlternateBouncer(
     // Watches the MutableTransitionState and calls onHideAnimationFinished when the fade out
     // animation is finished. This way the window view is removed from the view hierarchy only after
     // the fade out animation is complete.
-    LaunchedEffect(visibleState.currentState, visibleState.isIdle) {
-        if (!visibleState.currentState && visibleState.isIdle) {
+    LaunchedEffect(visibleState.currentState, visibleState.isIdle, isVisible) {
+        if (!visibleState.currentState && visibleState.isIdle && !isVisible) {
             onHideAnimationFinished()
         }
     }
@@ -105,7 +105,9 @@ fun AlternateBouncer(
             initial = null,
             context = coroutineContext,
         )
-
+    // TODO(b/517111816): Currently, when the alternateBouncerHandlerThread flag is enabled,
+    //   the alternate bouncer does not fade out. This is to avoid a flicker during the
+    //   transition to the primary bouncer. b/517111816 tracks bringing the fade out animation back.
     AnimatedVisibility(
         visibleState = visibleState,
         enter = fadeIn(),
