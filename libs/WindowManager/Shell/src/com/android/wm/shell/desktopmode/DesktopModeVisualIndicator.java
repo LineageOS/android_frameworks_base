@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightPx;
+import static com.android.window.flags.Flags.initVisualIndicatorRegionsForLargeTablets;
 import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR;
 import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_LEFT_INDICATOR;
 import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_RIGHT_INDICATOR;
@@ -138,12 +139,12 @@ public class DesktopModeVisualIndicator {
     private final boolean mUseSmallTabletRegions;
     private boolean mIsReleased = false;
     /**
-     * Ordered list of {@link Rect} zones that we will match an input coordinate against.
+     * Ordered list of {@link Region} zones that we will match an input coordinate against.
      * List is traversed from first to last element. The first rect that contains the input event
      * will be used and the matching {@link IndicatorType} is returned.
      * Empty rect matches all.
      */
-    private final List<Pair<Rect, IndicatorType>> mSortedRegions;
+    private final List<Pair<Region, IndicatorType>> mSortedRegions;
 
     public DesktopModeVisualIndicator(@ShellDesktopThread ShellExecutor desktopExecutor,
             @ShellMainThread ShellExecutor mainExecutor,
@@ -207,8 +208,11 @@ public class DesktopModeVisualIndicator {
             mSortedRegions = initSmallTabletRegions(Objects.requireNonNull(displayLayout),
                     isLeftRightSplit);
         } else {
-            // TODO(b/401596837): add support for initializing regions for large tablets
-            mSortedRegions = Collections.emptyList();
+            if (initVisualIndicatorRegionsForLargeTablets()) {
+                mSortedRegions = initLargeTabletRegions(Objects.requireNonNull(displayLayout));
+            } else {
+                mSortedRegions = Collections.emptyList();
+            }
         }
     }
 
@@ -286,7 +290,7 @@ public class DesktopModeVisualIndicator {
         }
         final IndicatorType result;
         if (mUseSmallTabletRegions) {
-            result = getIndicatorSmallTablet(inputCoordinates);
+            result = getIndicatorFromSortedRegions(inputCoordinates);
         } else {
             result = getIndicatorLargeTablet(inputCoordinates);
         }
@@ -317,8 +321,29 @@ public class DesktopModeVisualIndicator {
 
     @NonNull
     private IndicatorType getIndicatorLargeTablet(PointF inputCoordinates) {
-        // TODO(b/401596837): cache the regions to avoid recalculating on each motion event
-        final DisplayLayout layout = mDisplayController.getDisplayLayout(mDisplayId);
+        final DisplayLayout layout =
+                Objects.requireNonNull(mDisplayController.getDisplayLayout(mDisplayId));
+        // Because drags in freeform use task position for indicator calculation, we need to
+        // account for the possibility of the task going off the top of the screen by captionHeight
+        final int captionHeight = getDesktopViewAppHeaderHeightPx(mContext);
+        final int transitionAreaTop = getTransitionAreaTop(captionHeight);
+        if (initVisualIndicatorRegionsForLargeTablets()) {
+            if (isSplitAllowedOnDisplay(mDisplayId)) {
+                // For task in DEFAULT_DISPLAY, or when NON_DEFAULT_DISPLAY_SPLIT_BUGFIX is enabled,
+                // Perform a quick check first: any input off the left edge of the display should be
+                // split left, and split right for the right edge. This is universal across all drag
+                // event types.
+                if (inputCoordinates.x < 0 && inputCoordinates.y >= transitionAreaTop) {
+                    return TO_SPLIT_LEFT_INDICATOR;
+                }
+                if (inputCoordinates.x > layout.width()
+                        && inputCoordinates.y >= transitionAreaTop) {
+                    return TO_SPLIT_RIGHT_INDICATOR;
+                }
+            }
+            return getIndicatorFromSortedRegions(inputCoordinates);
+        }
+
         // If we are in freeform, we don't want a visible indicator in the "freeform" drag zone.
         // In drags not originating on a freeform caption, we should default to a TO_DESKTOP
         // indicator.
@@ -327,10 +352,6 @@ public class DesktopModeVisualIndicator {
                     : TO_DESKTOP_INDICATOR;
         final int transitionAreaWidth = mContext.getResources().getDimensionPixelSize(
                 com.android.wm.shell.R.dimen.desktop_mode_transition_region_thickness);
-        // Because drags in freeform use task position for indicator calculation, we need to
-        // account for the possibility of the task going off the top of the screen by captionHeight
-        final int captionHeight = getDesktopViewAppHeaderHeightPx(mContext);
-        final int transitionAreaTop = getTransitionAreaTop(captionHeight);
         if (isSplitAllowedOnDisplay(mDisplayId)) {
             // For task in DEFAULT_DISPLAY, or when NON_DEFAULT_DISPLAY_SPLIT_BUGFIX is enabled,
             // Perform a quick check first: any input off the left edge of the display should be
@@ -343,10 +364,10 @@ public class DesktopModeVisualIndicator {
                 return TO_SPLIT_RIGHT_INDICATOR;
             }
         }
-        final Region fullscreenRegion = calculateFullscreenRegion(layout, captionHeight);
-        final Rect splitLeftRegion =
+        final Region fullscreenRegion = calculateFullscreenRegion(layout);
+        final Region splitLeftRegion =
                 calculateSplitLeftRegion(layout, transitionAreaWidth, captionHeight);
-        final Rect splitRightRegion =
+        final Region splitRightRegion =
                 calculateSplitRightRegion(layout, transitionAreaWidth, captionHeight);
 
         final int x = (int) inputCoordinates.x;
@@ -375,8 +396,8 @@ public class DesktopModeVisualIndicator {
     }
 
     @NonNull
-    private IndicatorType getIndicatorSmallTablet(PointF inputCoordinates) {
-        for (Pair<Rect, IndicatorType> region : mSortedRegions) {
+    private IndicatorType getIndicatorFromSortedRegions(PointF inputCoordinates) {
+        for (Pair<Region, IndicatorType> region : mSortedRegions) {
             if (region.first.isEmpty()) return region.second; // empty rect matches all
             if (region.first.contains((int) inputCoordinates.x, (int) inputCoordinates.y)) {
                 return region.second;
@@ -400,7 +421,7 @@ public class DesktopModeVisualIndicator {
     }
 
     @VisibleForTesting
-    Region calculateFullscreenRegion(DisplayLayout layout, int captionHeight) {
+    Region calculateFullscreenRegion(DisplayLayout layout) {
         final Region region = new Region();
         int transitionHeight = mDragStartState == DragStartState.FROM_FREEFORM
                 || mDragStartState == DragStartState.DRAGGED_INTENT
@@ -430,16 +451,16 @@ public class DesktopModeVisualIndicator {
     }
 
     @VisibleForTesting
-    Rect calculateSplitLeftRegion(
+    Region calculateSplitLeftRegion(
             DisplayLayout layout, int transitionEdgeWidth, int captionHeight) {
-        return new Rect(
+        return new Region(
                 0, getTransitionAreaTop(captionHeight), transitionEdgeWidth, layout.height());
     }
 
     @VisibleForTesting
-    Rect calculateSplitRightRegion(
+    Region calculateSplitRightRegion(
             DisplayLayout layout, int transitionEdgeWidth, int captionHeight) {
-        return new Rect(
+        return new Region(
                 layout.width() - transitionEdgeWidth,
                 getTransitionAreaTop(captionHeight),
                 layout.width(),
@@ -447,15 +468,15 @@ public class DesktopModeVisualIndicator {
     }
 
     @VisibleForTesting
-    Rect calculateBubbleLeftRegion(DisplayLayout layout) {
+    Region calculateBubbleLeftRegion(DisplayLayout layout) {
         int regionSize = getBubbleRegionSize();
-        return new Rect(0, layout.height() - regionSize, regionSize, layout.height());
+        return new Region(0, layout.height() - regionSize, regionSize, layout.height());
     }
 
     @VisibleForTesting
-    Rect calculateBubbleRightRegion(DisplayLayout layout) {
+    Region calculateBubbleRightRegion(DisplayLayout layout) {
         int regionSize = getBubbleRegionSize();
-        return new Rect(layout.width() - regionSize, layout.height() - regionSize,
+        return new Region(layout.width() - regionSize, layout.height() - regionSize,
                 layout.width(), layout.height());
     }
 
@@ -471,7 +492,7 @@ public class DesktopModeVisualIndicator {
         return mVisualIndicatorViewContainer.getIndicatorBounds();
     }
 
-    private List<Pair<Rect, IndicatorType>> initSmallTabletRegions(DisplayLayout layout,
+    private List<Pair<Region, IndicatorType>> initSmallTabletRegions(DisplayLayout layout,
             boolean isLeftRightSplit) {
         return switch (mDragStartState) {
             case FROM_FULLSCREEN -> initSmallTabletRegionsFromFullscreen(layout, isLeftRightSplit);
@@ -480,10 +501,10 @@ public class DesktopModeVisualIndicator {
         };
     }
 
-    private List<Pair<Rect, IndicatorType>> initSmallTabletRegionsFromFullscreen(
+    private List<Pair<Region, IndicatorType>> initSmallTabletRegionsFromFullscreen(
             DisplayLayout layout, boolean isLeftRightSplit) {
 
-        List<Pair<Rect, IndicatorType>> result = new ArrayList<>();
+        List<Pair<Region, IndicatorType>> result = new ArrayList<>();
         if (BubbleFlagHelper.enableBubbleToFullscreen()) {
             result.add(new Pair<>(calculateBubbleLeftRegion(layout),
                     TO_BUBBLE_LEFT_INDICATOR));
@@ -502,18 +523,18 @@ public class DesktopModeVisualIndicator {
 
         // TODO(b/401352409): add support for top/bottom split zones
         // default to fullscreen
-        result.add(new Pair<>(new Rect(), TO_FULLSCREEN_INDICATOR));
+        result.add(new Pair<>(new Region(), TO_FULLSCREEN_INDICATOR));
         return result;
     }
 
-    private List<Pair<Rect, IndicatorType>> initSmallTabletRegionsFromSplit(DisplayLayout layout,
+    private List<Pair<Region, IndicatorType>> initSmallTabletRegionsFromSplit(DisplayLayout layout,
             boolean isLeftRightSplit) {
         if (!isLeftRightSplit) {
             // Dragging a top/bottom split is not supported on small tablets
             return Collections.emptyList();
         }
 
-        List<Pair<Rect, IndicatorType>> result = new ArrayList<>();
+        List<Pair<Region, IndicatorType>> result = new ArrayList<>();
         if (BubbleFlagHelper.enableBubbleAnything()) {
             result.add(new Pair<>(calculateBubbleLeftRegion(layout),
                     TO_BUBBLE_LEFT_INDICATOR));
@@ -528,7 +549,7 @@ public class DesktopModeVisualIndicator {
         result.add(new Pair<>(calculateSplitRightRegion(layout, splitRegionWidth,
                 /* captionHeight= */ 0), TO_SPLIT_RIGHT_INDICATOR));
         // default to fullscreen
-        result.add(new Pair<>(new Rect(), TO_FULLSCREEN_INDICATOR));
+        result.add(new Pair<>(new Region(), TO_FULLSCREEN_INDICATOR));
         return result;
     }
 
@@ -539,6 +560,41 @@ public class DesktopModeVisualIndicator {
                         .getDimensionPixelSize(
                                 com.android.wm.shell.R.dimen.desktop_mode_split_from_desktop_height)
                 : -captionHeight;
+    }
+
+    private List<Pair<Region, IndicatorType>> initLargeTabletRegions(DisplayLayout layout) {
+        // Because drags in freeform use task position for indicator calculation, we need to
+        // account for the possibility of the task going off the top of the screen by captionHeight
+        final int captionHeight = getDesktopViewAppHeaderHeightPx(mContext);
+
+        final List<Pair<Region, IndicatorType>> regions = new ArrayList<>();
+
+        if (BubbleFlagHelper.enableBubbleToFullscreen()
+                && mDragStartState == DragStartState.FROM_FULLSCREEN) {
+            regions.add(new Pair<>(calculateBubbleLeftRegion(layout), TO_BUBBLE_LEFT_INDICATOR));
+            regions.add(new Pair<>(calculateBubbleRightRegion(layout), TO_BUBBLE_RIGHT_INDICATOR));
+        }
+
+        final int transitionAreaWidth = mContext.getResources().getDimensionPixelSize(
+                com.android.wm.shell.R.dimen.desktop_mode_transition_region_thickness);
+        if (isSplitAllowedOnDisplay(mDisplayId)) {
+            regions.add(new Pair<>(
+                    calculateSplitLeftRegion(layout, transitionAreaWidth, captionHeight),
+                    TO_SPLIT_LEFT_INDICATOR));
+            regions.add(new Pair<>(
+                    calculateSplitRightRegion(layout, transitionAreaWidth, captionHeight),
+                    TO_SPLIT_RIGHT_INDICATOR));
+        }
+
+        regions.add(new Pair<>(calculateFullscreenRegion(layout), TO_FULLSCREEN_INDICATOR));
+
+        // If we are in freeform, we don't want a visible indicator in the "freeform" drag zone.
+        // In drags not originating on a freeform caption, we should default to a TO_DESKTOP
+        // indicator.
+        final boolean isFromFreeform =
+                mDragStartState == DragStartState.FROM_FREEFORM;
+        regions.add(new Pair<>(new Region(), isFromFreeform ? NO_INDICATOR : TO_DESKTOP_INDICATOR));
+        return regions;
     }
 
     /**
