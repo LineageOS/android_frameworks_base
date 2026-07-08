@@ -486,11 +486,6 @@ public class OomAdjusterImpl extends OomAdjuster {
                 boolean doingAll, int oomAdjReason, int cachedAdj);
 
         /**
-         * Returns true if this connection can propagate capabilities.
-         */
-        boolean canAffectCapabilities();
-
-        /**
          * Returns the type of transmission of ALL_CPU_TIME_CAPABILITIES to the host, if the client
          * possesses it.
          */

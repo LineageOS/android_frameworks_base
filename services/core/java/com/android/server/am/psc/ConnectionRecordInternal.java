@@ -175,12 +175,6 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
     }
 
     @Override
-    public boolean canAffectCapabilities() {
-        return hasFlag(Context.BIND_INCLUDE_CAPABILITIES
-                | Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS);
-    }
-
-    @Override
     public int cpuTimeTransmissionType() {
         if (mOngoingCalls) {
             return CPU_TIME_TRANSMISSION_NORMAL;

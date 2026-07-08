@@ -64,8 +64,4 @@ public abstract class ContentProviderConnectionInternal extends Binder implement
         oomAdjuster.computeProviderHostOomAdjLSP(this, host, client, false);
     }
 
-    @Override
-    public boolean canAffectCapabilities() {
-        return false;
-    }
 }
