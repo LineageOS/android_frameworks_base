@@ -20944,8 +20944,9 @@ package android.telephony.satellite {
     method @NonNull public android.telephony.satellite.EnableRequestAttributes.Builder setSatelliteEnablementRequestReason(int);
   }
 
-  @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") public final class EnableResponse implements android.os.Parcelable {
+  @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public final class EnableResponse implements android.os.Parcelable {
     method public int describeContents();
+    method @NonNull public int[] getRestrictions();
     method @NonNull public int[] getSatelliteEnablementRequestReasons();
     method public boolean isDemoMode();
     method public boolean isEmergencyMode();
@@ -21077,7 +21078,7 @@ package android.telephony.satellite {
     method @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void requestIsCommunicationAllowedForCurrentLocation(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.telephony.satellite.SatelliteManager.SatelliteException>);
     method @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void requestIsDemoModeEnabled(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.telephony.satellite.SatelliteManager.SatelliteException>);
     method @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void requestIsEmergencyModeEnabled(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.telephony.satellite.SatelliteManager.SatelliteException>);
-    method @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void requestIsEnabled(int, int, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.telephony.satellite.EnableResponse, android.telephony.satellite.SatelliteManager.SatelliteException>);
+    method @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void requestIsEnabled(int, int, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.telephony.satellite.EnableResponse, android.telephony.satellite.SatelliteManager.SatelliteException>);
     method @Deprecated @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void requestIsEnabled(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.telephony.satellite.SatelliteManager.SatelliteException>);
     method @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION) public void requestIsProvisioned(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.telephony.satellite.SatelliteManager.SatelliteException>);
     method public void requestIsSupported(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, android.telephony.satellite.SatelliteManager.SatelliteException>);
@@ -21128,8 +21129,11 @@ package android.telephony.satellite {
     field public static final int NT_RADIO_TECHNOLOGY_PROPRIETARY = 4; // 0x4
     field public static final int NT_RADIO_TECHNOLOGY_UNKNOWN = 0; // 0x0
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_system_apis") public static final String PROPERTY_SATELLITE_MANUAL_CONNECT_P2P_SUPPORT = "android.telephony.satellite.PROPERTY_SATELLITE_MANUAL_CONNECT_P2P_SUPPORT";
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_CARRIER_CONFIG = 3; // 0x3
     field public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_ENTITLEMENT = 2; // 0x2
     field public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_GEOLOCATION = 1; // 0x1
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_POWER = 4; // 0x4
+    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_PROVISION = 5; // 0x5
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_system_apis") public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_USER = 0; // 0x0
     field public static final int SATELLITE_DATAGRAM_TRANSFER_STATE_IDLE = 0; // 0x0
     field public static final int SATELLITE_DATAGRAM_TRANSFER_STATE_RECEIVE_FAILED = 7; // 0x7
@@ -21145,9 +21149,9 @@ package android.telephony.satellite {
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_25q4_apis") public static final int SATELLITE_DATA_SUPPORT_RESTRICTED = 0; // 0x0
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_25q4_apis") public static final int SATELLITE_DATA_SUPPORT_UNCONSTRAINED = 2; // 0x2
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_25q4_apis") public static final int SATELLITE_DATA_SUPPORT_UNKNOWN = -1; // 0xffffffff
-    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_CARRIER_CONFIG_UPDATE = 4; // 0x4
-    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_ENTITLEMENT = 5; // 0x5
-    field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_POWER = 3; // 0x3
+    field @Deprecated @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_CARRIER_CONFIG_UPDATE = 4; // 0x4
+    field @Deprecated @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_ENTITLEMENT = 5; // 0x5
+    field @Deprecated @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell_26q4") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_POWER = 3; // 0x3
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE = 1; // 0x1
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_UNKNOWN = 0; // 0x0
     field @FlaggedApi("com.android.internal.telephony.flags.satellite_upsell") public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_USER = 2; // 0x2
