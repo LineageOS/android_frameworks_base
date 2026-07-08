@@ -16,13 +16,18 @@
 
 package com.android.platform.test.ravenwood.ravenrunner;
 
+import com.android.tradefed.lite.HostUtils;
+
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 /**
  * Scanner to discover and load test tasks concurrently from JARs.
@@ -33,6 +38,7 @@ public class TestScanner {
     private final File mRuntimeDir;
     private final int mSharding;
     private final boolean mIsTesting;
+    private final ClassLoader mRuntimeClassLoader;
 
     /**
      * Constructs a new TestScanner.
@@ -44,12 +50,13 @@ public class TestScanner {
      * @param isTesting True if running under integration tests.
      */
     public TestScanner(File hostOutTestcases, File logDir, File runtimeDir,
-            int sharding, boolean isTesting) {
+            int sharding, boolean isTesting) throws IOException {
         mHostOutTestcases = hostOutTestcases;
         mLogDir = logDir;
         mRuntimeDir = runtimeDir;
         mSharding = sharding;
         mIsTesting = isTesting;
+        mRuntimeClassLoader = Ravenrunner.createRuntimeClassLoader(runtimeDir);
     }
 
     /**
@@ -78,7 +85,8 @@ public class TestScanner {
                     System.out.println("Finding tests in " + target.mModuleName + "...");
 
                     try {
-                        List<String> testClasses = JarTestFinder.findTestClasses(jarFile);
+                        List<String> testClasses =
+                                findTestClasses(jarFile, mRuntimeClassLoader);
                         int matchCount = 0;
                         for (String testClass : testClasses) {
                             if (target.mClassName != null && !testClass.equals(target.mClassName)
@@ -117,5 +125,21 @@ public class TestScanner {
             System.out.println("#RAVENRUNNER-UNSTABLE-END");
         }
         return tasks;
+    }
+
+    /**
+     * Finds all test classes in the given JAR file using Tradefed's HostUtils,
+     * configured with the provided runtime classloader.
+     */
+    static List<String> findTestClasses(File jarFile, ClassLoader classLoader) {
+        List<Class<?>> testClasses = HostUtils.getJUnitClasses(
+                Collections.emptySet(),
+                Collections.singleton(jarFile.getAbsolutePath()),
+                Collections.emptyList(),
+                classLoader);
+
+        return testClasses.stream()
+                .map(Class::getName)
+                .collect(Collectors.toList());
     }
 }

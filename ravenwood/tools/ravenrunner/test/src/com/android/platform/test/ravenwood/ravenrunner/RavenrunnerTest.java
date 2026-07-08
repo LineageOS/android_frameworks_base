@@ -25,16 +25,21 @@ import java.net.URL;
 import java.util.List;
 
 public class RavenrunnerTest {
+
+    public static boolean sIsStaticInitializerCalled = false;
+
     @Test
     public void testFindTestClasses() throws Exception {
         URL url = RavenrunnerTest.class.getProtectionDomain().getCodeSource().getLocation();
         File jarFile = new File(url.toURI());
 
         if (jarFile.isFile() && jarFile.getName().endsWith(".jar")) {
-            List<String> testClasses = JarTestFinder.findTestClasses(jarFile);
+            List<String> testClasses = TestScanner.findTestClasses(
+                    jarFile, RavenrunnerTest.class.getClassLoader());
             assertThat(testClasses).contains(RavenrunnerTest.class.getName());
-            assertThat(testClasses).doesNotContain(JarTestFinder.class.getName());
+            assertThat(testClasses).doesNotContain(TestScanner.class.getName());
             assertThat(testClasses).doesNotContain(Ravenrunner.class.getName());
+            assertThat(sIsStaticInitializerCalled).isFalse();
         } else {
             System.out.println("Test is not running from a JAR file: " + jarFile);
         }
