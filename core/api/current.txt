@@ -4095,7 +4095,6 @@ package android.agenticon {
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.Builder {
     ctor public AgentTaskEvent.Builder(@NonNull android.agenticon.AgentTaskEvent.Builder);
     ctor public AgentTaskEvent.Builder(@NonNull CharSequence);
-    ctor @Deprecated public AgentTaskEvent.Builder(@NonNull CharSequence, @NonNull android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskEvent build();
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setClickAction(@Nullable android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
@@ -4131,7 +4130,6 @@ package android.agenticon {
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskState.Builder {
     ctor public AgentTaskState.Builder(@NonNull android.agenticon.AgentTaskState.Builder);
     ctor public AgentTaskState.Builder(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence);
-    ctor @Deprecated public AgentTaskState.Builder(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence, @NonNull android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskState build();
     method @NonNull public android.agenticon.AgentTaskState.Builder setClickAction(@Nullable android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskState.Builder setIconAndContentDescription(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence);

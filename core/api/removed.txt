@@ -1,5 +1,17 @@
 // Signature format: 6.0
 // - style=java
+package android.agenticon {
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.Builder {
+    ctor @Deprecated public AgentTaskEvent.Builder(@NonNull CharSequence, @NonNull android.app.PendingIntent);
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskState.Builder {
+    ctor @Deprecated public AgentTaskState.Builder(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence, @NonNull android.app.PendingIntent);
+  }
+
+}
+
 package android.app {
 
   public class Notification implements android.os.Parcelable {
