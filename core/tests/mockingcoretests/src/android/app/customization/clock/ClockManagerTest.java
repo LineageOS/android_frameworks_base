@@ -24,11 +24,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import android.app.customization.clock.ClockManager.OnClockChangedListener;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -48,9 +49,9 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Constructor;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -285,19 +286,50 @@ public class ClockManagerTest {
     }
 
     @Test
-    public void testGlobals_onClockChangedIsCallable() throws Exception {
-        clearGlobals();
-        invokeInitGlobals();
+    public void testAddOnClockChangedListener_registersWithServiceOnce() throws Exception {
+        TestClockChangedListener listener1 = new TestClockChangedListener();
+        TestClockChangedListener listener2 = new TestClockChangedListener();
+
+        mClockManager.addOnClockChangedListener(listener1);
+        verify(mMockService, times(1))
+                .registerClockChangedListener(any(IClockManagerCallback.class), eq(USER_ID));
+
+        mClockManager.addOnClockChangedListener(listener2);
+        // Ensure adding a second listener does not trigger a new IPC call to the system server
+        verify(mMockService, times(1))
+                .registerClockChangedListener(any(IClockManagerCallback.class), eq(USER_ID));
+    }
+
+    @Test
+    public void testRemoveOnClockChangedListener_unregistersWithServiceWhenEmpty()
+            throws Exception {
+        TestClockChangedListener listener1 = new TestClockChangedListener();
+        mClockManager.addOnClockChangedListener(listener1);
+        mClockManager.removeOnClockChangedListener(listener1);
+
+        verify(mMockService, times(1))
+                .unregisterClockChangedListener(any(IClockManagerCallback.class), eq(USER_ID));
+    }
+
+    @Test
+    public void testGlobals_onClockChanged_dispatchesToListeners() throws Exception {
+        TestClockChangedListener listener1 = new TestClockChangedListener();
+        TestClockChangedListener listener2 = new TestClockChangedListener();
+
+        mClockManager.addOnClockChangedListener(listener1);
+        mClockManager.addOnClockChangedListener(listener2);
+
         Field globalsField = ClockManager.class.getDeclaredField("sGlobals");
         globalsField.setAccessible(true);
         Object globals = globalsField.get(null);
-
         assertNotNull(globals);
 
-        IClockManagerCallback spyGlobals = spy((IClockManagerCallback) globals);
-        spyGlobals.onClockChanged();
+        // Simulate IPC callback arriving from the System Server
+        IClockManagerCallback callback = (IClockManagerCallback) globals;
+        callback.onClockChanged();
 
-        verify(spyGlobals, times(1)).onClockChanged();
+        assertEquals(1, listener1.callCount);
+        assertEquals(1, listener2.callCount);
     }
 
     private void clearGlobals() throws Exception {
@@ -311,5 +343,14 @@ public class ClockManagerTest {
                 ClockManager.class.getDeclaredMethod("initGlobals", IClockManagerService.class);
         initGlobalsMethod.setAccessible(true);
         initGlobalsMethod.invoke(null, mMockService);
+    }
+
+    private static class TestClockChangedListener implements OnClockChangedListener {
+        int callCount = 0;
+
+        @Override
+        public void onClockChanged() {
+            callCount++;
+        }
     }
 }

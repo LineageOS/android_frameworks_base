@@ -21,6 +21,7 @@ import static android.app.Flags.FLAG_CLOCK_MANAGER_SERVICE;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
 import android.content.Context;
@@ -31,8 +32,11 @@ import android.os.ParcelFileDescriptor;
 import android.os.ParcelFileDescriptor.AutoCloseOutputStream;
 import android.os.RemoteException;
 import android.util.Log;
+import android.util.SparseArray;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -51,15 +55,74 @@ public class ClockManager {
 
     private final Context mContext;
 
+    public interface OnClockChangedListener {
+        void onClockChanged();
+    }
+
     private static class Globals extends IClockManagerCallback.Stub {
         private final IClockManagerService mService;
+
+        // Tracks local app listeners by User ID
+        private final SparseArray<List<OnClockChangedListener>> mLocalListenersByUser =
+                new SparseArray<>();
 
         Globals(IClockManagerService service) {
             mService = service;
         }
 
         @Override
-        public void onClockChanged() {}
+        public void onClockChanged() {
+            // Fired via IPC from the system server.
+            // Dispatches to all local app-level listeners across all active user contexts
+            // inside this process.
+            synchronized (this) {
+                for (int i = 0; i < mLocalListenersByUser.size(); i++) {
+                    List<OnClockChangedListener> listeners = mLocalListenersByUser.valueAt(i);
+                    for (OnClockChangedListener listener : listeners) {
+                        listener.onClockChanged();
+                    }
+                }
+            }
+        }
+
+        void addListener(OnClockChangedListener listener, int userId) {
+            synchronized (this) {
+                List<OnClockChangedListener> listeners = mLocalListenersByUser.get(userId);
+                if (listeners == null) {
+                    listeners = new ArrayList<>();
+                    mLocalListenersByUser.put(userId, listeners);
+
+                    // Register with system server only the first time this user starts listening
+                    try {
+                        mService.registerClockChangedListener(this, userId);
+                    } catch (RemoteException e) {
+                        throw e.rethrowFromSystemServer();
+                    }
+                }
+                if (!listeners.contains(listener)) {
+                    listeners.add(listener);
+                }
+            }
+        }
+
+        void removeListener(OnClockChangedListener listener, int userId) {
+            synchronized (this) {
+                List<OnClockChangedListener> listeners = mLocalListenersByUser.get(userId);
+                if (listeners != null) {
+                    listeners.remove(listener);
+                    if (listeners.isEmpty()) {
+                        mLocalListenersByUser.remove(userId);
+
+                        // Unregister from system server when the last listener for this user drops
+                        try {
+                            mService.unregisterClockChangedListener(this, userId);
+                        } catch (RemoteException e) {
+                            throw e.rethrowFromSystemServer();
+                        }
+                    }
+                }
+            }
+        }
     }
 
     static void initGlobals(IClockManagerService service) {
@@ -158,6 +221,26 @@ public class ClockManager {
                 }
             }
         }
+    }
+
+    /**
+     * Registers a listener to be notified when the user changes the system clock.
+     */
+    @Hide
+    @RequiresNoPermission
+    public void addOnClockChangedListener(OnClockChangedListener listener) {
+        verifyServiceRunning();
+        sGlobals.addListener(listener, mContext.getUserId());
+    }
+
+    /**
+     * Unregisters a previously registered clock change listener.
+     */
+    @Hide
+    @RequiresNoPermission
+    public void removeOnClockChangedListener(OnClockChangedListener listener) {
+        verifyServiceRunning();
+        sGlobals.removeListener(listener, mContext.getUserId());
     }
 
     private void closeQuietly(ParcelFileDescriptor pfd) {

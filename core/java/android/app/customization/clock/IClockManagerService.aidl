@@ -40,7 +40,6 @@ interface IClockManagerService {
      * @hide
      */
     @EnforcePermission("WRITE_SECURE_SETTINGS")
-    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
     Map<String, ParcelFileDescriptor> setClockWithAssets(in ClockDescription description,
             out Bundle extras, IClockManagerCallback completion, int userId);
 
@@ -50,6 +49,21 @@ interface IClockManagerService {
      * @hide
      */
     @EnforcePermission("WRITE_SECURE_SETTINGS")
-    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
     ClockInstance getClockInstance(int userId);
+
+    /**
+     * Register a listener to be notified when the user changes the system clock.
+     *
+     * @hide
+     */
+    @RequiresNoPermission
+    void registerClockChangedListener(IClockManagerCallback listener, int userId);
+
+    /**
+     * Unregister a listener to be notified when the user changes the system clock.
+     *
+     * @hide
+     */
+    @RequiresNoPermission
+    void unregisterClockChangedListener(IClockManagerCallback listener, int userId);
 }

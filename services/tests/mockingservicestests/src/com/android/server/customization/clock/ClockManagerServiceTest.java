@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.nullable;
 import android.app.ActivityManager;
 import android.app.customization.clock.ClockDescription;
 import android.app.customization.clock.ClockInstance;
+import android.app.customization.clock.IClockManagerCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Environment;
@@ -60,6 +61,8 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Tests for {@link ClockManagerService}.
@@ -71,12 +74,27 @@ import java.util.Map;
 public class ClockManagerServiceTest {
 
     private static final int USER_ID = 10;
+    private static final long CALLBACK_TIMEOUT_MS = 5000;
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private MockitoSession mMockingSession;
     private ClockManagerService mService;
     private File mTestSystemDeDir;
+
+    // Helper Stub to safely wait for Binder IPC callbacks during tests
+    private static class TestCallback extends IClockManagerCallback.Stub {
+        private final CountDownLatch mLatch = new CountDownLatch(1);
+
+        @Override
+        public void onClockChanged() {
+            mLatch.countDown();
+        }
+
+        private boolean waitForCallback(long timeoutMs) throws InterruptedException {
+            return mLatch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        }
+    }
 
     @Before
     public void setUp() throws Exception {
@@ -148,7 +166,7 @@ public class ClockManagerServiceTest {
     }
 
     @Test
-    public void testSetClockWithAssets_noAssets_success() {
+    public void testSetClockWithAssets_noAssets_successAndCallbacksFired() throws Exception {
         ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
         ClockDescription description =
                 new ClockDescription(
@@ -160,15 +178,28 @@ public class ClockManagerServiceTest {
                         /* assetNames= */ null,
                         /* content= */ null);
 
+        TestCallback listenerCallback = new TestCallback();
+        TestCallback completionCallback = new TestCallback();
+
+        mService.registerClockChangedListener(listenerCallback, USER_ID);
+
         Map<String, ParcelFileDescriptor> pipes =
                 mService.setClockWithAssets(
                         /* description= */ description,
                         /* extras= */ null,
-                        /* completion= */ null,
+                        /* completion= */ completionCallback,
                         /* userId= */ USER_ID);
 
         assertNotNull(pipes);
         assertTrue(pipes.isEmpty());
+
+        // Verify both the observer and the direct caller are notified
+        assertTrue(
+                "Global observer was not notified",
+                listenerCallback.waitForCallback(CALLBACK_TIMEOUT_MS));
+        assertTrue(
+                "Completion callback was not notified",
+                completionCallback.waitForCallback(CALLBACK_TIMEOUT_MS));
 
         ClockInstance instance = mService.getClockInstance(USER_ID);
         assertNotNull(instance);
@@ -178,7 +209,8 @@ public class ClockManagerServiceTest {
     }
 
     @Test
-    public void testSetClockWithAssets_withAssetsAndBundle_success() throws Exception {
+    public void testSetClockWithAssets_withAssetsAndBundle_successAndCallbacksFired()
+            throws Exception {
         ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
         List<String> assetNames = Arrays.asList("asset1.png", "asset2.png");
         PersistableBundle content = new PersistableBundle();
@@ -193,11 +225,16 @@ public class ClockManagerServiceTest {
                         /* assetNames= */ assetNames,
                         /* content= */ content);
 
+        TestCallback listenerCallback = new TestCallback();
+        TestCallback completionCallback = new TestCallback();
+
+        mService.registerClockChangedListener(listenerCallback, USER_ID);
+
         Map<String, ParcelFileDescriptor> pipes =
                 mService.setClockWithAssets(
                         /* description= */ description,
                         /* extras= */ null,
-                        /* completion= */ null,
+                        /* completion= */ completionCallback,
                         /* userId= */ USER_ID);
 
         assertNotNull(pipes);
@@ -216,6 +253,14 @@ public class ClockManagerServiceTest {
         File clockDir = new File(mTestSystemDeDir, "clock");
         waitForFile(new File(clockDir, "asset1.png"), data1.length);
         waitForFile(new File(clockDir, "asset2.png"), data2.length);
+
+        // Only after the thread finishes should the callbacks fire
+        assertTrue(
+                "Global observer was not notified",
+                listenerCallback.waitForCallback(CALLBACK_TIMEOUT_MS));
+        assertTrue(
+                "Completion callback was not notified",
+                completionCallback.waitForCallback(CALLBACK_TIMEOUT_MS));
 
         // Verify the ClockInstance details
         ClockInstance instance = mService.getClockInstance(USER_ID);
@@ -236,6 +281,32 @@ public class ClockManagerServiceTest {
         assertArrayEquals(data2, read2);
 
         closeClockInstance(instance);
+    }
+
+    @Test
+    public void testUnregisterClockChangedListener_noCallback() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock_unreg",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+
+        TestCallback listenerCallback = new TestCallback();
+        mService.registerClockChangedListener(listenerCallback, USER_ID);
+        // Immediately unregister
+        mService.unregisterClockChangedListener(listenerCallback, USER_ID);
+
+        mService.setClockWithAssets(description, null, null, USER_ID);
+
+        // Fast timeout since we expect it to fail (not be called)
+        assertFalse(
+                "Observer was incorrectly notified after unregistering",
+                listenerCallback.waitForCallback(500));
     }
 
     @Test

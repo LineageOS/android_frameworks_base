@@ -21,6 +21,7 @@ import static android.app.Flags.FLAG_CLOCK_MANAGER_SERVICE;
 import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.RequiresNoPermission;
 import android.app.ActivityManager;
 import android.app.customization.clock.ClockDescription;
 import android.app.customization.clock.ClockInstance;
@@ -33,9 +34,13 @@ import android.os.Environment;
 import android.os.FileUtils;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelFileDescriptor.AutoCloseInputStream;
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
+import android.os.SystemClock;
 import android.util.ArrayMap;
 import android.util.AtomicFile;
 import android.util.Slog;
+import android.util.SparseArray;
 import android.util.Xml;
 
 import com.android.modules.utils.TypedXmlPullParser;
@@ -89,7 +94,80 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     // Lock for synchronizing access to the clock description and assets files.
     private final Object mLock = new Object();
 
+    // Maps each User ID to its own list of active IPC listeners
+    private final SparseArray<RemoteCallbackList<IClockManagerCallback>> mListeners =
+            new SparseArray<>();
+
+    // Tracks the latest update request token for each user to prevent out-of-order race conditions
+    private final SparseArray<Long> mUpdateTokens = new SparseArray<>();
+
     public ClockManagerService() {}
+
+    @Override
+    @RequiresNoPermission
+    public void registerClockChangedListener(IClockManagerCallback listener, int userId) {
+        if (listener == null) return;
+
+        final int resolvedUserId = ActivityManager.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(), userId,
+                false /* allowAll */, true /* requireFull */,
+                "registerClockChangedListener", null);
+
+        synchronized (mLock) {
+            RemoteCallbackList<IClockManagerCallback> listeners = mListeners.get(resolvedUserId);
+            if (listeners == null) {
+                listeners = new RemoteCallbackList<>();
+                mListeners.put(resolvedUserId, listeners);
+            }
+            listeners.register(listener);
+        }
+    }
+
+    @Override
+    @RequiresNoPermission
+    public void unregisterClockChangedListener(IClockManagerCallback listener, int userId) {
+        if (listener == null) return;
+
+        final int resolvedUserId = ActivityManager.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(), userId,
+                false /* allowAll */, true /* requireFull */,
+                "unregisterClockChangedListener", null);
+
+        synchronized (mLock) {
+            RemoteCallbackList<IClockManagerCallback> listeners = mListeners.get(resolvedUserId);
+            if (listeners != null) {
+                listeners.unregister(listener);
+                if (listeners.getRegisteredCallbackCount() == 0) {
+                    mListeners.remove(resolvedUserId);
+                }
+            }
+        }
+    }
+
+    private void notifyClockChangedListeners(int userId) {
+        RemoteCallbackList<IClockManagerCallback> listeners;
+        synchronized (mLock) {
+            listeners = mListeners.get(userId);
+        }
+
+        if (listeners == null) return;
+
+        int i = listeners.beginBroadcast();
+        try {
+            while (i > 0) {
+                i--;
+                try {
+                    listeners.getBroadcastItem(i).onClockChanged();
+                } catch (RemoteException e) {
+                    // The client is dead. RemoteCallbackList will automatically
+                    // remove it via DeathRecipient, so we can do nothing here. However, the
+                    // exception itself must be catched.
+                }
+            }
+        } finally {
+            listeners.finishBroadcast();
+        }
+    }
 
     /** Returns the clock instance of the currently selected clock for the given user. */
     @EnforcePermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -205,88 +283,117 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             }
         }
 
-        synchronized (mLock) {
-            File clockDir = getClockAssetsDirectory(resolvedUserId);
+        File clockDir = getClockAssetsDirectory(resolvedUserId);
+        boolean isEmptyAssets = (assetNames == null || assetNames.isEmpty());
+        List<AssetTransferTask> transferTasks = new ArrayList<>();
+        final long myUpdateToken;
 
+        synchronized (mLock) {
             if (!clockDir.exists()) {
                 clockDir.mkdirs();
             }
 
-            // If there are no assets, update ClockDescription, clear the assets, and return empty
-            // pipes.
-            if (assetNames == null || assetNames.isEmpty()) {
+            // Generate a unique token for this request
+            myUpdateToken = SystemClock.elapsedRealtime();
+            mUpdateTokens.put(resolvedUserId, myUpdateToken);
+
+            if (isEmptyAssets) {
                 setClockDescription(description, resolvedUserId);
-                maybeCleanupOldAssets(clockDir, new ArrayList<>());
-                return assetPipes;
-            }
+            } else {
+                for (String assetName : assetNames) {
+                    try {
+                        File finalFile = new File(clockDir, assetName);
+                        File tempFile = File.createTempFile("clock_assets_", ".tmp", clockDir);
 
-            List<AssetTransferTask> transferTasks = new ArrayList<>();
+                        ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createReliablePipe();
+                        ParcelFileDescriptor readEnd = pipe[0];
+                        ParcelFileDescriptor writeEnd = pipe[1];
 
-            // Set up all pipes and temporary files.
-            for (String assetName : assetNames) {
-                try {
-                    File finalFile = new File(clockDir, assetName);
-                    File tempFile = File.createTempFile("clock_assets_", ".tmp", clockDir);
-
-                    ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createReliablePipe();
-                    ParcelFileDescriptor readEnd = pipe[0];
-                    ParcelFileDescriptor writeEnd = pipe[1];
-
-                    transferTasks.add(
-                            new AssetTransferTask(readEnd, tempFile, finalFile, assetName));
-                    assetPipes.put(assetName, writeEnd);
-                } catch (IOException e) {
-                    Slog.e(TAG, "Failed to create pipe/temp file for clock asset: " + assetName, e);
-                }
-            }
-                    // Start a background thread to process all file transfers.
-            new Thread(() -> {
-                boolean allTransfersSuccessful = true;
-
-                for (AssetTransferTask task : transferTasks) {
-                    boolean success = false;
-                    try (AutoCloseInputStream is = new AutoCloseInputStream(task.readEnd);
-                            FileOutputStream os = new FileOutputStream(task.tempFile)) {
-
-                        FileUtils.copy(is, os);
-                        os.getFD().sync();
-                        success = true;
-
+                        transferTasks.add(
+                                new AssetTransferTask(readEnd, tempFile, finalFile, assetName));
+                        assetPipes.put(assetName, writeEnd);
                     } catch (IOException e) {
-                        Slog.e(TAG, "Failed to write clock asset from pipe: " + task.assetName, e);
-                        allTransfersSuccessful = false;
-                    } finally {
-                        // Safely commit or discard the individual file
-                        if (success) {
-                            task.tempFile.renameTo(task.finalFile);
-                        } else {
-                            task.tempFile.delete();
-                        }
+                        Slog.e(TAG, "Failed to create temp file for clock asset: " + assetName, e);
                     }
                 }
-
-                // Update the XML and clean up old assets only if all transfers are successful.
-                if (allTransfersSuccessful) {
-                    synchronized (mLock) {
-                        setClockDescription(description, resolvedUserId);
-                        maybeCleanupOldAssets(clockDir, assetNames);
-                    }
-                } else {
-                    Slog.e(TAG, "Clock assets failed to transfer. Aborting description update.");
-
-                    // If the transfer failed, keep the old assets and clean up any partial files.
-                    ClockInstance oldClock = getClockInstance(resolvedUserId);
-                    if (oldClock != null) {
-                        synchronized (mLock) {
-                            List<String> oldAssetNames =
-                                oldClock.getClockDescription().getAssetNames();
-                            maybeCleanupOldAssets(clockDir, oldAssetNames);
-                        }
-                    }
-                }
-
-            }, "ClockAssetWriter_UserId_" + resolvedUserId).start();
+            }
         }
+
+        // Empty assets case
+        if (isEmptyAssets) {
+            maybeCleanupOldAssets(clockDir, new ArrayList<>());
+            notifyClockChangedListeners(resolvedUserId);
+            if (completion != null) {
+                try {
+                    completion.onClockChanged();
+                } catch (RemoteException e) {
+                    Slog.w(TAG, "Failed to notify completion callback", e);
+                }
+            }
+            return assetPipes;
+        }
+
+        // Non-empty assets case
+        // Start a background thread to process all file transfers.
+        new Thread(() -> {
+            boolean allTransfersSuccessful = true;
+
+            // Read from pipe to temporary files
+            for (AssetTransferTask task : transferTasks) {
+                try (AutoCloseInputStream is = new AutoCloseInputStream(task.readEnd);
+                     FileOutputStream os = new FileOutputStream(task.tempFile)) {
+
+                    FileUtils.copy(is, os);
+                    os.getFD().sync();
+
+                } catch (IOException e) {
+                    Slog.e(TAG, "Failed to write clock asset from pipe: " + task.assetName, e);
+                    allTransfersSuccessful = false;
+                }
+            }
+
+            boolean committed = false;
+
+            // Synchronized commit the files
+            synchronized (mLock) {
+                // Check if the current job is the latest request
+                Long currentActiveToken = mUpdateTokens.get(resolvedUserId);
+                if (currentActiveToken == null || currentActiveToken != myUpdateToken) {
+                    Slog.w(TAG, "Aborting obsolete clock update for user " + resolvedUserId);
+                    for (AssetTransferTask task : transferTasks) {
+                        task.tempFile.delete();
+                    }
+                    return;
+                }
+
+                if (allTransfersSuccessful) {
+                    for (AssetTransferTask task : transferTasks) {
+                        task.tempFile.renameTo(task.finalFile);
+                    }
+                    setClockDescription(description, resolvedUserId);
+                    committed = true;
+                }
+            }
+
+            // Cleanup and notify listeners
+            if (committed) {
+                maybeCleanupOldAssets(clockDir, assetNames);
+                notifyClockChangedListeners(resolvedUserId);
+                if (completion != null) {
+                    try {
+                        completion.onClockChanged();
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, "Failed to notify completion callback", e);
+                    }
+                }
+            } else {
+                Slog.e(TAG, "Clock assets failed to transfer. Aborting description update.");
+                // Cleanup failed temp files
+                for (AssetTransferTask task : transferTasks) {
+                    task.tempFile.delete();
+                }
+            }
+        }, "ClockAssetWriter_UserId_" + resolvedUserId).start();
 
         return assetPipes;
     }
@@ -327,13 +434,20 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         return new File(dir, CLOCK_DIR_NAME);
     }
 
-    /** Deletes files in the clock assets directory UNLESS they are in the 'assetsToKeep' list. */
+    /**
+     * Deletes files in the clock assets directory unless they are in the 'assetsToKeep' list or
+     * temp files.
+     */
     private void maybeCleanupOldAssets(File clockDir, List<String> assetsToKeep) {
         synchronized (mLock) {
             if (clockDir.exists()) {
                 File[] existingFiles = clockDir.listFiles();
                 if (existingFiles != null) {
                     for (File file : existingFiles) {
+                        // Ignore active temporary files downloading in the background
+                        if (file.getName().endsWith(".tmp")) {
+                            continue;
+                        }
                         // Delete the files if they are not in the list of assets to keep.
                         if (assetsToKeep == null || !assetsToKeep.contains(file.getName())) {
                             if (!file.delete()) {
