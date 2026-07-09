@@ -101,6 +101,14 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
     }
 
     @Test
+    fun shouldDismissOnShadeCollapse_returnsTrue() {
+        mediaOutputDialogDelegate = createDelegate()
+        val dialog = mediaOutputDialogDelegate.createDialog()
+
+        assertThat(dialog.shouldDismissOnShadeCollapse()).isTrue()
+    }
+
+    @Test
     fun onCreate_appOpenIntentAvailable_metadataSectionClickable() {
         mediaSwitchingController.stub { on { getAppLaunchIntent() } doReturn Intent(TEST_PACKAGE) }
 

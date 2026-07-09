@@ -96,8 +96,6 @@ constructor(
         )
     }
 
-    override fun shouldDismissOnShadeCollapse(dialog: SystemUIDialog): Boolean = false
-
     override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
         title = dialog.requireViewById(com.android.internal.R.id.alertTitle)
         doneButton = dialog.requireViewById(com.android.internal.R.id.button1)
