@@ -110,6 +110,7 @@ public class MagnificationController implements MagnificationConnectionManager.C
     private FullScreenMagnificationController mFullScreenMagnificationController;
     private MagnificationConnectionManager mMagnificationConnectionManager;
     private int mMagnificationCapabilities = ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
+    private boolean mMagnificationPanelButtonEnabled = true;
     /** Whether the platform supports window magnification feature. */
     private final boolean mSupportWindowMagnification;
     private final MagnificationScaleStepProvider mScaleStepProvider;
@@ -568,12 +569,21 @@ public class MagnificationController implements MagnificationConnectionManager.C
         final boolean shouldHideSwitchButton =
                 Flags.enableMagnificationHideSettingsButtonInTemporaryMode()
                 && mShouldHideModeSwitchButton;
+        // Determine if the current magnification mode supports the UI button/panel.
+        // We keep ACCESSIBILITY_MAGNIFICATION_MODE_ALL to ensure existing test cases
+        // relying on this mode pass. When MODE_ALL is eventually cleaned up/deprecated,
+        // these test cases should be cleaned up together.
+        final boolean isMagnificationButtonAllowed = Flags.enableMagnificationNewSettingsPage()
+                ? (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL
+                   || (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN
+                       && mMagnificationPanelButtonEnabled))
+                : (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+
         final boolean showModeSwitchButton = isActivated
-                && ((capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL
-                && !shouldHideSwitchButton)
+                && ((isMagnificationButtonAllowed && !shouldHideSwitchButton)
                 || showMagnificationUIForFullScreen);
         final boolean enableSettingsPanel = isActivated
-                && (capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_ALL
+                && (isMagnificationButtonAllowed
                 || capabilities == ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW
                 || showMagnificationUIForFullScreen);
 
@@ -593,6 +603,33 @@ public class MagnificationController implements MagnificationConnectionManager.C
     /** Returns {@code true} if the platform supports window magnification feature. */
     public boolean supportWindowMagnification() {
         return mSupportWindowMagnification;
+    }
+
+    /**
+     * Sets whether the magnification floating panel button is enabled in the settings, and
+     * updates the active magnification UIs to reflect the new state.
+     *
+     * @param enabled {@code true} to enable the panel button, {@code false} to disable it
+     */
+    public void setMagnificationPanelButtonEnabled(boolean enabled) {
+        if (!Flags.enableMagnificationNewSettingsPage()) {
+            return;
+        }
+
+        if (mMagnificationPanelButtonEnabled == enabled) {
+            return;
+        }
+
+        mMagnificationPanelButtonEnabled = enabled;
+        synchronized (mLock) {
+            for (int i = 0; i < mCurrentMagnificationModeArray.size(); i++) {
+                final int displayId = mCurrentMagnificationModeArray.keyAt(i);
+                final int mode = mCurrentMagnificationModeArray.valueAt(i);
+                if (isActivated(displayId, mode)) {
+                    updateMagnificationUIControls(displayId, mode);
+                }
+            }
+        }
     }
 
     /**

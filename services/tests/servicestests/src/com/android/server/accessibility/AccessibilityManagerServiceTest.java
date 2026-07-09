@@ -411,6 +411,7 @@ public class AccessibilityManagerServiceTest {
                 AccessibilityWindowManager.class.getDeclaredField("mHostEmbeddedMap"),
                 new ArrayMap<>());
         Mockito.clearInvocations(mMockMagnificationConnectionManager);
+        Mockito.clearInvocations(mMockMagnificationController);
     }
 
     @After
@@ -814,6 +815,64 @@ public class AccessibilityManagerServiceTest {
         mA11yms.readAlwaysOnMagnificationLocked(userState);
 
         verify(mMockMagnificationController).setAlwaysOnMagnificationEnabled(eq(true));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testReadMagnificationPanelButtonEnabled_setEnabled_propagateToController() {
+        synchronized (mA11yms.getLock()) {
+            final int userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            userState.setMagnificationPanelButtonEnabled(false);
+
+            Settings.Secure.putIntForUser(
+                    mTestableContext.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED,
+                    1, userId);
+            mA11yms.readMagnificationPanelButtonEnabledLocked(userState);
+
+            assertThat(userState.isMagnificationPanelButtonEnabled()).isTrue();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    public void testInitMagnificationPanelButtonSettings_capFullscreen_defaultsToFalse() {
+        runInitPanelButtonSettingsTest(
+                ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN,
+                ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN,
+                false
+        );
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    public void testInitMagnificationPanelButtonSettings_capWindow_defaultsToTrue() {
+        runInitPanelButtonSettingsTest(
+                ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+                ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+                true
+        );
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    public void testInitMagPanelButtonSettings_capAllModeFullscreen_defaultsTrueAndInherits() {
+        runInitPanelButtonSettingsTest(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL,
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN,
+                true
+        );
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    public void testInitMagPanelButtonSettings_capAllModeWindow_defaultsTrueAndInherits() {
+        runInitPanelButtonSettingsTest(
+                ACCESSIBILITY_MAGNIFICATION_MODE_ALL,
+                ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+                true
+        );
     }
 
     @Test
@@ -4460,5 +4519,29 @@ public class AccessibilityManagerServiceTest {
 
     private void flushBackgroundThread() {
         BackgroundThread.getHandler().runWithScissors(() -> {}, 0);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    private void runInitPanelButtonSettingsTest(int initCapability, int initMode,
+            boolean expectEnabled) {
+        synchronized (mA11yms.getLock()) {
+            final int userId = mA11yms.getCurrentUserIdLocked();
+            final AccessibilityUserState userState = mA11yms.mUserStates.get(userId);
+            Settings.Secure.putStringForUser(mTestableContext.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED, null, userId);
+            Settings.Secure.putIntForUser(mTestableContext.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY, initCapability, userId);
+            userState.setMagnificationCapabilitiesLocked(initCapability);
+            userState.setMagnificationModeLocked(android.view.Display.DEFAULT_DISPLAY, initMode);
+            userState.setMagnificationPanelButtonEnabled(!expectEnabled);
+
+            mA11yms.readMagnificationPanelButtonEnabledLocked(userState);
+            flushBackgroundThread();
+
+            assertThat(userState.isMagnificationPanelButtonEnabled()).isEqualTo(expectEnabled);
+            assertThat(Settings.Secure.getIntForUser(mTestableContext.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY, 0, userId))
+                    .isEqualTo(initMode);
+        }
     }
 }

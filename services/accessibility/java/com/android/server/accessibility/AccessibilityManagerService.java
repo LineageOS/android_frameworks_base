@@ -4157,6 +4157,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         somethingChanged |= readMagnificationFollowTypingLocked(userState);
         somethingChanged |= readMagnificationFollowKeyboardLocked(userState);
         somethingChanged |= readAlwaysOnMagnificationLocked(userState);
+        somethingChanged |= readMagnificationPanelButtonEnabledLocked(userState);
         somethingChanged |= readMouseKeysEnabledLocked(userState);
         somethingChanged |= readRepeatKeysSettingsLocked(userState);
         return somethingChanged;
@@ -6571,6 +6572,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         private final Uri mMagnificationCapabilityUri = Settings.Secure.getUriFor(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY);
 
+        private final Uri mMagnificationPanelButtonEnabledUri = Settings.Secure.getUriFor(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED);
+
         private final Uri mMagnificationCursorFollowingModeUri = Settings.Secure.getUriFor(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE);
 
@@ -6644,6 +6648,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     mMagnificationModeUri, false, this, UserHandle.USER_ALL);
             contentResolver.registerContentObserver(
                     mMagnificationCapabilityUri, false, this, UserHandle.USER_ALL);
+            contentResolver.registerContentObserver(
+                    mMagnificationPanelButtonEnabledUri, false, this, UserHandle.USER_ALL);
             contentResolver.registerContentObserver(
                     mMagnificationCursorFollowingModeUri, false, this, UserHandle.USER_ALL);
             contentResolver.registerContentObserver(
@@ -6749,6 +6755,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     if (readMagnificationCapabilitiesLocked(userState)) {
                         updateMagnificationCapabilitiesSettingsChangeLocked(userState);
                     }
+                } else if (mMagnificationPanelButtonEnabledUri.equals(uri)) {
+                    readMagnificationPanelButtonEnabledLocked(userState);
                 } else if (mMagnificationCursorFollowingModeUri.equals(uri)) {
                     readMagnificationCursorFollowingMode(userState);
                 } else if (mMagnificationFollowTypingUri.equals(uri)) {
@@ -6928,6 +6936,54 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
         return false;
     }
+
+    boolean readMagnificationPanelButtonEnabledLocked(AccessibilityUserState userState) {
+        int settingValue = Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED,
+                -1, userState.mUserId);
+
+        if (Flags.enableMagnificationNewSettingsPage() && (settingValue == -1)) {
+            settingValue = initMagnificationPanelButtonSettingLocked(userState);
+        }
+
+        final boolean panelButtonEnabled = (settingValue == 1);
+        if (panelButtonEnabled != userState.isMagnificationPanelButtonEnabled()) {
+            userState.setMagnificationPanelButtonEnabled(panelButtonEnabled);
+            mMagnificationController.setMagnificationPanelButtonEnabled(panelButtonEnabled);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Assigns initial value to ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED for
+     * any user who does not yet have this setting set.
+     */
+    private int initMagnificationPanelButtonSettingLocked(AccessibilityUserState userState) {
+        final int capabilities = userState.getMagnificationCapabilitiesLocked();
+        final int settingValue =
+                (capabilities == Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN)
+                        ? 0
+                        : 1;
+        final int targetCapability =
+                (capabilities == Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL)
+                        ? userState.getMagnificationModeLocked(Display.DEFAULT_DISPLAY)
+                        : capabilities;
+
+        BackgroundThread.getHandler().post(() -> {
+            Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED,
+                    settingValue, userState.mUserId);
+            if (targetCapability != capabilities) {
+                Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY,
+                        targetCapability, userState.mUserId);
+            }
+        });
+        return settingValue;
+    }
+
 
     /**
      * Called when always on magnification feature flag flips to check if the feature should be

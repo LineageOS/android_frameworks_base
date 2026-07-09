@@ -577,6 +577,15 @@ public class AccessibilityUserStateTest {
     }
 
     @Test
+    public void setMagnificationPanelButtonEnabled_defaultTrueAndSetFalse_returnFalse() {
+        assertThat(mUserState.isMagnificationPanelButtonEnabled()).isTrue();
+
+        mUserState.setMagnificationPanelButtonEnabled(false);
+
+        assertThat(mUserState.isMagnificationPanelButtonEnabled()).isFalse();
+    }
+
+    @Test
     public void setFocusAppearanceData_returnExpectedFocusAppearanceData() {
         final int focusStrokeWidthValue = 100;
         final int focusColorValue = Color.BLUE;

@@ -297,6 +297,7 @@ public class MagnificationControllerTest {
                 ConcurrentUtils.DIRECT_EXECUTOR, mTestLooper.getLooper(), mSystemClock));
         mMagnificationController.setMagnificationCapabilities(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+        mMagnificationController.setMagnificationPanelButtonEnabled(true);
 
         mScreenMagnificationInfoChangedCallbackDelegate.setDelegate(mMagnificationController);
         mWindowMagnificationCallbackDelegate.setDelegate(mMagnificationController);
@@ -1746,7 +1747,6 @@ public class MagnificationControllerTest {
         assertEquals(config.getScale(), actualConfig.getScale(), 0);
     }
 
-
     @Test
     public void onAccessibilityActionPerformed_magnifierEnabled_showMagnificationButton()
             throws RemoteException {
@@ -2013,6 +2013,38 @@ public class MagnificationControllerTest {
                 .disableWindowMagnification(eq(TEST_DISPLAY), eq(false));
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void setMagnificationPanelButtonEnabledFalse_fullScreenMode_removeMagnificationButton()
+            throws RemoteException {
+        mMagnificationController.setMagnificationCapabilities(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        setMagnificationEnabled(MODE_FULLSCREEN);
+        mMagnificationController.onFullScreenMagnificationActivationState(TEST_DISPLAY, true);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.setMagnificationPanelButtonEnabled(false);
+
+        verify(mMagnificationConnectionManager).removeMagnificationButton(eq(TEST_DISPLAY));
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void setMagnificationPanelButtonEnabledTrue_fullScreenMode_showMagnificationButton()
+            throws RemoteException {
+        mMagnificationController.setMagnificationCapabilities(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        setMagnificationEnabled(MODE_FULLSCREEN);
+        mMagnificationController.setMagnificationPanelButtonEnabled(false);
+        mMagnificationController.onFullScreenMagnificationActivationState(TEST_DISPLAY, true);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.setMagnificationPanelButtonEnabled(true);
+
+        verify(mMagnificationConnectionManager).showMagnificationButton(eq(TEST_DISPLAY),
+                eq(MODE_FULLSCREEN));
+    }
+
     @Test
     public void onTouchInteractionStart_fullScreenAndCapabilitiesAll_showMagnificationButton()
             throws RemoteException {
@@ -2084,8 +2116,9 @@ public class MagnificationControllerTest {
                 eq(MODE_FULLSCREEN));
     }
 
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
     @Test
-    public void onTouchInteractionStart_fullScreenMode_notShowMagnificationButton() {
+    public void onTouchInteractionStart_flagOff_fullScreenMode_notShowMagnificationButton() {
         mMagnificationController.setMagnificationCapabilities(
                 ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         mScreenMagnificationController.setScaleAndCenter(
@@ -2096,6 +2129,38 @@ public class MagnificationControllerTest {
 
         verify(mMagnificationConnectionManager).removeMagnificationButton(eq(TEST_DISPLAY));
         verify(mMagnificationConnectionManager).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void onTouchInteractionStart_flagOn_fullScreenModeAndButtonDisabled_doNotShowButton() {
+        mMagnificationController.setMagnificationCapabilities(
+                ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationController.setMagnificationPanelButtonEnabled(false);
+        mScreenMagnificationController.setScaleAndCenter(
+                TEST_DISPLAY, 2.0f, 0, 0, false, MAGNIFICATION_GESTURE_HANDLER_ID);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.onTouchInteractionStart(TEST_DISPLAY, MODE_FULLSCREEN);
+
+        verify(mMagnificationConnectionManager).removeMagnificationButton(eq(TEST_DISPLAY));
+        verify(mMagnificationConnectionManager).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    @Test
+    public void onTouchInteractionStart_flagOn_fullScreenModeAndButtonEnabled_showsButton() {
+        mMagnificationController.setMagnificationCapabilities(
+                ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationController.setMagnificationPanelButtonEnabled(true);
+        mScreenMagnificationController.setScaleAndCenter(
+                TEST_DISPLAY, 2.0f, 0, 0, false, MAGNIFICATION_GESTURE_HANDLER_ID);
+        clearInvocations(mMagnificationConnectionManager);
+
+        mMagnificationController.onTouchInteractionStart(TEST_DISPLAY, MODE_FULLSCREEN);
+
+        verify(mMagnificationConnectionManager).showMagnificationButton(eq(TEST_DISPLAY),
+                eq(MODE_FULLSCREEN));
     }
 
     @Test
@@ -2248,7 +2313,6 @@ public class MagnificationControllerTest {
         verify(mMagnificationConnectionManager, never()).removeMagnificationSettingsPanel(
                 eq(TEST_DISPLAY));
     }
-
 
     @Test
     public void onTemporaryModeEnd_fullscreenAndCapabilitiesAll_showMagnificationButton()
