@@ -5392,9 +5392,6 @@ public final class DisplayManagerService extends SystemService {
         private void sendSnapshotEventIfNeededLocked(
                 @InternalEventFlag long oldFlagsMask,
                 @InternalEventFlag long newFlagsMask) {
-            if (!Flags.displayIdsCache()) {
-                return;
-            }
 
             var isConnectedRequested = isConnectedNewlyRequested(oldFlagsMask, newFlagsMask);
             var isAddedRequested = isAddedNewlyRequested(oldFlagsMask, newFlagsMask);
@@ -5530,8 +5527,7 @@ public final class DisplayManagerService extends SystemService {
 
             // Access check, except for removed and disconnected events where the process is not
             // present on the display any more.
-            if (Flags.displayIdsCache()
-                    && (eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REMOVED) == 0
+            if ((eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REMOVED) == 0
                     && (eventMask & DisplayManagerGlobal.EVENT_DISPLAY_DISCONNECTED) == 0
                     && getDisplayInfoInternal(displayId, mUid) == null) {
                 if (DEBUG || extraLogging(mPackageName)) {

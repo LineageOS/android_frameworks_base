@@ -202,8 +202,8 @@ public final class DisplayManagerGlobal {
 
     @VisibleForTesting
     public DisplayManagerGlobal(IDisplayManager dm) {
-        if (Process.myUid() != Process.SYSTEM_UID // cache display IDs for non-system processes
-                && Flags.displayIdsCache()) {
+        // cache display IDs for non-system processes
+        if (Process.myUid() != Process.SYSTEM_UID) {
             mDisplayIdsCache = new DisplayIdsCache();
         } else {
             mDisplayIdsCache = null;
