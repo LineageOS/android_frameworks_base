@@ -220,28 +220,37 @@ public class ContextComponentManager
                     getServiceInfo(ContextUnderstanderService.SERVICE_INTERFACE, packageName)) {
                 registerUnderstanderComponent(serviceInfo);
             }
-        }
-        // Register legacy understanders.
-        for (ServiceInfo serviceInfo :
-                getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
-            registerComponent(
-                    serviceInfo,
-                    AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
-                            | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
-                            | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
-                            | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
-                            | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
-                            | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
-                    new ServiceClientUnderstanderLegacy(
-                            mContext,
-                            mAccessController,
-                            UUID.randomUUID(),
-                            serviceInfo,
-                            mUserHandle,
-                            mOperatingModeProvider),
-                    mRefiners,
-                    serviceInfo.packageName,
-                    mRefinersByPackage);
+
+            // Register legacy understanders. With the flag on, even legacy understanders return
+            // IUnderstander in onBind.
+            for (ServiceInfo serviceInfo :
+                    getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
+                registerUnderstanderComponent(serviceInfo);
+            }
+        } else {
+            // Register legacy understanders. With the flag off, understanders return IRefinerLegacy
+            // in onBind.
+            for (ServiceInfo serviceInfo :
+                    getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
+                registerComponent(
+                        serviceInfo,
+                        AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                                | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
+                                | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
+                                | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
+                                | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        new ServiceClientUnderstanderLegacy(
+                                mContext,
+                                mAccessController,
+                                UUID.randomUUID(),
+                                serviceInfo,
+                                mUserHandle,
+                                mOperatingModeProvider),
+                        mRefiners,
+                        serviceInfo.packageName,
+                        mRefinersByPackage);
+            }
         }
 
         for (ServiceInfo serviceInfo :
