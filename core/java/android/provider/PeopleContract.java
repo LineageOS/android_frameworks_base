@@ -20,6 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SdkConstant;
 import android.annotation.SuppressLint;
 import android.app.PendingIntent;
 import android.content.ContentProvider;
@@ -35,54 +36,135 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The contract between the People Provider and applications. Defines the URIs and columns for
- * interacting with unified person and group data.
+ * Defines the contract between client applications, People Directory applications (such as VoIP and
+ * messaging services), and the system's People Provider.
+ *
+ * <p>The People Provider acts as a central aggregator and caching repository for person and group
+ * identities across installed applications known as "People Directories". This contract establishes
+ * standard procedures for two primary developer audiences:
+ *
+ * <ul>
+ *   <li><b>People Directory applications (VoIP and Messaging Applications):</b> Applications that
+ *       supply contact definitions to the system by declaring a {@link
+ *       android.content.ContentProvider} registered with the manifest property {@link
+ *       Directory#DIRECTORY_PROPERTY}. People Directory applications notify the system of data
+ *       changes via {@link Directory#notifyChange} and handle interaction requests via {@link
+ *       Intents#ACTION_START_PEOPLE_INTERACTION}.
+ *   <li><b>Client applications (Queriers):</b> Applications (such as dialers, contacts apps, or
+ *       system UI) that query available directories, retrieve aggregated person and group records,
+ *       observe data changes, and request secure interaction intents (such as messaging, audio
+ *       calling, or video calling).
+ * </ul>
  *
  * <h3>Overview</h3>
  *
- * <p>PeopleContract provides a standardized, read-only interface for communication apps (e.g.,
- * VoIP, messaging) to expose their person and group identities to system apps like dialers and
- * contacts.
+ * <p>The interaction between People Directories, the People Provider, and client applications
+ * follows a standard lifecycle:
  *
- * <p>The interaction is divided into the following roles:
+ * <ol>
+ *   <li><b>Query:</b> A client application queries the People Provider with {@link
+ *       Persons#CONTENT_URI} or {@link Groups#CONTENT_URI} for person or group records.
+ *   <li><b>Cache and fetch:</b> The People Provider immediately returns any locally cached records.
+ *       If target records from a specific People Directory are missing or expired, the People
+ *       Provider dispatches an asynchronous background query to that directory application's
+ *       registered People Directory.
+ *   <li><b>Backfill and notify:</b> The People Provider caches the returned records and alerts the
+ *       client application via a {@link android.database.ContentObserver} on the notification URI
+ *       (see {@link #EXTRA_NOTIFICATION_URI}). The client application then re-queries to retrieve
+ *       the complete cached records.
+ *   <li><b>Interaction:</b> To start an interaction (such as messaging, audio calling, or video
+ *       calling), the client application requests a {@link PendingIntent} from the People Provider
+ *       (see {@link #createPeopleInteractionRequest}), which routes the request securely to the
+ *       target People Directory application's interaction Activity.
+ * </ol>
  *
- * <ul>
- *   <li><b>People Directories</b>: Apps that provide people identities implement a {@link
- *       ContentProvider} that supports queries with URIs defined in {@link Persons} and {@link
- *       Groups}. By doing so, they make their persons and groups accessible to other apps on the
- *       device in a standardized format. The provider should handle queries to {@link
- *       Persons#CONTENT_URI} and {@link Groups#CONTENT_URI}.
- *   <li><b>Clients</b>: System apps (e.g., dialers, contacts apps) query this contract to present
- *       people information and actions to users. Clients can look up persons (using {@link
- *       Persons#CONTENT_URI}) by various identifiers, such as lookup keys, phone numbers, or email
- *       addresses; clients can also look up groups (using {@link Groups#CONTENT_URI}) and group
- *       members (using {@link Persons#CONTENT_URI} with {@link
- *       Persons.Query#SELECTION_TYPE_GROUP_LOOKUP_KEY}).
- * </ul>
+ * <h3>Implementing a People Directory</h3>
  *
- * <h3>Platform Orchestration</h3>
+ * <p>For applications wishing to integrate as a People Directory and surface their user network in
+ * system calling and messaging flows, follow these implementation requirements:
  *
- * <p>A platform-level <b>People Provider</b> acts as a centralized proxy. When a client queries
- * {@link #AUTHORITY}, the <b>People Provider</b> routes queries to the appropriate <b>People
- * Directories</b> and aggregates the results into a single cursor.
+ * <ol>
+ *   <li><b>Manifest Declaration:</b> Declare an exported {@link android.content.ContentProvider} in
+ *       your package manifest. Within the provider declaration, include a {@code <property>} tag
+ *       for {@link Directory#DIRECTORY_PROPERTY} set to {@code true} so the system discovers your
+ *       service during app scanning:
+ *       <pre>{@code
+ * <provider android:name=".MyPeopleDirectoryProvider"
+ *           android:authorities="com.example.app.people"
+ *           android:exported="true">
+ *     <property android:name="android.content.PeopleDirectory" android:value="true" />
+ * </provider>
+ * }</pre>
+ *       You could also use {@code
+ *       android:readPermission="android.permission.BIND_DIRECTORY_SEARCH"} to restrict access to
+ *       the directory to the system only.
+ *       <p><b>Note:</b> An application may register at most one People Directory. Packages
+ *       declaring multiple directory providers are ignored by the system.
+ *   <li><b>Fulfilling Queries:</b> When the system queries your provider, it invokes {@link
+ *       ContentProvider#query(Uri, String[], Bundle, CancellationSignal)} against paths matching
+ *       {@link Persons#CONTENT_URI} or {@link Groups#CONTENT_URI} under your authority. The query
+ *       bundle contains {@link #QUERY_ARG_QUERIES}, a list of sub-query argument bundles specifying
+ *       the matching criteria (for example, phone numbers, email addresses, or lookup keys via
+ *       {@link #QUERY_ARG_SELECTION_TYPE} and {@link #QUERY_ARG_SELECTION_VALUE}). Your provider
+ *       must match these criteria against its app database and return a {@link
+ *       android.database.Cursor} populating standard columns:
+ *       <ul>
+ *         <li>For {@link Persons#CONTENT_URI}, return: {@link Persons#LOOKUP_KEY} (required, stable
+ *             opaque key), {@link Persons#DISPLAY_NAME}, {@link Persons#PHOTO_URI}, {@link
+ *             Persons#CAPABILITY} (bitmask of {@link Capability} flags), as well as {@link
+ *             #QUERY_ARG_SELECTION_TYPE} and {@link #QUERY_ARG_SELECTION_VALUE} corresponding to
+ *             the matched query request.
+ *         <li>For {@link Groups#CONTENT_URI}, return: {@link Groups#LOOKUP_KEY}, {@link
+ *             Groups#DISPLAY_NAME}, along with {@link #QUERY_ARG_SELECTION_TYPE} and {@link
+ *             #QUERY_ARG_SELECTION_VALUE}.
+ *       </ul>
+ *   <li><b>Change Notifications:</b> Call {@link Directory#notifyChange(Context, Uri, Bundle,
+ *       CancellationSignal)} whenever a person or group record is added, modified, or removed in
+ *       your service so the provider can refresh its cache. Call {@link
+ *       Directory#requestRefresh(Context, CancellationSignal)} after large-scale state changes
+ *       (such as completing an account sync or user log-outs).
+ *   <li><b>Handling User Interactions:</b> Declare an {@link android.app.Activity} in your manifest
+ *       with an intent filter matching {@link Intents#ACTION_START_PEOPLE_INTERACTION}. This
+ *       Activity must declare {@code android:exported="true"} in the manifest to allow the People
+ *       Provider to discover and launch it. It is highly recommended to protect this Activity with
+ *       {@code android:readPermission="android.permission.BIND_DIRECTORY_SEARCH"} to restrict the
+ *       creation of the Activity's {@link PendingIntent} to the system only, so that it shares the
+ *       same restriction as queries to the People Directory.
+ *       <p>When launched by a client's {@link PendingIntent}, read {@link
+ *       Intents#EXTRA_PEOPLE_INTERACTION_TYPE} (such as voice call, video call, or message) and
+ *       {@link Intents#EXTRA_PEOPLE_QUERY_ARGS} from the intent. To extract the target record from
+ *       the query arguments bundle, retrieve the query list via {@code
+ *       bundle.getParcelableArrayList(QUERY_ARG_QUERIES, Bundle.class)} and inspect {@link
+ *       #QUERY_ARG_SELECTION_TYPE} and {@link #QUERY_ARG_SELECTION_VALUE} to route the user
+ *       directly into the communication session.
+ * </ol>
  *
- * <p>To maintain system health, the platform may prefetch and cache query results, enforce strict
- * timeouts and limit concurrent directory execution to prevent system thrashing.
+ * <h3>Query and notification</h3>
  *
- * <h3>Query Arguments</h3>
+ * <p>Unlike traditional content providers that accept SQL-style selection strings, the People
+ * Provider provides a unified, read-only query interface. Clients <b>must</b> perform queries using
+ * {@link ContentResolver#query(Uri, String[], Bundle, CancellationSignal)}, passing structured
+ * query arguments (constructed via {@link Persons.Query.Builder} or {@link Groups.Query.Builder})
+ * in the query {@link Bundle}. Traditional selection-string query overloads (i.e. those using
+ * selection and selectionArgs instead of the query Bundle), as well as modification operations
+ * ({@code insert}, {@code update}, and {@code delete}), are unsupported and will throw an {@link
+ * UnsupportedOperationException}.
  *
- * <p>For persons queries, clients can specify a list of queries in the {@link #QUERY_ARG_QUERIES}
- * argument. Each query is a {@code Bundle} that specifies the target directory package, the type of
- * selection, and the selection values (e.g. lookup keys, phone numbers, email addresses, group
- * lookup keys).
+ * <p><b>Asynchronous backfill mechanism:</b> When a client performs a query, the People Provider
+ * returns records from its local cache immediately. If the requested data is missing or expired,
+ * the provider initiates an asynchronous background fetching process to backfill data from the
+ * target People Directory. Because initial query results may be empty or incomplete while
+ * backfilling occurs, <b>it is essential for client applications to register a {@link
+ * android.database.ContentObserver}</b> on the URI returned in the cursor's extras under {@link
+ * #EXTRA_NOTIFICATION_URI} (or on {@link #CONTENT_NOTIFICATION_URI}). When the background backfill
+ * completes, the observer is notified, allowing the client to re-query and display the newly cached
+ * records.
  *
- * <p>For groups queries, clients can specify a list of queries in the {@link #QUERY_ARG_QUERIES}
- * argument. Each query is a {@code Bundle} that specifies the target directory package and the
- * selection values (e.g. group lookup keys).
+ * <h3>Permissions</h3>
  *
- * <p>Batch queries are supported the same way as single queries.
+ * <p>Reading data from the People Provider requires the {@link
+ * android.Manifest.permission#MANAGE_CONTACTS} permission.
  */
-// TODO(b/461859503): Improve documentation for PeopleContract, and define flag for APIs.
 @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
 public final class PeopleContract {
     private PeopleContract() {}
@@ -94,103 +176,133 @@ public final class PeopleContract {
     @NonNull public static final Uri AUTHORITY_URI = Uri.parse("content://" + AUTHORITY);
 
     /**
-     * A content:// style URI to the notification for the People Provider.
+     * A content:// style URI for receiving general change notifications from the People Provider.
      *
-     * <p>This URI is set as extra to all result cursors from querying {@link Persons#CONTENT_URI}
-     * and {@link Groups#CONTENT_URI}, which can be used to observe underlying data changes if the
-     * People Directory app supports it by notifying with {@link Directory#notifyChange}.
+     * <p><b>For client applications:</b> Clients can register a {@link
+     * android.database.ContentObserver} on this URI to be notified when directory data, person
+     * records, or group records change across any directory. This observer will trigger when
+     * asynchronous backfilling completes or when People Directory applications report updates.
+     *
+     * <p><b>For People Directory applications:</b> People Directory applications trigger
+     * notifications on this URI indirectly by invoking {@link Directory#notifyChange(Context, Uri,
+     * Bundle, CancellationSignal)} whenever their backing user records are modified.
+     *
+     * <p>Note: People Directory applications should not invoke {@link
+     * ContentResolver#notifyChange(Uri, android.database.ContentObserver)} on this URI directly.
+     * Doing so will not update the People Provider cache or propagate changes to client
+     * applications.
      */
     @NonNull
     public static final Uri CONTENT_NOTIFICATION_URI =
             Uri.withAppendedPath(AUTHORITY_URI, "notification");
 
     /**
-     * Cursor extra key for notification URI which is prefixed with {@link
-     * #CONTENT_NOTIFICATION_URI}.
+     * Key for an extra in the {@link android.database.Cursor} {@link Bundle} containing a
+     * query-specific notification URI.
      *
-     * <p>This extra is attached to all result cursors from querying {@link Persons#CONTENT_URI} and
-     * {@link Groups#CONTENT_URI}, which can be used to observe underlying data changes if the
-     * People Directory app supports it by notifying with {@link Directory#notifyChange}.
+     * <p>This URI is generated by the People Provider and is unique to each query.
+     *
+     * <p><b>For client applications:</b> This URI is critical for ensuring data freshness because
+     * of People Provider's asynchronous backfill mechanism. When a cursor is returned from a query,
+     * clients should extract this URI and register a {@link android.database.ContentObserver} via
+     * {@link ContentResolver#registerContentObserver(Uri, boolean,
+     * android.database.ContentObserver)}. Because initial queries may return partial or empty
+     * cached results while background fetches occur, observing this URI ensures the client is
+     * notified the moment data is backfilled from the People Directory application so that it can
+     * re-query and update the UI.
+     *
+     * <p><b>For People Directory applications:</b> People Directory implementations do not use this
+     * key.
      */
     public static final String EXTRA_NOTIFICATION_URI = "android.provider.extra.NOTIFICATION_URI";
 
     /**
-     * Query argument used by clients to specify a list of queries, each targeting a specific People
-     * Directory, with a selection type (e.g. phone, email, lookup key) and selection values.
+     * Query argument key used to pass a structured list of query requests to the People Provider.
      *
-     * <p>The value must be an {@code ArrayList<Bundle>} where each bundle represents a request
-     * built as a {@link Bundle} containing {@link #QUERY_ARG_PACKAGE}, {@link
-     * #QUERY_ARG_SELECTION_TYPE}, and {@link #QUERY_ARG_SELECTION_VALUE} keys. A convenient way to
-     * build this list is to use the builders {@link Persons.Query.Builder} or {@link
-     * Groups.Query.Builder}.
+     * <p>The value must be an {@link ArrayList} of {@link Bundle} objects, where each bundle
+     * represents selection criteria targeting a specific directory package.
+     *
+     * <p><b>For client applications:</b> Rather than constructing these bundles manually, clients
+     * should use {@link Persons.Query.Builder} or {@link Groups.Query.Builder} to create the query
+     * bundle.
+     *
+     * <p><b>For People Directory applications:</b> When the People Provider dispatches query
+     * requests to a People Directory application, it passes query argument bundles containing this
+     * key so the application can inspect and fulfill the requested criteria.
      */
     public static final String QUERY_ARG_QUERIES = "android:query-arg-queries";
 
     /**
-     * Query argument specifying the package name of the target directory.
-     *
-     * <p>Used within the query bundles in {@link #QUERY_ARG_QUERIES}.
+     * Query argument key specifying the package name of the target People Directory for a
+     * sub-query.
      */
     public static final String QUERY_ARG_PACKAGE = "android:query-arg-package";
 
     /**
-     * Query argument specifying the type of the selection.
+     * Query argument key specifying the selection criterion type (for example, {@link
+     * Persons.Query#SELECTION_TYPE_PHONE} for phone number, {@link
+     * Persons.Query#SELECTION_TYPE_EMAIL} for email address, etc.).
      *
-     * <p>Used within the query bundles in {@link #QUERY_ARG_QUERIES}.
+     * <p>In query argument bundles, this key maps to a string specifying which attribute to search
+     * in the directory (e.g., phone numbers or email addresses).
+     *
+     * <p>In query cursors returned by a People Directory, this must be included as a {@code TEXT}
+     * column containing the selection criterion type string that caused that record to match.
      */
     public static final String QUERY_ARG_SELECTION_TYPE = "android:query-arg-selection-type";
 
     /**
-     * Query argument specifying the values of the selection.
+     * Query argument key specifying the array of values to match against for a given {@link
+     * #QUERY_ARG_SELECTION_TYPE}.
      *
-     * <p>Used within the query bundles in {@link #QUERY_ARG_QUERIES}.
+     * <p>In query argument bundles, this key maps to an array of strings ({@code String[]})
+     * containing the target criteria to search for in the directory (e.g., a list of phone
+     * numbers).
+     *
+     * <p>In query cursors returned by a People Directory, this must be included as a {@code TEXT}
+     * column containing the single matching string (e.g., the specific phone number) that matched
+     * the record.
      */
     public static final String QUERY_ARG_SELECTION_VALUE = "android:query-arg-selection-value";
 
+    /**
+     * Internal query argument key used to convey URI dependency information during data refreshes.
+     */
     @Hide public static final String QUERY_ARG_DEPENDENCY_URI = "android:query-arg-dependency-uri";
 
     /**
-     * Creates a securely pre-authorized {@link PendingIntent} that can be used by client
-     * applications to safely start a third-party People Directory interaction Activity (e.g. call a
-     * person via a VoIP app).
+     * Creates a {@link PendingIntent} that allows a client application to initiate an interactive
+     * communication session (such as messaging, audio calling, or video calling) with a person or
+     * group in a target People Directory application.
      *
-     * <p>This method is designed to be invoked directly at event handlers (e.g. under the click
-     * listener thread on button press). Invoking it synchronously at event handlers eliminates
-     * memory allocations caused by pre-minting unused PendingIntents.
+     * <p><b>For client applications:</b> Clients invoke this method with the desired interaction
+     * type and query criteria identifying the target record. The returned {@link PendingIntent} is
+     * minted under the People Provider's identity, enabling secure initiation of communication
+     * flows.
      *
-     * <p><b>Example:</b>
+     * <p><b>For People Directory applications:</b> People Directory applications do not call this
+     * method. To support interaction requests, People Directory applications must declare an
+     * Activity in their manifest capable of handling {@link
+     * Intents#ACTION_START_PEOPLE_INTERACTION}. When the generated {@link PendingIntent} is
+     * launched by a client, the People Directory application receives an Intent containing {@link
+     * Intents#EXTRA_PEOPLE_INTERACTION_TYPE} and {@link Intents#EXTRA_PEOPLE_QUERY_ARGS}. Based
+     * upon the {@link Intents#EXTRA_PEOPLE_INTERACTION_TYPE} and {@link
+     * Intents#EXTRA_PEOPLE_QUERY_ARGS}, People Directory applications should start the desired
+     * activity for the person/group mentioned.
      *
-     * <pre>
-     * callButton.setOnClickListener(view -> {
-     *     try {
-     *         Context context = view.getContext();
-     *         Bundle requestArgs = new PeopleContract.Persons.Query.Builder()
-     *                 .addPhoneQuery("com.example", List.of("555-1234"))
-     *                 .build();
-     *
-     *         PendingIntent pendingIntent = PeopleContract.createPeopleInteractionRequest(
-     *                 context.getContentResolver(),
-     *                 PeopleContract.Intents.PEOPLE_INTERACTION_TYPE_VOICE,
-     *                 requestArgs);
-     *
-     *         context.startIntentSender(pendingIntent.getIntentSender(), null, 0, 0, 0);
-     *     } catch (Exception e) {
-     *         Log.e(TAG, "Failed to launch interaction", e);
-     *     }
-     * });
-     * </pre>
-     *
-     * <p>After receiving the {@link PendingIntent}, the caller should execute it synchronously via
-     * {@link android.app.Activity#startIntentSender} to ensure that the 3P app is opened smoothly
-     * on top of the current task stack, retaining proper back-button navigation.
-     *
-     * @param resolver The {@link ContentResolver} instance used to query the platform.
-     * @param interactionType The interaction type (e.g. {@link
-     *     Intents#PEOPLE_INTERACTION_TYPE_VOICE}).
-     * @param queryArgs The query arguments representing the target, built using {@link
-     *     Persons.Query.Builder} or {@link Groups.Query.Builder}. The query arguments must contain
-     *     exactly one subquery request representing the target.
-     * @return A sealed, platform-signed {@link PendingIntent} ready for execution.
+     * @param resolver The {@link ContentResolver} used to interact with the People Provider.
+     * @param interactionType The desired type of communication, which must be one of the {@code
+     *     PEOPLE_INTERACTION_TYPE_*} constants defined in {@link Intents}.
+     * @param queryArgs A query arguments {@link Bundle} identifying the target person or group.
+     *     This bundle must contain exactly one target sub-query generated using {@link
+     *     Persons.Query.Builder} or {@link Groups.Query.Builder}.
+     * @return A {@link PendingIntent} configured to launch the interaction Activity in the target
+     *     directory application, or {@code null} if the request could not be processed.
+     * @throws NullPointerException if any argument is null.
+     * @throws IllegalArgumentException if {@code queryArgs} is malformed, does not contain exactly
+     *     one target sub-query, or specifies a target package that is not recognized as a
+     *     registered People Directory or does not handle {@link
+     *     Intents#ACTION_START_PEOPLE_INTERACTION}.
      */
     @SuppressLint("PackageLayering")
     @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
@@ -207,8 +319,6 @@ public final class PeopleContract {
         extras.putString(Intents.EXTRA_PEOPLE_INTERACTION_TYPE, interactionType);
         extras.putParcelable(Intents.EXTRA_PEOPLE_QUERY_ARGS, queryArgs);
 
-        // TODO (b/461859503): validate there is only one query in the queryArgs.
-
         Bundle result =
                 resolver.call(
                         AUTHORITY_URI, Intents.METHOD_CREATE_INTERACTION_INTENT, null, extras);
@@ -222,147 +332,81 @@ public final class PeopleContract {
     }
 
     /**
-     * A People Directory represents an installed application that provides person and group
-     * identities.
+     * Constants and utilities for registering and discovering People Directories.
      *
-     * <h3>Discovery</h3>
+     * <p>A People Directory is an application (such as a VoIP calling or chat messaging service)
+     * that provides person and group identity definitions to the system.
      *
-     * <p>The platform finds all installed content providers with a property identifying them as
-     * directory providers in their {@code AndroidManifest.xml}:
+     * <p><b>For People Directory applications:</b> To implement a People Directory, see
+     * "Implementing a People Directory" in {@link PeopleContract}.
      *
-     * <pre>
-     * &lt;property
-     *     android:name="android.content.PeopleDirectory"
-     *     android:value="true" /&gt;
-     * </pre>
-     *
-     * Ensure that each package only has one People Directory. Multiple directories per package are
-     * not supported and will result in empty query results from the package.
-     *
-     * <h3>Mandatory vs. Optional Queries</h3>
-     *
-     * <p>To successfully integrate as a People Directory, source providers are to implement:
-     *
-     * <ul>
-     *   <li>{@link Persons#CONTENT_URI} with {@link Persons.Query#SELECTION_TYPE_LOOKUP_KEY}: The
-     *       canonical lookup to resolve a person using their opaque lookup key.
-     * </ul>
-     *
-     * <p>The following query selection types are <b>optional</b>, but highly recommended depending
-     * on the features the source app supports:
-     *
-     * <ul>
-     *   <li>{@link Persons#CONTENT_URI} with {@link Persons.Query#SELECTION_TYPE_PHONE}: Required
-     *       if the app's person identities can be matched by phone numbers.
-     *   <li>{@link Persons#CONTENT_URI} with {@link Persons.Query#SELECTION_TYPE_EMAIL}: Required
-     *       if the app's person identities can be matched by email addresses.
-     *   <li>{@link Persons#CONTENT_URI} with {@link Persons.Query#SELECTION_TYPE_GROUP_LOOKUP_KEY}:
-     *       Required if the app supports {@link Groups#CONTENT_URI}. This supports querying persons
-     *       within a specific group.
-     *   <li>{@link Groups#CONTENT_URI} with {@link Groups.Query#SELECTION_TYPE_LOOKUP_KEY}:
-     *       Required if the app supports group features (e.g. displaying group calls in system call
-     *       logs).
-     * </ul>
-     *
-     * <p>The platform People Provider is read-only. Attempts to insert, update, or delete will
-     * throw {@link UnsupportedOperationException}. Therefore, applications should not implement
-     * these operations for People Directories.
-     *
-     * <h3>Error Handling & Malformed Data</h3>
-     *
-     * <p>If a directory provider times out, throws an exception, or returns a cursor with malformed
-     * or missing required columns, the platform will safely catch the error, discard the result
-     * from that specific provider, and continue aggregating results from other healthy directories.
-     *
-     * <p>People Directories should aim to return an empty cursor (not {@code null} or an exception)
-     * if no matches are found for a valid query.
-     *
-     * <h3>Implementation Example</h3>
-     *
-     * <pre>
-     * &#64;Override
-     * public Cursor query(
-     *     Uri uri,
-     *     String[] projection,
-     *     Bundle queryArgs,
-     *     CancellationSignal cancellationSignal
-     * ) {
-     *   // The platform will route queries here.
-     *   // You may check calling package here to determine whether to reject this query.
-     *
-     *   if (uri == Persons.CONTENT_URI) {
-     *     ArrayList<Bundle> queries = queryArgs.getParcelableArrayList(
-     *         PeopleContract.QUERY_ARG_QUERIES,
-     *         Bundle.class
-     *     );
-     *
-     *     // Find matching persons from internal database...
-     *
-     *     // Add columns to the cursor in the same order as the projection.
-     *     MatrixCursor cursor = new MatrixCursor(new String[]{
-     *       Persons.DISPLAY_NAME,
-     *       Persons.PHOTO_URI,
-     *       Persons.LOOKUP_KEY,
-     *       Persons.CAPABILITY,
-     *       PeopleContract.QUERY_ARG_SELECTION_TYPE,
-     *       PeopleContract.QUERY_ARG_SELECTION_VALUE
-     *     });
-     *
-     *     // Example row
-     *     cursor.addRow(new Object[]{
-     *       "John Doe",
-     *       "content://...",
-     *       "id_123",
-     *       Capability.VOICE_REACHABILITY | Capability.TEXT_REACHABILITY,
-     *       Persons.Query.SELECTION_TYPE_PHONE,
-     *       "555-1234"
-     *     });
-     *   }
-     *   return cursor;
-     * }
-     * </pre>
+     * <p><b>For client applications:</b> Clients can query {@link #CONTENT_URI} to discover all
+     * registered and active directory applications currently installed on the device.
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Directory {
 
-        /** This utility class cannot be instantiated */
         private Directory() {}
 
-        /** The content:// style URI for listing all available directories. */
+        /** The content:// style URI for querying the list of registered People Directories. */
         @NonNull
         public static final Uri CONTENT_URI = Uri.withAppendedPath(AUTHORITY_URI, "directories");
 
-        /** MIME type for a single directory record. */
+        /** The MIME type of a {@link #CONTENT_URI} subdirectory of a single People Directory. */
         @NonNull
         public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_directory";
 
-        /** MIME type for a directory of directories. */
+        /** The MIME type of {@link #CONTENT_URI} providing a directory of People Directories. */
         @NonNull
         public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_directories";
 
-        /** The authority of the underlying 3P Directory Provider. */
+        /**
+         * Column name for the authority of the People Directory application.
+         *
+         * <p>Type: TEXT
+         */
         public static final String DIRECTORY_AUTHORITY = "authority";
 
-        /** The package name of the app owning this directory. */
+        /**
+         * Column name for the package name of the application providing the People Directory.
+         *
+         * <p>Type: TEXT
+         */
         public static final String PACKAGE_NAME = "package_name";
 
         /**
-         * Manifest property key for a {@link ContentProvider} to identify itself as a People
-         * Directory.
+         * Manifest property name that a {@link android.content.ContentProvider} must define in a
+         * {@code <property>} tag within its manifest declaration to register itself as a People
+         * Directory with the system.
          */
         public static final String DIRECTORY_PROPERTY = "android.content.PeopleDirectory";
 
         /**
-         * Notifies that data has changed.
+         * Notifies the People Provider that specific records within a directory have changed,
+         * triggering a cache refresh and notifying observing client applications.
          *
-         * @param context The context.
-         * @param uri The URI of the changed data, either {@link Persons#CONTENT_URI} or {@link
-         *     Groups#CONTENT_URI}.
-         * @param queryArgs The query arguments to refresh, in the same format as the arguments to
-         *     {@link android.content.ContentResolver#query}, built using {@link
-         *     Persons.Query.Builder} or {@link Groups.Query.Builder}.
-         * @param cancellationSignal A signal to cancel the operation.
-         * @return True if the refresh was successful, false otherwise.
+         * <p><b>For People Directory applications:</b> People Directory applications should invoke
+         * this method whenever a person or group record is added, updated, or removed. This method
+         * must be invoked by the application package that owns the directory provider. Specifying
+         * the exact URI and matching query arguments allows the system to efficiently update its
+         * cache and backfill data for interested clients.
+         *
+         * <p><b>For client applications:</b> Clients do not invoke this method. When a People
+         * Directory application calls this method, the system refreshes cache entries and notifies
+         * any {@link android.database.ContentObserver} registered on {@link
+         * #CONTENT_NOTIFICATION_URI} or query-specific notification URIs.
+         *
+         * @param context The {@link Context} used to access the {@link ContentResolver}.
+         * @param uri The URI corresponding to the modified data (for example, {@link
+         *     Persons#CONTENT_URI} or {@link Groups#CONTENT_URI}).
+         * @param queryArgs A query arguments {@link Bundle} constructed using {@link
+         *     Persons.Query.Builder} or {@link Groups.Query.Builder} containing selection criteria
+         *     that match the modified data records.
+         * @param cancellationSignal An optional {@link CancellationSignal} to cancel the refresh
+         *     operation, or {@code null}.
+         * @return {@code true} if the change notification was sent and refresh initiated, {@code
+         *     false} if the calling package is not a registered People Directory or if the query
+         *     arguments were null or empty.
          */
         public static boolean notifyChange(
                 @NonNull Context context,
@@ -384,18 +428,30 @@ public final class PeopleContract {
         }
 
         /**
-         * Requests the system to warm up caches and prefetch directory data.
+         * Requests the system to refresh cached records across all registered People Directories.
          *
-         * <p>People Directory apps should call this after the app is ready to be queried for data
-         * (e.g. after user sign-in), or after a major sync to inform the system it should begin
-         * prefetching data for caching. Calling this API does not guarantee cache refresh in all
-         * cases. To save resources, the People Provider can schedule or even reject cache rebuilds.
-         * Providers should use this API very selectively, and depend on the {@link #notifyChange}
-         * API to inform the system about specific updates to persons or groups data.
+         * <p><b>For People Directory applications:</b> People Directory applications can call this
+         * method after significant, large-scale state changes (such as completing an initial
+         * account synchronization or resetting database storage) to prompt the system to rebuild
+         * its directory caches. This method must be invoked by the application package that owns
+         * the directory provider.
          *
-         * @param context The context.
-         * @param cancellationSignal A signal to cancel the operation.
-         * @return True if the request was successful, false otherwise.
+         * <p>This method is an expensive operation and should not be used as a general alternative
+         * to {@link #notifyChange(Context, Uri, Bundle, CancellationSignal)} for incremental
+         * changes.
+         *
+         * <p>Note that this request acts as a hint to the system; the exact timing and execution of
+         * cache rebuilding depend on system conditions such as available memory and overall device
+         * state, and immediate execution is not guaranteed.
+         *
+         * <p><b>For client applications:</b> Clients do not invoke this method.
+         *
+         * @param context The {@link Context} used to access the {@link ContentResolver}.
+         * @param cancellationSignal An optional {@link CancellationSignal} to cancel the refresh
+         *     request, or {@code null}.
+         * @return {@code true} if the refresh request was successfully accepted, {@code false} if
+         *     the calling package is not a registered People Directory or the request could not be
+         *     processed.
          */
         public static boolean requestRefresh(
                 @NonNull Context context, @Nullable CancellationSignal cancellationSignal) {
@@ -404,94 +460,152 @@ public final class PeopleContract {
     }
 
     /**
-     * Constants for querying person records. Each row represents a person identity from a People
-     * Directory.
+     * Constants, URI definitions, and query utilities for person identity records aggregated from
+     * People Directories.
      *
-     * <h3>Mandatory Integration</h3>
+     * <p><b>For client applications:</b> Clients query {@link #CONTENT_URI} using structured query
+     * arguments created via {@link Query.Builder}. Each row in the resulting {@link
+     * android.database.Cursor} represents a person record supplied by a specific directory,
+     * including standard columns such as {@link #LOOKUP_KEY}, {@link #DISPLAY_NAME}, {@link
+     * #PHOTO_URI}, and {@link #CAPABILITY}, as well as directory metadata from {@link
+     * Directory#DIRECTORY_AUTHORITY} and {@link Directory#PACKAGE_NAME}.
      *
-     * <p>Directories <b>must</b> implement {@link #CONTENT_URI} with {@link
-     * Query#SELECTION_TYPE_LOOKUP_KEY} to resolve persons by their stable {@link #LOOKUP_KEY}.
-     * Other query selection types are optional but recommended based on app features. See {@link
-     * Directory} for more details.
+     * <p>To ensure accurate and fresh data, see {@link PeopleContract#EXTRA_NOTIFICATION_URI}.
+     *
+     * <p><b>For People Directory applications:</b> When the system queries a People Directory
+     * application for person records, it expects cursors returned by the directory to populate
+     * these standard column names, as well as {@link PeopleContract#QUERY_ARG_SELECTION_TYPE} and
+     * {@link PeopleContract#QUERY_ARG_SELECTION_VALUE} indicating the exact selection criterion
+     * that matched each row.
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Persons {
 
-        /** This utility class cannot be instantiated */
         private Persons() {}
 
-        /** MIME type for a single person record. */
+        /** The MIME type of a {@link #CONTENT_URI} subdirectory of a single person record. */
         @NonNull
         public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_person";
 
-        /** MIME type for a directory of persons. */
+        /** The MIME type of {@link #CONTENT_URI} providing a directory of person records. */
         @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_persons";
 
-        /** Base URI for person-related queries. */
+        /**
+         * The content:// style URI for querying person records aggregated from People Directories.
+         *
+         * <p>Queries against this URI must be executed via {@link ContentResolver#query(Uri,
+         * String[], Bundle, CancellationSignal)} using structured query arguments constructed with
+         * {@link Query.Builder}. Traditional SQL selection strings are not supported.
+         */
         @NonNull
         public static final Uri CONTENT_URI = Uri.withAppendedPath(AUTHORITY_URI, "persons");
 
-        /** URI for resolving a person by their opaque lookup key. */
+        /**
+         * The content:// style base URI for persistently referencing a person record by its lookup
+         * key.
+         *
+         * <p>To construct a stable reference to a person identity in storages like call log
+         * entries, or notification attributions, append the person's {@link #LOOKUP_KEY} to this
+         * URI along with the originating directory's {@link Directory#PACKAGE_NAME} as a query
+         * parameter using {@link Uri.Builder}. For example, if a person's lookup key is {@code
+         * "foo"} and the directory's package name is "com.example.app", then the persistent
+         * reference would be {@code
+         * content://com.android.people/persons/lookup/foo?package_name=com.example.app}.
+         *
+         * <p><b>Note:</b> This URI is intended exclusively for persistent identification and
+         * referencing across system components. Direct queries against this URI on the People
+         * Provider are unsupported; to resolve a person by lookup key, client applications must
+         * query {@link #CONTENT_URI} using {@link Query.Builder#addLookupQuery(String, List)}.
+         */
         @NonNull
         public static final Uri CONTENT_LOOKUP_URI = Uri.withAppendedPath(CONTENT_URI, "lookup");
 
         /**
-         * The display name of the person.
+         * Column name for the primary display name of the person.
          *
-         * <p>TYPE: TEXT (Required)
+         * <p>Type: TEXT
          */
         public static final String DISPLAY_NAME = "display_name";
 
         /**
-         * A URI pointing to the person's avatar photo.
+         * Column name for a content URI pointing to the person's photo or avatar image.
          *
-         * <p>TYPE: TEXT (Required)
+         * <p>People Directory applications are responsible for hosting the photo content URIs. The
+         * Android system do not guarantee the access to the URI.
+         *
+         * <p>Type: TEXT
          */
         public static final String PHOTO_URI = "photo_uri";
 
         /**
-         * A stable, opaque key generated by the directory to uniquely identify this person. To
-         * resolve this person later, append this key to {@link #CONTENT_LOOKUP_URI}.
+         * Column name for an opaque, stable string key that uniquely identifies this person record
+         * within its originating People Directory.
          *
-         * <p>TYPE:TEXT (Required)
+         * <p>Type: TEXT
          */
         public static final String LOOKUP_KEY = "lookup_key";
 
         /**
-         * Bitmask of {@link Capability} flags indicating supported reachability.
+         * Column name for a bitmask representing the communication modes supported by this person,
+         * composed of flags from {@link Capability}.
          *
-         * <p>TYPE: INTEGER (Required)
+         * <p>Type: INTEGER
          */
         public static final String CAPABILITY = "capability";
 
-        /** Constants and builders for querying person records. */
+        /** Constants and builder utilities for constructing person query argument bundles. */
         @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
         public static final class Query {
-            /** This utility class cannot be instantiated */
+
             private Query() {}
 
-            /** Selection type for matching persons by phone number. */
+            /**
+             * Selection criterion type indicating a query matching person records by phone number.
+             */
             public static final String SELECTION_TYPE_PHONE = "selection-type-phone";
 
-            /** Selection type for matching persons by email address. */
+            /**
+             * Selection criterion type indicating a query matching person records by email address.
+             */
             public static final String SELECTION_TYPE_EMAIL = "selection-type-email";
 
-            /** Selection type for matching persons by their group lookup key. */
+            /**
+             * Selection criterion type indicating a query matching person records that belong to
+             * the specified group lookup key.
+             */
             public static final String SELECTION_TYPE_GROUP_LOOKUP_KEY =
                     "selection-type-group-lookup-key";
 
-            /** Selection type for matching persons by their opaque lookup key. */
+            /**
+             * Selection criterion type indicating a query matching person records explicitly by
+             * their unique lookup key.
+             */
             public static final String SELECTION_TYPE_LOOKUP_KEY = "selection-type-lookup-key";
 
-            /** Builder for creating person query requests. */
+            /**
+             * Helper class for building structured query argument bundles to pass into {@link
+             * ContentResolver#query(Uri, String[], Bundle, CancellationSignal)} when querying
+             * {@link Persons#CONTENT_URI}.
+             *
+             * <p>Multiple sub-queries targeting different directory packages or selection criteria
+             * can be combined onto a single builder instance before calling {@link #build()}.
+             */
             @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
             public static final class Builder {
                 private final ArrayList<Bundle> mRequests = new ArrayList<>();
 
-                /** Creates a new Builder for person queries. */
+                /** Constructs a new empty instance of {@link Builder}. */
                 public Builder() {}
 
-                /** Adds a request to query a specific package by phone numbers. */
+                /**
+                 * Adds a sub-query searching for person records that match the given list of phone
+                 * numbers within the specified directory package.
+                 *
+                 * @param packageName The package name of the target directory application.
+                 * @param phones A list of phone number strings to search for. Required to be in
+                 *     E.164 standard format.
+                 * @return This builder instance for method chaining.
+                 */
                 @NonNull
                 @SuppressLint("MissingGetterMatchingBuilder")
                 public Builder addPhoneQuery(
@@ -505,7 +619,14 @@ public final class PeopleContract {
                     return this;
                 }
 
-                /** Adds a request to query a specific package by email addresses. */
+                /**
+                 * Adds a sub-query searching for person records that match the given list of email
+                 * addresses within the specified directory package.
+                 *
+                 * @param packageName The package name of the target directory application.
+                 * @param emailAddresses A list of email address strings to search for.
+                 * @return This builder instance for method chaining.
+                 */
                 @NonNull
                 @SuppressLint("MissingGetterMatchingBuilder")
                 public Builder addEmailQuery(
@@ -519,7 +640,14 @@ public final class PeopleContract {
                     return this;
                 }
 
-                /** Adds a request to query a specific package by group lookup keys. */
+                /**
+                 * Adds a sub-query searching for person records that are members of groups matching
+                 * the given list of group lookup keys within the specified directory package.
+                 *
+                 * @param packageName The package name of the target directory application.
+                 * @param groupLookupKeys A list of group lookup key strings to search within.
+                 * @return This builder instance for method chaining.
+                 */
                 @NonNull
                 @SuppressLint("MissingGetterMatchingBuilder")
                 public Builder addGroupQuery(
@@ -533,7 +661,14 @@ public final class PeopleContract {
                     return this;
                 }
 
-                /** Adds a request to query a specific package by opaque lookup keys. */
+                /**
+                 * Adds a sub-query searching for specific person records matching the given list of
+                 * opaque lookup keys within the specified directory package.
+                 *
+                 * @param packageName The package name of the target directory application.
+                 * @param lookupKeys A list of person lookup key strings to resolve.
+                 * @return This builder instance for method chaining.
+                 */
                 @NonNull
                 @SuppressLint("MissingGetterMatchingBuilder")
                 public Builder addLookupQuery(
@@ -548,8 +683,14 @@ public final class PeopleContract {
                 }
 
                 /**
-                 * Builds the final {@code Bundle} to be passed as the {@code queryArgs} parameter
-                 * to {@link android.content.ContentResolver#query}.
+                 * Generates the final query arguments {@link Bundle} containing all configured
+                 * sub-queries.
+                 *
+                 * <p>The returned bundle can be passed directly as the query arguments parameter to
+                 * {@link ContentResolver#query(Uri, String[], Bundle, CancellationSignal)}.
+                 *
+                 * @return A {@link Bundle} containing the accumulated query requests under {@link
+                 *     #QUERY_ARG_QUERIES}.
                  */
                 @NonNull
                 public Bundle build() {
@@ -561,59 +702,114 @@ public final class PeopleContract {
         }
     }
 
-    /** Constants for querying group records (e.g., VoIP group chats). */
+    /**
+     * Constants, URI definitions, and query utilities for group records aggregated from People
+     * Directories.
+     *
+     * <p><b>For client applications:</b> Clients query {@link #CONTENT_URI} using structured query
+     * arguments created via {@link Query.Builder}. Each row in the resulting {@link
+     * android.database.Cursor} represents a user group supplied by a specific directory, including
+     * {@link #LOOKUP_KEY} and {@link #DISPLAY_NAME}, as well as directory metadata from {@link
+     * Directory#DIRECTORY_AUTHORITY} and {@link Directory#PACKAGE_NAME}.
+     *
+     * <p>To ensure accurate and fresh data, see {@link PeopleContract#EXTRA_NOTIFICATION_URI}.
+     *
+     * <p><b>For People Directory applications:</b> When the system queries a People Directory
+     * application for group records, cursors returned by the directory must populate these standard
+     * column names, as well as {@link PeopleContract#QUERY_ARG_SELECTION_TYPE} and {@link
+     * PeopleContract#QUERY_ARG_SELECTION_VALUE} indicating the exact selection criterion that
+     * matched each row.
+     */
     @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Groups {
-        /** This utility class cannot be instantiated */
+
         private Groups() {}
 
-        /** MIME type for a single group record. */
+        /** The MIME type of a {@link #CONTENT_URI} subdirectory of a single group record. */
         @NonNull
         public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_group";
 
-        /** MIME type for a directory of groups. */
+        /** The MIME type of {@link #CONTENT_URI} providing a directory of group records. */
         @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_groups";
 
-        /** Base URI for group-related queries. */
+        /**
+         * The content:// style URI for querying group records aggregated from People Directories.
+         *
+         * <p>Queries against this URI must be executed via {@link ContentResolver#query(Uri,
+         * String[], Bundle, CancellationSignal)} using structured query arguments constructed with
+         * {@link Query.Builder}. Traditional SQL selection strings are not supported.
+         */
         @NonNull
         public static final Uri CONTENT_URI = Uri.withAppendedPath(AUTHORITY_URI, "groups");
 
-        /** URI for resolving group details by its lookup key. */
+        /**
+         * The content:// style base URI for persistently referencing a group record by its lookup
+         * key.
+         *
+         * <p>To construct a stable reference to a group identity in storages like call log entries,
+         * or notification attributions, append the group's {@link #LOOKUP_KEY} to this URI along
+         * with the originating directory's {@link Directory#PACKAGE_NAME} as a query parameter
+         * using {@link Uri.Builder}. For example, if a group's lookup key is {@code "foo"} and the
+         * directory's package name is "com.example.app", then the persistent reference would be
+         * {@code content://com.android.people/groups/lookup/foo?package_name=com.example.app}.
+         *
+         * <p><b>Note:</b> Direct queries against this URI on the People Provider are unsupported;
+         * to resolve a group by lookup key, client applications must query {@link #CONTENT_URI}
+         * using {@link Query.Builder#addLookupQuery(String, List)}.
+         */
         @NonNull
         public static final Uri CONTENT_LOOKUP_URI = Uri.withAppendedPath(CONTENT_URI, "lookup");
 
         /**
-         * The display name or title of the group.
+         * Column name for the display name of the group.
          *
-         * <p>TYPE: TEXT (Required)
+         * <p>Type: TEXT
          */
         public static final String DISPLAY_NAME = "display_name";
 
         /**
-         * Opaque identifier for the group.
+         * Column name for an opaque, stable string key that uniquely identifies this group record
+         * within its originating People Directory.
          *
-         * <p>TYPE: TEXT (Required)
+         * <p>Type: TEXT
          */
         public static final String LOOKUP_KEY = "lookup_key";
 
-        /** Constants and builders for querying group records. */
+        /** Constants and builder utilities for constructing group query argument bundles. */
         @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
         public static final class Query {
-            /** This utility class cannot be instantiated */
+
             private Query() {}
 
-            /** Selection type for matching groups by their opaque lookup key. */
+            /**
+             * Selection criterion type indicating a query matching group records explicitly by
+             * their unique lookup key.
+             */
             public static final String SELECTION_TYPE_LOOKUP_KEY = "selection-type-lookup-key";
 
-            /** Builder for creating group query requests. */
+            /**
+             * Helper class for building structured query argument bundles to pass into {@link
+             * ContentResolver#query(Uri, String[], Bundle, CancellationSignal)} when querying
+             * {@link Groups#CONTENT_URI}.
+             *
+             * <p>Multiple sub-queries targeting different directory packages or selection criteria
+             * can be combined onto a single builder instance before calling {@link #build()}.
+             */
             @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
             public static final class Builder {
                 private final ArrayList<Bundle> mRequests = new ArrayList<>();
 
-                /** Creates a new Builder for group queries. */
+                /** Constructs a new empty instance of {@link Builder}. */
                 public Builder() {}
 
-                /** Adds a request to query a specific package by opaque lookup keys. */
+                /**
+                 * Adds a sub-query searching for specific group records matching the given list of
+                 * opaque lookup keys within the specified directory package.
+                 *
+                 * @param packageName The package name of the target directory application.
+                 * @param lookupKeys A list of group lookup key strings to resolve.
+                 * @return This builder instance for method chaining.
+                 */
                 @NonNull
                 @SuppressLint("MissingGetterMatchingBuilder")
                 public Builder addLookupQuery(
@@ -628,8 +824,14 @@ public final class PeopleContract {
                 }
 
                 /**
-                 * Builds the final {@code Bundle} to be passed as the {@code queryArgs} parameter
-                 * to {@link android.content.ContentResolver#query}.
+                 * Generates the final query arguments {@link Bundle} containing all configured
+                 * group sub-queries.
+                 *
+                 * <p>The returned bundle can be passed directly as the query arguments parameter to
+                 * {@link ContentResolver#query(Uri, String[], Bundle, CancellationSignal)}.
+                 *
+                 * @return A {@link Bundle} containing the accumulated query requests under {@link
+                 *     #QUERY_ARG_QUERIES}.
                  */
                 @NonNull
                 public Bundle build() {
@@ -641,102 +843,143 @@ public final class PeopleContract {
         }
     }
 
-    /** Reachability capabilities for a person identity. */
+    /**
+     * Bitmask flags indicating the types of communication reached or supported by a user identity
+     * in a People Directory.
+     *
+     * <p><b>For People Directory applications:</b> People Directory applications should evaluate
+     * user capabilities and combine appropriate reachability flags via bitwise OR when populating
+     * the {@link Persons#CAPABILITY} column.
+     *
+     * <p><b>For client applications:</b> Clients inspect these bitmask flags on returned person
+     * records to determine which interaction types (such as audio calling, video calling, or
+     * messaging) are supported before presenting communication actions or calling {@link
+     * #createPeopleInteractionRequest}:
+     *
+     * <ul>
+     *   <li>{@link #TEXT_REACHABILITY} indicates support for {@link
+     *       Intents#PEOPLE_INTERACTION_TYPE_MESSAGE}.
+     *   <li>{@link #VOICE_REACHABILITY} indicates support for {@link
+     *       Intents#PEOPLE_INTERACTION_TYPE_VOICE}.
+     *   <li>{@link #VIDEO_REACHABILITY} indicates support for {@link
+     *       Intents#PEOPLE_INTERACTION_TYPE_VIDEO}.
+     * </ul>
+     */
     @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Capability {
-        /** This utility class cannot be instantiated */
+
         private Capability() {}
 
-        /** Person supports audio communication. */
+        /** Flag indicating that the person supports voice communication (such as audio calling). */
         public static final int VOICE_REACHABILITY = 1 << 0;
 
-        /** Person supports video communication. */
+        /** Flag indicating that the person supports video communication (such as video calling). */
         public static final int VIDEO_REACHABILITY = 1 << 1;
 
-        /** Person supports text messaging. */
+        /**
+         * Flag indicating that the person supports text communication (such as instant messaging).
+         */
         public static final int TEXT_REACHABILITY = 1 << 2;
     }
 
-    /** Standard intents for interacting with People identities. */
+    /**
+     * Standard intent actions, extras, and interaction constants used to bridge client applications
+     * with communication flows in People Directory applications.
+     *
+     * <p><b>For People Directory applications:</b> To support initiating interactions from system
+     * UI, dialers, or contacts apps, directory applications must declare an Activity in their
+     * manifest with an intent filter matching {@link #ACTION_START_PEOPLE_INTERACTION}. When
+     * launched, the Activity should read {@link #EXTRA_PEOPLE_INTERACTION_TYPE} and {@link
+     * #EXTRA_PEOPLE_QUERY_ARGS} to connect the user with the target person or group.
+     *
+     * <p><b>For client applications:</b> Clients do not send these intents directly. Instead,
+     * clients call {@link #createPeopleInteractionRequest(ContentResolver, String, Bundle)} to
+     * obtain a pre-configured, secure {@link PendingIntent} from the system that launches the
+     * target directory's interaction Activity.
+     */
     @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
     public static final class Intents {
-        /** This utility class cannot be instantiated */
+
         private Intents() {}
 
         /**
-         * Intent action to launch a communication task for a person or group. Should be launched
-         * via {@code startActivityForResult}.
+         * Activity Action: Initiates an interactive communication session (such as text messaging,
+         * voice calling, or video calling) with a person or group within a People Directory
+         * application.
          *
-         * <p>The same Intent must have {@link #EXTRA_PEOPLE_INTERACTION_TYPE} to specify the
-         * interaction type with the resolved person(s) and group(s).
+         * <p>Input: {@link #EXTRA_PEOPLE_INTERACTION_TYPE} specifies the requested interaction type
+         * (one of the {@code PEOPLE_INTERACTION_TYPE_*} constants). {@link
+         * #EXTRA_PEOPLE_QUERY_ARGS} specifies a query arguments {@link Bundle} identifying the
+         * target person or group record.
          *
-         * <p>The same Intent must have {@link #EXTRA_PEOPLE_QUERY_ARGS} to specify the resolved
-         * person(s) and group(s).
+         * <p><b>For client applications:</b> Obtain a {@link PendingIntent} for this action by
+         * calling {@link PeopleContract#createPeopleInteractionRequest(ContentResolver, String,
+         * Bundle)}.
+         *
+         * <p><b>For People Directory applications:</b> Declare an Activity handling this action to
+         * receive communication requests from clients and system components. This Activity must
+         * declare {@code android:exported="true"} in its manifest to be launchable by the
+         * system-minted {@link PendingIntent}.
          */
+        @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
         public static final String ACTION_START_PEOPLE_INTERACTION =
                 "android.provider.action.START_PEOPLE_INTERACTION";
 
         /**
-         * Intent extra key for the interaction type (Message, Audio, or Video).
+         * Intent extra key used with {@link #ACTION_START_PEOPLE_INTERACTION} specifying the type
+         * of communication to start.
          *
-         * <p>The value must be one of {@link #PEOPLE_INTERACTION_TYPE_MESSAGE}, {@link
-         * #PEOPLE_INTERACTION_TYPE_VOICE}, or {@link #PEOPLE_INTERACTION_TYPE_VIDEO}.
-         *
-         * <p>The same Intent must have {@link #EXTRA_PEOPLE_QUERY_ARGS} to specify the resolved
-         * person(s) and group(s).
+         * <p>Type: TEXT (must be one of {@link #PEOPLE_INTERACTION_TYPE_MESSAGE}, {@link
+         * #PEOPLE_INTERACTION_TYPE_VOICE}, or {@link #PEOPLE_INTERACTION_TYPE_VIDEO}).
          */
         public static final String EXTRA_PEOPLE_INTERACTION_TYPE =
                 "android.provider.extra.PEOPLE_INTERACTION_TYPE";
 
         /**
-         * Intent extra key for the query arguments used to resolve the target person or group.
+         * Intent extra key used with {@link #ACTION_START_PEOPLE_INTERACTION} specifying the target
+         * person or group for the interaction.
          *
-         * <p>The value must be a {@code Bundle} that can be passed as the {@code queryArgs}
-         * parameter to {@link android.content.ContentResolver#query} for a {@link
-         * Persons#CONTENT_URI} or {@link Groups#CONTENT_URI} query, which can be built using {@link
+         * <p>To identify the target person or group record, retrieve the query arguments bundle
+         * using {@code intent.getBundleExtra(Intents.EXTRA_PEOPLE_QUERY_ARGS)}, then extract the
+         * list of query bundles using {@code queryArgs.getParcelableArrayList(QUERY_ARG_QUERIES,
+         * Bundle.class)}. Inspect each bundle for {@link PeopleContract#QUERY_ARG_SELECTION_TYPE}
+         * (e.g., {@link Persons.Query#SELECTION_TYPE_LOOKUP_KEY}) and its matching string array
+         * under {@link PeopleContract#QUERY_ARG_SELECTION_VALUE}.
+         *
+         * <p>This bundle must contain exactly one target sub-query generated using {@link
          * Persons.Query.Builder} or {@link Groups.Query.Builder}.
          *
-         * <p>The same Intent must have {@link #EXTRA_PEOPLE_INTERACTION_TYPE} to specify the
-         * interaction type with the resolved target.
+         * <p>Type: Bundle (constructed using {@link Persons.Query.Builder} or {@link
+         * Groups.Query.Builder}).
          */
         public static final String EXTRA_PEOPLE_QUERY_ARGS =
                 "android.provider.extra.PEOPLE_QUERY_ARGS";
 
         /**
-         * Method for {@link android.content.ContentResolver#call} to securely request and mint the
-         * intent sender required to start a 3P people interaction.
+         * Internal method name used with {@link ContentResolver#call(Uri, String, String, Bundle)}
+         * to mint interaction requests.
          */
         @Hide
         public static final String METHOD_CREATE_INTERACTION_INTENT = "create_interaction_intent";
 
         /**
-         * Extra key returned in the {@link android.content.ContentResolver#call} response Bundle,
-         * containing the securely minted {@link android.app.PendingIntent} for the interaction.
+         * Internal bundle key used to return generated interaction {@link PendingIntent} objects.
          */
         @Hide
         public static final String EXTRA_PEOPLE_INTERACTION_PENDING_INTENT =
                 "android.provider.extra.PEOPLE_INTERACTION_PENDING_INTENT";
 
-        /**
-         * Intent extra value for a message interaction. Used with {@link
-         * #EXTRA_PEOPLE_INTERACTION_TYPE} in an Intent extra.
-         */
+        /** Interaction type indicating a request to initiate a text or chat messaging session. */
         @SuppressLint("IntentName")
         public static final String PEOPLE_INTERACTION_TYPE_MESSAGE =
                 "com.android.people.PEOPLE_INTERACTION_TYPE_MESSAGE";
 
-        /**
-         * Intent extra value for a voice call interaction. Used with {@link
-         * #EXTRA_PEOPLE_INTERACTION_TYPE} in an Intent extra.
-         */
+        /** Interaction type indicating a request to initiate an audio or voice calling session. */
         @SuppressLint("IntentName")
         public static final String PEOPLE_INTERACTION_TYPE_VOICE =
                 "com.android.people.PEOPLE_INTERACTION_TYPE_VOICE";
 
-        /**
-         * Intent extra value for a video call interaction. Used with {@link
-         * #EXTRA_PEOPLE_INTERACTION_TYPE} in an Intent extra.
-         */
+        /** Interaction type indicating a request to initiate a video calling session. */
         @SuppressLint("IntentName")
         public static final String PEOPLE_INTERACTION_TYPE_VIDEO =
                 "com.android.people.PEOPLE_INTERACTION_TYPE_VIDEO";
