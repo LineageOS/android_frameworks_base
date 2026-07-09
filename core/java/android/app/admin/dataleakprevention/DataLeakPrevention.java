@@ -27,9 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Data Leak Prevention (DLP) configuration.
- */
+/** Data Leak Prevention (DLP) configuration. */
 @Hide
 public final class DataLeakPrevention implements Parcelable {
 
@@ -42,15 +40,17 @@ public final class DataLeakPrevention implements Parcelable {
     private DataLeakPrevention(Parcel in) {
         mRules = new ArrayList<>();
         byte[] bytes = in.readBlob();
-        if (bytes != null) {
-            Parcel data = Parcel.obtain();
-            try {
-                data.unmarshall(bytes, 0, bytes.length);
-                data.setDataPosition(0);
-                data.readTypedList(mRules, DataLeakPreventionRule.CREATOR);
-            } finally {
-                data.recycle();
-            }
+        if (bytes == null) {
+            throw new android.os.BadParcelableException("byte array is null");
+        }
+        Parcel data = Parcel.obtain();
+        try {
+            data.unmarshall(bytes, 0, bytes.length);
+            data.setDataPosition(0);
+            data.readTypedList(mRules, DataLeakPreventionRule.CREATOR);
+            data.enforceNoDataAvail();
+        } finally {
+            data.recycle();
         }
     }
 
