@@ -78,6 +78,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.HeadsUpContentPicker
 import com.android.compose.animation.scene.ValueKey
+import com.android.compose.gesture.effect.ContentOverscrollEffectOptions
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.modifiers.animateContentSizeNoClip
@@ -230,7 +231,15 @@ fun ContentScope.ScrollingNotificationPanel(
     val scrollingContentOverscrollEffect =
         if (enableShortContentOverscrollUnconditionally()) null
         else rememberOffsetOverscrollEffect()
-    val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
+
+    val shortContentOverscrollEffectOptions =
+        if (enableShortContentOverscrollUnconditionally()) {
+            ContentOverscrollEffectOptions(alwaysConsumeFullFling = true)
+        } else {
+            ContentOverscrollEffectOptions.Defaults
+        }
+    val shortContentOverscrollEffect =
+        rememberOffsetOverscrollEffect(options = shortContentOverscrollEffectOptions)
 
     if (isActivated && isAlwaysComposedContentVisible()) {
         ObserveReads {

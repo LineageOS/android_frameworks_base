@@ -80,6 +80,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
 import com.android.compose.gesture.DynamicFlingSpringFlag
+import com.android.compose.gesture.effect.ContentOverscrollEffectOptions
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.gesture.gesturesDisabled
@@ -364,7 +365,14 @@ private fun ContentScope.SingleShade(
             if (enableShortContentOverscrollUnconditionally()) null
             else rememberOffsetOverscrollEffect()
 
-        val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
+        val shortContentOverscrollEffectOptions =
+            if (enableShortContentOverscrollUnconditionally()) {
+                ContentOverscrollEffectOptions(alwaysConsumeFullFling = true)
+            } else {
+                ContentOverscrollEffectOptions.Defaults
+            }
+        val shortContentOverscrollEffect =
+            rememberOffsetOverscrollEffect(options = shortContentOverscrollEffectOptions)
 
         // This lambda is automatically remembered by the compiler, staying stable and preventing
         // unnecessary recompositions while still reacting to overscroll changes.
