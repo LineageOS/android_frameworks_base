@@ -694,7 +694,8 @@ public class UserManager {
      * simultaneously will cause undefined behavior.
      * }}
      * <p>Note: This restriction does not apply to installations initiated or performed by
-     * registered app stores. To also restrict installations from registered app stores, use
+     * registered app stores or the installation of registered app stores themselves. To also
+     * restrict installations of registered app stores and from registered app stores, use
      * {@link #DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES}.
      *
      * <p>Key for user restrictions.
@@ -723,7 +724,8 @@ public class UserManager {
      * simultaneously will cause undefined behavior.
      * }}
      * <p>Note: This restriction does not apply to installations initiated or performed by
-     * registered app stores. To also restrict installations from registered app stores, use
+     * registered app stores or the installation of registered app stores themselves. To also
+     * restrict installations of registered app stores and from registered app stores, use
      * {@link #DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES}.
      *
      * The default value is <code>false</code>.
@@ -745,7 +747,8 @@ public class UserManager {
      * privileged installers that are explicitly allowed as trusted sources. This
      * supersedes {@link #DISALLOW_INSTALL_UNKNOWN_SOURCES} by also blocking installations
      * initiated by or from registered app stores (holders of {@link
-     * android.Manifest.permission#INSTALL_PACKAGES_AS_REGISTERED_APP_STORE}).
+     * android.Manifest.permission#INSTALL_PACKAGES_AS_REGISTERED_APP_STORE}), and installations
+     * of registered app stores themselves.
      *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
