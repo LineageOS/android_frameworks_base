@@ -46,8 +46,8 @@ data class FieldInfo(
     // Field name
     val name = variableAst.name.asString()!!
     private val isNameHungarian = name[0] == 'm' && name[1].isUpperCase()
-    val NameUpperCamel = if (isNameHungarian) name.substring(1) else name.capitalize()
-    val nameLowerCamel = if (isNameHungarian) NameUpperCamel.decapitalize() else name
+    val NameUpperCamel = if (isNameHungarian) name.substring(1) else name.uppercaseFirst()
+    val nameLowerCamel = if (isNameHungarian) NameUpperCamel.lowercaseFirst() else name
     val _name = if (name != nameLowerCamel) nameLowerCamel else "_$nameLowerCamel"
     val SingularNameOrNull by lazy {
         classPrinter {
@@ -68,8 +68,8 @@ data class FieldInfo(
     val mayBeNull: Boolean
         get() = when {
             isPrimitive -> false
-            "@${classPrinter.NonNull}" in annotations -> false
-            "@${classPrinter.NonEmpty}" in annotations -> false
+            hasAnnotation(classPrinter.NonNull) -> false
+            hasAnnotation(classPrinter.NonEmpty) -> false
             isNullable -> true
             lazyInitializer != null -> true
             else -> classPrinter { !FeatureFlag.IMPLICIT_NONNULL() }
@@ -134,7 +134,16 @@ data class FieldInfo(
         }
     }
 
-    fun hasAnnotation(a: String) = annotations.any { it.startsWith(a) }
+    fun annotationMatches(ann: String, target: String): Boolean {
+        val cleanAnn = ann.removePrefix("@")
+        val cleanTarget = target.removePrefix("@")
+        val simpleTarget = cleanTarget.substringAfterLast(".")
+        return cleanAnn == cleanTarget || cleanAnn == simpleTarget || cleanAnn.endsWith(".$simpleTarget")
+    }
+
+    fun hasAnnotation(a: String): Boolean {
+        return annotations.any { annotationMatches(it, a) }
+    }
     val isNullable by lazy { hasAnnotation("@Nullable") }
     val isNonEmpty by lazy { hasAnnotation("@${classPrinter.NonEmpty}") }
     val customParcellingClass by lazy {
@@ -151,9 +160,9 @@ data class FieldInfo(
         buildList<String> {
             addAll(annotationsNoInternal)
             classPrinter {
-                if ("@$Nullable" in annotations
-                        && "@$MaySetToNull" !in annotations) {
-                    remove("@$Nullable")
+                if (hasAnnotation(Nullable)
+                        && !hasAnnotation(MaySetToNull)) {
+                    removeIf { annotationMatches(it, Nullable) }
                     add("@$NonNull")
                 }
             }
@@ -207,8 +216,10 @@ data class FieldInfo(
      */
     val ParcelMethodsSuffix = when {
         FieldClass in PRIMITIVE_TYPES - "char" - "boolean" + BOXED_PRIMITIVE_TYPES +
-                listOf("String", "CharSequence", "Exception", "Size", "SizeF", "Bundle",
-                        "FileDescriptor", "SparseBooleanArray", "SparseIntArray", "SparseArray") ->
+                listOf(
+                    "String", "CharSequence", "Exception", "Size", "SizeF", "Bundle",
+                    "FileDescriptor", "SparseBooleanArray", "SparseIntArray", "SparseArray", "ArraySet"
+                ) ->
             FieldClass
         isMap && fieldTypeGenegicArgs[0] == "String" -> "Map"
         isArray -> when {

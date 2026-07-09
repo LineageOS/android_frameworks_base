@@ -1,6 +1,8 @@
 package com.android.codegen
 
 import com.github.javaparser.JavaParser
+import com.github.javaparser.ParserConfiguration
+import com.github.javaparser.ParserConfiguration.LanguageLevel
 import java.io.File
 
 
@@ -18,7 +20,9 @@ val BUILTIN_SPECIAL_PARCELLINGS = listOf("Pattern")
 const val FLAG_BUILDER_PROTECTED_SETTERS = "--builder-protected-setters"
 const val FLAG_NO_FULL_QUALIFIERS = "--no-full-qualifiers"
 
-val JAVA_PARSER = JavaParser()
+val JAVA_PARSER = JavaParser(ParserConfiguration().apply {
+    setLanguageLevel(LanguageLevel.JAVA_21)
+})
 
 /** @see [FeatureFlag] */
 val USAGE = """
