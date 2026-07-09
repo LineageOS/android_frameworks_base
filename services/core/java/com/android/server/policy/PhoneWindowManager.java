@@ -3662,8 +3662,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION:
                 AppLaunchData data = event.getAppLaunchData();
                 if (complete && canLaunchApp && data != null) {
-                    startActivityAsUser(mModifierShortcutManager.getIntentFromAppLaunchData(data),
-                            UserHandle.of(mCurrentUserId), displayId);
+                    Intent intent = mModifierShortcutManager.getIntentFromAppLaunchData(data);
+                    if (intent != null) {
+                        startActivityAsUser(intent, UserHandle.of(mCurrentUserId), displayId);
+                    }
                 }
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DO_NOT_DISTURB:

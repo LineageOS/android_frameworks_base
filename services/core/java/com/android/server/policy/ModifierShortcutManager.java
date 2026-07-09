@@ -93,6 +93,11 @@ public class ModifierShortcutManager {
             String rolePackage = rm.getDefaultApplication(role);
             if (rolePackage != null) {
                 intent = pm.getLaunchIntentForPackage(rolePackage);
+                if (intent == null) {
+                    Log.w(
+                            TAG,
+                            "No launch intent for package " + rolePackage + " (role " + role + ")");
+                }
             } else {
                 Log.w(TAG, "No default application for role "
                         + role + " user=" + context.getUser());
@@ -153,6 +158,7 @@ public class ModifierShortcutManager {
                 shortcuts);
     }
 
+    @Nullable
     public Intent getIntentFromAppLaunchData(@NonNull AppLaunchData data) {
         Context context = mContext.createContextAsUser(mCurrentUser, 0);
         synchronized (mAppIntentCache) {
@@ -172,6 +178,8 @@ public class ModifierShortcutManager {
             }
             if (intent != null) {
                 mAppIntentCache.put(data, intent);
+            } else {
+                Log.w(TAG, "Failed to resolve intent from AppLaunchData: " + data);
             }
             return intent;
         }
