@@ -23,15 +23,21 @@ class CompanionClassGeneratorTest : TestBase() {
 
     @Test
     fun generateCompanionClassForNonInstrumentableType() {
-        val types = listOf(TrackedType(classFqn = "com.example.Insets"))
-        val fields =
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.Insets", ChangeTracking.Immutable)
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.Insets",
-                    "left",
-                    "int",
-                    proto = listOf("com.protos.Insets.LEFT"),
-                    isFinal = true,
+                RawType(
+                    classFqn = "com.example.Insets",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "left",
+                                "int",
+                                proto = listOf("com.protos.Insets.LEFT"),
+                                isFinal = true,
+                            )
+                        ),
                 )
             )
         val originalCode =
@@ -70,23 +76,22 @@ class CompanionClassGeneratorTest : TestBase() {
 
         checkGeneratedCompanion(
             originalCode,
-            fields,
             types,
-            listOf("com.example.Insets"),
+            listOf(nonInstrumentableType),
             expectedFiles = listOf(expectedFile),
         )
     }
 
     @Test
     fun doNotGenerateCompanionClassForInstrumentableType() {
-        val types = listOf(TrackedType(classFqn = "com.example.Insets"))
-        val fields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.Insets",
-                    "left",
-                    "int",
-                    proto = listOf("com.protos.Insets.LEFT"),
+                RawType(
+                    classFqn = "com.example.Insets",
+                    fields =
+                        listOf(
+                            RawType.Field("left", "int", proto = listOf("com.protos.Insets.LEFT"))
+                        ),
                 )
             )
         val originalCode =
@@ -102,26 +107,26 @@ class CompanionClassGeneratorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCompanion(
-            originalCode,
-            fields,
-            types,
-            listOf("com.example.SomeOtherClass"),
-            expectedFiles = emptyList(),
-        )
+        checkGeneratedCompanion(originalCode, types, emptyList(), emptyList())
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun mutableNonInstrumentableTypeIsNotSupported() {
-        val types = listOf(TrackedType(classFqn = "com.example.MutableClass"))
-        val fields =
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.MutableClass", ChangeTracking.DirtySet())
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.MutableClass",
-                    "value",
-                    "int",
-                    proto = listOf("com.protos.Mutable.VALUE"),
-                    isFinal = false,
+                RawType(
+                    classFqn = "com.example.MutableClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "value",
+                                "int",
+                                proto = listOf("com.protos.Mutable.VALUE"),
+                                isFinal = false,
+                            )
+                        ),
                 )
             )
         val originalCode =
@@ -133,26 +138,19 @@ class CompanionClassGeneratorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCompanion(
-            originalCode,
-            fields,
-            types,
-            listOf("com.example.MutableClass"),
-            emptyList(),
-        )
+        checkGeneratedCompanion(originalCode, types, listOf(nonInstrumentableType), emptyList())
     }
 
     private fun checkGeneratedCompanion(
         originalCode: String,
-        fields: List<TrackedField>,
-        types: List<TrackedType>,
-        nonInstrumentableClasses: List<String>,
+        types: List<RawType>,
+        nonInstrumentableTypes: List<NonInstrumentableType>,
         expectedFiles: List<CompanionClassGenerator.GeneratedFile>,
     ) {
         var actualFiles: List<CompanionClassGenerator.GeneratedFile>
         try {
             val psiFile = setUpTestEnvironment(originalCode)
-            val graph = TrackedGraph(types, fields, nonInstrumentableClasses)
+            val graph = TrackedGraph(types, nonInstrumentableTypes)
             PolymorphismAnalyzer().analyze(graph)
             ImmutabilityAnalyzer().analyze(graph)
             DirtyBitAssigner().assign(graph)

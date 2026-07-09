@@ -20,7 +20,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Test
 
-class ExternalTrackedElementFinderTest : TestBase() {
+class ExternalRawTypeFinderTest : TestBase() {
 
     @After
     fun tearDown() {
@@ -73,27 +73,34 @@ class ExternalTrackedElementFinderTest : TestBase() {
             """
 
         val expectedTypes =
-            listOf(TrackedType("com.external.ExternalA"), TrackedType("com.external.ExternalB"))
-
-        val expectedFields =
             listOf(
-                TrackedField(
-                    containingClassFqn = "com.external.ExternalA",
-                    fieldName = "mFieldB",
-                    fieldTypeFqn = "com.external.ExternalB",
-                    isNested = true,
-                    nullable = true,
-                    proto = listOf("0L"),
+                RawType(
+                    "com.external.ExternalA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mFieldB",
+                                fieldTypeFqn = "com.external.ExternalB",
+                                isNested = true,
+                                nullable = true,
+                                proto = listOf("0L"),
+                            )
+                        ),
                 ),
-                TrackedField(
-                    containingClassFqn = "com.external.ExternalB",
-                    fieldName = "mFieldInt",
-                    fieldTypeFqn = "int",
-                    proto = listOf("1L"),
+                RawType(
+                    "com.external.ExternalB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mFieldInt",
+                                fieldTypeFqn = "int",
+                                proto = listOf("1L"),
+                            )
+                        ),
                 ),
             )
 
-        check(internalCode, listOf(externalA, externalB), expectedTypes, expectedFields)
+        check(internalCode, listOf(externalA, externalB), expectedTypes)
     }
 
     @Test
@@ -125,16 +132,20 @@ class ExternalTrackedElementFinderTest : TestBase() {
         """
             )
 
-        val expectedType = TrackedType("com.external.ExternalParent")
-        val expectedField =
-            TrackedField(
-                containingClassFqn = "com.external.ExternalParent",
-                fieldName = "mParentField",
-                fieldTypeFqn = "int",
-                proto = listOf("0L"),
+        val expectedType =
+            RawType(
+                "com.external.ExternalParent",
+                fields =
+                    listOf(
+                        RawType.Field(
+                            fieldName = "mParentField",
+                            fieldTypeFqn = "int",
+                            proto = listOf("0L"),
+                        )
+                    ),
             )
 
-        check(internalCode, externalCode, listOf(expectedType), listOf(expectedField))
+        check(internalCode, externalCode, listOf(expectedType))
     }
 
     @Test
@@ -185,29 +196,36 @@ class ExternalTrackedElementFinderTest : TestBase() {
             """
 
         val expectedTypes =
-            listOf(TrackedType("com.external.ExternalA"), TrackedType("com.external.ExternalB"))
-
-        val expectedFields =
             listOf(
-                TrackedField(
-                    containingClassFqn = "com.external.ExternalA",
-                    "mFieldB",
-                    fieldTypeFqn = "com.external.ExternalB",
-                    isNested = true,
-                    nullable = true,
-                    proto = listOf("0L"),
+                RawType(
+                    "com.external.ExternalA",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mFieldB",
+                                fieldTypeFqn = "com.external.ExternalB",
+                                isNested = true,
+                                nullable = true,
+                                proto = listOf("0L"),
+                            )
+                        ),
                 ),
-                TrackedField(
-                    containingClassFqn = "com.external.ExternalB",
-                    "mFieldA",
-                    fieldTypeFqn = "com.external.ExternalA",
-                    isNested = true,
-                    nullable = true,
-                    proto = listOf("1L"),
+                RawType(
+                    "com.external.ExternalB",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mFieldA",
+                                fieldTypeFqn = "com.external.ExternalA",
+                                isNested = true,
+                                nullable = true,
+                                proto = listOf("1L"),
+                            )
+                        ),
                 ),
             )
 
-        check(internalCode, listOf(externalA, externalB), expectedTypes, expectedFields)
+        check(internalCode, listOf(externalA, externalB), expectedTypes)
     }
 
     @Test
@@ -239,10 +257,9 @@ class ExternalTrackedElementFinderTest : TestBase() {
         """
             )
 
-        val expectedTypes = emptyList<TrackedType>()
-        val expectedFields = emptyList<TrackedField>()
+        val expectedTypes = emptyList<RawType>()
 
-        check(internalCode, externalCode, expectedTypes, expectedFields)
+        check(internalCode, externalCode, expectedTypes)
     }
 
     @Test
@@ -296,61 +313,58 @@ class ExternalTrackedElementFinderTest : TestBase() {
 
         val expectedTypes =
             listOf(
-                TrackedType("android.graphics.Insets"),
-                TrackedType("android.graphics.Point"),
-                TrackedType("android.graphics.Rect"),
+                RawType("android.graphics.Insets"),
+                RawType(
+                    "android.graphics.Point",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "x",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Point.PointProto.X"),
+                            ),
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "y",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Point.PointProto.Y"),
+                            ),
+                        ),
+                ),
+                RawType(
+                    "android.graphics.Rect",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "left",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.LEFT"),
+                            ),
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "top",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.TOP"),
+                            ),
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "right",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.RIGHT"),
+                            ),
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "bottom",
+                                proto =
+                                    listOf("android.internal.perfetto.protos.Rect.RectProto.BOTTOM"),
+                            ),
+                        ),
+                ),
             )
 
-        val expectedPointFields =
-            listOf(
-                TrackedField(
-                    containingClassFqn = "android.graphics.Point",
-                    fieldTypeFqn = "int",
-                    fieldName = "x",
-                    proto = listOf("android.internal.perfetto.protos.Point.PointProto.X"),
-                ),
-                TrackedField(
-                    containingClassFqn = "android.graphics.Point",
-                    fieldTypeFqn = "int",
-                    fieldName = "y",
-                    proto = listOf("android.internal.perfetto.protos.Point.PointProto.Y"),
-                ),
-            )
-
-        val expectedRectFields =
-            listOf(
-                TrackedField(
-                    containingClassFqn = "android.graphics.Rect",
-                    fieldTypeFqn = "int",
-                    fieldName = "left",
-                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.LEFT"),
-                ),
-                TrackedField(
-                    containingClassFqn = "android.graphics.Rect",
-                    fieldTypeFqn = "int",
-                    fieldName = "top",
-                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.TOP"),
-                ),
-                TrackedField(
-                    containingClassFqn = "android.graphics.Rect",
-                    fieldTypeFqn = "int",
-                    fieldName = "right",
-                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.RIGHT"),
-                ),
-                TrackedField(
-                    containingClassFqn = "android.graphics.Rect",
-                    fieldTypeFqn = "int",
-                    fieldName = "bottom",
-                    proto = listOf("android.internal.perfetto.protos.Rect.RectProto.BOTTOM"),
-                ),
-            )
-
-        check(
-            internalCode,
-            listOf(externalInsets, externalPoint, externalRect),
-            expectedTypes,
-            expectedPointFields + expectedRectFields,
-        )
+        check(internalCode, listOf(externalInsets, externalPoint, externalRect), expectedTypes)
     }
 
     @Test
@@ -386,21 +400,22 @@ class ExternalTrackedElementFinderTest : TestBase() {
         """
             )
 
-        val expectedTypes = listOf(TrackedType("android.graphics.Insets"))
-
-        // The hard-coded fallback for android.graphics.Insets doesn't provide fields, hence if the
-        // tracked field is present it means that we didn't fall back to hardcoded Insets type.
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    containingClassFqn = "android.graphics.Insets",
-                    fieldTypeFqn = "int",
-                    fieldName = "left",
-                    proto = listOf("0L"),
+                RawType(
+                    "android.graphics.Insets",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "int",
+                                fieldName = "left",
+                                proto = listOf("0L"),
+                            )
+                        ),
                 )
             )
 
-        check(internalCode, externalCode, expectedTypes, expectedFields)
+        check(internalCode, externalCode, expectedTypes)
     }
 
     @Test
@@ -439,35 +454,37 @@ class ExternalTrackedElementFinderTest : TestBase() {
         """
             )
 
-        val expectedTypes = listOf(TrackedType("com.external.ExternalWithTransform"))
-        val expectedFields =
+        val expectedTypes =
             listOf(
-                TrackedField(
-                    containingClassFqn = "com.external.ExternalWithTransform",
-                    fieldTypeFqn = "java.lang.Object",
-                    fieldName = "mField",
-                    transform = TransformType.IDENTITY_HASH_CODE,
-                    isNested = false,
-                    nullable = true,
-                    proto = listOf("0L"),
+                RawType(
+                    "com.external.ExternalWithTransform",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldTypeFqn = "java.lang.Object",
+                                fieldName = "mField",
+                                transform = TransformType.IDENTITY_HASH_CODE,
+                                isNested = false,
+                                nullable = true,
+                                proto = listOf("0L"),
+                            )
+                        ),
                 )
             )
 
-        check(internalCode, externalCode, expectedTypes, expectedFields)
+        check(internalCode, externalCode, expectedTypes)
     }
 
     private fun check(
         internalCode: String,
         externalCode: List<String> = emptyList(),
-        expectedTypes: List<TrackedType>,
-        expectedFields: List<TrackedField>,
+        expectedTypes: List<RawType>,
     ) {
         val uutPsi = setUpTestEnvironment(internalCode, externalCode)
-        val annotationFinder = InternalTrackedElementFinder()
-        val (inputFields, inputTypes) = annotationFinder.find(uutPsi)
-        val finder = ExternalTrackedElementFinder(uutPsi.project)
-        val (actualTypes, actualFields) = finder.find(inputTypes, inputFields)
+        val internalFinder = InternalRawTypeFinder()
+        val inputTypes = internalFinder.find(uutPsi)
+        val externalFinder = ExternalRawTypeFinder(uutPsi.project)
+        val actualTypes = externalFinder.find(inputTypes)
         assertThat(actualTypes).containsExactlyElementsIn(expectedTypes)
-        assertThat(actualFields).containsExactlyElementsIn(expectedFields)
     }
 }

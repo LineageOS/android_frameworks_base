@@ -350,13 +350,13 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
             return false
         }
         val methodName = this.methodExpression.referenceName ?: return false
-        val modifyingMethods =
+        val mutatorMethods =
             when (trackedField.collectionType) {
-                CollectionType.LIST -> LIST_MODIFYING_METHODS
-                CollectionType.SPARSE_ARRAY -> SPARSE_ARRAY_MODIFYING_METHODS
+                CollectionType.LIST -> LIST_MUTATOR_METHODS
+                CollectionType.SPARSE_ARRAY -> SPARSE_ARRAY_MUTATOR_METHODS
                 else -> error("Unexpected collection type ${trackedField.collectionType}")
             }
-        return methodName in modifyingMethods
+        return methodName in mutatorMethods
     }
 
     private fun getEnclosingStatement(mutation: PsiElement): PsiStatement {
@@ -425,7 +425,7 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
     )
 
     companion object {
-        private val LIST_MODIFYING_METHODS =
+        private val LIST_MUTATOR_METHODS =
             setOf(
                 "add",
                 "addAll",
@@ -446,7 +446,7 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
                 "sort",
             )
 
-        private val SPARSE_ARRAY_MODIFYING_METHODS =
+        private val SPARSE_ARRAY_MUTATOR_METHODS =
             setOf(
                 "append",
                 "clear",

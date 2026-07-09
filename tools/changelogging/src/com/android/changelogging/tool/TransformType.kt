@@ -16,4 +16,7 @@
 
 package com.android.changelogging.tool
 
-val NON_INSTRUMENTABLE_CLASSES = listOf("android.graphics.Insets")
+enum class TransformType {
+    NONE,
+    IDENTITY_HASH_CODE,
+}

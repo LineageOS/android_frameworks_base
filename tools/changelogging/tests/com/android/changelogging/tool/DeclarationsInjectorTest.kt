@@ -22,24 +22,26 @@ import org.junit.Test
 class DeclarationsInjectorTest : TestBase() {
     @Test
     fun simpleFields() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
-
-        val fields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField0",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField1",
-                    "String",
-                    false,
-                    proto = listOf("com.protos.MyClass.FIELD_1"),
-                ),
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField0",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.MyClass.FIELD_0"),
+                            ),
+                            RawType.Field(
+                                "mField1",
+                                "String",
+                                false,
+                                proto = listOf("com.protos.MyClass.FIELD_1"),
+                            ),
+                        ),
+                )
             )
 
         val originalCode =
@@ -87,33 +89,37 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun nestedFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnotherClass"),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField2",
-                    "com.example.AnotherClass",
-                    true,
-                    proto = listOf("com.protos.MyClass.FIELD_2"),
-                    nullable = true,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField2",
+                                "com.example.AnotherClass",
+                                true,
+                                proto = listOf("com.protos.MyClass.FIELD_2"),
+                                nullable = true,
+                            )
+                        ),
                 ),
-                TrackedField(
-                    "com.example.AnotherClass",
-                    "mAnotherField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                RawType(
+                    classFqn = "com.example.AnotherClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mAnotherField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                            )
+                        ),
                 ),
             )
 
@@ -173,37 +179,36 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun immutableField() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnotherClass"),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mImmutableField",
-                    "com.example.AnotherClass",
-                    true,
-                    proto = listOf("com.protos.MyClass.FIELD_2"),
-                    nullable = false,
-                    isFinal = true,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mImmutableField",
+                                "com.example.AnotherClass",
+                                true,
+                                proto = listOf("com.protos.MyClass.FIELD_2"),
+                                nullable = false,
+                                isFinal = true,
+                            ),
+                            RawType.Field(
+                                "mMutableField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.MyClass.FIELD_1"),
+                                nullable = false,
+                                isFinal = false,
+                            ),
+                        ),
                 ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mMutableField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.MyClass.FIELD_1"),
-                    nullable = false,
-                    isFinal = false,
-                ),
+                RawType(classFqn = "com.example.AnotherClass"),
             )
 
         val originalCode =
@@ -254,37 +259,36 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun immutableType() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnotherClass"),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mImmutableFieldSimple",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
-                    nullable = false,
-                    isFinal = true,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mImmutableFieldSimple",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.MyClass.FIELD_0"),
+                                nullable = false,
+                                isFinal = true,
+                            ),
+                            RawType.Field(
+                                "mImmutableFieldNested",
+                                "com.example.AnotherClass",
+                                true,
+                                proto = listOf("com.protos.MyClass.FIELD_2"),
+                                nullable = false,
+                                isFinal = true,
+                            ),
+                        ),
                 ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mImmutableFieldNested",
-                    "com.example.AnotherClass",
-                    true,
-                    proto = listOf("com.protos.MyClass.FIELD_2"),
-                    nullable = false,
-                    isFinal = true,
-                ),
+                RawType(classFqn = "com.example.AnotherClass"),
             )
 
         val originalCode =
@@ -311,7 +315,7 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
@@ -321,18 +325,22 @@ class DeclarationsInjectorTest : TestBase() {
         // the base polymorphic type can invoke these methods, which may be overridden by mutable
         // subclasses. The implementation for the immutable type is a simple pass-through
         // (updateDirtyState returns forceDirty and logChanges delegates to logAll).
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass", isPolymorphic = true))
-
-        val fields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mImmutableFieldSimple",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
-                    nullable = false,
-                    isFinal = true,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    isPolymorphic = true,
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mImmutableFieldSimple",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.MyClass.FIELD_0"),
+                                nullable = false,
+                                isFinal = true,
+                            )
+                        ),
                 )
             )
 
@@ -368,40 +376,42 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun immutableTrackedParent() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.ParentClass"),
-                TrackedType(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mParentField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.ParentClass.FIELD_0"),
+                                nullable = false,
+                                isFinal = true,
+                            )
+                        ),
+                ),
+                RawType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
-                    trackedParent = TrackedParent.Inlined,
-                ),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.ParentClass",
-                    "mParentField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.ParentClass.FIELD_0"),
-                    nullable = false,
-                    isFinal = true,
-                ),
-                TrackedField(
-                    "com.example.ChildClass",
-                    "mChildField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.ChildClass.FIELD_0"),
-                    nullable = false,
-                    isFinal = false,
+                    parent = RawType.Parent.Inlined,
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mChildField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.ChildClass.FIELD_0"),
+                                nullable = false,
+                                isFinal = false,
+                            )
+                        ),
                 ),
             )
 
@@ -464,7 +474,6 @@ class DeclarationsInjectorTest : TestBase() {
 
         checkGeneratedCode(
             originalCode,
-            fields,
             types,
             listOf(expectedCodeParentClass, expectedCodeChildClass),
         )
@@ -474,27 +483,31 @@ class DeclarationsInjectorTest : TestBase() {
     fun inlineProtoFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnotherClass"),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField3",
-                    "com.example.AnotherClass",
-                    true,
-                    proto = emptyList(),
-                    isProtoInlined = true,
-                    nullable = true,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField3",
+                                "com.example.AnotherClass",
+                                true,
+                                proto = emptyList(),
+                                isProtoInlined = true,
+                                nullable = true,
+                            )
+                        ),
                 ),
-                TrackedField(
-                    "com.example.AnotherClass",
-                    "mAnotherField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                RawType(
+                    classFqn = "com.example.AnotherClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mAnotherField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                            )
+                        ),
                 ),
             )
 
@@ -550,33 +563,38 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun entryPointProto() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnimationAdapter", isPolymorphic = true),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mAnimation",
-                    "com.example.AnimationAdapter",
-                    true,
-                    proto = emptyList(),
-                    nullable = true,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mAnimation",
+                                "com.example.AnimationAdapter",
+                                true,
+                                proto = emptyList(),
+                                nullable = true,
+                            )
+                        ),
                 ),
-                TrackedField(
-                    "com.example.AnimationAdapter",
-                    "mAnotherField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.AnimationAdapter.FIELD_0"),
+                RawType(
+                    classFqn = "com.example.AnimationAdapter",
+                    isPolymorphic = true,
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mAnotherField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.AnimationAdapter.FIELD_0"),
+                            )
+                        ),
                 ),
             )
 
@@ -632,49 +650,51 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun repeatedFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnotherClass"),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mList",
-                    "com.example.AnotherClass",
-                    true,
-                    collectionType = CollectionType.LIST,
-                    proto = listOf("com.protos.MyClass.LIST"),
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mList",
+                                "com.example.AnotherClass",
+                                true,
+                                collectionType = CollectionType.LIST,
+                                proto = listOf("com.protos.MyClass.LIST"),
+                            ),
+                            RawType.Field(
+                                "mArray",
+                                "com.example.AnotherClass",
+                                true,
+                                collectionType = CollectionType.ARRAY,
+                                proto = listOf("com.protos.MyClass.ARRAY"),
+                            ),
+                            RawType.Field(
+                                "mSparseArray",
+                                "com.example.AnotherClass",
+                                true,
+                                collectionType = CollectionType.SPARSE_ARRAY,
+                                proto = listOf("com.protos.MyClass.SPARSE_ARRAY"),
+                            ),
+                        ),
                 ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mArray",
-                    "com.example.AnotherClass",
-                    true,
-                    collectionType = CollectionType.ARRAY,
-                    proto = listOf("com.protos.MyClass.ARRAY"),
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mSparseArray",
-                    "com.example.AnotherClass",
-                    true,
-                    collectionType = CollectionType.SPARSE_ARRAY,
-                    proto = listOf("com.protos.MyClass.SPARSE_ARRAY"),
-                ),
-                TrackedField(
-                    "com.example.AnotherClass",
-                    "mAnotherField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                RawType(
+                    classFqn = "com.example.AnotherClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mAnotherField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                            )
+                        ),
                 ),
             )
 
@@ -792,55 +812,56 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun miscFieldTypes() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.AnotherClass"),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField0",
-                    "int",
-                    isNested = false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField0",
+                                "int",
+                                isNested = false,
+                                proto = listOf("com.protos.MyClass.FIELD_0"),
+                            ),
+                            RawType.Field(
+                                "mField1",
+                                "String",
+                                isNested = false,
+                                proto = listOf("com.protos.MyClass.FIELD_1"),
+                            ),
+                            RawType.Field(
+                                "mField2",
+                                "com.example.AnotherClass",
+                                isNested = true,
+                                proto = listOf("com.protos.MyClass.FIELD_2"),
+                                nullable = true,
+                            ),
+                            RawType.Field(
+                                "mList",
+                                "com.example.AnotherClass",
+                                isNested = true,
+                                collectionType = CollectionType.LIST,
+                                proto = listOf("com.protos.MyClass.LIST"),
+                            ),
+                        ),
                 ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField1",
-                    "String",
-                    isNested = false,
-                    proto = listOf("com.protos.MyClass.FIELD_1"),
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField2",
-                    "com.example.AnotherClass",
-                    isNested = true,
-                    proto = listOf("com.protos.MyClass.FIELD_2"),
-                    nullable = true,
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mList",
-                    "com.example.AnotherClass",
-                    isNested = true,
-                    collectionType = CollectionType.LIST,
-                    proto = listOf("com.protos.MyClass.LIST"),
-                ),
-                TrackedField(
-                    "com.example.AnotherClass",
-                    "mAnotherField",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                RawType(
+                    classFqn = "com.example.AnotherClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mAnotherField",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.AnotherClass.FIELD_0"),
+                            )
+                        ),
                 ),
             )
 
@@ -931,32 +952,36 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun outerAndInnerClass() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.MyClass"),
-                TrackedType(classFqn = "com.example.MyClass.MyNestedClass"),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField",
-                    "int",
-                    isNested = false,
-                    proto = listOf("com.protos.MyClass.FIELD"),
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField",
+                                "int",
+                                isNested = false,
+                                proto = listOf("com.protos.MyClass.FIELD"),
+                            )
+                        ),
                 ),
-                TrackedField(
-                    "com.example.MyClass.MyNestedClass",
-                    "mField",
-                    "int",
-                    isNested = false,
-                    proto = listOf("com.protos.MyNestedClass.FIELD"),
+                RawType(
+                    classFqn = "com.example.MyClass.MyNestedClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField",
+                                "int",
+                                isNested = false,
+                                proto = listOf("com.protos.MyNestedClass.FIELD"),
+                            )
+                        ),
                 ),
             )
 
@@ -1041,7 +1066,6 @@ class DeclarationsInjectorTest : TestBase() {
 
         checkGeneratedCode(
             originalCode,
-            fields,
             types,
             listOf(expectedInnerInjectedCode, expectedOuterInjectedCode),
         )
@@ -1049,16 +1073,19 @@ class DeclarationsInjectorTest : TestBase() {
 
     @Test
     fun nestedClassOnly() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass.MyNestedClass"))
-
-        val fields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.MyClass.MyNestedClass",
-                    "mField",
-                    "int",
-                    isNested = false,
-                    proto = listOf("com.protos.MyNestedClass.FIELD"),
+                RawType(
+                    classFqn = "com.example.MyClass.MyNestedClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField",
+                                "int",
+                                isNested = false,
+                                proto = listOf("com.protos.MyNestedClass.FIELD"),
+                            )
+                        ),
                 )
             )
 
@@ -1106,24 +1133,22 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun parentClassWithoutTrackedFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.ParentClass"),
-                TrackedType(
+                RawType(classFqn = "com.example.ParentClass"),
+                RawType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PROTO")),
+                    parent = RawType.Parent.Proto(listOf("com.protos.ChildClass.PROTO")),
                 ),
             )
-
-        val fields = emptyList<TrackedField>()
 
         val originalCode =
             """
@@ -1144,32 +1169,32 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun parentClassWithTrackedFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.ParentClass"),
-                TrackedType(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mField0",
+                                fieldTypeFqn = "int",
+                                isNested = false,
+                                proto = listOf("com.protos.ParentClass.FIELD_0"),
+                            )
+                        ),
+                ),
+                RawType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PROTO")),
+                    parent = RawType.Parent.Proto(listOf("com.protos.ChildClass.PROTO")),
                 ),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    containingClassFqn = "com.example.ParentClass",
-                    fieldName = "mField0",
-                    fieldTypeFqn = "int",
-                    isNested = false,
-                    proto = listOf("com.protos.ParentClass.FIELD_0"),
-                )
             )
 
         val originalCode =
@@ -1214,32 +1239,32 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun childClassWithoutTrackedFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.ParentClass"),
-                TrackedType(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mParentField",
+                                fieldTypeFqn = "int",
+                                isNested = false,
+                                proto = listOf("com.protos.ParentClass.FIELD_0"),
+                            )
+                        ),
+                ),
+                RawType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PARENT")),
+                    parent = RawType.Parent.Proto(listOf("com.protos.ChildClass.PARENT")),
                 ),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    containingClassFqn = "com.example.ParentClass",
-                    fieldName = "mParentField",
-                    fieldTypeFqn = "int",
-                    isNested = false,
-                    proto = listOf("com.protos.ParentClass.FIELD_0"),
-                )
             )
 
         val originalCode =
@@ -1288,38 +1313,40 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun childClassWithTrackedFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.ParentClass"),
-                TrackedType(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mParentField",
+                                fieldTypeFqn = "int",
+                                isNested = false,
+                                proto = listOf("com.protos.ParentClass.FIELD_0"),
+                            )
+                        ),
+                ),
+                RawType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PARENT")),
-                ),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    containingClassFqn = "com.example.ParentClass",
-                    fieldName = "mParentField",
-                    fieldTypeFqn = "int",
-                    isNested = false,
-                    proto = listOf("com.protos.ParentClass.FIELD_0"),
-                ),
-                TrackedField(
-                    containingClassFqn = "com.example.ChildClass",
-                    fieldName = "mField0",
-                    fieldTypeFqn = "int",
-                    isNested = false,
-                    proto = listOf("com.protos.ChildClass.FIELD_0"),
+                    parent = RawType.Parent.Proto(listOf("com.protos.ChildClass.PARENT")),
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mField0",
+                                fieldTypeFqn = "int",
+                                isNested = false,
+                                proto = listOf("com.protos.ChildClass.FIELD_0"),
+                            )
+                        ),
                 ),
             )
 
@@ -1376,32 +1403,32 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun childClassWithInlineParent() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.ParentClass"),
-                TrackedType(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mParentField",
+                                fieldTypeFqn = "int",
+                                isNested = false,
+                                proto = listOf("com.protos.ParentClass.FIELD_0"),
+                            )
+                        ),
+                ),
+                RawType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.Inlined,
+                    parent = RawType.Parent.Inlined,
                 ),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    containingClassFqn = "com.example.ParentClass",
-                    fieldName = "mParentField",
-                    fieldTypeFqn = "int",
-                    isNested = false,
-                    proto = listOf("com.protos.ParentClass.FIELD_0"),
-                )
             )
 
         val originalCode =
@@ -1446,44 +1473,47 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun arrayOfProtoFields() {
         val types =
             listOf(
-                TrackedType(classFqn = "com.example.ParentClass"),
-                TrackedType(
+                RawType(
+                    classFqn = "com.example.ParentClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                fieldName = "mParentField",
+                                fieldTypeFqn = "int",
+                                isNested = false,
+                                proto = listOf("com.protos.ParentClass.FIELD_0"),
+                            )
+                        ),
+                ),
+                RawType(
                     classFqn = "com.example.MyClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
-                    trackedParent =
-                        TrackedParent.Proto(
+                    parent =
+                        RawType.Parent.Proto(
                             listOf(
                                 "com.protos.MyClass.PARENT_WRAP1",
                                 "com.protos.MyClass.PARENT_WRAP2",
                             )
                         ),
-                ),
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    containingClassFqn = "com.example.ParentClass",
-                    fieldName = "mParentField",
-                    fieldTypeFqn = "int",
-                    isNested = false,
-                    proto = listOf("com.protos.ParentClass.FIELD_0"),
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mSimpleField0",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.MyClass.WRAP", "com.protos.MyClass.FIELD_0"),
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mSimpleField0",
+                                "int",
+                                false,
+                                proto =
+                                    listOf("com.protos.MyClass.WRAP", "com.protos.MyClass.FIELD_0"),
+                            )
+                        ),
                 ),
             )
 
@@ -1549,29 +1579,27 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(code, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(code, types, expectedGeneratedCode)
     }
 
     @Test
     fun entryPointProtoWithSingleField() {
         val types =
             listOf(
-                TrackedType(
+                RawType(
                     classFqn = "com.example.MyClass",
                     entryPointProto = listOf("com.protos.MyClass.PROTO"),
                     isPolymorphic = true,
-                    trackedParent = TrackedParent.None,
-                )
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField0",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                    parent = RawType.Parent.None,
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField0",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.MyClass.FIELD_0"),
+                            )
+                        ),
                 )
             )
 
@@ -1633,14 +1661,14 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun entryPointProtoWithMultipleFields() {
         val types =
             listOf(
-                TrackedType(
+                RawType(
                     classFqn = "com.example.MyClass",
                     entryPointProto =
                         listOf(
@@ -1648,18 +1676,16 @@ class DeclarationsInjectorTest : TestBase() {
                             "com.protos.MyClass.PROTO_INNER",
                         ),
                     isPolymorphic = true,
-                    trackedParent = TrackedParent.None,
-                )
-            )
-
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField0",
-                    "int",
-                    false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                    parent = RawType.Parent.None,
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField0",
+                                "int",
+                                false,
+                                proto = listOf("com.protos.MyClass.FIELD_0"),
+                            )
+                        ),
                 )
             )
 
@@ -1725,17 +1751,17 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun interfaceTest() {
         val types =
             listOf(
-                TrackedType(
+                RawType(
                     classFqn = "com.android.server.wm.ITracked",
                     isPolymorphic = false,
-                    trackedParent = TrackedParent.None,
+                    parent = RawType.Parent.None,
                 )
             )
 
@@ -1760,34 +1786,36 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, emptyList(), types, listOf(expectedGeneratedCode))
+        checkGeneratedCode(originalCode, types, listOf(expectedGeneratedCode))
     }
 
     @Test
     fun transformIdentityHashCode() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
-
-        val fields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mObject",
-                    "com.example.Object",
-                    isNested = false,
-                    proto = listOf("com.protos.MyClass.OBJECT"),
-                    transform = TransformType.IDENTITY_HASH_CODE,
-                    nullable = true,
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mArray",
-                    "com.example.Object",
-                    isNested = false,
-                    collectionType = CollectionType.ARRAY,
-                    proto = listOf("com.protos.MyClass.ARRAY"),
-                    transform = TransformType.IDENTITY_HASH_CODE,
-                    nullable = true,
-                ),
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mObject",
+                                "com.example.Object",
+                                isNested = false,
+                                proto = listOf("com.protos.MyClass.OBJECT"),
+                                transform = TransformType.IDENTITY_HASH_CODE,
+                                nullable = true,
+                            ),
+                            RawType.Field(
+                                "mArray",
+                                "com.example.Object",
+                                isNested = false,
+                                collectionType = CollectionType.ARRAY,
+                                proto = listOf("com.protos.MyClass.ARRAY"),
+                                transform = TransformType.IDENTITY_HASH_CODE,
+                                nullable = true,
+                            ),
+                        ),
+                )
             )
 
         val originalCode =
@@ -1851,22 +1879,15 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, expectedGeneratedCode)
+        checkGeneratedCode(originalCode, types, expectedGeneratedCode)
     }
 
     @Test
     fun intAndLongBitsetTypes() {
-        val types =
-            listOf(
-                TrackedType(classFqn = "com.example.ClassIntBitset"),
-                TrackedType(classFqn = "com.example.ClassLongBitset"),
-            )
-
         // 32 mutable fields for ClassIntBitset (dirty bit indices 0..31 fit in int)
         val intFields =
             (0..31).map { i ->
-                TrackedField(
-                    containingClassFqn = "com.example.ClassIntBitset",
+                RawType.Field(
                     fieldName = "mField$i",
                     fieldTypeFqn = "int",
                     proto = listOf("com.protos.ClassIntBitset.FIELD_$i"),
@@ -1876,15 +1897,18 @@ class DeclarationsInjectorTest : TestBase() {
         // 33 mutable fields for ClassLongBitset (dirty bit indices 0..32 require a long)
         val longFields =
             (0..32).map { i ->
-                TrackedField(
-                    containingClassFqn = "com.example.ClassLongBitset",
+                RawType.Field(
                     fieldName = "mField$i",
                     fieldTypeFqn = "int",
                     proto = listOf("com.protos.ClassLongBitset.FIELD_$i"),
                 )
             }
 
-        val fields = intFields + longFields
+        val types =
+            listOf(
+                RawType(classFqn = "com.example.ClassIntBitset", fields = intFields),
+                RawType(classFqn = "com.example.ClassLongBitset", fields = longFields),
+            )
 
         val originalCode =
             """
@@ -1900,7 +1924,7 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        val changes = generateCode(originalCode, fields, types)
+        val changes = generateCode(originalCode, types)
 
         assertThat(changes).hasSize(2)
 
@@ -1913,17 +1937,16 @@ class DeclarationsInjectorTest : TestBase() {
 
     @Test(expected = IllegalStateException::class)
     fun bitsetLargerThan64BitsIsNotSupported() {
-        val types = listOf(TrackedType(classFqn = "com.example.Class65BitsBitset"))
-
         val fields =
             (0..64).map { i ->
-                TrackedField(
-                    containingClassFqn = "com.example.Class65BitsBitset",
+                RawType.Field(
                     fieldName = "mField$i",
                     fieldTypeFqn = "int",
                     proto = listOf("com.protos.ClassIntBitset.FIELD_$i"),
                 )
             }
+
+        val types = listOf(RawType(classFqn = "com.example.Class65BitsBitset", fields = fields))
 
         val originalCode =
             """
@@ -1935,21 +1958,24 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, listOf())
+        checkGeneratedCode(originalCode, types, listOf())
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun missingAutogenPlaceholderCommentThrows() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
-
-        val fields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField0",
-                    "int",
-                    isNested = false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field(
+                                "mField0",
+                                "int",
+                                isNested = false,
+                                proto = listOf("com.protos.MyClass.FIELD_0"),
+                            )
+                        ),
                 )
             )
 
@@ -1963,23 +1989,28 @@ class DeclarationsInjectorTest : TestBase() {
             """
                 .trimIndent()
 
-        checkGeneratedCode(originalCode, fields, types, "")
+        checkGeneratedCode(originalCode, types, "")
     }
 
     @Test
     fun nonInstrumentableClassRemainsUnchanged() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
-        val fields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mField0",
-                    "int",
-                    isNested = false,
-                    proto = listOf("com.protos.MyClass.FIELD_0"),
-                    isFinal = true,
-                )
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.MyClass", ChangeTracking.Immutable)
+        val type =
+            RawType(
+                classFqn = "com.example.MyClass",
+                fields =
+                    listOf(
+                        RawType.Field(
+                            "mField0",
+                            "int",
+                            isNested = false,
+                            proto = listOf("com.protos.MyClass.FIELD_0"),
+                            isFinal = true,
+                        )
+                    ),
             )
+
         val originalCode =
             """
             package com.example;
@@ -1992,30 +2023,27 @@ class DeclarationsInjectorTest : TestBase() {
 
         checkGeneratedCode(
             originalCode,
-            fields,
-            types,
+            listOf(type),
             expectedGeneratedCode = emptyList(),
-            nonInstrumentableClasses = listOf("com.example.MyClass"),
+            nonInstrumentableTypes = listOf(nonInstrumentableType),
         )
     }
 
     private fun checkGeneratedCode(
         originalCode: String,
-        fields: List<TrackedField>,
-        types: List<TrackedType>,
+        types: List<RawType>,
         expectedGeneratedCode: String,
     ) {
-        checkGeneratedCode(originalCode, fields, types, listOf(expectedGeneratedCode))
+        checkGeneratedCode(originalCode, types, listOf(expectedGeneratedCode))
     }
 
     private fun checkGeneratedCode(
         originalCode: String,
-        fields: List<TrackedField>,
-        types: List<TrackedType>,
+        types: List<RawType>,
         expectedGeneratedCode: List<String>,
-        nonInstrumentableClasses: List<String> = emptyList(),
+        nonInstrumentableTypes: List<NonInstrumentableType> = emptyList(),
     ) {
-        val changes = generateCode(originalCode, fields, types, nonInstrumentableClasses)
+        val changes = generateCode(originalCode, types, nonInstrumentableTypes)
         assertThat(changes.size).isEqualTo(expectedGeneratedCode.size)
         changes.forEachIndexed { i, change ->
             val actual = normalizeWhitespace(change.newText)
@@ -2026,12 +2054,11 @@ class DeclarationsInjectorTest : TestBase() {
 
     private fun generateCode(
         originalCode: String,
-        fields: List<TrackedField>,
-        types: List<TrackedType>,
-        nonInstrumentableClasses: List<String> = emptyList(),
+        types: List<RawType>,
+        nonInstrumentableTypes: List<NonInstrumentableType> = emptyList(),
     ): List<CodeChange> {
         try {
-            val graph = TrackedGraph(types, fields, nonInstrumentableClasses)
+            val graph = TrackedGraph(types, nonInstrumentableTypes)
             PolymorphismAnalyzer().analyze(graph)
             ImmutabilityAnalyzer().analyze(graph)
             DirtyBitAssigner().assign(graph)
