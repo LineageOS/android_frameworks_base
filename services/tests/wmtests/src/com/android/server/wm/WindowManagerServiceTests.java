@@ -2514,6 +2514,11 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         spyOn(appLockController);
         doNothing().when(appLockController).systemReady();
 
+        if (mWm.mFocusCycler != null) {
+            spyOn(mWm.mFocusCycler);
+            doNothing().when(mWm.mFocusCycler).systemReady();
+        }
+
         // Mock other methods in systemReady().
         spyOn(mWm.mAnimatorScale);
         doNothing().when(mWm.mAnimatorScale).onSystemReady();
