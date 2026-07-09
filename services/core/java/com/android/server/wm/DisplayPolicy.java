@@ -2503,21 +2503,24 @@ public class DisplayPolicy {
                     + "request");
             return;
         }
+        final InsetsPolicy insetsPolicy = mDisplayContent.getInsetsPolicy();
         final InsetsSourceProvider provider = swipeTarget.getControllableInsetProvider();
         final InsetsControlTarget controlTarget = provider != null
-                ? provider.getControlTarget() : null;
+                // The requested visibility of the transient target is a constant, which shouldn't
+                // be changed by showInsets.
+                ? insetsPolicy.isTransientTarget(provider.getControlTarget())
+                        ? provider.getFakeControlTarget()
+                        : provider.getControlTarget()
+                : null;
 
         if (controlTarget == null || controlTarget == getNotificationShade()) {
             // No transient mode on lockscreen (in notification shade window).
             return;
         }
 
-        if (controlTarget != null) {
-            final WindowState win = controlTarget.getWindow();
-
-            if (win != null && win.isActivityTypeDream()) {
-                return;
-            }
+        final WindowState win = controlTarget.getWindow();
+        if (win != null && win.isActivityTypeDream()) {
+            return;
         }
 
         final @InsetsType int restorePositionTypes = (Type.statusBars() | Type.navigationBars())
@@ -2535,8 +2538,7 @@ public class DisplayPolicy {
 
         if (controlTarget.canShowTransient()) {
             // Show transient bars if they are hidden; restore position if they are visible.
-            mDisplayContent.getInsetsPolicy().showTransient(SHOW_TYPES_FOR_SWIPE,
-                    isGestureOnSystemBar);
+            insetsPolicy.showTransient(SHOW_TYPES_FOR_SWIPE, isGestureOnSystemBar);
             controlTarget.showInsets(restorePositionTypes, null /* statsToken */);
         } else {
             // Restore visibilities and positions of system bars.
