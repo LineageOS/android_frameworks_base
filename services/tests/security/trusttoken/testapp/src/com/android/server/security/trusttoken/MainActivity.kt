@@ -66,19 +66,33 @@ fun TrustTokenStatsScreen() {
     val context = LocalContext.current
     var status by remember { mutableStateOf("") }
     var challengeText by remember { mutableStateOf("") }
+    var numTokensText by remember { mutableStateOf("1") }
 
     Column(modifier = Modifier.padding(16.dp)) {
         Button(
             onClick = {
                 try {
+                    val numTokens = numTokensText.toIntOrNull() ?: 1
                     challengeText = Random.nextBytes(8).toHexString()
                     val challenge = challengeText.toByteArray(kotlin.text.Charsets.UTF_8)
                     status = ""
                     val manager = context.getSystemService(TrustTokenManager::class.java)
 
-                    status += "Acquiring..."
-                    val tokenWithChallenge = manager.acquireVerifiedDeviceToken(challenge)
-                    status += "\nToken acquired"
+                    var acquiredCount = 0
+                    status += if (numTokens == 1) "Acquiring..." else "Acquiring $numTokens tokens..."
+
+                    val tokensToVerify = (0 until numTokens).mapNotNull {
+                        try {
+                            val t = manager.acquireVerifiedDeviceToken(challenge)
+                            acquiredCount++
+                            t
+                        } catch (e: Exception) {
+                            if (numTokens == 1) throw e
+                            null
+                        }
+                    }
+
+                    status += if (numTokens == 1) "\nToken acquired" else "\nAcquired $acquiredCount tokens"
 
                     status += "\nRequesting trust configuration..."
                     val intent =
@@ -125,50 +139,79 @@ fun TrustTokenStatsScreen() {
                                                                     response
                                                                         .intermediateCertificates,
                                                                 )
-                                                        val token =
-                                                            com.google.android.security.trusttoken
-                                                                .TrustToken(
-                                                                    anchor,
-                                                                    tokenWithChallenge.token
-                                                                        .encoded(),
-                                                                )
-                                                        status += "\n\nToken Information:"
-                                                        val hexPubKey =
-                                                            token.publicKey.joinToString("") {
-                                                                "%02x".format(it)
-                                                            }
-                                                        status += "\nPublic Key: $hexPubKey"
-                                                        status += "\nIssued At: ${token.issuedAt}"
-                                                        status +=
-                                                            "\nExpiration: ${token.expirationTime}"
-                                                        status += "\nPolicy: ${token.policy}"
-                                                        status += "\n\nVerifying..."
-                                                        val result =
-                                                            manager.verifyTrustToken(
-                                                                tokenWithChallenge.token,
-                                                                tokenWithChallenge
-                                                                    .challengeResponse,
-                                                                challenge,
-                                                            )
-                                                        status +=
-                                                            "\n" +
-                                                                when (result) {
-                                                                    TrustTokenManager
-                                                                        .VERIFICATION_SUCCESS ->
-                                                                        "VERIFICATION_SUCCESS"
-                                                                    TrustTokenManager
-                                                                        .VERIFICATION_FAILURE_SIGNATURE_INVALID ->
-                                                                        "VERIFICATION_FAILURE_SIGNATURE_INVALID"
-                                                                    TrustTokenManager
-                                                                        .VERIFICATION_FAILURE_CHALLENGE_INCORRECT ->
-                                                                        "VERIFICATION_FAILURE_CHALLENGE_INCORRECT"
-                                                                    TrustTokenManager
-                                                                        .VERIFICATION_FAILURE_UNKNOWN ->
-                                                                        "VERIFICATION_FAILURE_UNKNOWN"
-                                                                    else -> "invalid status"
+                                                        if (numTokens == 1) {
+                                                            val tokenWithChallenge = tokensToVerify[0]
+                                                            val token =
+                                                                com.google.android.security.trusttoken
+                                                                    .TrustToken(
+                                                                        anchor,
+                                                                        tokenWithChallenge.token
+                                                                            .encoded(),
+                                                                    )
+                                                            status += "\n\nToken Information:"
+                                                            val hexPubKey =
+                                                                token.publicKey.joinToString("") {
+                                                                    "%02x".format(it)
                                                                 }
+                                                            status += "\nPublic Key: $hexPubKey"
+                                                            status += "\nIssued At: ${token.issuedAt}"
+                                                            status +=
+                                                                "\nExpiration: ${token.expirationTime}"
+                                                            status += "\nPolicy: ${token.policy}"
+                                                            status += "\n\nVerifying..."
+                                                            val result =
+                                                                manager.verifyTrustToken(
+                                                                    tokenWithChallenge.token,
+                                                                    tokenWithChallenge
+                                                                        .challengeResponse,
+                                                                    challenge,
+                                                                )
+                                                            status +=
+                                                                "\n" +
+                                                                    when (result) {
+                                                                        TrustTokenManager
+                                                                            .VERIFICATION_SUCCESS ->
+                                                                            "VERIFICATION_SUCCESS"
+                                                                        TrustTokenManager
+                                                                            .VERIFICATION_FAILURE_SIGNATURE_INVALID ->
+                                                                            "VERIFICATION_FAILURE_SIGNATURE_INVALID"
+                                                                        TrustTokenManager
+                                                                            .VERIFICATION_FAILURE_CHALLENGE_INCORRECT ->
+                                                                            "VERIFICATION_FAILURE_CHALLENGE_INCORRECT"
+                                                                        TrustTokenManager
+                                                                            .VERIFICATION_FAILURE_UNKNOWN ->
+                                                                            "VERIFICATION_FAILURE_UNKNOWN"
+                                                                        else -> "invalid status"
+                                                                    }
 
-                                                        token.close()
+                                                            token.close()
+                                                        } else {
+                                                            var verifiedCount = 0
+                                                            for (twc in tokensToVerify) {
+                                                                val token =
+                                                                    com.google.android.security.trusttoken
+                                                                        .TrustToken(
+                                                                            anchor,
+                                                                            twc.token.encoded(),
+                                                                        )
+                                                                val result =
+                                                                    manager.verifyTrustToken(
+                                                                        twc.token,
+                                                                        twc.challengeResponse,
+                                                                        challenge,
+                                                                    )
+                                                                if (
+                                                                    result ==
+                                                                        TrustTokenManager
+                                                                            .VERIFICATION_SUCCESS
+                                                                ) {
+                                                                    verifiedCount++
+                                                                }
+                                                                token.close()
+                                                            }
+                                                            status +=
+                                                                "\nVerified $verifiedCount out of $acquiredCount tokens."
+                                                        }
                                                         anchor.close()
                                                     } catch (e: Exception) {
                                                         status += "\n${e.message}"
@@ -213,6 +256,15 @@ fun TrustTokenStatsScreen() {
         ) {
             Text("Acquire & Verify")
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = numTokensText,
+            onValueChange = { numTokensText = it },
+            label = { Text("Number of tokens") },
+            singleLine = true,
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
