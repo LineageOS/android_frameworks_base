@@ -125,6 +125,17 @@ flag {
 }
 
 flag {
+  name: "avoid_duplicate_pin_recovery_activity"
+  is_exported: false
+  namespace: "supervision"
+  description: "Updates the Pin recovery activity to avoid create duplicate activities"
+  bug: "532107475"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "enable_static_icon_for_supervising_profile"
   is_exported: false
   namespace: "supervision"
