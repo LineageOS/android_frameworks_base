@@ -382,8 +382,9 @@ class RemoteSelectionToolbar(
             width = overflowPanelSize!!.width
             height = overflowPanelSize!!.height
         } else {
-            width = mainPanelSize!!.width
-            height = mainPanelSize!!.height
+            val containerSize = getContainerSize()
+            width = containerSize.width
+            height = containerSize.height
         }
         widgetInfo.touchableRegion =
             Region(
