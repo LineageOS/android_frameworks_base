@@ -17,7 +17,6 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import static com.google.common.truth.Truth.assertThat;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,22 +33,21 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.Presubmit;
-
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
-
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-
-import java.util.List;
 
 @Presubmit
 public class UniversalClipboardControllerTest extends TaskContinuityTest {
@@ -256,5 +254,22 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .build());
 
         verify(mMockIClipboard, times(0)).setPrimaryClip(any(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void testOnClipItemRequestReceived_sendsClipItemToAssociation() throws Exception {
+        int associationId = 1;
+        UniversalClipboardClipItemRequestMessage request =
+                new UniversalClipboardClipItemRequestMessage.Builder()
+                        .setDescription(
+                                new EncodedClipDescription.Builder().setLabel("label").build())
+                        .setItemId(0)
+                        .build();
+
+        mUniversalClipboardController.onMessageReceived(
+                associationId, new TaskContinuityMessage.Builder().setData(request).build());
+
+        verify(mMockOutgoingClipDataTransferManager)
+                .sendClipItemToAssociation(associationId, request.description(), request.itemId());
     }
 }
