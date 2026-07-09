@@ -143,7 +143,6 @@ import com.android.internal.app.ResolverActivity;
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService;
-import com.android.server.am.AppTimeTracker;
 import com.android.server.am.UserState;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.policy.PermissionPolicyInternal;

@@ -1014,7 +1014,7 @@ message UserControllerProto {
     optional bool ready = 7;
 }
 
-// sync with com.android.server.am.AppTimeTracker.java
+// sync with com.android.server.wm.AppTimeTracker.java
 message AppTimeTrackerProto {
     option (.android.msg_privacy).dest = DEST_AUTOMATIC;
 
