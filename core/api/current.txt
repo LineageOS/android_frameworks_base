@@ -9449,7 +9449,7 @@ package android.app.admin {
 
 package android.app.admin.policy {
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public class AdvancedSecurityOverrides {
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public class AdvancedSecurityOverrides {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CONTENT_PROTECTION;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_DISABLED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_ENABLED = 2; // 0x2
@@ -9578,7 +9578,7 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") public final class Reporting {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVICE_SECURITY_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_DISABLED = 2; // 0x2
