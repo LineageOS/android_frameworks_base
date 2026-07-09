@@ -56,6 +56,7 @@ cc_binary {
 
     proto: {
         type: "lite",
+        include_dirs: ["frameworks/base/core"],
     },
 
     shared_libs: [
