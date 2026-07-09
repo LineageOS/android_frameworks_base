@@ -52,7 +52,8 @@ import javax.inject.Inject
 @SysUISingleton
 class NotificationSectionsManager
 @Inject
-internal constructor(
+@VisibleForTesting
+constructor(
     @param:ShadeDisplayAware private val configurationController: ConfigurationController,
     private val keyguardMediaController: KeyguardMediaController,
     private val mediaContainerController: MediaContainerController,
@@ -380,6 +381,8 @@ internal constructor(
 
     fun getLastVisibleSection(): NotificationSection? =
         sections.lastOrNull { it.lastVisibleChild != null }
+
+    fun getSection(bucket: Int): NotificationSection? = sections.firstOrNull { it.bucket == bucket }
 
     companion object {
         private const val TAG = "NotifSectionsManager"

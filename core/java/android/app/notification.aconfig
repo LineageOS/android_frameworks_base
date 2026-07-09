@@ -292,6 +292,13 @@ flag {
 }
 
 flag {
+  name: "highlights_section_ui"
+  namespace: "notifications"
+  description: "Includes changes to the appearance of the highlighted notifications section, like adding a glow effect"
+  bug: "517167992"
+}
+
+flag {
   name: "invalid_channel_vibration_cleanup"
   namespace: "notifications"
   description: "Fix corner cases related to channels with an invalid vibration pattern"
