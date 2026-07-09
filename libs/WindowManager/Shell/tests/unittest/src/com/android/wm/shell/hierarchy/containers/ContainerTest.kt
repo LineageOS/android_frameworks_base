@@ -18,8 +18,8 @@ package com.android.wm.shell.hierarchy.containers
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.platform.test.annotations.EnableFlags
 import android.view.SurfaceControl
-import android.window.WindowContainerToken
 import android.window.TransitionInfo
+import android.window.WindowContainerToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_MODES
@@ -29,6 +29,7 @@ import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.modes.StubMode
 import com.android.wm.shell.hierarchy.properties.ContainerProperties
+import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -37,8 +38,7 @@ import org.junit.runner.RunWith
 /**
  * Tests for [Container].
  *
- * Build/Install/Run:
- *  atest WMShellUnitTests:ContainerTest
+ * Build/Install/Run: atest WMShellUnitTests:ContainerTest
  */
 @EnableFlags(FLAG_ENABLE_SHELL_MODES)
 @SmallTest
@@ -114,7 +114,8 @@ class ContainerTest : ShellTestCase() {
                     // Always on top is only supported for multi-window containers
                     config.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
                     config.windowConfiguration.isAlwaysOnTop = true
-                })
+                },
+            )
         val alwaysOnTop2 =
             StubContainer(
                 WindowContainerToken.createProxy("alwaysOnTop2"),
@@ -122,7 +123,8 @@ class ContainerTest : ShellTestCase() {
                     // Always on top is only supported for multi-window containers
                     config.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
                     config.windowConfiguration.isAlwaysOnTop = true
-                })
+                },
+            )
 
         // Initial order: normal1, alwaysOnTop1, normal2
         normal1.parent = parent
@@ -136,17 +138,20 @@ class ContainerTest : ShellTestCase() {
         // Add second always-on-top container and move the first one to top
         alwaysOnTop2.parent = parent
         parent.reorderChild(alwaysOnTop1, true)
-        assertThat(parent.children).containsExactly(normal1, normal2, alwaysOnTop2, alwaysOnTop1)
+        assertThat(parent.children)
+            .containsExactly(normal1, normal2, alwaysOnTop2, alwaysOnTop1)
             .inOrder()
 
         // Reorder always-on-top container to bottom (should stay above normal containers)
         parent.reorderChild(alwaysOnTop1, false)
-        assertThat(parent.children).containsExactly(normal1, normal2, alwaysOnTop1, alwaysOnTop2)
+        assertThat(parent.children)
+            .containsExactly(normal1, normal2, alwaysOnTop1, alwaysOnTop2)
             .inOrder()
 
         // Reorder normal container to bottom
         parent.reorderChild(normal2, false)
-        assertThat(parent.children).containsExactly(normal2, normal1, alwaysOnTop1, alwaysOnTop2)
+        assertThat(parent.children)
+            .containsExactly(normal2, normal1, alwaysOnTop1, alwaysOnTop2)
             .inOrder()
     }
 
@@ -172,12 +177,16 @@ class ContainerTest : ShellTestCase() {
     @Test
     fun testReorderChild_onlyAlwaysOnTopContainers() {
         val parent = createParentContainer()
-        val alwaysOnTop1 = StubContainer(window = ContainerProperties().apply {
-            config.windowConfiguration.isAlwaysOnTop = true
-        })
-        val alwaysOnTop2 = StubContainer(window = ContainerProperties().apply {
-            config.windowConfiguration.isAlwaysOnTop = true
-        })
+        val alwaysOnTop1 =
+            StubContainer(
+                window =
+                    ContainerProperties().apply { config.windowConfiguration.isAlwaysOnTop = true }
+            )
+        val alwaysOnTop2 =
+            StubContainer(
+                window =
+                    ContainerProperties().apply { config.windowConfiguration.isAlwaysOnTop = true }
+            )
 
         // Initial order: alwaysOnTop1, alwaysOnTop2
         alwaysOnTop1.parent = parent
@@ -241,9 +250,10 @@ class ContainerTest : ShellTestCase() {
     @Test
     fun testGetState() {
         val container = StubContainer()
-        val mockState = object : PresentationState {
-            override fun getId() = "MockState"
-        }
+        val mockState =
+            object : PresentationState {
+                override fun getId() = "MockState"
+            }
 
         // Case 1: Setting a non-null state returns that state
         container.state = mockState
@@ -251,12 +261,14 @@ class ContainerTest : ShellTestCase() {
 
         // Case 2: Null state returns default mode state if set
         container.state = null
-        val defaultState = object : PresentationState {
-            override fun getId() = "DefaultState"
-        }
-        val modeWithDefault = object : StubMode() {
-            override fun getDefaultState() = defaultState
-        }
+        val defaultState =
+            object : PresentationState {
+                override fun getId() = "DefaultState"
+            }
+        val modeWithDefault =
+            object : StubMode() {
+                override fun getDefaultState() = defaultState
+            }
         container.mode = modeWithDefault
         assertThat(container.state).isEqualTo(defaultState)
 
@@ -267,5 +279,124 @@ class ContainerTest : ShellTestCase() {
         // Case 4: Null state returns null if mode is null
         container.mode = null
         assertThat(container.state).isNull()
+    }
+
+    @Test
+    fun testGetContainer_rootContainerMatches() {
+        val container = Container()
+        val actual = container.getContainer(container.token)
+
+        assertThat(actual).isEqualTo(container)
+    }
+
+    @Test
+    fun testGetContainer_childContainerMatches() {
+        val parent = Container()
+        val child = Container()
+        child.parent = parent
+
+        val actual = parent.getContainer(child.token)
+
+        assertThat(actual).isEqualTo(child)
+    }
+
+    @Test
+    fun testGetContainer_noContainerMatches() {
+        val container = Container()
+
+        val actual = container.getContainer(WindowContainerToken.createProxy("test_token"))
+
+        assertThat(actual).isNull()
+    }
+
+    @Test
+    fun testGetDisplay_rootContainerMatches() {
+        val displayId = 1
+        val displayContainer = Container(props = DisplayContainerProperties(displayId))
+        val actual = displayContainer.getDisplay(displayId)
+
+        assertThat(actual).isEqualTo(displayContainer)
+    }
+
+    @Test
+    fun testGetDisplay_childContainerMatches() {
+        val parent = Container()
+        val displayId = 1
+        val childDisplay = Container(props = DisplayContainerProperties(displayId))
+        childDisplay.parent = parent
+
+        val actual = parent.getDisplay(displayId)
+
+        assertThat(actual).isEqualTo(childDisplay)
+    }
+
+    @Test
+    fun testGetDisplay_noContainerMatches() {
+        val parent = Container()
+        val displayId = 1
+        val childDisplay = Container(props = DisplayContainerProperties(displayId))
+        childDisplay.parent = parent
+
+        val actual = parent.getDisplay(2)
+
+        assertThat(actual).isNull()
+    }
+
+    @Test
+    fun testGetContainer_grandchildContainerMatches() {
+        val parent = Container()
+        val child = Container()
+        val grandchild = Container()
+        child.parent = parent
+        grandchild.parent = child
+
+        val actual = parent.getContainer(grandchild.token)
+
+        assertThat(actual).isEqualTo(grandchild)
+    }
+
+    @Test
+    fun testGetDisplay_grandchildContainerMatches() {
+        val parent = Container()
+        val child = Container()
+        val displayId = 1
+        val grandchildDisplay = Container(props = DisplayContainerProperties(displayId))
+        child.parent = parent
+        grandchildDisplay.parent = child
+
+        val actual = parent.getDisplay(displayId)
+
+        assertThat(actual).isEqualTo(grandchildDisplay)
+    }
+
+    @Test
+    fun testGetDisplay_multipleDisplaysReturnsCorrectOne() {
+        val parent = Container()
+        val displayId1 = 1
+        val displayId2 = 2
+        val display1 = Container(props = DisplayContainerProperties(displayId1))
+        val display2 = Container(props = DisplayContainerProperties(displayId2))
+        display1.parent = parent
+        display2.parent = parent
+
+        assertThat(parent.getDisplay(displayId1)).isEqualTo(display1)
+        assertThat(parent.getDisplay(displayId2)).isEqualTo(display2)
+    }
+
+    @Test
+    fun testGetDisplay_duplicateIdsReturnsShallowerFirst() {
+        val parent = Container()
+        val displayId = 1
+        val shallowDisplay = Container(props = DisplayContainerProperties(displayId))
+        val child = Container()
+        val deepDisplay = Container(props = DisplayContainerProperties(displayId))
+
+        shallowDisplay.parent = parent
+        child.parent = parent
+        deepDisplay.parent = child
+
+        val actual = parent.getDisplay(displayId)
+
+        assertThat(actual).isEqualTo(shallowDisplay)
     }
 }

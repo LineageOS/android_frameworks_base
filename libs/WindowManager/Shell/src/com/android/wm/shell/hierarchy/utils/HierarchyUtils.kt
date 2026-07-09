@@ -27,24 +27,6 @@ import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 /** Utility functions to support querying/manipulating the hierarchy. */
 class HierarchyUtils {
     companion object {
-        /** Returns a container that is a descendant of root with the given token. */
-        fun getContainer(root: Container, token: WindowContainerToken): Container? {
-            val containers = mutableListOf<Container>()
-            forEachContainer(root, {}, { it.token == token }, containers)
-            return containers.firstOrNull()
-        }
-
-        /** Returns a display container that is a descendant of root with the given display id. */
-        fun getDisplay(root: Container, displayId: Int): Container? {
-            val displays = mutableListOf<Container>()
-            forEachContainer(
-                root,
-                {},
-                { it.isDisplay() && it.displayProps().displayId == displayId },
-                displays,
-            )
-            return displays.firstOrNull()
-        }
 
         /** Returns the ancestor display container for this container. */
         fun getAncestorDisplay(container: Container): Container? {
@@ -156,19 +138,6 @@ class HierarchyUtils {
             }
         }
 
-        /**
-         * Returns a list of removed displays in no particular order given the list of containers
-         * before and after an update.
-         */
-        fun getRemovedDisplays(
-            preUpdateContainers: List<Container>,
-            postUpdateContainers: List<Container>,
-        ): List<Container> {
-            // Look through which containers were removed
-            val removedContainers = preUpdateContainers - postUpdateContainers.toSet()
-            return removedContainers.filter { it.isDisplay() }
-        }
-
         /** Returns the expected parent of the given container. */
         fun resolveParentForContainer(
             root: Container,
@@ -192,7 +161,7 @@ class HierarchyUtils {
                     // NOTE: We need this for now because a transition can result in an intermediate
                     // temporary DA being reported which is technically the parent of the TDA.
                     // We should
-                    return getDisplay(root, displayId)
+                    return root.getDisplay(displayId)
                 }
 
                 is TaskContainerProperties -> {
@@ -208,10 +177,10 @@ class HierarchyUtils {
                 else -> {
                     if (parentToken != null) {
                         // Use the explicitly set parent token if provided
-                        return getContainer(root, parentToken)
+                        return root.getContainer(parentToken)
                     } else if (displayId >= 0) {
                         // Fall back to the valid display otherwise
-                        return getDisplay(root, displayId)
+                        return root.getDisplay(displayId)
                     } else {
                         // By default just return the container's current parent
                         return container.parent
