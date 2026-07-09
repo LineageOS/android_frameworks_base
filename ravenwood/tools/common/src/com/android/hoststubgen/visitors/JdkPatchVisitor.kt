@@ -27,14 +27,23 @@ import org.objectweb.asm.Opcodes.INVOKEVIRTUAL
 private const val JDK_PATCH_CLASS = "android/platform/test/ravenwood/RavenwoodJdkPatch"
 private const val JDK_REDIRECT_PKG = "com/android/ravenwood/jdkpatch"
 
-private val classRemap = mapOf(
+// These are either new classes defined in libcore that have their package names exist in the
+// java.base module, or the classes have to be completely re-implemented from scratch.
+// Handle these classes directly by the ASM builtin ClassRemapper.
+val jdkPatchClassRemap = mapOf(
+    "java/nio/NioUtils" to "$JDK_REDIRECT_PKG/NioUtils",
+    "java/lang/StringFactory" to "$JDK_REDIRECT_PKG/StringFactory",
+    "sun/util/locale/provider/CalendarDataUtility" to "$JDK_REDIRECT_PKG/CalendarDataUtility",
+)
+
+// These are classes that inherits a JDK class to add or modify them to match libcore behavior.
+// The idea is to have all patched code to always go through these subclasses instead of
+// directly calling or inheriting the JDK classes.
+private val classInherits = mapOf(
     "java/io/FileInputStream" to "$JDK_REDIRECT_PKG/FileInputStream",
     "java/io/FileOutputStream" to "$JDK_REDIRECT_PKG/FileOutputStream",
-    "java/nio/NioUtils" to "$JDK_REDIRECT_PKG/NioUtils",
     "java/net/InetSocketAddress" to "$JDK_REDIRECT_PKG/InetSocketAddress",
-    "java/lang/StringFactory" to "$JDK_REDIRECT_PKG/StringFactory",
     "java/nio/charset/CharsetEncoder" to "$JDK_REDIRECT_PKG/CharsetEncoder",
-    "sun/util/locale/provider/CalendarDataUtility" to "$JDK_REDIRECT_PKG/CalendarDataUtility",
 )
 
 private val methodRemap = mapOf(
@@ -114,7 +123,7 @@ class JdkPatchVisitor(cv: ClassVisitor) : ClassVisitor(Opcodes.ASM9, cv) {
         interfaces: Array<String>?
     ) {
         if (superName != null) {
-            val newSuper = classRemap.getOrDefault(superName, superName)
+            val newSuper = classInherits.getOrDefault(superName, superName)
             super.visit(version, access, name, signature, newSuper, interfaces)
         } else {
             super.visit(version, access, name, signature, null, interfaces)
@@ -146,7 +155,7 @@ class JdkPatchVisitor(cv: ClassVisitor) : ClassVisitor(Opcodes.ASM9, cv) {
         override fun visitTypeInsn(opcode: Int, type: String) {
             // We only care about NEW and JDK classes
             if (opcode == Opcodes.NEW && type.startsWith("java/")) {
-                super.visitTypeInsn(opcode, classRemap.getOrDefault(type, type))
+                super.visitTypeInsn(opcode, classInherits.getOrDefault(type, type))
             } else {
                 super.visitTypeInsn(opcode, type)
             }
@@ -167,7 +176,7 @@ class JdkPatchVisitor(cv: ClassVisitor) : ClassVisitor(Opcodes.ASM9, cv) {
                 return
             }
 
-            val remappedOwner = classRemap.getOrDefault(owner, owner)
+            val remappedOwner = classInherits.getOrDefault(owner, owner)
 
             when (opcode) {
                 INVOKEVIRTUAL -> {
