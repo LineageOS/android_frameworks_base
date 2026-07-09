@@ -19,11 +19,11 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard.
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.Context;
 import android.content.IClipboard;
 import android.os.Binder;
 import android.util.Slog;
-
 import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
@@ -31,9 +31,11 @@ import com.android.server.companion.datatransfer.continuity.messages.TaskContinu
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ToastPresenter;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
-
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
@@ -142,6 +144,97 @@ public class OutgoingClipDataTransferManager {
 
         mToastPresenter.showToast(
                 mContext.getText(R.string.universal_clipboard_transferred_to_nearby_devices));
+    }
+
+    /** Sends the requested clip item to the specific association if it matches the current clip. */
+    public void sendClipItemToAssociation(
+            int associationId, @NonNull EncodedClipDescription encodedDescription, int itemId) {
+        Objects.requireNonNull(encodedDescription);
+
+        ClipData clipData = getPrimaryClip();
+        if (clipData == null) {
+            sendClipItemRequestResponse(
+                    associationId,
+                    encodedDescription,
+                    itemId,
+                    null,
+                    UniversalClipboardClipItemRequestResponseMessage.FailureCode
+                            .CURRENT_CLIP_DOES_NOT_MATCH);
+            return;
+        }
+
+        ClipDescription description = clipData.getDescription();
+        if (description == null) {
+            sendClipItemRequestResponse(
+                    associationId,
+                    encodedDescription,
+                    itemId,
+                    null,
+                    UniversalClipboardClipItemRequestResponseMessage.FailureCode
+                            .CURRENT_CLIP_DOES_NOT_MATCH);
+            return;
+        }
+
+        String label = description.getLabel() != null ? description.getLabel().toString() : null;
+        if (description.getTimestamp() != encodedDescription.timestampMs()
+                || !Objects.equals(label, encodedDescription.label())) {
+            sendClipItemRequestResponse(
+                    associationId,
+                    encodedDescription,
+                    itemId,
+                    null,
+                    UniversalClipboardClipItemRequestResponseMessage.FailureCode
+                            .CURRENT_CLIP_DOES_NOT_MATCH);
+            return;
+        }
+
+        if (itemId < 0 || itemId >= clipData.getItemCount()) {
+            sendClipItemRequestResponse(
+                    associationId,
+                    encodedDescription,
+                    itemId,
+                    null,
+                    UniversalClipboardClipItemRequestResponseMessage.FailureCode.ITEM_ID_NOT_FOUND);
+            return;
+        }
+
+        sendClipItemRequestResponse(
+                associationId,
+                encodedDescription,
+                itemId,
+                mClipDataEncoder.encode(clipData.getItemAt(itemId)),
+                null);
+    }
+
+    private void sendClipItemRequestResponse(
+            int associationId,
+            @NonNull EncodedClipDescription encodedDescription,
+            int itemId,
+            @Nullable EncodedClipDataItem item,
+            @Nullable UniversalClipboardClipItemRequestResponseMessage.FailureCode failureCode) {
+        Objects.requireNonNull(encodedDescription);
+
+        UniversalClipboardClipItemRequestResponseMessage messageData =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(encodedDescription)
+                        .setItemId(itemId)
+                        .setItem(item)
+                        .setFailureCode(failureCode)
+                        .build();
+
+        TaskContinuityMessage message =
+                new TaskContinuityMessage.Builder().setData(messageData).build();
+
+        TaskContinuityMessenger.SendMessageResult result =
+                mTaskContinuityMessenger.sendMessage(associationId, message);
+        if (result != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
+            Slog.e(
+                    TAG,
+                    "Failed to send clip item response to association "
+                            + associationId
+                            + " due to "
+                            + (result != null ? result.name() : "null result"));
+        }
     }
 
     @Nullable
