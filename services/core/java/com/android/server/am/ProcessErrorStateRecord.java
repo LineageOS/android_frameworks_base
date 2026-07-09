@@ -167,6 +167,12 @@ class ProcessErrorStateRecord {
     private int mPendingCrashSubReason = ApplicationExitInfo.SUBREASON_UNKNOWN;
 
     /**
+     * Pending crash reason, will be used when the app actually crashes.
+     */
+    @GuardedBy("mService")
+    private int mPendingCrashReason = ApplicationExitInfo.REASON_CRASH;
+
+    /**
      * Pending crash description, will be used when the app actually crashes.
      */
     @GuardedBy("mService")
@@ -241,6 +247,24 @@ class ProcessErrorStateRecord {
     @GuardedBy("mService")
     void setPendingCrashSubReason(@SubReason int subReason) {
         mPendingCrashSubReason = subReason;
+    }
+
+    /**
+     * @return the pending crash reason.
+     */
+    @GuardedBy("mService")
+    int getPendingCrashReason() {
+        return mPendingCrashReason;
+    }
+
+    /**
+     * Set the pending crash reason.
+     *
+     * @param reason the reason for the crash.
+     */
+    @GuardedBy("mService")
+    void setPendingCrashReason(int reason) {
+        mPendingCrashReason = reason;
     }
 
     /**

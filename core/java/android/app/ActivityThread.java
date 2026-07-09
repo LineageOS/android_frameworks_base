@@ -2570,6 +2570,9 @@ public final class ActivityThread extends ClientTransactionHandler
             case ExcessiveEnqueuedBroadcastsException.TYPE_ID:
                 throw new ExcessiveEnqueuedBroadcastsException(message);
 
+            case RemoteServiceException.AnomalyDetectedException.TYPE_ID:
+                throw new RemoteServiceException.AnomalyDetectedException(message);
+
             default:
                 throw new RemoteServiceException(message
                         + " (with unknown typeId:" + typeId + ")");

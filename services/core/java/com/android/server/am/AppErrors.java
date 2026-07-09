@@ -525,7 +525,7 @@ class AppErrors {
      */
     void scheduleAppCrashLocked(int uid, int initialPid, String packageName, int userId,
             String message, boolean force, int exceptionTypeId, @Nullable Bundle extras,
-            @SubReason int subReason) {
+            int reason, @SubReason int subReason) {
         ProcessRecord proc = null;
 
         // Figure out which process to kill.  We don't trust that initialPid
@@ -542,7 +542,7 @@ class AppErrors {
                     proc = p;
                     break;
                 }
-                if (p.getPkgList().containsKey(packageName)
+                if (packageName != null && p.getPkgList().containsKey(packageName)
                         && (userId < 0 || p.userId == userId)) {
                     proc = p;
                 }
@@ -570,10 +570,15 @@ class AppErrors {
         mService.getCachedAppOptimizer().unfreezeProcess(initialPid,
                 CachedAppOptimizer.UNFREEZE_REASON_PROCESS_END);
 
+        if (android.app.Flags.anomalyTreatmentsPlatform()) {
+            proc.mErrorState.setPendingCrashReason(reason);
+        }
         // Only update the pending crash subreason if a specific one is provided.
         // This ensures that generic crash requests do not overwrite a more specific
         // subreason (like EXCESSIVE_ENQUEUED_BROADCASTS_COUNT) that was set previously.
-        if (subReason != SUBREASON_UNKNOWN) {
+        if (subReason != SUBREASON_UNKNOWN
+                || (android.app.Flags.anomalyTreatmentsPlatform()
+                    && reason != ApplicationExitInfo.REASON_CRASH)) {
             proc.mErrorState.setPendingCrashSubReason(subReason);
             proc.mErrorState.setPendingCrashDescription(message);
         }
@@ -590,7 +595,18 @@ class AppErrors {
                                     // If we have a specific subreason for why we are inducing this
                                     // crash, use it. Otherwise, use the default INVALID_STATE
                                     // subreason for forced kills.
-                                    killAppImmediateLSP(p, ApplicationExitInfo.REASON_OTHER,
+                                    final int reasonCode;
+                                    if (android.app.Flags.anomalyTreatmentsPlatform()) {
+                                        final int pendingReason =
+                                                p.mErrorState.getPendingCrashReason();
+                                        reasonCode = (pendingReason
+                                                == ApplicationExitInfo.REASON_CRASH)
+                                                ? ApplicationExitInfo.REASON_OTHER
+                                                : pendingReason;
+                                    } else {
+                                        reasonCode = ApplicationExitInfo.REASON_OTHER;
+                                    }
+                                    killAppImmediateLSP(p, reasonCode,
                                             subReason != SUBREASON_UNKNOWN
                                                     ? subReason : SUBREASON_INVALID_STATE,
                                             "forced", "killed for invalid state");
@@ -650,12 +666,10 @@ class AppErrors {
 
             synchronized (mService) {
                 final String pendingCrashDescription = r.mErrorState.getPendingCrashDescription();
-                mService.mProcessList.noteAppKill(r, (crashInfo != null
-                          && "Native crash".equals(crashInfo.exceptionClassName))
-                          ? ApplicationExitInfo.REASON_CRASH_NATIVE
-                          : ApplicationExitInfo.REASON_CRASH,
-                          r.mErrorState.getPendingCrashSubReason(),
-                          pendingCrashDescription != null ? pendingCrashDescription : "crash");
+                final int subReason = r.mErrorState.getPendingCrashSubReason();
+                final int reasonCode = getCrashReasonCodeLocked(r, crashInfo);
+                mService.mProcessList.noteAppKill(r, reasonCode, subReason,
+                        pendingCrashDescription != null ? pendingCrashDescription : "crash");
             }
         }
 
@@ -775,6 +789,20 @@ class AppErrors {
                 Slog.w(TAG, "bug report receiver dissappeared", e);
             }
         }
+    }
+
+    @GuardedBy("mService")
+    private int getCrashReasonCodeLocked(ProcessRecord r,
+            ApplicationErrorReport.CrashInfo crashInfo) {
+        if (android.app.Flags.anomalyTreatmentsPlatform()) {
+            final int pendingReason = r.mErrorState.getPendingCrashReason();
+            if (pendingReason != ApplicationExitInfo.REASON_CRASH) {
+                return pendingReason;
+            }
+        }
+        return (crashInfo != null && "Native crash".equals(crashInfo.exceptionClassName))
+                ? ApplicationExitInfo.REASON_CRASH_NATIVE
+                : ApplicationExitInfo.REASON_CRASH;
     }
 
     @GuardedBy("mService")
@@ -984,9 +1012,15 @@ class AppErrors {
                 // annoy the user repeatedly.  Unless it is persistent, since those
                 // processes run critical code.
                 final String pendingCrashDescription = app.mErrorState.getPendingCrashDescription();
+                final int subReason = app.mErrorState.getPendingCrashSubReason();
+                final int reasonCode;
+                if (android.app.Flags.anomalyTreatmentsPlatform()) {
+                    reasonCode = app.mErrorState.getPendingCrashReason();
+                } else {
+                    reasonCode = ApplicationExitInfo.REASON_CRASH;
+                }
                 mService.mProcessList.removeProcessLocked(app, false, tryAgain,
-                        ApplicationExitInfo.REASON_CRASH,
-                        app.mErrorState.getPendingCrashSubReason(),
+                        reasonCode, subReason,
                         pendingCrashDescription != null ? pendingCrashDescription : "crash");
                 mService.mAtmInternal.resumeTopActivities(false /* scheduleIdle */);
                 if (!showBackground) {
