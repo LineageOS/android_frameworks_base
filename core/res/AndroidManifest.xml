@@ -7244,6 +7244,13 @@
         android:featureFlag="android.permission.flags.search_engine_role_enabled"
         android:protectionLevel="signature|privileged" />
 
+    <!-- @SystemApi Allows an application to launch the default search engine settings.
+         @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+         @hide -->
+    <permission android:name="android.permission.LAUNCH_DEFAULT_SEARCH_ENGINE_SETTINGS"
+        android:featureFlag="android.permission.flags.search_engine_role_enabled"
+        android:protectionLevel="signature|recents" />
+
     <!-- @SystemApi Allows an application to manage the holders of a role.
          @hide -->
     <permission android:name="android.permission.MANAGE_ROLE_HOLDERS"

@@ -1047,6 +1047,20 @@ public final class Settings {
     public static final String ACTION_APP_SEARCH_SETTINGS = "android.settings.APP_SEARCH_SETTINGS";
 
     /**
+     * Activity action: Show default search engine settings UI
+     * <p>
+     * Input: Nothing.
+     * <p>
+     * Output: Nothing.
+     */
+    @SystemApi
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    @RequiresPermission(Manifest.permission.LAUNCH_DEFAULT_SEARCH_ENGINE_SETTINGS)
+    @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public static final String ACTION_DEFAULT_SEARCH_ENGINE_SETTINGS =
+            "android.settings.DEFAULT_SEARCH_ENGINE_SETTINGS";
+
+    /**
      * Activity Action: Show settings to allow configuration of Assist Gesture.
      * <p>
      * In some cases, a matching Activity may not exist, so ensure you
