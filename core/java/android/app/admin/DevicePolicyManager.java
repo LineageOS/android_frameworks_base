@@ -8421,9 +8421,8 @@ public class DevicePolicyManager {
             return mService.setKeyGrantForApp(
                     admin, mContext.getPackageName(), alias, packageName, true);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8453,9 +8452,8 @@ public class DevicePolicyManager {
             // The result is wrapped into intermediate parcelable representation.
             return mService.getKeyPairGrants(mContext.getPackageName(), alias).getPackagesByUid();
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return null;
     }
 
     /**
@@ -8490,9 +8488,8 @@ public class DevicePolicyManager {
             return mService.setKeyGrantForApp(
                     admin, mContext.getPackageName(), alias, packageName, false);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8516,9 +8513,8 @@ public class DevicePolicyManager {
         try {
             return mService.setKeyGrantToWifiAuth(mContext.getPackageName(), alias, true);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8542,9 +8538,8 @@ public class DevicePolicyManager {
         try {
             return mService.setKeyGrantToWifiAuth(mContext.getPackageName(), alias, false);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8565,9 +8560,8 @@ public class DevicePolicyManager {
         try {
             return mService.isKeyPairGrantedToWifiAuth(mContext.getPackageName(), alias);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
