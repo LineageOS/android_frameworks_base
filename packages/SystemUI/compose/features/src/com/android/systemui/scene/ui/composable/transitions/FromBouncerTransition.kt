@@ -44,6 +44,7 @@ fun TransitionBuilder.fromBouncerTransition(translateUpwards: Boolean = false) {
     fractionRange(end = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.Content) }
     fractionRange(end = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.FaceAuthRetryButton) }
     fractionRange(start = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.Background) }
+    fractionRange(end = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.ContainerBackground) }
     fractionRange(end = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.BottomButtons) }
 }
 
