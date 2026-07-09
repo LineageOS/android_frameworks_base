@@ -232,9 +232,10 @@ object Generator {
                 .add(",\n")
                 .add("/* resolutionMechanism= */ \$L,\n", generateResolutionMechanism())
                 .add(
-                    "/* allowedValues= */ \$L\n",
+                    "/* allowedValues= */ \$L,\n",
                     generateSetBuilder(metadata.valuesList.map { it.intValue }),
                 )
+                .add("/* defaultValue= */ \$L\n", metadata.defaultValue)
                 .unindent()
                 .add(")")
                 .build()

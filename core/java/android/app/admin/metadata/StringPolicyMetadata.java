@@ -23,9 +23,7 @@ import android.app.admin.PolicyIdentifier;
 
 import java.util.Set;
 
-/**
- * Class that contains static information about a string policy.
- */
+/** Class that contains static information about a string policy. */
 @Hide
 public class StringPolicyMetadata extends PolicyMetadata<String> {
     private final boolean mEmptyStringAllowed;
@@ -56,7 +54,8 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
-                resolutionMechanism);
+                resolutionMechanism,
+                null);
 
         mEmptyStringAllowed = emptyStringAllowed;
         mUnprintableCharactersAllowed = unprintableCharactersAllowed;

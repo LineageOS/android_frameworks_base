@@ -70,6 +70,7 @@ object EnumPolicy {
             /*featureFlag=*/ null,
             /*resolutionMechanism=*/ null,
             /*allowedValues=*/ setOf(VALUE_1, VALUE_2),
+            /*defaultValue= */ 0,
         )
     val anyTransportValue: PolicyValueTransport = PolicyValueTransport.integerField(VALUE_1)
 
@@ -104,6 +105,7 @@ fun EnumPolicyMetadata.copy(
         featureFlag ?: this.featureFlag,
         resolutionMechanism ?: this.resolutionMechanism,
         allowedValues ?: this.allowedValues,
+        /*defaultValue= */ 0,
     )
 
 object StringPolicy {

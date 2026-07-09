@@ -445,6 +445,7 @@ open class PolicyHandlerTest {
                 /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
             )
 
         val handler = createHandler(metadata = metadata)
@@ -472,6 +473,7 @@ open class PolicyHandlerTest {
                 /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
             )
 
         val handler = createHandler(metadata = metadata)
@@ -933,6 +935,7 @@ open class PolicyHandlerTest {
                 /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
             )
 
         val handler = createHandler(metadata = metadata)
@@ -962,6 +965,7 @@ open class PolicyHandlerTest {
                 /* featureFlag= */ null,
                 /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
                 /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
             )
 
         val handler = createHandler(metadata = metadata)

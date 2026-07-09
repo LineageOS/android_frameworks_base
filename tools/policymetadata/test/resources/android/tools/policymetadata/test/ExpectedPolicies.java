@@ -88,7 +88,8 @@ public class Policies {
                 0,
                 1,
                 2
-            )
+            ),
+            /* defaultValue= */ 0)
         ));
         policies.add(new EnumPolicyMetadata(
             /* id= */ MOST_RESTRICTIVE_ENUM_POLICY,
@@ -112,7 +113,8 @@ public class Policies {
                 0,
                 1,
                 2
-            )
+            ),
+            /* defaultValue= */ 0
         ));
         policies.add(new IntegerPolicyMetadata(
             /* id= */ SIMPLE_INTEGER_POLICY,
@@ -433,7 +435,8 @@ public class Policies {
                 0,
                 1,
                 2
-            )
+            ),
+            /* defaultValue= */ 0
         ));
         policies.add(new ListPolicyMetadata<PackageIdentifier>(
             /* id= */ SIMPLE_PACKAGE_LIST_POLICY,
