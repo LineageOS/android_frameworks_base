@@ -40,6 +40,7 @@ import android.os.Message;
 import android.os.Process;
 import android.os.ProfilingServiceHelper;
 import android.os.ProfilingTrigger;
+import android.os.ShellCommand;
 import android.provider.DeviceConfig;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
@@ -124,6 +125,25 @@ class MemoryLimiter implements AutoCloseable {
     // Two convenient constants.
     private static final long MB = 1024L * 1024;
     private static final long GB = 1024L * MB;
+
+    // The original release of MemoryLimiter supported the shell command "manual" that accepted a
+    // limit in units of MB.  The command has been updated to use a format that takes a limit in
+    // units of bytes, with an optional "MB" or "GB" suffix.  To support the sole known use of the
+    // legacy format, any manual limit less than LEGACY_MANUAL_LIMIT is still interpreted as being
+    // in units of MB.
+    // TODO(b/532899535): remove this when all clients have been updated.
+    @VisibleForTesting
+    static final long LEGACY_MANUAL_LIMIT = 20;
+
+    /**
+     * The exception that is thrown when an outside client attempts to provision dynamic limits
+     * that exceed system ceilings or manifest budgets.
+     */
+    static class InvalidLimitsException extends IllegalArgumentException {
+        InvalidLimitsException(String message) {
+            super(message);
+        }
+    }
 
     /**
      * A convenience function that maps limit types to strings.
@@ -474,7 +494,7 @@ class MemoryLimiter implements AutoCloseable {
     interface Limiter {
         void setPid(int pid);
         void onProcStateUpdated(@ProcessState int newState);
-        void setManualLimit(long limitMb);
+        void setManualLimit(long limit);
         void setBudget(long limit);
     }
 
@@ -498,6 +518,9 @@ class MemoryLimiter implements AutoCloseable {
 
         // The process limit has changed.  Push the update to the native layer.
         void setLimit(int pid, int uid, Limits limit);
+
+        // Set a manual limit on a pid.
+        void setManualLimit(int pid, long limit);
 
         // Set or clear the budget for a target.
         void setBudget(int pid, int uid, long budget);
@@ -538,6 +561,10 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
+        public void setManualLimit(int pid, long limit) {
+        }
+
+        @Override
         public void setBudget(int pid, int uid, long budget) {
         }
 
@@ -561,7 +588,7 @@ class MemoryLimiter implements AutoCloseable {
             }
 
             @Override
-            public void setManualLimit(long limitMb) {
+            public void setManualLimit(long limit) {
             }
 
             @Override
@@ -858,9 +885,9 @@ class MemoryLimiter implements AutoCloseable {
 
             // Set a manual limit on a UID.  This is reached through a PID limiter, so the UID
             // limiter should always be available.
-            public void setManualLimit(int uid, long limitMb) {
+            public void setManualLimit(int uid, long limit) {
                 LimiterEnabled limiter = getLimiter(uid);
-                limiter.setManualLimit(limitMb);
+                limiter.setManualLimit(limit);
             }
 
             // Set the dynamic limit on a UID.  In normal operation, there is always a UID limiter
@@ -1118,6 +1145,17 @@ class MemoryLimiter implements AutoCloseable {
         @Override
         public void setLimit(int pid, int uid, Limits limit) {
             sendCommand(MESSAGE_CONFIG, pid, uid, limit);
+        }
+
+        @Override
+        public void setManualLimit(int pid, long limit) {
+            // Fetch the limiter for the pid.  Throw IllegalArgumentException if the pid is not
+            // found.
+            Limiter limiter = mInjector.limiterForPid(pid);
+            if (limiter == null) {
+                throw new IllegalArgumentException("pid " + pid + " not found");
+            }
+            limiter.setManualLimit(limit);
         }
 
         @Override
@@ -1496,14 +1534,15 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
-            // Set new limits for the process.  This will throw an IllegalArgumentException if the
+            // Set new limits for the process.  This will throw an InvalidLimitsException if the
             // new limits exceed the system limits or the manifest limits (if any).
-            // TODO: check the validity of the new limits.
             @VisibleForTesting
             void setOverrideLimits(@Nullable ProcessLimits proposed) {
                 synchronized (this) {
                     if (proposed != null && !mBaseline.contains(proposed)) {
-                        throw new IllegalArgumentException("limit out of bounds");
+                        throw new InvalidLimitsException(
+                            formatSimple("limit %s out of bounds %s",
+                                    proposed.toString(), mBaseline.toString()));
                     }
                     if (mBaseline.equals(proposed)) {
                         // Do not treat this as an override if the new limits are the same as the
@@ -1519,15 +1558,15 @@ class MemoryLimiter implements AutoCloseable {
              * process limits to "unlimited".  Use LIMIT_IS_IGNORED to clear the override.
              */
             @Override
-            public void setManualLimit(long limitMb) {
+            public void setManualLimit(long limit) {
                 synchronized (this) {
-                    if (limitMb == LIMIT_IS_IGNORED) {
+                    if (limit == LIMIT_IS_IGNORED) {
                         // Clear the manual override.
                         setOverrideLimits(null);
-                    } else if (limitMb == LIMIT_IS_DISABLED) {
+                    } else if (limit == LIMIT_IS_DISABLED) {
                         setOverrideLimits(ProcessLimits.sDisabled);
                     } else {
-                        Limits manual = new Limits(limitMb * MB, limitMb * MB);
+                        Limits manual = new Limits(limit, limit);
                         setOverrideLimits(new ProcessLimits(manual, manual, manual));
                     }
                     refreshLimitsLocked();
@@ -1760,6 +1799,16 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
+     * Set a manual override for the process with the specified PID.  This throws an
+     * IllegalArgumentException if the pid is not found, and InvalidLimitsException if the
+     * override value is illegal.
+     */
+    @VisibleForTesting
+    void manualLimit(int pid, long limit) {
+        mController.setManualLimit(pid, limit);
+    }
+
+    /**
      * Display the status of the limiter.
      */
     void dump(PrintWriter pw) {
@@ -1778,7 +1827,7 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
-     * Set a dynamic budget on a process.  The function throws IllegalArgumentException if the
+     * Set a dynamic budget on a process.  The function throws InvalidLimitsException if the
      * dynamic budget exceeds the manifest budget, if present, or the ceilings, if present.
      */
     void setProcessBudget(int pid, int uid, long budget) {
@@ -1789,7 +1838,7 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
-     * Set a dynamic budget for a package.  The function throws IllegalArgumentException if the
+     * Set a dynamic budget for a package.  The function throws InvalidLimitsException if the
      * dynamic budget exceeds the manifest budget, if present, or the ceilings, if present.
      */
     void setPackageBudget(int uid, long budget) {
@@ -1872,8 +1921,8 @@ class MemoryLimiter implements AutoCloseable {
      * parses the data into an array of longs; the order is the order of the fields in the cgroup
      * file.  There are no side-effects and the function does not read any cgroup files.
      *
-     * Supported files are "memory.events", "memory.swap.events", and "memory.stat".  Note that
-     * "memory.stat" is not fully parsed.
+     * Supported files are "memory.events" and "memory.stat".  Note that "memory.stat" is not
+     * fully parsed.
      *
      * @param file The name of the cgroup file.
      * @param data The contents of the cgroup file.
@@ -1881,4 +1930,166 @@ class MemoryLimiter implements AutoCloseable {
      */
     @VisibleForTesting
     static native @Nullable long[] testParseCgroup(String file, String data);
+
+    /**
+     * A utility function to parse a string like "100MB", "512", or "3GB" into a long
+     * representing bytes.  No unit means bytes. MB = 1024*1024, GB = 1024*1024*1024.
+     *
+     * @param sizeStr The input string.
+     * @return The size in bytes.
+     * @throws IllegalArgumentException if the format is invalid or the value is out of range.
+     */
+    private static long parseSizeToBytes(String sizeStr) {
+        if (sizeStr == null || sizeStr.trim().isEmpty()) {
+            throw new IllegalArgumentException("Input string cannot be null or empty.");
+        }
+
+        String normalized = sizeStr.trim().toUpperCase();
+
+        long multiplier = 1L; // Default to bytes
+        String numberPart = normalized;
+
+        if (normalized.endsWith("GB")) {
+            multiplier = GB;
+            numberPart = normalized.substring(0, normalized.length() - 2).trim();
+        } else if (normalized.endsWith("MB")) {
+            multiplier = MB;
+            numberPart = normalized.substring(0, normalized.length() - 2).trim();
+        }
+
+        long value;
+        try {
+            value = Long.parseLong(numberPart);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid number: " + numberPart, e);
+        }
+
+        return value * multiplier;
+    }
+
+    /**
+     * Process the 'am memory-limiter' command.  The argument is the ShellCommand that launched
+     * this method.  Methods that are not functional on a disabled limiter emit a message but
+     * do not fail.
+     */
+    int shellCommand(ShellCommand shell) {
+        final PrintWriter pw = shell.getOutPrintWriter();
+        final PrintWriter epw = shell.getErrPrintWriter();
+        try {
+            String cmd = shell.getNextArgRequired();
+            switch (cmd) {
+                case "ignore" -> {
+                    if (!mController.isEnabled()) {
+                        pw.println("memory-limiter is disabled");
+                        return 0;
+                    }
+
+                    String uidString = shell.getNextArgRequired();
+                    if (Objects.equals(uidString, "none")) {
+                        ignoreUid(MemoryLimiter.ALL_UIDS, false);
+                    } else if (Objects.equals(uidString, "all")) {
+                        ignoreUid(MemoryLimiter.ALL_UIDS, true);
+                    } else {
+                        try {
+                            final int uid = Integer.parseInt(uidString);
+                            if (uid < 0) {
+                                epw.println("Invalid UID: \"" + uidString + "\"");
+                                return -1;
+                            }
+                            ignoreUid(uid, true);
+                        } catch (NumberFormatException e) {
+                            epw.println("Invalid UID: \"" + uidString + "\"");
+                            return -1;
+                        }
+                    }
+                }
+
+                case "manual" -> {
+                    if (!mController.isEnabled()) {
+                        pw.println("memory-limiter is disabled");
+                        return 0;
+                    }
+
+                    String pidStr = shell.getNextArgRequired();
+                    String limitStr = shell.getNextArgRequired();
+                    int pid;
+                    try {
+                        pid = Integer.parseInt(pidStr);
+                    } catch (NumberFormatException e) {
+                        epw.println("Invalid PID: \"" + pidStr + "\"");
+                        return -1;
+                    }
+                    long limit;
+                    if ("none".equals(limitStr)) {
+                        limit = MemoryLimiter.LIMIT_IS_IGNORED;
+                    } else if ("max".equals(limitStr)) {
+                        limit = MemoryLimiter.LIMIT_IS_DISABLED;
+                    } else {
+                        try {
+                            limit = parseSizeToBytes(limitStr);
+                            if (limit <= 0) {
+                                epw.println("Invalid limit: \"" + limitStr + "\"");
+                                return -1;
+                            }
+                            // Back-compatibility hack: If the value is small enough then assume
+                            // the legacy behavior of default units of MB.
+                            if (limit < LEGACY_MANUAL_LIMIT) {
+                                Slog.i(TAG, "interpreting manual limit " + limit + " as MB");
+                                limit *= MB;
+                            }
+                        } catch (Exception e) {
+                            epw.println("Invalid limit: \"" + limitStr + "\"");
+                            return -1;
+                        }
+                    }
+
+                    try {
+                        manualLimit(pid, limit);
+                    } catch (InvalidLimitsException e) {
+                        epw.println("Error: invalid limit: " + e.getMessage());
+                        return -1;
+                    } catch (IllegalArgumentException e) {
+                        epw.println("Error: invalid arguments: " + e.getMessage());
+                        return -1;
+                    }
+                }
+
+                case "status" -> {
+                    dump(pw);
+                }
+
+                case "help" -> {
+                    showHelp(pw);
+                }
+
+                default -> {
+                    epw.println("Error: unknown sub-command \"" + cmd + "\"");
+                    return -1;
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            epw.println("Error: " + e.getMessage());
+            return -1;
+        }
+        return 0;
+    }
+
+    /**
+     * Display help for the 'am memory-limiter' shell command.
+     */
+    static void showHelp(PrintWriter pw) {
+        pw.println("  memory-limiter <SUBCOMMAND>");
+        pw.println("      status: report the status of the limiter.");
+        pw.println("      ignore <UID|none|all>: do not configure limits for the UID.");
+        pw.println("          none: resume normal operation for all UIDs.");
+        pw.println("          all: ignore all processes (disable limiting globally).");
+        pw.println("      manual <PID> <SIZE|max|none>: set a manual memory limit"
+                + " for a process.");
+        pw.println("          SIZE: absolute memory limit (integer)."
+                + " May be suffixed with MB or GB.");
+        pw.println("          max: set the limit to \"unlimited\".");
+        pw.println("          none: remove the manual limit override.");
+        pw.format("          For back-compat: a SIZE less than %d with no suffix is "
+                + "interpreted as MB.\n", LEGACY_MANUAL_LIMIT);
+    }
 }

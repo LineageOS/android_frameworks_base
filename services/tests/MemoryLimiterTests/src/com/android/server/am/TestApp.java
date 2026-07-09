@@ -208,12 +208,17 @@ public class TestApp extends LimiterTarget {
         sContext.sendBroadcast(intent);
     }
 
+    // Configure a manual limit on the in-process limiter.  This is a simple redirect to the local
+    // limiter.  The limit is in units of bytes.
+    void setManualLimit(long limit) {
+        mLimiter.setManualLimit(limit);
+    }
+
     // Configure a manual limit in the system_server limiter.  This is not to be confused with
     // setting a manual limit in the in-process limiter, which uses a direct API call.  The limit
-    // that is passed in is in bytes.  This is converted to MB for the shell command.
+    // is in units of bytes.
     void setSystemManualLimit(long limit) {
-        long limitMb = limit / (1024L * 1024);
-        shellCommand(String.format("am memory-limiter manual %d %d", getPid(), limitMb));
+        shellCommand(String.format("am memory-limiter manual %d %d", getPid(), limit));
     }
 
     // Force-stop the test app package.

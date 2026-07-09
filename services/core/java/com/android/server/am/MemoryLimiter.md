@@ -239,12 +239,18 @@ $ adb shell am memory-limiter ignore none
 
 #### `manual`
 
-Overrides the calculated limits for a specific process (by PID) with a custom
-absolute value in megabytes (MB).
+Applies new limits for a specific process (by PID) with a custom absolute
+value.  The value may include the "MB" or "GB" suffix.
 
 ```bash
-# Set a 1024 MB limit for PID 1234
-$ adb shell am memory-limiter manual 1234 1024
+# Set a 1GB limit for PID 1234
+$ adb shell am memory-limiter manual 1234 1073741824
+
+# Set a 1GB limit for PID 1234
+$ adb shell am memory-limiter manual 1234 1024MB
+
+# Set a 1GB limit for PID 1234
+$ adb shell am memory-limiter manual 1234 1GB
 
 # Set the memory limit to "unlimited" for PID 1234.
 $ adb shell am memory-limiter manual 1234 max
@@ -253,8 +259,15 @@ $ adb shell am memory-limiter manual 1234 max
 $ adb shell am memory-limiter manual 1234 none
 ```
 
-Manual limits may be applied to system processes and user processes.
+Manual limits may be applied to system processes and user processes.  However,
+the manual limits may not exceed system limits, if any.  This command is
+intended for testing the MemoryLimiter feature and not for removing existing
+limits on the target process.
 
 Manual overrides are sticky until removed.  Manual limits for a process may not
 exceed the system limits for that process.  In general, this means that the
 "max" option can only be applied to system processes.
+
+Note: for backward-compatibility, a limit that is less than 20 bytes is assumed
+to have units of MB.  This work-around will be removed in the next Android
+release; do not rely on it.
