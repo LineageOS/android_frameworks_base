@@ -26,6 +26,7 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_RESTRICTION_CHA
 import static android.app.ActivityThread.PROC_START_SEQ_IDENT;
 import static android.app.ApplicationExitInfo.subreasonToString;
 import static android.app.privatecompute.flags.Flags.enablePccAuditLogPccToPcsLogging;
+import static android.app.privatecompute.flags.Flags.enablePccAuditabilityUpdates;
 import static android.content.pm.Flags.appCompatOption16kb;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AUTO;
 import static android.content.res.Flags.updateAmsServiceAppinfo;
@@ -2007,8 +2008,14 @@ public final class ProcessList extends ProcessListInternal
             runtimeFlags |= Zygote.getMemorySafetyRuntimeFlags(
                     definingAppInfo, app.processInfo, instructionSet, mPlatformCompat);
 
-            if (isOutgoingTransactionsAuditable(definingAppInfo.uid)) {
-                runtimeFlags |= Zygote.AUDIT_OUTGOING_TRANSACTIONS;
+            if (enablePccAuditabilityUpdates()) {
+                if (isOutgoingTransactionsAuditable(uid)) {
+                    runtimeFlags |= Zygote.AUDIT_OUTGOING_TRANSACTIONS;
+                }
+            } else {
+                if (isOutgoingTransactionsAuditable(definingAppInfo.uid)) {
+                    runtimeFlags |= Zygote.AUDIT_OUTGOING_TRANSACTIONS;
+                }
             }
 
             // the per-user SELinux context must be set

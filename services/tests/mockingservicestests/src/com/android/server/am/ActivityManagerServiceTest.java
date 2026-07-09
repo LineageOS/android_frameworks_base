@@ -173,10 +173,12 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.os.SomeArgs;
+import com.android.internal.os.Zygote;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.sdksandbox.flags.Flags;
 import com.android.server.LocalServices;
+import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
 import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
@@ -201,6 +203,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoSession;
@@ -338,6 +341,7 @@ public class ActivityManagerServiceTest {
     @Mock private JobSchedulerInternal mJobSchedulerInternal;
     @Mock private ContentResolver mContentResolver;
     @Mock private PccSandboxManagerInternal mMockPccSandboxManagerInternal;
+    @Mock private StorageManagerInternal mStorageManagerInternal;
 
     private TestInjector mInjector;
     private ActivityManagerService mAms;
@@ -349,6 +353,7 @@ public class ActivityManagerServiceTest {
     @Before
     public void setUp() throws Exception {
         PlatformCompatCache.resetForTesting();
+        LocalServices.removeAllServicesForTest();
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
@@ -366,6 +371,11 @@ public class ActivityManagerServiceTest {
 
         LocalServices.addService(PccSandboxManagerInternal.class, mMockPccSandboxManagerInternal);
 
+        LocalServices.addService(StorageManagerInternal.class, mStorageManagerInternal);
+        doReturn(Zygote.MOUNT_EXTERNAL_NONE)
+                .when(mStorageManagerInternal)
+                .getExternalStorageMountMode(anyInt(), any());
+
         mHandlerThread = new HandlerThread(TAG);
         mHandlerThread.start();
         mHandler = new TestHandler(mHandlerThread.getLooper());
@@ -378,6 +388,11 @@ public class ActivityManagerServiceTest {
         doReturn(true).when(mUserController).isUserOrItsParentRunning(anyInt());
         mAms = new ActivityManagerService(mInjector, mServiceThreadRule.getThread(),
                 mUserController);
+        setFieldValue(
+                ActivityManagerService.class,
+                mAms,
+                "mHiddenApiBlacklist",
+                mock(ActivityManagerService.HiddenApiSettings.class));
         mAms.mConstants.mNetworkAccessTimeoutMs = 2000;
         mAms.mActivityTaskManager = new ActivityTaskManagerService(mContext);
         mAms.mActivityTaskManager.initialize(null, null, mAms.mProcessStateController,
@@ -3020,6 +3035,74 @@ public class ActivityManagerServiceTest {
             android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
     public void testisOutgoingTransactionsAuditable_onlyFrameworkSupportEnabled() {
         assertFalse(mAms.mProcessList.isOutgoingTransactionsAuditable(PCC_UID_1));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    private void startProcessAndCheckAuditOutgoingTransactionTrue(
+            int appUid, String processName, int processUid) throws Exception {
+        spyOn(mAms);
+        spyOn(mAms.mProcessList);
+        doNothing().when(mAms).updateCpuStats();
+
+        doReturn(new int[0]).when(mPackageManager).getPackageGids(any(), anyLong(), anyInt());
+        doReturn("dummy-seinfo").when(mAms.mProcessList).updateSeInfo(any());
+
+        doReturn(true)
+                .when(mAms.mProcessList)
+                .startProcessLocked(
+                        any(), any(), any(), anyInt(), any(), anyInt(), anyInt(), anyInt(), any(),
+                        any(), any(), any(), anyLong(), anyLong());
+
+        ApplicationInfo info = new ApplicationInfo();
+        info.packageName = "com.android.pcc";
+        info.uid = appUid;
+        ProcessRecord app = new ProcessRecord(mAms, info, processName, processUid);
+
+        HostingRecord hostingRecord = new HostingRecord("test");
+        mAms.mProcessList.startProcessLocked(app, hostingRecord, 0, false, false, null);
+
+        verify(mAms.mProcessList).isOutgoingTransactionsAuditable(processUid);
+        ArgumentCaptor<Integer> runtimeFlagsCaptor = ArgumentCaptor.forClass(Integer.class);
+        ArgumentCaptor<Integer> uidCaptor = ArgumentCaptor.forClass(Integer.class);
+        verify(mAms.mProcessList)
+                .startProcessLocked(
+                        any(),
+                        any(),
+                        any(),
+                        uidCaptor.capture(),
+                        any(),
+                        runtimeFlagsCaptor.capture(),
+                        anyInt(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        anyLong(),
+                        anyLong());
+
+        int runtimeFlags = runtimeFlagsCaptor.getValue();
+        assertTrue((runtimeFlags & Zygote.AUDIT_OUTGOING_TRANSACTIONS) != 0);
+        assertEquals(processUid, (int) uidCaptor.getValue());
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES,
+        android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING
+    })
+    public void testStartProcess_auditOutgoingTransactions_pccUid() throws Exception {
+        startProcessAndCheckAuditOutgoingTransactionTrue(PCC_UID_1, "com.android.pcc", PCC_UID_1);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES,
+        android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING
+    })
+    public void testStartProcess_auditOutgoingTransactions_pccProcessDiffPkgUid() throws Exception {
+        startProcessAndCheckAuditOutgoingTransactionTrue(
+                REGULAR_UID, "com.android.pcc:pcc", PCC_UID_1);
     }
 
     @Test
