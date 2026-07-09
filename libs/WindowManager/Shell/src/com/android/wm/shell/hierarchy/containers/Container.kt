@@ -234,55 +234,21 @@ open class Container(
         // No-op
     }
 
-    /** Returns a container that is a descendant of root with the given token. */
-    fun getContainer(token: WindowContainerToken): Container? {
-        val containers = mutableListOf<Container>()
-        forEachContainer({}, { it.token == token }, containers)
-        return containers.firstOrNull()
-    }
-
-    /** Returns a display container that is a descendant of root with the given display id. */
-    fun getDisplay(displayId: Int): Container? {
-        val displays = mutableListOf<Container>()
-        forEachContainer(
-            {},
-            { it.isDisplay() && it.displayProps().displayId == displayId },
-            displays,
-        )
-        return displays.firstOrNull()
-    }
-
     /**
-     * Breadth-first traversal of container hierarchy starting at the given container as the root,
-     * applying the test function to each container. If the test function returns true, then it will
-     * be added to the collector list, and the consumer function will be called with that container.
-     * If no test function is specified, then every container will be added to the collector list
-     * and called on the consumer function.
-     *
-     * This can be used for things like:
-     * - Applying logic to all containers (ie. test fn always returns true, consumer applies it)
-     * - Finding containers satisfying some heuristic (ie. in the test fn)
-     * - or any combination of the above
-     *
-     * The provided consumer must NOT manipulate the hierarchy, otherwise it can lead to a
-     * concurrent modification exception since we are actively iterating the hierarchy as well.
+     * Returns the first [Container] that passes the predicate using a BFS search, `null` otherwise.
      */
-    private fun forEachContainer(
-        consumer: (Container) -> Unit,
-        test: ((Container) -> Boolean)? = null,
-        collector: MutableCollection<Container>? = null,
-    ) {
+    fun findContainer(predicate: (Container) -> Boolean): Container? {
         var index = 0
         val containers = mutableListOf(this)
         while (index < containers.size) {
             val candidate = containers[index]
-            if (test == null || test(candidate)) {
-                consumer(candidate)
-                collector?.add(candidate)
+            if (predicate(candidate)) {
+                return candidate
             }
             containers.addAll(candidate.children)
             index++
         }
+        return null
     }
 
     override fun toString(): String {
@@ -336,4 +302,16 @@ open class Container(
 
     /** Returns whether this is a view overlay container. */
     fun isViewOverlay() = this is ViewOverlayContainer
+
+    companion object {
+        fun byToken(token: WindowContainerToken): (Container) -> Boolean {
+            return { container -> container.token == token }
+        }
+
+        fun byDisplayId(displayId: Int): (Container) -> Boolean {
+            return { container ->
+                container.isDisplay() && container.displayProps().displayId == displayId
+            }
+        }
+    }
 }

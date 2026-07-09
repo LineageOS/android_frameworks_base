@@ -282,121 +282,95 @@ class ContainerTest : ShellTestCase() {
     }
 
     @Test
-    fun testGetContainer_rootContainerMatches() {
+    fun testFindContainer_matchesRoot() {
         val container = Container()
-        val actual = container.getContainer(container.token)
-
+        val actual = container.findContainer { it == container }
         assertThat(actual).isEqualTo(container)
     }
 
     @Test
-    fun testGetContainer_childContainerMatches() {
+    fun testFindContainer_matchesChild() {
         val parent = Container()
         val child = Container()
         child.parent = parent
-
-        val actual = parent.getContainer(child.token)
-
+        val actual = parent.findContainer { it == child }
         assertThat(actual).isEqualTo(child)
     }
 
     @Test
-    fun testGetContainer_noContainerMatches() {
-        val container = Container()
-
-        val actual = container.getContainer(WindowContainerToken.createProxy("test_token"))
-
-        assertThat(actual).isNull()
-    }
-
-    @Test
-    fun testGetDisplay_rootContainerMatches() {
-        val displayId = 1
-        val displayContainer = Container(props = DisplayContainerProperties(displayId))
-        val actual = displayContainer.getDisplay(displayId)
-
-        assertThat(actual).isEqualTo(displayContainer)
-    }
-
-    @Test
-    fun testGetDisplay_childContainerMatches() {
-        val parent = Container()
-        val displayId = 1
-        val childDisplay = Container(props = DisplayContainerProperties(displayId))
-        childDisplay.parent = parent
-
-        val actual = parent.getDisplay(displayId)
-
-        assertThat(actual).isEqualTo(childDisplay)
-    }
-
-    @Test
-    fun testGetDisplay_noContainerMatches() {
-        val parent = Container()
-        val displayId = 1
-        val childDisplay = Container(props = DisplayContainerProperties(displayId))
-        childDisplay.parent = parent
-
-        val actual = parent.getDisplay(2)
-
-        assertThat(actual).isNull()
-    }
-
-    @Test
-    fun testGetContainer_grandchildContainerMatches() {
+    fun testFindContainer_matchesGrandchild() {
         val parent = Container()
         val child = Container()
         val grandchild = Container()
         child.parent = parent
         grandchild.parent = child
-
-        val actual = parent.getContainer(grandchild.token)
-
+        val actual = parent.findContainer { it == grandchild }
         assertThat(actual).isEqualTo(grandchild)
     }
 
     @Test
-    fun testGetDisplay_grandchildContainerMatches() {
-        val parent = Container()
-        val child = Container()
-        val displayId = 1
-        val grandchildDisplay = Container(props = DisplayContainerProperties(displayId))
-        child.parent = parent
-        grandchildDisplay.parent = child
-
-        val actual = parent.getDisplay(displayId)
-
-        assertThat(actual).isEqualTo(grandchildDisplay)
+    fun testFindContainer_noMatch_returnsNull() {
+        val container = Container()
+        val actual = container.findContainer { false }
+        assertThat(actual).isNull()
     }
 
     @Test
-    fun testGetDisplay_multipleDisplaysReturnsCorrectOne() {
-        val parent = Container()
+    fun testFindContainer_returnsFirstMatch_bfsOrder() {
+        val parent = Container(name = "parent")
+        val child1 = Container(name = "child1").apply { this.parent = parent }
+        val child2 = Container(name = "child2").apply { this.parent = parent }
+        val grandchild = Container(name = "grandchild").apply { this.parent = child1 }
+
+        // Predicate matches child2 and grandchild
+        val predicate: (Container) -> Boolean = {
+            it.name.startsWith("child2") || it.name.startsWith("grandchild")
+        }
+
+        // BFS should find child2 (depth 1) before grandchild (depth 2)
+        val actual = parent.findContainer(predicate)
+        assertThat(actual).isEqualTo(child2)
+    }
+
+    @Test
+    fun testSameTokenPredicate_matchesCorrectToken() {
+        val token = WindowContainerToken.createProxy("token")
+        val container = Container(token = token)
+        val predicate = Container.byToken(token)
+        assertThat(predicate(container)).isTrue()
+    }
+
+    @Test
+    fun testSameTokenPredicate_doesNotMatchDifferentToken() {
+        val token1 = WindowContainerToken.createProxy("token1")
+        val token2 = WindowContainerToken.createProxy("token2")
+        val container = Container(token = token1)
+        val predicate = Container.byToken(token2)
+        assertThat(predicate(container)).isFalse()
+    }
+
+    @Test
+    fun testSameDisplayIdPredicate_matchesCorrectDisplayId() {
+        val displayId = 1
+        val displayContainer = Container(props = DisplayContainerProperties(displayId))
+        val predicate = Container.byDisplayId(displayId)
+        assertThat(predicate(displayContainer)).isTrue()
+    }
+
+    @Test
+    fun testSameDisplayIdPredicate_doesNotMatchDifferentDisplayId() {
         val displayId1 = 1
         val displayId2 = 2
-        val display1 = Container(props = DisplayContainerProperties(displayId1))
-        val display2 = Container(props = DisplayContainerProperties(displayId2))
-        display1.parent = parent
-        display2.parent = parent
-
-        assertThat(parent.getDisplay(displayId1)).isEqualTo(display1)
-        assertThat(parent.getDisplay(displayId2)).isEqualTo(display2)
+        val displayContainer = Container(props = DisplayContainerProperties(displayId1))
+        val predicate = Container.byDisplayId(displayId2)
+        assertThat(predicate(displayContainer)).isFalse()
     }
 
     @Test
-    fun testGetDisplay_duplicateIdsReturnsShallowerFirst() {
-        val parent = Container()
+    fun testSameDisplayIdPredicate_doesNotMatchNonDisplayContainer() {
         val displayId = 1
-        val shallowDisplay = Container(props = DisplayContainerProperties(displayId))
-        val child = Container()
-        val deepDisplay = Container(props = DisplayContainerProperties(displayId))
-
-        shallowDisplay.parent = parent
-        child.parent = parent
-        deepDisplay.parent = child
-
-        val actual = parent.getDisplay(displayId)
-
-        assertThat(actual).isEqualTo(shallowDisplay)
+        val nonDisplayContainer = Container()
+        val predicate = Container.byDisplayId(displayId)
+        assertThat(predicate(nonDisplayContainer)).isFalse()
     }
 }

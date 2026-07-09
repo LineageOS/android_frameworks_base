@@ -161,7 +161,7 @@ class HierarchyUtils {
                     // NOTE: We need this for now because a transition can result in an intermediate
                     // temporary DA being reported which is technically the parent of the TDA.
                     // We should
-                    return root.getDisplay(displayId)
+                    return root.findContainer(Container.byDisplayId(displayId))
                 }
 
                 is TaskContainerProperties -> {
@@ -177,10 +177,10 @@ class HierarchyUtils {
                 else -> {
                     if (parentToken != null) {
                         // Use the explicitly set parent token if provided
-                        return root.getContainer(parentToken)
+                        return root.findContainer(Container.byToken(parentToken))
                     } else if (displayId >= 0) {
                         // Fall back to the valid display otherwise
-                        return root.getDisplay(displayId)
+                        return root.findContainer(Container.byDisplayId(displayId))
                     } else {
                         // By default just return the container's current parent
                         return container.parent
