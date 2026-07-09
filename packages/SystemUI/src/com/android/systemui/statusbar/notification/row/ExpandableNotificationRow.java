@@ -2449,10 +2449,6 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mIsSystemExpanded = false;
         }
 
-        if (mAnimatedNotificationBackground != null) {
-            mAnimatedNotificationBackground.reset();
-        }
-
         removeChildrenWithKeepInParent();
     }
 
