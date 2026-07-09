@@ -174,6 +174,16 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
         mAltTitle = mView.findViewById(com.android.internal.R.id.alt_title);
 
         mText = mView.findViewById(com.android.internal.R.id.text);
+        if (mText != null) {
+            Notification n = sbn.getNotification();
+            if (n.extras != null) {
+                int liveRegionMode = n.extras.getInt(
+                        Notification.EXTRA_TEXT_LIVE_REGION, View.ACCESSIBILITY_LIVE_REGION_NONE);
+                if (liveRegionMode != View.ACCESSIBILITY_LIVE_REGION_NONE) {
+                    mText.setAccessibilityLiveRegion(liveRegionMode);
+                }
+            }
+        }
         final View progress = mView.findViewById(com.android.internal.R.id.progress);
         if (progress instanceof ProgressBar) {
             mProgressBar = (ProgressBar) progress;
