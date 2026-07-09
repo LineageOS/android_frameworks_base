@@ -24,6 +24,7 @@ import android.app.NotificationManager;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.debug.AdbManagerInternal;
 import android.location.LocationManager;
 import android.os.BatteryManager;
@@ -234,11 +235,33 @@ public class TestHarnessModeService extends SystemService {
     private void setDeviceProvisioned() {
         ContentResolver cr = getContext().getContentResolver();
         Settings.Global.putInt(cr, Settings.Global.DEVICE_PROVISIONED, 1);
+        setSetupCompleteForUser(cr, UserHandle.USER_CURRENT);
+        int mainUserId = getMainUserId();
+        if (mainUserId != UserHandle.USER_NULL && mainUserId != UserHandle.USER_CURRENT) {
+            setSetupCompleteForUser(cr, mainUserId);
+        }
+    }
+
+    /**
+     * Helper to mark both standard and TV setup complete flags for a given user.
+     */
+    private void setSetupCompleteForUser(ContentResolver cr, int userId) {
         Settings.Secure.putIntForUser(
                 cr,
                 Settings.Secure.USER_SETUP_COMPLETE,
                 1,
-                UserHandle.USER_CURRENT);
+                userId);
+        if (isTv()) {
+            Settings.Secure.putIntForUser(
+                    cr,
+                    Settings.Secure.TV_USER_SETUP_COMPLETE,
+                    1,
+                    userId);
+        }
+    }
+
+    private boolean isTv() {
+        return getContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
     }
 
     private void showNotificationIfEnabled() {
