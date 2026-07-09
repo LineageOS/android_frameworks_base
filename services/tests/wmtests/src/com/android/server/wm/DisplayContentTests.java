@@ -103,7 +103,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -3343,6 +3342,65 @@ public class DisplayContentTests extends WindowTestsBase {
         // With flag enabled, findFocusedWindow should skip winB (top) and find winA
         // (bottom, matches focusedApp)
         assertEquals(winA, mDisplayContent.findFocusedWindow());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    @EnableFlags(Flags.FLAG_FOCUS_LAUNCHER_BEHIND)
+    public void testFindFocusedWindow_focusLauncherBehind_topInTransition() {
+        // Create App A (will be bottom)
+        final Task taskA = createTask(mDisplayContent);
+        final ActivityRecord activityA = new ActivityBuilder(mAtm).setTask(taskA).build();
+        final WindowState winA = newWindowBuilder("winA", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityA)
+                .build();
+        activityA.setVisibleRequested(true);
+        winA.setVisibleRequested(true);
+
+        // Create App B (will be top)
+        final Task taskB = createTask(mDisplayContent);
+        final ActivityRecord activityB = new ActivityBuilder(mAtm).setTask(taskB).build();
+        final WindowState winB = newWindowBuilder("winB", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityB)
+                .build();
+        activityB.setVisibleRequested(true);
+        winB.setVisibleRequested(true);
+
+        // Set focused app to A (bottom)
+        mDisplayContent.setFocusedApp(activityA);
+
+        // Mock App B being in transition
+        spyOn(mDisplayContent.mTransitionController);
+        doReturn(true).when(mDisplayContent.mTransitionController).inTransition(winB);
+
+        // Even with flag enabled, because winB is in transition, we should NOT skip it.
+        // So findFocusedWindow should return winB.
+        assertEquals(winB, mDisplayContent.findFocusedWindow());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    @EnableFlags(Flags.FLAG_FOCUS_LAUNCHER_BEHIND)
+    public void testFindFocusedWindow_focusLauncherBehind_topNoActivity() {
+        // Create App A (will be bottom)
+        final Task taskA = createTask(mDisplayContent);
+        final ActivityRecord activityA = new ActivityBuilder(mAtm).setTask(taskA).build();
+        final WindowState winA = newWindowBuilder("winA", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityA)
+                .build();
+        activityA.setVisibleRequested(true);
+        winA.setVisibleRequested(true);
+
+        // Create System Window B (will be top, no activity)
+        final WindowState winB = newWindowBuilder("winB", TYPE_NOTIFICATION_SHADE).build();
+        winB.setVisibleRequested(true);
+
+        // Set focused app to A (bottom)
+        mDisplayContent.setFocusedApp(activityA);
+
+        // Even with flag enabled, because winB has no activity, we should NOT skip it.
+        // So findFocusedWindow should return winB.
+        assertEquals(winB, mDisplayContent.findFocusedWindow());
     }
 
     @Test
