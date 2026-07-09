@@ -2742,7 +2742,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         mComponentAliasResolver = new ComponentAliasResolver(this);
         mApplicationSharedMemoryReadOnlyFd = null;
         sCreatorTokenCacheCleaner = new Handler(mHandlerThread.getLooper());
-        mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext);
+        mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext, this);
     }
 
     // Note: This method is invoked on the main thread but may need to attach various
@@ -2826,7 +2826,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         mAppRestrictionController = new AppRestrictionController(mContext, this);
 
-        mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext);
+        mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext, this);
 
         mUseFifoUiScheduling = SystemProperties.getInt("sys.use_fifo_ui", 0) != 0;
 
@@ -2901,8 +2901,9 @@ public class ActivityManagerService extends IActivityManager.Stub
     /**
      * Return a new limiter from the controller.
      */
-    protected MemoryLimiter.Limiter newMemoryLimiter(ManifestMemoryBudgets budgets) {
-        return mMemoryLimiter.newLimiter(budgets);
+    protected MemoryLimiter.Limiter newMemoryLimiter(int uid, @Nullable String pkg,
+            ManifestMemoryBudgets budgets) {
+        return mMemoryLimiter.newLimiter(uid, pkg, budgets);
     }
 
     /**

@@ -71,9 +71,10 @@ public class MemoryLimiterSysTest {
 
         TestApp helper = TestApp.createApp();
 
-        // Wait for the system server to set its limits.  Any limit that is not "max" is okay; it
-        // means the system server knows about the test app and is ready to handle "manual"
-        // commands.  The test only runs if app limits are configured not "max".
+        // Wait for the system server to act on the new process.  If ceilings are configured, the
+        // cgroup limits will change from "max" to something else and the test will continue.  If
+        // ceilings are not configured then the limits will stay at "max" and the test will
+        // continue after the default delay (5s).
         waitUntil(() -> helper.currentMemHigh() != sProcessMemoryMax);
 
         // Now test the manual shell command.  This goes through system_server so it cannot be done

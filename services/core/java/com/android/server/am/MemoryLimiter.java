@@ -40,7 +40,6 @@ import android.os.Message;
 import android.os.Process;
 import android.os.ProfilingServiceHelper;
 import android.os.ProfilingTrigger;
-import android.os.RemoteException;
 import android.provider.DeviceConfig;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
@@ -51,7 +50,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.MemInfoReader;
-import com.android.server.LocalServices;
 import com.android.server.am.memorylimiter.config.LimitSet;
 import com.android.server.am.memorylimiter.config.MemoryLimiterConfig;
 import com.android.server.am.memorylimiter.config.XmlParser;
@@ -359,11 +357,10 @@ class MemoryLimiter implements AutoCloseable {
             }
         }
 
-        // Return true if "this" contains the right hand side.  Note that this function cannot be
-        // used for ordering.  It is possible for both A.contains(B) and B.contains(A) to be
-        // true, as well as both A.contains(B) and B.contains(A) to both false.
+        // Return true if "this" contains the right hand side.  The function only evaluates the
+        // memory limit, because the swap limit is only important in ceilings.
         boolean contains(@NonNull Limits rhs) {
-            return contains(memHigh, rhs.memHigh) && contains(swapHigh, rhs.swapHigh);
+            return contains(memHigh, rhs.memHigh);
         }
 
         // Return a string value for a single limit.  Numeric limits are converted to MB.
@@ -475,10 +472,10 @@ class MemoryLimiter implements AutoCloseable {
      * The per-process interface to the MemoryLimiter.
      */
     interface Limiter {
-        void setUid(int uid, @Nullable String pkg);
         void setPid(int pid);
         void onProcStateUpdated(@ProcessState int newState);
         void setManualLimit(long limitMb);
+        void setBudget(long limit);
     }
 
     /**
@@ -502,6 +499,9 @@ class MemoryLimiter implements AutoCloseable {
         // The process limit has changed.  Push the update to the native layer.
         void setLimit(int pid, int uid, Limits limit);
 
+        // Set or clear the budget for a target.
+        void setBudget(int pid, int uid, long budget);
+
         // Block or unblock the limiter from monitoring/configuring the UID.
         void ignoreUid(int uid, boolean ignore);
 
@@ -509,7 +509,7 @@ class MemoryLimiter implements AutoCloseable {
         void dump(PrintWriter pw);
 
         // Return a new Limiter for this controller.
-        Limiter newLimiter(ManifestMemoryBudgets budgets);
+        Limiter newLimiter(int uid, @Nullable String pkg, @Nullable ManifestMemoryBudgets budgets);
     }
 
     /**
@@ -538,6 +538,10 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
+        public void setBudget(int pid, int uid, long budget) {
+        }
+
+        @Override
         public void close() {
         }
 
@@ -547,11 +551,7 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         // The Limiter when the feature is disabled does nothing.
-        class LimiterDisabled implements Limiter {
-            @Override
-            public void setUid(int uid, @Nullable String pkg) {
-            }
-
+        static class LimiterDisabled implements Limiter {
             @Override
             public void setPid(int pid) {
             }
@@ -563,10 +563,15 @@ class MemoryLimiter implements AutoCloseable {
             @Override
             public void setManualLimit(long limitMb) {
             }
+
+            @Override
+            public void setBudget(long limit) {
+            }
         }
 
         @Override
-        public Limiter newLimiter(ManifestMemoryBudgets budgets) {
+        public Limiter newLimiter(int uid, @Nullable String pkg,
+                @Nullable ManifestMemoryBudgets budgets) {
             return new LimiterDisabled();
         }
     }
@@ -580,10 +585,35 @@ class MemoryLimiter implements AutoCloseable {
         @Nullable
         final Context mContext;
 
+        @Nullable
+        final ActivityManagerService mService;
+
+        @Nullable
+        ActivityManagerInternal mInternal;
+
         // Create a new Injector.  It is legal to create one with a null Context, for situations
         // where the injector is only needed to sample flags or configuration file values.
-        Injector(@Nullable Context context) {
+        Injector(@Nullable Context context, @Nullable ActivityManagerService service,
+                 @Nullable ActivityManagerInternal internal) {
             mContext = context;
+            mService = service;
+            mInternal = internal;
+        }
+
+        // Create a new Injector.  It is legal to create one with a null Context, for situations
+        // where the injector is only needed to sample flags or configuration file values.
+        Injector(@Nullable Context context, @Nullable ActivityManagerService service) {
+            this(context, service, (service != null) ? service.mInternal : null);
+        }
+
+        // Call this when the system is ready.  ActivityManagerService.mInternal may not be
+        // initialized when the Injector is constructed, but the field will certainly be
+        // initialized when onSystemReady() fires.  The code only re-initializes mInternal if it
+        // is still null.
+        void onSystemReady() {
+            if (mInternal == null && mService != null) {
+                mInternal = mService.mInternal;
+            }
         }
 
         // True if running in test mode.  The default implementation assumes that test mode is
@@ -603,24 +633,10 @@ class MemoryLimiter implements AutoCloseable {
             return Flags.memoryLimiterUid();
         }
 
-        // The ActivityManagerInternal that supplies the package name for PID.  The reference is
-        // not assigned in the constructor because that may occur too early in system startup.
-        private final AtomicReference<ActivityManagerInternal> mAm = new AtomicReference<>();
-
-        ActivityManagerInternal getAmi() {
-            ActivityManagerInternal result = mAm.get();
-            if (result == null) {
-                result = LocalServices.getService(ActivityManagerInternal.class);
-                mAm.set(result);
-            }
-            return result;
-        }
-
         // Fetch the package name for a PID.  The default behavior queries ActivityManager.
         @Nullable
         String getPackageNameForPid(int pid) {
-            ActivityManagerInternal ami = getAmi();
-            return ami != null ? ami.getPackageNameByPid(pid) : null;
+            return mInternal.getPackageNameByPid(pid);
         }
 
         // The PackageManager that supplies the package name for a UID.  The reference is
@@ -664,40 +680,47 @@ class MemoryLimiter implements AutoCloseable {
             int exitReason = android.app.Flags.memoryLimiterAppExitinfo()
                               ? ApplicationExitInfo.REASON_MEMORY_LIMITER
                               : ApplicationExitInfo.REASON_OTHER;
-
-            ActivityManagerInternal ami = getAmi();
-            if (ami != null) {
-                ami.killProcess(pid, exitReason, ApplicationExitInfo.SUBREASON_KILL_PID, reason);
-            }
+            int subReason = ApplicationExitInfo.SUBREASON_KILL_PID;
+            mInternal.killProcess(pid, exitReason, subReason, reason);
         }
 
-        // Register a UID observer.  The default implementation delegates to ActivityManager.
+        // Register a UID observer.  This implementation delegates to ActivityManagerService and
+        // will throw an NPE if the service is null.  The implementation must be overridden in
+        // test code if the test calls into this method.
+        //
+        // Registering a UID observer requires android.permission.PACKAGE_USAGE_STATS but this
+        // call is entirely private to ActivityManagerService, which implicitly has the necessary
+        // permissions.
+        @SuppressWarnings("AndroidFrameworkRequiresPermission")
         void registerUidObserver(UidObserver observer) {
             // Register for UID process state change and exit events.
             final int flags = ActivityManager.UID_OBSERVER_PROCSTATE
                               | ActivityManager.UID_OBSERVER_GONE;
-            try {
-                ActivityManager.getService().registerUidObserverForUids(observer,
-                        flags, ActivityManager.PROCESS_STATE_UNKNOWN,
-                        "android", null /* all uids */);
-            } catch (RemoteException e) {
-                Slog.e(TAG, "registerUidObserver fails: " + e);
-            }
+            mService.registerUidObserverForUids(observer,
+                    flags, ActivityManager.PROCESS_STATE_UNKNOWN,
+                    "android", null /* all uids */);
         }
 
-        // Unregister a UID observer.  The default implementation delegates to ActivityManager.
+        // Unregister a UID observer.  The default implementation delegates to
+        // ActivityManagerService and will throw an NPE if the service is null.
         void unregisterUidObserver(UidObserver observer) {
-            try {
-                ActivityManager.getService().unregisterUidObserver(observer);
-            } catch (RemoteException e) {
-                Slog.e(TAG, "unregisterUidObserver fails: " + e);
-            }
+            mService.unregisterUidObserver(observer);
         }
 
         // Report a state change on a UID.  This is only used in test programs, where it must be
-        // overridden.  If called in production code, it throws an IllegalStateException.
+        // overridden.  Without an override, it throws an IllegalStateException.
         void reportStateChange(int mUid, @ProcessState int newState) {
             throw new IllegalStateException("reportStateChange called");
+        }
+
+        // Return the Limiter for a pid.  This returns null if the pid cannot be found.  The pid
+        // will not be found if the process has exited by the time this method is called.
+        @Nullable
+        Limiter limiterForPid(int pid) {
+            synchronized (mService.mPidsSelfLocked) {
+                final ProcessRecord app = mService.mPidsSelfLocked.get(pid);
+                return (app != null) ? app.mMemoryLimiter : null;
+            }
         }
     }
 
@@ -838,6 +861,15 @@ class MemoryLimiter implements AutoCloseable {
             public void setManualLimit(int uid, long limitMb) {
                 LimiterEnabled limiter = getLimiter(uid);
                 limiter.setManualLimit(limitMb);
+            }
+
+            // Set the dynamic limit on a UID.  In normal operation, there is always a UID limiter
+            // available because the request comes from a process in the package.
+            public void setBudget(int uid, long limit) {
+                LimiterEnabled limiter = getLimiter(uid);
+                if (limiter != null) {
+                    limiter.setBudget(limit);
+                }
             }
 
             @Override
@@ -1017,6 +1049,7 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public void onSystemReady() {
+            mInjector.onSystemReady();
             registerForFlagUpdates();
             sendCommand(MESSAGE_INIT, 0, 0, null);
         }
@@ -1085,6 +1118,20 @@ class MemoryLimiter implements AutoCloseable {
         @Override
         public void setLimit(int pid, int uid, Limits limit) {
             sendCommand(MESSAGE_CONFIG, pid, uid, limit);
+        }
+
+        @Override
+        public void setBudget(int pid, int uid, long budget) {
+            if (pid != 0) {
+                // Fetch the limiter for the pid.  The limiter could be null if the process has
+                // exited since this method was triggered.
+                Limiter limiter = mInjector.limiterForPid(pid);
+                if (limiter != null) {
+                    limiter.setBudget(budget);
+                }
+            } else {
+                mUidObserver.setBudget(uid, budget);
+            }
         }
 
         // Allow burst of up to MAX_TOKENS reports in any period.
@@ -1297,13 +1344,16 @@ class MemoryLimiter implements AutoCloseable {
         // in this class are not thread-safe.  Normally, these are called inside the AMS lock.
         class LimiterEnabled implements Limiter {
 
-            // The pid that this instance controls.
-            private int mPid = INVALID_PID;
             // The uid that this instance controls.
-            private int mUid = INVALID_UID;
+            private final int mUid;
+
             // The package name as known at the time the UID was set.
             @Nullable
-            private String mPkg = null;
+            private final String mPkg;
+
+            // The pid that this instance controls.
+            private int mPid = INVALID_PID;
+
             // True if this is limiting UIDs, not PIDs.
             private boolean mIsUidLimiter = false;
 
@@ -1330,15 +1380,17 @@ class MemoryLimiter implements AutoCloseable {
             private ManifestMemoryBudgets mBudgets = null;
 
             // The default constructor for cases when the pid and uid are not yet known.
-            LimiterEnabled(ManifestMemoryBudgets budgets) {
+            LimiterEnabled(int uid, @Nullable String pkg, @Nullable ManifestMemoryBudgets budgets) {
+                mUid = uid;
+                mPkg = pkg;
                 mBudgets = budgets;
             }
 
             // A constructor that sets all identification fields.
             LimiterEnabled(int pid, int uid, @Nullable String pkg, boolean uidLimiter) {
-                mPid = pid;
                 mUid = uid;
                 mPkg = pkg;
+                mPid = pid;
                 mIsUidLimiter = uidLimiter;
                 maybeStart();
             }
@@ -1373,22 +1425,6 @@ class MemoryLimiter implements AutoCloseable {
                     mBaseline = mUserAppLimits;
                 }
                 ControllerEnabled.this.setPidUid(mPid, mUid);
-            }
-
-            /**
-             * Set the uid and package name of this instance.  If this call makes both the pid and
-             * uid known, then the limiter begins managing the process.
-             */
-            @Override
-            public void setUid(int uid, @Nullable String pkg) {
-                synchronized (this) {
-                    if (mUid == uid && Objects.equals(mPkg, pkg)) {
-                        return;
-                    }
-                    mUid = uid;
-                    mPkg = pkg;
-                    maybeStart();
-                }
             }
 
             /**
@@ -1498,6 +1534,23 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
+            /**
+             * Set a budget.  This sets the dynamic budget value.  The budget is constructed as a
+             * limit on memory that is the same in all buckets.  Swap has no limit.
+             */
+            @Override
+            public void setBudget(long budget) {
+                synchronized (this) {
+                    if (budget == LIMIT_IS_IGNORED) {
+                        setOverrideLimits(null);
+                    } else {
+                        Limits l = new Limits(budget, LIMIT_IS_DISABLED);
+                        setOverrideLimits(new ProcessLimits(l, l, l));
+                    }
+                    refreshLimitsLocked();
+                }
+            }
+
             @Override
             public String toString() {
                 return formatSimple("pid=%d uid=%d", mPid, mUid);
@@ -1505,8 +1558,9 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public Limiter newLimiter(ManifestMemoryBudgets budgets) {
-            return new LimiterEnabled(budgets);
+        public Limiter newLimiter(int uid, @Nullable String pkg,
+                @Nullable ManifestMemoryBudgets budgets) {
+            return new LimiterEnabled(uid, pkg, budgets);
         }
     }
 
@@ -1651,13 +1705,14 @@ class MemoryLimiter implements AutoCloseable {
      */
     @VisibleForTesting
     static boolean isMemoryLimiterSupported() {
-        return isMemoryLimiterSupported(new Injector(null).configFile());
+        return isMemoryLimiterSupported(new Injector(null, null).configFile());
     }
 
     /**
      * Construct the default memory limiter.
      */
-    private static Controller getDefaultController(Context context) {
+    private static Controller getDefaultController(Context context,
+            @Nullable ActivityManagerService service) {
         if (Process.myUid() != Process.SYSTEM_UID) {
             // The feature is not running in a system process, which means this is a test.  The
             // feature must be enabled explicitly by the test method using the constructor that
@@ -1669,22 +1724,24 @@ class MemoryLimiter implements AutoCloseable {
         } else {
             // The feature is enabled, this is system_server, a configuration file is
             // present, and there is sufficient ram.
-            return new ControllerEnabled(new Injector(context));
+            return new ControllerEnabled(new Injector(context, service));
         }
     }
 
     /**
      * Create the default MemoryLimiter, based on the feature flag and the enclosing process.
      */
-    static MemoryLimiter getDefaultMemoryLimiter(Context context) {
-        return new MemoryLimiter(getDefaultController(context));
+    static MemoryLimiter getDefaultMemoryLimiter(Context context,
+            @Nullable ActivityManagerService service) {
+        return new MemoryLimiter(getDefaultController(context, service));
     }
 
     /**
      * Return a new Process-helper object bound to this instance.
      */
-    Limiter newLimiter(ManifestMemoryBudgets budgets) {
-        return mController.newLimiter(budgets);
+    Limiter newLimiter(int uid, @Nullable String pkg,
+            @Nullable ManifestMemoryBudgets budgets) {
+        return mController.newLimiter(uid, pkg, budgets);
     }
 
     /**
@@ -1718,6 +1775,46 @@ class MemoryLimiter implements AutoCloseable {
     @VisibleForTesting
     void ignoreUid(int uid, boolean ignore) {
         mController.ignoreUid(uid, ignore);
+    }
+
+    /**
+     * Set a dynamic budget on a process.  The function throws IllegalArgumentException if the
+     * dynamic budget exceeds the manifest budget, if present, or the ceilings, if present.
+     */
+    void setProcessBudget(int pid, int uid, long budget) {
+        checkArgument(pid > 0, "Process pid must be positive");
+        checkArgument(uid > 0, "Process uid must be positive");
+        checkArgument(budget > 0, "Process budget must be positive");
+        mController.setBudget(pid, uid, budget);
+    }
+
+    /**
+     * Set a dynamic budget for a package.  The function throws IllegalArgumentException if the
+     * dynamic budget exceeds the manifest budget, if present, or the ceilings, if present.
+     */
+    void setPackageBudget(int uid, long budget) {
+        checkArgument(uid > 0, "Process uid must be positive");
+        mController.setBudget(0, uid, budget);
+    }
+
+    /**
+     * Clear the dynamic budget on a process.  It is not an error if there is no dynamic budget.
+     * Any manifest budget or system ceiling that was masked by the dynamic budget is resumed.
+     */
+    void clearProcessBudget(int pid, int uid) {
+        checkArgument(pid > 0, "Process pid must be positive");
+        checkArgument(uid > 0, "Process uid must be positive");
+        mController.setBudget(pid, uid, LIMIT_IS_IGNORED);
+    }
+
+    /**
+     * Clear the dynamic budget on a package.  It is not an error if there is no dynamic
+     * budget. Any manifest budget or system ceiling that was masked by the dynamic budget is
+     * resumed.
+     */
+    void clearPackageBudget(int uid) {
+        checkArgument(uid > 0, "Process uid must be positive");
+        mController.setBudget(0, uid, LIMIT_IS_IGNORED);
     }
 
     /**
