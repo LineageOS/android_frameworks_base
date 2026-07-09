@@ -640,11 +640,27 @@ public class TrustTokenManagerService extends SystemService {
                     "incarnation: "
                             + HexFormat.of().formatHex(mDatabase.getMasterKeyIncarnation()));
             fout.println("hasTrustAnchor: " + (mTrustAnchor != null));
+            fout.println("systemTime: " + Instant.ofEpochMilli(mClock.currentTimeMillis()));
             fout.println(
-                    "trustTokenUpdatedAt: " + Instant.ofEpochMilli(mTrustAnchorUpdatedAtMillis));
+                    "trustAnchorUpdatedAt: " + Instant.ofEpochMilli(mTrustAnchorUpdatedAtMillis));
             fout.println("canVerifyTokens: " + canVerifyTokens());
             fout.println("authorityFallback: " + mAuthorityFallback);
-            fout.println("numRootKey: " + mNumRootKey);
+            fout.println(
+                    "numDeviceRootKey: "
+                            + mContext.getResources()
+                                    .getStringArray(R.array.vendor_required_trust_token_roots)
+                                    .length);
+            var deviceRootKeyTime =
+                    Instant.ofEpochSecond(
+                            mContext.getResources()
+                                    .getInteger(
+                                            R.integer.vendor_required_trust_token_roots_timestamp));
+            fout.println("deviceRootKeyTime: " + deviceRootKeyTime);
+            TrustConfiguration configuration = mDatabase.getTrustConfiguration();
+            if (configuration != null) {
+                fout.println("serviceRootKeyTime: " + configuration.getUpdatedAt());
+            }
+            fout.println("numActiveRootKey: " + mNumRootKey);
             fout.println("estimatedInventory: " + mEstimatedTokenInventory.get());
             fout.println(
                     "deviceTokenCounts: "
