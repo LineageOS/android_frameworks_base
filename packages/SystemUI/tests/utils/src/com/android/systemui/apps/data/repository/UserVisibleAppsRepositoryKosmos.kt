@@ -29,6 +29,8 @@ import com.android.systemui.settings.userTracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 val Kosmos.realUserVisibleAppsRepository: UserVisibleAppsRepository by
     Kosmos.Fixture {
@@ -62,4 +64,10 @@ class FakeUserVisibleAppsRepository : UserVisibleAppsRepository {
     override suspend fun loadLabel(launcherActivityInfo: LauncherActivityInfo): CharSequence? {
         return launcherActivityInfo.label
     }
+}
+
+fun createLauncherInfo(label: String): LauncherActivityInfo {
+    val launcherActivityInfo: LauncherActivityInfo = mock()
+    whenever(launcherActivityInfo.label).thenReturn(label)
+    return launcherActivityInfo
 }
