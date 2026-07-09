@@ -121,6 +121,7 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             final WindowState[] statusBar = new WindowState[1];
             final WindowState[] navBarPanel = new WindowState[1];
             final WindowState[] notificationShade = new WindowState[1];
+            final WindowState[] statusBarSubPanel = new WindowState[1];
             final WindowState[] topApp = new WindowState[1];
             final boolean[] lastFocusedAppFound = {false};
 
@@ -137,6 +138,9 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE
                         && notificationShade[0] == null) {
                     notificationShade[0] = w;
+                } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL
+                        && statusBarSubPanel[0] == null) {
+                    statusBarSubPanel[0] = w;
                 } else if ((w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
                         && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW)
                         || w.mAttrs.type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
@@ -151,6 +155,11 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                     navBarPanel[0] = w;
                 }
             }, true /* traverseTopToBottom */);
+
+            if (statusBarSubPanel[0] != null) {
+                // Do not cycle focus if a status bar sub-panel (dialog) is shown.
+                return;
+            }
 
             final List<InputTarget> targets = new ArrayList<>();
             EmbeddedWindowController.EmbeddedWindow captionBar = null;
