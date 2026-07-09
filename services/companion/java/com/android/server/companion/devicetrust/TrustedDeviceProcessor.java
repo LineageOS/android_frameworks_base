@@ -26,6 +26,7 @@ import android.annotation.NonNull;
 import android.annotation.RequiresNoPermission;
 import android.annotation.UserIdInt;
 import android.companion.AssociationInfo;
+import android.companion.Flags;
 import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
 import android.companion.IOnTransportsChangedListener;
@@ -83,8 +84,11 @@ public class TrustedDeviceProcessor {
         mTrustedDeviceStore = trustedDeviceStore;
         mTransportManager = transportManager;
 
-        mTransportManager.addListener(MESSAGE_REQUEST_TRUSTED_DEVICE, mOnMessageReceivedListener);
-        mTransportManager.addListener(mOnTransportChangedListener);
+        if (!Flags.trustedDevices()) {
+            mTransportManager.addListener(
+                    MESSAGE_REQUEST_TRUSTED_DEVICE, mOnMessageReceivedListener);
+            mTransportManager.addListener(mOnTransportChangedListener);
+        }
     }
 
     /**
@@ -195,6 +199,9 @@ public class TrustedDeviceProcessor {
             new IOnMessageReceivedListener.Stub() {
                 @Override
                 public void onMessageReceived(int associationId, byte[] data) {
+                    if (Flags.trustedDevices()) {
+                        return;
+                    }
                     Slog.d(TAG, "Processing trusted devices verification request from association"
                             + " id=[" + associationId + "]...");
 
@@ -234,6 +241,9 @@ public class TrustedDeviceProcessor {
                 @Override
                 @RequiresNoPermission
                 public void onTransportsChanged(List<AssociationInfo> associations) {
+                    if (Flags.trustedDevices()) {
+                        return;
+                    }
                     synchronized (mLock) {
                         Set<Integer> oldAssociations = new HashSet<>();
                         for (int i = 0; i < mCurrentSessions.size(); i++) {

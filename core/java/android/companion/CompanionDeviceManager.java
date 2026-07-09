@@ -3129,6 +3129,9 @@ public final class CompanionDeviceManager {
                 } catch (IOException e) {
                     if (!mStopped) {
                         Log.w(TAG, "Trouble during outgoing transport", e);
+                    }
+                } finally {
+                    if (!mStopped) {
                         stop();
                     }
                 }
@@ -3139,6 +3142,9 @@ public final class CompanionDeviceManager {
                 } catch (IOException e) {
                     if (!mStopped) {
                         Log.w(TAG, "Trouble during incoming transport", e);
+                    }
+                } finally {
+                    if (!mStopped) {
                         stop();
                     }
                 }

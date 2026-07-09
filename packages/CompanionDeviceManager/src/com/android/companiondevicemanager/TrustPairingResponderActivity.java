@@ -121,12 +121,12 @@ public class TrustPairingResponderActivity extends Activity {
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (isFinishing() && !mResultSent) {
-            Log.i(LOG_TAG, "Dialog dismissed by clicking outside or back button; "
+    protected void onStop() {
+        super.onStop();
+        if (!mResultSent && !isChangingConfigurations()) {
+            Log.i(LOG_TAG, "Dialog moved to background or stopped without result; "
                     + "cancelling trust pairing.");
-            sendDataToReceiver(RESULT_CODE_TRUST_PAIRING_CANCELLED);
+            disallow();
         }
     }
 

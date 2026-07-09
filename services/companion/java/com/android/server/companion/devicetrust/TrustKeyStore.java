@@ -56,7 +56,7 @@ public class TrustKeyStore extends PersistableBundleStore {
     /**
      * Get a session unique key for a given association id.
      */
-    public byte[] getSessionUnique(@UserIdInt int userId, int associationId) {
+    public synchronized byte[] getSessionUnique(@UserIdInt int userId, int associationId) {
         final SparseArray<byte[]> userKeys = mSessionUniqueKeys.get(userId);
         if (userKeys == null) {
             return null;
@@ -67,7 +67,7 @@ public class TrustKeyStore extends PersistableBundleStore {
     /**
      * Store a session unique key for a given association id.
      */
-    public void storeSessionUnique(@UserIdInt int userId, int associationId,
+    public synchronized void storeSessionUnique(@UserIdInt int userId, int associationId,
             @NonNull byte[] sessionUnique) {
         mSessionUniqueKeys.computeIfAbsent(userId, k -> new SparseArray<>())
                 .put(associationId, sessionUnique);
@@ -77,7 +77,7 @@ public class TrustKeyStore extends PersistableBundleStore {
     /**
      * Remove a session unique key for a given association id.
      */
-    public void removeSessionUnique(@UserIdInt int userId, int associationId) {
+    public synchronized void removeSessionUnique(@UserIdInt int userId, int associationId) {
         final SparseArray<byte[]> userKeys = mSessionUniqueKeys.get(userId);
         if (userKeys == null || !userKeys.contains(associationId)) {
             return;
@@ -89,12 +89,19 @@ public class TrustKeyStore extends PersistableBundleStore {
     /**
      * Reads session unique keys for a given user from disk.
      */
-    public void readSessionUniqueForUser(@UserIdInt int userId) {
+    public synchronized void readSessionUniqueForUser(@UserIdInt int userId) {
         Slog.i(TAG, "Reading trust pairing session keys for user " + userId + " from disk.");
         final SparseArray<byte[]> sessionKeys = new SparseArray<>();
         final PersistableBundle sessionKeysBundle = readData(userId);
         for (String id : sessionKeysBundle.keySet()) {
-            int associationId = Integer.parseInt(id);
+            int associationId;
+            try {
+                associationId = Integer.parseInt(id);
+            } catch (NumberFormatException e) {
+                Slog.e(TAG, "Failed to parse association ID [" + id
+                        + "] when reading session key from disk", e);
+                continue;
+            }
             PersistableBundle bundle = sessionKeysBundle.getPersistableBundle(id);
             if (bundle == null) {
                 continue;
@@ -103,7 +110,12 @@ public class TrustKeyStore extends PersistableBundleStore {
             if (encodedKey == null) {
                 continue;
             }
-            sessionKeys.put(associationId, Base64.decode(encodedKey, Base64.NO_WRAP));
+            try {
+                sessionKeys.put(associationId, Base64.decode(encodedKey, Base64.NO_WRAP));
+            } catch (IllegalArgumentException e) {
+                Slog.e(TAG, "Failed to decode session key for association id=["
+                        + associationId + "] when reading from disk", e);
+            }
         }
         mSessionUniqueKeys.put(userId, sessionKeys);
     }
@@ -111,7 +123,7 @@ public class TrustKeyStore extends PersistableBundleStore {
     /**
      * Writes session unique keys for a given user to disk.
      */
-    private void writeSessionUniqueForUser(@UserIdInt int userId) {
+    private synchronized void writeSessionUniqueForUser(@UserIdInt int userId) {
         final SparseArray<byte[]> sessionKeys = mSessionUniqueKeys.get(userId);
         if (sessionKeys == null) {
             return;

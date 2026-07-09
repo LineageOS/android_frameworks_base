@@ -16,7 +16,6 @@
 
 package com.android.companiondevicemanager;
 
-import static android.companion.CompanionResources.EXTRA_APPLICATION_CALLBACK;
 import static android.companion.CompanionResources.EXTRA_DEVICE_PROFILE;
 import static android.companion.CompanionResources.EXTRA_ASSOCIATION_ID;
 import static android.companion.CompanionResources.EXTRA_PIN_CODE;
@@ -34,7 +33,6 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.companion.ITrustPairingCallback;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.ResultReceiver;
@@ -60,7 +58,6 @@ public class TrustPairingInitiatorActivity extends Activity {
     private String mPinCode;
     private int mAssociationId;
     private CharSequence mCompanionDeviceName;
-    private ITrustPairingCallback mAppCallback;
     private ResultReceiver mCdmServiceReceiver;
     private boolean mResultSent;
 
@@ -94,8 +91,6 @@ public class TrustPairingInitiatorActivity extends Activity {
         String packageName = intent.getStringExtra(
                 android.companion.CompanionResources.EXTRA_PACKAGE_NAME);
         int userId = intent.getIntExtra(android.companion.CompanionResources.EXTRA_USER_ID, 0);
-        mAppCallback = ITrustPairingCallback.Stub.asInterface(
-                intent.getExtras().getBinder(EXTRA_APPLICATION_CALLBACK));
         mCdmServiceReceiver = intent.getParcelableExtra(EXTRA_RESULT_RECEIVER,
                 ResultReceiver.class);
         final String deviceProfile = intent.getStringExtra(EXTRA_DEVICE_PROFILE);
@@ -115,7 +110,6 @@ public class TrustPairingInitiatorActivity extends Activity {
         }
 
         requireNonNull(mPinCode);
-        requireNonNull(mAppCallback);
         requireNonNull(mCdmServiceReceiver);
 
         CharSequence appLabel = packageName;
@@ -174,12 +168,12 @@ public class TrustPairingInitiatorActivity extends Activity {
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (isFinishing() && !mResultSent) {
-            Log.i(LOG_TAG, "Dialog dismissed by clicking outside or back button; "
+    protected void onStop() {
+        super.onStop();
+        if (!mResultSent && !isChangingConfigurations()) {
+            Log.i(LOG_TAG, "Dialog moved to background or stopped without result; "
                     + "cancelling trust pairing.");
-            sendDataToReceiver(RESULT_CODE_TRUST_PAIRING_CANCELLED);
+            disallow();
         }
     }
 
@@ -207,10 +201,7 @@ public class TrustPairingInitiatorActivity extends Activity {
 
         Bundle data = new Bundle();
         data.putInt(EXTRA_ASSOCIATION_ID, mAssociationId);
-        if (mAppCallback != null) {
-            data.putBinder(EXTRA_APPLICATION_CALLBACK, mAppCallback.asBinder());
-        }
-        mCdmServiceReceiver.send(cdmResultCode, mAppCallback != null ? data : null);
+        mCdmServiceReceiver.send(cdmResultCode, data);
     }
 
     private void setResultAndFinish(int cdmResultCode) {

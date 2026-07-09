@@ -52,6 +52,7 @@ import android.content.pm.PackageManagerInternal;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.util.IntArray;
@@ -180,8 +181,12 @@ public class TrustPairingResponderProcessor {
                             int associationId = detachedIds.get(i);
                             AssociationInfo association = mAssociationStore
                                     .getAssociationById(associationId);
-                            postOnDeviceTrustFailure(association,
-                                    ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                            if (association != null) {
+                                postOnDeviceTrustFailure(association,
+                                        ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+
+                                cancelTrustPairingActivity(association);
+                            }
                         }
                     }
                 }
@@ -214,36 +219,7 @@ public class TrustPairingResponderProcessor {
 
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
         if (association != null) {
-            int packageUid = mPackageManagerInternal.getPackageUid(association.getPackageName(),
-                    0, association.getUserId());
-
-            Intent cancelIntent = new Intent();
-            cancelIntent.setComponent(mTrustPairingResponderActivity);
-            cancelIntent.putExtra(EXTRA_ASSOCIATION_ID, associationId);
-            cancelIntent.putExtra("cancel", true);
-            cancelIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-            PendingIntent pendingCancelIntent = Binder.withCleanCallingIdentity(() ->
-                    PendingIntent.getActivityAsUser(
-                            mContext, /*requestCode */ -packageUid, cancelIntent,
-                            FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
-                            ActivityOptions.makeBasic()
-                                    .setPendingIntentCreatorBackgroundActivityStartMode(
-                                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                                    .toBundle(),
-                            UserHandle.CURRENT)
-            );
-
-            CompanionServiceConnector connector = mCompanionAppBinder
-                    .getPrimaryServiceConnector(association.getUserId(),
-                            association.getPackageName());
-            if (connector != null) {
-                connector.postOnTrustPairingCanceledFromRemote(association,
-                        pendingCancelIntent.getIntentSender());
-            } else {
-                Slog.e(TAG, "Could not get primary service connector to post "
-                        + "onTrustPairingCanceledFromRemote");
-            }
+            cancelTrustPairingActivity(association);
         }
     }
 
@@ -471,10 +447,10 @@ public class TrustPairingResponderProcessor {
                                         } else {
                                             boolean readyToComplete = false;
                                             synchronized (mLock) {
-                                                PairingState state = mPairingStates.get(associationId);
-                                                if (state != null) {
-                                                    state.mLocalConsented = true;
-                                                    readyToComplete = state.mRemoteAckReceived;
+                                                PairingState current = mPairingStates.get(associationId);
+                                                if (current != null) {
+                                                    current.mLocalConsented = true;
+                                                    readyToComplete = current.mRemoteAckReceived;
                                                 } else {
                                                     Slog.w(TAG, "Pairing state is null when receiving "
                                                             + "local consent on responder for id=["
@@ -500,23 +476,7 @@ public class TrustPairingResponderProcessor {
                     } else {
                         Slog.i(TAG, "Trust pairing cancelled on responder for association id=["
                                 + associationId + "]");
-
-                        Transport transport = mTransportManager.getTransport(associationId);
-                        if (transport != null) {
-                            try {
-                                transport.sendMessage(MESSAGE_REQUEST_TRUST_PAIRING,
-                                        new byte[] { TRUST_PAIRING_MSG_CANCEL });
-                            } catch (Exception e) {
-                                Slog.e(TAG, "Failed to send trust pairing CANCEL message "
-                                        + "from responder", e);
-                            }
-                        }
-
-                        postOnDeviceTrustFailure(association, ERROR_TRUST_PAIRING_CANCELED);
-
-                        synchronized (mLock) {
-                            mPairingStates.remove(associationId);
-                        }
+                        cancelTrustPairing(associationId);
                     }
                 }
             };
@@ -533,6 +493,69 @@ public class TrustPairingResponderProcessor {
             } else {
                 Slog.e(TAG, "Could not get primary service connector to post onDeviceTrustFailure");
             }
+        }
+    }
+
+    /**
+     * Cancels the local trust pairing activity if
+     * 1. The transport is detached.
+     * 2. The trust pairing is canceled from the remote device.
+     */
+    private void cancelTrustPairingActivity(AssociationInfo association) {
+        int associationId = association.getId();
+        Slog.i(TAG, "cancelTrustPairingActivity() for association id=[" + associationId + "]");
+        Intent cancelIntent = new Intent();
+        cancelIntent.setComponent(mTrustPairingResponderActivity);
+        cancelIntent.putExtra(EXTRA_ASSOCIATION_ID, associationId);
+        cancelIntent.putExtra("cancel", true);
+        cancelIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        PendingIntent pendingCancelIntent = Binder.withCleanCallingIdentity(() ->
+                PendingIntent.getActivityAsUser(
+                        mContext, /*requestCode */ -associationId, cancelIntent,
+                        FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
+                        ActivityOptions.makeBasic()
+                                .setPendingIntentCreatorBackgroundActivityStartMode(
+                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                                .toBundle(),
+                        UserHandle.CURRENT)
+        );
+
+        mCompanionAppBinder.bindCompanionAppIfNeeded(association.getUserId(),
+                association.getPackageName(), association.isSelfManaged(), null);
+        CompanionServiceConnector connector = mCompanionAppBinder
+                .getPrimaryServiceConnector(association.getUserId(),
+                        association.getPackageName());
+        if (connector != null) {
+            connector.postOnTrustPairingCanceledFromRemote(association,
+                    pendingCancelIntent.getIntentSender());
+        } else {
+            Slog.e(TAG, "Could not get primary service connector to post "
+                    + "onTrustPairingCanceledFromRemote");
+        }
+    }
+
+    /**
+     * Cancels the trust pairing and removes the pairing state for the given association if
+     * the local trust pairing activity is canceled.
+     */
+    private void cancelTrustPairing(int associationId) {
+        Slog.i(TAG, "cancelTrustPairing() for association id=[" + associationId + "]");
+
+        Transport transport = mTransportManager.getTransport(associationId);
+        if (transport != null) {
+            try {
+                transport.sendMessage(MESSAGE_REQUEST_TRUST_PAIRING,
+                        new byte[] { TRUST_PAIRING_MSG_CANCEL });
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to send trust pairing CANCEL message", e);
+            }
+        }
+
+        AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+        postOnDeviceTrustFailure(association, ERROR_TRUST_PAIRING_CANCELED);
+        synchronized (mLock) {
+            mPairingStates.remove(associationId);
         }
     }
 }
