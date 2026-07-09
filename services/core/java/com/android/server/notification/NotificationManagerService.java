@@ -10176,10 +10176,6 @@ public class NotificationManagerService extends SystemService {
             }
         }
 
-        if (!android.app.Flags.statusBarAgentIcon()
-                || !(mStatusBar != null && mStatusBar.canSetAgentTask(pkg, userId))) {
-            notification.setAgentInteractionFlags(0);
-        }
 
         notification.flags &= ~FLAG_FSI_REQUESTED_BUT_DENIED;
 
@@ -13809,6 +13805,15 @@ public class NotificationManagerService extends SystemService {
                 highestPriorityRule = record.getHighestPriorityMatchingRule();
             }
 
+            int agentFlags = 0;
+            if (android.app.Flags.statusBarAgentIcon()
+                    && mStatusBar != null
+                    && mStatusBar.canSetAgentTask(
+                            record.getSbn().getPackageName(),
+                            record.getSbn().getNormalizedUserId())) {
+                agentFlags = record.getNotification().getAgentInteractionFlags();
+            }
+
             ranking.populate(
                     key,
                     rankings.size(),
@@ -13834,8 +13839,8 @@ public class NotificationManagerService extends SystemService {
                     record.getProposedImportance(),
                     hasSensitiveContent,
                     summarization,
-                    highestPriorityRule
-            );
+                    highestPriorityRule,
+                    agentFlags);
             rankings.add(ranking);
         }
 

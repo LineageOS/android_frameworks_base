@@ -1760,8 +1760,9 @@ public final class DataManagerTest {
                     /* isBubble= */ false,
                     /* proposedImportance= */ 0,
                     /* sensitiveContent= */ false,
-                    /* summarization = */ null,
-                    /* highestPriorityMatchingRule = */ 0
+                    /* summarization= */ null,
+                    /* highestPriorityMatchingRule= */ 0,
+                    /* agentInteractionFlags= */ 0
             );
             return true;
         }).when(mRankingMap).getRanking(eq(key),
@@ -1803,8 +1804,9 @@ public final class DataManagerTest {
                     /* isBubble= */ false,
                     /* proposedImportance= */ 0,
                     /* sensitiveContent= */ false,
-                    /* summarization = */ null,
-                    /* highestPriorityMatchingRule = */ 0
+                    /* summarization= */ null,
+                    /* highestPriorityMatchingRule= */ 0,
+                    /* agentInteractionFlags= */ 0
             );
             return true;
         }).when(mRankingMap).getRanking(eq(CUSTOM_KEY),

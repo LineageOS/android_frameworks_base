@@ -17,7 +17,6 @@
 package android.service.notification;
 
 import static android.app.Flags.refactorModesCode;
-import static android.app.NotificationManager.zenModeToInterruptionFilter;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
@@ -1872,7 +1871,7 @@ public abstract class NotificationListenerService extends Service {
 
         // ID of the highest-priority matching rule for this notification.
         private int mHighestPriorityMatchingRule;
-
+        private @Notification.AgentTaskInteractionFlag int mAgentInteractionFlags;
         private static final int PARCEL_VERSION = 2;
 
         public Ranking() {
@@ -1910,6 +1909,7 @@ public abstract class NotificationListenerService extends Service {
             out.writeBoolean(mSensitiveContent);
             out.writeString(mSummarization);
             out.writeInt(mHighestPriorityMatchingRule);
+            out.writeInt(mAgentInteractionFlags);
         }
 
         @Hide
@@ -1947,6 +1947,7 @@ public abstract class NotificationListenerService extends Service {
             mSensitiveContent = in.readBoolean();
             mSummarization = in.readString();
             mHighestPriorityMatchingRule = in.readInt();
+            mAgentInteractionFlags = in.readInt();
         }
 
 
@@ -2218,19 +2219,44 @@ public abstract class NotificationListenerService extends Service {
             return mHighestPriorityMatchingRule;
         }
 
+        /**
+         * @return the interaction flags for this notification which can only be set by the
+         * current agent.
+         */
+        @FlaggedApi(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+        public int getAgentInteractionFlags() {
+            return mAgentInteractionFlags;
+        }
+
         @Hide
         @VisibleForTesting
-        public void populate(String key, int rank, boolean matchesInterruptionFilter,
-                int visibilityOverride, int suppressedVisualEffects, int importance,
-                CharSequence explanation, String overrideGroupKey,
+        public void populate(
+                String key,
+                int rank,
+                boolean matchesInterruptionFilter,
+                int visibilityOverride,
+                int suppressedVisualEffects,
+                int importance,
+                CharSequence explanation,
+                String overrideGroupKey,
                 NotificationChannel channel,
-                ArrayList<SnoozeCriterion> snoozeCriteria, boolean showBadge,
-                int userSentiment, boolean hidden, long lastAudiblyAlertedMs,
+                ArrayList<SnoozeCriterion> snoozeCriteria,
+                boolean showBadge,
+                int userSentiment,
+                boolean hidden,
+                long lastAudiblyAlertedMs,
                 ArrayList<Notification.Action> smartActions,
-                ArrayList<CharSequence> smartReplies, boolean canBubble,
-                boolean isTextChanged, boolean isConversation, ShortcutInfo shortcutInfo,
-                boolean isBubble, int proposedImportance,
-                boolean sensitiveContent, String summarization, int highestPriorityMatchingRule) {
+                ArrayList<CharSequence> smartReplies,
+                boolean canBubble,
+                boolean isTextChanged,
+                boolean isConversation,
+                ShortcutInfo shortcutInfo,
+                boolean isBubble,
+                int proposedImportance,
+                boolean sensitiveContent,
+                String summarization,
+                int highestPriorityMatchingRule,
+                @Notification.AgentTaskInteractionFlag int agentInteractionFlags) {
             mKey = key;
             mRank = rank;
             mMatchesInterruptionFilter = matchesInterruptionFilter;
@@ -2256,6 +2282,7 @@ public abstract class NotificationListenerService extends Service {
             mSensitiveContent = sensitiveContent;
             mSummarization = TextUtils.nullIfEmpty(summarization);
             mHighestPriorityMatchingRule = highestPriorityMatchingRule;
+            mAgentInteractionFlags = agentInteractionFlags;
         }
 
         @Hide
@@ -2293,7 +2320,8 @@ public abstract class NotificationListenerService extends Service {
                     other.mProposedImportance,
                     other.mSensitiveContent,
                     other.mSummarization,
-                    other.mHighestPriorityMatchingRule);
+                    other.mHighestPriorityMatchingRule,
+                    other.mAgentInteractionFlags);
         }
 
         @Hide
@@ -2352,7 +2380,8 @@ public abstract class NotificationListenerService extends Service {
                     && Objects.equals(mProposedImportance, other.mProposedImportance)
                     && Objects.equals(mSensitiveContent, other.mSensitiveContent)
                     && Objects.equals(mSummarization, other.mSummarization)
-                    && mHighestPriorityMatchingRule == other.mHighestPriorityMatchingRule;
+                    && mHighestPriorityMatchingRule == other.mHighestPriorityMatchingRule
+                    && mAgentInteractionFlags == other.mAgentInteractionFlags;
         }
     }
 

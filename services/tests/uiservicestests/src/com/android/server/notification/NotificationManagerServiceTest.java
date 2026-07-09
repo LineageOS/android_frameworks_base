@@ -22475,52 +22475,94 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @DisableFlags(FLAG_STATUS_BAR_AGENT_ICON)
-    public void testFixNotification_statusBarAgentIconOff_clearsAgentFlags() throws Exception {
+    public void testMakeRankingUpdate_statusBarAgentIconOff_clearsAgentFlags()
+            throws Exception {
         doAnswer(unused -> true).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
 
-        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
-        n.setAgentInteractionFlags(
-                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
-                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        r =
+                addAgentFlags(
+                        r,
+                        Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        mService.addNotification(r);
 
-        mService.fixNotification(
-                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+        NotificationRankingUpdate nru = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.RankingMap rankingMap = nru.getRankingMap();
+        NotificationListenerService.Ranking ranking = new NotificationListenerService.Ranking();
+        rankingMap.getRanking(r.getSbn().getKey(), ranking);
 
-        assertEquals(0, n.getAgentInteractionFlags());
+        assertEquals(0, ranking.getAgentInteractionFlags());
     }
 
     @Test
     @EnableFlags(FLAG_STATUS_BAR_AGENT_ICON)
-    public void testFixNotification_statusBarAgentIconOn_callerIsAssistant_keepsAgentFlags()
-            throws Exception {
+    public void
+            testMakeRankingUpdate_statusBarAgentIconOn_callerIsAssistant_keepsAgentFlags()
+                    throws Exception {
         doAnswer(unused -> true).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
 
-        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
-        int flags =
-                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
-                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON;
-        n.setAgentInteractionFlags(flags);
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        r =
+                addAgentFlags(
+                        r,
+                        Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        mService.addNotification(r);
 
-        mService.fixNotification(
-                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+        NotificationRankingUpdate nru = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.RankingMap rankingMap = nru.getRankingMap();
+        NotificationListenerService.Ranking ranking = new NotificationListenerService.Ranking();
+        rankingMap.getRanking(r.getSbn().getKey(), ranking);
 
-        assertEquals(flags, n.getAgentInteractionFlags());
+        assertEquals(Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON,
+                ranking.getAgentInteractionFlags()
+                & (Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON));
     }
 
     @Test
     @EnableFlags(FLAG_STATUS_BAR_AGENT_ICON)
-    public void testFixNotification_statusBarAgentIconOn_callerIsNotAssistant_clearsAgentFlags()
-            throws Exception {
+    public void
+            testMakeRankingUpdate_statusBarAgentIconOn_callerIsNotAssistant_clearsAgentFlags()
+                    throws Exception {
         doAnswer(unused -> false).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
 
-        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
-        n.setAgentInteractionFlags(
-                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
-                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        r =
+                addAgentFlags(
+                        r,
+                        Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        mService.addNotification(r);
 
-        mService.fixNotification(
-                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+        NotificationRankingUpdate nru = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.RankingMap rankingMap = nru.getRankingMap();
+        NotificationListenerService.Ranking ranking = new NotificationListenerService.Ranking();
+        rankingMap.getRanking(r.getSbn().getKey(), ranking);
 
-        assertEquals(0, n.getAgentInteractionFlags());
+        assertEquals(0, ranking.getAgentInteractionFlags());
+    }
+
+    private NotificationRecord addAgentFlags(NotificationRecord r, int flags) {
+        Notification n =
+                new Notification.Builder(mContext, r.getNotification())
+                        .setAgentInteractionFlags(flags)
+                        .build();
+        return new NotificationRecord(
+                mContext,
+                new StatusBarNotification(
+                        r.getSbn().getPackageName(),
+                        r.getSbn().getOpPkg(),
+                        r.getSbn().getId(),
+                        r.getSbn().getTag(),
+                        r.getSbn().getUid(),
+                        r.getSbn().getInitialPid(),
+                        n,
+                        r.getSbn().getUser(),
+                        r.getSbn().getOverrideGroupKey(),
+                        r.getSbn().getPostTime()),
+                r.getChannel());
     }
 }

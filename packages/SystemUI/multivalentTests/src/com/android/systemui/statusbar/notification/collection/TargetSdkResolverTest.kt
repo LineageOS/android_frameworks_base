@@ -63,16 +63,15 @@ class TargetSdkResolverTest : SysuiTestCase() {
 
         val notifCollection: CommonNotifCollection = mock()
         targetSdkResolver.initialize(notifCollection)
-        notifListener = withArgCaptor {
-            verify(notifCollection).addCollectionListener(capture())
-        }
+        notifListener = withArgCaptor { verify(notifCollection).addCollectionListener(capture()) }
     }
 
     @Test
     fun resolveFromNotificationExtras() {
-        val extras = Bundle().apply {
-            putParcelable(Notification.EXTRA_BUILDER_APPLICATION_INFO, applicationInfo)
-        }
+        val extras =
+            Bundle().apply {
+                putParcelable(Notification.EXTRA_BUILDER_APPLICATION_INFO, applicationInfo)
+            }
         val notification = Notification().apply { this.extras = extras }
         val sbn = createSbn(notification)
         val entry = createNotificationEntry(sbn)
@@ -88,7 +87,7 @@ class TargetSdkResolverTest : SysuiTestCase() {
         val sbn = createSbn(Notification())
         val entry = createNotificationEntry(sbn)
         whenever(packageManager.getApplicationInfo(anyString(), anyInt()))
-                .thenReturn(applicationInfo)
+            .thenReturn(applicationInfo)
 
         notifListener.onEntryBind(entry, sbn)
 
@@ -101,7 +100,7 @@ class TargetSdkResolverTest : SysuiTestCase() {
         val sbn = createSbn(Notification())
         val entry = createNotificationEntry(sbn)
         whenever(packageManager.getApplicationInfo(anyString(), anyInt()))
-                .thenThrow(PackageManager.NameNotFoundException())
+            .thenThrow(PackageManager.NameNotFoundException())
 
         notifListener.onEntryBind(entry, sbn)
 
@@ -109,16 +108,26 @@ class TargetSdkResolverTest : SysuiTestCase() {
         verify(packageManager).getApplicationInfo(eq(PACKAGE), anyInt())
     }
 
-    private fun createSbn(notification: Notification) = StatusBarNotification(
-            PACKAGE, "opPkg", 0, "tag", 0, 0,
-            notification, UserHandle(USER_ID), "", 0
-    )
+    private fun createSbn(notification: Notification) =
+        StatusBarNotification(
+            PACKAGE,
+            "opPkg",
+            0,
+            "tag",
+            0,
+            0,
+            notification,
+            UserHandle(USER_ID),
+            "",
+            0,
+        )
 
     private fun createNotificationEntry(sbn: StatusBarNotification) =
-            NotificationEntry(sbn, createRanking(sbn.key), 0)
+        NotificationEntry(sbn, createRanking(sbn.key), 0)
 
-    private fun createRanking(key: String) = Ranking().apply {
-        populate(
+    private fun createRanking(key: String) =
+        Ranking().apply {
+            populate(
                 key,
                 /* rank = */ 0,
                 /* matchesInterruptionFilter = */ false,
@@ -144,6 +153,7 @@ class TargetSdkResolverTest : SysuiTestCase() {
                 /* sensitiveContent = */ false,
                 /* summarization = */ null,
                 /* highestPriorityMatchingRule = */ 0,
-        )
-    }
+                /* agentInteractionFlags = */ 0,
+            )
+        }
 }
