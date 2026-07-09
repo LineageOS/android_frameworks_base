@@ -2699,6 +2699,16 @@
         android:protectionLevel="dangerous"
         android:featureFlag="android.permission.flags.ranging_permission_enabled"/>
 
+    <!-- Required by a {@link android.ranging.sensorfusion.SensorFusionService}
+         to ensure that only the system can bind to it.
+         <p>Protection level: signature
+         @SystemApi
+         @FlaggedApi(com.android.ranging.flags.Flags.FLAG_RANGING_STACK_UPDATES_26_Q_4)
+         @hide -->
+    <permission android:name="android.permission.BIND_SENSOR_FUSION_SERVICE"
+        android:protectionLevel="signature"
+        android:featureFlag="com.android.ranging.flags.ranging_stack_updates_26_q_4" />
+
     <!-- @SystemApi Allows an application to suspend other apps, which will prevent the
          user from using them until they are unsuspended.
          @hide
