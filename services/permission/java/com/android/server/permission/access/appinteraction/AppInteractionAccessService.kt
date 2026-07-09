@@ -193,8 +193,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         return changed
     }
 
-    override fun getValidAgents(userId: Int): List<String> {
-        val methodName = "getValidAgents"
+    override fun getAgentPackageNames(userId: Int): List<String> {
+        val methodName = "getAgentPackageNames"
         if (!userExists(methodName, userId)) {
             return emptyList()
         }
@@ -204,21 +204,88 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
-        return service.getState { with(policy) { filterPackageNames(getAgents(userId), userId) } }
+        return service.getState {
+            with(policy) { filterPackageNames(getAgentPackageNames(userId), userId) }
+        }
     }
 
-    override fun getValidTargets(targetUserId: Int): List<String> {
-        val methodName = "getValidTargets"
-        if (!userExists(methodName, targetUserId)) {
-            return emptyList()
+    override fun getAgentAccessFlags(packageName: String, userId: Int): Map<String, Int>? {
+        val methodName = "getAgentAccessFlags"
+        if (!userExists(methodName, userId)) {
+            return null
         }
-        enforceCallingOrSelfCrossUserPermission(methodName, targetUserId)
+        enforceCallingOrSelfCrossUserPermission(methodName, userId)
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
+
+        val agentPackageState =
+            getFilteredPackageState(packageName, userId, methodName) ?: return null
+
+        // TODO(b/527071556): check the AF and CC allowlists
+
         return service.getState {
-            with(policy) { filterPackageNames(getTargets(targetUserId), targetUserId) }
+            with(policy) {
+                packageManagerLocal.withFilteredSnapshot().use { snapshot ->
+                    val targetPackageNames = getTargetPackageNames(userId)
+                    buildMap {
+                        targetPackageNames.forEachIndexed { _, targetPackageName ->
+                            val targetPackageState =
+                                filterPackageState(snapshot, targetPackageName, userId)
+                            if (targetPackageState != null) {
+                                this[targetPackageName] =
+                                    getAccessFlags(
+                                        agentPackageState.appId,
+                                        userId,
+                                        targetPackageState.appId,
+                                        userId,
+                                    )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun getTargetAccessFlags(packageName: String, userId: Int): Map<String, Int>? {
+        val methodName = "getTargetAccessFlags"
+        if (!userExists(methodName, userId)) {
+            return null
+        }
+        enforceCallingOrSelfCrossUserPermission(methodName, userId)
+        permissionEnforcer.enforceCallingOrSelfAnyPermission(
+            methodName,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
+        )
+
+        val targetPackageState =
+            getFilteredPackageState(packageName, userId, methodName) ?: return null
+
+        // TODO(b/527071556): check the AF and CC allowlists
+
+        return service.getState {
+            with(policy) {
+                packageManagerLocal.withFilteredSnapshot().use { snapshot ->
+                    val agentPackageNames = getAgentPackageNames(userId)
+                    buildMap {
+                        agentPackageNames.forEachIndexed { _, agentPackageName ->
+                            val agentPackageState =
+                                filterPackageState(snapshot, agentPackageName, userId)
+                            if (agentPackageState != null) {
+                                this[agentPackageName] =
+                                    getAccessFlags(
+                                        agentPackageState.appId,
+                                        userId,
+                                        targetPackageState.appId,
+                                        userId,
+                                    )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

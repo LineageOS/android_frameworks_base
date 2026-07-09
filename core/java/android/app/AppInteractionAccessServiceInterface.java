@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.content.pm.SignedPackage;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Hide
@@ -47,13 +48,17 @@ public interface AppInteractionAccessServiceInterface {
     /** Set the agent allowlist */
     void setAgentAllowlist(@Nullable Set<SignedPackage> agentAllowlist);
 
-    /** @see AppInteractionManager#getValidAgents() */
+    /** @see AppInteractionManager#getAgents() */
     @NonNull
-    List<String> getValidAgents(int userId);
+    List<String> getAgentPackageNames(int userId);
 
-    /** @see AppInteractionManager#getValidTargets(String) () */
-    @NonNull
-    List<String> getValidTargets(int userId);
+    /** @see AppInteractionManager#getAgentAccessFlags() */
+    @Nullable
+    Map<String, Integer> getAgentAccessFlags(@NonNull String packageName, int userId);
+
+    /** @see AppInteractionManager#getTargetAccessFlags() */
+    @Nullable
+    Map<String, Integer> getTargetAccessFlags(@NonNull String packageName, int userId);
 
     /** Should be called whenever a user starts */
     void onUserStarting(int userId);
