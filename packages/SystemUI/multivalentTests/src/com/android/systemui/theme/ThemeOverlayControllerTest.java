@@ -52,7 +52,10 @@ import android.os.Handler;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
+
+import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode;
 
 import androidx.annotation.VisibleForTesting;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -101,6 +104,8 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
 
     @Rule
     public HardwareColorRule rule = new HardwareColorRule();
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private JavaAdapter mJavaAdapter;
@@ -141,6 +146,8 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
     private UiModeManager mUiModeManager;
     @Mock
     private ActivityManager mActivityManager;
+    @Mock
+    private HeadlessSystemUserMode mHeadlessSystemUserMode;
     @Captor
     private ArgumentCaptor<BroadcastReceiver> mBroadcastReceiver;
     @Captor
@@ -184,13 +191,14 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         when(mSystemProperties.get("ro.boot.hardware.color")).thenReturn(rule.color);
         // will try set hardware colors as boot ONLY if user is not set yet
         when(mDeviceProvisionedController.isCurrentUserSetup()).thenReturn(!rule.isTesting);
+        when(mHeadlessSystemUserMode.isHeadlessSystemUserMode()).thenReturn(false);
 
         mThemeOverlayController = new ThemeOverlayController(mContext,
                 mBroadcastDispatcher, mBgHandler, mMainExecutor, mBgExecutor, mThemeOverlayApplier,
                 mSecureSettings, mWallpaperManager, mUserManager, mDeviceProvisionedController,
                 mUserTracker, mDumpManager, mFeatureFlags, mResources, mWakefulnessLifecycle,
                 mJavaAdapter, mKeyguardTransitionInteractor, mUiModeManager, mUiModeManagerProvider,
-                mActivityManager, mSystemProperties) {
+                mActivityManager, mSystemProperties, mHeadlessSystemUserMode) {
             @VisibleForTesting
             protected boolean isNightMode() {
                 return false;
@@ -809,7 +817,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
                 mSecureSettings, mWallpaperManager, mUserManager, mDeviceProvisionedController,
                 mUserTracker, mDumpManager, mFeatureFlags, mResources, mWakefulnessLifecycle,
                 mJavaAdapter, mKeyguardTransitionInteractor, mUiModeManager, mUiModeManagerProvider,
-                mActivityManager, mSystemProperties) {
+                mActivityManager, mSystemProperties, mHeadlessSystemUserMode) {
             @VisibleForTesting
             protected boolean isNightMode() {
                 return false;
@@ -850,7 +858,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
                 mSecureSettings, mWallpaperManager, mUserManager, mDeviceProvisionedController,
                 mUserTracker, mDumpManager, mFeatureFlags, mResources, mWakefulnessLifecycle,
                 mJavaAdapter, mKeyguardTransitionInteractor, mUiModeManager, mUiModeManagerProvider,
-                mActivityManager, mSystemProperties) {
+                mActivityManager, mSystemProperties, mHeadlessSystemUserMode) {
             @VisibleForTesting
             protected boolean isNightMode() {
                 return false;
@@ -1037,6 +1045,37 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         ).setResourceValue(any(String.class), eq(TYPE_INT_COLOR_ARGB8), anyInt(), eq(null));
     }
 
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_NEUTRAL_SPACE)
+    public void neutralSpace_defersThemeEvaluationUntilUnlock() {
+        when(mResources.getBoolean(
+                com.android.internal.R.bool.config_useSystemUserVisualAppearanceUntilUnlocked))
+                .thenReturn(true);
+        when(mHeadlessSystemUserMode.isHeadlessSystemUserMode()).thenReturn(true);
+
+        // 1. Trigger onUserChanged (which gets deferred)
+        clearInvocations(mThemeOverlayApplier);
+        when(mUserManager.isUserUnlockingOrUnlocked(eq(UserHandle.of(USER_SECONDARY))))
+                .thenReturn(false);
+        when(mUserTracker.getUserId()).thenReturn(USER_SECONDARY);
+        mUserTrackerCallback.getValue().onUserChanged(USER_SECONDARY, mContext);
+        verify(mThemeOverlayApplier, never())
+                .applyCurrentUserOverlays(any(), any(), anyInt(), any(), any());
+
+
+        // 2. Trigger Intent.ACTION_USER_UNLOCKED broadcast for USER_SECONDARY
+        clearInvocations(mThemeOverlayApplier);
+        when(mUserManager.isUserUnlockingOrUnlocked(eq(UserHandle.of(USER_SECONDARY))))
+                .thenReturn(true);
+        Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, USER_SECONDARY);
+        mBroadcastReceiver.getValue().onReceive(null, intent);
+
+        // Verify theme overlays are applied for USER_SECONDARY
+        verify(mThemeOverlayApplier)
+                .applyCurrentUserOverlays(any(), any(), eq(USER_SECONDARY), any(), any());
+    }
+
     private enum TestColorSource {
         preset,
         home_wallpaper,
@@ -1055,6 +1094,4 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
     private String createJsonString(TestColorSource colorSource) {
         return createJsonString(colorSource, "A16B00", "TONAL_SPOT");
     }
-
-
 }
