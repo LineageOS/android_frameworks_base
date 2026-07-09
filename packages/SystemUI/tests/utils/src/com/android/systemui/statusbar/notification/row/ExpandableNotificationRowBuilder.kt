@@ -271,6 +271,7 @@ class ExpandableNotificationRowBuilder(
             NotificationOptimizedLinearLayoutFactory(),
             { Mockito.mock(NotificationViewFlipperFactory::class.java) },
             kosmos.notificationRowIconViewInflaterFactory,
+            kosmos.centralizedImageLayoutInflaterFactory,
         )
     }
 
@@ -280,13 +281,12 @@ class ExpandableNotificationRowBuilder(
     ): ExpandableNotificationRow {
         val children = ArrayList<NotificationEntry>()
         for (i in 0..<childCount) {
-            val childEntry =
-                kosmos.buildNotificationEntry {
-                    Notification.Builder(context, "channel")
-                        .setSmallIcon(R.drawable.ic_person)
-                        .setGroup("group")
-                    channel?.let { setChannel(channel) }
-                }
+            val childEntry = kosmos.buildNotificationEntry {
+                Notification.Builder(context, "channel")
+                    .setSmallIcon(R.drawable.ic_person)
+                    .setGroup("group")
+                channel?.let { setChannel(channel) }
+            }
             childEntry.row = createRow(childEntry)
             children.add(childEntry)
         }

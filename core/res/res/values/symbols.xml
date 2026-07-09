@@ -4245,6 +4245,8 @@
   <java-symbol type="style" name="Theme.DeviceDefault.Light.Autofill.Dialog" />
 
   <java-symbol type="dimen" name="notification_small_icon_size"/>
+  <java-symbol type="dimen" name="notification_compact_icon_circle_size"/>
+  <java-symbol type="dimen" name="notification_face_pile_avatar_size"/>
   <java-symbol type="dimen" name="notification_big_picture_max_height"/>
   <java-symbol type="dimen" name="notification_big_picture_max_width"/>
   <java-symbol type="dimen" name="notification_right_icon_size"/>

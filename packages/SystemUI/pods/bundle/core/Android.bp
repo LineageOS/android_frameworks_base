@@ -32,6 +32,7 @@ android_library {
         "com.android.systemui.dump_dagger",
         "com.android.systemui.graphics_dagger",
         "com.android.systemui.headline.ui_dagger",
+        "com.android.systemui.notifications.content.centralizedimageloader_dagger",
         "com.android.systemui.notifications.content.icon_dagger",
         "com.android.systemui.notifications.content.ui_dagger",
         "com.android.systemui.notifications.data_dagger",

@@ -46,6 +46,7 @@ java_library {
         "com.android.systemui.dump_testlib",
         "com.android.systemui.graphics_testlib",
         "com.android.systemui.headline.ui_testlib",
+        "com.android.systemui.notifications.content.centralizedimageloader_testlib",
         "com.android.systemui.notifications.content.icon_testlib",
         "com.android.systemui.notifications.content.ui_testlib",
         "com.android.systemui.notifications.data_testlib",
