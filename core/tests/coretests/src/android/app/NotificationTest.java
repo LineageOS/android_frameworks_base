@@ -183,6 +183,17 @@ public class NotificationTest {
     }
 
     @Test
+    public void toString_withCallStyle_includesCallType() {
+        PendingIntent hangUpIntent = createPendingIntent("hangUp");
+        Person person = new Person.Builder().setName("A Caller").build();
+        Notification n = new Notification.Builder(mContext, "test")
+                .setStyle(Notification.CallStyle.forOngoingCall(person, hangUpIntent))
+                .build();
+
+        assertThat(n.toString()).contains("template=android.app.Notification$CallStyle callType=2");
+    }
+
+    @Test
     public void testColorizedByPermission() {
         Notification n = new Notification.Builder(mContext, "test")
                 .setFlag(FLAG_CAN_COLORIZE, true)
