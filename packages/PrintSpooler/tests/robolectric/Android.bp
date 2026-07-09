@@ -44,8 +44,6 @@ android_robolectric_test {
         "mockito-kotlin2",
         "truth",
         "flag-junit",
-        "androidx.compose.ui_ui-test-junit4",
-        "androidx.compose.ui_ui-test-manifest",
     ],
     platform_apis: true,
     test_suites: ["general-tests"],
