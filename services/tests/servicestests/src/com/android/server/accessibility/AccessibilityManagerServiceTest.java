@@ -140,6 +140,7 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityWindowAttributes;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.IAccessibilityManager;
 import android.view.accessibility.IUserInitializationCompleteCallback;
 
@@ -4563,6 +4564,19 @@ public class AccessibilityManagerServiceTest {
 
         // Magnification connection SHOULD be requested because it routed to foreground user
         verify(mMockMagnificationConnectionManager).requestConnection(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void testGetActiveWindowId_concurrentUiAutomation_userNull_returnsUndefined() {
+        assertThat(mA11yms.getActiveWindowId(UserHandle.USER_NULL))
+                .isEqualTo(AccessibilityWindowInfo.UNDEFINED_WINDOW_ID);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void testA11yFocusOnlyInActiveWindow_concurrentUiAutomation_userNull_returnsFalse() {
+        assertFalse(mA11yms.accessibilityFocusOnlyInActiveWindow(UserHandle.USER_NULL));
     }
 
     private void flushBackgroundThread() {

@@ -2561,8 +2561,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      */
     // TODO: (multi-display) Make sure this works for multiple displays.
     public boolean getAccessibilityFocusClickPointInScreen(Point outPoint, @UserIdInt int userId) {
-        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
-        return getInteractionBridge(getCurrentUserId())
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return false;
+        }
+        return getInteractionBridge(targetUserId)
                 .getAccessibilityFocusClickPointInScreenNotLocked(outPoint);
     }
 
@@ -2577,8 +2580,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      */
     public boolean performActionOnAccessibilityFocusedItem(
             AccessibilityNodeInfo.AccessibilityAction action, @UserIdInt int userId) {
-        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
-        return getInteractionBridge(getCurrentUserId())
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return false;
+        }
+        return getInteractionBridge(targetUserId)
                 .performActionOnAccessibilityFocusedItemNotLocked(action);
     }
 
@@ -2588,9 +2594,12 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * @return {@code true} if focus is confined to active window.
      */
     public boolean accessibilityFocusOnlyInActiveWindow(@UserIdInt int userId) {
-        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return false;
+        }
         synchronized (mLock) {
-            return mA11yWindowManager.accessibilityFocusOnlyInActiveWindowLocked(mCurrentUserId);
+            return mA11yWindowManager.accessibilityFocusOnlyInActiveWindowLocked(targetUserId);
         }
     }
 
@@ -2619,8 +2628,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * Gets the active window ID for the given user.
      */
     public int getActiveWindowId(@UserIdInt int userId) {
-        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
-        return mA11yWindowManager.getActiveWindowId(mCurrentUserId);
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        }
+        return mA11yWindowManager.getActiveWindowId(targetUserId);
     }
 
     /**
