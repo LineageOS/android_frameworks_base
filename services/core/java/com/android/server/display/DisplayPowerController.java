@@ -1660,6 +1660,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 .getDisplayBrightnessStrategyName());
         mTempBrightnessEvent.setAutomaticBrightnessEnabled(
                 displayBrightnessState.getShouldUseAutoBrightness());
+        mTempBrightnessEvent.setStrategyFallbackReason(
+                displayBrightnessState.getStrategyFallbackReason());
         mTempBrightnessEvent.setSlowChange(slowChange);
         mTempBrightnessEvent.setRampSpeed(rampSpeed);
         if (mDisplayWhiteBalanceController != null) {

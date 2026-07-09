@@ -104,6 +104,9 @@ public class AutomaticBrightnessStrategy implements DisplayBrightnessStrategy{
     // want to re-evaluate the auto-brightness state
     private boolean mIsConfigured;
 
+    private @BrightnessReason.FallbackReason int mAutoBrightnessDisabledReason =
+            BrightnessReason.FALLBACK_REASON_NONE;
+
     private Injector mInjector;
 
     private DisplayManagerFlags mDisplayManagerFlags;
@@ -174,6 +177,29 @@ public class AutomaticBrightnessStrategy implements DisplayBrightnessStrategy{
                 || mIsAutoBrightnessOverriddenInDoze)
                 && brightnessReason != BrightnessReason.REASON_OVERRIDE
                 && mAutomaticBrightnessController != null;
+
+        if (mIsAutoBrightnessEnabled) {
+            mAutoBrightnessDisabledReason = BrightnessReason.FALLBACK_REASON_NONE;
+        } else {
+            if (mAutomaticBrightnessController == null) {
+                mAutoBrightnessDisabledReason = BrightnessReason.FALLBACK_REASON_CONTROLLER_NULL;
+            } else if (brightnessReason == BrightnessReason.REASON_OVERRIDE) {
+                mAutoBrightnessDisabledReason =
+                        BrightnessReason.FALLBACK_REASON_BRIGHTNESS_OVERRIDE;
+            } else if (!shouldUseAutoBrightness() && !mIsAutoBrightnessOverriddenInDoze) {
+                mAutoBrightnessDisabledReason = BrightnessReason.FALLBACK_REASON_SETTINGS_DISABLED;
+            } else {
+                if (targetDisplayState == Display.STATE_OFF) {
+                    mAutoBrightnessDisabledReason = BrightnessReason.FALLBACK_REASON_DISPLAY_OFF;
+                } else if (policy == POLICY_DOZE && !allowAutoBrightnessWhileDozingConfig) {
+                    mAutoBrightnessDisabledReason = BrightnessReason.FALLBACK_REASON_DOZE_DISABLED;
+                } else {
+                    mAutoBrightnessDisabledReason =
+                            BrightnessReason.FALLBACK_REASON_DISPLAY_STATE_RESTRICTION;
+                }
+            }
+        }
+
         mAutoBrightnessDisabledDueToDisplayOff =
                 shouldUseAutoBrightness()
                 && !autoBrightnessEnabledScreenOn
@@ -371,6 +397,8 @@ public class AutomaticBrightnessStrategy implements DisplayBrightnessStrategy{
         writer.println("  mWasShortTermModelActive=" + mIsShortTermModelActive);
         writer.println("  mAutoBrightnessAdjustmentReasonsFlags="
                 + mAutoBrightnessAdjustmentReasonsFlags);
+        writer.println("  mAutoBrightnessDisabledReason="
+                + BrightnessReason.fallbackReasonToString(mAutoBrightnessDisabledReason));
     }
 
     @Override
@@ -395,6 +423,22 @@ public class AutomaticBrightnessStrategy implements DisplayBrightnessStrategy{
     @Override
     public int getReason() {
         return BrightnessReason.REASON_AUTOMATIC;
+    }
+
+    /**
+     * Returns the reason why auto-brightness is invalid or disabled.
+     */
+    public @BrightnessReason.FallbackReason int getReasonForInvalid() {
+        if (mAutomaticBrightnessController == null) {
+            return BrightnessReason.FALLBACK_REASON_CONTROLLER_NULL;
+        }
+        if (!mIsAutoBrightnessEnabled) {
+            return mAutoBrightnessDisabledReason;
+        }
+        if (!mAutomaticBrightnessController.hasValidAmbientLux()) {
+            return BrightnessReason.FALLBACK_REASON_INVALID_LUX;
+        }
+        return BrightnessReason.FALLBACK_REASON_NONE;
     }
 
     /**
