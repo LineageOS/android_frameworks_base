@@ -511,8 +511,10 @@ public class InternetDetailsContentController implements AccessPointController.A
         }
 
         boolean isLocked = isDeviceLocked();
-        boolean isHsu = isHeadlessSystemUser();
-        if (isLocked || isHsu) {
+        boolean hideAllWifiForHsu =
+                isHeadlessSystemUser()
+                && !com.android.systemui.Flags.qsWifiCommercialNetworking();
+        if (isLocked || hideAllWifiForHsu) {
             // When the device is locked or in login page.
             // Sub-Title: Unlock to view networks
             if (DEBUG) {

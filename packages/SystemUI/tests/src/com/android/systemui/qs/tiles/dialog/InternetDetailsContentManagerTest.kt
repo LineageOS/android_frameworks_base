@@ -18,6 +18,7 @@ package com.android.systemui.qs.tiles.dialog
 
 import android.content.Intent
 import android.graphics.drawable.Drawable
+import android.net.wifi.WifiInfo
 import android.os.Handler
 import android.os.fakeExecutorHandler
 import android.platform.test.annotations.DisableFlags
@@ -46,6 +47,7 @@ import com.android.settings.flags.Flags as SettingsFlags
 import com.android.settingslib.wifi.WifiEnterpriseRestrictionUtils
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -76,6 +78,7 @@ import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.spy
 import org.mockito.MockitoSession
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -885,6 +888,22 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING, Flags.FLAG_QS_WIFI_MULTIUSER)
+    fun onClickSeeMoreButton_clickSeeAll_hsu_verifExpandWifiList() {
+        whenever(internetDetailsContentController.isHeadlessSystemUser).thenReturn(true)
+        internetDetailsContentManager.hasSeeAllClicked = true
+        internetDetailsContentManager.updateContent(false)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            assertThat(seeAll!!.visibility).isEqualTo(View.GONE)
+            verify(internetAdapter).setShowAllWifi()
+        }
+    }
+
+    @Test
     fun onWifiScan_isScanTrue_setProgressBarAnimatingTrue() {
         val progressBar =
             contentView.requireViewById<android.widget.ProgressBar>(R.id.wifi_searching_progress)
@@ -1173,6 +1192,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
     fun updateContent_headlessSystemUser_hideWifiContent() {
         whenever(internetDetailsContentController.isHeadlessSystemUser).thenReturn(true)
 
@@ -1185,6 +1205,27 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             expect.that(connectedWifi!!.visibility).isEqualTo(View.GONE)
             expect.that(wifiList.visibility).isEqualTo(View.GONE)
             expect.that(seeAll!!.visibility).isEqualTo(View.GONE)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING, Flags.FLAG_QS_WIFI_MULTIUSER)
+    fun updateContent_hsu_withCommercialNetworking_showWifiContentWithoutAddNetwork() {
+        if (isInDialog) {
+            return
+        }
+        whenever(internetDetailsContentController.isHeadlessSystemUser).thenReturn(true)
+        internetDetailsContentManager.wifiEntriesCount = 2
+
+        internetDetailsContentManager.updateContent(false)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            expect.that(connectedWifi!!.visibility).isEqualTo(View.VISIBLE)
+            expect.that(wifiList.visibility).isEqualTo(View.VISIBLE)
+            addNetworkButton?.let { expect.that(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -1314,6 +1355,106 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         internetDetailsContentManager.internetDetailsCallback.dismissDialog()
 
         verify(dialog).dismiss()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun onAccessPointsChanged_hsu_filtersOutUnsavedEnterpriseNetworks() {
+        whenever(internetDetailsContentController.isHeadlessSystemUser).thenReturn(true)
+
+        val unsavedEapEntry =
+            mock<WifiEntry>().apply {
+                whenever(title).thenReturn("Unsaved EAP")
+                whenever(securityTypes).thenReturn(listOf(WifiInfo.SECURITY_TYPE_EAP))
+                whenever(isSaved).thenReturn(false)
+            }
+        val unsavedSuiteBEntry =
+            mock<WifiEntry>().apply {
+                whenever(title).thenReturn("Unsaved Suite-B")
+                whenever(securityTypes)
+                    .thenReturn(listOf(WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE_192_BIT))
+                whenever(isSaved).thenReturn(false)
+            }
+        val unsavedWpa3EntEntry =
+            mock<WifiEntry>().apply {
+                whenever(title).thenReturn("Unsaved WPA3 Ent")
+                whenever(securityTypes)
+                    .thenReturn(listOf(WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE))
+                whenever(isSaved).thenReturn(false)
+            }
+        val savedEapEntry =
+            mock<WifiEntry>().apply {
+                whenever(title).thenReturn("Saved EAP")
+                whenever(securityTypes).thenReturn(listOf(WifiInfo.SECURITY_TYPE_EAP))
+                whenever(isSaved).thenReturn(true)
+            }
+        val pskEntry =
+            mock<WifiEntry>().apply {
+                whenever(title).thenReturn("PSK Network")
+                whenever(securityTypes).thenReturn(listOf(WifiInfo.SECURITY_TYPE_PSK))
+                whenever(isSaved).thenReturn(false)
+            }
+        val wifiEntries =
+            mutableListOf(
+                unsavedEapEntry,
+                unsavedSuiteBEntry,
+                unsavedWpa3EntEntry,
+                savedEapEntry,
+                pskEntry,
+            )
+
+        val callback = internetDetailsContentManager.internetDetailsCallback
+        callback.onAccessPointsChanged(wifiEntries, null, false)
+        kosmos.fakeExecutor.runAllReady()
+        bgExecutor.runAllReady()
+
+        verify(internetAdapter)
+            .setWifiEntries(
+                argThat<List<WifiEntry>> { list ->
+                    list.size == 2 &&
+                        list.any { it.title == "Saved EAP" } &&
+                        list.any { it.title == "PSK Network" }
+                },
+                eq(2),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun onAccessPointsChanged_hsu_filteredEntriesUnderLimit_hidesSeeAll() {
+        whenever(internetDetailsContentController.isHeadlessSystemUser).thenReturn(true)
+        internetDetailsContentManager.connectedWifiEntry = null
+
+        // 4 raw entries (exceeds limit 3), but 2 are unsaved EAP (filtered out)
+        // Remaining: 2 entries (under limit 3)
+        val unsavedEapEntry1 =
+            mock<WifiEntry>().apply {
+                whenever(securityTypes).thenReturn(listOf(WifiInfo.SECURITY_TYPE_EAP))
+                whenever(isSaved).thenReturn(false)
+            }
+        val unsavedEapEntry2 =
+            mock<WifiEntry>().apply {
+                whenever(securityTypes).thenReturn(listOf(WifiInfo.SECURITY_TYPE_EAP))
+                whenever(isSaved).thenReturn(false)
+            }
+        val savedPskEntry =
+            mock<WifiEntry>().apply {
+                whenever(securityTypes).thenReturn(listOf(WifiInfo.SECURITY_TYPE_PSK))
+                whenever(isSaved).thenReturn(true)
+            }
+        val openEntry =
+            mock<WifiEntry>().apply {
+                whenever(securityTypes).thenReturn(listOf(WifiInfo.SECURITY_TYPE_OPEN))
+            }
+        val wifiEntries =
+            mutableListOf(unsavedEapEntry1, unsavedEapEntry2, savedPskEntry, openEntry)
+
+        val callback = internetDetailsContentManager.internetDetailsCallback
+        callback.onAccessPointsChanged(wifiEntries, null, true)
+        kosmos.fakeExecutor.runAllReady()
+        bgExecutor.runAllReady()
+
+        assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
     }
 
     companion object {
