@@ -31,7 +31,6 @@ import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
-import com.android.systemui.kairos.flatMap
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.mapValues
 import com.android.systemui.kairos.toColdConflatedFlow
@@ -83,11 +82,14 @@ constructor(
                 .map { ongoingActivityChip(it, notifCollection, activityStarter) }
         }
 
-    private val mediaChips: Flow<List<HeadlineChipItemViewModel>> =
+    private val mediaChips: Flow<Collection<HeadlineChipItemViewModel>> =
         buildSpec {
                 mediaChipsInteractor.chipsById
-                    .mapValues { (_, session) -> mediaChip(session) }
-                    .flatMap { it.values.combine() }
+                    // Show only if not heads-up alerting.
+                    .filterIncrementally { (_, chip) -> chip.map { !it.headsUpShowing } }
+                    .mapValues { (_, chip) -> mediaChip(chip) }
+                    .flattenStateIncrementally()
+                    .map { it.values }
             }
             .toColdConflatedFlow(kairosNetwork)
             .dumpWhileCollecting("mediaChips")
