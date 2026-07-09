@@ -286,8 +286,21 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                             },
                     )
                 }
-                .thenIf(isSnoozable) { Modifier.nestedScroll(snoozeScrollConnection) }
-                .scrollable(orientation = Orientation.Vertical, state = scrollableState),
+                .let { modifier ->
+                    if (Flags.notifFocusableWithQsOpen()) {
+                        modifier.thenIf(isSnoozable) {
+                            Modifier.nestedScroll(snoozeScrollConnection)
+                                .scrollable(
+                                    orientation = Orientation.Vertical,
+                                    state = scrollableState,
+                                )
+                        }
+                    } else {
+                        modifier
+                            .thenIf(isSnoozable) { Modifier.nestedScroll(snoozeScrollConnection) }
+                            .scrollable(orientation = Orientation.Vertical, state = scrollableState)
+                    }
+                },
         onMediaHunPlaced = { height -> mediaHunPlacedHeight = height },
     ) {
         if (mediaAlertVm != null) {
@@ -297,9 +310,7 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                 modifier =
                     Modifier.padding(
                             horizontal =
-                                dimensionResource(
-                                    id = R.dimen.notification_side_paddings_single
-                                )
+                                dimensionResource(id = R.dimen.notification_side_paddings_single)
                         )
                         .onPlaced { coords: LayoutCoordinates ->
                             val rawBounds = coords.rawBoundsInWindow()
@@ -307,9 +318,7 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                             mediaHunPlacedHeight = coords.size.height.toFloat()
                         }
                         .onUnplaced { mediaAlertVm.setBounds(null) }
-                        .mediaHunSwipeToDismiss(
-                            onDismissed = { mediaAlertVm.onSwipeDismissed() }
-                        ),
+                        .mediaHunSwipeToDismiss(onDismissed = { mediaAlertVm.onSwipeDismissed() }),
             )
         }
     }
