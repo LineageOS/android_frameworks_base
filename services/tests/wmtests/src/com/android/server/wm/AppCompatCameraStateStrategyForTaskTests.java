@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.compat.testing.PlatformCompatChangeRule;
 import android.platform.test.annotations.Presubmit;
@@ -90,6 +91,27 @@ public class AppCompatCameraStateStrategyForTaskTests extends WindowTestsBase {
             robot.maybeNotifyPolicyCameraOpened(CAMERA_ID_1);
 
             robot.checkIsCameraOpened(true);
+        });
+    }
+
+    @Test
+    public void testGetActiveCameraAppInfos_returnsCorrectInfos() {
+        runTestScenario((robot) -> {
+            robot.addPolicyThatCanClose();
+
+            // Initially empty
+            robot.assertActiveCameraAppInfosCount(0);
+
+            // Open camera 1
+            robot.assertCorrectCameraAppInfoOnCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
+            robot.maybeNotifyPolicyCameraOpened(CAMERA_ID_1);
+            robot.assertActiveCameraAppInfosCount(1);
+            robot.assertActiveCameraAppInfosContains(CAMERA_ID_1, TEST_PACKAGE_1);
+
+            // Close camera 1
+            robot.assertCorrectCameraAppInfoOnCameraClosed(CAMERA_ID_1);
+            robot.maybeNotifyPolicyCameraClosed(CAMERA_ID_1);
+            robot.assertActiveCameraAppInfosCount(0);
         });
     }
 
@@ -233,6 +255,26 @@ public class AppCompatCameraStateStrategyForTaskTests extends WindowTestsBase {
 
         private void checkCameraOpenedCalledForCanClosePolicy(int times) {
             assertEquals(times, mFakePolicyCanClose.mOnCameraOpenedCounter);
+        }
+
+        private void assertActiveCameraAppInfosCount(int expectedCount) {
+            assertEquals(expectedCount, getCameraStateStrategy().getActiveCameraAppInfos().size());
+        }
+
+        private void assertActiveCameraAppInfosContains(@NonNull String cameraId,
+                @NonNull String packageName) {
+            final ArraySet<CameraAppInfo> activeCameras =
+                    getCameraStateStrategy().getActiveCameraAppInfos();
+            boolean found = false;
+            for (int i = 0; i < activeCameras.size(); i++) {
+                final CameraAppInfo info = activeCameras.valueAt(i);
+                if (info.mCameraId.equals(cameraId) && info.mPackageName.equals(packageName)) {
+                    found = true;
+                    break;
+                }
+            }
+            assertTrue("CameraAppInfo with ID " + cameraId + " and package " + packageName
+                    + " not found in active cameras", found);
         }
 
         private void assertReportsCloseStatusOnCameraClose(@NonNull String cameraId) {
