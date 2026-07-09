@@ -1120,3 +1120,10 @@ flag {
   description: "Policy streamlining for the WIFI_LOCAL_ONLY_HOTSPOT API."
   bug: "519901795"
 }
+
+flag {
+  name: "xdr_reporting_enabled"
+  namespace: "enterprise"
+  description: "Enables XDR reporting feature in DevicePolicyManagerService."
+  bug: "489599556"
+}
