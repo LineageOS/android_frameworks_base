@@ -804,11 +804,6 @@ public final class PowerManagerService extends SystemService
         @Override
         public void onDisplayRemoved(int displayId) {
             mNotifier.clearScreenTimeoutPolicyListeners(displayId);
-
-            if (Flags.lockOnPowerGroupDisconnect()) {
-                return;
-            }
-            tryToLockNow();
         }
 
         @Override
@@ -869,10 +864,6 @@ public final class PowerManagerService extends SystemService
                     return;
                 }
                 onPowerGroupEventLocked(DISPLAY_GROUP_REMOVED, mPowerGroups.get(groupId));
-
-                if (!Flags.lockOnPowerGroupDisconnect()) {
-                    return;
-                }
                 tryToLockNow();
             }
         }
