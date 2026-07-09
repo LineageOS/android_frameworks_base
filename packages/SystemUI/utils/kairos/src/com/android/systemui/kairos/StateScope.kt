@@ -1064,6 +1064,17 @@ interface StateScope : TransactionScope {
         )
 
     /**
+     * Returns an [Incremental] that reflects the state of the original [Incremental], but updates
+     * entries to contain the current value of the [State] held by associated entry in the original.
+     */
+    fun <K, V> Incremental<K, State<V>>.flattenStateIncrementally(): Incremental<K, V> =
+        flattenStateIncrementally(
+            nameTag("Incremental.flattenStateIncrementally")
+                .toNameData("Incremental.flattenStateIncrementally"),
+            this,
+        )
+
+    /**
      * Returns an [Incremental] that reflects the state of the original [Incremental], but also adds
      * / removes entries based on the [State] returned from applying [transform] to the original's
      * entries.
@@ -1604,6 +1615,15 @@ internal fun <A, Z> StateScope.combineTransactionally(
     states: Iterable<State<A>>,
     transform: TransactionScope.(List<A>) -> Z,
 ): State<Z> = mapTransactionally(nameData, states.combine(nameData + "combinedToList"), transform)
+
+internal fun <K, V> StateScope.flattenStateIncrementally(
+    nameData: NameData,
+    incremental: Incremental<K, State<V>>,
+): Incremental<K, V> =
+    applyStateIncrementally(
+        nameData,
+        incremental.mapValues(nameData + "wrapMaybe") { (_, v) -> v.map { maybeOf(it) } },
+    )
 
 internal fun <K, V> StateScope.applyStateIncrementally(
     nameData: NameData,

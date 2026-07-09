@@ -241,4 +241,54 @@ class IncrementalStateTests {
         // The new value (10) of the new inner state should be contained in the incremental.
         assertEquals(listOf(emptyMap(), mapOf("c" to 10)), results)
     }
+
+    @Test
+    fun testFlattenStateIncrementally() = kairosTest { network ->
+        val stateA = MutableState(1)
+        val stateB = MutableState(2)
+        val patchEmitter = MutableEvents<MapPatch<String, State<Int>>>()
+        val results = mutableListOf<Map<String, Int>>()
+
+        activateSpec(network) {
+            val incremental =
+                patchEmitter.foldStateMapIncrementally(
+                    initialValues = mapOf("a" to stateA, "b" to stateB)
+                )
+            val flattened = incremental.flattenStateIncrementally()
+            flattened.observeSync { results.add(it) }
+        }
+        runCurrent()
+        assertEquals(listOf(mapOf("a" to 1, "b" to 2)), results)
+
+        // 1. Update inner state value of an existing key
+        stateA.setValue(10)
+        runCurrent()
+        assertEquals(listOf(mapOf("a" to 1, "b" to 2), mapOf("a" to 10, "b" to 2)), results)
+
+        // 2. Add a new key via structural update (outer update)
+        val stateC = MutableState(3)
+        patchEmitter.emit(mapOf("c" to maybeOf(stateC)))
+        runCurrent()
+        assertEquals(
+            listOf(
+                mapOf("a" to 1, "b" to 2),
+                mapOf("a" to 10, "b" to 2),
+                mapOf("a" to 10, "b" to 2, "c" to 3),
+            ),
+            results,
+        )
+
+        // 3. Remove a key via structural update
+        patchEmitter.emit(mapOf("b" to maybeOf()))
+        runCurrent()
+        assertEquals(
+            listOf(
+                mapOf("a" to 1, "b" to 2),
+                mapOf("a" to 10, "b" to 2),
+                mapOf("a" to 10, "b" to 2, "c" to 3),
+                mapOf("a" to 10, "c" to 3),
+            ),
+            results,
+        )
+    }
 }
