@@ -89,9 +89,7 @@ public class TrustTokenManagerService extends SystemService {
     private static final int MAX_TOKEN_NUM_PER_TYPE = 20000;
     private static final int LOW_INVENTORY_THRESHOLD = 10;
     private static final int MASTER_KEY_INCARNATION_BYTES = 8;
-
-    @VisibleForTesting
-    static final long SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS = Duration.ofDays(183).toMillis();
+    private static final Duration SYSTEM_UP_TO_DATE_THRESHOLD = Duration.ofDays(183);
 
     private final Context mContext;
     private final Stub mBinder;
@@ -217,7 +215,7 @@ public class TrustTokenManagerService extends SystemService {
         private final ReadWriteLock mMasterKeyLock = new ReentrantReadWriteLock();
         private final Lock mMasterKeyReadLock = mMasterKeyLock.readLock();
         private TrustAnchor mTrustAnchor;
-        private long mTrustAnchorUpdatedAtMillis = 0;
+        private Instant mTrustAnchorUpdatedAt = Instant.EPOCH;
         private final ReadWriteLock mTrustAnchorLock = new ReentrantReadWriteLock();
         private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
         private boolean mAuthorityFallback = false;
@@ -641,8 +639,7 @@ public class TrustTokenManagerService extends SystemService {
                             + HexFormat.of().formatHex(mDatabase.getMasterKeyIncarnation()));
             fout.println("hasTrustAnchor: " + (mTrustAnchor != null));
             fout.println("systemTime: " + Instant.ofEpochMilli(mClock.currentTimeMillis()));
-            fout.println(
-                    "trustAnchorUpdatedAt: " + Instant.ofEpochMilli(mTrustAnchorUpdatedAtMillis));
+            fout.println("trustAnchorUpdatedAt: " + mTrustAnchorUpdatedAt);
             fout.println("canVerifyTokens: " + canVerifyTokens());
             fout.println("authorityFallback: " + mAuthorityFallback);
             fout.println(
@@ -711,7 +708,7 @@ public class TrustTokenManagerService extends SystemService {
             mTrustAnchorLock.writeLock().lock();
             TrustAnchor oldAnchor = mTrustAnchor;
             mTrustAnchor = newAnchor;
-            mTrustAnchorUpdatedAtMillis = configuration.getUpdatedAt().toEpochMilli();
+            mTrustAnchorUpdatedAt = configuration.getUpdatedAt();
             mTrustAnchorLock.writeLock().unlock();
             if (oldAnchor != null) {
                 oldAnchor.close();
@@ -722,8 +719,9 @@ public class TrustTokenManagerService extends SystemService {
         @GuardedBy("mTrustAnchorReadLock")
         private TrustAnchor getTrustAnchor() throws TrustTokenUnavailableException {
             if (mTrustAnchor == null
-                    || mTrustAnchorUpdatedAtMillis + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS
-                            < mClock.currentTimeMillis()) {
+                    || mTrustAnchorUpdatedAt
+                            .plus(SYSTEM_UP_TO_DATE_THRESHOLD)
+                            .isBefore(Instant.ofEpochMilli(mClock.currentTimeMillis()))) {
                 throw new TrustTokenUnavailableException(
                         TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR,
                         "missing trust anchor");
@@ -742,14 +740,17 @@ public class TrustTokenManagerService extends SystemService {
         }
 
         private boolean isOnDeviceKeyUpToDate(TrustConfiguration configuration) {
-            int keyTimestamp =
-                    mContext.getResources()
+            Instant deviceKeysTimestamp =
+                    Instant.ofEpochSecond(
+                            mContext.getResources()
                                     .getInteger(
-                                            R.integer.vendor_required_trust_token_roots_timestamp)
-                            * 1000;
-            return Math.min(configuration.getUpdatedAt().toEpochMilli(), mClock.currentTimeMillis())
-                            - keyTimestamp
-                    <= SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS;
+                                            R.integer.vendor_required_trust_token_roots_timestamp));
+            Instant deviceKeysUpToDateUntil = deviceKeysTimestamp.plus(SYSTEM_UP_TO_DATE_THRESHOLD);
+            // Use both the configuration update time and the system clock, in case the system
+            // clock is inaccurate.
+            return deviceKeysUpToDateUntil.isAfter(configuration.getUpdatedAt())
+                    || deviceKeysUpToDateUntil.isAfter(
+                            Instant.ofEpochMilli(mClock.currentTimeMillis()));
         }
 
         private void addTrustTokens(@NonNull List<TrustTokenKey> keys, @NonNull List<byte[]> tokens)

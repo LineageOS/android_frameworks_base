@@ -138,8 +138,6 @@ public final class TrustTokenManagerServiceTest {
                     "batch-hash".getBytes(), "signature".getBytes(), List.of());
     private static final String DATABASE_NAME = "trust_token_test";
     private static final String MASTER_KEY_PREFIX = "trust_token_test_";
-    static final long SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS =
-            TrustTokenManagerService.SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS;
 
     @Rule
     public TestableContext mContext =
@@ -473,9 +471,9 @@ public final class TrustTokenManagerServiceTest {
 
     @Test
     public void refillTokens_useDeviceKeyWhenBothTimestampAreRecent() throws Exception {
-        when(mClock.currentTimeMillis()).thenReturn(200000L);
+        when(mClock.currentTimeMillis()).thenReturn(1783598542000L);
         mContext.getOrCreateTestableResources()
-                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
+                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1778299342);
         mContext.getOrCreateTestableResources()
                 .addOverride(
                         R.array.vendor_required_trust_token_roots,
@@ -485,7 +483,7 @@ public final class TrustTokenManagerServiceTest {
                         .addRootKey(ROOT_KEY_1)
                         .addRootKey(ROOT_KEY_2)
                         .addIntermediateCertificate(testdata("root_1_intermediate_1"))
-                        .setUpdatedAt(Instant.ofEpochMilli(300000))
+                        .setUpdatedAt(Instant.ofEpochMilli(1783483342000L))
                         .build(),
                 List.of(TRUST_TOKEN_1));
         mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
@@ -496,9 +494,9 @@ public final class TrustTokenManagerServiceTest {
 
     @Test
     public void refillTokens_useDeviceKeyWhenOnlyDeviceClockIsRecent() throws Exception {
-        when(mClock.currentTimeMillis()).thenReturn(200000L);
+        when(mClock.currentTimeMillis()).thenReturn(1783598542000L);
         mContext.getOrCreateTestableResources()
-                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
+                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1778299342);
         mContext.getOrCreateTestableResources()
                 .addOverride(
                         R.array.vendor_required_trust_token_roots,
@@ -508,8 +506,7 @@ public final class TrustTokenManagerServiceTest {
                         .addRootKey(ROOT_KEY_1)
                         .addRootKey(ROOT_KEY_2)
                         .addIntermediateCertificate(testdata("root_1_intermediate_1"))
-                        .setUpdatedAt(
-                                Instant.ofEpochMilli(300000 + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS))
+                        .setUpdatedAt(Instant.ofEpochMilli(9783483342000L))
                         .build(),
                 List.of(TRUST_TOKEN_1));
         mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
@@ -520,9 +517,11 @@ public final class TrustTokenManagerServiceTest {
 
     @Test
     public void refillTokens_useDeviceKeyWhenServerTimeIsRecent() throws Exception {
-        when(mClock.currentTimeMillis()).thenReturn(200000L + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS);
+        // This needs to be no later than the configuration updatedAt plus
+        // SYSTEM_UP_TO_DATE_THRESHOLD.
+        when(mClock.currentTimeMillis()).thenReturn(1794110543000L);
         mContext.getOrCreateTestableResources()
-                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
+                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1778299342);
         mContext.getOrCreateTestableResources()
                 .addOverride(
                         R.array.vendor_required_trust_token_roots,
@@ -532,7 +531,7 @@ public final class TrustTokenManagerServiceTest {
                         .addRootKey(ROOT_KEY_1)
                         .addRootKey(ROOT_KEY_2)
                         .addIntermediateCertificate(testdata("root_1_intermediate_1"))
-                        .setUpdatedAt(Instant.ofEpochMilli(300000))
+                        .setUpdatedAt(Instant.ofEpochMilli(1783483342000L))
                         .build(),
                 List.of(TRUST_TOKEN_1));
         mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
@@ -543,9 +542,9 @@ public final class TrustTokenManagerServiceTest {
 
     @Test
     public void refillTokens_doNotUseDeviceKey() throws Exception {
-        when(mClock.currentTimeMillis()).thenReturn(200000L + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS);
+        when(mClock.currentTimeMillis()).thenReturn(1783598542000L);
         mContext.getOrCreateTestableResources()
-                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 100);
+                .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1762574542);
         mContext.getOrCreateTestableResources()
                 .addOverride(
                         R.array.vendor_required_trust_token_roots,
@@ -554,8 +553,7 @@ public final class TrustTokenManagerServiceTest {
                 new TrustConfiguration.Builder()
                         .addRootKey(ROOT_KEY_1)
                         .addIntermediateCertificate(testdata("root_1_intermediate_1"))
-                        .setUpdatedAt(
-                                Instant.ofEpochMilli(300000 + SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS))
+                        .setUpdatedAt(Instant.ofEpochMilli(1783483342000L))
                         .build(),
                 List.of(TRUST_TOKEN_1));
         mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
