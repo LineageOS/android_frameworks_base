@@ -52,7 +52,7 @@ constructor(
             .map { effects ->
                 ButtonViewModel(
                     isActive = effects.studioQualityMic,
-                    icon = Icon.Resource(R.drawable.gs_mic_detect_auto, null),
+                    icon = Icon.Resource(R.drawable.ic_voice_selection, null),
                     label = context.getString(R.string.av_studio_quality_mic),
                 )
             }
