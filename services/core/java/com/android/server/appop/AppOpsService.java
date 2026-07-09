@@ -732,7 +732,8 @@ public class AppOpsService extends IAppOpsService.Stub {
             return new OpEntry(
                     op,
                     mAppOpsCheckingService.getPackageMode(
-                            this.packageName, this.op, UserHandle.getUserId(this.uid)),
+                            this.packageName, this.op, UserHandle.getUserId(this.uid),
+                            isPccUidAndPccOnlyFlagEnabled(this.uid)),
                     attributionEntries);
         }
 
@@ -753,7 +754,8 @@ public class AppOpsService extends IAppOpsService.Stub {
             return new OpEntry(
                     op,
                     mAppOpsCheckingService.getPackageMode(
-                            this.packageName, this.op, UserHandle.getUserId(this.uid)),
+                            this.packageName, this.op, UserHandle.getUserId(this.uid),
+                            isPccUidAndPccOnlyFlagEnabled(this.uid)),
                     attributionEntries);
         }
 
@@ -1336,7 +1338,8 @@ public class AppOpsService extends IAppOpsService.Stub {
         }
 
         SparseIntArray packageModes =
-                mAppOpsCheckingService.getNonDefaultPackageModes(packageName, userId);
+                mAppOpsCheckingService.getNonDefaultPackageModes(packageName, userId,
+                        isPccUidAndPccOnlyFlagEnabled(uid));
         for (int k = 0; k < packageModes.size(); k++) {
             int code = packageModes.keyAt(k);
 
@@ -1562,7 +1565,8 @@ public class AppOpsService extends IAppOpsService.Stub {
                 int userId = UserHandle.getUserId(uid);
                 for (String packageName : uidPackageNames) {
                     SparseBooleanArray packageForegroundOps =
-                            mAppOpsCheckingService.getForegroundOps(packageName, userId);
+                            mAppOpsCheckingService.getForegroundOps(packageName, userId,
+                            isPccUidAndPccOnlyFlagEnabled(uid));
                     for (int i = 0; i < packageForegroundOps.size(); i++) {
                         foregroundOps.put(packageForegroundOps.keyAt(i), true);
                     }
@@ -1606,7 +1610,8 @@ public class AppOpsService extends IAppOpsService.Stub {
                                     if (mAppOpsCheckingService.getPackageMode(
                                                     op.packageName,
                                                     op.op,
-                                                    UserHandle.getUserId(op.uid))
+                                                    UserHandle.getUserId(op.uid),
+                                                    isPccUidAndPccOnlyFlagEnabled(op.uid))
                                             == AppOpsManager.MODE_FOREGROUND) {
                                         mHandler.sendMessage(PooledLambda.obtainMessage(
                                                 AppOpsService::notifyOpChanged,
@@ -2509,11 +2514,13 @@ public class AppOpsService extends IAppOpsService.Stub {
             Op op = getOpLocked(code, uid, packageName, null, false, pvr.bypass, /* edit */ true);
             if (op != null) {
                 if (mAppOpsCheckingService.getPackageMode(
-                                op.packageName, op.op, UserHandle.getUserId(op.uid))
+                                op.packageName, op.op, UserHandle.getUserId(op.uid),
+                                isPccUidAndPccOnlyFlagEnabled(op.uid))
                         != mode) {
                     previousMode =
                             mAppOpsCheckingService.getPackageMode(
-                                    op.packageName, op.op, UserHandle.getUserId(op.uid));
+                                    op.packageName, op.op, UserHandle.getUserId(op.uid),
+                                    isPccUidAndPccOnlyFlagEnabled(op.uid));
                     mIgnoredCallback = permissionPolicyCallback;
                     mAppOpsCheckingService.setPackageMode(op.packageName, op.op, mode,
                             UserHandle.getUserId(op.uid));
@@ -2746,7 +2753,8 @@ public class AppOpsService extends IAppOpsService.Stub {
                                     mAppOpsCheckingService.getPackageMode(
                                             curOp.packageName,
                                             curOp.op,
-                                            UserHandle.getUserId(curOp.uid));
+                                            UserHandle.getUserId(curOp.uid),
+                                            isPccUidAndPccOnlyFlagEnabled(curOp.uid));
                             int newMode = isPackageOpGrantedByRole(packageName, uidState.uid,
                                     curOp.op) ? MODE_ALLOWED : AppOpsManager.opToDefaultMode(
                                     curOp.op);
@@ -3101,7 +3109,8 @@ public class AppOpsService extends IAppOpsService.Stub {
             var packageMode = mAppOpsCheckingService.getPackageMode(
                     op.packageName,
                     op.op,
-                    UserHandle.getUserId(op.uid));
+                    UserHandle.getUserId(op.uid),
+                    isPccUidAndPccOnlyFlagEnabled(op.uid));
             return raw ? packageMode :
                     evaluateForegroundMode(
                         /* uid= */ uid,
@@ -3152,7 +3161,8 @@ public class AppOpsService extends IAppOpsService.Stub {
             }
 
             int rawPackageMode = mAppOpsCheckingService.getPackageMode(packageName, switchCode,
-                    UserHandle.getUserId(uid));
+                    UserHandle.getUserId(uid),
+                    isPccUidAndPccOnlyFlagEnabled(uid));
             return raw ? rawPackageMode : evaluateForegroundMode(uid, switchCode, rawPackageMode);
         }
     }
@@ -3510,7 +3520,8 @@ public class AppOpsService extends IAppOpsService.Stub {
                                 mAppOpsCheckingService.getPackageMode(
                                         switchOp.packageName,
                                         switchOp.op,
-                                        UserHandle.getUserId(switchOp.uid)));
+                                        UserHandle.getUserId(switchOp.uid),
+                                        isPccUidAndPccOnlyFlagEnabled(switchOp.uid)));
                 if (mode != AppOpsManager.MODE_ALLOWED) {
                     if (DEBUG) Slog.d(TAG, "noteOperation: reject #" + mode + " for code "
                             + switchCode + " (" + code + ") uid " + uid + " package "
@@ -4129,7 +4140,8 @@ public class AppOpsService extends IAppOpsService.Stub {
                                 mAppOpsCheckingService.getPackageMode(
                                         switchOp.packageName,
                                         switchOp.op,
-                                        UserHandle.getUserId(switchOp.uid)));
+                                        UserHandle.getUserId(switchOp.uid),
+                                        isPccUidAndPccOnlyFlagEnabled(switchOp.uid)));
                 if (mode != AppOpsManager.MODE_ALLOWED
                         && (!startIfModeDefault || mode != MODE_DEFAULT)) {
                     if (DEBUG) {
@@ -4261,7 +4273,8 @@ public class AppOpsService extends IAppOpsService.Stub {
                                 mAppOpsCheckingService.getPackageMode(
                                         switchOp.packageName,
                                         switchOp.op,
-                                        UserHandle.getUserId(switchOp.uid)));
+                                        UserHandle.getUserId(switchOp.uid),
+                                        isPccUidAndPccOnlyFlagEnabled(switchOp.uid)));
                 if (mode != AppOpsManager.MODE_ALLOWED
                         && (!startIfModeDefault || mode != MODE_DEFAULT)) {
                     if (DEBUG) {
@@ -6860,9 +6873,9 @@ public class AppOpsService extends IAppOpsService.Stub {
                                     for (int opi = 0; !hasMode && opi < ops.size(); opi++) {
                                         final Op op = ops.valueAt(opi);
                                         if (mAppOpsCheckingService.getPackageMode(
-                                                        op.packageName,
-                                                        op.op,
-                                                        UserHandle.getUserId(op.uid))
+                                                op.packageName, op.op,
+                                                UserHandle.getUserId(op.uid),
+                                                isPccUidAndPccOnlyFlagEnabled(op.uid))
                                                 == dumpMode) {
                                             hasMode = true;
                                         }
@@ -6915,10 +6928,10 @@ public class AppOpsService extends IAppOpsService.Stub {
                             }
                             if (dumpMode >= 0
                                     && dumpMode
-                                            != mAppOpsCheckingService.getPackageMode(
-                                                    op.packageName,
-                                                    op.op,
-                                                    UserHandle.getUserId(op.uid))) {
+                                    != mAppOpsCheckingService.getPackageMode(
+                                            op.packageName, op.op,
+                                            UserHandle.getUserId(op.uid),
+                                            isPccUidAndPccOnlyFlagEnabled(op.uid))) {
                                 continue;
                             }
                             if (!printedPackage) {
@@ -6931,9 +6944,9 @@ public class AppOpsService extends IAppOpsService.Stub {
                             pw.print(
                                     AppOpsManager.modeToName(
                                             mAppOpsCheckingService.getPackageMode(
-                                                    op.packageName,
-                                                    op.op,
-                                                    UserHandle.getUserId(op.uid))));
+                                                    op.packageName, op.op,
+                                                    UserHandle.getUserId(op.uid),
+                                                    isPccUidAndPccOnlyFlagEnabled(op.uid))));
                             final int switchOp = AppOpsManager.opToSwitch(opCode);
                             if (switchOp != opCode) {
                                 pw.print(" / switch ");
@@ -6943,9 +6956,10 @@ public class AppOpsService extends IAppOpsService.Stub {
                                         switchObj == null
                                                 ? AppOpsManager.opToDefaultMode(switchOp)
                                                 : mAppOpsCheckingService.getPackageMode(
-                                                        switchObj.packageName,
-                                                        switchObj.op,
-                                                        UserHandle.getUserId(switchObj.uid));
+                                                        switchObj.packageName, switchObj.op,
+                                                        UserHandle.getUserId(switchObj.uid),
+                                                        isPccUidAndPccOnlyFlagEnabled(
+                                                                switchObj.uid));
                                 pw.print("="); pw.print(AppOpsManager.modeToName(mode));
                             }
                             pw.println("): ");
@@ -7061,7 +7075,8 @@ public class AppOpsService extends IAppOpsService.Stub {
             }
             final int mode =
                     mAppOpsCheckingService.getPackageMode(
-                            op.packageName, op.op, UserHandle.getUserId(op.uid));
+                            op.packageName, op.op, UserHandle.getUserId(op.uid),
+                            isPccUidAndPccOnlyFlagEnabled(op.uid));
             if (mode != MODE_ALLOWED && mode != MODE_FOREGROUND) {
                 continue;
             }
