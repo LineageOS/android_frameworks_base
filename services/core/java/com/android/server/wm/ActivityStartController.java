@@ -29,6 +29,7 @@ import static android.os.FactoryTest.FACTORY_TEST_LOW_LEVEL;
 import static com.android.server.wm.ActivityStarter.Request.DEFAULT_INTENT_CREATOR_UID;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.window.flags.Flags.removeActivityStarterObjectPool;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -143,6 +144,10 @@ public class ActivityStartController {
     }
     void onExecutionComplete(ActivityStarter starter) {
         mInExecution = false;
+        if (removeActivityStarterObjectPool()) {
+            mLastStarter = starter;
+            return;
+        }
         if (mLastStarter == null) {
             mLastStarter = mFactory.obtain();
         }
