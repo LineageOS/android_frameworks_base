@@ -55,7 +55,6 @@ internal fun JavaFile.Builder.add(
  * public class SomePolicyGroupPolicies {
  *     static {
  *         GeneratedPolicyMetadata.addPolicySupplier("android.app.admin.metadata.SomePolicyGroupPolicies", () -> List.of(
- *             new BooleanPolicyMetadata(...),
  *             new IntegerPolicyMetadata(...)
  *         ));
  *     }
@@ -112,7 +111,8 @@ object Generator {
     internal fun generatePolicyMetadata(policy: PolicyMetadata): CodeBlock =
         when (policy.typeSpecificMetadata.typeMetadataCase) {
             TypeMetadataCase.ENUM_METADATA -> generateEnumPolicyMetadata(policy)
-            TypeMetadataCase.BOOLEAN_METADATA -> generateBooleanPolicyMetadata(policy)
+            TypeMetadataCase.BOOLEAN_METADATA ->
+                throw IllegalArgumentException("Boolean policies are not supported")
             TypeMetadataCase.INTEGER_METADATA -> generateIntegerPolicyMetadata(policy)
             TypeMetadataCase.LONG_METADATA -> generateLongPolicyMetadata(policy)
             TypeMetadataCase.STRING_METADATA -> generateStringPolicyMetadata(policy)
@@ -246,9 +246,11 @@ object Generator {
                     generateMostRestrictiveResolutionMechanism(
                         metadata.resolutionMechanism.mostRestrictive.mostToLeastRestrictiveList
                     )
+
                 EnumResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
                 EnumResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
                     CodeBlock.of("new \$T()", notCoexistableType)
+
                 EnumResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
                     throw IllegalArgumentException("Resolution mechanism not set")
             }
@@ -272,27 +274,6 @@ object Generator {
                 .add(")")
                 .build()
         }
-    }
-
-    // Returns a CodeBlock containing `new BooleanPolicyMetadata(<...>)`
-    private fun generateBooleanPolicyMetadata(
-        policy: PolicyMetadata,
-        policyId: CodeBlock = policy.getPolicyIdCodeBlock(),
-    ): CodeBlock = BooleanGenerator(policy, policyId).generate()
-
-    class BooleanGenerator(val policy: PolicyMetadata, val policyId: CodeBlock) {
-        private val booleanPolicyMetadataType =
-            ClassName.get(METADATA_PACKAGE, "BooleanPolicyMetadata")
-
-        fun generate() =
-            CodeBlock.builder()
-                .add("new \$T(\n", booleanPolicyMetadataType)
-                .indent()
-                .addPolicyArguments(policy, policyId)
-                .add("\n")
-                .unindent()
-                .add(")")
-                .build()
     }
 
     private fun generateIntegerPolicyMetadata(
@@ -341,6 +322,7 @@ object Generator {
                 IntegerResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
                 IntegerResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
                     CodeBlock.of("new \$T()", notCoexistableType)
+
                 IntegerResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
                     throw IllegalArgumentException("Resolution mechanism not set")
             }
@@ -391,6 +373,7 @@ object Generator {
                 LongResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
                 LongResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
                     CodeBlock.of("new \$T()", notCoexistableType)
+
                 LongResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
                     throw IllegalArgumentException("Resolution mechanism not set")
             }
@@ -449,6 +432,7 @@ object Generator {
             when (metadata.resolutionMechanism.mechanismCase) {
                 StringResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET,
                 StringResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
+
                 StringResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
                     CodeBlock.of("new \$T()", notCoexistableType)
             }
@@ -484,6 +468,7 @@ object Generator {
                 // The resolution mechanism will be absent for `list of packages` policies.
                 PackageResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET,
                 PackageResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
+
                 PackageResolutionMechanismProto.MechanismCase.NOT_COEXISTABLE ->
                     CodeBlock.of("new \$T()", notCoexistableType)
             }
@@ -526,6 +511,7 @@ object Generator {
             return when (metadata.resolutionMechanism.mechanismCase) {
                 ListResolutionMechanismProto.MechanismCase.UNION ->
                     generateListUnionResolutionMechanism(elementType)
+
                 ListResolutionMechanismProto.MechanismCase.CUSTOM -> CodeBlock.of("null")
                 ListResolutionMechanismProto.MechanismCase.MECHANISM_NOT_SET ->
                     throw IllegalArgumentException("Resolution mechanism not set")
@@ -557,12 +543,16 @@ object Generator {
             return when (listMetadata.listElementMetadataCase) {
                 ListElementMetadataCase.ENUM_METADATA ->
                     generateEnumPolicyMetadata(policy, listMetadata.enumMetadata, policyId)
+
                 ListElementMetadataCase.INTEGER_METADATA ->
                     generateIntegerPolicyMetadata(policy, policyId, listMetadata.integerMetadata)
+
                 ListElementMetadataCase.STRING_METADATA ->
                     generateStringPolicyMetadata(policy, listMetadata.stringMetadata, policyId)
+
                 ListElementMetadataCase.PACKAGE_METADATA ->
                     generatePackagePolicyMetadata(policy, policyId)
+
                 ListElementMetadataCase.LISTELEMENTMETADATA_NOT_SET ->
                     throw IllegalArgumentException("List Element type specific metadata unset")
             }
@@ -572,11 +562,14 @@ object Generator {
             when (listMetadata.listElementMetadataCase) {
                 ListElementMetadataCase.ENUM_METADATA ->
                     ClassName.get(Integer::class.javaObjectType)
+
                 ListElementMetadataCase.INTEGER_METADATA ->
                     ClassName.get(Integer::class.javaObjectType)
+
                 ListElementMetadataCase.STRING_METADATA -> ClassName.get(String::class.java)
                 ListElementMetadataCase.PACKAGE_METADATA ->
                     ClassName.get("android.app.admin", "PackageIdentifier")
+
                 ListElementMetadataCase.LISTELEMENTMETADATA_NOT_SET ->
                     throw IllegalArgumentException("List Element type specific metadata unset")
             }

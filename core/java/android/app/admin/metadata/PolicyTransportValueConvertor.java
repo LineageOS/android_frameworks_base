@@ -35,25 +35,6 @@ import java.util.List;
  */
 @Hide
 public abstract class PolicyTransportValueConvertor<T> {
-    private static final PolicyTransportValueConvertor<Boolean> BOOLEAN_CONVERTOR =
-            new PolicyTransportValueConvertor<>() {
-                @Override
-                @NonNull
-                public PolicyValueTransport toTransport(@NonNull Boolean value) {
-                    return PolicyValueTransport.booleanField(value);
-                }
-
-                @NonNull
-                @Override
-                public Boolean fromTransport(@NonNull PolicyValueTransport transport) {
-                    if (transport.getTag() != PolicyValueTransport.booleanField) {
-                        throw new IllegalArgumentException(
-                                "Policy value " + transport + " is not a boolean");
-                    }
-
-                    return transport.getBooleanField();
-                }
-            };
     private static final PolicyTransportValueConvertor<Long> LONG_CONVERTOR =
             new PolicyTransportValueConvertor<>() {
                 @Override
@@ -194,7 +175,6 @@ public abstract class PolicyTransportValueConvertor<T> {
         // Cast is safe since metadata already checked the type when building.
         return (PolicyTransportValueConvertor<T>)
                 switch (metadata) {
-                    case BooleanPolicyMetadata m -> BOOLEAN_CONVERTOR;
                     case IntegerPolicyMetadata m -> INTEGER_CONVERTOR;
                     case LongPolicyMetadata m -> LONG_CONVERTOR;
                     case EnumPolicyMetadata m -> INTEGER_CONVERTOR;
