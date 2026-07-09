@@ -45,3 +45,9 @@ flag {
     bug: "515223292"
 }
 
+flag {
+    name: "new_print_preview"
+    namespace: "printing"
+    description: "Use the new print preview activity."
+    bug: "532272264"
+}
