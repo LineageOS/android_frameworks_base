@@ -12198,6 +12198,17 @@ public final class Settings {
                 "on_device_intelligence_idle_timeout_ms";
 
         /**
+         * Timeout to be used to automatically disconnect the configured remote
+         * {@link android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService}
+         * session. A value of -1 represents to never unbind.
+         *
+         * @hide
+         */
+        @Hide
+        public static final String ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS =
+                "on_device_intelligence_gateway_session_timeout_ms";
+
+        /**
          * Timeout to be used for unbinding to the configured remote
          * {@link android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService} if there
          * are no requests in the queue. A value of -1 represents to never unbind.
