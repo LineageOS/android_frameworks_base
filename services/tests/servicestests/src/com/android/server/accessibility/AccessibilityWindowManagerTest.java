@@ -257,7 +257,7 @@ public class AccessibilityWindowManagerTest {
         mWindows.get(Display.DEFAULT_DISPLAY).get(
                 DEFAULT_FOCUSED_INDEX + 1).getWindowInfo().focused = true;
 
-        mA11yWindowManager.onTouchInteractionStart();
+        mA11yWindowManager.onTouchInteractionStart(Display.DEFAULT_DISPLAY);
         setTopFocusedWindowAndDisplay(Display.DEFAULT_DISPLAY, DEFAULT_FOCUSED_INDEX + 1);
         onAccessibilityWindowsChanged(Display.DEFAULT_DISPLAY, SEND_ON_WINDOW_CHANGES);
 
@@ -817,7 +817,7 @@ public class AccessibilityWindowManagerTest {
         assertThat(currentActiveWindowId, is(not(eventWindowId)));
 
         final int noUse = 0;
-        mA11yWindowManager.onTouchInteractionStart();
+        mA11yWindowManager.onTouchInteractionStart(Display.DEFAULT_DISPLAY);
         mA11yWindowManager.updateActiveAndAccessibilityFocusedWindowLocked(USER_SYSTEM_ID,
                 eventWindowId,
                 noUse,
@@ -1046,7 +1046,7 @@ public class AccessibilityWindowManagerTest {
         assertThat(currentActiveWindowId, is(not(eventWindowId)));
 
         final int noUse = 0;
-        mA11yWindowManager.onTouchInteractionStart();
+        mA11yWindowManager.onTouchInteractionStart(Display.DEFAULT_DISPLAY);
         mA11yWindowManager.updateActiveAndAccessibilityFocusedWindowLocked(USER_SYSTEM_ID,
                 eventWindowId,
                 noUse,
@@ -1056,7 +1056,7 @@ public class AccessibilityWindowManagerTest {
         // AccessibilityEventSender is invoked after active window changed. Reset it.
         Mockito.reset(mMockA11yEventSender);
 
-        mA11yWindowManager.onTouchInteractionEnd();
+        mA11yWindowManager.onTouchInteractionEnd(Display.DEFAULT_DISPLAY);
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(2))
@@ -1100,7 +1100,7 @@ public class AccessibilityWindowManagerTest {
         assertThat(mA11yWindowManager.getFocusedWindowId(AccessibilityNodeInfo.FOCUS_INPUT),
                 is(defaultFocusWindowId));
 
-        mA11yWindowManager.onTouchInteractionStart();
+        mA11yWindowManager.onTouchInteractionStart(Display.DEFAULT_DISPLAY);
         mA11yWindowManager.updateActiveAndAccessibilityFocusedWindowLocked(USER_SYSTEM_ID,
                 newFocusWindowId,
                 noUse,
@@ -1115,7 +1115,7 @@ public class AccessibilityWindowManagerTest {
         assertThat(mA11yWindowManager.getFocusedWindowId(
                 AccessibilityNodeInfo.FOCUS_ACCESSIBILITY), is(newFocusWindowId));
 
-        mA11yWindowManager.onTouchInteractionEnd();
+        mA11yWindowManager.onTouchInteractionEnd(Display.DEFAULT_DISPLAY);
         mHandler.sendLastMessage();
         verify(mockNewFocusConnection).clearAccessibilityFocus();
     }

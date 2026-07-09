@@ -45,6 +45,7 @@ import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.UserHandle;
 import android.util.DisplayMetrics;
 import android.util.Slog;
 import android.view.Display;
@@ -274,7 +275,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
 
         // Go to initial state.
         mState.clear();
-        mAms.onTouchInteractionEnd();
+        mAms.onTouchInteractionEnd(mDisplayId);
     }
 
     @Override
@@ -402,7 +403,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
             Slog.i(LOG_TAG, "Double tap. event="
                     + event + ";rawEvent=" + rawEvent + ";policyFlags=" + policyFlags);
         }
-        mAms.onTouchInteractionEnd();
+        mAms.onTouchInteractionEnd(mDisplayId);
         // Remove pending event deliveries.
         if (Flags.sendHoverExitOnGestureInterruption()) {
             cancelPendingHoverEvents(policyFlags);
@@ -427,8 +428,10 @@ public class TouchExplorer extends BaseEventStreamTransformation
         }
         mSendTouchInteractionEndDelayed.cancel();
         // Try to use the standard accessibility API to click
+        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
+        final int userId = UserHandle.USER_CURRENT;
         if (!mAms.performActionOnAccessibilityFocusedItem(
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)) {
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK, userId)) {
             Slog.e(LOG_TAG, "ACTION_CLICK failed. Dispatching motion events to simulate click.");
             if (event != null && rawEvent != null) {
                 mDispatcher.clickWithTouchEvents(event, rawEvent, policyFlags);
@@ -555,7 +558,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
      * first finger touching the screen.
      */
     private void handleActionDown(MotionEvent event, MotionEvent rawEvent, int policyFlags) {
-        mAms.onTouchInteractionStart();
+        mAms.onTouchInteractionStart(mDisplayId);
         // If we still have not notified the user for the last
         // touch, we figure out what to do. If were waiting
         // we resent the delayed callback and wait again.
@@ -846,7 +849,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         if (mState.isServiceDetectingGestures() && mState.isTouchInteracting()) {
             mAms.sendMotionEventToListeningServices(rawEvent);
         }
-        mAms.onTouchInteractionEnd();
+        mAms.onTouchInteractionEnd(mDisplayId);
         final int pointerId = event.getPointerId(event.getActionIndex());
         final int pointerIdBits = (1 << pointerId);
         if (mSendHoverEnterAndMoveDelayed.isPending()) {
@@ -1066,7 +1069,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                     mDispatcher.sendMotionEvent(
                             event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
                 }
-                mAms.onTouchInteractionEnd();
+                mAms.onTouchInteractionEnd(mDisplayId);
                 // Announce the end of a new touch interaction.
                 mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
 
@@ -1095,7 +1098,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                         event, event.getAction(), rawEvent, ALL_POINTER_ID_BITS, policyFlags);
 
                 // Announce the end of a the touch interaction.
-                mAms.onTouchInteractionEnd();
+                mAms.onTouchInteractionEnd(mDisplayId);
                 mDispatcher.clear();
                 mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
 
@@ -1109,7 +1112,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
     }
 
     private void endGestureDetection(boolean interactionEnd) {
-        mAms.onTouchInteractionEnd();
+        mAms.onTouchInteractionEnd(mDisplayId);
 
         // Announce the end of the gesture recognition.
         mDispatcher.sendAccessibilityEvent(TYPE_GESTURE_DETECTION_END);

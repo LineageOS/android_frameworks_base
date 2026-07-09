@@ -1866,7 +1866,8 @@ public class AccessibilityWindowManager {
      * Callbacks from AccessibilityManagerService when touch explorer turn on and
      * motion down detected.
      */
-    public void onTouchInteractionStart() {
+    public void onTouchInteractionStart(int displayId) {
+        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
         synchronized (mLock) {
             getUserWindowsStateLocked(mAccessibilityUserManager.getCurrentUserIdLocked())
                     .mTouchInteractionInProgress = true;
@@ -1877,7 +1878,8 @@ public class AccessibilityWindowManager {
      * Callbacks from AccessibilityManagerService when touch explorer turn on and
      * gesture or motion up detected.
      */
-    public void onTouchInteractionEnd() {
+    public void onTouchInteractionEnd(int displayId) {
+        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
         synchronized (mLock) {
             final int userId = mAccessibilityUserManager.getCurrentUserIdLocked();
             final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
@@ -1894,7 +1896,7 @@ public class AccessibilityWindowManager {
             setActiveWindowLocked(userId, userWindowsState.mTopFocusedWindowId);
             if (oldActiveWindow != userWindowsState.mActiveWindowId
                     && userWindowsState.mAccessibilityFocusedWindowId == oldActiveWindow
-                    && accessibilityFocusOnlyInActiveWindowLocked()) {
+                    && accessibilityFocusOnlyInActiveWindowLocked(userId)) {
                 clearAccessibilityFocusLocked(userId, oldActiveWindow);
             }
         }
@@ -2221,7 +2223,8 @@ public class AccessibilityWindowManager {
     // This inspection happens when the user interaction is ended.
     // Note that to allow a service to work across windows,
     // we have to allow accessibility focus stay in any of them.
-    boolean accessibilityFocusOnlyInActiveWindowLocked() {
+    boolean accessibilityFocusOnlyInActiveWindowLocked(@UserIdInt int userId) {
+        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
         return !isTrackingWindowsLocked();
     }
 
