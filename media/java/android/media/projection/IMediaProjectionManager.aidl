@@ -257,6 +257,12 @@ interface IMediaProjectionManager {
      * When launched, the built-in system component configured on this device for screen recording
      * handles the request and generates the output video.
      *
+     * <p>If a screen recording session is already active, subsequent requests will be rejected
+     * immediately. The final outcome (e.g., saved or cancelled) is delivered asynchronously via
+     * the completion {@link PendingIntent} provided in {@code config}.
+     *
+     * <p>The calling application must be running in the foreground when invoking this method.
+     *
      * @param config Configuration for the screen recording session to be started.
      */
     void startScreenRecorder(in ScreenRecordingConfig config);
