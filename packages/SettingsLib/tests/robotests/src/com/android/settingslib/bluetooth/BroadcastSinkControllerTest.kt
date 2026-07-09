@@ -221,6 +221,7 @@ class BroadcastSinkControllerTest {
             ArgumentCaptor.forClass(LocalBluetoothProfileManager.ServiceListener::class.java)
         controller = BroadcastSinkController(context, profileManager)
         controller.registerCallback(callback) // Register callback BEFORE service connection
+        controller.startMonitoring()
 
         verify(profileManager).addServiceListener(serviceListenerCaptor.capture())
         serviceListener = serviceListenerCaptor.value

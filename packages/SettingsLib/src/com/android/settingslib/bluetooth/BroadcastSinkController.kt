@@ -97,6 +97,7 @@ constructor(
 
     private var isSinkCallbackRegistered = false
     private var isAssistantCallbackRegistered = false
+    private var isMonitoring = false
 
     private var isSearching = false
     private var targetSourceFound = false
@@ -257,7 +258,9 @@ constructor(
                         mainHandler.post { callbacks.forEach { it.onSinkProfileConnected() } }
                     }
                 }
-                registerAssistantCallback()
+                if (synchronized(lock) { isMonitoring }) {
+                    registerAssistantCallback()
+                }
             }
 
             override fun onServiceDisconnected() {
@@ -472,12 +475,34 @@ constructor(
                 }
             }
         }
-        captioningManager?.addCaptioningChangeListener(captioningListener)
-        registerAssistantCallback()
+    }
+
+    /** Starts monitoring system captioning and assistant state. */
+    open fun startMonitoring() {
+        Log.d(TAG, "startMonitoring()")
+        synchronized(lock) {
+            if (isMonitoring) return
+            isMonitoring = true
+            captioningManager?.addCaptioningChangeListener(captioningListener)
+            registerAssistantCallback()
+        }
+    }
+
+    /** Stops monitoring system captioning and assistant state. */
+    open fun stopMonitoring() {
+        Log.d(TAG, "stopMonitoring()")
+        synchronized(lock) {
+            if (!isMonitoring) return
+            isMonitoring = false
+            captioningManager?.removeCaptioningChangeListener(captioningListener)
+            unregisterAssistantCallback()
+            clearTargetSessionLocked()
+        }
     }
 
     /** Closes the profile proxy callback registrations. */
     open fun close() {
+        stopMonitoring()
         profileManager?.removeServiceListener(serviceListener)
         val sink = localLeBroadcastSink
         synchronized(lock) {
@@ -486,9 +511,6 @@ constructor(
                 isSinkCallbackRegistered = false
             }
         }
-        unregisterAssistantCallback()
-        captioningManager?.removeCaptioningChangeListener(captioningListener)
-        clearTargetSession()
         unregisterAudioPolicy()
     }
 
@@ -504,6 +526,10 @@ constructor(
 
     /** Reconcile whether to sync or unsync the local broadcast sink. */
     open fun reconcileLocalSinkState() {
+        if (!synchronized(lock) { isMonitoring }) {
+            Log.d(TAG, "reconcileLocalSinkState: Monitoring is inactive, ignoring.")
+            return
+        }
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { reconcileLocalSinkState() }
             return
