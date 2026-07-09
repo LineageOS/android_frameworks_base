@@ -454,6 +454,30 @@ public class Transitions implements RemoteCallable<Transitions>,
             addPlanner(mRotationPlanner);
             addPlanner(mMixpatchLegacyPlanner);
             addPlanner(sharedSurfacePlanner);
+
+            mHandlers.remove(mDefaultTransitionHandler);
+            // Add a fallback adapter to notify Mixpatcher if the legacy handlers did not consume
+            // the transition, allowing it to continue the planning phase.
+            mHandlers.add(0, new TransitionHandler(){
+                @Override
+                public boolean startAnimation(@NonNull IBinder transition,
+                        @NonNull TransitionInfo info,
+                        @NonNull SurfaceControl.Transaction startTransaction,
+                        @NonNull SurfaceControl.Transaction finishTransaction,
+                        @NonNull TransitionFinishCallback finishCallback) {
+                    mMixpatcher
+                            .setLegacySkipped(transition, mMixpatchLegacyPlanner, startTransaction);
+                    finishCallback.onTransitionFinished(null);
+                    return true;
+                }
+
+                @Nullable
+                @Override
+                public WindowContainerTransaction handleRequest(@NonNull IBinder transition,
+                        @NonNull TransitionRequestInfo request) {
+                    return null;
+                }
+            });
         } else {
             mMixpatcher = null;
             mActivityPlanner = null;
