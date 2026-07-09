@@ -38,14 +38,12 @@ import android.util.Slog;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.RingBuffer;
-import com.android.server.SystemServerInitThreadPool;
 import com.android.server.multisensory.logging.MultisensoryPlaybackRecord;
 import com.android.server.multisensory.playback.MultisensoryPlayerDefault;
 import com.android.server.multisensory.playback.MultisensoryRemotePlayerScope;
 import com.android.server.multisensory.repository.MultisensoryRepository;
 
 import java.util.Locale;
-import java.util.concurrent.Future;
 
 /**
  * The scope under which the {@link MultisensoryService} operates. It serves as an environment that
@@ -73,7 +71,6 @@ public class MultisensoryServiceScope {
     private final RingBuffer<MultisensoryPlaybackRecord> mRecords =
             new RingBuffer<>(() -> null, MultisensoryPlaybackRecord[]::new, 100);
 
-    @GuardedBy("mLock")
     private final MultisensoryPlayerDefault mDefaultPlayer;
 
     @GuardedBy("mLock")
@@ -125,38 +122,8 @@ public class MultisensoryServiceScope {
     /** Initialize the scope by initializing its internal variables */
     public void initialize(
             @NonNull Vibrator deviceVibrator,
-            @NonNull ContentResolver contentResolver,
-            boolean asyncLoadAudioResources) {
+            @NonNull ContentResolver contentResolver) {
         mRepository.initialize(deviceVibrator, contentResolver);
-        int[] tokens = MultisensoryManager.getMultisensoryTokens();
-        Runnable initRunnable =
-                () -> {
-                    for (int tokenConstant : tokens) {
-                        String audioEffect = mRepository.getSoundEffect(tokenConstant);
-                        if (audioEffect != null) {
-                            synchronized (mLock) {
-                                mDefaultPlayer.loadTokenSound(tokenConstant, audioEffect);
-                            }
-                        }
-                    }
-                };
-        if (asyncLoadAudioResources) {
-            // Attempt asynchronous loading, but load immediately if not possible
-            try {
-                Future<?> unused =
-                        SystemServerInitThreadPool.submit(initRunnable, TAG + ".initialize");
-            } catch (IllegalStateException e) {
-                Slog.w(
-                        TAG,
-                        "SystemServerInitThreadPool shut down, running initialization"
-                            + " synchronously",
-                        e);
-                initRunnable.run();
-            }
-        } else {
-            // Load right away
-            initRunnable.run();
-        }
     }
 
     private void onRemotePlayerDropped(long droppedPlayerId) {
@@ -290,7 +257,7 @@ public class MultisensoryServiceScope {
 
         if (playerUsed == null) {
             playerUsed = MultisensoryPlaybackRecord.PlayerType.DEFAULT;
-            playTokenInDefaultPlayer(tokenConstant, vibrationAttributes);
+            playTokenInDefaultPlayer(tokenConstant, vibrationAttributes, withAudio);
         }
 
         synchronized (mLock) {
@@ -306,7 +273,7 @@ public class MultisensoryServiceScope {
     private void playHapticsOnlyTokenInDefault(@MultisensoryManager.Token int token) {
         VibrationAttributes vibrationAttributes = getVibrationAttributesForToken(token);
         long playbackTimeStamp = System.currentTimeMillis();
-        playTokenInDefaultPlayer(token, vibrationAttributes);
+        playTokenInDefaultPlayer(token, vibrationAttributes, /* withAudio= */ false);
         synchronized (mLock) {
             MultisensoryPlaybackRecord record =
                     new MultisensoryPlaybackRecord(
@@ -351,11 +318,20 @@ public class MultisensoryServiceScope {
 
     private void playTokenInDefaultPlayer(
             @MultisensoryManager.Token int tokenConstant,
-            @NonNull VibrationAttributes vibrationAttributes) {
+            @NonNull VibrationAttributes vibrationAttributes,
+            boolean withAudio) {
         VibrationEffect vibrationEffect =
                 mRepository.getHapticEffect(tokenConstant).createSingleVibrationEffect();
+        String audioEffect = withAudio ? mRepository.getSoundEffect(tokenConstant) : null;
         if (vibrationEffect != null) {
-            mDefaultPlayer.play(tokenConstant, vibrationEffect, vibrationAttributes);
+            if (audioEffect == null) {
+                mDefaultPlayer.playHapticsOnly(tokenConstant, vibrationEffect, vibrationAttributes);
+            } else {
+                synchronized (mLock) {
+                    mDefaultPlayer.play(tokenConstant, vibrationEffect, vibrationAttributes,
+                            audioEffect);
+                }
+            }
         }
     }
 

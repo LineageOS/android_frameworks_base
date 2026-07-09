@@ -17,6 +17,7 @@ package com.android.server.multisensory.playback;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.os.Binder;
@@ -55,31 +56,37 @@ public final class MultisensoryPlayerDefault {
         mAudioAttributes = audioAttributes;
         mLocalService = LocalServices.getService(VibratorManagerInternal.class);
     }
+    /**
+     * Vibrates the device given multisensory token without performing permission checks.
+     */
+    public void playHapticsOnly(
+            @MultisensoryManager.Token int tokenConstant,
+            @NonNull VibrationEffect effect,
+            @NonNull VibrationAttributes attributes) {
+        if (mLocalService != null) {
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                String reason = "haptic effect for multisensory token " + tokenConstant;
+                mLocalService.vibrateWithoutPermissionCheck(
+                        mVibratorId, effect, attributes, reason, mBinderToken);
 
-    /** Load the resources of a sound asset for a token. */
-    public void loadTokenSound(
-            @MultisensoryManager.Token int tokenConstant, @NonNull String audioUri) {
-        try {
-            MediaPlayer player = new MediaPlayer();
-            player.setAudioAttributes(mAudioAttributes);
-            player.setDataSource(audioUri);
-            player.setOnPreparedListener(mediaPlayer -> {
-                mTokenMediaPlayers.put(tokenConstant, mediaPlayer);
-            });
-            player.prepareAsync();
-        } catch (Exception e) {
-            Slog.e(TAG, "Failed to prepare MediaPlayer for token " + tokenConstant, e);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        } else {
+            Slog.d(TAG, "Unable to play haptics-only effect for " + tokenConstant);
         }
     }
 
     /**
      * Vibrates the device and plays audio for a given multisensory token without performing
-     * permission checks.
+     * permission checks. This method is not thread safe and should be synchronized by the caller.
      */
     public void play(
             @MultisensoryManager.Token int tokenConstant,
             @NonNull VibrationEffect effect,
-            @NonNull VibrationAttributes attributes) {
+            @NonNull VibrationAttributes attributes,
+            @Nullable String audioUri) {
         if (mLocalService != null) {
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -89,14 +96,35 @@ public final class MultisensoryPlayerDefault {
                         mVibratorId, effect, attributes, reason, mBinderToken);
 
                 // Audio
-                MediaPlayer player = mTokenMediaPlayers.get(tokenConstant);
-                if (player != null) {
-                    if (mCurrentPlayer != null && mCurrentPlayer.isPlaying()) {
-                        mCurrentPlayer.pause();
+                if (audioUri != null) {
+                    MediaPlayer player = mTokenMediaPlayers.get(tokenConstant);
+                    if (player == null) {
+                        try {
+                            player = new MediaPlayer();
+                            player.setAudioAttributes(mAudioAttributes);
+                            player.setDataSource(audioUri);
+                            player.prepare();
+                            mTokenMediaPlayers.put(tokenConstant, player);
+                            if (mCurrentPlayer != null && mCurrentPlayer.isPlaying()) {
+                                mCurrentPlayer.pause();
+                            }
+                            player.seekTo(0);
+                            player.start();
+                            mCurrentPlayer = player;
+                        } catch (Exception e) {
+                            Slog.e(
+                                    TAG,
+                                    "Failed to prepare MediaPlayer for token " + tokenConstant,
+                                    e);
+                        }
+                    } else {
+                        if (mCurrentPlayer != null && mCurrentPlayer.isPlaying()) {
+                            mCurrentPlayer.pause();
+                        }
+                        player.seekTo(0);
+                        player.start();
+                        mCurrentPlayer = player;
                     }
-                    player.seekTo(0);
-                    player.start();
-                    mCurrentPlayer = player;
                 }
             } finally {
                 Binder.restoreCallingIdentity(identity);
