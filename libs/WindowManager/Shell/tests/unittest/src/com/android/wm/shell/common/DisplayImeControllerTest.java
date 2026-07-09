@@ -37,6 +37,7 @@ import static org.mockito.Mockito.when;
 import android.graphics.Insets;
 import android.graphics.Point;
 import android.os.Looper;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.view.IWindowManager;
 import android.view.InsetsSource;
 import android.view.InsetsSourceControl;
@@ -182,11 +183,30 @@ public class DisplayImeControllerTest extends ShellTestCase {
         mPerDisplay.setImeInputTargetRequestedVisibility(true, ImeTracker.Token.empty());
 
         // Control changed with a leash.
-        InsetsSourceControl control = new InsetsSourceControl(
-                ID_IME, ime(), mock(SurfaceControl.class), false, new Point(0, 0),
-                Insets.NONE);
-        mPerDisplay.insetsControlChanged(
-                insetsStateWithIme(true), new InsetsSourceControl[]{control});
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(true), insetsSourceControl());
+
+        // Verify animation started.
+        verify(mockPp)
+                .onImeStartPositioning(anyInt(), anyInt(), anyInt(), eq(true), anyBoolean(), any());
+    }
+
+    @RequiresFlagsEnabled(
+            android.view.inputmethod.Flags.FLAG_RESTART_DISPLAY_IME_ANIMATION_ON_LEASH_CHANGE)
+    @Test
+    public void insetsControlChanged_retryAnimationIfLeashChanged() {
+        Looper.prepare();
+
+        // Request IME visible. Animation won't start because no leash.
+        mPerDisplay.setImeInputTargetRequestedVisibility(true, ImeTracker.Token.empty());
+
+        // Control changed with a leash.
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(true), insetsSourceControl());
+
+        var mockPp = mock(DisplayImeController.ImePositionProcessor.class);
+        mDisplayImeController.addPositionProcessor(mockPp);
+
+        // Control changed with a different leash.
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(true), insetsSourceControl());
 
         // Verify animation started.
         verify(mockPp).onImeStartPositioning(anyInt(), anyInt(), anyInt(), eq(true), anyBoolean(),
