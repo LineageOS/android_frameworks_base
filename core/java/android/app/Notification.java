@@ -4562,6 +4562,10 @@ public class Notification implements Parcelable
         }
         sb.append(" template=");
         sb.append(extras.getString(Notification.EXTRA_TEMPLATE));
+        if (isStyle(CallStyle.class)) {
+            sb.append(" callType=");
+            sb.append(extras.getInt(EXTRA_CALL_TYPE));
+        }
         sb.append(")");
         return sb.toString();
     }
