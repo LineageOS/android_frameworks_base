@@ -26,9 +26,9 @@ import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
-import static android.app.Flags.nmContextualDisplayLaunch;
-import static android.app.Flags.refactorModesCode;
+import static android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON;
 import static android.app.Flags.FLAG_STATUS_BAR_SETTINGS;
+import static android.app.Flags.refactorModesCode;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
 import static android.app.Notification.EXTRA_MESSAGES;
 import static android.app.Notification.EXTRA_MESSAGING_PERSON;
@@ -392,7 +392,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 @SmallTest
 @RunWithLooper
@@ -22408,5 +22407,56 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         // Clean up settings callback to prevent polluting subsequent tests.
         // TODO(b/525763171): Move this to tearDown() once we can do so safely without Mockito pollution.
         mContext.getSettingsProvider().setOnChangeCallback(null);
+    }
+
+    @Test
+    @DisableFlags(FLAG_STATUS_BAR_AGENT_ICON)
+    public void testFixNotification_statusBarAgentIconOff_clearsAgentFlags() throws Exception {
+        doAnswer(unused -> true).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
+
+        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
+        n.setAgentInteractionFlags(
+                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+
+        mService.fixNotification(
+                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+
+        assertEquals(0, n.getAgentInteractionFlags());
+    }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_AGENT_ICON)
+    public void testFixNotification_statusBarAgentIconOn_callerIsAssistant_keepsAgentFlags()
+            throws Exception {
+        doAnswer(unused -> true).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
+
+        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
+        int flags =
+                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON;
+        n.setAgentInteractionFlags(flags);
+
+        mService.fixNotification(
+                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+
+        assertEquals(flags, n.getAgentInteractionFlags());
+    }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_AGENT_ICON)
+    public void testFixNotification_statusBarAgentIconOn_callerIsNotAssistant_clearsAgentFlags()
+            throws Exception {
+        doAnswer(unused -> false).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
+
+        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
+        n.setAgentInteractionFlags(
+                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+
+        mService.fixNotification(
+                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+
+        assertEquals(0, n.getAgentInteractionFlags());
     }
 }

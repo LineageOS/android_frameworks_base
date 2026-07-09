@@ -184,6 +184,18 @@ class NotificationIconsInteractorTest : SysuiTestCase() {
                 )
         }
     }
+
+    @Test
+    fun filteredEntrySet_noAgentTask() =
+        testScope.runTest {
+            // WHEN we filter with showAgentTask = false
+            val filteredSet by collectLastValue(underTest.filteredNotifSet(showAgentTask = false))
+
+            // THEN the suppressed notification is NOT in the filtered set
+            assertThat(filteredSet).comparingElementsUsing(byIconNotifKey).doesNotContain("notif8")
+            // AND the normal notification IS in the filtered set
+            assertThat(filteredSet).comparingElementsUsing(byIconNotifKey).contains("notif6")
+        }
 }
 
 @SmallTest

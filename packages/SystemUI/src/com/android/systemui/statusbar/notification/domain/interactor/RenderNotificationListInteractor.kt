@@ -21,6 +21,7 @@ import android.app.Notification.CallStyle.CALL_TYPE_ONGOING
 import android.app.Notification.CallStyle.CALL_TYPE_SCREENING
 import android.app.Notification.CallStyle.CALL_TYPE_UNKNOWN
 import android.app.Notification.EXTRA_CALL_TYPE
+import android.app.Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON
 import android.app.Notification.FLAG_ONGOING_EVENT
 import android.app.Notification.MessagingStyle
 import android.app.PendingIntent
@@ -226,9 +227,14 @@ private class ActiveNotificationsStoreBuilder(
             briefContent = notificationBriefContentModel,
             requestedPromotion = sbn.notification.isRequestPromotedOngoing,
             isScreenShareNotification = sbn.notification.isScreenShareNotification(),
+            isAgentTaskHidingStatusBarIcon = sbn.notification.isAgentTaskHidingStatusBarIcon(),
             notifStyle = notifStyle(sbn.notification),
         )
     }
+}
+
+private fun Notification.isAgentTaskHidingStatusBarIcon(): Boolean {
+    return (agentInteractionFlags and FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON) != 0
 }
 
 private fun Notification.isScreenShareNotification(): Boolean {
@@ -263,6 +269,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
     briefContent: NotificationBriefContentModel?,
     requestedPromotion: Boolean,
     isScreenShareNotification: Boolean,
+    isAgentTaskHidingStatusBarIcon: Boolean,
     notifStyle: NotifStyle?,
 ): ActiveNotificationModel {
     return individuals[key]?.takeIf {
@@ -294,6 +301,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             briefContent = briefContent,
             requestedPromotion = requestedPromotion,
             isScreenShareNotification = isScreenShareNotification,
+            isAgentTaskHidingStatusBarIcon = isAgentTaskHidingStatusBarIcon,
             style = notifStyle,
         )
     }
@@ -325,6 +333,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             briefContent = briefContent,
             requestedPromotion = requestedPromotion,
             isScreenShareNotification = isScreenShareNotification,
+            isAgentTaskHidingStatusBarIcon = isAgentTaskHidingStatusBarIcon,
             style = notifStyle,
         )
 }
@@ -357,6 +366,7 @@ private fun ActiveNotificationModel.isCurrent(
     briefContent: NotificationBriefContentModel?,
     requestedPromotion: Boolean,
     isScreenShareNotification: Boolean,
+    isAgentTaskHidingStatusBarIcon: Boolean,
     style: NotifStyle?,
 ): Boolean {
     return when {
@@ -389,6 +399,7 @@ private fun ActiveNotificationModel.isCurrent(
         briefContent != this.briefContent -> false
         requestedPromotion != this.requestedPromotion -> false
         isScreenShareNotification != this.isScreenShareNotification -> false
+        isAgentTaskHidingStatusBarIcon != this.isAgentTaskHidingStatusBarIcon -> false
         style != this.style -> false
         else -> true
     }
