@@ -23,6 +23,7 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowAnimationStyle">@null</item>
         <item name="textAppearanceInstallerAppLabel">@style/TextAppearance.PackageInstaller.AppLabel</item>
+        <item name="textAppearanceInstallerAppDevName">@style/TextAppearance.PackageInstaller.CustomMessage</item>
         <item name="textAppearanceInstallerCustomMessage">@style/TextAppearance.PackageInstaller.CustomMessage</item>
         <item name="textAppearanceInstallerKeepDataHeading">@style/TextAppearance.PackageInstaller.KeepData.Heading</item>
         <item name="textAppearanceInstallerKeepDataSubHeading">@style/TextAppearance.PackageInstaller.KeepData.SubHeading</item>
@@ -32,7 +33,9 @@
     <style name="Theme.AlertDialogActivity.Material" parent="@style/Theme.Material3.DayNight.Dialog.Alert">
         <item name="android:backgroundDimAmount">@dimen/alert_dialog_dim_amount</item>
         <item name="materialAlertDialogTheme">@style/Theme.MaterialAlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/Theme.PackageInstaller.BottomSheetDialog</item>
         <item name="textAppearanceInstallerAppLabel">@style/TextAppearance.PackageInstaller.Material.AppLabel</item>
+        <item name="textAppearanceInstallerAppDevName">@style/TextAppearance.PackageInstaller.Material.CustomMessage</item>
         <item name="textAppearanceInstallerCustomMessage">@style/TextAppearance.PackageInstaller.Material.CustomMessage</item>
         <item name="textAppearanceInstallerKeepDataHeading">@style/TextAppearance.PackageInstaller.Material.KeepData.Heading</item>
         <item name="textAppearanceInstallerKeepDataSubHeading">@style/TextAppearance.PackageInstaller.Material.KeepData.SubHeading</item>
@@ -54,5 +57,28 @@
         parent="@style/Theme.AlertDialogActivity">
     </style>
 
+    <style name="Theme.PackageInstaller.BottomSheetDialog" parent="Theme.Material3.DayNight.BottomSheetDialog">
+        <item name="colorPrimary">#495f8b</item>
+        <item name="colorOnPrimary">#f9f8ff</item>
+        <item name="colorSurfaceContainerLow">#f2f3fc</item>
+        <item name="colorSurfaceContainerHigh">#f9f9ff</item>
+        <item name="colorOutlineVariant">#afb1bc</item>
+        <item name="colorOnSurface">#2f323b</item>
+        <item name="colorOnSurfaceVariant">#5c5f68</item>
+        <item name="bottomSheetStyle">@style/Widget.PackageInstaller.BottomSheet</item>
+    </style>
+
+    <style name="Widget.PackageInstaller.BottomSheet" parent="Widget.Material3.BottomSheet">
+        <item name="backgroundTint">#f2f3fc</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.PackageInstaller.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearance.PackageInstaller.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
 
 </resources>
