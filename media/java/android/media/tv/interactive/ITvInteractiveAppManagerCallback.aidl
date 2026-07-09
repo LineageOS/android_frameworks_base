@@ -16,6 +16,7 @@
 
 package android.media.tv.interactive;
 
+import android.graphics.Bitmap;
 import android.media.tv.interactive.OperatorAppServiceInfo;
 import android.media.tv.interactive.TvInteractiveAppServiceInfo;
 import android.os.Bundle;
@@ -30,6 +31,8 @@ oneway interface ITvInteractiveAppManagerCallback {
     void onInteractiveAppServiceUpdated(in String iAppServiceId);
     void onTvInteractiveAppServiceInfoUpdated(in TvInteractiveAppServiceInfo tvIAppInfo);
     void onStateChanged(in String iAppServiceId, int type, int state, int err);
-    void onOperatorAppPackageStatus(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+    void onNotifyOperatorAppPackageStatus(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
             int status, in Bundle extra);
+    void onSendOperatorAppIcon(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+            in Bitmap icon);
 }

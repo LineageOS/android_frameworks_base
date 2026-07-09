@@ -31,6 +31,7 @@ import android.app.ActivityManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.media.PlaybackParams;
@@ -173,6 +174,26 @@ public abstract class TvInteractiveAppService extends Service {
      * @see #PLAYBACK_COMMAND_TYPE_STOP
      */
     public static final int COMMAND_PARAMETER_VALUE_STOP_MODE_FREEZE = 2;
+
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = "VIDEO_BOUND_TARGET_", value = {
+            VIDEO_BOUND_TARGET_DISPLAY,
+            VIDEO_BOUND_TARGET_SOURCE
+    })
+    public @interface VideoBoundTarget {}
+
+    /**
+     * Video bound target: display.
+     */
+    @Hide
+    public static final int VIDEO_BOUND_TARGET_DISPLAY = 1;
+
+    /**
+     * Video bound target: source.
+     */
+    @Hide
+    public static final int VIDEO_BOUND_TARGET_SOURCE = 2;
 
     /**
      * Playback command parameter: stop mode.
@@ -390,6 +411,11 @@ public abstract class TvInteractiveAppService extends Service {
             public void requestOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo) {
                 onRequestOperatorAppPackageStatus(opAppInfo);
             }
+
+            @Override
+            public void requestOperatorAppIcon(OperatorAppServiceInfo opAppInfo, Bundle extra) {
+                onRequestOperatorAppIcon(opAppInfo, extra);
+            }
         };
         return tvIAppServiceBinder;
     }
@@ -430,6 +456,23 @@ public abstract class TvInteractiveAppService extends Service {
         args.arg3 = extra;
         mServiceHandler
                 .obtainMessage(ServiceHandler.DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS, args)
+                .sendToTarget();
+    }
+
+    /**
+     * Sends Operator App icon to the system.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param icon      The icon bitmap.
+     */
+    @Hide
+    public final void sendOperatorAppIcon(@NonNull OperatorAppServiceInfo opAppInfo,
+            @NonNull Bitmap icon) {
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = opAppInfo;
+        args.arg2 = icon;
+        mServiceHandler
+                .obtainMessage(ServiceHandler.DO_SEND_OPERATOR_APP_ICON, args)
                 .sendToTarget();
     }
 
@@ -500,6 +543,17 @@ public abstract class TvInteractiveAppService extends Service {
      */
     @Hide
     public void onRequestOperatorAppPackageStatus(@NonNull OperatorAppServiceInfo opAppInfo) {
+    }
+
+    /**
+     * Called when Operator App icon is requested.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param extra     The extra information.
+     */
+    @Hide
+    public void onRequestOperatorAppIcon(@NonNull OperatorAppServiceInfo opAppInfo,
+            @Nullable Bundle extra) {
     }
 
     /**
@@ -1617,6 +1671,8 @@ public abstract class TvInteractiveAppService extends Service {
 
         /**
          * Sets broadcast video bounds.
+         *
+         * @param rect the video bounds.
          */
         @CallSuper
         public void setVideoBounds(@NonNull Rect rect) {
@@ -1633,6 +1689,61 @@ public abstract class TvInteractiveAppService extends Service {
                         }
                     } catch (RemoteException e) {
                         Log.w(TAG, "error in setVideoBounds", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Sets broadcast video bounds on both source and display.
+         *
+         * @param sourceBound  the source bound of the video.
+         * @param displayBound the display bound of the video.
+         */
+        @Hide
+        @CallSuper
+        public void setVideoBounds(@NonNull Rect sourceBound, @NonNull Rect displayBound) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "setVideoBounds (sourceBound=" + sourceBound
+                                    + ", displayBound=" + displayBound + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onSetVideoBoundsSourceDisplay(
+                                    sourceBound, displayBound);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in setVideoBounds", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests the bounds of the current video.
+         *
+         * @param target the target video bounds.
+         */
+        @Hide
+        @CallSuper
+        public void requestCurrentVideoBounds(@VideoBoundTarget int target) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestCurrentVideoBounds (target=" + target + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestCurrentVideoBoundsWithTarget(target);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestCurrentVideoBounds", e);
                     }
                 }
             });
@@ -3208,6 +3319,7 @@ public abstract class TvInteractiveAppService extends Service {
         private static final int DO_NOTIFY_SESSION_CREATED = 2;
         private static final int DO_NOTIFY_RTE_STATE_CHANGED = 3;
         private static final int DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS = 4;
+        private static final int DO_SEND_OPERATOR_APP_ICON = 5;
 
         private void broadcastRteStateChanged(int type, int state, int error) {
             int n = mCallbacks.beginBroadcast();
@@ -3221,18 +3333,42 @@ public abstract class TvInteractiveAppService extends Service {
             mCallbacks.finishBroadcast();
         }
 
-        private void broadcastOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo,
+        private void broadcastNotifyOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo,
                 int status, Bundle extra) {
             int n = mCallbacks.beginBroadcast();
             try {
                 for (int i = 0; i < n; i++) {
                     try {
-                        mCallbacks.getBroadcastItem(i).onOperatorAppPackageStatus(opAppInfo, status,
-                                extra);
+                        mCallbacks.getBroadcastItem(i).onNotifyOperatorAppPackageStatus(
+                                opAppInfo, status, extra);
                     } catch (RemoteException e) {
                         Log.w(TAG, "error in notifyOperatorAppPackageStatus", e);
                     }
                 }
+            } finally {
+                mCallbacks.finishBroadcast();
+            }
+        }
+
+        private void broadcastSendOperatorAppIcon(OperatorAppServiceInfo opAppInfo,
+                Bitmap icon) {
+            if (icon == null) {
+                Log.w(TAG, "broadcastSendOperatorAppIcon: null icon");
+                return;
+            }
+            int n = mCallbacks.beginBroadcast();
+            try {
+                Bitmap sharedIcon = icon.asShared();
+                for (int i = 0; i < n; i++) {
+                    try {
+                        mCallbacks.getBroadcastItem(i).onSendOperatorAppIcon(
+                                opAppInfo, sharedIcon);
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in sendOperatorAppIcon", e);
+                    }
+                }
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "Bitmap is not available", e);
             } finally {
                 mCallbacks.finishBroadcast();
             }
@@ -3299,6 +3435,7 @@ public abstract class TvInteractiveAppService extends Service {
                     int state = (int) args.arg2;
                     int error = (int) args.arg3;
                     broadcastRteStateChanged(type, state, error);
+                    args.recycle();
                     return;
                 }
                 case DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS: {
@@ -3306,7 +3443,16 @@ public abstract class TvInteractiveAppService extends Service {
                     OperatorAppServiceInfo opAppInfo = (OperatorAppServiceInfo) args.arg1;
                     int status = (int) args.arg2;
                     Bundle extra = (Bundle) args.arg3;
-                    broadcastOperatorAppPackageStatus(opAppInfo, status, extra);
+                    broadcastNotifyOperatorAppPackageStatus(opAppInfo, status, extra);
+                    args.recycle();
+                    return;
+                }
+                case DO_SEND_OPERATOR_APP_ICON: {
+                    SomeArgs args = (SomeArgs) msg.obj;
+                    OperatorAppServiceInfo opAppInfo = (OperatorAppServiceInfo) args.arg1;
+                    Bitmap icon = (Bitmap) args.arg2;
+                    broadcastSendOperatorAppIcon(opAppInfo, icon);
+                    args.recycle();
                     return;
                 }
                 default: {

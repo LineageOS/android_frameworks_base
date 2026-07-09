@@ -137,6 +137,8 @@ interface ITvInteractiveAppManager {
             in OperatorAppServiceInfo opAppInfo, int userId);
     void cancelOngoingOperatorAppPackageOperation(in String iAppServiceId,
             in OperatorAppServiceInfo opAppInfo, int userId);
+    void requestOperatorAppIcon(in String iAppServiceId,
+            in OperatorAppServiceInfo opAppInfo, in Bundle extra, int userId);
 
     void requestOperatorAppSupportedStatus(in IBinder sessionToken, int userId);
     void startOperatorApp(in IBinder sessionToken, in OperatorAppServiceInfo opAppInfo,

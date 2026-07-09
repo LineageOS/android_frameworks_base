@@ -42,4 +42,5 @@ oneway interface ITvInteractiveAppService {
     void installOperatorApp(in OperatorAppServiceInfo opAppInfo);
     void uninstallOperatorApp(in OperatorAppServiceInfo opAppInfo, int method, in String launchLocation);
     void requestOperatorAppPackageStatus(in OperatorAppServiceInfo opAppInfo);
+    void requestOperatorAppIcon(in OperatorAppServiceInfo opAppInfo, in Bundle extra);
 }

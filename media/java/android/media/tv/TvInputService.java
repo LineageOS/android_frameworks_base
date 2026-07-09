@@ -1832,6 +1832,16 @@ public abstract class TvInputService extends Service {
         }
 
         /**
+         * Called when a request to set the video bounds is received from the TV app.
+         *
+         * @param sourceBound the source bound of the video.
+         * @param displayBound the display bound of the video.
+         */
+        @Hide
+        public void onSetVideoBounds(@NonNull Rect sourceBound, @NonNull Rect displayBound) {
+        }
+
+        /**
          * Called when the application requests to play a given recorded TV program.
          *
          * @param recordedProgramUri The URI of a recorded TV program.
@@ -2322,6 +2332,13 @@ public abstract class TvInputService extends Service {
          */
         void setVideoFrozen(boolean isFrozen) {
             onSetVideoFrozen(isFrozen);
+        }
+
+        /**
+         * Calls {@link #onSetVideoBounds(Rect, Rect)}.
+         */
+        void setVideoBounds(Rect sourceBound, Rect displayBound) {
+            onSetVideoBounds(sourceBound, displayBound);
         }
 
         /**
