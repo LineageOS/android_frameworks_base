@@ -60,6 +60,7 @@ import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.Preconditions;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -71,12 +72,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.security.InvalidAlgorithmParameterException;
+import java.security.Key;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
+import java.security.PrivateKey;
 import java.security.ProviderException;
+import java.security.UnrecoverableKeyException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
@@ -749,9 +753,27 @@ public class KeyChainSystemService extends SystemService {
             @NonNull byte[] clientCertificate,
             @Nullable byte[] clientCertificateChain,
             int userId) {
-        // TODO(b/475733339): Implement user-scoped delegation to IKeyChainService
-        Slog.i(TAG, "User-scoped setKeyPairCertificate not yet implemented.");
-        return false;
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        try {
+                            return keyChainService.setKeyPairCertificate(
+                                    alias, clientCertificate, clientCertificateChain);
+                        } catch (RemoteException | AssertionError e) {
+                            Slog.e(TAG, "Error setting user keypair certificate " + alias, e);
+                            return false;
+                        }
+                    });
+        } catch (KeyChainException e) {
+            if (e.getCause() instanceof InterruptedException) {
+                Slog.w(TAG, "Interrupted while setting user keypair certificate " + alias, e);
+                Thread.currentThread().interrupt();
+            } else {
+                Slog.e(TAG, "Error setting user keypair certificate for alias: " + alias, e);
+            }
+            return false;
+        }
     }
 
     /**
@@ -761,14 +783,52 @@ public class KeyChainSystemService extends SystemService {
             @NonNull String alias,
             @NonNull byte[] clientCertificate,
             @Nullable byte[] clientCertificateChain) {
+        Preconditions.checkNotNull(clientCertificate,
+                "Client certificate cannot be null for setDeviceKeyPairCertificate.");
         if (!Flags.enableDeviceCertificates()) {
             Slog.w(TAG, "Device-scoped certificate setting requires "
                     + "enable_device_certificates flag.");
             return false;
         }
-        // TODO(b/476375280): Implement device-scoped operation
-        Slog.i(TAG, "Device-scoped setKeyPairCertificate not yet implemented.");
-        return false;
+        if (alias.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Alias cannot be null or empty for setDeviceKeyPairCertificate.");
+        }
+
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+
+            final Key key = keyStore.getKey(alias, null);
+            if (!(key instanceof PrivateKey)) {
+                Slog.e(TAG, "Failed to get private key entry for alias: " + alias);
+                return false;
+            }
+            final PrivateKey privateKey = (PrivateKey) key;
+
+            final ArrayList<Certificate> certs = new ArrayList<>();
+            final CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
+            certs.add(certFactory.generateCertificate(new ByteArrayInputStream(clientCertificate)));
+            if (clientCertificateChain != null) {
+                certs.addAll(certFactory.generateCertificates(
+                    new ByteArrayInputStream(clientCertificateChain)));
+            }
+
+            final Certificate[] certsArray = certs.toArray(new Certificate[0]);
+
+            // setKeyEntry with a private key loaded from AndroidKeyStore replaces
+            // the certificate components without touching the private key if
+            // the alias is the same as that of the private key.
+            keyStore.setKeyEntry(alias, privateKey, null, certsArray);
+            return true;
+        } catch (KeyStoreException
+                | NoSuchAlgorithmException
+                | UnrecoverableKeyException
+                | CertificateException
+                | IOException e) {
+            Slog.e(TAG, "Failed update device key certificates for alias: " + alias, e);
+            return false;
+        }
     }
 
     /**
