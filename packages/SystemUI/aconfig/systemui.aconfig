@@ -2171,16 +2171,6 @@ flag {
 }
 
 flag {
-    name: "synchronous_can_wake_directly_to_gone"
-    namespace: "systemui"
-    description: "Directly check deviceUnlockedInteractor.isDeviceLocked"
-    bug: "507511606"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "sysui_teamfood"
     namespace: "systemui"
     description: "Enables all the sysui classic flags that are marked as being in teamfood"
