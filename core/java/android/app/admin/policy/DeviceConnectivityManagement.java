@@ -35,6 +35,7 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_US
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_LOCAL_ONLY_HOTSPOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
@@ -722,4 +723,60 @@ public class DeviceConnectivityManagement {
     @NonNull
     public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
             MobileNetworks.CELLULAR_DATA_USAGE;
+
+    /** Wi-Fi local-only hotspot is enabled. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_LOCAL_ONLY_HOTSPOT)
+    public static final int WIFI_LOCAL_ONLY_HOTSPOT_ENABLED = 1;
+
+    /** Wi-Fi local-only hotspot is disabled. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_LOCAL_ONLY_HOTSPOT)
+    public static final int WIFI_LOCAL_ONLY_HOTSPOT_DISABLED = 2;
+
+    /** Possible values for {@link #WIFI_LOCAL_ONLY_HOTSPOT}. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"WIFI_LOCAL_ONLY_HOTSPOT_"},
+            value = {
+                WIFI_LOCAL_ONLY_HOTSPOT_ENABLED,
+                WIFI_LOCAL_ONLY_HOTSPOT_DISABLED,
+            })
+    public @interface WifiLocalOnlyHotspotValue {}
+
+    /**
+     * Policy that controls whether the user is allowed to configure a Wi-Fi local-only hotspot.
+     *
+     * <p>A Wi-Fi local-only hotspot is a hotspot that provides local connectivity between devices
+     * on the same network but does not provide internet connectivity/tethering (e.g. for
+     * peer-to-peer data sharing).
+     *
+     * <p>When this policy is set to {@link #WIFI_LOCAL_ONLY_HOTSPOT_DISABLED}, it applies
+     * immediately, and any existing active local-only hotspot is terminated immediately.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_LOCAL_ONLY_HOTSPOT)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_WIFI,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = WifiLocalOnlyHotspotValue.class,
+            defaultValue = WIFI_LOCAL_ONLY_HOTSPOT_ENABLED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                WIFI_LOCAL_ONLY_HOTSPOT_DISABLED,
+                                WIFI_LOCAL_ONLY_HOTSPOT_ENABLED
+                            }))
+    public static final PolicyIdentifier<Integer> WIFI_LOCAL_ONLY_HOTSPOT =
+            new PolicyIdentifier<>("WIFI_LOCAL_ONLY_HOTSPOT");
 }
