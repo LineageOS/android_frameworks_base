@@ -40801,6 +40801,7 @@ package android.provider {
     field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_persons";
     field @NonNull public static final android.net.Uri CONTENT_URI;
     field public static final String DISPLAY_NAME = "display_name";
+    field public static final String IS_KNOWN = "is_known";
     field public static final String LOOKUP_KEY = "lookup_key";
     field public static final String PHOTO_URI = "photo_uri";
   }
