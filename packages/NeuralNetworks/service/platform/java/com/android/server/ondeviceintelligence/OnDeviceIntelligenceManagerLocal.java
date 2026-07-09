@@ -35,4 +35,11 @@ public interface OnDeviceIntelligenceManagerLocal {
      * the device.
      */
     int getInferenceServiceUid();
+
+    /**
+     * Returns whether the backend service for {@link
+     * android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService} is hosted
+     * in an isolated process.
+     */
+    boolean isIsolatedProcessEnabled();
 }
