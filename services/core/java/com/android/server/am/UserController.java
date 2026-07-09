@@ -33,6 +33,7 @@ import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL_IN_PROFILE;
 import static android.app.ActivityManagerInternal.ALLOW_PROFILES_OR_NON_FULL;
 import static android.app.KeyguardManager.LOCK_ON_USER_SWITCH_CALLBACK;
+import static android.app.KeyguardManager.LOCK_ON_USER_SWITCH_USER_ID;
 import static android.os.PowerWhitelistManager.REASON_BOOT_COMPLETED;
 import static android.os.PowerWhitelistManager.REASON_LOCKED_BOOT_COMPLETED;
 import static android.os.PowerWhitelistManager.TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_ALLOWED;
@@ -2311,7 +2312,7 @@ class UserController implements Handler.Callback {
                                 + "skipKeyguardWhenSwitchingToUnlockedUsers");
                     } else {
                         Slogf.i(TAG, "Locking the device before moving on with the user switch");
-                        mInjector.lockDeviceNowAndWaitForKeyguardShown();
+                        mInjector.lockDeviceNowAndWaitForKeyguardShown(userId);
                     }
                 }
             }
@@ -4754,12 +4755,13 @@ class UserController implements Handler.Callback {
             getUserManagerInternal().onSystemUserVisibilityChanged(visible);
         }
 
-        void lockDeviceNowAndWaitForKeyguardShown() {
+        void lockDeviceNowAndWaitForKeyguardShown(int userId) {
             final TimingsTraceAndSlog t = new TimingsTraceAndSlog();
             t.traceBegin("lockDeviceNowAndWaitForKeyguardShown");
 
             final CountDownLatch latch = new CountDownLatch(1);
-            Bundle bundle = new Bundle();
+            final Bundle bundle = new Bundle();
+            bundle.putInt(LOCK_ON_USER_SWITCH_USER_ID, userId);
             bundle.putBinder(LOCK_ON_USER_SWITCH_CALLBACK, new IRemoteCallback.Stub() {
                 public void sendResult(Bundle data) {
                     latch.countDown();

@@ -27,6 +27,7 @@ import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL_IN_PROFILE;
 import static android.app.ActivityManagerInternal.ALLOW_PROFILES_OR_NON_FULL;
 import static android.app.KeyguardManager.LOCK_ON_USER_SWITCH_CALLBACK;
+import static android.app.KeyguardManager.LOCK_ON_USER_SWITCH_USER_ID;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.UserManager.USER_TYPE_PROFILE_MANAGED;
 import static android.testing.DexmakerShareClassLoaderRule.runWithDexmakerShareClassLoader;
@@ -232,7 +233,7 @@ public class UserControllerTest {
             doNothing().when(mInjector).activityManagerOnUserStopped(anyInt());
             doNothing().when(mInjector).clearBroadcastQueueForUser(anyInt());
             doNothing().when(mInjector).taskSupervisorRemoveUser(anyInt());
-            doNothing().when(mInjector).lockDeviceNowAndWaitForKeyguardShown();
+            doNothing().when(mInjector).lockDeviceNowAndWaitForKeyguardShown(anyInt());
             mockIsUsersOnSecondaryDisplaysEnabled(false);
             // All UserController params are set to default.
 
@@ -2569,7 +2570,7 @@ public class UserControllerTest {
         when(mInjector.mKeyguardManagerMock.isDeviceSecure(anyInt())).thenReturn(true);
 
         // call real lockDeviceNowAndWaitForKeyguardShown method for this test
-        doCallRealMethod().when(mInjector).lockDeviceNowAndWaitForKeyguardShown();
+        doCallRealMethod().when(mInjector).lockDeviceNowAndWaitForKeyguardShown(TEST_USER_ID);
 
         // call startUser on a thread because we're expecting it to be blocked
         Thread threadStartUser = new Thread(()-> {
@@ -2587,6 +2588,7 @@ public class UserControllerTest {
         // mock the binder response for the user switch completion
         ArgumentCaptor<Bundle> captor = ArgumentCaptor.forClass(Bundle.class);
         verify(mInjector.mWindowManagerMock).lockNow(captor.capture());
+        assertEquals(TEST_USER_ID, captor.getValue().getInt(LOCK_ON_USER_SWITCH_USER_ID));
         IRemoteCallback.Stub.asInterface(captor.getValue().getBinder(
                 LOCK_ON_USER_SWITCH_CALLBACK)).sendResult(null);
 
@@ -2610,7 +2612,7 @@ public class UserControllerTest {
         mUserController.startUser(TEST_USER_ID, USER_START_MODE_FOREGROUND);
         waitForHandlerToComplete(mInjector.mHandler, HANDLER_WAIT_TIME_MS);
 
-        verify(mInjector, times(1)).lockDeviceNowAndWaitForKeyguardShown();
+        verify(mInjector, times(1)).lockDeviceNowAndWaitForKeyguardShown(TEST_USER_ID);
     }
 
     private void assertKeyguardShownOnUserStart(
@@ -2633,7 +2635,7 @@ public class UserControllerTest {
         waitForHandlerToComplete(mInjector.mHandler, HANDLER_WAIT_TIME_MS);
 
         verify(mInjector, expectedKeyguardShown ? times(1) : never())
-                .lockDeviceNowAndWaitForKeyguardShown();
+                .lockDeviceNowAndWaitForKeyguardShown(TEST_USER_ID);
     }
 
     @Test
