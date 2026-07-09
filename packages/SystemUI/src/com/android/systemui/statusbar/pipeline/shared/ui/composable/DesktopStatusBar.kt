@@ -389,7 +389,7 @@ private fun EndSide(
 
         if (StatusBarPopupChips.isEnabled) {
             QuickActionChipsContainer(
-                chips = viewModel.popupChips,
+                chips = viewModel.quickActionChips,
                 isDarkProvider = viewModel.areaDark::isDarkTheme,
             )
         }
