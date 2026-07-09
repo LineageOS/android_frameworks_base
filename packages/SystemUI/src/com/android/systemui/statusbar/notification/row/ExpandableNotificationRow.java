@@ -4882,13 +4882,21 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mAboveShelf = aboveShelf;
         if (isAboveShelf() != wasAboveShelf) {
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
-            mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
         }
     }
 
     @Override
     protected boolean shouldBlurBehind() {
-        return super.shouldBlurBehind() && isAboveShelf();
+        return super.shouldBlurBehind() && !isInShelf();
+    }
+
+    @Override
+    public void setInShelf(boolean inShelf) {
+        boolean wasInShelf = isInShelf();
+        super.setInShelf(inShelf);
+        if (wasInShelf != isInShelf()) {
+            mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
+        }
     }
 
     private static class NotificationViewState extends ExpandableViewState {
