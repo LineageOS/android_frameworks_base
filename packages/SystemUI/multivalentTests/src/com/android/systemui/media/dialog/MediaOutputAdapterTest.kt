@@ -41,6 +41,7 @@ import com.android.settingslib.media.MediaDevice
 import com.android.settingslib.media.MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_GO_TO_APP
 import com.android.settingslib.media.MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_NONE
 import com.android.settingslib.media.MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_TRANSFER
+import com.android.systemui.Flags as SysUIFlags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.media.dialog.MediaItem.DeviceGroupMediaItem
 import com.android.systemui.media.dialog.MediaItem.DeviceMediaItem
@@ -98,7 +99,8 @@ class MediaOutputAdapterTest : SysuiTestCase() {
         }
         mIconCompat.stub { on { toIcon(mContext) } doReturn mIcon }
 
-        // TODO(b/12345678) For Output Switcher jetpack compose, we want to refactor the following code to use real MediaDevices instead of mocks.
+        // TODO(b/12345678) For Output Switcher jetpack compose, we want to refactor the following
+        // code to use real MediaDevices instead of mocks.
 
         mMediaDevice1
             .stub {
@@ -309,23 +311,118 @@ class MediaOutputAdapterTest : SysuiTestCase() {
             .also { mMediaItems.add(DeviceMediaItem(mediaDevice = it)) }
         updateAdapterWithDevices(listOf(mMediaDevice1))
 
-        val viewHolder =
-            mMediaOutputAdapter.onCreateViewHolder(
-                LinearLayout(mContext),
-                MediaOutputAdapter.TYPE_DEVICE,
-            ) as MediaDeviceViewHolder
+        val listeners = SliderListeners()
+        val viewHolder = createViewHolderWithCustomSlider(position = 0, outListeners = listeners)
 
-        var sliderTouchListener: Slider.OnSliderTouchListener? = null
-        viewHolder.mSlider =
-            object : Slider(contextWithTheme(mContext)) {
-                override fun addOnSliderTouchListener(listener: OnSliderTouchListener) {
-                    sliderTouchListener = listener
-                }
-            }
-        mMediaOutputAdapter.onBindViewHolder(viewHolder, 0)
-        sliderTouchListener?.onStopTrackingTouch(viewHolder.mSlider)
+        listeners.touchListener?.onStopTrackingTouch(viewHolder.mSlider)
 
         verify(mMediaSwitchingController).logInteractionAdjustVolume(mMediaDevice1)
+    }
+
+    @Test
+    @EnableFlags(SysUIFlags.FLAG_MEDIA_OUTPUT_DIALOG_VOLUME_LOCKUP_FIX)
+    fun onBindViewHolder_afterSliderDrag_ignoresVolumeUpdatesUntilTimeout_flagEnabled() {
+        mMediaDevice1
+            .stub {
+                on { maxVolume } doReturn TEST_MAX_VOLUME
+                on { currentVolume } doReturn TEST_CURRENT_VOLUME
+                on { state } doReturn STATE_CONNECTED
+            }
+            .also { mMediaItems.add(DeviceMediaItem(mediaDevice = it)) }
+        updateAdapterWithDevices(listOf(mMediaDevice1))
+
+        val listeners = SliderListeners()
+        val viewHolder = createViewHolderWithCustomSlider(position = 0, outListeners = listeners)
+
+        // Drag slider to 5 (simulate dragging it)
+        listeners.touchListener?.onStartTrackingTouch(viewHolder.mSlider)
+        viewHolder.mSlider.value = 5f
+        listeners.changeListener?.onValueChange(viewHolder.mSlider, 5f, true)
+        listeners.touchListener?.onStopTrackingTouch(viewHolder.mSlider)
+
+        // Try to update volume immediately to 6
+        whenever(mMediaDevice1.currentVolume).thenReturn(6)
+        mMediaOutputAdapter.onBindViewHolder(viewHolder, 0)
+        assertThat(viewHolder.mSlider.value).isEqualTo(5f)
+
+        // Advance time to clear the lock
+        val timeout = MediaOutputAdapter.VOLUME_UPDATE_TIMEOUT_DELAY_MS
+        android.testing.TestableLooper.get(this)?.moveTimeForward(timeout)
+        android.testing.TestableLooper.get(this)?.processAllMessages()
+
+        // Try to update volume again to 6 (should now succeed)
+        mMediaOutputAdapter.onBindViewHolder(viewHolder, 0)
+        assertThat(viewHolder.mSlider.value).isEqualTo(6f)
+    }
+
+    @Test
+    @EnableFlags(SysUIFlags.FLAG_MEDIA_OUTPUT_DIALOG_VOLUME_LOCKUP_FIX)
+    fun onBindViewHolder_keyboardVolumeChange_ignoresVolumeUpdatesUntilTimeout() {
+        mMediaDevice1
+            .stub {
+                on { maxVolume } doReturn TEST_MAX_VOLUME
+                on { currentVolume } doReturn TEST_CURRENT_VOLUME
+                on { state } doReturn STATE_CONNECTED
+            }
+            .also { mMediaItems.add(DeviceMediaItem(mediaDevice = it)) }
+        updateAdapterWithDevices(listOf(mMediaDevice1))
+
+        val listeners = SliderListeners()
+        val viewHolder = createViewHolderWithCustomSlider(position = 0, outListeners = listeners)
+
+        // Change slider via keyboard/D-pad (NO touch listeners invoked)
+        viewHolder.mSlider.value = 5f
+        listeners.changeListener?.onValueChange(viewHolder.mSlider, 5f, true)
+
+        // Try to update volume immediately to 6
+        whenever(mMediaDevice1.currentVolume).thenReturn(6)
+        mMediaOutputAdapter.onBindViewHolder(viewHolder, 0)
+        assertThat(viewHolder.mSlider.value).isEqualTo(5f)
+
+        // Advance time to clear the lock
+        val timeout = MediaOutputAdapter.VOLUME_UPDATE_TIMEOUT_DELAY_MS
+        android.testing.TestableLooper.get(this)?.moveTimeForward(timeout)
+        android.testing.TestableLooper.get(this)?.processAllMessages()
+
+        // Try to update volume again to 6 (should now succeed)
+        mMediaOutputAdapter.onBindViewHolder(viewHolder, 0)
+        assertThat(viewHolder.mSlider.value).isEqualTo(6f)
+    }
+
+    @Test
+    @DisableFlags(SysUIFlags.FLAG_MEDIA_OUTPUT_DIALOG_VOLUME_LOCKUP_FIX)
+    fun onBindViewHolder_afterSliderDrag_keepsVolumeUpdatesIgnored_flagDisabled() {
+        mMediaDevice1
+            .stub {
+                on { maxVolume } doReturn TEST_MAX_VOLUME
+                on { currentVolume } doReturn TEST_CURRENT_VOLUME
+                on { state } doReturn STATE_CONNECTED
+            }
+            .also { mMediaItems.add(DeviceMediaItem(mediaDevice = it)) }
+        updateAdapterWithDevices(listOf(mMediaDevice1))
+
+        val listeners = SliderListeners()
+        val viewHolder = createViewHolderWithCustomSlider(position = 0, outListeners = listeners)
+
+        // Drag slider to 5 (simulate dragging it)
+        listeners.touchListener?.onStartTrackingTouch(viewHolder.mSlider)
+        viewHolder.mSlider.value = 5f
+        listeners.changeListener?.onValueChange(viewHolder.mSlider, 5f, true)
+        listeners.touchListener?.onStopTrackingTouch(viewHolder.mSlider)
+
+        // Try to update volume immediately to 6
+        whenever(mMediaDevice1.currentVolume).thenReturn(6)
+        mMediaOutputAdapter.onBindViewHolder(viewHolder, 0)
+        assertThat(viewHolder.mSlider.value).isEqualTo(5f)
+
+        // Advance time
+        val timeout = MediaOutputAdapter.VOLUME_UPDATE_TIMEOUT_DELAY_MS
+        android.testing.TestableLooper.get(this)?.moveTimeForward(timeout)
+        android.testing.TestableLooper.get(this)?.processAllMessages()
+
+        // Try to update volume again to 6 (should STILL be ignored because flag is off)
+        mMediaOutputAdapter.onBindViewHolder(viewHolder, 0)
+        assertThat(viewHolder.mSlider.value).isEqualTo(5f)
     }
 
     @Test
@@ -874,6 +971,35 @@ class MediaOutputAdapterTest : SysuiTestCase() {
             context,
             com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight,
         )
+
+    private inner class SliderListeners {
+        var touchListener: Slider.OnSliderTouchListener? = null
+        var changeListener: Slider.OnChangeListener? = null
+    }
+
+    private fun createViewHolderWithCustomSlider(
+        position: Int,
+        outListeners: SliderListeners,
+    ): MediaDeviceViewHolder {
+        val viewHolder =
+            mMediaOutputAdapter.onCreateViewHolder(
+                LinearLayout(mContext),
+                mMediaOutputAdapter.getItemViewType(position),
+            ) as MediaDeviceViewHolder
+
+        viewHolder.mSlider =
+            object : Slider(contextWithTheme(mContext)) {
+                override fun addOnSliderTouchListener(listener: OnSliderTouchListener) {
+                    outListeners.touchListener = listener
+                }
+
+                override fun addOnChangeListener(listener: OnChangeListener) {
+                    outListeners.changeListener = listener
+                }
+            }
+        mMediaOutputAdapter.onBindViewHolder(viewHolder, position)
+        return viewHolder
+    }
 
     private fun updateAdapterWithDevices(deviceList: List<MediaDevice>) {
         for (device in deviceList) {
