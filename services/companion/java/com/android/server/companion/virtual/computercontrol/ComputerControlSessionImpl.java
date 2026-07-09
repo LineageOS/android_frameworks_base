@@ -37,13 +37,14 @@ import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.Activity;
-import android.app.ActivityManager;
+import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.AppOpsManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.PendingIntent;
+import android.app.TaskStackListener;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
@@ -127,7 +128,6 @@ import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
-import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -294,12 +294,18 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final SparseBooleanArray mScreenshotAllowedTaskIds = new SparseBooleanArray();
 
     /**
-     * Whether screenshot is allowed depending on if the top activity is allowlisted.
-     * Null indicates display is empty.
+     * Whether screenshot is allowed for the client.
      */
     @GuardedBy("mScreenshotAllowedTaskIds")
+    @IInteractionResultReceiver.Result
+    private int mScreenshotAllowedResult = IInteractionResultReceiver.Result.FAILED;
+
     @Nullable
-    private Boolean mIsTopActivityScreenshotAllowed = null;
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private Boolean mIsCurrentTopActivityAllowed = null;
+
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private int mCurrentTopTaskId = -1;
 
     // Handle state transitions for the session lifecycle.
     private final ComputerControlSession.LifecycleCallback mStateTransitions =
@@ -340,6 +346,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                 getFirstMirrorThatIsInteractiveLocked() != null;
                     }
                     updateAudioState(hasInteractiveMirrors);
+                    synchronized (mScreenshotAllowedTaskIds) {
+                        updateSurfaceLocked();
+                    }
                 }
 
                 @Override
@@ -383,8 +392,51 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Nullable
     private ScheduledFuture<?> mDisplayEmptyScheduledAction;
+
+    // Surface-related members. To ensure thread safety, these should only be read
+    // from the mScheduler executor.
     @Nullable
-    private Surface mClientSurface;
+    private volatile Surface mClientSurface;
+    @Nullable
+    private Surface mCurrentSurface;
+    private final SurfaceControl mHolderSurfaceControl = new SurfaceControl.Builder()
+            .setName("ComputerControlHolderSurface")
+            .setBufferSize(1, 1)
+            .build();
+    private final Surface mHolderSurface = new Surface(mHolderSurfaceControl);
+    private final Function<Surface, Surface> mSurfaceCloner;
+
+    private final TaskStackListener mTaskStackListener = new TaskStackListener() {
+        @Override
+        public void onTaskMovedToFront(RunningTaskInfo taskInfo) {
+            if (taskInfo.displayId != mVirtualDisplayId) {
+                return;
+            }
+            ComponentName baseActivity = taskInfo.baseActivity;
+            Boolean isBaseAllowed = null;
+            if (baseActivity != null) {
+                isBaseAllowed = isActivityLaunchAllowed(baseActivity, mRequest.ownerUserId());
+            }
+            synchronized (mScreenshotAllowedTaskIds) {
+                mCurrentTopTaskId = taskInfo.taskId;
+                if (isBaseAllowed != null) {
+                    mScreenshotAllowedTaskIds.put(taskInfo.taskId, isBaseAllowed);
+                }
+                updateSurfaceLocked();
+            }
+        }
+
+        @Override
+        public void onTaskRemoved(int taskId) {
+            synchronized (mScreenshotAllowedTaskIds) {
+                mScreenshotAllowedTaskIds.delete(taskId);
+                if (mCurrentTopTaskId == taskId) {
+                    mCurrentTopTaskId = -1;
+                }
+                updateSurfaceLocked();
+            }
+        }
+    };
 
     private final PausableTimer mSessionTimeoutTimer;
 
@@ -504,7 +556,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
                 onClosedListener, FgThread.getExecutor(),
                 referenceDisplayAddress, Executors.newSingleThreadScheduledExecutor(),
-                DEFAULT_BINDER_DELEGATE, targetPackagesConsumer);
+                DEFAULT_BINDER_DELEGATE, targetPackagesConsumer,
+                ComputerControlSessionImpl::cloneSurface);
     }
 
     @VisibleForTesting
@@ -519,9 +572,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             @Nullable String referenceDisplayAddress, ScheduledExecutorService scheduler,
             @NonNull BinderDelegate binderDelegate,
             @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
-                    targetPackagesConsumer) {
+                    targetPackagesConsumer,
+            @NonNull Function<Surface, Surface> surfaceCloner) {
         Trace.asyncTraceForTrackBegin(mTraceTrack, "Session", TRACE_COOKIE_SESSION);
         mBinderDelegate = binderDelegate;
+        mSurfaceCloner = surfaceCloner;
         mFgThreadExecutor = fgThreadExecutor;
         mViewConfiguration = viewConfiguration;
         mTransactionSupplier = transactionSupplier;
@@ -687,6 +742,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mOwnerAppOpsManager = request.ownerContext().getSystemService(AppOpsManager.class);
         mOwnerAppOpsManager.startWatchingMode(AppOpsManager.OP_COMPUTER_CONTROL,
                 request.ownerPackageName(), this);
+        mActivityTaskManagerInternal.registerTaskStackListener(mTaskStackListener);
     }
 
     private boolean isUserDisplay() {
@@ -858,7 +914,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             throw new IllegalStateException("Client surface is already initialized");
         }
         mClientSurface = clientSurface;
-        mVirtualDisplay.setSurface(mClientSurface);
+
+        synchronized (mScreenshotAllowedTaskIds) {
+            updateSurfaceLocked();
+        }
 
         mLifecycle.initializeWithRemoteCallback(callback);
     }
@@ -1470,6 +1529,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     public void onTopFocusedDisplayChanged(int displayId) {
         if (displayId == mVirtualDisplayId) {
             mHasBecomeTopFocusedSinceLastActive.set(true);
+            synchronized (mScreenshotAllowedTaskIds) {
+                updateSurfaceLocked();
+            }
         }
     }
 
@@ -1492,11 +1554,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
             return;
         }
-
-        if (state instanceof LifecycleState.Blocked && mHasBecomeTopFocusedSinceLastActive.get()) {
-            Slog.w(TAG, "Screenshot blocked: User has interacted with the session.");
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-            return;
+        {
+            int result = getScreenshotAllowedResult();
+            if (result != IInteractionResultReceiver.Result.SUCCESS) {
+                Slog.w(TAG, "Screenshot blocked with reason: " + result);
+                deliverResult(receiver, result);
+                return;
+            }
         }
 
         mPowerSync.ensureDisplayOn(null, (success) -> {
@@ -1505,18 +1569,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 return;
             }
 
-            synchronized (mScreenshotAllowedTaskIds) {
-                if (mIsTopActivityScreenshotAllowed == null) {
-                    Slog.w(TAG, "Screenshot blocked: There is no top activity on the display.");
-                    deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
-                    return;
-                }
-                if (!mIsTopActivityScreenshotAllowed) {
-                    Slog.w(TAG,
-                            "Screenshot blocked: Top task not part of the initial automated set.");
-                    deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-                    return;
-                }
+            int result = getScreenshotAllowedResult();
+            if (result != IInteractionResultReceiver.Result.SUCCESS) {
+                Slog.w(TAG, "Screenshot blocked with reason: " + result);
+                deliverResult(receiver, result);
+                return;
             }
 
             requestScreenshotInternal((screenshotSuccess) -> {
@@ -1574,42 +1631,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
-    /** Retrieves the Task ID for the top activity on a given display. */
-    private int getTopTaskId(int displayId) {
-        List<ActivityAssistInfo> topActivities =
-                mActivityTaskManagerInternal.getTopVisibleActivities(displayId);
-        if (topActivities != null && !topActivities.isEmpty()) {
-            return topActivities.get(0).getTaskId();
-        }
-        return -1;
-    }
 
     @Nullable
-    private ActivityManager.RunningTaskInfo getRunningTaskInfo(int taskId) {
-        if (mActivityTaskManager != null) {
-            List<ActivityManager.RunningTaskInfo> tasks =
-                    mActivityTaskManager.getTasks(
-                            Integer.MAX_VALUE, /* filterOnlyVisibleRecents= */ false,
-                            /* keepIntentExtra= */ false, mVirtualDisplayId);
-            for (int i = 0; i < tasks.size(); i++) {
-                ActivityManager.RunningTaskInfo task = tasks.get(i);
-                if (task.taskId == taskId) {
-                    return task;
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Checks whether screenshot capture is authorized for the top task in the virtual display.
-     *
-     * <p><b>Side Effect:</b> Calling this method queries active tasks and updates the internal
-     * task authorization state cache {@code mScreenshotAllowedTaskIds}.
-     */
     @GuardedBy("mScreenshotAllowedTaskIds")
-    private boolean isTaskScreenshotAllowedLocked() {
-        int taskId = getTopTaskId(mVirtualDisplayId);
+    private boolean isTaskScreenshotAllowedLocked(int taskId) {
         if (taskId == -1) {
             Slog.w(TAG, "Failed to get top task ID in isTaskScreenshotAllowedLocked");
             return false;
@@ -1620,16 +1645,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             return mScreenshotAllowedTaskIds.valueAt(index);
         }
 
-        ActivityManager.RunningTaskInfo taskInfo = getRunningTaskInfo(taskId);
-        if (taskInfo == null || taskInfo.baseActivity == null) {
-            mScreenshotAllowedTaskIds.put(taskId, false);
-            return false;
-        }
-
-        boolean isBaseAllowed = isActivityLaunchAllowed(taskInfo.baseActivity,
-                mRequest.ownerUserId());
-        mScreenshotAllowedTaskIds.put(taskId, isBaseAllowed);
-        return isBaseAllowed;
+        Slog.w(TAG, "Task " + taskId
+                + " not found in screenshot allowance cache, defaulting to disallowed");
+        return false;
     }
 
     private void onWindowsDrawnCallback(boolean success,
@@ -1904,8 +1922,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mRequest.appToken().unlinkToDeath(this, 0);
         makeSessionNotificationCancellable();
         removeAllInteractiveMirrorsOnSessionClose();
-        mOnClosedListener.accept(this);
         mOwnerAppOpsManager.stopWatchingMode(this);
+        mActivityTaskManagerInternal.unregisterTaskStackListener(mTaskStackListener);
+        mHolderSurface.release();
+        mHolderSurfaceControl.release();
+        if (mClientSurface != null) {
+            mClientSurface.release();
+        }
+        mOnClosedListener.accept(this);
     }
 
     private void postSessionNotification() {
@@ -2228,8 +2252,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             final boolean isTopActivityLaunchAllowed = isActivityLaunchAllowed(topActivity, userId);
 
             synchronized (mScreenshotAllowedTaskIds) {
-                mIsTopActivityScreenshotAllowed = isTopActivityLaunchAllowed
-                        || isTaskScreenshotAllowedLocked();
+                mIsCurrentTopActivityAllowed = isTopActivityLaunchAllowed;
+                updateSurfaceLocked();
             }
 
             // If we have a new top activity which is allowed, then attempt a transition to the
@@ -2255,8 +2279,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS,
                     TimeUnit.MILLISECONDS);
             synchronized (mScreenshotAllowedTaskIds) {
+                mIsCurrentTopActivityAllowed = null;
+                mCurrentTopTaskId = -1;
                 mScreenshotAllowedTaskIds.clear();
-                mIsTopActivityScreenshotAllowed = null;
+                updateSurfaceLocked();
             }
         }
 
@@ -2530,5 +2556,90 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             return Binder.withCleanCallingIdentity(action);
         }
     };
+
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private void updateSurfaceLocked() {
+        if (mClientSurface == null) {
+            return;
+        }
+        mScreenshotAllowedResult = recomputeScreenshotAllowedLocked();
+
+        final boolean isScreenshotAllowed =
+                mScreenshotAllowedResult == IInteractionResultReceiver.Result.SUCCESS;
+        mScheduler.execute(() -> applySurfaceUpdate(isScreenshotAllowed));
+    }
+
+    // MUST be called on mScheduler thread to ensure thread safety and serialization.
+    private void applySurfaceUpdate(boolean isScreenshotAllowed) {
+        if (mLifecycle.getCurrentState() instanceof LifecycleState.Closed) {
+            return;
+        }
+        if (mClientSurface == null) {
+            return;
+        }
+        Surface targetSurface = isScreenshotAllowed ? mClientSurface : mHolderSurface;
+        if (mCurrentSurface != targetSurface) {
+            Slog.i(TAG, "applySurfaceUpdate: changing surface from " + mCurrentSurface
+                    + " to " + targetSurface);
+            mCurrentSurface = targetSurface;
+            mVirtualDisplay.setSurface(mSurfaceCloner.apply(targetSurface));
+        }
+    }
+
+    @Nullable
+    private static Surface cloneSurface(@Nullable Surface surface) {
+        if (surface == null) {
+            return null;
+        }
+        Parcel parcel = Parcel.obtain();
+        try {
+            surface.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            return Surface.CREATOR.createFromParcel(parcel);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @IInteractionResultReceiver.Result
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private int recomputeScreenshotAllowedLocked() {
+        final LifecycleState state = mLifecycle.getCurrentState();
+        if (state instanceof LifecycleState.Closed) {
+            return IInteractionResultReceiver.Result.FAILED;
+        }
+        if (state instanceof LifecycleState.Blocked && mHasBecomeTopFocusedSinceLastActive.get()) {
+            Slog.d(TAG, "recomputeScreenshotAllowedLocked: "
+                    + "user has interacted with the blocked session");
+            return IInteractionResultReceiver.Result.NOT_PERMITTED;
+        }
+        if (mIsCurrentTopActivityAllowed == null) {
+            Slog.d(TAG, "recomputeScreenshotAllowedLocked: no top activity");
+            return IInteractionResultReceiver.Result.FAILED;
+        }
+
+        if (!mIsCurrentTopActivityAllowed) {
+            if (mCurrentTopTaskId == -1) {
+                Slog.d(TAG, "recomputeScreenshotAllowedLocked: " + "no top task ID for task check");
+                return IInteractionResultReceiver.Result.FAILED;
+            }
+            if (!isTaskScreenshotAllowedLocked(mCurrentTopTaskId)) {
+                Slog.d(TAG,
+                        "recomputeScreenshotAllowedLocked: "
+                                + "current top task's screenshot is not allowed");
+                return IInteractionResultReceiver.Result.NOT_PERMITTED;
+            }
+        }
+
+        Slog.d(TAG, "recomputeScreenshotAllowedLocked: screenshot allowed");
+        return IInteractionResultReceiver.Result.SUCCESS;
+    }
+
+    @IInteractionResultReceiver.Result
+    private int getScreenshotAllowedResult() {
+        synchronized (mScreenshotAllowedTaskIds) {
+            return mScreenshotAllowedResult;
+        }
+    }
 }
 
