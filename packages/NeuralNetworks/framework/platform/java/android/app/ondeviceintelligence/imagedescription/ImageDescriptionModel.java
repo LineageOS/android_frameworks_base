@@ -16,6 +16,7 @@
 
 package android.app.ondeviceintelligence.imagedescription;
 
+import com.android.internal.annotations.VisibleForTesting;
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -85,8 +86,24 @@ public final class ImageDescriptionModel implements OnDeviceModel, Parcelable {
      * Sets the manager for this model.
      */
     @Hide
+    @Override
+    @VisibleForTesting
     public void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager) {
         mManager = manager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public OnDeviceIntelligenceManager getManager() {
+        return mManager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public Feature getFeature() {
+        return mFeature;
     }
 
     /** Returns the unique signature of the model. */

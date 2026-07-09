@@ -16,6 +16,7 @@
 
 package android.app.ondeviceintelligence.embedding;
 
+import com.android.internal.annotations.VisibleForTesting;
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -127,7 +128,6 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      *
      * <p>Note: This constructor was added internally in Android 17 release.
      *
-     * <p>// TODO:b/492256294 - Move to a builder pattern.
      *
      * @param feature The internal feature.
      * @param modelSignature The signature of the model.
@@ -138,8 +138,7 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      * @param releaseDate The release date of the model.
      * @param shutDownDate The shutdown date of the model.
      */
-    @Hide
-    @UnsupportedAppUsage
+    @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
     public EmbeddingModel(
             @NonNull Feature feature,
             @NonNull String modelSignature,
@@ -164,8 +163,24 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      * Sets the manager for this model.
      */
     @Hide
+    @Override
+    @VisibleForTesting
     public void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager) {
         mManager = manager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public OnDeviceIntelligenceManager getManager() {
+        return mManager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public Feature getFeature() {
+        return mFeature;
     }
 
     /** Returns the unique signature of the model. */
@@ -224,9 +239,8 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      *
      * <p>Note: This method was added internally in Android 17 release.
      */
-    @Hide
     @Nullable
-    @UnsupportedAppUsage
+    @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
     public LocalDate getReleaseDate() {
         return mReleaseDate;
     }
@@ -259,10 +273,9 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      *
      * <p>Note: This method was added internally in Android 17 release.
      */
-    @Hide
     @Nullable
-    @UnsupportedAppUsage
-    public LocalDate getShutDownDate() {
+    @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public LocalDate getShutdownDate() {
         return mShutDownDate;
     }
 

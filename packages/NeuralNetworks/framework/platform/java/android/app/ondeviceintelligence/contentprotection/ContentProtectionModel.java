@@ -16,6 +16,7 @@
 
 package android.app.ondeviceintelligence.contentprotection;
 
+import com.android.internal.annotations.VisibleForTesting;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -96,8 +97,24 @@ public final class ContentProtectionModel implements OnDeviceModel, Parcelable {
      * Sets the manager for this model.
      */
     @Hide
+    @Override
+    @VisibleForTesting
     public void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager) {
         mManager = manager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public OnDeviceIntelligenceManager getManager() {
+        return mManager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public Feature getFeature() {
+        return mFeature;
     }
 
     /**

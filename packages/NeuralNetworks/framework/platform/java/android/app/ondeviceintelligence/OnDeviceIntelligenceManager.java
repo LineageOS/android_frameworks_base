@@ -1150,10 +1150,9 @@ public final class OnDeviceIntelligenceManager {
     public static final int REQUEST_TYPE_INFERENCE = 0;
 
     /**
-     * Prepares the remote implementation environment for e.g.loading inference runtime etc
-     * .which
-     * are time consuming beforehand to remove overhead and allow quick processing of requests
-     * thereof.
+     * Prepares the remote implementation environment (e.g. loading inference runtime etc.) for
+     * the provided feature. This is intended in cases where the client wishes to warm-up the
+     * remote environment to reduce the latency of subsequent inference requests.
      */
     public static final int REQUEST_TYPE_PREPARE = 1;
 
