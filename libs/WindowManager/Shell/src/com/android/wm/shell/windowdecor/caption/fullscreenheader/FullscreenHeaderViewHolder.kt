@@ -63,7 +63,7 @@ import com.android.wm.shell.windowdecor.caption.customizable.HeaderThemeResolver
 import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.Theme
-import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
+import com.android.wm.shell.windowdecor.common.createFocusableBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.identityHashCode
 import com.android.wm.shell.windowdecor.extension.isRtl
 import com.android.wm.shell.windowdecor.extension.setDimensions
@@ -424,6 +424,8 @@ class FullscreenHeaderViewHolder(
         isCaptionVisible: Boolean,
     ) {
         currentTaskInfo = taskInfo
+        val strokeWidth =
+            context.resources.getDimensionPixelSize(R.dimen.desktop_mode_button_focus_stroke_width)
         val headerState =
             HeaderThemeResolver.getHeaderState(
                 taskInfo,
@@ -457,10 +459,11 @@ class FullscreenHeaderViewHolder(
             val isRestartMenuEnabledForDisplayMove =
                 currentTaskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
             background =
-                createBackgroundDrawable(
+                createFocusableBackgroundDrawable(
                     color = foregroundColor,
                     cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.appChipBackgroundInsets,
+                    strokeWidth = strokeWidth,
                 )
             expandMenuButton.imageTintList = colorStateList
             expandMenuErrorImageView.visibility =
@@ -484,10 +487,11 @@ class FullscreenHeaderViewHolder(
         minimizeWindowButton.apply {
             imageTintList = colorStateList
             background =
-                createBackgroundDrawable(
+                createFocusableBackgroundDrawable(
                     color = foregroundColor,
                     cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                    strokeWidth = strokeWidth,
                 )
         }
         // Exit fullscreen button.
@@ -497,10 +501,11 @@ class FullscreenHeaderViewHolder(
                 iconForegroundColor = colorStateList,
                 baseForegroundColor = foregroundColor,
                 backgroundDrawable =
-                    createBackgroundDrawable(
+                    createFocusableBackgroundDrawable(
                         color = foregroundColor,
                         cornerRadius = dimensions.windowControlButtonCornerRadius,
                         drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                        strokeWidth = strokeWidth,
                     ),
             )
             setIcon(R.drawable.decor_desktop_mode_immersive_or_maximize_exit_button_dark)
@@ -509,10 +514,11 @@ class FullscreenHeaderViewHolder(
         closeWindowButton.apply {
             imageTintList = colorStateList
             background =
-                createBackgroundDrawable(
+                createFocusableBackgroundDrawable(
                     color = foregroundColor,
                     cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                    strokeWidth = strokeWidth,
                 )
         }
         exitFullscreenButtonView.hoverDisabled = false

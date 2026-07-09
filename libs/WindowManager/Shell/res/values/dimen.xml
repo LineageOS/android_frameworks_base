@@ -699,6 +699,9 @@
     <!-- The horizontal inset to apply to the header's window control buttons' ripple drawables. -->
     <dimen name="desktop_mode_header_window_control_button_ripple_inset">8dp</dimen>
 
+    <!-- The stroke width of the focus ring for desktop mode caption buttons. -->
+    <dimen name="desktop_mode_button_focus_stroke_width">2dp</dimen>
+
     <!-- The max width of the app name shown on the app header -->
     <dimen name="desktop_mode_header_app_name_max_width">130dp</dimen>
     <!-- The width and height of the expand menu error image on the app header -->
