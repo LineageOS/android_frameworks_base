@@ -23,6 +23,7 @@ import static com.android.server.personalcontext.AccessController.ACCESS_RECEIVE
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.atLeastOnce;
@@ -47,6 +48,7 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.renderer.InsightRendererService;
+import android.service.personalcontext.understander.ContextUnderstanderService;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -55,6 +57,7 @@ import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.ServiceClientRefinerLegacy;
 import com.android.server.personalcontext.component.client.ServiceClientUnderstanderLegacy;
+import com.android.server.personalcontext.util.IntentMatcher;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -71,14 +74,14 @@ import java.util.UUID;
 @RunWith(AndroidJUnit4.class)
 @DisableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
 public class LegacyContextComponentManagerTest {
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    @Mock
-    private AccessController mAccessController;
-    @Mock
-    private UnderstanderSettings mUnderstanderSettings;
-
+    @Mock private AccessController mAccessController;
+    @Mock private Context mContext;
+    @Mock private PackageManager mPackageManager;
+    @Mock private UserHandle mUserHandle;
+    @Mock private NotificationManager mNotificationManager;
+    @Mock private UnderstanderSettings mUnderstanderSettings;
 
     private OperatingModeProvider mOperatingModeProvider = new OperatingModeProvider();
 
@@ -86,14 +89,19 @@ public class LegacyContextComponentManagerTest {
     public void setup() {
         MockitoAnnotations.initMocks(this);
         mOperatingModeProvider.setMode(PersonalContextManager.OPERATING_MODE_DEFAULT);
+        when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mContext.getSystemService(eq(NotificationManager.class)))
+                .thenReturn(mNotificationManager);
+        when(mContext.getSystemService(NotificationManager.class))
+                .thenReturn(mNotificationManager);
     }
 
     @Test
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testRegistrationEmptyAtStart() {
         final ContextComponentManager manager = new ContextComponentManager(
-                mock(Context.class), mock(UserHandle.class), mOperatingModeProvider,
-                mAccessController, mUnderstanderSettings);
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
 
         assertThat(manager.getRefiners()).isEmpty();
         assertThat(manager.getRenderers()).isEmpty();
@@ -106,8 +114,8 @@ public class LegacyContextComponentManagerTest {
         when(refiner.getComponentId()).thenReturn(UUID.randomUUID());
 
         final ContextComponentManager manager = new ContextComponentManager(
-                mock(Context.class), mock(UserHandle.class), mOperatingModeProvider,
-                mAccessController, mUnderstanderSettings);
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
         manager.register(refiner);
 
         assertThat(manager.getRefiners()).containsExactly(refiner);
@@ -120,8 +128,8 @@ public class LegacyContextComponentManagerTest {
         when(renderer.getComponentId()).thenReturn(UUID.randomUUID());
 
         final ContextComponentManager manager = new ContextComponentManager(
-                mock(Context.class), mock(UserHandle.class), mOperatingModeProvider,
-                mAccessController, mUnderstanderSettings);
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
         manager.register(renderer);
 
         assertThat(manager.getRenderers()).containsExactly(renderer);
@@ -134,15 +142,14 @@ public class LegacyContextComponentManagerTest {
         when(nonMatchingRenderer
                 .hasProperties(anyInt()))
                 .thenReturn(false);
-        final UserHandle userHandle = mock(UserHandle.class);
 
         final Renderer matchingRenderer = mock(Renderer.class);
         when(matchingRenderer
                 .hasProperties(eq(Renderer.PROPERTY_CAN_RECEIVE_NOTIFICATION_INSIGHTS)))
                 .thenReturn(true);
 
-        final ContextComponentManager manager = new ContextComponentManager(mock(Context.class),
-                userHandle, mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+        final ContextComponentManager manager = new ContextComponentManager(mContext,
+                mUserHandle, mOperatingModeProvider, mAccessController, mUnderstanderSettings);
         manager.register(nonMatchingRenderer);
         manager.register(matchingRenderer);
 
@@ -154,19 +161,14 @@ public class LegacyContextComponentManagerTest {
     @Test
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testRegisterAllComponentsIntent() {
-        final Context context = mock(Context.class);
-        final PackageManager pm = mock(PackageManager.class);
-        final UserHandle userHandle = mock(UserHandle.class);
-
-        when(context.getPackageManager()).thenReturn(pm);
-
         new ContextComponentManager(
-                context, userHandle, mOperatingModeProvider, mAccessController,
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
                 mUnderstanderSettings)
                 .registerComponentsForAllPackages();
 
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(pm, atLeastOnce()).queryIntentServices(intentCaptor.capture(), anyInt());
+        verify(mPackageManager, atLeastOnce()).queryIntentServices(intentCaptor.capture(),
+                anyInt());
 
         assertThat(intentCaptor.getValue().getPackage()).isNull();
     }
@@ -175,19 +177,15 @@ public class LegacyContextComponentManagerTest {
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testRegisterPackageComponentsIntent() {
         final String packageName = "com.whatever";
-        final Context context = mock(Context.class);
-        final PackageManager pm = mock(PackageManager.class);
-        final UserHandle userHandle = mock(UserHandle.class);
-
-        when(context.getPackageManager()).thenReturn(pm);
 
         new ContextComponentManager(
-                context, userHandle, mOperatingModeProvider, mAccessController,
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
                 mUnderstanderSettings)
                 .registerComponentsForPackage(packageName);
 
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(pm, atLeastOnce()).queryIntentServices(intentCaptor.capture(), anyInt());
+        verify(mPackageManager, atLeastOnce()).queryIntentServices(intentCaptor.capture(),
+                anyInt());
 
         assertThat(intentCaptor.getValue().getPackage()).isEqualTo(packageName);
     }
@@ -195,20 +193,14 @@ public class LegacyContextComponentManagerTest {
     @Test
     public void testRegisterNonTestComponentsInTestMode() {
         final String packageName = "com.whatever";
-        final Context context = mock(Context.class);
-        final PackageManager pm = mock(PackageManager.class);
-        final UserHandle userHandle = mock(UserHandle.class);
         final ResolveInfo resolve = createResolveInfo(packageName, "WhateverService");
 
-        when(context.getPackageManager()).thenReturn(pm);
-        when(context.getSystemService(eq(NotificationManager.class)))
-                .thenReturn(mock(NotificationManager.class));
-        when(pm.queryIntentServices(any(), anyInt())).thenReturn(List.of(resolve));
+        when(mPackageManager.queryIntentServices(any(), anyInt())).thenReturn(List.of(resolve));
 
         final OperatingModeProvider operatingModeProvider = new OperatingModeProvider();
         operatingModeProvider.setMode(PersonalContextManager.OPERATING_MODE_TEST);
 
-        final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
+        final ContextComponentManager manager = new ContextComponentManager(mContext, mUserHandle,
                 operatingModeProvider, mAccessController, mUnderstanderSettings);
         manager.registerComponentsForAllPackages();
 
@@ -220,9 +212,6 @@ public class LegacyContextComponentManagerTest {
     @Test
     public void testRegisterTestComponentsInTestMode() {
         final String packageName = "com.whatever";
-        final Context context = mock(Context.class);
-        final PackageManager pm = mock(PackageManager.class);
-        final UserHandle userHandle = mock(UserHandle.class);
         final ResolveInfo resolveRefiner = createTestResolveInfo(packageName,
                 "TestRefinerService", Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
         final ResolveInfo resolveUnderstander = createTestResolveInfo(packageName,
@@ -230,30 +219,22 @@ public class LegacyContextComponentManagerTest {
         final ResolveInfo resolveRenderer = createTestResolveInfo(packageName,
                 "TestRendererService", Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
 
-        when(context.getPackageManager()).thenReturn(pm);
-        when(context.getSystemService(eq(NotificationManager.class)))
-                .thenReturn(mock(NotificationManager.class));
-        when(pm.queryIntentServices(any(Intent.class), anyInt()))
-                .thenAnswer(invocation -> {
-                    final Intent intent = invocation.getArgument(0);
-                    if (ContextComponentManager.ACTION_REFINER_SERVICE.equals(intent.getAction())) {
-                        return List.of(resolveRefiner);
-                    } else if (ContextComponentManager.ACTION_UNDERSTANDER_SERVICE
-                            .equals(intent.getAction())) {
-                        return List.of(resolveUnderstander);
-                    } else if (InsightRendererService.SERVICE_INTERFACE
-                            .equals(intent.getAction())) {
-                        return List.of(resolveRenderer);
-                    }
-                    return List.of();
-                });
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextComponentManager.ACTION_REFINER_SERVICE)),
+                anyInt())).thenReturn(List.of(resolveRefiner));
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextComponentManager.ACTION_UNDERSTANDER_SERVICE)),
+                anyInt())).thenReturn(List.of(resolveUnderstander));
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(InsightRendererService.SERVICE_INTERFACE)),
+                anyInt())).thenReturn(List.of(resolveRenderer));
 
         when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
 
         final OperatingModeProvider operatingModeProvider = new OperatingModeProvider();
         operatingModeProvider.setMode(PersonalContextManager.OPERATING_MODE_TEST);
 
-        final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
+        final ContextComponentManager manager = new ContextComponentManager(mContext, mUserHandle,
                 operatingModeProvider, mAccessController, mUnderstanderSettings);
         manager.registerComponentsForAllPackages();
 
@@ -270,10 +251,6 @@ public class LegacyContextComponentManagerTest {
             Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PCC_ACCESS_CONTROL })
     public void testRegisterPackageComponentsIntentWithAccessControl() {
         final String packageName = "com.whatever";
-        final Context context = mock(Context.class);
-        final PackageManager pm = mock(PackageManager.class);
-        final NotificationManager notificationManager = mock(NotificationManager.class);
-        final UserHandle userHandle = mock(UserHandle.class);
         final ResolveInfo resolveRefiner = createResolveInfo(packageName,
                 "TestRefinerService");
         final ResolveInfo resolveUnderstander = createResolveInfo(packageName,
@@ -281,24 +258,17 @@ public class LegacyContextComponentManagerTest {
         final ResolveInfo resolveRenderer = createResolveInfo(packageName,
                 "TestRendererService");
 
-        when(context.getPackageManager()).thenReturn(pm);
-        when(context.getSystemService(NotificationManager.class)).thenReturn(notificationManager);
-        when(pm.queryIntentServices(any(Intent.class), anyInt()))
-                .thenAnswer(invocation -> {
-                    final Intent intent = invocation.getArgument(0);
-                    if (ContextComponentManager.ACTION_REFINER_SERVICE.equals(intent.getAction())) {
-                        return List.of(resolveRefiner);
-                    } else if (ContextComponentManager.ACTION_UNDERSTANDER_SERVICE
-                            .equals(intent.getAction())) {
-                        return List.of(resolveUnderstander);
-                    } else if (InsightRendererService.SERVICE_INTERFACE
-                            .equals(intent.getAction())) {
-                        return List.of(resolveRenderer);
-                    }
-                    return List.of();
-                });
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextComponentManager.ACTION_REFINER_SERVICE)),
+                anyInt())).thenReturn(List.of(resolveRefiner));
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextComponentManager.ACTION_UNDERSTANDER_SERVICE)),
+                anyInt())).thenReturn(List.of(resolveUnderstander));
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(InsightRendererService.SERVICE_INTERFACE)),
+                anyInt())).thenReturn(List.of(resolveRenderer));
 
-        final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
+        final ContextComponentManager manager = new ContextComponentManager(mContext, mUserHandle,
                 mOperatingModeProvider, mAccessController, mUnderstanderSettings);
         manager.registerComponentsForAllPackages();
 
@@ -348,30 +318,17 @@ public class LegacyContextComponentManagerTest {
     @Test
     public void testRegisterUnderstanderInLegacyModeUsesUnderstanderLegacyClient() {
         final String packageName = "com.whatever";
-        final Context context = mock(Context.class);
-        final PackageManager pm = mock(PackageManager.class);
-        final UserHandle userHandle = mock(UserHandle.class);
         final ResolveInfo resolve = createResolveInfo(packageName, "TestUnderstanderService",
                 Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
 
-        when(context.getPackageManager()).thenReturn(pm);
-        when(context.getSystemService(eq(NotificationManager.class)))
-                .thenReturn(mock(NotificationManager.class));
-
-        when(pm.queryIntentServices(any(Intent.class), anyInt()))
-                .thenAnswer(invocation -> {
-                    final Intent intent = invocation.getArgument(0);
-                    if (ContextComponentManager.ACTION_UNDERSTANDER_SERVICE.equals(
-                            intent.getAction())) {
-                        return List.of(resolve);
-                    }
-                    return List.of();
-                });
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextComponentManager.ACTION_UNDERSTANDER_SERVICE)),
+                anyInt())).thenReturn(List.of(resolve));
 
         when(mAccessController.isServiceAllowed(eq(resolve.serviceInfo), anyInt()))
                 .thenReturn(true);
 
-        final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
+        final ContextComponentManager manager = new ContextComponentManager(mContext, mUserHandle,
                 mOperatingModeProvider, mAccessController, mUnderstanderSettings);
         manager.registerComponentsForAllPackages();
 
@@ -384,30 +341,17 @@ public class LegacyContextComponentManagerTest {
     @Test
     public void testRegisterRefinerInLegacyModeUsesRefinerLegacyClient() {
         final String packageName = "com.whatever";
-        final Context context = mock(Context.class);
-        final PackageManager pm = mock(PackageManager.class);
-        final UserHandle userHandle = mock(UserHandle.class);
         final ResolveInfo resolve = createResolveInfo(packageName, "TestRefinerService",
                 Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
 
-        when(context.getPackageManager()).thenReturn(pm);
-        when(context.getSystemService(eq(NotificationManager.class)))
-                .thenReturn(mock(NotificationManager.class));
-
-        when(pm.queryIntentServices(any(Intent.class), anyInt()))
-                .thenAnswer(invocation -> {
-                    final Intent intent = invocation.getArgument(0);
-                    if (ContextComponentManager.ACTION_REFINER_SERVICE.equals(
-                            intent.getAction())) {
-                        return List.of(resolve);
-                    }
-                    return List.of();
-                });
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextComponentManager.ACTION_REFINER_SERVICE)),
+                anyInt())).thenReturn(List.of(resolve));
 
         when(mAccessController.isServiceAllowed(eq(resolve.serviceInfo), anyInt()))
                 .thenReturn(true);
 
-        final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
+        final ContextComponentManager manager = new ContextComponentManager(mContext, mUserHandle,
                 mOperatingModeProvider, mAccessController, mUnderstanderSettings);
         manager.registerComponentsForAllPackages();
 
@@ -415,6 +359,28 @@ public class LegacyContextComponentManagerTest {
         final Refiner refiner = manager.getRefiners().iterator().next();
         assertThat(refiner).isInstanceOf(ServiceClientRefinerLegacy.class);
         assertThat(refiner).isNotInstanceOf(ServiceClientUnderstanderLegacy.class);
+    }
+
+    @Test
+    public void testRegisterUnderstanderWithModernActionIgnoredInLegacyMode() {
+        final ResolveInfo resolve = createResolveInfo("com.whatever", "TestUnderstanderService",
+                Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE);
+
+        // This understander is using the modern action.
+        when(mPackageManager.queryIntentServices(
+                argThat(IntentMatcher.action(ContextUnderstanderService.SERVICE_INTERFACE)),
+                anyInt())).thenReturn(List.of(resolve));
+
+        when(mAccessController.isServiceAllowed(eq(resolve.serviceInfo), anyInt()))
+                .thenReturn(true);
+
+        final ContextComponentManager manager = new ContextComponentManager(mContext, mUserHandle,
+                mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+        manager.registerComponentsForAllPackages();
+
+        // Understander is not found or registered since it's using the modern action.
+        assertThat(manager.getRefiners()).isEmpty();
+        assertThat(manager.getUnderstanders()).isEmpty();
     }
 
     private static ResolveInfo createResolveInfo(String packageName, String name) {
