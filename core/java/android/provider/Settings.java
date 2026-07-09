@@ -9704,6 +9704,26 @@ public final class Settings {
                 "accessibility_display_daltonizer_saturation_level";
 
         /**
+         * Setting that specifies whether display color filter is enabled.
+         */
+        @Hide
+        public static final String ACCESSIBILITY_COLOR_FILTER_ENABLED =
+                "accessibility_color_filter_enabled";
+
+        /**
+         * Color filter to apply over the display.
+         *
+         * <p>The setting value is stored as a 32-bit ARGB color integer where:
+         * <ul>
+         * <li>Bits 24-31 (Alpha): The filter intensity/strength (0x00 to 0xFF).
+         * <li>Bits 0-23 (RGB): The base RGB color of the filter (e.g. 0x00FF00 for green,
+         *     0xFF0000 for red, 0x0000FF for blue).
+         * </ul>
+         */
+        @Hide
+        public static final String ACCESSIBILITY_COLOR_FILTER = "accessibility_color_filter";
+
+        /**
          * Setting that specifies whether automatic click when the mouse pointer stops moving is
          * enabled.
          */

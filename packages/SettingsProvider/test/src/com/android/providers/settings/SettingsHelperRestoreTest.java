@@ -86,6 +86,10 @@ public class SettingsHelperRestoreTest {
                 Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS, null);
         Settings.Secure.putInt(mContentResolver,
                 Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED, 0);
+        Settings.Secure.putInt(mContentResolver,
+                Settings.Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED, 0);
+        Settings.Secure.putString(mContentResolver,
+                Settings.Secure.ACCESSIBILITY_COLOR_FILTER, null);
     }
 
     @Test
@@ -539,5 +543,36 @@ public class SettingsHelperRestoreTest {
                 Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
                 Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN))
                 .isEqualTo(expectedPromptStatus);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void restoreAccessibilityColorFilterEnabled() {
+        String settingName = Settings.Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED;
+        mSettingsHelper.restoreValue(
+                mInterceptingContext,
+                mContentResolver,
+                new ContentValues(2),
+                Settings.Secure.getUriFor(settingName),
+                settingName,
+                String.valueOf(1),
+                Build.VERSION_CODES.CUR_DEVELOPMENT);
+        assertThat(Settings.Secure.getInt(mContentResolver, settingName, 0)).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void restoreAccessibilityColorFilter() {
+        String settingName = Settings.Secure.ACCESSIBILITY_COLOR_FILTER;
+        mSettingsHelper.restoreValue(
+                mInterceptingContext,
+                mContentResolver,
+                new ContentValues(2),
+                Settings.Secure.getUriFor(settingName),
+                settingName,
+                String.valueOf(111111),
+                Build.VERSION_CODES.CUR_DEVELOPMENT);
+        assertThat(Settings.Secure.getString(mContentResolver, settingName))
+                .isEqualTo(String.valueOf(111111));
     }
 }
