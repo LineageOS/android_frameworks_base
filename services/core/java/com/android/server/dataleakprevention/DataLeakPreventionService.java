@@ -68,13 +68,17 @@ public final class DataLeakPreventionService {
             new LruCache<>(4);
 
     @GuardedBy("getLockObject()")
+    private final Set<Integer> mScreenCaptureDisallowedUsers = new HashSet<>();
+
+    @GuardedBy("getLockObject()")
     private int mCurrentUserId = -1;
 
     @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
 
+    /** The clipboard write event that has been pre-evaluated. */
     @GuardedBy("getLockObject()")
-    private final Set<Integer> mScreenCaptureDisallowedUsers = new HashSet<>();
+    private ClipboardWriteEvent mPreEvaluatedClipboardWriteEvent;
 
     @VisibleForTesting
     final DataLeakPreventionManagerInternal mLocalService =
@@ -272,6 +276,16 @@ public final class DataLeakPreventionService {
             List<FastRule> rules =
                     evaluateDataLeakPreventionWithSourceAndActionType(
                             userId, sourcePackage, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+            synchronized (getLockObject()) {
+                if (userId == mCurrentUserId) {
+                    mPreEvaluatedClipboardWriteEvent =
+                            rules != null
+                                    ? new ClipboardWriteEvent(userId, sourcePackage, rules)
+                                    : null;
+                } else {
+                    rules = null;
+                }
+            }
             return rules != null && !rules.isEmpty();
         }
 
@@ -280,8 +294,8 @@ public final class DataLeakPreventionService {
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage) {
-            // TODO: Implement read operation pre-check.
-            return true;
+            return checkClipboardReadInternal(
+                    sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ true);
         }
 
         @Override
@@ -289,9 +303,52 @@ public final class DataLeakPreventionService {
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage) {
-            // TODO: Implement read operation check.
+            return checkClipboardReadInternal(
+                    sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ false);
+        }
+    }
+
+    private boolean checkClipboardReadInternal(
+            @NonNull String sourcePackage,
+            @UserIdInt int targetUserId,
+            @NonNull String targetPackage,
+            boolean isPreCheck) {
+        // Looks up the cached pre-evaluation results.
+        int sourceUserId = -1;
+        List<FastRule> rules = null;
+        synchronized (getLockObject()) {
+            if (mPreEvaluatedClipboardWriteEvent != null
+                    && mPreEvaluatedClipboardWriteEvent.mSourcePackage.equals(sourcePackage)) {
+                sourceUserId = mPreEvaluatedClipboardWriteEvent.mUserId;
+                rules = mPreEvaluatedClipboardWriteEvent.mRules;
+            }
+            if (sourceUserId != mCurrentUserId) {
+                // The user is no longer managed, or no pre-cached rules are found, fall back to
+                // allow the action to proceed.
+                return true;
+            }
+        }
+
+        if (sourceUserId == targetUserId && sourcePackage.equals(targetPackage)) {
             return true;
         }
+
+        DataLeakPreventionRule rule =
+                evaluateDataLeakPreventionAgainstPreEvaluatedRules(
+                        sourceUserId, targetUserId, targetPackage, rules);
+
+        if (rule == null) {
+            return true;
+        }
+
+        if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED
+                && !isPreCheck) {
+            scheduleReportingClipboardEvent(
+                    rule, sourcePackage, targetPackage, /* clipData= */ null);
+        }
+
+        return rule.getEnforcementAction().getAccessControl()
+                != EnforcementAction.ACCESS_CONTROL_BLOCKED;
     }
 
     /**
@@ -339,6 +396,24 @@ public final class DataLeakPreventionService {
             FastRule rule = activeRules.get(i);
 
             if (rule.matches(sourcePackage, destPackage, destTrustedLevel, actionType)) {
+                return rule.getOriginalRule();
+            }
+        }
+        // No matching rules found
+        return null;
+    }
+
+    /** Similar to the previous method, but evaluates against the given pre-evaluated rules. */
+    @Nullable
+    private DataLeakPreventionRule evaluateDataLeakPreventionAgainstPreEvaluatedRules(
+            int userId, int destUserId, @NonNull String destPackage, List<FastRule> rules) {
+        int destTrustedLevel =
+                (userId == destUserId)
+                        ? DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF
+                        : DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED;
+
+        for (FastRule rule : rules) {
+            if (rule.matchesDestination(destPackage, destTrustedLevel)) {
                 return rule.getOriginalRule();
             }
         }
@@ -433,6 +508,12 @@ public final class DataLeakPreventionService {
         }
         return mLock;
     }
+
+    /** Represents a clipboard write event and its pre-evaluation result. */
+    private static record ClipboardWriteEvent(
+            @UserIdInt int mUserId,
+            @NonNull String mSourcePackage,
+            @NonNull List<FastRule> mRules) {}
 
     private static boolean isContentUri(Uri uri) {
         return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
