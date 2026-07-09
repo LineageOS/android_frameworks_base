@@ -23,8 +23,8 @@ import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodImplUtils;
 import android.util.Log;
 
-import com.android.ravenwood.OpenJdkWorkaround;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
+import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicLong;

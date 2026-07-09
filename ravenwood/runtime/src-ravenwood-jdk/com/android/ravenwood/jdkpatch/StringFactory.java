@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.ravenwood;
+package com.android.ravenwood.jdkpatch;
 
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.Charset;
@@ -24,8 +24,8 @@ import java.nio.charset.StandardCharsets;
  * Host-side replacement for {@link java.lang.StringFactory}.
  * Redirected by JdkPatchVisitor.
  */
-public final class RavenwoodStringFactory {
-    private RavenwoodStringFactory() {
+public final class StringFactory {
+    private StringFactory() {
     }
 
     public static String newEmptyString() {

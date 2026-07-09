@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.ravenwood;
+package android.platform.test.ravenwood;
 
 /**
  * Class to host all the JNI methods used in ravenwood runtime.

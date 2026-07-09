@@ -105,7 +105,7 @@ public class RavenwoodJdkPatchTest {
         try {
             try (var fis = new FileInputStream(fd)) {
                 if (RavenwoodRule.isOnRavenwood()) {
-                    assertEquals("com.android.ravenwood.RavenwoodFileInputStream",
+                    assertEquals("com.android.ravenwood.jdkpatch.FileInputStream",
                             fis.getClass().getName());
                 }
                 // It should be the exact same instance, don't use assertEquals here
@@ -114,7 +114,7 @@ public class RavenwoodJdkPatchTest {
             assertTrue(fd.valid());
             try (var fos = new FileOutputStream(fd)) {
                 if (RavenwoodRule.isOnRavenwood()) {
-                    assertEquals("com.android.ravenwood.RavenwoodFileOutputStream",
+                    assertEquals("com.android.ravenwood.jdkpatch.FileOutputStream",
                             fos.getClass().getName());
                 }
                 // It should be the exact same instance, don't use assertEquals here

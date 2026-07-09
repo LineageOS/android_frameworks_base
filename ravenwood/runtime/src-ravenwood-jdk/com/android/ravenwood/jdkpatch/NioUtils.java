@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.ravenwood;
+package com.android.ravenwood.jdkpatch;
 
 import java.nio.ByteBuffer;
 
-public final class RavenwoodNioUtils {
-    private RavenwoodNioUtils() {}
+/**
+ * Host-side replacement for {@link java.nio.NioUtils}.
+ * Redirected by JdkPatchVisitor.
+ */
+public final class NioUtils {
+    private NioUtils() {}
 
     public static byte[] unsafeArray(ByteBuffer b) {
         return b.array();
