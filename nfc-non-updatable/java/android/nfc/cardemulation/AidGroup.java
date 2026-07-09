@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.nfc.Flags;
+import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Log;
@@ -177,11 +178,15 @@ public final class AidGroup implements Parcelable {
         @Override
         public AidGroup createFromParcel(Parcel source) {
             String category = source.readString8();
-            int listSize = source.readInt();
-            ArrayList<String> aidList = new ArrayList<String>();
-            if (listSize > 0) {
-                source.readStringList(aidList);
+            if (category == null || !isValidCategory(category)) {
+                throw new BadParcelableException("Invalid category: " + category);
             }
+            int listSize = source.readInt();
+            if (listSize <= 0 || listSize > MAX_NUM_AIDS) {
+                throw new BadParcelableException("Invalid list size: " + listSize);
+            }
+            ArrayList<String> aidList = new ArrayList<String>();
+            source.readStringList(aidList);
             return new AidGroup(aidList, category);
         }
 
