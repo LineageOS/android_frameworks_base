@@ -27,8 +27,14 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockitoSession;
+import static org.mockito.Mockito.verify;
 
+import android.app.supervision.SupervisionManager;
 import android.app.usage.AppUsageDuration;
 import android.app.usage.AppUsageDurationQuery;
 import android.app.usage.UsageEvents;
@@ -53,6 +59,8 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -848,6 +856,9 @@ public class UserUsageStatsServiceTest {
     @Test
     @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
     public void testInit_supervisionEnabled_setsRetentionTo30Days() throws Exception {
+        SupervisionManager mockSm = getMockSupervisionManager();
+        doReturn(true).when(mockSm).isSupervisionEnabledForUser(eq(TEST_USER_ID));
+
         HashMap<String, Long> installedPkgs = new HashMap<>();
         installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
 
@@ -908,10 +919,111 @@ public class UserUsageStatsServiceTest {
         }
     }
 
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testSupervisionStateChanges_updatesDailyRetentionDays() throws Exception {
+        SupervisionManager mockSm = getMockSupervisionManager();
+        doReturn(true).when(mockSm).isSupervisionEnabledForUser(eq(TEST_USER_ID));
+
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_supervision_state_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+
+            service.init(System.currentTimeMillis(), installedPkgs, false);
+
+            // Initial daily retention days should be MAX_QUERY_AGE_DAYS
+            assertEquals(
+                    UserUsageStatsService.SUPERVISED_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+
+            SupervisionManager.SupervisionListener listener = getSupervisionListener(mockSm);
+            doAnswer(invocation -> {
+                boolean enabled = (boolean) invocation.getArgument(1);
+                service.onSupervisionChanged(enabled);
+                return null;
+            }).when(mStatsUpdatedListener).onSupervisionChanged(eq(TEST_USER_ID),
+                    ArgumentMatchers.anyBoolean());
+            // Trigger onSupervisionDisabled
+            listener.onSupervisionDisabled(TEST_USER_ID);
+            assertEquals(
+                    UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+
+            // Trigger onSupervisionEnabled
+            listener.onSupervisionEnabled(TEST_USER_ID);
+            assertEquals(
+                    UserUsageStatsService.SUPERVISED_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+
+            // Verify unregistration on userStopped
+            service.userStopped();
+            verify(mockSm).unregisterSupervisionListener(listener);
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testSupervisionDisabled_immediatelyPrunesDatabase() throws Exception {
+        SupervisionManager mockSm = getMockSupervisionManager();
+        doReturn(true).when(mockSm).isSupervisionEnabledForUser(eq(TEST_USER_ID));
+
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_supervision_pruning_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+            service.init(System.currentTimeMillis(), installedPkgs, false);
+
+            // Inject a mockito spy of the database back into the service
+            UsageStatsDatabase databaseSpy = org.mockito.Mockito.spy(getDatabase(service));
+            Field dbField = UserUsageStatsService.class.getDeclaredField("mDatabase");
+            dbField.setAccessible(true);
+            dbField.set(service, databaseSpy);
+            doAnswer(invocation -> {
+                boolean enabled = (boolean) invocation.getArgument(1);
+                service.onSupervisionChanged(enabled);
+                return null;
+            }).when(mStatsUpdatedListener).onSupervisionChanged(eq(TEST_USER_ID),
+                    ArgumentMatchers.anyBoolean());
+
+            getSupervisionListener(mockSm).onSupervisionDisabled(TEST_USER_ID);
+
+            // Verify that prune was called on the database
+            verify(databaseSpy).prune(ArgumentMatchers.anyLong());
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
     private void verifyAppUsageDuration(
             AppUsageDuration appUsageDuration, Instant startTime, Instant endTime) {
         assertEquals(TEST_PACKAGE_NAME, appUsageDuration.getPackageName());
         assertEquals(startTime.toEpochMilli(), appUsageDuration.getStartTimeMillis());
         assertEquals(endTime.toEpochMilli(), appUsageDuration.getEndTimeMillis());
+    }
+
+    private SupervisionManager getMockSupervisionManager() {
+        SupervisionManager mockSm = mock(SupervisionManager.class);
+        doReturn(mockSm).when(mContext).getSystemService(SupervisionManager.class);
+        return mockSm;
+    }
+
+    private SupervisionManager.SupervisionListener getSupervisionListener(SupervisionManager mockSm)
+            throws Exception {
+        ArgumentCaptor<SupervisionManager.SupervisionListener> listenerCaptor =
+                ArgumentCaptor.forClass(SupervisionManager.SupervisionListener.class);
+        verify(mockSm)
+                .registerSupervisionListenerForUser(eq(TEST_USER_ID), listenerCaptor.capture());
+        return listenerCaptor.getValue();
     }
 }
