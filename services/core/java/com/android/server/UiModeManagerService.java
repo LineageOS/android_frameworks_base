@@ -119,6 +119,7 @@ import com.android.server.twilight.TwilightManager;
 import com.android.server.twilight.TwilightState;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
+import com.android.server.pm.UserManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -549,15 +550,53 @@ final class UiModeManagerService extends SystemService {
 
     @Override
     public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
-        mCurrentUser = to.getUserIdentifier();
-        if (mNightMode.get() == MODE_NIGHT_AUTO) persistComputedNightMode(from.getUserIdentifier());
+        final int userId = to.getUserIdentifier();
+        if (mNightMode.get() == MODE_NIGHT_AUTO) {
+            persistComputedNightMode(from != null
+                    ? from.getUserIdentifier() : UserHandle.USER_SYSTEM);
+        }
+        if (isNeutralSpaceEnabled()
+                && mCurrentUser == UserHandle.USER_SYSTEM
+                && userId != UserHandle.USER_SYSTEM
+                && !LocalServices.getService(UserManagerInternal.class)
+                        .isUserUnlockingOrUnlocked(userId)) {
+            Slog.i(TAG, "Deferring user switch until unlock");
+            return;
+        }
+
+        handleUserChanged(userId);
+    }
+
+    @Override
+    public void onUserUnlocking(@NonNull TargetUser user) {
+        final int userId = user.getUserIdentifier();
+        if (isNeutralSpaceEnabled()
+                && mCurrentUser == UserHandle.USER_SYSTEM
+                && userId != UserHandle.USER_SYSTEM) {
+            Slog.i(TAG, "User unlocked: " + userId + ", updating current user.");
+            handleUserChanged(userId);
+        }
+    }
+
+    private void handleUserChanged(int newUser) {
+        mCurrentUser = newUser;
         getContext().getContentResolver().unregisterContentObserver(mSetupWizardObserver);
         verifySetupWizardCompleted();
         synchronized (mLock) {
             updateNightModeFromSettingsLocked(getContext(), getContext().getResources(),
-                    to.getUserIdentifier());
+                    mCurrentUser);
             updateLocked(0, 0);
         }
+    }
+
+    private boolean isNeutralSpaceEnabled() {
+        return android.multiuser.Flags.neutralSpace()
+                && getContext()
+                        .getResources()
+                        .getBoolean(
+                                com.android.internal.R.bool
+                                        .config_useSystemUserVisualAppearanceUntilUnlocked)
+                && mInjector.isHeadlessSystemUserMode();
     }
 
     @Override
@@ -2729,7 +2768,7 @@ final class UiModeManagerService extends SystemService {
         }
     }
 
-    @VisibleForTesting(otherwise = VisibleForTesting.NONE)
+    @VisibleForTesting
     public static class Injector {
         public int getCallingUid() {
             return Binder.getCallingUid();
@@ -2737,6 +2776,10 @@ final class UiModeManagerService extends SystemService {
 
         public void startDreamWhenDockedIfAppropriate(Context context) {
             Sandman.startDreamWhenDockedIfAppropriate(context);
+        }
+
+        public boolean isHeadlessSystemUserMode() {
+            return UserManager.isHeadlessSystemUserMode();
         }
     }
 
