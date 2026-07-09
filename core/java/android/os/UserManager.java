@@ -978,24 +978,24 @@ public class UserManager {
     public static final String DISALLOW_DEBUGGING_FEATURES = "no_debugging_features";
 
     /**
-     * Specifies if a user is disallowed from configuring a VPN. The default value is
-     * <code>false</code>. This restriction has an effect when set by device owners and, in Android
-     * 6.0 ({@linkplain android.os.Build.VERSION_CODES#M API level 23}) or higher, profile owners.
-     * <p>This restriction also prevents VPNs from starting. However, in Android 7.0
-     * ({@linkplain android.os.Build.VERSION_CODES#N API level 24}) or higher, the system does
-     * start always-on VPNs created by the device or profile owner.
+     * Specifies if a user is disallowed from configuring a VPN. The default value is <code>false
+     * </code>. This restriction has an effect when set by device owners and, in Android 6.0
+     * ({@linkplain android.os.Build.VERSION_CODES#M API level 23}) or higher, profile owners.
+     *
+     * <p>This restriction also prevents VPNs from starting. However, in Android 7.0 ({@linkplain
+     * android.os.Build.VERSION_CODES#N API level 24}) or higher, the system does start always-on
+     * VPNs created by the device or profile owner.
+     *
      * <p>From Android 12 ({@linkplain android.os.Build.VERSION_CODES#S API level 31}) enforcing
      * this restriction clears currently active VPN if it was configured by the user.
      *
-     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)) {
-     * <p>Note: This restriction shares internal state with the policy
-     * {@link android.app.admin.PolicyIdentifier#USER_CONFIGURED_VPN}. Using both simultaneously
-     * will cause undefined behavior.
-     * }}
+     * <p>{@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)) {
+     * <p>Note: This restriction shares internal state with the policy {@link
+     * android.app.admin.policy.DeviceConnectivityManagement.Vpn#USER_CONFIGURED_VPN}. Using both
+     * simultaneously will cause undefined behavior. }}
      *
-     * <p>Holders of the permission
-     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_VPN}
-     * can set this restriction using the DevicePolicyManager APIs mentioned below.
+     * <p>Holders of the permission {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_VPN} can
+     * set this restriction using the DevicePolicyManager APIs mentioned below.
      *
      * <p>Key for user restrictions.
      * <p>Type: Boolean

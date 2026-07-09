@@ -23,6 +23,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
@@ -32,6 +33,8 @@ import static android.app.admin.flags.Flags.FLAG_PHYSICAL_SIM_POLICY;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
@@ -297,6 +300,137 @@ public class DeviceConnectivityManagement {
                                 }))
         public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
                 new PolicyIdentifier<>("CELLULAR_DATA_USAGE");
+    }
+
+    /** Covers VPN controls. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
+    public static final class Vpn {
+        private Vpn() {}
+
+        /** Configuring VPN is disallowed. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
+        public static final int USER_CONFIGURED_VPN_DISALLOWED = 1;
+
+        /** Configuring VPN is allowed. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
+        public static final int USER_CONFIGURED_VPN_ALLOWED = 2;
+
+        /** Possible values {@link #USER_CONFIGURED_VPN} */
+        @Hide
+        @Retention(RetentionPolicy.SOURCE)
+        @IntDef(
+                prefix = {"USER_CONFIGURED_VPN_"},
+                value = {
+                    USER_CONFIGURED_VPN_DISALLOWED,
+                    USER_CONFIGURED_VPN_ALLOWED,
+                })
+        public @interface UserConfiguredVpnValue {}
+
+        /**
+         * Policy that controls whether the user is allowed to configure VPN. Disallowing VPN
+         * configuration prevents the user from adding, removing, or modifying VPN configurations,
+         * and also removes the VPNs that were previously configured by the user.
+         *
+         * <p>Note: This policy shares internal state with {@link
+         * android.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause
+         * undefined behavior.
+         */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
+        @NonNull
+        @EnumPolicyDefinition(
+                base =
+                        @PolicyDefinition(
+                                allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                                affectedResource = RESOURCE_PER_USER,
+                                requiredPermission = MANAGE_DEVICE_POLICY_VPN,
+                                requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                                allowedDpcTypes =
+                                        @AllowedDpcTypes(
+                                                deviceOwner = ALLOWED,
+                                                managedProfileOwnerOfOrganizationOwnedDevice =
+                                                        ALLOWED,
+                                                managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                                profileOwnerOnUser0 = ALLOWED,
+                                                fullUserProfileOwner = ALLOWED),
+                                allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+                intDef = UserConfiguredVpnValue.class,
+                defaultValue = USER_CONFIGURED_VPN_ALLOWED,
+                resolutionMechanism =
+                        @EnumResolutionMechanism(
+                                mostRestrictive = {
+                                    USER_CONFIGURED_VPN_DISALLOWED,
+                                    USER_CONFIGURED_VPN_ALLOWED
+                                }))
+        public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
+                new PolicyIdentifier<>("USER_CONFIGURED_VPN");
+    }
+
+    /** Covers Wi-Fi controls. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
+    public static final class Wifi {
+        private Wifi() {}
+
+        /** The device can connect to any Wi-Fi network. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
+        public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1;
+
+        /**
+         * The device can only connect to managed Wi-Fi networks if any are available. If no managed
+         * Wi-Fi networks are available, the device can connect to any network.
+         */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
+        public static final int WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE = 2;
+
+        /** The device can connect to managed Wi-Fi networks only. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
+        public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3;
+
+        /** Possible values for {@link #WIFI_NETWORK_SELECTION} */
+        @Hide
+        @Retention(RetentionPolicy.SOURCE)
+        @IntDef(
+                prefix = {"WIFI_NETWORK_SELECTION_"},
+                value = {
+                    WIFI_NETWORK_SELECTION_NO_RESTRICTION,
+                    WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE,
+                    WIFI_NETWORK_SELECTION_MANAGED_ONLY,
+                })
+        public @interface WifiNetworkSelectionValue {}
+
+        /**
+         * Policy that controls whether the device's Wi-Fi selection is restricted to managed
+         * networks.
+         */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
+        @NonNull
+        @EnumPolicyDefinition(
+                base =
+                        @PolicyDefinition(
+                                allowedScopes = {POLICY_SCOPE_DEVICE},
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                requiredPermission = MANAGE_DEVICE_POLICY_WIFI,
+                                requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                                allowedDpcTypes =
+                                        @AllowedDpcTypes(
+                                                deviceOwner = ALLOWED,
+                                                managedProfileOwnerOfOrganizationOwnedDevice =
+                                                        ALLOWED,
+                                                managedProfileOwnerOfPersonalOwnedDevice =
+                                                        DISALLOWED,
+                                                fullUserProfileOwner = DISALLOWED,
+                                                profileOwnerOnUser0 = DISALLOWED),
+                                allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+                intDef = WifiNetworkSelectionValue.class,
+                defaultValue = WIFI_NETWORK_SELECTION_NO_RESTRICTION,
+                resolutionMechanism =
+                        @EnumResolutionMechanism(
+                                mostRestrictive = {
+                                    WIFI_NETWORK_SELECTION_MANAGED_ONLY,
+                                    WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE,
+                                    WIFI_NETWORK_SELECTION_NO_RESTRICTION
+                                }))
+        public static final PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION =
+                new PolicyIdentifier<>("WIFI_NETWORK_SELECTION");
     }
 
     /** Network reset is allowed. */
