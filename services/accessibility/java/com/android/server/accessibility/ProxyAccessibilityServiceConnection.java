@@ -26,6 +26,7 @@ import android.accessibilityservice.MagnificationConfig;
 import android.annotation.NonNull;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
+import android.annotation.UserIdInt;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -89,10 +90,11 @@ public class ProxyAccessibilityServiceConnection extends AccessibilityServiceCon
             AccessibilitySecurityPolicy securityPolicy,
             SystemSupport systemSupport, AccessibilityTrace trace,
             WindowManagerInternal windowManagerInternal,
-            AccessibilityWindowManager awm, int displayId, int deviceId) {
+            AccessibilityWindowManager awm, int displayId, int deviceId, @UserIdInt int userId) {
         super(/* userState= */null, context, componentName, accessibilityServiceInfo, id,
                 mainHandler, lock, securityPolicy, systemSupport, trace, windowManagerInternal,
-                /* systemActionPerformer= */ null, awm, /* activityTaskManagerService= */ null);
+                /* systemActionPerformer= */ null, awm,
+                /* activityTaskManagerService= */ null, userId);
         mDisplayId = displayId;
         setDisplayTypes(DISPLAY_TYPE_PROXY);
         mFocusStrokeWidth = mContext.getResources().getDimensionPixelSize(

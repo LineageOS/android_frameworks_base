@@ -66,6 +66,7 @@ public class ProxyAccessibilityServiceConnectionTest {
     public static final String PACKAGE_1 = "package 1";
     public static final String PACKAGE_2 = "package 2";
     public static final String PACKAGE_3 = "package 3";
+    private static final int USER_ID = 123;
 
     @Mock
     Context mMockContext;
@@ -100,7 +101,8 @@ public class ProxyAccessibilityServiceConnectionTest {
                 mAccessibilityServiceInfo, CONNECTION_ID , new Handler(
                         getInstrumentation().getContext().getMainLooper()),
                 mMockLock, mMockSecurityPolicy, mMockSystemSupport, mMockA11yTrace,
-                mMockWindowManagerInternal, mMockA11yWindowManager, DISPLAY_ID, DEVICE_ID);
+                mMockWindowManagerInternal, mMockA11yWindowManager, DISPLAY_ID,
+                DEVICE_ID, USER_ID);
 
         mFocusStrokeWidthDefaultValue = mProxyConnection.getFocusStrokeWidthLocked();
         mFocusColorDefaultValue = mProxyConnection.getFocusColorLocked();

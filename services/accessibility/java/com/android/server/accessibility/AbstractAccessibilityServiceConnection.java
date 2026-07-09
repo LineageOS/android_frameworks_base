@@ -52,6 +52,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
+import android.annotation.UserIdInt;
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
@@ -160,6 +161,8 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
     public final InvocationHandler mInvocationHandler;
 
     final int mId;
+    @UserIdInt
+    protected final int mAssignedUserId;
 
     protected final AccessibilityServiceInfo mAccessibilityServiceInfo;
 
@@ -362,11 +365,12 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             Object lock, AccessibilitySecurityPolicy securityPolicy, SystemSupport systemSupport,
             AccessibilityTrace trace, WindowManagerInternal windowManagerInternal,
             SystemActionPerformer systemActionPerfomer,
-            AccessibilityWindowManager a11yWindowManager) {
+            AccessibilityWindowManager a11yWindowManager, @UserIdInt int userId) {
         super(PermissionEnforcer.fromContext(context));
         mContext = context;
         mWindowManagerService = windowManagerInternal;
         mId = id;
+        mAssignedUserId = userId;
         mComponentName = componentName;
         mAccessibilityServiceInfo = accessibilityServiceInfo;
         mLock = lock;
@@ -392,6 +396,11 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                     }
                 };
         setDynamicallyConfigurableProperties(accessibilityServiceInfo);
+    }
+
+    @UserIdInt
+    int getAssignedUserId() {
+        return mAssignedUserId;
     }
 
     @Override
@@ -665,7 +674,8 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             final long identity = Binder.clearCallingIdentity();
             try {
                 AccessibilityWindowInfo window =
-                        mA11yWindowManager.findA11yWindowInfoByIdLocked(windowId);
+                        mA11yWindowManager.findA11yWindowInfoByIdLocked(
+                                mSystemSupport.getCurrentUserIdLocked(), windowId);
                 if (window != null) {
                     AccessibilityWindowInfo windowClone = AccessibilityWindowInfo.obtain(window);
                     windowClone.setConnectionId(mId);
@@ -2339,11 +2349,13 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                         userId, resolvedWindowId);
             }
             final AccessibilityWindowInfo a11yWindowInfo =
-                    mA11yWindowManager.findA11yWindowInfoByIdLocked(resolvedWindowId);
+                    mA11yWindowManager.findA11yWindowInfoByIdLocked(userId, resolvedWindowId);
             if (a11yWindowInfo != null && a11yWindowInfo.isInPictureInPictureMode()
-                    && mA11yWindowManager.getPictureInPictureActionReplacingConnection() != null
+                    && mA11yWindowManager
+                            .getPictureInPictureActionReplacingConnection(userId) != null
                     && !isA11yFocusAction) {
-                connection = mA11yWindowManager.getPictureInPictureActionReplacingConnection();
+                connection = mA11yWindowManager
+                        .getPictureInPictureActionReplacingConnection(userId);
             }
         }
         final int interrogatingPid = Binder.getCallingPid();
@@ -2395,19 +2407,21 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
     private IAccessibilityInteractionConnectionCallback replaceCallbackIfNeeded(
             IAccessibilityInteractionConnectionCallback originalCallback, int resolvedWindowId,
             int interactionId, int interrogatingPid, long interrogatingTid) {
-        final RemoteAccessibilityConnection pipActionReplacingConnection =
-                mA11yWindowManager.getPictureInPictureActionReplacingConnection();
         synchronized (mLock) {
+            final int currentUserId = mSystemSupport.getCurrentUserIdLocked();
+            final RemoteAccessibilityConnection pipActionReplacingConnection =
+                    mA11yWindowManager.getPictureInPictureActionReplacingConnection(currentUserId);
             final AccessibilityWindowInfo windowInfo =
-                    mA11yWindowManager.findA11yWindowInfoByIdLocked(resolvedWindowId);
+                    mA11yWindowManager.findA11yWindowInfoByIdLocked(
+                            currentUserId, resolvedWindowId);
             if ((windowInfo == null) || !windowInfo.isInPictureInPictureMode()
                 || (pipActionReplacingConnection == null)) {
                 return originalCallback;
             }
+            return new ActionReplacingCallback(originalCallback,
+                    pipActionReplacingConnection.getRemote(), interactionId,
+                    interrogatingPid, interrogatingTid);
         }
-        return new ActionReplacingCallback(originalCallback,
-                pipActionReplacingConnection.getRemote(), interactionId,
-                interrogatingPid, interrogatingTid);
     }
 
     private List<AccessibilityWindowInfo> getWindowsByDisplayLocked(int displayId) {

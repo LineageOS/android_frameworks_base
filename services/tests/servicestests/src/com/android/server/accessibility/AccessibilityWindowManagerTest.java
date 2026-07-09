@@ -86,6 +86,8 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -100,6 +102,8 @@ public class AccessibilityWindowManagerTest {
     private static final int USER_SYSTEM_ID = UserHandle.USER_SYSTEM;
     private static final int USER_PROFILE = 11;
     private static final int USER_PROFILE_PARENT = 1;
+    private static final int TEST_USER_ID_1 = 100;
+    private static final int TEST_USER_ID_2 = 101;
     private static final int SECONDARY_DISPLAY_ID = Display.DEFAULT_DISPLAY + 1;
     private static final int NUM_GLOBAL_WINDOWS = 4;
     private static final int NUM_APP_WINDOWS = 4;
@@ -869,6 +873,99 @@ public class AccessibilityWindowManagerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void testUpdateWindowsLocked_isolatesStatePerUser() throws Exception {
+        // Mock security policy to resolve test users to themselves.
+        when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_1))
+                .thenReturn(TEST_USER_ID_1);
+        when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_2))
+                .thenReturn(TEST_USER_ID_2);
+
+        // Get the DisplayWindowsObserver for the default display.
+        Field observersField = AccessibilityWindowManager.class
+                .getDeclaredField("mDisplayWindowsObservers");
+        observersField.setAccessible(true);
+        SparseArray<?> observers = (SparseArray<?>) observersField.get(mA11yWindowManager);
+        Object observer = observers.get(Display.DEFAULT_DISPLAY);
+        assertNotNull("Observer should not be null", observer);
+
+        // Register connection for User 100 and get token.
+        IBinder leashTokenA = new Binder();
+        int windowIdA = addAccessibilityInteractionConnection(Display.DEFAULT_DISPLAY, false,
+                leashTokenA, TEST_USER_ID_1);
+        IWindow windowTokenA = mA11yWindowTokens.get(windowIdA);
+
+        // Prepare Windows for User TEST_USER_ID_1.
+        List<WindowInfo> windowsA = new ArrayList<>();
+        WindowInfo windowInfoA = WindowInfo.obtain();
+        windowInfoA.focused = true;
+        windowInfoA.token = windowTokenA.asBinder();
+        windowsA.add(windowInfoA);
+
+        // Get getUserWindowsStateLocked method.
+        Method getUserStateMethod = AccessibilityWindowManager.class
+                .getDeclaredMethod("getUserWindowsStateLocked", int.class);
+        getUserStateMethod.setAccessible(true);
+
+        Object userStateA = getUserStateMethod.invoke(mA11yWindowManager, TEST_USER_ID_1);
+
+        // Set mTopFocusedDisplayId in UserWindowsState via reflection.
+        Field topFocusedDisplayIdField =
+                userStateA.getClass().getDeclaredField("mTopFocusedDisplayId");
+        topFocusedDisplayIdField.setAccessible(true);
+        topFocusedDisplayIdField.set(userStateA, Display.DEFAULT_DISPLAY);
+
+        // Set mTopFocusedWindowToken in UserWindowsState via reflection.
+        Field topFocusedWindowTokenField =
+                userStateA.getClass().getDeclaredField("mTopFocusedWindowToken");
+        topFocusedWindowTokenField.setAccessible(true);
+        topFocusedWindowTokenField.set(userStateA, windowTokenA.asBinder());
+
+        // Get the updateWindowsLocked method via reflection.
+        Method updateWindowsMethod = observer.getClass()
+                .getDeclaredMethod("updateWindowsLocked", int.class, List.class);
+        updateWindowsMethod.setAccessible(true);
+
+        updateWindowsMethod.invoke(observer, TEST_USER_ID_1, windowsA);
+
+        // Register connection for User 101 and get token.
+        IBinder leashTokenB = new Binder();
+        int windowIdB = addAccessibilityInteractionConnection(Display.DEFAULT_DISPLAY, false,
+                leashTokenB, TEST_USER_ID_2);
+        IWindow windowTokenB = mA11yWindowTokens.get(windowIdB);
+
+        // Prepare Windows for User TEST_USER_ID_2.
+        List<WindowInfo> windowsB = new ArrayList<>();
+        WindowInfo windowInfoB = WindowInfo.obtain();
+        windowInfoB.focused = true;
+        windowInfoB.token = windowTokenB.asBinder();
+        windowsB.add(windowInfoB);
+
+        Object userStateB = getUserStateMethod.invoke(mA11yWindowManager, TEST_USER_ID_2);
+
+        // Set mTopFocusedDisplayId for User B!
+        topFocusedDisplayIdField.set(userStateB, Display.DEFAULT_DISPLAY);
+
+        // Set mTopFocusedWindowToken for User B!
+        topFocusedWindowTokenField.set(userStateB, windowTokenB.asBinder());
+
+        updateWindowsMethod.invoke(observer, TEST_USER_ID_2, windowsB);
+
+        Field topFocusedWindowIdField = userStateA.getClass()
+                .getDeclaredField("mTopFocusedWindowId");
+        topFocusedWindowIdField.setAccessible(true);
+
+        int topFocusedWindowIdA = (int) topFocusedWindowIdField.get(userStateA);
+        int topFocusedWindowIdB = (int) topFocusedWindowIdField.get(userStateB);
+
+        assertNotEquals("Top focused window IDs should be isolated per user",
+                topFocusedWindowIdA, topFocusedWindowIdB);
+
+        assertEquals("User A top focused window ID should match", windowIdA, topFocusedWindowIdA);
+        assertEquals("User B top focused window ID should match", windowIdB, topFocusedWindowIdB);
+    }
+
+    @Test
     public void updateActiveAndA11yFocusedWindow_a11yFocusEvent_multiDisplay_SecondaryToDefault()
             throws RemoteException {
         runUpdateActiveAndA11yFocusedWindow_MultiDisplayTest(
@@ -1162,7 +1259,7 @@ public class AccessibilityWindowManagerTest {
                 USER_SYSTEM_ID, attributes);
 
         final AccessibilityWindowInfo a11yWindow = spyManager.findA11yWindowInfoByIdLocked(
-                windowId);
+                USER_SYSTEM_ID, windowId);
         assertThat(toString(a11yWindow.getTitle()), is(toString(layoutParams.accessibilityTitle)));
     }
 
@@ -1224,7 +1321,7 @@ public class AccessibilityWindowManagerTest {
                 USER_SYSTEM_ID, attributes);
 
         final AccessibilityWindowInfo a11yWindow = mA11yWindowManager.findA11yWindowInfoByIdLocked(
-                windowId);
+                USER_SYSTEM_ID, windowId);
         assertThat(toString(a11yWindow.getTitle()), is(toString(layoutParams.accessibilityTitle)));
     }
 

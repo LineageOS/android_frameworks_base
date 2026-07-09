@@ -63,9 +63,12 @@ class UiAutomationManager {
     private AbstractAccessibilityServiceConnection.SystemSupport mSystemSupport;
 
     private int mUiAutomationFlags;
+    @UserIdInt
+    private final int mAssignedUserId;
 
     UiAutomationManager(Object lock, @UserIdInt int userId) {
         mLock = lock;
+        mAssignedUserId = userId;
     }
 
     private IBinder mUiAutomationServiceOwner;
@@ -130,7 +133,10 @@ class UiAutomationManager {
         }
         mUiAutomationService = new UiAutomationService(context, accessibilityServiceInfo, id,
                 mainHandler, mLock, securityPolicy, systemSupport, trace, windowManagerInternal,
-                systemActionPerformer, awm);
+                systemActionPerformer, awm,
+                Flags.enableConcurrentUiAutomation()
+                        ? mAssignedUserId
+                        : securityPolicy.getCurrentUserIdLocked());
         mUiAutomationServiceOwner = owner;
         mUiAutomationService.mClient = serviceClient;
         try {
@@ -265,10 +271,11 @@ class UiAutomationManager {
                 AccessibilitySecurityPolicy securityPolicy,
                 SystemSupport systemSupport, AccessibilityTrace trace,
                 WindowManagerInternal windowManagerInternal,
-                SystemActionPerformer systemActionPerformer, AccessibilityWindowManager awm) {
+                SystemActionPerformer systemActionPerformer,
+                AccessibilityWindowManager awm, @UserIdInt int userId) {
             super(context, COMPONENT_NAME, accessibilityServiceInfo, id, mainHandler, lock,
                     securityPolicy, systemSupport, trace, windowManagerInternal,
-                    systemActionPerformer, awm);
+                    systemActionPerformer, awm, userId);
             final boolean isMainHandler = mainHandler.getLooper() == Looper.getMainLooper();
             final String errorMessage = "UiAutomationService must use the main handler";
             if (Build.IS_USERDEBUG || Build.IS_ENG) {
