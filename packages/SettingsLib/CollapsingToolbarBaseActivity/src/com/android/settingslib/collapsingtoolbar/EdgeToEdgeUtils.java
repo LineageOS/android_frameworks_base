@@ -103,10 +103,8 @@ public class EdgeToEdgeUtils {
                                     | WindowInsetsCompat.Type.displayCutout());
                     int statusBarHeight = activity.getWindow().getDecorView().getRootWindowInsets()
                             .getInsets(WindowInsetsCompat.Type.statusBars()).top;
-                    // Apply top, left, and right insets to the view, but keep bottom 0
-                    // so scrolling containers (e.g. RecyclerView in SettingsBasePreferenceFragment)
-                    // can extend behind navigation bar and apply bottom insets directly.
-                    v.setPadding(insets.left, statusBarHeight, insets.right, 0);
+                    // Apply the insets paddings to the view.
+                    v.setPadding(insets.left, statusBarHeight, insets.right, insets.bottom);
                     ((ViewGroup)v).setClipToPadding(false);
                     ((ViewGroup)v).setClipChildren(false);
 
