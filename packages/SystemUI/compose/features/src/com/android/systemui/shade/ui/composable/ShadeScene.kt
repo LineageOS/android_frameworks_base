@@ -115,7 +115,6 @@ import com.android.systemui.notifications.ui.composable.NotificationRulesEntryPo
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
-import com.android.systemui.notifications.ui.composable.notificationStackHeight
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
@@ -445,8 +444,7 @@ private fun ContentScope.SingleShade(
                                 onStopOrDispose { listening = false }
                             }
                             Box(
-                                Modifier
-                                    .drawPunchHole {
+                                Modifier.drawPunchHole {
                                         notificationsPlaceholderViewModel.singleShadeRoundedRect(
                                             with(density) { animatedScrimCornerRadius.toPx() }
                                         )
@@ -521,34 +519,34 @@ private fun ContentScope.SingleShade(
                                 }
                                 val mediaModifier =
                                     Modifier.thenIf(
-                                        Flags.mediaComposeCompressedDefaultTransition() &&
-                                            mediaInRow
-                                    ) {
-                                        Modifier.height {
-                                            lerp(
-                                                    Media.COMPRESSED_HEIGHT,
-                                                    Media.DEFAULT_HEIGHT,
-                                                    expansion(),
-                                                )
-                                                .roundToPx()
+                                            Flags.mediaComposeCompressedDefaultTransition() &&
+                                                mediaInRow
+                                        ) {
+                                            Modifier.height {
+                                                lerp(
+                                                        Media.COMPRESSED_HEIGHT,
+                                                        Media.DEFAULT_HEIGHT,
+                                                        expansion(),
+                                                    )
+                                                    .roundToPx()
+                                            }
                                         }
-                                    }
-                                    .drawInContainer(
-                                        state = shadeContainerState,
-                                        enabled = { drawMediaInContainer }
-                                    )
-                                    .drawPunchHole {
-                                        if (drawMediaInContainer) {
-                                            null
-                                        } else {
-                                            notificationsPlaceholderViewModel
-                                                .singleShadeRoundedRect(
-                                                    with(density) {
-                                                        animatedScrimCornerRadius.toPx()
-                                                    }
-                                                )
+                                        .drawInContainer(
+                                            state = shadeContainerState,
+                                            enabled = { drawMediaInContainer },
+                                        )
+                                        .drawPunchHole {
+                                            if (drawMediaInContainer) {
+                                                null
+                                            } else {
+                                                notificationsPlaceholderViewModel
+                                                    .singleShadeRoundedRect(
+                                                        with(density) {
+                                                            animatedScrimCornerRadius.toPx()
+                                                        }
+                                                    )
+                                            }
                                         }
-                                    }
                                 if (Flags.umoHeadsUp()) {
                                     contentScope.Media(
                                         viewModelFactory = viewModel.mediaViewModelFactory,
@@ -616,18 +614,17 @@ private fun ContentScope.SingleShade(
                     allowSwipeToExpandChildren = isScrimAtRest,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
                     scrollableContent = {
-                        StackPlaceholder(
-                            tag = "$tag.Single",
-                            viewModel = notificationsPlaceholderViewModel,
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .notificationStackHeight(view = notificationStackScrollView)
-                                    .onSizeChanged { size ->
-                                        onContentHeightChanged(
-                                            size.height + stackVerticalPaddingPx()
-                                        )
-                                    },
-                        )
+                        Box(
+                            Modifier.onSizeChanged { size ->
+                                onContentHeightChanged(size.height + stackVerticalPaddingPx())
+                            }
+                        ) {
+                            StackPlaceholder(
+                                tag = "$tag.Single",
+                                viewModel = notificationsPlaceholderViewModel,
+                                stackScrollView = notificationStackScrollView,
+                            )
+                        }
                     },
                     fixedContent = {
                         Box(modifier = Modifier.fillMaxSize()) {
@@ -928,9 +925,7 @@ private fun ContentScope.SplitShade(
                         StackPlaceholder(
                             tag = "$tag.Split",
                             viewModel = notificationsPlaceholderViewModel,
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .notificationStackHeight(view = notificationStackScrollView),
+                            stackScrollView = notificationStackScrollView,
                         )
                     },
                     fixedContent = {

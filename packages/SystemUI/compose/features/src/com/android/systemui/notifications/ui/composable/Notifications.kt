@@ -176,6 +176,7 @@ fun ContentScope.ConstrainedNotificationStack(
                     val rawBounds = it.rawYSpaceInWindow()
                     debugLog(viewModel) { "Constrained.container onPlaced bounds=$rawBounds" }
                     viewModel.setStackBounds(rawBounds)
+                    viewModel.onLockScreenStackBottomChanged(it.boundsInWindow().bottom)
                 }
                 .onUnplaced {
                     debugLog(viewModel) { "Constrained.container onUnplaced" }
@@ -186,14 +187,7 @@ fun ContentScope.ConstrainedNotificationStack(
         StackPlaceholder(
             tag = "Constrained",
             viewModel = viewModel,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .notificationStackHeight(view = stackScrollView, constrainToMaxHeight = true)
-                    .onGloballyPositioned { coordinates ->
-                        viewModel.onLockScreenStackBottomChanged(
-                            coordinates.boundsInWindow().bottom
-                        )
-                    },
+            stackScrollView = stackScrollView,
         )
         HeadsUpPlaceholder(
             tag = "Constrained",
