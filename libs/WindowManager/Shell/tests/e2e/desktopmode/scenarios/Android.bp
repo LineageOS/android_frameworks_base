@@ -118,11 +118,11 @@ test_module_config {
         "com.android.wm.shell.functional.fundamentals.open.OpenAppsInDesktopModeTest",
         "com.android.wm.shell.functional.fundamentals.open.OpenTrampolineAppInDesktopModeTaskLimitTest",
         "com.android.wm.shell.functional.fundamentals.open.OpenUnlimitedAppsTest",
-        "com.android.wm.shell.functional.fundamentals.switching.SwitchBetweenDesktopAndFullScreenViaOverviewTest",
+        "com.android.wm.shell.functional.overview.SwitchBetweenDesktopAndFullScreenViaOverviewTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchBetweenDesktopAndFullScreenViaQuickSwitchTest",
-        "com.android.wm.shell.functional.fundamentals.switching.SwitchFocusBetweenAppsTest",
+        "com.android.wm.shell.functional.fundamentals.focus.SwitchFocusBetweenAppsTest",
         "com.android.wm.shell.functional.fundamentals.switching.SwitchToHomeFromDesktopTest",
-        "com.android.wm.shell.functional.fundamentals.switching.SwitchToOverviewFromDesktopTest",
+        "com.android.wm.shell.functional.overview.SwitchToOverviewFromDesktopTest",
         "com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenPeekTest",
         "com.android.wm.shell.functional.homescreenpeek.DesktopHomeScreenUnpeekTest",
         "com.android.wm.shell.functional.homescreen.DesktopVisibleHomeTest",
@@ -521,10 +521,10 @@ test_module_config {
 }
 
 test_module_config {
-    name: "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViaOverviewTest",
+    name: "FunctionalTestsDesktopMode-overview-SwitchBetweenDesktopAndFullScreenViaOverviewTest",
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
-    include_filters: ["com.android.wm.shell.functional.fundamentals.switching.SwitchBetweenDesktopAndFullScreenViaOverviewTest"],
+    include_filters: ["com.android.wm.shell.functional.overview.SwitchBetweenDesktopAndFullScreenViaOverviewTest"],
 }
 
 test_module_config {
@@ -535,10 +535,10 @@ test_module_config {
 }
 
 test_module_config {
-    name: "FunctionalTestsDesktopMode-fundamentals-switching-SwitchFocusBetweenAppsTest",
+    name: "FunctionalTestsDesktopMode-fundamentals-focus-SwitchFocusBetweenAppsTest",
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
-    include_filters: ["com.android.wm.shell.functional.fundamentals.switching.SwitchFocusBetweenAppsTest"],
+    include_filters: ["com.android.wm.shell.functional.fundamentals.focus.SwitchFocusBetweenAppsTest"],
 }
 
 test_module_config {
@@ -549,10 +549,10 @@ test_module_config {
 }
 
 test_module_config {
-    name: "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToOverviewFromDesktopTest",
+    name: "FunctionalTestsDesktopMode-overview-SwitchToOverviewFromDesktopTest",
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
-    include_filters: ["com.android.wm.shell.functional.fundamentals.switching.SwitchToOverviewFromDesktopTest"],
+    include_filters: ["com.android.wm.shell.functional.overview.SwitchToOverviewFromDesktopTest"],
 }
 
 test_module_config {
