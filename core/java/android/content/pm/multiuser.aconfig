@@ -322,6 +322,13 @@ flag {
 }
 
 flag {
+     name: "desktop_user_switching_dialog"
+     namespace: "users_and_accounts"
+     description: "Use a desktop-specific variant of the UserSwitchingDialog"
+     bug: "525347447"
+}
+
+flag {
      name: "credential_capture"
      namespace: "multiuser"
      description: "Perform authentication in the login app on desktop before switching to a user"
