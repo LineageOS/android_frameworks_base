@@ -9458,7 +9458,7 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_DISALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> MEMORY_TAGGING_EXTENSION;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_DISABLED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_ENFORCED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_ENABLED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_USER_CHOICE = 0; // 0x0
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SAFE_BOOT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_ALLOWED = 2; // 0x2
