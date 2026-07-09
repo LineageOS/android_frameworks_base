@@ -1481,13 +1481,11 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final Task task = createTask(mDisplayContent);
         task.mUserId = testUserId;
 
-        final ActivityRecord activity = new ActivityBuilder(mAtm)
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setTask(task)
                 .setOnTop(true)
                 .setComponent(new ComponentName(testPackage, "SnapshotActivity"))
                 .setUid(testUid)
                 .build();
-        postCreateActivitySetup(activity, mDisplayContent);
-        task.addChild(activity);
 
         final WindowState win = newWindowBuilder("appWindow", ACTIVITY_TYPE_STANDARD)
                 .setWindowToken(activity)
