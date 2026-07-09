@@ -17,7 +17,9 @@
 package android.hardware.display;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
+import android.app.ActivityOptions;
 import android.graphics.SurfaceTexture;
 import android.os.Parcel;
 import android.util.DisplayMetrics;
@@ -87,6 +89,26 @@ public class VirtualDisplayConfigTest {
                 buildGenericVirtualDisplay(NAME));
     }
 
+
+
+    @Test
+    public void testBuilder_setMirroringDisplayConfig_withTask_succeeds() {
+        ActivityOptions.LaunchCookie launchCookie = new ActivityOptions.LaunchCookie();
+        VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setTaskToMirror(launchCookie)
+                        .build();
+
+        VirtualDisplayConfig config = new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
+                .setFlags(FLAGS)
+                .setMirroringDisplayConfig(mirroringConfig)
+                .build();
+
+        assertThat(config.getMirroringDisplayConfig()).isNotNull();
+        assertThat(config.getMirroringDisplayConfig().getTaskToMirror()).isEqualTo(launchCookie);
+        assertThat(config.isWindowManagerMirroringEnabled()).isTrue();
+    }
+
     private VirtualDisplayConfig buildGenericVirtualDisplay(String name) {
         return new VirtualDisplayConfig.Builder(name, WIDTH, HEIGHT, DENSITY)
                 .setFlags(FLAGS)
@@ -94,8 +116,6 @@ public class VirtualDisplayConfigTest {
                 .setDisplayCategories(Set.of("C1", "C2"))
                 .addDisplayCategory("C3")
                 .setRequestedRefreshRate(REQUESTED_REFRESH_RATE)
-                .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
-                .setWindowManagerMirroringEnabled(true)
                 .setUniqueId(UNIQUE_ID)
                 .build();
     }
@@ -108,7 +128,58 @@ public class VirtualDisplayConfigTest {
         assertThat(config.getSurface()).isNotNull();
         assertThat(config.getDisplayCategories()).containsExactly("C1", "C2", "C3");
         assertThat(config.getRequestedRefreshRate()).isEqualTo(REQUESTED_REFRESH_RATE);
-        assertThat(config.getDisplayIdToMirror()).isEqualTo(DISPLAY_ID_TO_MIRROR);
-        assertThat(config.isWindowManagerMirroringEnabled()).isTrue();
+    }
+
+    @Test
+    public void testParcelAndUnparcel_withMirroringDisplayConfig() {
+        VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
+                        .setWindowManagerMirroringEnabled(true)
+                        .build();
+        VirtualDisplayConfig originalConfig =
+                new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
+                .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                        | DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                .setMirroringDisplayConfig(mirroringConfig)
+                .build();
+
+        Parcel parcel = Parcel.obtain();
+        originalConfig.writeToParcel(parcel, /* flags= */ 0);
+        parcel.setDataPosition(0);
+        VirtualDisplayConfig recreatedConfig =
+                VirtualDisplayConfig.CREATOR.createFromParcel(parcel);
+
+        assertThat(recreatedConfig.getMirroringDisplayConfig()).isNotNull();
+        assertThat(recreatedConfig.getMirroringDisplayConfig().getDisplayIdToMirror())
+                .isEqualTo(DISPLAY_ID_TO_MIRROR);
+        assertThat(recreatedConfig.isWindowManagerMirroringEnabled()).isTrue();
+    }
+
+    @Test
+    public void testEquals_withMirroringDisplayConfig() {
+        VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig1 =
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
+                        .build();
+        VirtualDisplayConfig config1 =
+                new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
+                .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                        | DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                .setMirroringDisplayConfig(mirroringConfig1)
+                .build();
+
+        VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig2 =
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
+                        .build();
+        VirtualDisplayConfig config2 =
+                new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
+                .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                        | DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                .setMirroringDisplayConfig(mirroringConfig2)
+                .build();
+
+        assertThat(config1).isEqualTo(config2);
     }
 }

@@ -409,7 +409,10 @@ public class VirtualDisplayAdapter extends DisplayAdapter {
                 mDisplayState = Display.STATE_UNKNOWN;
             }
             mPendingChanges |= PENDING_SURFACE_CHANGE;
-            mDisplayIdToMirror = virtualDisplayConfig.getDisplayIdToMirror();
+            VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
+                    virtualDisplayConfig.getMirroringDisplayConfig();
+            mDisplayIdToMirror = mirroringConfig != null ? mirroringConfig.getDisplayIdToMirror()
+                    : Display.DEFAULT_DISPLAY;
             mIsWindowManagerMirroring = virtualDisplayConfig.isWindowManagerMirroringEnabled();
             mHasUniqueId = virtualDisplayConfig.getUniqueId() != null;
         }
