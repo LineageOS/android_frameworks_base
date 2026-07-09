@@ -972,6 +972,14 @@ public class CompanionDeviceManagerService extends SystemService {
         }
 
         @Override
+        public void updateAssociation(AssociationInfo association) {
+            enforceCallerIsSystem();
+
+            requireNonNull(association, "association cannot be null");
+            mAssociationStore.updateAssociation(association.getId(), current -> association);
+        }
+
+        @Override
         @EnforcePermission(ACCESS_COMPANION_INFO)
         public AssociationInfo getAssociationByDeviceId(int userId, DeviceId deviceId) {
             getAssociationByDeviceId_enforcePermission();
