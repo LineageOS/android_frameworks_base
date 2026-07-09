@@ -19,6 +19,7 @@ package com.android.externalstorage;
 
 import static android.provider.Flags.enableDocumentsTrashApi;
 import static android.provider.Flags.enableDocumentsproviderSearchByDocumentApi;
+import static android.provider.Flags.enableFlagUnmountable;
 import static android.provider.Flags.enableOnVolumeRecordChangedListener;
 
 import android.annotation.NonNull;
@@ -235,8 +236,55 @@ public class ExternalStorageProvider extends FileSystemProvider {
         final int userId = UserHandle.myUserId();
         final List<VolumeInfo> volumes = mStorageManager.getVolumes();
         for (VolumeInfo volume : volumes) {
-            if (!volume.isMountedReadable() || volume.getMountUserId() != userId) continue;
+            if (!volume.isMountedReadable() || volume.getMountUserId() != userId) {
+                // Only process unmountable volumes if the flag is enabled and the volume
+                // corresponds to removable storage for the current user.
+                if (enableFlagUnmountable()
+                        && (volume.state == VolumeInfo.STATE_UNMOUNTABLE)
+                        && (volume.getMountUserId() == userId)) {
+                    final DiskInfo disk = volume.getDisk();
+                    final boolean isUsbOrSd = disk != null && (disk.isUsb() || disk.isSd());
 
+                    // Ignore unmountable roots that do not correspond to removable storage
+                    if (isUsbOrSd) {
+                        final String rootId = volume.getFsUuid();
+                        if (TextUtils.isEmpty(rootId) || mRoots.containsKey(rootId)) {
+                            continue;
+                        }
+
+                        final RootInfo root = new RootInfo();
+                        root.rootId = rootId;
+                        root.volumeId = volume.id;
+                        root.volumeName = rootId;
+
+                        // It is unlikely that a volume would have a null description however guard
+                        // with placeholder string to be safe.
+                        final String title = mStorageManager.getBestVolumeDescription(volume);
+                        root.title =
+                                (title != null)
+                                        ? title
+                                        : getContext().getString(R.string.root_unmountable);
+
+                        root.storageUuid = null;
+                        root.flags = Root.FLAG_UNMOUNTABLE | Root.FLAG_HAS_SETTINGS;
+
+                        if (disk.isSd()) {
+                            root.flags |= Root.FLAG_REMOVABLE_SD;
+                        } else if (disk.isUsb()) {
+                            root.flags |= Root.FLAG_REMOVABLE_USB;
+                        }
+
+                        root.path = volume.getInternalPathForUser(userId);
+
+                        // Unmountable roots do not have a valid root.path. Therefore this doc ID is
+                        // fake. It is constructed using the same convention as in
+                        // getDocIdForFileMaybeCreate.
+                        root.docId = rootId + ":";
+                        mRoots.put(rootId, root);
+                    }
+                }
+                continue;
+            }
             final String rootId;
             final String title;
             final UUID storageUuid;
@@ -729,7 +777,15 @@ public class ExternalStorageProvider extends FileSystemProvider {
         getContext().revokeUriPermission(uri, ~0);
     }
 
-
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Note: Unmountable roots are surfaced here so they can be identified by DocumentsUI. Since
+     * DocumentsUI is the only application with permission to call {@code queryRoots} on this
+     * provider, and it is responsible for filtering these roots from system pickers and
+     * intercepting all user interactions (navigation, search, etc.), we can guarantee that
+     * subsequent document-level operations for these roots will never be triggered.
+     */
     @Override
     public Cursor queryRoots(String[] projection) throws FileNotFoundException {
         final MatrixCursor result = new MatrixCursor(resolveRootProjection(projection));

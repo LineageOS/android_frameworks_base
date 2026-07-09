@@ -19,6 +19,7 @@ package com.android.externalstorage;
 import static android.provider.DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID;
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
+import static android.provider.Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE;
 
 import static com.android.externalstorage.ExternalStorageProvider.AUTHORITY;
 import static com.android.externalstorage.ExternalStorageProvider.getPathFromDocId;
@@ -29,11 +30,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import android.app.Instrumentation;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.ProviderInfo;
 import android.database.ContentObserver;
@@ -49,7 +50,12 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.SystemClock;
 import android.os.TestLooperManager;
+import android.os.UserHandle;
+import android.os.UserManager;
+import android.os.storage.DiskInfo;
 import android.os.storage.StorageManager;
+import android.os.storage.VolumeInfo;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -57,6 +63,7 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
+import android.provider.DocumentsContract.Root;
 import android.provider.MediaStore;
 
 import androidx.annotation.NonNull;
@@ -72,6 +79,8 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
@@ -89,6 +98,8 @@ public class ExternalStorageProviderTest {
     // Redeclare constants locally to avoid cross-module visibility issues in tests
     private static final String QUERY_ARG_USE_ASYNC = "android:query-arg-use-async";
     private static final String QUERY_ARG_REQUERY_SEQUENCE = "android:query-arg-requery-sequence";
+    private static final String UNMOUNTABLE_ROOT_ID = "unmountable-vol";
+    private static final String UMOUNTABLE_ROOT_TITLE = "My Unmountable Drive";
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule =
@@ -118,16 +129,23 @@ public class ExternalStorageProviderTest {
 
     @Test
     public void onCreate_shouldUpdateVolumes() {
-        final ExternalStorageProvider spyProvider = spy(new ExternalStorageProvider());
+        final boolean[] updateVolumesCalled = {false};
+        final ExternalStorageProvider provider =
+                new ExternalStorageProvider() {
+                    @Override
+                    public void updateVolumes() {
+                        updateVolumesCalled[0] = true;
+                    }
+                };
         final ProviderInfo providerInfo = new ProviderInfo();
         providerInfo.authority = AUTHORITY;
         providerInfo.grantUriPermissions = true;
         providerInfo.exported = true;
 
-        sInstrumentation.runOnMainSync(() ->
-                spyProvider.attachInfoForTesting(sTargetContext, providerInfo));
+        sInstrumentation.runOnMainSync(
+                () -> provider.attachInfoForTesting(sTargetContext, providerInfo));
 
-        verify(spyProvider, atLeast(1)).updateVolumes();
+        assertTrue("updateVolumes() should be called during onCreate()", updateVolumesCalled[0]);
     }
 
     @Test
@@ -1101,6 +1119,109 @@ public class ExternalStorageProviderTest {
          */
         public boolean awaitTaskInterrupted(long timeoutSeconds) throws InterruptedException {
             return mInterruptedLatch.await(timeoutSeconds, TimeUnit.SECONDS);
+        }
+    }
+
+    /** Sets up a mocked ExternalStorageProvider with a single volume in the specified state. */
+    private ExternalStorageProvider setupUnmountableVolumeProvider(int volumeState, boolean isUsb) {
+        final String rootId = "unmountable-vol";
+
+        final Context mockContext = mock(Context.class);
+        final UserManager mockUserManager = mock(UserManager.class);
+        final ContentResolver mockContentResolver = mock(ContentResolver.class);
+        final StorageManager mockStorageManager = mock(StorageManager.class);
+
+        when(mockContext.getSystemService(Context.STORAGE_SERVICE)).thenReturn(mockStorageManager);
+        when(mockContext.getSystemService(Context.USER_SERVICE)).thenReturn(mockUserManager);
+        when(mockContext.getContentResolver()).thenReturn(mockContentResolver);
+        when(mockContext.getPackageName()).thenReturn(sTargetContext.getPackageName());
+
+        // Use real resources instead of mocking getString
+        when(mockContext.getResources()).thenReturn(sTargetContext.getResources());
+
+        final DiskInfo disk = mock(DiskInfo.class);
+        when(disk.isUsb()).thenReturn(isUsb);
+
+        final VolumeInfo volume =
+                new VolumeInfo(rootId, VolumeInfo.TYPE_PUBLIC, disk, /* partGuid= */ null);
+        volume.fsUuid = rootId;
+        volume.state = volumeState;
+        volume.mountUserId = UserHandle.myUserId();
+
+        final List<VolumeInfo> volumes = new ArrayList<>();
+        volumes.add(volume);
+        when(mockStorageManager.getVolumes()).thenReturn(volumes);
+        when(mockStorageManager.getBestVolumeDescription(volume)).thenReturn(UMOUNTABLE_ROOT_TITLE);
+
+        final ExternalStorageProvider provider = new ExternalStorageProvider();
+        final ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.authority = AUTHORITY;
+        sInstrumentation.runOnMainSync(
+                () -> provider.attachInfoForTesting(mockContext, providerInfo));
+
+        return provider;
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    public void testUpdateVolumesLocked_enableFlagTrue() throws Exception {
+        ExternalStorageProvider provider =
+                setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ true);
+
+        try (Cursor c = provider.queryRoots(/* projection= */ null)) {
+            boolean found = false;
+            while (c.moveToNext()) {
+                if (UNMOUNTABLE_ROOT_ID.equals(
+                        c.getString(c.getColumnIndex(Root.COLUMN_ROOT_ID)))) {
+                    found = true;
+                    assertEquals(
+                            UMOUNTABLE_ROOT_TITLE,
+                            c.getString(c.getColumnIndex(Root.COLUMN_TITLE)));
+                    int flags = c.getInt(c.getColumnIndex(Root.COLUMN_FLAGS));
+                    assertEquals(
+                            Root.FLAG_REMOVABLE_USB
+                                    | Root.FLAG_UNMOUNTABLE
+                                    | Root.FLAG_HAS_SETTINGS,
+                            flags);
+                }
+            }
+            assertTrue("Unmountable root should be added when flag is enabled", found);
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    public void testUpdateVolumesLocked_enableFlagFalse() throws Exception {
+        ExternalStorageProvider provider =
+                setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ true);
+
+        try (Cursor c = provider.queryRoots(/* projection= */ null)) {
+            boolean found = false;
+            while (c.moveToNext()) {
+                if (UNMOUNTABLE_ROOT_ID.equals(
+                        c.getString(c.getColumnIndex(Root.COLUMN_ROOT_ID)))) {
+                    found = true;
+                }
+            }
+            assertFalse("Unmountable root should NOT be added when flag is disabled", found);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    public void testUpdateVolumesLocked_unmountableNotUsbOrSd_isSkipped() throws Exception {
+        ExternalStorageProvider provider =
+                setupUnmountableVolumeProvider(VolumeInfo.STATE_UNMOUNTABLE, /* isUsb= */ false);
+
+        try (Cursor c = provider.queryRoots(/* projection= */ null)) {
+            boolean found = false;
+            while (c.moveToNext()) {
+                if (UNMOUNTABLE_ROOT_ID.equals(
+                        c.getString(c.getColumnIndex(Root.COLUMN_ROOT_ID)))) {
+                    found = true;
+                }
+            }
+            assertFalse("Unmountable root that is NOT USB or SD should NOT be added", found);
         }
     }
 }
