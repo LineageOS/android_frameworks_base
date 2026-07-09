@@ -37,6 +37,7 @@ import com.android.internal.util.DataClass;
         genEqualsHashCode = true,
         genToString = true
 )
+@DataClass.Suppress("getPersistentDeviceId")
 public final class PermissionGroupUsage implements Parcelable {
 
     private final @NonNull String mPackageName;
@@ -49,6 +50,14 @@ public final class PermissionGroupUsage implements Parcelable {
     private final @Nullable CharSequence mAttributionLabel;
     private final @Nullable CharSequence mProxyLabel;
     private final @NonNull String mPersistentDeviceId;
+
+    /**
+     * The persistent device ID associated with the usage.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_DEVICE_AWARE_PERMISSION_APIS_ENABLED)
+    public @NonNull String getPersistentDeviceId() {
+        return mPersistentDeviceId;
+    }
 
 
 
@@ -67,6 +76,7 @@ public final class PermissionGroupUsage implements Parcelable {
 
     /**
      * Creates a new PermissionGroupUsage.
+     *
      */
     @Hide
     @DataClass.Generated.Member
@@ -82,102 +92,65 @@ public final class PermissionGroupUsage implements Parcelable {
             @Nullable CharSequence proxyLabel,
             @NonNull String persistentDeviceId) {
         this.mPackageName = packageName;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPackageName);
+        java.util.Objects.requireNonNull(mPackageName);
         this.mUid = uid;
         this.mLastAccessTimeMillis = lastAccessTimeMillis;
         this.mPermissionGroupName = permissionGroupName;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPermissionGroupName);
+        java.util.Objects.requireNonNull(mPermissionGroupName);
         this.mActive = active;
         this.mPhoneCall = phoneCall;
         this.mAttributionTag = attributionTag;
         this.mAttributionLabel = attributionLabel;
         this.mProxyLabel = proxyLabel;
         this.mPersistentDeviceId = persistentDeviceId;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPersistentDeviceId);
+        java.util.Objects.requireNonNull(mPersistentDeviceId);
 
         // onConstructed(); // You can define this method to get a callback
     }
 
-    /**
-     * @return Package name for the usage
-     */
     @DataClass.Generated.Member
     public @NonNull String getPackageName() {
         return mPackageName;
     }
 
-    /**
-     * @return UID for the usage
-     */
     @DataClass.Generated.Member
     public int getUid() {
         return mUid;
     }
 
-    /**
-     * @return Last access time in millis for the usage
-     */
-    @CurrentTimeMillisLong
     @DataClass.Generated.Member
     public long getLastAccessTimeMillis() {
         return mLastAccessTimeMillis;
     }
 
-    /**
-     * @return Permission group name for the usage
-     */
     @DataClass.Generated.Member
     public @NonNull String getPermissionGroupName() {
         return mPermissionGroupName;
     }
 
-    /**
-     * @return If usage is active
-     */
     @DataClass.Generated.Member
     public boolean isActive() {
         return mActive;
     }
 
-    /**
-     * @return If usage is a phone call
-     */
     @DataClass.Generated.Member
     public boolean isPhoneCall() {
         return mPhoneCall;
     }
 
-    /**
-     * @return Attribution tag associated with the usage
-     */
     @DataClass.Generated.Member
     public @Nullable CharSequence getAttributionTag() {
         return mAttributionTag;
     }
 
-    /**
-     * @return Attribution label associated with the usage
-     */
     @DataClass.Generated.Member
     public @Nullable CharSequence getAttributionLabel() {
         return mAttributionLabel;
     }
 
-    /**
-     * @return Proxy label associated with the usage
-     */
     @DataClass.Generated.Member
     public @Nullable CharSequence getProxyLabel() {
         return mProxyLabel;
-    }
-
-    @DataClass.Generated.Member
-    @FlaggedApi(android.permission.flags.Flags.FLAG_DEVICE_AWARE_PERMISSION_APIS_ENABLED)
-    public @NonNull String getPersistentDeviceId() {
-        return mPersistentDeviceId;
     }
 
     @Override
@@ -208,21 +181,21 @@ public final class PermissionGroupUsage implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof PermissionGroupUsage)) return false;
         @SuppressWarnings("unchecked")
         PermissionGroupUsage that = (PermissionGroupUsage) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mPackageName, that.mPackageName)
+                && mPackageName.equals(that.mPackageName)
                 && mUid == that.mUid
                 && mLastAccessTimeMillis == that.mLastAccessTimeMillis
-                && java.util.Objects.equals(mPermissionGroupName, that.mPermissionGroupName)
+                && mPermissionGroupName.equals(that.mPermissionGroupName)
                 && mActive == that.mActive
                 && mPhoneCall == that.mPhoneCall
                 && java.util.Objects.equals(mAttributionTag, that.mAttributionTag)
                 && java.util.Objects.equals(mAttributionLabel, that.mAttributionLabel)
                 && java.util.Objects.equals(mProxyLabel, that.mProxyLabel)
-                && java.util.Objects.equals(mPersistentDeviceId, that.mPersistentDeviceId);
+                && mPersistentDeviceId.equals(that.mPersistentDeviceId);
     }
 
     @Override
@@ -232,16 +205,16 @@ public final class PermissionGroupUsage implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mPackageName);
+        _hash = 31 * _hash + mPackageName.hashCode();
         _hash = 31 * _hash + mUid;
         _hash = 31 * _hash + Long.hashCode(mLastAccessTimeMillis);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mPermissionGroupName);
+        _hash = 31 * _hash + mPermissionGroupName.hashCode();
         _hash = 31 * _hash + Boolean.hashCode(mActive);
         _hash = 31 * _hash + Boolean.hashCode(mPhoneCall);
         _hash = 31 * _hash + java.util.Objects.hashCode(mAttributionTag);
         _hash = 31 * _hash + java.util.Objects.hashCode(mAttributionLabel);
         _hash = 31 * _hash + java.util.Objects.hashCode(mProxyLabel);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mPersistentDeviceId);
+        _hash = 31 * _hash + mPersistentDeviceId.hashCode();
         return _hash;
     }
 
@@ -292,21 +265,18 @@ public final class PermissionGroupUsage implements Parcelable {
         String persistentDeviceId = in.readString();
 
         this.mPackageName = packageName;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPackageName);
+        java.util.Objects.requireNonNull(mPackageName);
         this.mUid = uid;
         this.mLastAccessTimeMillis = lastAccessTimeMillis;
         this.mPermissionGroupName = permissionGroupName;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPermissionGroupName);
+        java.util.Objects.requireNonNull(mPermissionGroupName);
         this.mActive = active;
         this.mPhoneCall = phoneCall;
         this.mAttributionTag = attributionTag;
         this.mAttributionLabel = attributionLabel;
         this.mProxyLabel = proxyLabel;
         this.mPersistentDeviceId = persistentDeviceId;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPersistentDeviceId);
+        java.util.Objects.requireNonNull(mPersistentDeviceId);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -326,10 +296,10 @@ public final class PermissionGroupUsage implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1706285211875L,
+            time = 1783632681695L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/permission/PermissionGroupUsage.java",
-            inputSignatures = "private final @android.annotation.NonNull java.lang.String mPackageName\nprivate final  int mUid\nprivate final  long mLastAccessTimeMillis\nprivate final @android.annotation.NonNull java.lang.String mPermissionGroupName\nprivate final  boolean mActive\nprivate final  boolean mPhoneCall\nprivate final @android.annotation.Nullable java.lang.CharSequence mAttributionTag\nprivate final @android.annotation.Nullable java.lang.CharSequence mAttributionLabel\nprivate final @android.annotation.Nullable java.lang.CharSequence mProxyLabel\nprivate final @android.annotation.NonNull java.lang.String mPersistentDeviceId\nclass PermissionGroupUsage extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genHiddenConstructor=true, genEqualsHashCode=true, genToString=true)")
+            inputSignatures = "private final @android.annotation.NonNull java.lang.String mPackageName\nprivate final  int mUid\nprivate final  long mLastAccessTimeMillis\nprivate final @android.annotation.NonNull java.lang.String mPermissionGroupName\nprivate final  boolean mActive\nprivate final  boolean mPhoneCall\nprivate final @android.annotation.Nullable java.lang.CharSequence mAttributionTag\nprivate final @android.annotation.Nullable java.lang.CharSequence mAttributionLabel\nprivate final @android.annotation.Nullable java.lang.CharSequence mProxyLabel\nprivate final @android.annotation.NonNull java.lang.String mPersistentDeviceId\npublic @android.annotation.FlaggedApi @android.annotation.NonNull java.lang.String getPersistentDeviceId()\nclass PermissionGroupUsage extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genHiddenConstructor=true, genEqualsHashCode=true, genToString=true)")
     @Deprecated
     private void __metadata() {}
 

@@ -295,7 +295,7 @@ public final class TransitionRequestInfo implements Parcelable {
          * Copy constructor
          */
         @DataClass.Generated.Member
-        public DisplayChange(@android.annotation.NonNull DisplayChange orig) {
+        public DisplayChange(@NonNull DisplayChange orig) {
             mDisplayId = orig.mDisplayId;
             mStartAbsBounds = orig.mStartAbsBounds;
             mEndAbsBounds = orig.mEndAbsBounds;
@@ -347,37 +347,37 @@ public final class TransitionRequestInfo implements Parcelable {
          * If non-null, these bounds changes should ignore any potential rotation changes.
          */
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setStartAbsBounds(@android.annotation.NonNull Rect value) {
+        public @NonNull DisplayChange setStartAbsBounds(@NonNull Rect value) {
             mStartAbsBounds = value;
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setEndAbsBounds(@android.annotation.NonNull Rect value) {
+        public @NonNull DisplayChange setEndAbsBounds(@NonNull Rect value) {
             mEndAbsBounds = value;
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setEndDisplayAreaInfo(@android.annotation.NonNull DisplayAreaInfo value) {
+        public @NonNull DisplayChange setEndDisplayAreaInfo(@NonNull DisplayAreaInfo value) {
             mEndDisplayAreaInfo = value;
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setStartRotation( int value) {
+        public @NonNull DisplayChange setStartRotation( int value) {
             mStartRotation = value;
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setEndRotation( int value) {
+        public @NonNull DisplayChange setEndRotation( int value) {
             mEndRotation = value;
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setPhysicalDisplayChanged( boolean value) {
+        public @NonNull DisplayChange setPhysicalDisplayChanged( boolean value) {
             mPhysicalDisplayChanged = value;
             return this;
         }
@@ -386,13 +386,13 @@ public final class TransitionRequestInfo implements Parcelable {
          * The display to reparent to on disconnect; if invalid, this isn't a disconnect change.
          */
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setDisconnectReparentDisplay( int value) {
+        public @NonNull DisplayChange setDisconnectReparentDisplay( int value) {
             mDisconnectReparentDisplay = value;
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull DisplayChange setEndInsetsState(@android.annotation.NonNull InsetsState value) {
+        public @NonNull DisplayChange setEndInsetsState(@NonNull InsetsState value) {
             mEndInsetsState = value;
             return this;
         }
@@ -418,7 +418,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Override
         @DataClass.Generated.Member
-        public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+        public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
             // You can override field parcelling by defining methods like:
             // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -446,7 +446,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
-        /* package-private */ DisplayChange(@android.annotation.NonNull android.os.Parcel in) {
+        /* package-private */ DisplayChange(@NonNull android.os.Parcel in) {
             // You can override field unparcelling by defining methods like:
             // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -475,7 +475,7 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         @DataClass.Generated.Member
-        public static final @android.annotation.NonNull Parcelable.Creator<DisplayChange> CREATOR
+        public static final @NonNull Parcelable.Creator<DisplayChange> CREATOR
                 = new Parcelable.Creator<DisplayChange>() {
             @Override
             public DisplayChange[] newArray(int size) {
@@ -483,13 +483,13 @@ public final class TransitionRequestInfo implements Parcelable {
             }
 
             @Override
-            public DisplayChange createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+            public DisplayChange createFromParcel(@NonNull android.os.Parcel in) {
                 return new DisplayChange(in);
             }
         };
 
         @DataClass.Generated(
-                time = 1774355398329L,
+                time = 1783571639461L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final  int mDisplayId\nprivate @android.annotation.Nullable android.graphics.Rect mStartAbsBounds\nprivate @android.annotation.Nullable android.graphics.Rect mEndAbsBounds\nprivate @android.annotation.Nullable android.window.DisplayAreaInfo mEndDisplayAreaInfo\nprivate  int mStartRotation\nprivate  int mEndRotation\nprivate  boolean mPhysicalDisplayChanged\nprivate  int mDisconnectReparentDisplay\nprivate @android.annotation.Nullable android.view.InsetsState mEndInsetsState\npublic  int getDisplayId()\npublic @android.annotation.Nullable android.graphics.Rect getEndAbsBounds()\npublic  int getEndRotation()\nclass DisplayChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false, genCopyConstructor=true)")
@@ -550,18 +550,16 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull PipChange setTaskFragmentToken(@android.annotation.NonNull WindowContainerToken value) {
+        public @NonNull PipChange setTaskFragmentToken(@android.annotation.NonNull WindowContainerToken value) {
             mTaskFragmentToken = value;
-            com.android.internal.util.AnnotationValidations.validate(
-                    android.annotation.NonNull.class, null, mTaskFragmentToken);
+            java.util.Objects.requireNonNull(mTaskFragmentToken);
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull PipChange setTaskInfo(@android.annotation.NonNull ActivityManager.RunningTaskInfo value) {
+        public @NonNull PipChange setTaskInfo(@android.annotation.NonNull ActivityManager.RunningTaskInfo value) {
             mTaskInfo = value;
-            com.android.internal.util.AnnotationValidations.validate(
-                    android.annotation.NonNull.class, null, mTaskInfo);
+            java.util.Objects.requireNonNull(mTaskInfo);
             return this;
         }
 
@@ -579,7 +577,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Override
         @DataClass.Generated.Member
-        public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+        public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
             // You can override field parcelling by defining methods like:
             // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -594,7 +592,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
-        /* package-private */ PipChange(@android.annotation.NonNull android.os.Parcel in) {
+        /* package-private */ PipChange(@NonNull android.os.Parcel in) {
             // You can override field unparcelling by defining methods like:
             // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -602,17 +600,15 @@ public final class TransitionRequestInfo implements Parcelable {
             ActivityManager.RunningTaskInfo taskInfo = (ActivityManager.RunningTaskInfo) in.readTypedObject(ActivityManager.RunningTaskInfo.CREATOR);
 
             this.mTaskFragmentToken = taskFragmentToken;
-            com.android.internal.util.AnnotationValidations.validate(
-                    android.annotation.NonNull.class, null, mTaskFragmentToken);
+            java.util.Objects.requireNonNull(mTaskFragmentToken);
             this.mTaskInfo = taskInfo;
-            com.android.internal.util.AnnotationValidations.validate(
-                    android.annotation.NonNull.class, null, mTaskInfo);
+            java.util.Objects.requireNonNull(mTaskInfo);
 
             // onConstructed(); // You can define this method to get a callback
         }
 
         @DataClass.Generated.Member
-        public static final @android.annotation.NonNull Parcelable.Creator<PipChange> CREATOR
+        public static final @NonNull Parcelable.Creator<PipChange> CREATOR
                 = new Parcelable.Creator<PipChange>() {
             @Override
             public PipChange[] newArray(int size) {
@@ -620,13 +616,13 @@ public final class TransitionRequestInfo implements Parcelable {
             }
 
             @Override
-            public PipChange createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+            public PipChange createFromParcel(@NonNull android.os.Parcel in) {
                 return new PipChange(in);
             }
         };
 
         @DataClass.Generated(
-                time = 1774355398343L,
+                time = 1783571639475L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private @android.annotation.NonNull android.window.WindowContainerToken mTaskFragmentToken\nprivate @android.annotation.NonNull android.app.ActivityManager.RunningTaskInfo mTaskInfo\nclass PipChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -675,16 +671,15 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull RequestedLocation setDisplayId( int value) {
+        public @NonNull RequestedLocation setDisplayId( int value) {
             mDisplayId = value;
             return this;
         }
 
         @DataClass.Generated.Member
-        public @android.annotation.NonNull RequestedLocation setBounds(@android.annotation.NonNull Rect value) {
+        public @NonNull RequestedLocation setBounds(@android.annotation.NonNull Rect value) {
             mBounds = value;
-            com.android.internal.util.AnnotationValidations.validate(
-                    android.annotation.NonNull.class, null, mBounds);
+            java.util.Objects.requireNonNull(mBounds);
             return this;
         }
 
@@ -702,7 +697,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Override
         @DataClass.Generated.Member
-        public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+        public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
             // You can override field parcelling by defining methods like:
             // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -717,7 +712,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
-        /* package-private */ RequestedLocation(@android.annotation.NonNull android.os.Parcel in) {
+        /* package-private */ RequestedLocation(@NonNull android.os.Parcel in) {
             // You can override field unparcelling by defining methods like:
             // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -726,14 +721,13 @@ public final class TransitionRequestInfo implements Parcelable {
 
             this.mDisplayId = displayId;
             this.mBounds = bounds;
-            com.android.internal.util.AnnotationValidations.validate(
-                    android.annotation.NonNull.class, null, mBounds);
+            java.util.Objects.requireNonNull(mBounds);
 
             // onConstructed(); // You can define this method to get a callback
         }
 
         @DataClass.Generated.Member
-        public static final @android.annotation.NonNull Parcelable.Creator<RequestedLocation> CREATOR
+        public static final @NonNull Parcelable.Creator<RequestedLocation> CREATOR
                 = new Parcelable.Creator<RequestedLocation>() {
             @Override
             public RequestedLocation[] newArray(int size) {
@@ -741,13 +735,13 @@ public final class TransitionRequestInfo implements Parcelable {
             }
 
             @Override
-            public RequestedLocation createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+            public RequestedLocation createFromParcel(@NonNull android.os.Parcel in) {
                 return new RequestedLocation(in);
             }
         };
 
         @DataClass.Generated(
-                time = 1774355398347L,
+                time = 1783571639480L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private  int mDisplayId\nprivate @android.annotation.NonNull android.graphics.Rect mBounds\nclass RequestedLocation extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -809,7 +803,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Override
         @DataClass.Generated.Member
-        public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+        public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
             // You can override field parcelling by defining methods like:
             // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -824,7 +818,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
-        /* package-private */ UserChange(@android.annotation.NonNull android.os.Parcel in) {
+        /* package-private */ UserChange(@NonNull android.os.Parcel in) {
             // You can override field unparcelling by defining methods like:
             // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -838,7 +832,7 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         @DataClass.Generated.Member
-        public static final @android.annotation.NonNull Parcelable.Creator<UserChange> CREATOR
+        public static final @NonNull Parcelable.Creator<UserChange> CREATOR
                 = new Parcelable.Creator<UserChange>() {
             @Override
             public UserChange[] newArray(int size) {
@@ -846,13 +840,13 @@ public final class TransitionRequestInfo implements Parcelable {
             }
 
             @Override
-            public UserChange createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+            public UserChange createFromParcel(@NonNull android.os.Parcel in) {
                 return new UserChange(in);
             }
         };
 
         @DataClass.Generated(
-                time = 1774355398350L,
+                time = 1783571639483L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final  int mPreviousUserId\nprivate final  int mNewUserId\nclass UserChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -914,7 +908,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Override
         @DataClass.Generated.Member
-        public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+        public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
             // You can override field parcelling by defining methods like:
             // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -932,7 +926,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
-        /* package-private */ WindowingLayerChange(@android.annotation.NonNull android.os.Parcel in) {
+        /* package-private */ WindowingLayerChange(@NonNull android.os.Parcel in) {
             // You can override field unparcelling by defining methods like:
             // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -941,15 +935,13 @@ public final class TransitionRequestInfo implements Parcelable {
             IRemoteCallback remoteCallback = (flg & 0x2) == 0 ? null : IRemoteCallback.Stub.asInterface(in.readStrongBinder());
 
             this.mWindowingLayer = windowingLayer;
-            com.android.internal.util.AnnotationValidations.validate(
-                    WindowingLayer.class, null, mWindowingLayer);
             this.mRemoteCallback = remoteCallback;
 
             // onConstructed(); // You can define this method to get a callback
         }
 
         @DataClass.Generated.Member
-        public static final @android.annotation.NonNull Parcelable.Creator<WindowingLayerChange> CREATOR
+        public static final @NonNull Parcelable.Creator<WindowingLayerChange> CREATOR
                 = new Parcelable.Creator<WindowingLayerChange>() {
             @Override
             public WindowingLayerChange[] newArray(int size) {
@@ -957,13 +949,13 @@ public final class TransitionRequestInfo implements Parcelable {
             }
 
             @Override
-            public WindowingLayerChange createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+            public WindowingLayerChange createFromParcel(@NonNull android.os.Parcel in) {
                 return new WindowingLayerChange(in);
             }
         };
 
         @DataClass.Generated(
-                time = 1774355398353L,
+                time = 1783571639487L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final @android.app.ActivityManager.AppTask.WindowingLayer int mWindowingLayer\nprivate final @android.annotation.Nullable android.os.IRemoteCallback mRemoteCallback\nclass WindowingLayerChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -1042,7 +1034,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Override
         @DataClass.Generated.Member
-        public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+        public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
             // You can override field parcelling by defining methods like:
             // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -1062,7 +1054,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
-        /* package-private */ RemoteTransitionInfo(@android.annotation.NonNull android.os.Parcel in) {
+        /* package-private */ RemoteTransitionInfo(@NonNull android.os.Parcel in) {
             // You can override field unparcelling by defining methods like:
             // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -1072,8 +1064,7 @@ public final class TransitionRequestInfo implements Parcelable {
             TransitionFilter filter = (flg & 0x4) == 0 ? null : (TransitionFilter) in.readTypedObject(TransitionFilter.CREATOR);
 
             this.mRemoteTransition = remoteTransition;
-            com.android.internal.util.AnnotationValidations.validate(
-                    android.annotation.NonNull.class, null, mRemoteTransition);
+            java.util.Objects.requireNonNull(mRemoteTransition);
             this.mDebugName = debugName;
             this.mFilter = filter;
 
@@ -1081,7 +1072,7 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         @DataClass.Generated.Member
-        public static final @android.annotation.NonNull Parcelable.Creator<RemoteTransitionInfo> CREATOR
+        public static final @NonNull Parcelable.Creator<RemoteTransitionInfo> CREATOR
                 = new Parcelable.Creator<RemoteTransitionInfo>() {
             @Override
             public RemoteTransitionInfo[] newArray(int size) {
@@ -1089,13 +1080,13 @@ public final class TransitionRequestInfo implements Parcelable {
             }
 
             @Override
-            public RemoteTransitionInfo createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+            public RemoteTransitionInfo createFromParcel(@NonNull android.os.Parcel in) {
                 return new RemoteTransitionInfo(in);
             }
         };
 
         @DataClass.Generated(
-                time = 1774355398357L,
+                time = 1783571639491L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final @android.annotation.NonNull android.window.IRemoteTransition mRemoteTransition\nprivate final @android.annotation.Nullable java.lang.String mDebugName\nprivate final @android.annotation.Nullable android.window.TransitionFilter mFilter\nclass RemoteTransitionInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genConstructor=false)")
@@ -1158,7 +1149,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
         @Override
         @DataClass.Generated.Member
-        public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+        public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
             // You can override field parcelling by defining methods like:
             // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -1176,7 +1167,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
-        /* package-private */ FullscreenRequestChange(@android.annotation.NonNull android.os.Parcel in) {
+        /* package-private */ FullscreenRequestChange(@NonNull android.os.Parcel in) {
             // You can override field unparcelling by defining methods like:
             // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -1185,15 +1176,13 @@ public final class TransitionRequestInfo implements Parcelable {
             IRemoteCallback remoteCallback = (flg & 0x2) == 0 ? null : IRemoteCallback.Stub.asInterface(in.readStrongBinder());
 
             this.mModeRequest = modeRequest;
-            com.android.internal.util.AnnotationValidations.validate(
-                    FullscreenModeRequest.class, null, mModeRequest);
             this.mRemoteCallback = remoteCallback;
 
             // onConstructed(); // You can define this method to get a callback
         }
 
         @DataClass.Generated.Member
-        public static final @android.annotation.NonNull Parcelable.Creator<FullscreenRequestChange> CREATOR
+        public static final @NonNull Parcelable.Creator<FullscreenRequestChange> CREATOR
                 = new Parcelable.Creator<FullscreenRequestChange>() {
             @Override
             public FullscreenRequestChange[] newArray(int size) {
@@ -1201,13 +1190,13 @@ public final class TransitionRequestInfo implements Parcelable {
             }
 
             @Override
-            public FullscreenRequestChange createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+            public FullscreenRequestChange createFromParcel(@NonNull android.os.Parcel in) {
                 return new FullscreenRequestChange(in);
             }
         };
 
         @DataClass.Generated(
-                time = 1774355398360L,
+                time = 1783571639495L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
                 inputSignatures = "private final @android.app.Activity.FullscreenModeRequest int mModeRequest\nprivate final @android.annotation.Nullable android.os.IRemoteCallback mRemoteCallback\nclass FullscreenRequestChange extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genBuilder=false, genConstructor=false)")
@@ -1280,8 +1269,6 @@ public final class TransitionRequestInfo implements Parcelable {
             int flags,
             int debugId) {
         this.mType = type;
-        com.android.internal.util.AnnotationValidations.validate(
-                WindowManager.TransitionType.class, null, mType);
         this.mTriggerTask = triggerTask;
         this.mPipChange = pipChange;
         this.mRemoteTransitionInfo = remoteTransitionInfo;
@@ -1300,7 +1287,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * Copy constructor
      */
     @DataClass.Generated.Member
-    public TransitionRequestInfo(@android.annotation.NonNull TransitionRequestInfo orig) {
+    public TransitionRequestInfo(@NonNull TransitionRequestInfo orig) {
         mType = orig.mType;
         mTriggerTask = orig.mTriggerTask;
         mPipChange = orig.mPipChange;
@@ -1412,7 +1399,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * finish) has caused this transition to occur.
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setTriggerTask(@android.annotation.NonNull ActivityManager.RunningTaskInfo value) {
+    public @NonNull TransitionRequestInfo setTriggerTask(@NonNull ActivityManager.RunningTaskInfo value) {
         mTriggerTask = value;
         return this;
     }
@@ -1422,7 +1409,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * {@code TaskFragment} token and the {@code TaskInfo} of the task with PiP candidate activity.
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setPipChange(@android.annotation.NonNull TransitionRequestInfo.PipChange value) {
+    public @NonNull TransitionRequestInfo setPipChange(@NonNull TransitionRequestInfo.PipChange value) {
         mPipChange = value;
         return this;
     }
@@ -1431,7 +1418,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * If non-null, a remote-transition associated with the source of this transition.
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setRemoteTransitionInfo(@android.annotation.NonNull TransitionRequestInfo.RemoteTransitionInfo value) {
+    public @NonNull TransitionRequestInfo setRemoteTransitionInfo(@NonNull TransitionRequestInfo.RemoteTransitionInfo value) {
         mRemoteTransitionInfo = value;
         return this;
     }
@@ -1442,7 +1429,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * (if size is changing).
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setDisplayChanges(@android.annotation.NonNull List<TransitionRequestInfo.DisplayChange> value) {
+    public @NonNull TransitionRequestInfo setDisplayChanges(@NonNull List<TransitionRequestInfo.DisplayChange> value) {
         mDisplayChanges = value;
         return this;
     }
@@ -1451,7 +1438,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * If non-null, this request was triggered by an app's request to move the trigger task.
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setRequestedLocation(@android.annotation.NonNull TransitionRequestInfo.RequestedLocation value) {
+    public @NonNull TransitionRequestInfo setRequestedLocation(@NonNull TransitionRequestInfo.RequestedLocation value) {
         mRequestedLocation = value;
         return this;
     }
@@ -1460,7 +1447,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * If non-null, this request was triggered by a request to change the current user.
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setUserChange(@android.annotation.NonNull TransitionRequestInfo.UserChange value) {
+    public @NonNull TransitionRequestInfo setUserChange(@NonNull TransitionRequestInfo.UserChange value) {
         mUserChange = value;
         return this;
     }
@@ -1470,7 +1457,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * windowing layer.
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setWindowingLayerChange(@android.annotation.NonNull TransitionRequestInfo.WindowingLayerChange value) {
+    public @NonNull TransitionRequestInfo setWindowingLayerChange(@NonNull TransitionRequestInfo.WindowingLayerChange value) {
         mWindowingLayerChange = value;
         return this;
     }
@@ -1479,7 +1466,7 @@ public final class TransitionRequestInfo implements Parcelable {
      * If non-null, this request was triggered by an app's request to enter/exit fullscreen mode.
      */
     @DataClass.Generated.Member
-    public @android.annotation.NonNull TransitionRequestInfo setFullscreenRequestChange(@android.annotation.NonNull TransitionRequestInfo.FullscreenRequestChange value) {
+    public @NonNull TransitionRequestInfo setFullscreenRequestChange(@NonNull TransitionRequestInfo.FullscreenRequestChange value) {
         mFullscreenRequestChange = value;
         return this;
     }
@@ -1507,7 +1494,7 @@ public final class TransitionRequestInfo implements Parcelable {
 
     @Override
     @DataClass.Generated.Member
-    public void writeToParcel(@android.annotation.NonNull android.os.Parcel dest, int flags) {
+    public void writeToParcel(@NonNull android.os.Parcel dest, int flags) {
         // You can override field parcelling by defining methods like:
         // void parcelFieldName(Parcel dest, int flags) { ... }
 
@@ -1541,7 +1528,7 @@ public final class TransitionRequestInfo implements Parcelable {
     @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
-    /* package-private */ TransitionRequestInfo(@android.annotation.NonNull android.os.Parcel in) {
+    /* package-private */ TransitionRequestInfo(@NonNull android.os.Parcel in) {
         // You can override field unparcelling by defining methods like:
         // static FieldType unparcelFieldName(Parcel in) { ... }
 
@@ -1563,8 +1550,6 @@ public final class TransitionRequestInfo implements Parcelable {
         int debugId = in.readInt();
 
         this.mType = type;
-        com.android.internal.util.AnnotationValidations.validate(
-                WindowManager.TransitionType.class, null, mType);
         this.mTriggerTask = triggerTask;
         this.mPipChange = pipChange;
         this.mRemoteTransitionInfo = remoteTransitionInfo;
@@ -1580,7 +1565,7 @@ public final class TransitionRequestInfo implements Parcelable {
     }
 
     @DataClass.Generated.Member
-    public static final @android.annotation.NonNull Parcelable.Creator<TransitionRequestInfo> CREATOR
+    public static final @NonNull Parcelable.Creator<TransitionRequestInfo> CREATOR
             = new Parcelable.Creator<TransitionRequestInfo>() {
         @Override
         public TransitionRequestInfo[] newArray(int size) {
@@ -1588,13 +1573,13 @@ public final class TransitionRequestInfo implements Parcelable {
         }
 
         @Override
-        public TransitionRequestInfo createFromParcel(@android.annotation.NonNull android.os.Parcel in) {
+        public TransitionRequestInfo createFromParcel(@NonNull android.os.Parcel in) {
             return new TransitionRequestInfo(in);
         }
     };
 
     @DataClass.Generated(
-            time = 1774355398377L,
+            time = 1783571639516L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/window/TransitionRequestInfo.java",
             inputSignatures = "private final @android.view.WindowManager.TransitionType int mType\nprivate @android.annotation.Nullable android.app.ActivityManager.RunningTaskInfo mTriggerTask\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.PipChange mPipChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.RemoteTransitionInfo mRemoteTransitionInfo\nprivate @android.annotation.Nullable java.util.List<android.window.TransitionRequestInfo.DisplayChange> mDisplayChanges\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.RequestedLocation mRequestedLocation\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.UserChange mUserChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.WindowingLayerChange mWindowingLayerChange\nprivate @android.annotation.Nullable android.window.TransitionRequestInfo.FullscreenRequestChange mFullscreenRequestChange\nprivate final  int mFlags\nprivate final  int mDebugId\n  java.lang.String typeToString()\npublic  android.window.RemoteTransition getRemoteTransition()\npublic  void setRemoteTransition(android.window.RemoteTransition)\npublic @android.annotation.Nullable android.window.TransitionRequestInfo.DisplayChange getDisplayChangeForDisplay(int)\nclass TransitionRequestInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genSetters=true, genAidl=true, genCopyConstructor=true)")

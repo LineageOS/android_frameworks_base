@@ -78,8 +78,7 @@ public class CompatibilityPermissionInfo {
             @NonNull String name,
             int sdkVersion) {
         this.mName = name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mName);
+        java.util.Objects.requireNonNull(mName);
         this.mSdkVersion = sdkVersion;
 
         // onConstructed(); // You can define this method to get a callback
@@ -96,7 +95,7 @@ public class CompatibilityPermissionInfo {
     }
 
     @DataClass.Generated(
-            time = 1701338392152L,
+            time = 1783571640662L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/com/android/internal/pm/permission/CompatibilityPermissionInfo.java",
             inputSignatures = "private final @android.annotation.NonNull java.lang.String mName\nprivate final  int mSdkVersion\npublic static final  com.android.internal.pm.permission.CompatibilityPermissionInfo[] COMPAT_PERMS\nclass CompatibilityPermissionInfo extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genGetters=true, genBuilder=false)")

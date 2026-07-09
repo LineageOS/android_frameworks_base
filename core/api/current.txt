@@ -43739,7 +43739,7 @@ package android.service.autofill {
     method @NonNull public android.view.autofill.AutofillId getFocusedId();
     method public int getRequestId();
     method @NonNull public android.app.assist.AssistStructure getStructure();
-    method public void writeToParcel(android.os.Parcel, int);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.autofill.FillContext> CREATOR;
   }
 

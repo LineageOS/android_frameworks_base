@@ -159,7 +159,7 @@ public final class TranslationResponseValue implements Parcelable {
 
     @Hide
     @DataClass.Generated.Member
-    public static String statusToString(@Status int value) {
+    public static @NonNull String statusToString(@Status int value) {
         switch (value) {
             case STATUS_SUCCESS:
                     return "STATUS_SUCCESS";
@@ -187,8 +187,7 @@ public final class TranslationResponseValue implements Parcelable {
 
         this.mText = text;
         this.mExtras = extras;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mExtras);
+        Objects.requireNonNull(mExtras);
         this.mTransliteration = transliteration;
 
         // onConstructed(); // You can define this method to get a callback
@@ -256,7 +255,7 @@ public final class TranslationResponseValue implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof TranslationResponseValue)) return false;
         @SuppressWarnings("unchecked")
         TranslationResponseValue that = (TranslationResponseValue) o;
         //noinspection PointlessBooleanExpression
@@ -276,7 +275,7 @@ public final class TranslationResponseValue implements Parcelable {
         int _hash = 1;
         _hash = 31 * _hash + mStatusCode;
         _hash = 31 * _hash + Objects.hashCode(mText);
-        _hash = 31 * _hash + Objects.hashCode(mExtras);
+        _hash = 31 * _hash + mExtras.hashCode();
         _hash = 31 * _hash + Objects.hashCode(mTransliteration);
         return _hash;
     }
@@ -326,8 +325,7 @@ public final class TranslationResponseValue implements Parcelable {
 
         this.mText = text;
         this.mExtras = extras;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mExtras);
+        Objects.requireNonNull(mExtras);
         this.mTransliteration = transliteration;
 
         // onConstructed(); // You can define this method to get a callback
@@ -453,10 +451,10 @@ public final class TranslationResponseValue implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1631057245846L,
+            time = 1783571632633L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/translation/TranslationResponseValue.java",
-            inputSignatures = "public static final  int STATUS_SUCCESS\npublic static final  int STATUS_ERROR\npublic static final  java.lang.String EXTRA_DEFINITIONS\nprivate final @android.view.translation.TranslationResponseValue.Status int mStatusCode\nprivate final @android.annotation.Nullable java.lang.CharSequence mText\nprivate final @android.annotation.NonNull android.os.Bundle mExtras\nprivate final @android.annotation.Nullable java.lang.CharSequence mTransliteration\npublic static @android.annotation.NonNull android.view.translation.TranslationResponseValue forError()\nprivate static  java.lang.CharSequence defaultText()\nprivate static  android.os.Bundle defaultExtras()\nprivate  boolean extrasEquals(android.os.Bundle)\nprivate static  java.lang.CharSequence defaultTransliteration()\nclass TranslationResponseValue extends java.lang.Object implements [android.os.Parcelable]\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genBuilder=true, genToString=true, genEqualsHashCode=true, genHiddenConstDefs=true)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "public static final  int STATUS_SUCCESS\npublic static final  int STATUS_ERROR\npublic static final  java.lang.String EXTRA_DEFINITIONS\nprivate final @android.view.translation.TranslationResponseValue.Status int mStatusCode\nprivate final @android.annotation.Nullable java.lang.CharSequence mText\nprivate final @android.annotation.NonNull android.os.Bundle mExtras\nprivate final @android.annotation.Nullable java.lang.CharSequence mTransliteration\npublic static @android.annotation.NonNull android.view.translation.TranslationResponseValue forError()\nprivate static  java.lang.CharSequence defaultText()\nprivate static  android.os.Bundle defaultExtras()\nprivate  boolean extrasEquals(android.os.Bundle)\nprivate static  java.lang.CharSequence defaultTransliteration()\nclass TranslationResponseValue extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genToString=true, genEqualsHashCode=true, genHiddenConstDefs=true)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

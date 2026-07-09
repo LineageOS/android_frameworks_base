@@ -86,17 +86,13 @@ public final class RecognitionSupport implements Parcelable {
             @NonNull List<String> supportedOnDeviceLanguages,
             @NonNull List<String> onlineLanguages) {
         this.mInstalledOnDeviceLanguages = installedOnDeviceLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mInstalledOnDeviceLanguages);
+        java.util.Objects.requireNonNull(mInstalledOnDeviceLanguages);
         this.mPendingOnDeviceLanguages = pendingOnDeviceLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPendingOnDeviceLanguages);
+        java.util.Objects.requireNonNull(mPendingOnDeviceLanguages);
         this.mSupportedOnDeviceLanguages = supportedOnDeviceLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mSupportedOnDeviceLanguages);
+        java.util.Objects.requireNonNull(mSupportedOnDeviceLanguages);
         this.mOnlineLanguages = onlineLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mOnlineLanguages);
+        java.util.Objects.requireNonNull(mOnlineLanguages);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -158,15 +154,15 @@ public final class RecognitionSupport implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof RecognitionSupport)) return false;
         @SuppressWarnings("unchecked")
         RecognitionSupport that = (RecognitionSupport) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mInstalledOnDeviceLanguages, that.mInstalledOnDeviceLanguages)
-                && java.util.Objects.equals(mPendingOnDeviceLanguages, that.mPendingOnDeviceLanguages)
-                && java.util.Objects.equals(mSupportedOnDeviceLanguages, that.mSupportedOnDeviceLanguages)
-                && java.util.Objects.equals(mOnlineLanguages, that.mOnlineLanguages);
+                && mInstalledOnDeviceLanguages.equals(that.mInstalledOnDeviceLanguages)
+                && mPendingOnDeviceLanguages.equals(that.mPendingOnDeviceLanguages)
+                && mSupportedOnDeviceLanguages.equals(that.mSupportedOnDeviceLanguages)
+                && mOnlineLanguages.equals(that.mOnlineLanguages);
     }
 
     @Override
@@ -176,10 +172,10 @@ public final class RecognitionSupport implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mInstalledOnDeviceLanguages);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mPendingOnDeviceLanguages);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mSupportedOnDeviceLanguages);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mOnlineLanguages);
+        _hash = 31 * _hash + mInstalledOnDeviceLanguages.hashCode();
+        _hash = 31 * _hash + mPendingOnDeviceLanguages.hashCode();
+        _hash = 31 * _hash + mSupportedOnDeviceLanguages.hashCode();
+        _hash = 31 * _hash + mOnlineLanguages.hashCode();
         return _hash;
     }
 
@@ -216,17 +212,13 @@ public final class RecognitionSupport implements Parcelable {
         in.readStringList(onlineLanguages);
 
         this.mInstalledOnDeviceLanguages = installedOnDeviceLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mInstalledOnDeviceLanguages);
+        java.util.Objects.requireNonNull(mInstalledOnDeviceLanguages);
         this.mPendingOnDeviceLanguages = pendingOnDeviceLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPendingOnDeviceLanguages);
+        java.util.Objects.requireNonNull(mPendingOnDeviceLanguages);
         this.mSupportedOnDeviceLanguages = supportedOnDeviceLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mSupportedOnDeviceLanguages);
+        java.util.Objects.requireNonNull(mSupportedOnDeviceLanguages);
         this.mOnlineLanguages = onlineLanguages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mOnlineLanguages);
+        java.util.Objects.requireNonNull(mOnlineLanguages);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -375,7 +367,7 @@ public final class RecognitionSupport implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1648131602084L,
+            time = 1783571621882L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/speech/RecognitionSupport.java",
             inputSignatures = "private @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"installedOnDeviceLanguage\") java.util.List<java.lang.String> mInstalledOnDeviceLanguages\nprivate @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"pendingOnDeviceLanguage\") java.util.List<java.lang.String> mPendingOnDeviceLanguages\nprivate @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"supportedOnDeviceLanguage\") java.util.List<java.lang.String> mSupportedOnDeviceLanguages\nprivate @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"onlineLanguage\") java.util.List<java.lang.String> mOnlineLanguages\nclass RecognitionSupport extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genBuilder=true, genEqualsHashCode=true, genHiddenConstDefs=true, genParcelable=true, genToString=true)")

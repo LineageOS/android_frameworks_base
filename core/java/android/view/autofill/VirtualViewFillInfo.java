@@ -61,9 +61,6 @@ public final class VirtualViewFillInfo {
     /* package-private */ VirtualViewFillInfo(
             @Nullable @SuppressLint("NullableCollection") String[] autofillHints) {
         this.mAutofillHints = autofillHints;
-        com.android.internal.util.AnnotationValidations.validate(
-                SuppressLint.class, null, mAutofillHints,
-                "value", "NullableCollection");
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -127,7 +124,7 @@ public final class VirtualViewFillInfo {
     }
 
     @DataClass.Generated(
-            time = 1674023010954L,
+            time = 1783571622450L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/autofill/VirtualViewFillInfo.java",
             inputSignatures = "private @android.annotation.Nullable @android.annotation.SuppressLint java.lang.String[] mAutofillHints\nprivate static  java.lang.String[] defaultAutofillHints()\nclass VirtualViewFillInfo extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genBuilder=true)")

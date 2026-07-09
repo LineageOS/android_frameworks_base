@@ -72,6 +72,7 @@ public final class TranslationRequestValue implements Parcelable {
 
     /**
      * Creates a new TranslationRequestValue.
+     *
      */
     @Hide
     @DataClass.Generated.Member
@@ -101,7 +102,7 @@ public final class TranslationRequestValue implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof TranslationRequestValue)) return false;
         @SuppressWarnings("unchecked")
         TranslationRequestValue that = (TranslationRequestValue) o;
         //noinspection PointlessBooleanExpression
@@ -166,7 +167,7 @@ public final class TranslationRequestValue implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1620259864154L,
+            time = 1783571631322L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/translation/TranslationRequestValue.java",
             inputSignatures = "private final @android.annotation.Nullable java.lang.CharSequence mText\npublic static @android.annotation.NonNull android.view.translation.TranslationRequestValue forText(java.lang.CharSequence)\npublic @android.annotation.Nullable java.lang.CharSequence getText()\nclass TranslationRequestValue extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genHiddenConstructor=true, genToString=true, genEqualsHashCode=true)")

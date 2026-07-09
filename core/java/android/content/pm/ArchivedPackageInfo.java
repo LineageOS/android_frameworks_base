@@ -239,8 +239,7 @@ public final class ArchivedPackageInfo {
     @DataClass.Generated.Member
     public @NonNull ArchivedPackageInfo setPackageName(@NonNull String value) {
         mPackageName = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPackageName);
+        Objects.requireNonNull(mPackageName);
         return this;
     }
 
@@ -250,8 +249,7 @@ public final class ArchivedPackageInfo {
     @DataClass.Generated.Member
     public @NonNull ArchivedPackageInfo setSigningInfo(@NonNull SigningInfo value) {
         mSigningInfo = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mSigningInfo);
+        Objects.requireNonNull(mSigningInfo);
         return this;
     }
 
@@ -329,13 +327,12 @@ public final class ArchivedPackageInfo {
     @DataClass.Generated.Member
     public @NonNull ArchivedPackageInfo setLauncherActivities(@NonNull List<ArchivedActivityInfo> value) {
         mLauncherActivities = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mLauncherActivities);
+        Objects.requireNonNull(mLauncherActivities);
         return this;
     }
 
     @DataClass.Generated(
-            time = 1698789995536L,
+            time = 1783571583091L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/ArchivedPackageInfo.java",
             inputSignatures = "private @android.annotation.NonNull java.lang.String mPackageName\nprivate @android.annotation.NonNull android.content.pm.SigningInfo mSigningInfo\nprivate  int mVersionCode\nprivate  int mVersionCodeMajor\nprivate  int mTargetSdkVersion\nprivate @android.annotation.Nullable java.lang.String mDefaultToDeviceProtectedStorage\nprivate @android.annotation.Nullable java.lang.String mRequestLegacyExternalStorage\nprivate @android.annotation.Nullable java.lang.String mUserDataFragile\nprivate @android.annotation.NonNull java.util.List<android.content.pm.ArchivedActivityInfo> mLauncherActivities\n  android.content.pm.ArchivedPackageParcel getParcel()\nclass ArchivedPackageInfo extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genBuilder=false, genConstructor=false, genSetters=true)")

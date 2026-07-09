@@ -117,14 +117,11 @@ public final class VerifiedDisplayHash implements Parcelable {
         com.android.internal.util.AnnotationValidations.validate(
                 CurrentTimeMillisLong.class, null, mTimeMillis);
         this.mBoundsInWindow = boundsInWindow;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBoundsInWindow);
+        java.util.Objects.requireNonNull(mBoundsInWindow);
         this.mHashAlgorithm = hashAlgorithm;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mHashAlgorithm);
+        java.util.Objects.requireNonNull(mHashAlgorithm);
         this.mImageHash = imageHash;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mImageHash);
+        java.util.Objects.requireNonNull(mImageHash);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -208,14 +205,11 @@ public final class VerifiedDisplayHash implements Parcelable {
         com.android.internal.util.AnnotationValidations.validate(
                 CurrentTimeMillisLong.class, null, mTimeMillis);
         this.mBoundsInWindow = boundsInWindow;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBoundsInWindow);
+        java.util.Objects.requireNonNull(mBoundsInWindow);
         this.mHashAlgorithm = hashAlgorithm;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mHashAlgorithm);
+        java.util.Objects.requireNonNull(mHashAlgorithm);
         this.mImageHash = imageHash;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mImageHash);
+        java.util.Objects.requireNonNull(mImageHash);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -235,7 +229,7 @@ public final class VerifiedDisplayHash implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1617747271440L,
+            time = 1783571624302L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/displayhash/VerifiedDisplayHash.java",
             inputSignatures = "private final @android.annotation.CurrentTimeMillisLong long mTimeMillis\nprivate final @android.annotation.NonNull android.graphics.Rect mBoundsInWindow\nprivate final @android.annotation.NonNull java.lang.String mHashAlgorithm\nprivate final @android.annotation.NonNull byte[] mImageHash\nprivate  java.lang.String imageHashToString()\nprivate  java.lang.String byteArrayToString(byte[])\nclass VerifiedDisplayHash extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genAidl=true)")

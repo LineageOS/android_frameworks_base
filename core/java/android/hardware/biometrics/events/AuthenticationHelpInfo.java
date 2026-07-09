@@ -80,11 +80,8 @@ public final class AuthenticationHelpInfo implements Parcelable {
             @Nullable String helpString,
             int helpCode) {
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mHelpString = helpString;
         this.mHelpCode = helpCode;
 
@@ -132,12 +129,12 @@ public final class AuthenticationHelpInfo implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof AuthenticationHelpInfo)) return false;
         @SuppressWarnings("unchecked")
         AuthenticationHelpInfo that = (AuthenticationHelpInfo) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mBiometricSourceType, that.mBiometricSourceType)
+                && mBiometricSourceType.equals(that.mBiometricSourceType)
                 && mRequestReason == that.mRequestReason
                 && java.util.Objects.equals(mHelpString, that.mHelpString)
                 && mHelpCode == that.mHelpCode;
@@ -150,7 +147,7 @@ public final class AuthenticationHelpInfo implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mBiometricSourceType);
+        _hash = 31 * _hash + mBiometricSourceType.hashCode();
         _hash = 31 * _hash + mRequestReason;
         _hash = 31 * _hash + java.util.Objects.hashCode(mHelpString);
         _hash = 31 * _hash + mHelpCode;
@@ -190,11 +187,8 @@ public final class AuthenticationHelpInfo implements Parcelable {
         int helpCode = in.readInt();
 
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mHelpString = helpString;
         this.mHelpCode = helpCode;
 
@@ -248,11 +242,8 @@ public final class AuthenticationHelpInfo implements Parcelable {
                 @Nullable String helpString,
                 int helpCode) {
             mBiometricSourceType = biometricSourceType;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mBiometricSourceType);
+            java.util.Objects.requireNonNull(mBiometricSourceType);
             mRequestReason = requestReason;
-            com.android.internal.util.AnnotationValidations.validate(
-                    BiometricRequestConstants.RequestReason.class, null, mRequestReason);
             mHelpString = helpString;
             mHelpCode = helpCode;
         }
@@ -324,7 +315,7 @@ public final class AuthenticationHelpInfo implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1713305435226L,
+            time = 1783571598718L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/biometrics/events/AuthenticationHelpInfo.java",
             inputSignatures = "private final @android.annotation.NonNull android.hardware.biometrics.BiometricSourceType mBiometricSourceType\nprivate final @android.hardware.biometrics.BiometricRequestConstants.RequestReason int mRequestReason\nprivate final @android.annotation.Nullable java.lang.String mHelpString\nprivate final  int mHelpCode\nclass AuthenticationHelpInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genAidl=true, genBuilder=true, genSetters=true, genEqualsHashCode=true)")

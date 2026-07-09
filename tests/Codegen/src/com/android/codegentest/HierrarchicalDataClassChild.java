@@ -68,8 +68,7 @@ public class HierrarchicalDataClassChild extends HierrarchicalDataClassBase {
     @DataClass.Generated.Member
     public @NonNull HierrarchicalDataClassChild setChildData(@NonNull String value) {
         mChildData = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mChildData);
+        java.util.Objects.requireNonNull(mChildData);
         return this;
     }
 
@@ -100,8 +99,7 @@ public class HierrarchicalDataClassChild extends HierrarchicalDataClassBase {
         String childData = in.readString();
 
         this.mChildData = childData;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mChildData);
+        java.util.Objects.requireNonNull(mChildData);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -121,7 +119,7 @@ public class HierrarchicalDataClassChild extends HierrarchicalDataClassBase {
     };
 
     @DataClass.Generated(
-            time = 1616541543730L,
+            time = 1783571660763L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/HierrarchicalDataClassChild.java",
             inputSignatures = "private @android.annotation.NonNull java.lang.String mChildData\nclass HierrarchicalDataClassChild extends com.android.codegentest.HierrarchicalDataClassBase implements []\n@com.android.internal.util.DataClass(genParcelable=true, genConstructor=false, genSetters=true)")

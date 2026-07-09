@@ -78,18 +78,13 @@ public class ParsedUsesPermissionImpl implements ParsedUsesPermission, Parcelabl
             @NonNull Set<String> purposes,
             @NonNull Set<String> generalPurposes) {
         this.name = name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         this.usesPermissionFlags = usesPermissionFlags;
-        com.android.internal.util.AnnotationValidations.validate(
-                ParsedUsesPermission.UsesPermissionFlags.class, null, usesPermissionFlags);
         this.purposeStringResource = purposeStringResource;
         this.purposes = purposes;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, purposes);
+        java.util.Objects.requireNonNull(purposes);
         this.generalPurposes = generalPurposes;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, generalPurposes);
+        java.util.Objects.requireNonNull(generalPurposes);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -122,16 +117,13 @@ public class ParsedUsesPermissionImpl implements ParsedUsesPermission, Parcelabl
     @DataClass.Generated.Member
     public @NonNull ParsedUsesPermissionImpl setName(@NonNull String value) {
         name = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         return this;
     }
 
     @DataClass.Generated.Member
     public @NonNull ParsedUsesPermissionImpl setUsesPermissionFlags(@ParsedUsesPermission.UsesPermissionFlags int value) {
         usesPermissionFlags = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                ParsedUsesPermission.UsesPermissionFlags.class, null, usesPermissionFlags);
         return this;
     }
 
@@ -144,51 +136,25 @@ public class ParsedUsesPermissionImpl implements ParsedUsesPermission, Parcelabl
     @DataClass.Generated.Member
     public @NonNull ParsedUsesPermissionImpl setPurposes(@NonNull Set<String> value) {
         purposes = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, purposes);
+        java.util.Objects.requireNonNull(purposes);
         return this;
     }
 
     @DataClass.Generated.Member
     public @NonNull ParsedUsesPermissionImpl setGeneralPurposes(@NonNull Set<String> value) {
         generalPurposes = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, generalPurposes);
+        java.util.Objects.requireNonNull(generalPurposes);
         return this;
     }
 
     @DataClass.Generated.Member
-    static Parcelling<String> sParcellingForName =
-            Parcelling.Cache.get(
-                    Parcelling.BuiltIn.ForInternedString.class);
-    static {
-        if (sParcellingForName == null) {
-            sParcellingForName = Parcelling.Cache.put(
-                    new Parcelling.BuiltIn.ForInternedString());
-        }
-    }
+    static Parcelling<String> sParcellingForName = new Parcelling.BuiltIn.ForInternedString();
 
     @DataClass.Generated.Member
-    static Parcelling<Set<String>> sParcellingForPurposes =
-            Parcelling.Cache.get(
-                    Parcelling.BuiltIn.ForStringSet.class);
-    static {
-        if (sParcellingForPurposes == null) {
-            sParcellingForPurposes = Parcelling.Cache.put(
-                    new Parcelling.BuiltIn.ForStringSet());
-        }
-    }
+    static Parcelling<Set<String>> sParcellingForPurposes = new Parcelling.BuiltIn.ForStringSet();
 
     @DataClass.Generated.Member
-    static Parcelling<Set<String>> sParcellingForGeneralPurposes =
-            Parcelling.Cache.get(
-                    Parcelling.BuiltIn.ForStringSet.class);
-    static {
-        if (sParcellingForGeneralPurposes == null) {
-            sParcellingForGeneralPurposes = Parcelling.Cache.put(
-                    new Parcelling.BuiltIn.ForStringSet());
-        }
-    }
+    static Parcelling<Set<String>> sParcellingForGeneralPurposes = new Parcelling.BuiltIn.ForStringSet();
 
     @Override
     @DataClass.Generated.Member
@@ -221,18 +187,13 @@ public class ParsedUsesPermissionImpl implements ParsedUsesPermission, Parcelabl
         Set<String> _generalPurposes = sParcellingForGeneralPurposes.unparcel(in);
 
         this.name = _name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         this.usesPermissionFlags = _usesPermissionFlags;
-        com.android.internal.util.AnnotationValidations.validate(
-                ParsedUsesPermission.UsesPermissionFlags.class, null, usesPermissionFlags);
         this.purposeStringResource = _purposeStringResource;
         this.purposes = _purposes;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, purposes);
+        java.util.Objects.requireNonNull(purposes);
         this.generalPurposes = _generalPurposes;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, generalPurposes);
+        java.util.Objects.requireNonNull(generalPurposes);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -252,7 +213,7 @@ public class ParsedUsesPermissionImpl implements ParsedUsesPermission, Parcelabl
     };
 
     @DataClass.Generated(
-            time = 1762204690869L,
+            time = 1783571649093L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/com/android/internal/pm/pkg/component/ParsedUsesPermissionImpl.java",
             inputSignatures = "private @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedString.class) @android.annotation.NonNull java.lang.String name\nprivate @com.android.internal.pm.pkg.component.ParsedUsesPermission.UsesPermissionFlags int usesPermissionFlags\nprivate  int purposeStringResource\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForStringSet.class) @android.annotation.NonNull java.util.Set<java.lang.String> purposes\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForStringSet.class) @android.annotation.NonNull java.util.Set<java.lang.String> generalPurposes\nclass ParsedUsesPermissionImpl extends java.lang.Object implements [com.android.internal.pm.pkg.component.ParsedUsesPermission, android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=true, genBuilder=false, genParcelable=true, genAidl=false)")

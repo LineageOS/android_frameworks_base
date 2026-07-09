@@ -245,7 +245,7 @@ public final class ContentRecordingSession implements Parcelable {
     public @interface RecordContent {}
 
     @DataClass.Generated.Member
-    public static String recordContentToString(@RecordContent int value) {
+    public static @NonNull String recordContentToString(@RecordContent int value) {
         switch (value) {
             case RECORD_CONTENT_DISPLAY:
                     return "RECORD_CONTENT_DISPLAY";
@@ -268,7 +268,7 @@ public final class ContentRecordingSession implements Parcelable {
     public @interface TargetUid {}
 
     @DataClass.Generated.Member
-    public static String targetUidToString(@TargetUid int value) {
+    public static @NonNull String targetUidToString(@TargetUid int value) {
         switch (value) {
             case TARGET_UID_FULL_SCREEN:
                     return "TARGET_UID_FULL_SCREEN";
@@ -538,7 +538,7 @@ public final class ContentRecordingSession implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof ContentRecordingSession)) return false;
         @SuppressWarnings("unchecked")
         ContentRecordingSession that = (ContentRecordingSession) o;
         //noinspection PointlessBooleanExpression
@@ -852,7 +852,7 @@ public final class ContentRecordingSession implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1778518758161L,
+            time = 1783571623714L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/ContentRecordingSession.java",
             inputSignatures = "public static final  int RECORD_CONTENT_DISPLAY\npublic static final  int RECORD_CONTENT_TASK\npublic static final  int RECORD_CONTENT_BELOW_OVERLAY\npublic static final  int RECORD_CONTENT_APP_CONTENT\npublic static final  int TARGET_UID_FULL_SCREEN\npublic static final  int TARGET_UID_UNKNOWN\npublic static final  int TASK_ID_UNKNOWN\nprivate  int mTaskId\nprivate  int mRecordingOwnerUid\nprivate  int mVirtualDisplayId\nprivate @android.view.ContentRecordingSession.RecordContent int mContentToRecord\nprivate  int mDisplayToRecord\nprivate @android.annotation.Nullable android.os.IBinder mTokenToRecord\nprivate @android.annotation.Nullable android.os.IBinder mRecordingOverlayToken\nprivate  boolean mWaitingForConsent\nprivate  int mTargetUid\npublic static  android.view.ContentRecordingSession createDisplaySession(int)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder,int)\npublic static  android.view.ContentRecordingSession createAppContentSession()\npublic static  android.view.ContentRecordingSession createOverlaySession(int,int,android.os.IBinder)\npublic static  boolean isValid(android.view.ContentRecordingSession)\npublic static  boolean isProjectionOnSameDisplay(android.view.ContentRecordingSession,android.view.ContentRecordingSession)\nclass ContentRecordingSession extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genToString=true, genSetters=true, genEqualsHashCode=true)")

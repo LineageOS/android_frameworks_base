@@ -54,8 +54,7 @@ public final class FieldClassificationRequest implements Parcelable {
     public FieldClassificationRequest(
             @NonNull AssistStructure assistStructure) {
         this.mAssistStructure = assistStructure;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAssistStructure);
+        java.util.Objects.requireNonNull(mAssistStructure);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -99,8 +98,7 @@ public final class FieldClassificationRequest implements Parcelable {
         AssistStructure assistStructure = (AssistStructure) in.readTypedObject(AssistStructure.CREATOR);
 
         this.mAssistStructure = assistStructure;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAssistStructure);
+        java.util.Objects.requireNonNull(mAssistStructure);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -120,7 +118,7 @@ public final class FieldClassificationRequest implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1675320491692L,
+            time = 1783571607852L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/assist/classification/FieldClassificationRequest.java",
             inputSignatures = "private final @android.annotation.NonNull android.app.assist.AssistStructure mAssistStructure\nclass FieldClassificationRequest extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true)")

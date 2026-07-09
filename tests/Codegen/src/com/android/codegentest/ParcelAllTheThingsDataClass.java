@@ -81,29 +81,21 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
             @NonNull List<SampleWithCustomBuilder> parcelableList,
             @SuppressWarnings({ "WeakerAccess" }) @Nullable Boolean nullableBoolean) {
         this.mStringArray = stringArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mStringArray);
+        java.util.Objects.requireNonNull(mStringArray);
         this.mIntArray = intArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mIntArray);
+        java.util.Objects.requireNonNull(mIntArray);
         this.mStringList = stringList;
-        AnnotationValidations.validate(
-                NonNull.class, null, mStringList);
+        java.util.Objects.requireNonNull(mStringList);
         this.mMap = map;
-        AnnotationValidations.validate(
-                NonNull.class, null, mMap);
+        java.util.Objects.requireNonNull(mMap);
         this.mStringMap = stringMap;
-        AnnotationValidations.validate(
-                NonNull.class, null, mStringMap);
+        java.util.Objects.requireNonNull(mStringMap);
         this.mSparseArray = sparseArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mSparseArray);
+        java.util.Objects.requireNonNull(mSparseArray);
         this.mSparseIntArray = sparseIntArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mSparseIntArray);
+        java.util.Objects.requireNonNull(mSparseIntArray);
         this.mParcelableList = parcelableList;
-        AnnotationValidations.validate(
-                NonNull.class, null, mParcelableList);
+        java.util.Objects.requireNonNull(mParcelableList);
         this.mNullableBoolean = nullableBoolean;
 
         // onConstructed(); // You can define this method to get a callback
@@ -220,29 +212,21 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         Boolean nullableBoolean = (flg & 0x100) == 0 ? null : (Boolean) in.readBoolean();
 
         this.mStringArray = stringArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mStringArray);
+        java.util.Objects.requireNonNull(mStringArray);
         this.mIntArray = intArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mIntArray);
+        java.util.Objects.requireNonNull(mIntArray);
         this.mStringList = stringList;
-        AnnotationValidations.validate(
-                NonNull.class, null, mStringList);
+        java.util.Objects.requireNonNull(mStringList);
         this.mMap = map;
-        AnnotationValidations.validate(
-                NonNull.class, null, mMap);
+        java.util.Objects.requireNonNull(mMap);
         this.mStringMap = stringMap;
-        AnnotationValidations.validate(
-                NonNull.class, null, mStringMap);
+        java.util.Objects.requireNonNull(mStringMap);
         this.mSparseArray = sparseArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mSparseArray);
+        java.util.Objects.requireNonNull(mSparseArray);
         this.mSparseIntArray = sparseIntArray;
-        AnnotationValidations.validate(
-                NonNull.class, null, mSparseIntArray);
+        java.util.Objects.requireNonNull(mSparseIntArray);
         this.mParcelableList = parcelableList;
-        AnnotationValidations.validate(
-                NonNull.class, null, mParcelableList);
+        java.util.Objects.requireNonNull(mParcelableList);
         this.mNullableBoolean = nullableBoolean;
 
         // onConstructed(); // You can define this method to get a callback
@@ -454,7 +438,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1774549282524L,
+            time = 1783571661395L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/ParcelAllTheThingsDataClass.java",
             inputSignatures = " @android.annotation.NonNull java.lang.String[] mStringArray\n @android.annotation.NonNull int[] mIntArray\n @android.annotation.NonNull java.util.List<java.lang.String> mStringList\n @android.annotation.NonNull java.util.Map<java.lang.String,com.android.codegentest.SampleWithCustomBuilder> mMap\n @android.annotation.NonNull java.util.Map<java.lang.String,java.lang.String> mStringMap\n @android.annotation.NonNull android.util.SparseArray<com.android.codegentest.SampleWithCustomBuilder> mSparseArray\n @android.annotation.NonNull android.util.SparseIntArray mSparseIntArray\n @android.annotation.NonNull java.util.List<com.android.codegentest.SampleWithCustomBuilder> mParcelableList\n @java.lang.SuppressWarnings @android.annotation.Nullable java.lang.Boolean mNullableBoolean\nclass ParcelAllTheThingsDataClass extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genAidl=false, genToString=true)")
@@ -466,4 +450,3 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
     // End of generated code
 
 }
-

@@ -142,11 +142,9 @@ public class ArchiveState {
                 @Nullable Path iconBitmap,
                 @Nullable Path monochromeIconBitmap) {
             this.mTitle = title;
-            AnnotationValidations.validate(
-                    NonNull.class, null, mTitle);
+            java.util.Objects.requireNonNull(mTitle);
             this.mOriginalComponentName = originalComponentName;
-            AnnotationValidations.validate(
-                    NonNull.class, null, mOriginalComponentName);
+            java.util.Objects.requireNonNull(mOriginalComponentName);
             this.mIconBitmap = iconBitmap;
             this.mMonochromeIconBitmap = monochromeIconBitmap;
 
@@ -208,13 +206,13 @@ public class ArchiveState {
             // boolean fieldNameEquals(FieldType otherValue) { ... }
 
             if (this == o) return true;
-            if (o == null || getClass() != o.getClass()) return false;
+            if (!(o instanceof ArchiveActivityInfo)) return false;
             @SuppressWarnings("unchecked")
             ArchiveActivityInfo that = (ArchiveActivityInfo) o;
             //noinspection PointlessBooleanExpression
             return true
-                    && java.util.Objects.equals(mTitle, that.mTitle)
-                    && java.util.Objects.equals(mOriginalComponentName, that.mOriginalComponentName)
+                    && mTitle.equals(that.mTitle)
+                    && mOriginalComponentName.equals(that.mOriginalComponentName)
                     && java.util.Objects.equals(mIconBitmap, that.mIconBitmap)
                     && java.util.Objects.equals(mMonochromeIconBitmap, that.mMonochromeIconBitmap);
         }
@@ -226,15 +224,15 @@ public class ArchiveState {
             // int fieldNameHashCode() { ... }
 
             int _hash = 1;
-            _hash = 31 * _hash + java.util.Objects.hashCode(mTitle);
-            _hash = 31 * _hash + java.util.Objects.hashCode(mOriginalComponentName);
+            _hash = 31 * _hash + mTitle.hashCode();
+            _hash = 31 * _hash + mOriginalComponentName.hashCode();
             _hash = 31 * _hash + java.util.Objects.hashCode(mIconBitmap);
             _hash = 31 * _hash + java.util.Objects.hashCode(mMonochromeIconBitmap);
             return _hash;
         }
 
         @DataClass.Generated(
-                time = 1701471309832L,
+                time = 1783571654687L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/services/core/java/com/android/server/pm/pkg/ArchiveState.java",
                 inputSignatures = "private final @android.annotation.NonNull java.lang.String mTitle\nprivate final @android.annotation.NonNull android.content.ComponentName mOriginalComponentName\nprivate final @android.annotation.Nullable java.nio.file.Path mIconBitmap\nprivate final @android.annotation.Nullable java.nio.file.Path mMonochromeIconBitmap\nclass ArchiveActivityInfo extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genToString=true)")
@@ -285,11 +283,9 @@ public class ArchiveState {
             @NonNull String installerTitle,
             @CurrentTimeMillisLong long archiveTimeMillis) {
         this.mActivityInfos = activityInfos;
-        AnnotationValidations.validate(
-                NonNull.class, null, mActivityInfos);
+        java.util.Objects.requireNonNull(mActivityInfos);
         this.mInstallerTitle = installerTitle;
-        AnnotationValidations.validate(
-                NonNull.class, null, mInstallerTitle);
+        java.util.Objects.requireNonNull(mInstallerTitle);
         this.mArchiveTimeMillis = archiveTimeMillis;
         AnnotationValidations.validate(
                 CurrentTimeMillisLong.class, null, mArchiveTimeMillis);
@@ -347,13 +343,13 @@ public class ArchiveState {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof ArchiveState)) return false;
         @SuppressWarnings("unchecked")
         ArchiveState that = (ArchiveState) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mActivityInfos, that.mActivityInfos)
-                && java.util.Objects.equals(mInstallerTitle, that.mInstallerTitle)
+                && mActivityInfos.equals(that.mActivityInfos)
+                && mInstallerTitle.equals(that.mInstallerTitle)
                 && mArchiveTimeMillis == that.mArchiveTimeMillis;
     }
 
@@ -364,14 +360,14 @@ public class ArchiveState {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mActivityInfos);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mInstallerTitle);
+        _hash = 31 * _hash + mActivityInfos.hashCode();
+        _hash = 31 * _hash + mInstallerTitle.hashCode();
         _hash = 31 * _hash + Long.hashCode(mArchiveTimeMillis);
         return _hash;
     }
 
     @DataClass.Generated(
-            time = 1701471309853L,
+            time = 1783571654702L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/services/core/java/com/android/server/pm/pkg/ArchiveState.java",
             inputSignatures = "private final @android.annotation.NonNull java.util.List<com.android.server.pm.pkg.ArchiveActivityInfo> mActivityInfos\nprivate final @android.annotation.NonNull java.lang.String mInstallerTitle\nprivate final @android.annotation.CurrentTimeMillisLong long mArchiveTimeMillis\nclass ArchiveState extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genToString=true)")

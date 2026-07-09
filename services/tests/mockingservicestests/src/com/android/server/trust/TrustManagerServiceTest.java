@@ -258,6 +258,12 @@ public class TrustManagerServiceTest {
 
         mHandlerThread = new HandlerThread("handler");
         mHandlerThread.start();
+        doAnswer(invocation -> null).when(mAlarmManager).setExact(
+                org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(AlarmManager.OnAlarmListener.class),
+                org.mockito.ArgumentMatchers.any(Handler.class));
         mService = new TrustManagerService(mMockContext, new MockInjector(mMockContext));
 
         // Get the ITrustManager from the new TrustManagerService.

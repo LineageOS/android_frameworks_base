@@ -149,8 +149,7 @@ public class ParsedIntentInfoImpl implements ParsedIntentInfo, Parcelable {
         this.mNonLocalizedLabel = nonLocalizedLabel;
         this.mIcon = icon;
         this.mIntentFilter = intentFilter;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mIntentFilter);
+        java.util.Objects.requireNonNull(mIntentFilter);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -170,7 +169,7 @@ public class ParsedIntentInfoImpl implements ParsedIntentInfo, Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1701445800363L,
+            time = 1783571644861L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/com/android/internal/pm/pkg/component/ParsedIntentInfoImpl.java",
             inputSignatures = "private  boolean mHasDefault\nprivate  int mLabelRes\nprivate @android.annotation.Nullable java.lang.CharSequence mNonLocalizedLabel\nprivate  int mIcon\nprivate @android.annotation.NonNull android.content.IntentFilter mIntentFilter\nclass ParsedIntentInfoImpl extends java.lang.Object implements [com.android.internal.pm.pkg.component.ParsedIntentInfo, android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=true, genParcelable=true, genAidl=false, genBuilder=false, genConstructor=false)")

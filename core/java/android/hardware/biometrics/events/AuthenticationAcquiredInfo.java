@@ -77,11 +77,8 @@ public final class AuthenticationAcquiredInfo implements Parcelable {
             @BiometricRequestConstants.RequestReason int requestReason,
             int acquiredInfo) {
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mAcquiredInfo = acquiredInfo;
 
         // onConstructed(); // You can define this method to get a callback
@@ -122,12 +119,12 @@ public final class AuthenticationAcquiredInfo implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof AuthenticationAcquiredInfo)) return false;
         @SuppressWarnings("unchecked")
         AuthenticationAcquiredInfo that = (AuthenticationAcquiredInfo) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mBiometricSourceType, that.mBiometricSourceType)
+                && mBiometricSourceType.equals(that.mBiometricSourceType)
                 && mRequestReason == that.mRequestReason
                 && mAcquiredInfo == that.mAcquiredInfo;
     }
@@ -139,7 +136,7 @@ public final class AuthenticationAcquiredInfo implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mBiometricSourceType);
+        _hash = 31 * _hash + mBiometricSourceType.hashCode();
         _hash = 31 * _hash + mRequestReason;
         _hash = 31 * _hash + mAcquiredInfo;
         return _hash;
@@ -172,11 +169,8 @@ public final class AuthenticationAcquiredInfo implements Parcelable {
         int acquiredInfo = in.readInt();
 
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mAcquiredInfo = acquiredInfo;
 
         // onConstructed(); // You can define this method to get a callback
@@ -227,11 +221,8 @@ public final class AuthenticationAcquiredInfo implements Parcelable {
                 @BiometricRequestConstants.RequestReason int requestReason,
                 int acquiredInfo) {
             mBiometricSourceType = biometricSourceType;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mBiometricSourceType);
+            java.util.Objects.requireNonNull(mBiometricSourceType);
             mRequestReason = requestReason;
-            com.android.internal.util.AnnotationValidations.validate(
-                    BiometricRequestConstants.RequestReason.class, null, mRequestReason);
             mAcquiredInfo = acquiredInfo;
         }
 
@@ -292,7 +283,7 @@ public final class AuthenticationAcquiredInfo implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1713305187861L,
+            time = 1783571596904L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/biometrics/events/AuthenticationAcquiredInfo.java",
             inputSignatures = "private final @android.annotation.NonNull android.hardware.biometrics.BiometricSourceType mBiometricSourceType\nprivate final @android.hardware.biometrics.BiometricRequestConstants.RequestReason int mRequestReason\nprivate final  int mAcquiredInfo\nclass AuthenticationAcquiredInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genAidl=true, genBuilder=true, genSetters=true, genEqualsHashCode=true)")

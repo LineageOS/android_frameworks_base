@@ -547,7 +547,7 @@ public final class TaskPropertiesRequest implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof TaskPropertiesRequest)) return false;
         @SuppressWarnings("unchecked")
         TaskPropertiesRequest that = (TaskPropertiesRequest) o;
         //noinspection PointlessBooleanExpression
@@ -644,8 +644,6 @@ public final class TaskPropertiesRequest implements Parcelable {
         int requestMask = in.readInt();
 
         this.mRequestMask = requestMask;
-        com.android.internal.util.AnnotationValidations.validate(
-                RequestMask.class, null, mRequestMask);
         this.mReparentOnDisplayRemoval = reparentOnDisplayRemoval;
         this.mForceOpaque = forceOpaque;
         this.mIgnoreInsets = ignoreInsets;
@@ -678,7 +676,7 @@ public final class TaskPropertiesRequest implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1773208464777L,
+            time = 1783571638738L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/window/TaskPropertiesRequest.java",
             inputSignatures = "public static final  int REQUEST_NONE\npublic static final  int REQUEST_REPARENT_ON_DISPLAY_REMOVAL\npublic static final  int REQUEST_FORCE_OPAQUE\npublic static final  int REQUEST_IGNORE_INSETS\npublic static final  int REQUEST_DISABLE_APP_COMPAT_ROUNDED_CORNERS\npublic static final  int REQUEST_FORCE_LEAF_TASKS_NON_OCCLUDING\npublic static final  int REQUEST_REPARENT_LEAF_TASK_IF_RELAUNCH_FROM_HOME\npublic static final  int REQUEST_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN\npublic static final  int REQUEST_PRESERVE_LEAF_TASK_IF_RELAUNCH\npublic static final  int REQUEST_INTERCEPT_BACK_PRESSED_ON_TASK_ROOT\npublic static final  int REQUEST_TASK_FORCE_EXCLUDED_FROM_RECENTS\npublic static final  int REQUEST_DISABLE_PIP\npublic static final  int REQUEST_DISABLE_LAUNCH_ADJACENT\npublic static final  int REQUEST_FORCE_TRANSLUCENT\nprivate @android.window.TaskPropertiesRequest.RequestMask int mRequestMask\nprivate  boolean mReparentOnDisplayRemoval\nprivate  boolean mForceOpaque\nprivate  boolean mIgnoreInsets\nprivate  boolean mDisableAppCompatRoundedCorners\nprivate  boolean mForceLeafTasksNonOccluding\nprivate  boolean mReparentLeafTaskIfRelaunchFromHome\nprivate  boolean mDisallowOverrideWindowingModeForChildren\nprivate  boolean mPreserveLeafTaskIfRelaunch\nprivate  boolean mInterceptBackPressedOnTaskRoot\nprivate  boolean mTaskForceExcludedFromRecents\nprivate  boolean mDisablePip\nprivate  boolean mDisableLaunchAdjacent\nprivate  boolean mForceTranslucent\npublic  android.window.TaskPropertiesRequest setReparentOnDisplayRemoval(boolean)\npublic  android.window.TaskPropertiesRequest setForceOpaque(boolean)\npublic  android.window.TaskPropertiesRequest setIgnoreInsets(boolean)\npublic  android.window.TaskPropertiesRequest setDisableAppCompatRoundedCorners(boolean)\npublic  android.window.TaskPropertiesRequest setForceLeafTasksNonOccluding(boolean)\npublic  android.window.TaskPropertiesRequest setReparentLeafTaskIfRelaunchFromHome(boolean)\npublic  android.window.TaskPropertiesRequest setDisallowOverrideWindowingModeForChildren(boolean)\npublic  android.window.TaskPropertiesRequest setPreserveLeafTaskIfRelaunch(boolean)\npublic  android.window.TaskPropertiesRequest setInterceptBackPressedOnTaskRoot(boolean)\npublic  android.window.TaskPropertiesRequest setTaskForceExcludedFromRecents(boolean)\npublic  android.window.TaskPropertiesRequest setDisablePip(boolean)\npublic  android.window.TaskPropertiesRequest setDisableLaunchAdjacent(boolean)\npublic  android.window.TaskPropertiesRequest setForceTranslucent(boolean)\nclass TaskPropertiesRequest extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genParcelable=true, genToString=true, genConstructor=false, genBuilder=false, genSetters=false, genConstDefs=false)")

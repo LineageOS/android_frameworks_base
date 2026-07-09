@@ -220,11 +220,9 @@ public final class ViewTranslationRequest implements Parcelable {
             @NonNull AutofillId autofillId,
             @NonNull Map<String,TranslationRequestValue> translationRequestValues) {
         this.mAutofillId = autofillId;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAutofillId);
+        Objects.requireNonNull(mAutofillId);
         this.mTranslationRequestValues = translationRequestValues;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTranslationRequestValues);
+        Objects.requireNonNull(mTranslationRequestValues);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -249,13 +247,13 @@ public final class ViewTranslationRequest implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof ViewTranslationRequest)) return false;
         @SuppressWarnings("unchecked")
         ViewTranslationRequest that = (ViewTranslationRequest) o;
         //noinspection PointlessBooleanExpression
         return true
-                && Objects.equals(mAutofillId, that.mAutofillId)
-                && Objects.equals(mTranslationRequestValues, that.mTranslationRequestValues);
+                && mAutofillId.equals(that.mAutofillId)
+                && mTranslationRequestValues.equals(that.mTranslationRequestValues);
     }
 
     @Override
@@ -265,8 +263,8 @@ public final class ViewTranslationRequest implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + Objects.hashCode(mAutofillId);
-        _hash = 31 * _hash + Objects.hashCode(mTranslationRequestValues);
+        _hash = 31 * _hash + mAutofillId.hashCode();
+        _hash = 31 * _hash + mTranslationRequestValues.hashCode();
         return _hash;
     }
 
@@ -293,14 +291,12 @@ public final class ViewTranslationRequest implements Parcelable {
 
         AutofillId autofillId = (AutofillId) in.readTypedObject(AutofillId.CREATOR);
         Map<String,TranslationRequestValue> translationRequestValues = new java.util.LinkedHashMap<>();
-        in.readMap(translationRequestValues, TranslationRequestValue.class.getClassLoader());
+        in.readMap(translationRequestValues, TranslationRequestValue.class.getClassLoader(), String.class, TranslationRequestValue.class);
 
         this.mAutofillId = autofillId;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAutofillId);
+        Objects.requireNonNull(mAutofillId);
         this.mTranslationRequestValues = translationRequestValues;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTranslationRequestValues);
+        Objects.requireNonNull(mTranslationRequestValues);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -320,10 +316,10 @@ public final class ViewTranslationRequest implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1621230365943L,
+            time = 1783571634411L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/translation/ViewTranslationRequest.java",
-            inputSignatures = "public static final  java.lang.String ID_TEXT\npublic static final  java.lang.String ID_CONTENT_DESCRIPTION\nprivate final @android.annotation.NonNull android.view.autofill.AutofillId mAutofillId\nprivate final @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"translationRequestValue\") java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue> mTranslationRequestValues\npublic @android.annotation.NonNull android.view.translation.TranslationRequestValue getValue(java.lang.String)\npublic @android.annotation.NonNull java.util.Set<java.lang.String> getKeys()\npublic @android.annotation.NonNull android.view.autofill.AutofillId getAutofillId()\nprivate static  java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue> defaultTranslationRequestValues()\nclass ViewTranslationRequest extends java.lang.Object implements [android.os.Parcelable]\nprivate @android.annotation.NonNull android.view.autofill.AutofillId mAutofillId\nprivate @android.annotation.NonNull java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue> mTranslationRequestValues\nprivate  long mBuilderFieldsSet\npublic @android.annotation.SuppressLint @android.annotation.NonNull android.view.translation.ViewTranslationRequest.Builder setValue(java.lang.String,android.view.translation.TranslationRequestValue)\npublic @android.annotation.NonNull android.view.translation.ViewTranslationRequest build()\n  android.view.translation.ViewTranslationRequest.Builder setTranslationRequestValues(java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue>)\nprivate  void checkNotUsed()\nclass Builder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genBuilder=false, genToString=true, genEqualsHashCode=true, genGetters=false, genHiddenConstructor=true, genHiddenConstDefs=true)")
+            inputSignatures = "public static final  java.lang.String ID_TEXT\npublic static final  java.lang.String ID_CONTENT_DESCRIPTION\nprivate final @android.annotation.NonNull android.view.autofill.AutofillId mAutofillId\nprivate final @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"translationRequestValue\") java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue> mTranslationRequestValues\npublic @android.annotation.NonNull android.view.translation.TranslationRequestValue getValue(java.lang.String)\npublic @android.annotation.NonNull java.util.Set<java.lang.String> getKeys()\npublic @android.annotation.NonNull android.view.autofill.AutofillId getAutofillId()\nprivate static  java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue> defaultTranslationRequestValues()\nclass ViewTranslationRequest extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=false, genToString=true, genEqualsHashCode=true, genGetters=false, genHiddenConstructor=true, genHiddenConstDefs=true)\nprivate @android.annotation.NonNull android.view.autofill.AutofillId mAutofillId\nprivate @android.annotation.NonNull java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue> mTranslationRequestValues\nprivate  long mBuilderFieldsSet\npublic @android.annotation.SuppressLint @android.annotation.NonNull android.view.translation.ViewTranslationRequest.Builder setValue(java.lang.String,android.view.translation.TranslationRequestValue)\npublic @android.annotation.NonNull android.view.translation.ViewTranslationRequest build()\n  android.view.translation.ViewTranslationRequest.Builder setTranslationRequestValues(java.util.Map<java.lang.String,android.view.translation.TranslationRequestValue>)\nprivate  void checkNotUsed()\nclass Builder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

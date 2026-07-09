@@ -124,11 +124,9 @@ public class LetterboxDetails implements Parcelable {
             @NonNull Rect letterboxFullBounds,
             int appAppearance) {
         this.mLetterboxInnerBounds = letterboxInnerBounds;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mLetterboxInnerBounds);
+        java.util.Objects.requireNonNull(mLetterboxInnerBounds);
         this.mLetterboxFullBounds = letterboxFullBounds;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mLetterboxFullBounds);
+        java.util.Objects.requireNonNull(mLetterboxFullBounds);
         this.mAppAppearance = appAppearance;
 
         // onConstructed(); // You can define this method to get a callback
@@ -155,13 +153,13 @@ public class LetterboxDetails implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof LetterboxDetails)) return false;
         @SuppressWarnings("unchecked")
         LetterboxDetails that = (LetterboxDetails) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mLetterboxInnerBounds, that.mLetterboxInnerBounds)
-                && java.util.Objects.equals(mLetterboxFullBounds, that.mLetterboxFullBounds)
+                && mLetterboxInnerBounds.equals(that.mLetterboxInnerBounds)
+                && mLetterboxFullBounds.equals(that.mLetterboxFullBounds)
                 && mAppAppearance == that.mAppAppearance;
     }
 
@@ -172,8 +170,8 @@ public class LetterboxDetails implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mLetterboxInnerBounds);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mLetterboxFullBounds);
+        _hash = 31 * _hash + mLetterboxInnerBounds.hashCode();
+        _hash = 31 * _hash + mLetterboxFullBounds.hashCode();
         _hash = 31 * _hash + mAppAppearance;
         return _hash;
     }
@@ -205,11 +203,9 @@ public class LetterboxDetails implements Parcelable {
         int appAppearance = in.readInt();
 
         this.mLetterboxInnerBounds = letterboxInnerBounds;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mLetterboxInnerBounds);
+        java.util.Objects.requireNonNull(mLetterboxInnerBounds);
         this.mLetterboxFullBounds = letterboxFullBounds;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mLetterboxFullBounds);
+        java.util.Objects.requireNonNull(mLetterboxFullBounds);
         this.mAppAppearance = appAppearance;
 
         // onConstructed(); // You can define this method to get a callback
@@ -230,7 +226,7 @@ public class LetterboxDetails implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1656941109526L,
+            time = 1783571650800L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/com/android/internal/statusbar/LetterboxDetails.java",
             inputSignatures = "private final @android.annotation.NonNull android.graphics.Rect mLetterboxInnerBounds\nprivate final @android.annotation.NonNull android.graphics.Rect mLetterboxFullBounds\nprivate final  int mAppAppearance\npublic @android.annotation.NonNull android.graphics.Rect getLetterboxInnerBounds()\npublic @android.annotation.NonNull android.graphics.Rect getLetterboxFullBounds()\npublic @android.view.WindowInsetsController.Appearance int getAppAppearance()\npublic  java.lang.String appAppearanceToString()\nclass LetterboxDetails extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genAidl=true, genToString=true, genGetters=false, genEqualsHashCode=true)")

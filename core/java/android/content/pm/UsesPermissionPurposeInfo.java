@@ -190,14 +190,14 @@ public final class UsesPermissionPurposeInfo implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof UsesPermissionPurposeInfo)) return false;
         @SuppressWarnings("unchecked")
         UsesPermissionPurposeInfo that = (UsesPermissionPurposeInfo) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mPermissionName, that.mPermissionName)
-                && java.util.Objects.equals(mPurposes, that.mPurposes)
-                && java.util.Objects.equals(mGeneralPurposes, that.mGeneralPurposes)
+                && mPermissionName.equals(that.mPermissionName)
+                && mPurposes.equals(that.mPurposes)
+                && mGeneralPurposes.equals(that.mGeneralPurposes)
                 && mPurposeStringResource == that.mPurposeStringResource;
     }
 
@@ -208,9 +208,9 @@ public final class UsesPermissionPurposeInfo implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mPermissionName);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mPurposes);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mGeneralPurposes);
+        _hash = 31 * _hash + mPermissionName.hashCode();
+        _hash = 31 * _hash + mPurposes.hashCode();
+        _hash = 31 * _hash + mGeneralPurposes.hashCode();
         _hash = 31 * _hash + mPurposeStringResource;
         return _hash;
     }
@@ -244,14 +244,11 @@ public final class UsesPermissionPurposeInfo implements Parcelable {
         int purposeStringResource = in.readInt();
 
         this.mPermissionName = permissionName;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPermissionName);
+        java.util.Objects.requireNonNull(mPermissionName);
         this.mPurposes = purposes;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPurposes);
+        java.util.Objects.requireNonNull(mPurposes);
         this.mGeneralPurposes = generalPurposes;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mGeneralPurposes);
+        java.util.Objects.requireNonNull(mGeneralPurposes);
         this.mPurposeStringResource = purposeStringResource;
         com.android.internal.util.AnnotationValidations.validate(
                 StringRes.class, null, mPurposeStringResource);
@@ -274,7 +271,7 @@ public final class UsesPermissionPurposeInfo implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1762202984216L,
+            time = 1783571591873L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/UsesPermissionPurposeInfo.java",
             inputSignatures = "private final @android.annotation.NonNull java.lang.String mPermissionName\nprivate @com.android.internal.util.DataClass.PluralOf(\"Purpose\") @android.annotation.NonNull java.util.Set<java.lang.String> mPurposes\nprivate @com.android.internal.util.DataClass.PluralOf(\"GeneralPurpose\") @android.annotation.NonNull java.util.Set<java.lang.String> mGeneralPurposes\nprivate @android.annotation.StringRes int mPurposeStringResource\nprivate  void onConstructed()\n  void parcelPurposes(android.os.Parcel,int)\nstatic  android.util.ArraySet<java.lang.String> unparcelPurposes(android.os.Parcel)\n  void parcelGeneralPurposes(android.os.Parcel,int)\nstatic  android.util.ArraySet<java.lang.String> unparcelGeneralPurposes(android.os.Parcel)\nclass UsesPermissionPurposeInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genEqualsHashCode=true, genConstructor=false, genSetters=false)")
