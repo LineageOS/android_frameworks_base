@@ -25,6 +25,7 @@ import static android.Manifest.permission.SET_UNRESTRICTED_KEEP_CLEAR_AREAS;
 import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.content.ClipDescription.EXTRA_ACTIVITY_OPTIONS;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_ACTIVITY;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_SHORTCUT;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_TASK;
@@ -44,6 +45,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.PendingIntent;
 import android.content.AttributionSource;
 import android.content.ClipData;
@@ -438,7 +440,7 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
         }
 
         if (hasActivity) {
-            long origId = Binder.clearCallingIdentity();
+            final long origId = Binder.clearCallingIdentity();
             try {
                 // Resolve the activity info for each intent
                 for (int i = 0; i < data.getItemCount(); i++) {
@@ -451,11 +453,24 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                         throw new IllegalArgumentException("Clip data must include the pending "
                                 + "intent to launch and its associated user to launch for.");
                     }
+
+                    // Validate the launch user (downstream can handle if it's CURRENT)
+                    ActivityManager.handleIncomingUser(callingPid, callingUid, user.getIdentifier(),
+                            false /* allowAll */, true /* requireFull */, "validateDrag",
+                            callingPackage);
+
                     final Intent launchIntent = mService.mAmInternal.getIntentForIntentSender(
                             pi.getIntentSender().getTarget());
                     final ActivityInfo info = mService.mAtmService.resolveActivityInfoForIntent(
                             launchIntent, null /* resolvedType */, user.getIdentifier(),
                             callingUid, callingPid);
+                    if (intent.hasExtra(EXTRA_ACTIVITY_OPTIONS)) {
+                        // Validate the app-provided options before we pass them downstream
+                        final Bundle rawOpts = intent.getBundleExtra(EXTRA_ACTIVITY_OPTIONS);
+                        SafeActivityOptions.fromBundle(rawOpts, callingPid, callingUid)
+                                .getOptions(launchIntent, info, null,
+                                        mService.mAtmService.mTaskSupervisor);
+                    }
                     item.setActivityInfo(info);
                 }
             } finally {

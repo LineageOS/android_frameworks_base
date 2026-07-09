@@ -20,6 +20,7 @@ import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_ACTIVITY;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_SHORTCUT;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_TASK;
+import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.view.DragEvent.ACTION_DRAG_ENDED;
 import static android.view.DragEvent.ACTION_DRAG_STARTED;
@@ -29,7 +30,9 @@ import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.any;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.server.wm.DragDropController.MSG_UNHANDLED_DROP_LISTENER_TIMEOUT;
@@ -45,7 +48,9 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -53,10 +58,16 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.annotation.Nullable;
+import android.app.ActivityManager;
+import android.app.ActivityManagerInternal;
+import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipDescription;
+import android.content.IIntentSender;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.content.pm.ShortcutServiceInternal;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -97,6 +108,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.mockito.MockitoSession;
 
 import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -193,7 +205,7 @@ public class DragDropControllerTests extends WindowTestsBase {
         final ActivityRecord activity = new ActivityBuilder(mAtm).setTask(task)
                 .setUseProcess(process).setUid(process.mUid).build();
         return createDropTargetWindow(newWindowBuilder(name, TYPE_BASE_APPLICATION).setWindowToken(
-                  activity).setClientWindow(new TestIWindow()));
+                activity).setClientWindow(new TestIWindow()));
     }
 
     private WindowState createDropTargetWindow(WindowStateBuilder windowStateBuilder) {
@@ -716,13 +728,22 @@ public class DragDropControllerTests extends WindowTestsBase {
         }
     }
 
-    private ClipData createClipDataForActivity(PendingIntent pi, UserHandle user) {
+    private ClipData createClipDataForActivity(@Nullable PendingIntent pi,
+            @Nullable UserHandle user) {
+        return createClipDataForActivity(pi, user, null /* options */);
+    }
+
+    private ClipData createClipDataForActivity(@Nullable PendingIntent pi,
+            @Nullable UserHandle user, @Nullable ActivityOptions options) {
         final Intent data = new Intent();
         if (pi != null) {
             data.putExtra(ClipDescription.EXTRA_PENDING_INTENT, (Parcelable) pi);
         }
         if (user != null) {
             data.putExtra(Intent.EXTRA_USER, user);
+        }
+        if (options != null) {
+            data.putExtra(ClipDescription.EXTRA_ACTIVITY_OPTIONS, options.toBundle());
         }
         final ClipData clipData = new ClipData(
                 new ClipDescription("drag", new String[]{MIMETYPE_APPLICATION_ACTIVITY}),
@@ -1115,7 +1136,7 @@ public class DragDropControllerTests extends WindowTestsBase {
 
     @Test
     public void testPerformDrag_SetupFailureRollback() {
-        when(mWm.mInputManager.createInputChannel(Mockito.anyString()))
+        when(mWm.mInputManager.createInputChannel(anyString()))
                 .thenThrow(new RuntimeException("Mock InputManager failure"));
 
         final SurfaceSession appSession = new SurfaceSession();
@@ -1189,5 +1210,67 @@ public class DragDropControllerTests extends WindowTestsBase {
                 flags | View.DRAG_FLAG_ACCESSIBILITY_ACTION, null, 0, 0, 0, 0, 0, 0, 0, 0, data);
         assertNotNull(mDragToken);
         r.run();
+    }
+
+    @Test
+    public void testValidateAndResolveDragMimeTypeExtras_Activity_InvalidUser_ThrowsException() {
+        final Session session = getTestSession();
+        final UserHandle invalidUser = UserHandle.of(10);
+        final ClipData clipData = createClipDataForActivity(mock(PendingIntent.class), invalidUser);
+
+        final MockitoSession mockSession = mockitoSession()
+                .mockStatic(ActivityManager.class)
+                .startMocking();
+        try {
+            doThrow(new SecurityException("Invalid user")).when(() ->
+                    ActivityManager.handleIncomingUser(anyInt(), anyInt(), eq(10),
+                            anyBoolean(), anyBoolean(), anyString(), nullable(String.class)));
+
+            assertThrows(SecurityException.class, () ->
+                    session.validateAndResolveDragMimeTypeExtras(clipData, TEST_UID, TEST_PID,
+                            TEST_PACKAGE));
+        } finally {
+            mockSession.finishMocking();
+        }
+    }
+
+    @Test
+    public void testValidateAndResolveDragMimeTypeExtras_Activity_InvalidActOpts_ThrowsException() {
+        final Session session = getTestSession();
+        final UserHandle user = UserHandle.of(0);
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchTaskId(999);
+        final ClipData clipData = createClipDataForActivity(mock(PendingIntent.class), user,
+                options);
+
+        // Mock ActivityManagerInternal to avoid NPE on getIntentForIntentSender
+        final ActivityManagerInternal amInternal = LocalServices.getService(
+                ActivityManagerInternal.class);
+        final Intent dummyIntent = new Intent();
+        doReturn(dummyIntent).when(amInternal).getIntentForIntentSender(any());
+
+        // Stub PendingIntent to avoid NPE on pi.getIntentSender().getTarget()
+        final PendingIntent pi = clipData.getItemAt(0).getIntent().getParcelableExtra(
+                ClipDescription.EXTRA_PENDING_INTENT);
+        final IntentSender mockIntentSender = mock(IntentSender.class);
+        final IIntentSender mockIIntentSender = mock(IIntentSender.class);
+        doReturn(mockIntentSender).when(pi).getIntentSender();
+        doReturn(mockIIntentSender).when(mockIntentSender).getTarget();
+
+        final MockitoSession mockSession = mockitoSession()
+                .mockStatic(ActivityManager.class)
+                .startMocking();
+        try {
+            doReturn(0).when(() -> ActivityManager.handleIncomingUser(anyInt(), anyInt(), anyInt(),
+                    anyBoolean(), anyBoolean(), anyString(), nullable(String.class)));
+            doReturn(PERMISSION_DENIED).when(() -> ActivityManager.checkComponentPermission(
+                    eq(START_TASKS_FROM_RECENTS), anyInt(), anyInt(), anyInt(), anyBoolean()));
+
+            assertThrows(SecurityException.class, () ->
+                    session.validateAndResolveDragMimeTypeExtras(clipData, TEST_UID, TEST_PID,
+                            TEST_PACKAGE));
+        } finally {
+            mockSession.finishMocking();
+        }
     }
 }
