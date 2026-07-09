@@ -21,6 +21,8 @@ import com.android.systemui.kairos.util.Maybe
 import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.NameTag
 import com.android.systemui.kairos.util.WithPrev
+import com.android.systemui.kairos.util.flatMap
+import com.android.systemui.kairos.util.isPresent
 import com.android.systemui.kairos.util.map
 import com.android.systemui.kairos.util.mapMaybeValues
 import com.android.systemui.kairos.util.maybeOf
@@ -1053,15 +1055,6 @@ interface StateScope : TransactionScope {
     /**
      * Returns an [Incremental] that reflects the state of the original [Incremental], but also adds
      * / removes entries based on the state of the original's values.
-     *
-     * ```
-     *   fun <K, V> Incremental<K, State<Maybe<V>>>.applyStateIncrementally(): Incremental<K, V> =
-     *       mapValues { (_, v) -> v.changes }
-     *           .mergeEventsIncrementallyPromptly()
-     *           .foldStateMapIncrementally(
-     *               deferredStateScope { sample().mapMaybeValues { (_, s) -> s.sample() } }
-     *           )
-     * ```
      */
     fun <K, V> Incremental<K, State<Maybe<V>>>.applyStateIncrementally(): Incremental<K, V> =
         applyStateIncrementally(
@@ -1615,14 +1608,32 @@ internal fun <A, Z> StateScope.combineTransactionally(
 internal fun <K, V> StateScope.applyStateIncrementally(
     nameData: NameData,
     incremental: Incremental<K, State<Maybe<V>>>,
-): Incremental<K, V> =
-    incremental
-        .mapValues(nameData + "getChanges") { (_, v) -> v.changes }
-        .mergeEventsIncrementallyPromptly(nameData + "mergeChanges")
+): Incremental<K, V> {
+    val additionsAndUpdates: Events<MapPatch<K, V>> =
+        mapValuesTransactionally(nameData + "getChanges", incremental) {
+                (key, newState: State<Maybe<V>>) ->
+                val initial =
+                    now.sample(nameData + { "initial[$key]" }, newState) { _, value -> value }
+                mergeLeft(nameData + { "innerChanges[$key]" }, newState.changes, initial)
+            }
+            .mergeEventsIncrementallyPromptly(nameData + "additionsAndUpdates")
+    val removals: Events<MapPatch<K, V>> =
+        incremental.updates.map(nameData + "removals") { patch ->
+            patch.mapMaybeValues { (_, value) ->
+                if (value.isPresent()) {
+                    maybeOf()
+                } else {
+                    maybeOf(maybeOf())
+                }
+            }
+        }
+    return additionsAndUpdates
+        .mergeWith(nameData + "finalChanges", removals) { flat, rem -> flat + rem }
         .foldStateMapIncrementally(
             deferredStateScope { incremental.sample().mapMaybeValues { (_, s) -> s.sample() } },
             nameData,
         )
+}
 
 internal fun <K, V, U> StateScope.mapIncrementalState(
     nameData: NameData,
