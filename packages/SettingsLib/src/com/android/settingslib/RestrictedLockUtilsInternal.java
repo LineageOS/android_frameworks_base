@@ -1235,7 +1235,8 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             return null;
         }
         PolicyEnforcementInfo info =
-                dpm.getEnforcingAdminsForPolicy(policyIdentifier, userId);
+                dpm.getEnforcingAdminsForPolicy(
+                        policyIdentifier, userId, /* ignoreValueEqualToDefault= */ false);
         if (info == null || !info.shouldShowEnforcingAdminDetails()) {
             return null;
         }
