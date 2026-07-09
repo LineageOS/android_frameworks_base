@@ -67,6 +67,8 @@ import com.android.wm.shell.windowdecor.WindowDecorationWrapper
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge.NONE
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -1013,7 +1015,6 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     @Test
     fun tilingDividerDestroyed_whenDpiChanges() {
         val task1 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
         whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         val stableBounds = STABLE_BOUNDS_MOCK
@@ -1567,8 +1568,11 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
         val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalWindowDecoration: WindowDecorationWrapper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+        whenever(additionalTaskHelper.windowDecoration).thenReturn(additionalWindowDecoration)
 
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
         tilingDecoration.rightTaskResizingHelper = additionalTaskHelper
@@ -1592,6 +1596,9 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         // Verify helpers are NOT cleared
         assertThat(tilingDecoration.leftTaskResizingHelper).isNotNull()
         assertThat(tilingDecoration.rightTaskResizingHelper).isNotNull()
+
+        // Verify resizing edges are made fully resizable (NONE disabled)
+        verify(additionalWindowDecoration).updateDisabledResizingEdge(eq(NONE), eq(false))
     }
 
     @Test
@@ -1600,8 +1607,11 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
         val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalWindowDecoration: WindowDecorationWrapper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+        whenever(additionalTaskHelper.windowDecoration).thenReturn(additionalWindowDecoration)
 
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
         tilingDecoration.rightTaskResizingHelper = additionalTaskHelper
@@ -1638,6 +1648,11 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
 
         // Verify divider shown
         verify(desktopTilingDividerWindowManager).showDividerBar(eq(false))
+
+        // Verify resizing edges are restored (left is RIGHT, right is LEFT)
+        verify(windowDecoration).updateDisabledResizingEdge(eq(DisabledEdge.RIGHT), eq(false))
+        verify(additionalWindowDecoration)
+            .updateDisabledResizingEdge(eq(DisabledEdge.LEFT), eq(false))
     }
 
     @Test
