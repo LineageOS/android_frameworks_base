@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
+package com.android.systemui.statusbar.quickactions.ui.viewmodel
 
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.AvControlsPopupViewModel
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.CalendarPopupViewModel
@@ -22,10 +22,10 @@ import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.MediaContr
 import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.LargeScreenStopRecordingPopupViewModel
 import com.android.systemui.statusbar.quickactions.sharescreen.ui.viewmodel.ShareScreenPrivacyIndicatorPopupViewModel
 
-interface StatusBarPopupViewModel {
-    /** A factory for creating a [StatusBarPopupViewModel]. */
+interface QuickActionPopupViewModel {
+    /** A factory for creating a [QuickActionPopupViewModel]. */
     sealed interface Factory {
-        fun create(): StatusBarPopupViewModel
+        fun create(): QuickActionPopupViewModel
 
         interface MediaControl : Factory {
             override fun create(): MediaControlPopupViewModel
