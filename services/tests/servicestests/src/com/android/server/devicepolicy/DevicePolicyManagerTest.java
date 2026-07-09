@@ -250,8 +250,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     // TODO replace all instances of this with explicit {@link #mServiceContext}.
     @Deprecated private DpmMockContext mContext;
@@ -4717,10 +4716,13 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
         getServices().removeUser(CALLER_USER_HANDLE);
-        when(getServices().roleManagerForMock.getRoleHoldersAsUser(
-                RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
+        when(getServices()
+                        .roleManagerForMock
+                        .getRoleHoldersAsUser(
+                                RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
                 .thenReturn(List.of(admin1.getPackageName()));
-        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID).when(getServices().packageManagerInternal)
+        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID)
+                .when(getServices().packageManagerInternal)
                 .getPackageUid(eq(admin1.getPackageName()), anyLong(), eq(UserHandle.USER_SYSTEM));
 
         dpm.setSecurityLoggingEnabled(admin1, true);
@@ -4731,15 +4733,17 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Verify DPE policies are set
         mContext.callerPermissions.add(permission.QUERY_ADMIN_POLICY);
-        List<EnforcingAdmin> userEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                Reporting.USER_SECURITY_LOGGING.getId(),
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> userEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.USER_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(userEnforcingAdmins.size()).isEqualTo(1);
         assertThat(userEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
 
-        List<EnforcingAdmin> deviceEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                Reporting.DEVICE_SECURITY_LOGGING.getId(),
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> deviceEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.DEVICE_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(deviceEnforcingAdmins.size()).isEqualTo(1);
         assertThat(deviceEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
         mContext.callerPermissions.remove(permission.QUERY_ADMIN_POLICY);
@@ -4765,9 +4769,11 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Verify legacy DPE policy is set
         mContext.callerPermissions.add(permission.QUERY_ADMIN_POLICY);
-        List<EnforcingAdmin> legacyEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                DevicePolicyIdentifiers.SECURITY_LOGGING_POLICY,
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> legacyEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                DevicePolicyIdentifiers.SECURITY_LOGGING_POLICY,
+                                UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(legacyEnforcingAdmins.size()).isEqualTo(1);
         assertThat(legacyEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
         mContext.callerPermissions.remove(permission.QUERY_ADMIN_POLICY);
@@ -4782,10 +4788,13 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
         getServices().removeUser(CALLER_USER_HANDLE);
-        when(getServices().roleManagerForMock.getRoleHoldersAsUser(
-                RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
+        when(getServices()
+                        .roleManagerForMock
+                        .getRoleHoldersAsUser(
+                                RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
                 .thenReturn(List.of(admin1.getPackageName()));
-        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID).when(getServices().packageManagerInternal)
+        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID)
+                .when(getServices().packageManagerInternal)
                 .getPackageUid(eq(admin1.getPackageName()), anyLong(), eq(UserHandle.USER_SYSTEM));
 
         // 1. Setup legacy non-DPE state: DO has security logging enabled in system property
@@ -4795,11 +4804,9 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         dpms.mDeviceAdmins.getOwners().setSecurityLoggingPerUserMigratedForTesting(false);
 
         // 2. Execute migration
-        PolicyMigrator migrator = new PolicyMigrator(
-                dpms.mMockInjector,
-                getDevicePolicyEngine(),
-                dpms.mDeviceAdmins,
-                dpms);
+        PolicyMigrator migrator =
+                new PolicyMigrator(
+                        dpms.mMockInjector, getDevicePolicyEngine(), dpms.mDeviceAdmins, dpms);
 
         migrator.migratePoliciesToPolicyEngineLocked();
 
@@ -4811,15 +4818,17 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Verify DPE policies are set after migration
         mContext.callerPermissions.add(permission.QUERY_ADMIN_POLICY);
-        List<EnforcingAdmin> userEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                Reporting.USER_SECURITY_LOGGING.getId(),
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> userEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.USER_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(userEnforcingAdmins.size()).isEqualTo(1);
         assertThat(userEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
 
-        List<EnforcingAdmin> deviceEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                Reporting.DEVICE_SECURITY_LOGGING.getId(),
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> deviceEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.DEVICE_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(deviceEnforcingAdmins.size()).isEqualTo(1);
         assertThat(deviceEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
         mContext.callerPermissions.remove(permission.QUERY_ADMIN_POLICY);
@@ -4841,17 +4850,16 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         com.android.server.devicepolicy.EnforcingAdmin enforcingAdmin =
                 com.android.server.devicepolicy.EnforcingAdmin.createEnterpriseEnforcingAdmin(
                         admin1, UserHandle.USER_SYSTEM);
-        getDevicePolicyEngine().setGlobalPolicy(
-                PolicyDefinition.SECURITY_LOGGING,
-                enforcingAdmin,
-                new BooleanPolicyValue(true));
+        getDevicePolicyEngine()
+                .setGlobalPolicy(
+                        PolicyDefinition.SECURITY_LOGGING,
+                        enforcingAdmin,
+                        new BooleanPolicyValue(true));
 
         // 2. Execute migration
-        PolicyMigrator migrator = new PolicyMigrator(
-                dpms.mMockInjector,
-                getDevicePolicyEngine(),
-                dpms.mDeviceAdmins,
-                dpms);
+        PolicyMigrator migrator =
+                new PolicyMigrator(
+                        dpms.mMockInjector, getDevicePolicyEngine(), dpms.mDeviceAdmins, dpms);
 
         migrator.migratePoliciesToPolicyEngineLocked();
 
@@ -4860,22 +4868,26 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Verify DPE policies are migrated to streamlined policies
         mContext.callerPermissions.add(permission.QUERY_ADMIN_POLICY);
-        List<EnforcingAdmin> userEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                Reporting.USER_SECURITY_LOGGING.getId(),
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> userEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.USER_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(userEnforcingAdmins.size()).isEqualTo(1);
         assertThat(userEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
 
-        List<EnforcingAdmin> deviceEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                Reporting.DEVICE_SECURITY_LOGGING.getId(),
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> deviceEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                Reporting.DEVICE_SECURITY_LOGGING.getId(), UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(deviceEnforcingAdmins.size()).isEqualTo(1);
         assertThat(deviceEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
 
         // Verify legacy global policy coexists for rollback safety
-        List<EnforcingAdmin> legacyEnforcingAdmins = dpm.getEnforcingAdminsForPolicy(
-                DevicePolicyIdentifiers.SECURITY_LOGGING_POLICY,
-                UserHandle.USER_SYSTEM).getAllAdmins();
+        List<EnforcingAdmin> legacyEnforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                DevicePolicyIdentifiers.SECURITY_LOGGING_POLICY,
+                                UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
         assertThat(legacyEnforcingAdmins.size()).isEqualTo(1);
         assertThat(legacyEnforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
         mContext.callerPermissions.remove(permission.QUERY_ADMIN_POLICY);
@@ -10971,9 +10983,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags(
-            android.app.dataleakprevention.flags.Flags
-                    .FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     public void testSetScreenCaptureDisabled_flagEnabled() throws Exception {
         DataLeakPreventionManagerInternal dlpManager =
                 mock(DataLeakPreventionManagerInternal.class);
@@ -10986,22 +10996,18 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
             dpm.setScreenCaptureDisabled(admin1, true);
 
-            verify(dlpManager).setScreenCaptureDisallowedUser(
-                    eq(UserHandle.USER_ALL), eq(true));
+            verify(dlpManager).setScreenCaptureDisallowedUser(eq(UserHandle.USER_ALL), eq(true));
 
             dpm.setScreenCaptureDisabled(admin1, false);
 
-            verify(dlpManager).setScreenCaptureDisallowedUser(
-                    eq(UserHandle.USER_ALL), eq(false));
+            verify(dlpManager).setScreenCaptureDisallowedUser(eq(UserHandle.USER_ALL), eq(false));
         } finally {
             LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
         }
     }
 
     @Test
-    @DisableFlags(
-            android.app.dataleakprevention.flags.Flags
-                    .FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    @DisableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     public void testSetScreenCaptureDisabled_flagDisabled() throws Exception {
         DataLeakPreventionManagerInternal dlpManager =
                 mock(DataLeakPreventionManagerInternal.class);
