@@ -128,12 +128,12 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
     @Test
     fun testFullscreenRegionCalculation() {
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
-        var testRegion = visualIndicator.calculateFullscreenRegion(displayLayout, CAPTION_HEIGHT)
+        var testRegion = visualIndicator.calculateFullscreenRegion(displayLayout)
         assertThat(testRegion.bounds)
             .isEqualTo(Rect(0, Short.MIN_VALUE.toInt(), 2400, 2 * TABLET_STABLE_INSETS.top))
 
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FREEFORM)
-        testRegion = visualIndicator.calculateFullscreenRegion(displayLayout, CAPTION_HEIGHT)
+        testRegion = visualIndicator.calculateFullscreenRegion(displayLayout)
         val transitionHeight = SystemBarUtils.getStatusBarHeight(context)
         val toFullscreenScale =
             mContext.resources.getFloat(R.dimen.desktop_mode_fullscreen_region_scale)
@@ -149,12 +149,12 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
             )
 
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_SPLIT)
-        testRegion = visualIndicator.calculateFullscreenRegion(displayLayout, CAPTION_HEIGHT)
+        testRegion = visualIndicator.calculateFullscreenRegion(displayLayout)
         assertThat(testRegion.bounds)
             .isEqualTo(Rect(0, Short.MIN_VALUE.toInt(), 2400, 2 * TABLET_STABLE_INSETS.top))
 
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.DRAGGED_INTENT)
-        testRegion = visualIndicator.calculateFullscreenRegion(displayLayout, CAPTION_HEIGHT)
+        testRegion = visualIndicator.calculateFullscreenRegion(displayLayout)
         assertThat(testRegion.bounds)
             .isEqualTo(Rect(0, Short.MIN_VALUE.toInt(), 2400, transitionHeight))
     }
@@ -170,7 +170,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(0, -50, 32, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(0, -50, 32, 1600))
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FREEFORM)
         testRegion =
             visualIndicator.calculateSplitLeftRegion(
@@ -178,7 +179,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(0, transitionHeight, 32, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(0, transitionHeight, 32, 1600))
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_SPLIT)
         testRegion =
             visualIndicator.calculateSplitLeftRegion(
@@ -186,7 +188,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(0, -50, 32, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(0, -50, 32, 1600))
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.DRAGGED_INTENT)
         testRegion =
             visualIndicator.calculateSplitLeftRegion(
@@ -194,7 +197,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(0, -50, 32, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(0, -50, 32, 1600))
     }
 
     @Test
@@ -208,7 +212,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(2368, -50, 2400, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(2368, -50, 2400, 1600))
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FREEFORM)
         testRegion =
             visualIndicator.calculateSplitRightRegion(
@@ -216,7 +221,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(2368, transitionHeight, 2400, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(2368, transitionHeight, 2400, 1600))
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_SPLIT)
         testRegion =
             visualIndicator.calculateSplitRightRegion(
@@ -224,7 +230,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(2368, -50, 2400, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(2368, -50, 2400, 1600))
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.DRAGGED_INTENT)
         testRegion =
             visualIndicator.calculateSplitRightRegion(
@@ -232,7 +239,8 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
                 TRANSITION_AREA_WIDTH,
                 CAPTION_HEIGHT,
             )
-        assertThat(testRegion).isEqualTo(Rect(2368, -50, 2400, 1600))
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(Rect(2368, -50, 2400, 1600))
     }
 
     @Test
@@ -243,11 +251,13 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
 
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
         var testRegion = visualIndicator.calculateBubbleLeftRegion(displayLayout)
-        assertThat(testRegion).isEqualTo(expectedRect)
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(expectedRect)
 
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_SPLIT)
         testRegion = visualIndicator.calculateBubbleLeftRegion(displayLayout)
-        assertThat(testRegion).isEqualTo(expectedRect)
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(expectedRect)
     }
 
     @Test
@@ -258,11 +268,13 @@ class DesktopModeVisualIndicatorTest : ShellTestCase() {
 
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_FULLSCREEN)
         var testRegion = visualIndicator.calculateBubbleRightRegion(displayLayout)
-        assertThat(testRegion).isEqualTo(expectedRect)
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(expectedRect)
 
         createVisualIndicator(DesktopModeVisualIndicator.DragStartState.FROM_SPLIT)
         testRegion = visualIndicator.calculateBubbleRightRegion(displayLayout)
-        assertThat(testRegion).isEqualTo(expectedRect)
+        assertThat(testRegion.isRect).isTrue()
+        assertThat(testRegion.bounds).isEqualTo(expectedRect)
     }
 
     @Test

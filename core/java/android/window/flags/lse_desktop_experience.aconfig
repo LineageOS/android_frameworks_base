@@ -308,6 +308,7 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
 flag {
     name: "enable_bug_fixes_for_secondary_display"
     namespace: "lse_desktop_experience"
@@ -1457,6 +1458,16 @@ flag {
     description: "When the device is awake from unsecured lock, ignore visibility when \n"
                  "calculating the scrim effect."
     bug: "499280933"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "init_visual_indicator_regions_for_large_tablets"
+    namespace: "lse_desktop_experience"
+    description: "Initialize regions in the c'tor of DesktopModeVisualIndicator on large tablets."
+    bug: "401596837"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
