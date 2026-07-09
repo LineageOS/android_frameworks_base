@@ -17,7 +17,6 @@
  */
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     package="com.android.printspooler">
 
     <!-- Allows an application to call APIs that give it access to all print jobs
@@ -48,9 +47,7 @@
         android:allowClearUserData="true"
         android:label="@string/app_label"
         android:icon="@drawable/ic_app_icon"
-        android:supportsRtl="true"
-        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
-        tools:replace="android:appComponentFactory">
+        android:supportsRtl="true">
 
         <service
             android:name=".model.PrintSpoolerService"
@@ -70,24 +67,7 @@
             android:permission="android.permission.BIND_PRINT_SPOOLER_SERVICE"
             android:theme="@style/Theme.PrintActivity"
             android:enableOnBackInvokedCallback="true"
-            android:exported="true"
-            android:featureFlag="!com.android.printspooler.flags.new_print_preview">
-            <intent-filter>
-                <action android:name="android.print.PRINT_DIALOG" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="printjob" android:pathPattern="*" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".ui.PrintPreviewActivity"
-            android:configChanges="mcc|mnc|touchscreen|navigation|screenLayout|screenSize|smallestScreenSize|orientation|locale|keyboard|keyboardHidden|fontScale|uiMode|layoutDirection|density"
-            android:permission="android.permission.BIND_PRINT_SPOOLER_SERVICE"
-            android:theme="@style/Theme.PrintActivity"
-            android:enableOnBackInvokedCallback="true"
-            android:windowSoftInputMode="adjustResize"
-            android:exported="true"
-            android:featureFlag="com.android.printspooler.flags.new_print_preview">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.print.PRINT_DIALOG" />
                 <category android:name="android.intent.category.DEFAULT" />
