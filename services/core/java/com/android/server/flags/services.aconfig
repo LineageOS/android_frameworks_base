@@ -38,7 +38,7 @@ flag {
 
 flag {
     name: "enable_hsum_mount_restrictions_for_pluggables"
-    namespace: "storage"
+    namespace: "multiuser"
     description: "Mount restrictions for pluggable volumes when HSUM is supported"
     bug: "470461244"
 }
