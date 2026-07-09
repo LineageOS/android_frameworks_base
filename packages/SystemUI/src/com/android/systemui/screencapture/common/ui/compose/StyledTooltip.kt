@@ -22,6 +22,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -46,6 +47,7 @@ import kotlinx.coroutines.delay
 
 private const val HOVER_DELAY_MS = 2000L
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StyledTooltip(tooltipText: String, content: @Composable () -> Unit) {
     if (tooltipText.isNotBlank()) {
