@@ -334,8 +334,8 @@ rust_protobuf {
     ],
     crate_name: "framework_component_name_protos_rs",
     source_stem: "framework_component_name_protos_rs_source",
+    canonical_path_from_root: true,
     proto_flags: [
-        "-I .",
         "-I external/protobuf/src",
     ],
     host_supported: true,
@@ -354,8 +354,8 @@ rust_protobuf {
     ],
     crate_name: "framework_usb_protos_rs",
     source_stem: "framework_usb_protos_rs_source",
+    canonical_path_from_root: true,
     proto_flags: [
-        "-I .",
         "-I external/protobuf/src",
     ],
     host_supported: true,
