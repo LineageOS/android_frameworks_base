@@ -170,15 +170,6 @@ flag {
 }
 
 flag {
-    name: "atomic_traversal_barrier"
-    namespace: "system_performance"
-    description: "Control whether traversal sync barriers are stored in atomics."
-    bug: "464275874"
-}
-
-
-
-flag {
   name: "called_from_wrong_thread_listener_api"
   is_exported: true
   namespace: "system_performance"
