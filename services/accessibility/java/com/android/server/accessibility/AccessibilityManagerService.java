@@ -7334,9 +7334,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         private final int mUserId;
 
         SendWindowStateChangedEventRunnable(@NonNull AccessibilityEvent event,
-                @UserIdInt int userId) {
+                @UserIdInt int userId, int windowId) {
             mPendingEvent = event;
-            mWindowId = event.getRealWindowId();
+            mWindowId = windowId;
             mUserId = userId;
         }
 
@@ -7597,7 +7597,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 return false;
             }
             final SendWindowStateChangedEventRunnable pendingRunnable =
-                    new SendWindowStateChangedEventRunnable(new AccessibilityEvent(event), userId);
+                    new SendWindowStateChangedEventRunnable(new AccessibilityEvent(event), userId,
+                            resolvedWindowId);
             mMainHandler.postDelayed(pendingRunnable,
                     POSTPONE_WINDOW_STATE_CHANGED_EVENT_TIMEOUT_MILLIS);
             mSendWindowStateChangedEventRunnables.add(pendingRunnable);
