@@ -20,17 +20,21 @@
 # SQL query to retrieve details about various CUJs, including their unique IDs, names, timestamps and their durations.
 query: {
     id: "sf_region_sampling_cujs"
-    table: {
-        table_name: "android_jank_latency_cujs"
-        module_name: "android.cujs.sysui_cujs"
+    sql: {
         column_names: "cuj_name"
         column_names: "ts"
         column_names: "dur"
-        column_names: "cuj_id"
+        column_names: "id"
+        sql: "
+            INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;
+            SELECT cuj_name, ts, dur, cuj_id AS id
+            FROM android_jank_latency_cujs
+            WHERE dur >= 0
+        "
     }
     select_columns: { column_name: "cuj_name" }
     select_columns: { column_name: "dur" }
-    select_columns: { column_name: "cuj_id" alias: "id" }
+    select_columns: { column_name: "id" }
     select_columns: { column_name: "ts" }
 }
 
@@ -115,6 +119,8 @@ query: {
             waitForeverTable AS w
         ON
             d.ts_id = w.ts_id
+        WHERE
+            w.ts_end >= d.ts
         "
     }
 }
