@@ -74,7 +74,7 @@ constructor(
     }
 
     /** The current formatters that can turn a current time into texts to be used on the UI. */
-    val formatters: StateFlow<ClockFormatters> =
+    private val formatters: StateFlow<ClockFormatters> =
         combine(onTimeFormatChange, showSeconds) { _, showSeconds -> createFormatters(showSeconds) }
             .flowOn(backgroundDispatcher)
             .stateIn(
@@ -82,6 +82,57 @@ constructor(
                 started = SharingStarted.WhileSubscribed(),
                 initialValue = createFormatters(showSeconds.value),
             )
+
+    /** The current value of the texts to be used for the time on the UI. */
+    val formattedClockTexts: StateFlow<FormattedClockTexts> =
+        combine(formatters, currentTime) { formatters, currentTime ->
+                createFormattedClockTexts(formatters, currentTime)
+            }
+            .flowOn(backgroundDispatcher)
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = createFormattedClockTexts(formatters.value, currentTime.value),
+            )
+
+    /** The current value of the texts to be used for the date on the UI. */
+    val formattedDateTexts: StateFlow<FormattedDateTexts> =
+        combine(formatters, currentTime) { formatters, currentTime ->
+                createFormattedDateTexts(formatters, currentTime)
+            }
+            .flowOn(backgroundDispatcher)
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = createFormattedDateTexts(formatters.value, currentTime.value),
+            )
+
+    // Formats [currentTime] with the formatters from [formatters] that output the current time.
+    // This function is not thread-safe because the formatters are not thread-safe.
+    private fun createFormattedClockTexts(
+        formatters: ClockFormatters,
+        currentTime: Date,
+    ): FormattedClockTexts {
+        return FormattedClockTexts(
+            clockTextAmPmShown = formatters.clockTextAmPmShown.format(currentTime),
+            clockTextAmPmGone = formatters.clockTextAmPmGone.format(currentTime),
+            contentDescription = formatters.contentDescription.format(currentTime),
+        )
+    }
+
+    // Formats [currentTime] with the formatters from [formatters] that output the current date.
+    // This function is not thread-safe because the formatters are not thread-safe.
+    private fun createFormattedDateTexts(
+        formatters: ClockFormatters,
+        currentTime: Date,
+    ): FormattedDateTexts {
+        val res =
+            FormattedDateTexts(
+                longerDate = formatters.longerDate.format(currentTime),
+                shorterDate = formatters.shorterDate.format(currentTime),
+            )
+        return res
+    }
 
     private fun createFormatters(showSeconds: Boolean): ClockFormatters {
         return ClockFormatters(
@@ -150,8 +201,12 @@ constructor(
 /**
  * Holds the "formatter" objects that can be used to turn a current time instant into texts that
  * should be used on the UI.
+ *
+ * Note that ALL OF THESE are not thread-safe:
+ * - https://developer.android.com/reference/kotlin/android/icu/text/DateFormat#synchronization
+ * - https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html
  */
-data class ClockFormatters(
+private data class ClockFormatters(
     /** Formats the visible text on the clock, with AM/PM shown. */
     val clockTextAmPmShown: SimpleDateFormat,
 
@@ -167,3 +222,13 @@ data class ClockFormatters(
     /** Formats a shorter representation of the current date. */
     val shorterDate: DateFormat,
 )
+
+/** Holds texts to be used for the time on the UI. */
+data class FormattedClockTexts(
+    val clockTextAmPmShown: String,
+    val clockTextAmPmGone: String,
+    val contentDescription: String,
+)
+
+/** Holds texts to be used for the date part on the UI. */
+data class FormattedDateTexts(val longerDate: String, val shorterDate: String)

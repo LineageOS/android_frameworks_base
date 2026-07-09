@@ -17,18 +17,18 @@
 package com.android.systemui.clock.ui.viewmodel
 
 import androidx.compose.runtime.getValue
-import com.android.systemui.clock.domain.interactor.ClockFormatters
 import com.android.systemui.clock.domain.interactor.ClockInteractor
+import com.android.systemui.clock.domain.interactor.FormattedClockTexts
+import com.android.systemui.clock.domain.interactor.FormattedDateTexts
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import java.util.Date
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 /** AM/PM styling for the clock UI */
 enum class AmPmStyle {
@@ -47,48 +47,35 @@ constructor(
 ) : HydratedActivatable() {
     /** The current value of the texts to be used for the time on the UI. */
     val clockTexts: ClockTexts by
-        combine(clockInteractor.formatters, clockInteractor.currentTime) { formatters, currentTime
-                ->
-                createClockTexts(formatters, currentTime)
-            }
+        clockInteractor.formattedClockTexts
+            .map { formatted -> toClockTexts(formatted) }
             .flowOn(backgroundDispatcher)
-            .hydratedStateOf(
-                initialValue =
-                    createClockTexts(
-                        clockInteractor.formatters.value,
-                        clockInteractor.currentTime.value,
-                    )
-            )
+            .hydratedStateOf(initialValue = toClockTexts(clockInteractor.formattedClockTexts.value))
 
     /** The current value of the texts to be used for the date on the UI. */
     val dateTexts: DateTexts by
-        combine(clockInteractor.formatters, clockInteractor.currentTime) { formatters, currentTime
-                ->
-                createDateTexts(formatters, currentTime)
-            }
+        clockInteractor.formattedDateTexts
+            .map { formatted -> toDateTexts(formatted) }
             .flowOn(backgroundDispatcher)
-            .hydratedStateOf(
-                initialValue =
-                    createDateTexts(
-                        clockInteractor.formatters.value,
-                        clockInteractor.currentTime.value,
-                    )
-            )
+            .hydratedStateOf(initialValue = toDateTexts(clockInteractor.formattedDateTexts.value))
 
-    private fun createClockTexts(formatters: ClockFormatters, currentTime: Date): ClockTexts {
-        val clockTextFormat =
-            if (amPmStyle == AmPmStyle.Shown) formatters.clockTextAmPmShown
-            else formatters.clockTextAmPmGone
+    private fun toClockTexts(formatted: FormattedClockTexts): ClockTexts {
+        val clockText =
+            if (amPmStyle == AmPmStyle.Shown) {
+                formatted.clockTextAmPmShown
+            } else {
+                formatted.clockTextAmPmGone
+            }
         return ClockTexts(
-            clockText = clockTextFormat.format(currentTime),
-            contentDescriptionText = formatters.contentDescription.format(currentTime),
+            clockText = clockText,
+            contentDescriptionText = formatted.contentDescription,
         )
     }
 
-    private fun createDateTexts(formatters: ClockFormatters, currentTime: Date): DateTexts {
+    private fun toDateTexts(formatted: FormattedDateTexts): DateTexts {
         return DateTexts(
-            longerDateText = formatters.longerDate.format(currentTime),
-            shorterDateText = formatters.shorterDate.format(currentTime),
+            longerDateText = formatted.longerDate,
+            shorterDateText = formatted.shorterDate,
         )
     }
 
