@@ -89,6 +89,12 @@ public final class AllowlistManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
     public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7;
 
+    /**
+     * An allowlist ID representing companion cross device authentication allowlist
+     */
+    @FlaggedApi(android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public static final int ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION = 8;
+
     @Hide
     @IntDef(prefix = { "ALLOWLIST_ID" }, value = {
             ALLOWLIST_ID_TEST,
@@ -98,6 +104,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
+            ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AllowlistId {}
@@ -133,6 +140,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
+            ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION,
     };
 
     @Hide
@@ -150,6 +158,7 @@ public final class AllowlistManager {
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL, true);
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, true);
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS, true);
+        ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION, true);
     }
 
     @Hide
