@@ -32,6 +32,7 @@ import android.media.audiopolicy.AudioMix
 import android.media.audiopolicy.AudioMixingRule
 import android.media.audiopolicy.AudioPolicy
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.util.Log
 import android.view.accessibility.CaptioningManager
@@ -46,6 +47,7 @@ constructor(
     private val context: Context,
     private val profileManager: LocalBluetoothProfileManager? =
         LocalBluetoothManager.getInstance(context, null)?.profileManager,
+    private val backgroundHandler: Handler? = null,
 ) {
 
     private val lock = Any()
@@ -84,6 +86,18 @@ constructor(
 
     private val callbacks = CopyOnWriteArraySet<Callback>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val backgroundThread =
+        takeIf { backgroundHandler == null }
+            ?.let { HandlerThread("BroadcastSinkControllerBackground").apply { start() } }
+    private val activeBackgroundHandler = backgroundHandler ?: Handler(backgroundThread!!.looper)
+
+    private fun postBinderCallToBackground(task: () -> Unit) {
+        if (Looper.myLooper() == activeBackgroundHandler.looper) {
+            task()
+        } else {
+            activeBackgroundHandler.post(task)
+        }
+    }
 
     private data class TargetSession(
         val broadcastId: Int,
@@ -108,6 +122,7 @@ constructor(
 
     private var syncedBroadcastId: Int? = null
     private var isSyncInProgress = false
+    private var syncingBroadcastId: Int? = null
 
     private var isRetryScheduled = false
 
@@ -124,7 +139,7 @@ constructor(
                 isSearching = false
                 isSearchTimingOut = true
             }
-            localLeBroadcastSink?.stopSearchingForSources()
+            stopSearchingInBackground()
             scheduleRetry(targetId, BluetoothStatusCodes.ERROR_TIMEOUT)
         }
     }
@@ -176,6 +191,7 @@ constructor(
         isSearchTimingOut = false
         isRetryScheduled = false
         isSyncInProgress = false
+        syncingBroadcastId = null
         mainHandler.removeCallbacks(searchTimeoutRunnable)
         mainHandler.removeCallbacks(retryReconcileRunnable)
     }
@@ -369,7 +385,7 @@ constructor(
                 }
 
                 Log.d(TAG, "onSourceFound: found target broadcast, stopping search and syncing")
-                localLeBroadcastSink?.stopSearchingForSources()
+                stopSearchingInBackground()
                 synchronized(lock) { isSearching = false }
                 mainHandler.removeCallbacks(searchTimeoutRunnable)
 
@@ -390,6 +406,14 @@ constructor(
             override fun onSourceStreamSynced(broadcastId: Int, reason: Int) {
                 Log.d(TAG, "onSourceStreamSynced: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
+                    if (
+                        !synchronized(lock) {
+                            isSyncInProgress && syncingBroadcastId == broadcastId
+                        }
+                    ) {
+                        Log.d(TAG, "onSourceStreamSynced: Sync not initiated by us, ignoring.")
+                        return@post
+                    }
                     val streamingId = getStreamingBroadcastId()
                     val stillNeedSync = isLiveCaptionEnabled() && streamingId == broadcastId
                     if (!stillNeedSync) {
@@ -398,13 +422,17 @@ constructor(
                             "onSourceStreamSynced: Sync completed but no longer needed or" +
                                 " ID mismatch. Unsyncing. streamingId=$streamingId",
                         )
-                        synchronized(lock) { isSyncInProgress = false }
+                        synchronized(lock) {
+                            isSyncInProgress = false
+                            syncingBroadcastId = null
+                        }
                         executeLocalSinkUnsync(broadcastId)
                         return@post
                     }
                     synchronized(lock) {
                         syncedBroadcastId = broadcastId
                         isSyncInProgress = false
+                        syncingBroadcastId = null
                         isRetryScheduled = false
                     }
                     mainHandler.removeCallbacks(retryReconcileRunnable)
@@ -415,9 +443,18 @@ constructor(
             override fun onSourceStreamSyncFailed(broadcastId: Int, reason: Int) {
                 Log.e(TAG, "onSourceStreamSyncFailed: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
+                    if (
+                        !synchronized(lock) {
+                            isSyncInProgress && syncingBroadcastId == broadcastId
+                        }
+                    ) {
+                        Log.d(TAG, "onSourceStreamSyncFailed: Sync not initiated by us, ignoring.")
+                        return@post
+                    }
                     synchronized(lock) {
                         syncedBroadcastId = null
                         isSyncInProgress = false
+                        syncingBroadcastId = null
                     }
                     val streamingId = getStreamingBroadcastId()
                     val isLiveCaptionEnabled = isLiveCaptionEnabled()
@@ -512,6 +549,7 @@ constructor(
             }
         }
         unregisterAudioPolicy()
+        backgroundThread?.quitSafely()
     }
 
     /** Registers a callback to be notified of sink events. */
@@ -552,16 +590,16 @@ constructor(
         if (!shouldEvaluateSync) {
             var needStopSearch = false
             synchronized(lock) {
-                if (targetSession != null) {
-                    clearTargetSessionLocked()
-                }
                 if (isSearching) {
                     isSearching = false
                     needStopSearch = true
                 }
+                if (targetSession != null) {
+                    clearTargetSessionLocked()
+                }
             }
             if (needStopSearch) {
-                localLeBroadcastSink?.stopSearchingForSources()
+                stopSearchingInBackground()
             }
             val syncedId = synchronized(lock) { if (isLocalSinkSynced) syncedBroadcastId else null }
             if (syncedId != null) {
@@ -722,25 +760,67 @@ constructor(
     }
 
     private fun executeLocalSinkUnsync(broadcastId: Int) {
-        val sink = localLeBroadcastSink
-        if (sink == null || !sink.isProfileReady) {
-            Log.w(TAG, "executeLocalSinkUnsync: BroadcastSink profile not connected")
-            return
-        }
         Log.d(TAG, "executeLocalSinkUnsync: unsyncing broadcastId=$broadcastId")
         synchronized(lock) {
             if (targetSession?.broadcastId == broadcastId) {
                 clearTargetSessionLocked()
             }
         }
-        val result = sink.unsyncSourceStream(broadcastId)
-        if (result == BluetoothStatusCodes.ERROR_ALREADY_IN_TARGET_STATE) {
-            Log.d(TAG, "executeLocalSinkUnsync: Already unsynced for broadcastId=$broadcastId")
-        } else if (result != BluetoothStatusCodes.SUCCESS) {
-            Log.w(
-                TAG,
-                "executeLocalSinkUnsync: unsyncSourceStream failed immediately, result=$result",
-            )
+        executeLocalSinkUnsyncInBackground(broadcastId)
+    }
+
+    private fun executeLocalSinkUnsyncInBackground(broadcastId: Int) {
+        val sink = localLeBroadcastSink
+        if (sink == null || !sink.isProfileReady) {
+            Log.w(TAG, "executeLocalSinkUnsyncInBackground: BroadcastSink profile not connected")
+            return
+        }
+        postBinderCallToBackground {
+            val result = sink.unsyncSourceStream(broadcastId)
+            if (result == BluetoothStatusCodes.ERROR_ALREADY_IN_TARGET_STATE) {
+                Log.d(
+                    TAG,
+                    "executeLocalSinkUnsyncInBackground: Already unsynced for broadcastId=$broadcastId",
+                )
+            } else if (result != BluetoothStatusCodes.SUCCESS) {
+                Log.w(
+                    TAG,
+                    "executeLocalSinkUnsyncInBackground: unsyncSourceStream failed immediately, result=$result",
+                )
+            }
+        }
+    }
+
+    private fun startSearchingInBackground() {
+        val sink = localLeBroadcastSink
+        if (sink == null || !sink.isProfileReady) {
+            Log.w(TAG, "startSearchingInBackground: BroadcastSink profile not connected")
+            return
+        }
+        postBinderCallToBackground {
+            val result = sink.startSearchingForSources(emptyList(), null)
+            mainHandler.post {
+                if (result != BluetoothStatusCodes.SUCCESS) {
+                    handleSearchStartFailed(result)
+                } else {
+                    mainHandler.removeCallbacks(searchTimeoutRunnable)
+                    mainHandler.postDelayed(searchTimeoutRunnable, SEARCH_TIMEOUT_MS)
+                }
+            }
+        }
+    }
+
+    private fun stopSearchingInBackground() {
+        val sink = localLeBroadcastSink
+        if (sink == null || !sink.isProfileReady) {
+            Log.w(TAG, "stopSearchingInBackground: BroadcastSink profile not connected")
+            return
+        }
+        postBinderCallToBackground {
+            val result = sink.stopSearchingForSources()
+            if (result != BluetoothStatusCodes.SUCCESS) {
+                Log.w(TAG, "stopSearchingForSources failed, result=$result")
+            }
         }
     }
 
@@ -829,13 +909,7 @@ constructor(
             }
         }
         if (shouldStartSearch) {
-            val result = sink.startSearchingForSources(emptyList(), null)
-            if (result != BluetoothStatusCodes.SUCCESS) {
-                handleSearchStartFailed(result)
-            } else {
-                mainHandler.removeCallbacks(searchTimeoutRunnable)
-                mainHandler.postDelayed(searchTimeoutRunnable, SEARCH_TIMEOUT_MS)
-            }
+            startSearchingInBackground()
         } else if (synchronized(lock) { targetSession == null }) {
             callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, reason) }
         }
@@ -860,6 +934,7 @@ constructor(
             synchronized(lock) {
                 syncedBroadcastId = broadcastId
                 isSyncInProgress = false
+                syncingBroadcastId = null
             }
             callbacks.forEach { it.onSourceStreamSynced(broadcastId) }
             return
@@ -880,7 +955,10 @@ constructor(
                     "starting fallback search",
             )
 
-            synchronized(lock) { isSyncInProgress = false }
+            synchronized(lock) {
+                isSyncInProgress = false
+                syncingBroadcastId = null
+            }
             unregisterAudioPolicyIfNeeded()
             startSearchFallback(broadcastId, result)
             return
@@ -894,7 +972,10 @@ constructor(
                     "Retriable error $result"
                 }
             Log.w(TAG, "handleSyncResult: $errorMsg, cleaning up and retrying in 5s...")
-            synchronized(lock) { isSyncInProgress = false }
+            synchronized(lock) {
+                isSyncInProgress = false
+                syncingBroadcastId = null
+            }
             unregisterAudioPolicyIfNeeded()
             scheduleRetry(broadcastId, result)
             return
@@ -909,6 +990,10 @@ constructor(
     }
 
     private fun setupAudioSilencing(silenceAudio: Boolean): Boolean {
+        if (Looper.myLooper() != activeBackgroundHandler.looper) {
+            Log.e(TAG, "setupAudioSilencing must be called on the background thread")
+            return false
+        }
         if (!silenceAudio) {
             var shouldUnregister = false
             synchronized(lock) {
@@ -943,39 +1028,63 @@ constructor(
             return
         }
 
-        synchronized(lock) { isSyncInProgress = true }
+        synchronized(lock) {
+            isSyncInProgress = true
+            syncingBroadcastId = broadcastId
+        }
 
-        try {
-            if (!setupAudioSilencing(silenceAudio)) {
-                handleSyncFailureAndNotify(broadcastId, BluetoothStatusCodes.ERROR_UNKNOWN)
-                return
+        postBinderCallToBackground {
+            var setupSuccess = false
+            try {
+                setupSuccess = setupAudioSilencing(silenceAudio)
+            } catch (exception: Exception) {
+                Log.e(TAG, "syncSourceStreamInternal: Error setting up audio silencing", exception)
             }
-            val settings =
-                BluetoothLeBroadcastSinkSettings.Builder()
-                    .setBroadcastId(broadcastId)
-                    .setBroadcastCode(broadcastCode)
-                    .setSelectedChannels(selectedChannels)
-                    .build()
-            val result = sink.syncSourceStream(settings)
-            handleSyncResult(broadcastId, result, fallbackToSearchOnFailure)
-        } catch (exception: Exception) {
-            val logSuffix =
-                if (fallbackToSearchOnFailure) "falling back to search" else "failing/retrying"
-            Log.e(
-                TAG,
-                "syncSourceStreamInternal: failed to build settings or direct sync, $logSuffix",
-                exception,
-            )
-            handleSyncResult(
-                broadcastId,
-                BluetoothStatusCodes.ERROR_UNKNOWN,
-                fallbackToSearchOnFailure,
-            )
+
+            if (!setupSuccess) {
+                mainHandler.post {
+                    val isOurSync =
+                        synchronized(lock) { isSyncInProgress && syncingBroadcastId == broadcastId }
+                    if (isOurSync) {
+                        handleSyncFailureAndNotify(broadcastId, BluetoothStatusCodes.ERROR_UNKNOWN)
+                    }
+                }
+            } else {
+                val settings =
+                    try {
+                        BluetoothLeBroadcastSinkSettings.Builder()
+                            .setBroadcastId(broadcastId)
+                            .setBroadcastCode(broadcastCode)
+                            .setSelectedChannels(selectedChannels)
+                            .build()
+                    } catch (exception: Exception) {
+                        Log.e(TAG, "syncSourceStreamInternal: failed to build settings", exception)
+                        null
+                    }
+
+                val result =
+                    if (settings != null) {
+                        try {
+                            sink.syncSourceStream(settings)
+                        } catch (exception: Exception) {
+                            Log.e(TAG, "syncSourceStreamInternal: failed direct sync", exception)
+                            BluetoothStatusCodes.ERROR_UNKNOWN
+                        }
+                    } else {
+                        BluetoothStatusCodes.ERROR_UNKNOWN
+                    }
+
+                mainHandler.post {
+                    val isOurSync =
+                        synchronized(lock) { isSyncInProgress && syncingBroadcastId == broadcastId }
+                    if (isOurSync) {
+                        handleSyncResult(broadcastId, result, fallbackToSearchOnFailure)
+                    }
+                }
+            }
         }
     }
 
-    // TODO: b/530104321 - Offload PackageManager query and AudioPolicy IPC to background thread to
-    // prevent UI jank/ANRs.
     private fun registerAudioPolicy(): Boolean {
         unregisterAudioPolicyInternal(keepSyncState = true)
         val audioManager = context.getSystemService(AudioManager::class.java)
@@ -1161,28 +1270,36 @@ constructor(
 
         localThread?.interrupt()
 
-        if (localPolicy != null) {
-            val audioManager = context.getSystemService(AudioManager::class.java)
-            audioManager?.unregisterAudioPolicy(localPolicy)
-            Log.d(TAG, "unregisterAudioPolicy(): Audio policy unregistered")
-        }
-        if (localRecord != null) {
-            try {
-                if (
-                    localRecord.state == AudioRecord.STATE_INITIALIZED &&
-                        localRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING
-                ) {
-                    localRecord.stop()
+        if (localPolicy != null || localRecord != null) {
+            postBinderCallToBackground {
+                if (localPolicy != null) {
+                    val audioManager = context.getSystemService(AudioManager::class.java)
+                    audioManager?.unregisterAudioPolicy(localPolicy)
+                    Log.d(TAG, "unregisterAudioPolicy(): Audio policy unregistered")
                 }
-            } catch (exception: IllegalStateException) {
-                Log.d(TAG, "unregisterAudioPolicy(): AudioRecord was already released")
-            } catch (exception: Exception) {
-                Log.w(TAG, "unregisterAudioPolicy(): Error stopping audioRecord", exception)
-            }
-            try {
-                localRecord.release()
-            } catch (exception: Exception) {
-                Log.w(TAG, "unregisterAudioPolicy(): Error releasing audioRecord", exception)
+                if (localRecord != null) {
+                    try {
+                        if (
+                            localRecord.state == AudioRecord.STATE_INITIALIZED &&
+                                localRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING
+                        ) {
+                            localRecord.stop()
+                        }
+                    } catch (exception: IllegalStateException) {
+                        Log.d(TAG, "unregisterAudioPolicy(): AudioRecord was already released")
+                    } catch (exception: Exception) {
+                        Log.w(TAG, "unregisterAudioPolicy(): Error stopping audioRecord", exception)
+                    }
+                    try {
+                        localRecord.release()
+                    } catch (exception: Exception) {
+                        Log.w(
+                            TAG,
+                            "unregisterAudioPolicy(): Error releasing audioRecord",
+                            exception,
+                        )
+                    }
+                }
             }
         }
     }

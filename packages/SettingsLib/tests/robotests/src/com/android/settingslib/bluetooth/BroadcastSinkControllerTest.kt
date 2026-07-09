@@ -32,6 +32,7 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.audiopolicy.AudioMix
 import android.media.audiopolicy.AudioPolicy
+import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.CaptioningManager
 import com.android.settingslib.testutils.shadow.ShadowBluetoothAdapter
@@ -229,7 +230,8 @@ class BroadcastSinkControllerTest {
 
         val serviceListenerCaptor =
             ArgumentCaptor.forClass(LocalBluetoothProfileManager.ServiceListener::class.java)
-        controller = BroadcastSinkController(context, profileManager)
+        controller =
+            BroadcastSinkController(context, profileManager, Handler(Looper.getMainLooper()))
         controller.registerCallback(callback) // Register callback BEFORE service connection
         controller.startMonitoring()
 
@@ -814,6 +816,253 @@ class BroadcastSinkControllerTest {
         // Advance looper to confirm no 4th retry is scheduled
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RETRY_DELAY_MS))
         verify(localLeBroadcastSinkProfile, never()).syncSourceStream(anySettings())
+    }
+
+    @Test
+    fun syncSourceStream_usesBackgroundHandler() {
+        val mockHandler = mock(Handler::class.java)
+        val mockLooper = mock(Looper::class.java)
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+
+        val controllerWithMockHandler =
+            BroadcastSinkController(context, profileManager, mockHandler)
+        controllerWithMockHandler.startMonitoring()
+
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+
+        controllerWithMockHandler.reconcileLocalSinkState()
+
+        verify(mockHandler).post(any())
+    }
+
+    @Test
+    fun syncSourceStream_whenExecutedOnWrongThread_abortsSync() {
+        val mockHandler = mock(Handler::class.java)
+        val mockLooper = mock(Looper::class.java)
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+
+        val controllerWithMockHandler =
+            BroadcastSinkController(context, profileManager, mockHandler)
+        controllerWithMockHandler.registerCallback(callback)
+        controllerWithMockHandler.startMonitoring()
+
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+
+        controllerWithMockHandler.reconcileLocalSinkState()
+
+        val runnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
+        verify(mockHandler).post(runnableCaptor.capture())
+
+        // Execute the task on the main thread (which is not the mockLooper thread)
+        runnableCaptor.value.run()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        verify(callback)
+            .onSourceStreamSyncFailed(eq(TEST_BROADCAST_ID), eq(BluetoothStatusCodes.ERROR_UNKNOWN))
+    }
+
+    @Test
+    fun executeLocalSinkUnsync_usesBackgroundHandler() {
+        val mockHandler = mock(Handler::class.java)
+        val mockLooper = mock(Looper::class.java)
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+
+        clearInvocations(localLeBroadcastSinkProfile)
+
+        val serviceListenerCaptor =
+            ArgumentCaptor.forClass(LocalBluetoothProfileManager.ServiceListener::class.java)
+        val controllerWithMockHandler =
+            BroadcastSinkController(context, profileManager, mockHandler)
+        controllerWithMockHandler.startMonitoring()
+
+        verify(profileManager, times(2)).addServiceListener(serviceListenerCaptor.capture())
+        val mockServiceListener = serviceListenerCaptor.allValues[1]
+        mockServiceListener.onServiceConnected()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val executorCaptor = ArgumentCaptor.forClass(Executor::class.java)
+        val sinkCallbackCaptor =
+            ArgumentCaptor.forClass(BluetoothLeBroadcastSink.Callback::class.java)
+        verify(localLeBroadcastSinkProfile)
+            .registerCallback(
+                captureExecutor(executorCaptor),
+                captureSinkCallback(sinkCallbackCaptor),
+            )
+        val mockSinkCallback = sinkCallbackCaptor.value
+
+        clearInvocations(mockHandler)
+
+        // Sync first
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controllerWithMockHandler.reconcileLocalSinkState()
+
+        val runnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
+        verify(mockHandler).post(runnableCaptor.capture())
+        `when`(mockHandler.looper).thenReturn(Looper.getMainLooper())
+        runnableCaptor.value.run()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        mockSinkCallback.onSourceStreamSynced(TEST_BROADCAST_ID, BluetoothStatusCodes.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Trigger unsync
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(false)
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+        clearInvocations(mockHandler)
+
+        controllerWithMockHandler.reconcileLocalSinkState()
+
+        verify(mockHandler).post(any())
+    }
+
+    @Test
+    fun stopSearching_usesBackgroundHandler() {
+        val mockHandler = mock(Handler::class.java)
+        val mockLooper = mock(Looper::class.java)
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+
+        clearInvocations(localLeBroadcastSinkProfile)
+
+        // Setup sync conditions BEFORE controller creation so onServiceConnected runs it
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.ERROR_LE_BROADCAST_INVALID_BROADCAST_ID)
+
+        val serviceListenerCaptor =
+            ArgumentCaptor.forClass(LocalBluetoothProfileManager.ServiceListener::class.java)
+        val controllerWithMockHandler =
+            BroadcastSinkController(context, profileManager, mockHandler)
+        controllerWithMockHandler.startMonitoring()
+
+        // Trigger service connection which automatically runs reconcile and posts sync (Post #1)
+        verify(profileManager, times(2)).addServiceListener(serviceListenerCaptor.capture())
+        val mockServiceListener = serviceListenerCaptor.allValues[1]
+        mockServiceListener.onServiceConnected()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Capture and execute the sync task (fails and posts startSearchFallback - Post #2)
+        val runnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
+        verify(mockHandler).post(runnableCaptor.capture())
+        `when`(mockHandler.looper).thenReturn(Looper.getMainLooper())
+        runnableCaptor.value.run()
+
+        // Revert mock looper before idle so startSearchingInBackground posts
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify both posts occurred (sync + unregister + start search)
+        verify(mockHandler, times(3)).post(any())
+
+        // Trigger stop searching (disable Live Caption)
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(false)
+        clearInvocations(mockHandler)
+
+        controllerWithMockHandler.reconcileLocalSinkState()
+
+        verify(mockHandler).post(any())
+    }
+
+    @Test
+    fun unregisterAudioPolicy_usesBackgroundHandler() {
+        val mockHandler = mock(Handler::class.java)
+        val mockLooper = mock(Looper::class.java)
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+
+        val packageInfo = PackageInfo()
+        val appInfo = ApplicationInfo()
+        appInfo.uid = SYSTEM_UID
+        packageInfo.applicationInfo = appInfo
+        `when`(packageManager.getPackageInfo("com.android.bluetooth", 0)).thenReturn(packageInfo)
+
+        clearInvocations(localLeBroadcastSinkProfile)
+
+        // Setup sync conditions BEFORE controller creation so onServiceConnected runs it
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        val serviceListenerCaptor =
+            ArgumentCaptor.forClass(LocalBluetoothProfileManager.ServiceListener::class.java)
+        val controllerWithMockHandler =
+            BroadcastSinkController(context, profileManager, mockHandler)
+        controllerWithMockHandler.startMonitoring()
+
+        // Trigger service connection which automatically runs reconcile and posts sync (Post #1)
+        verify(profileManager, times(2)).addServiceListener(serviceListenerCaptor.capture())
+        val mockServiceListener = serviceListenerCaptor.allValues[1]
+        mockServiceListener.onServiceConnected()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Capture and execute the sync task
+        val runnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
+        verify(mockHandler).post(runnableCaptor.capture())
+        `when`(mockHandler.looper).thenReturn(Looper.getMainLooper())
+        runnableCaptor.value.run()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Capture sink callback
+        val executorCaptor = ArgumentCaptor.forClass(Executor::class.java)
+        val sinkCallbackCaptor =
+            ArgumentCaptor.forClass(BluetoothLeBroadcastSink.Callback::class.java)
+        verify(localLeBroadcastSinkProfile)
+            .registerCallback(
+                captureExecutor(executorCaptor),
+                captureSinkCallback(sinkCallbackCaptor),
+            )
+        val mockSinkCallback = sinkCallbackCaptor.value
+
+        // Notify synced
+        mockSinkCallback.onSourceStreamSynced(TEST_BROADCAST_ID, BluetoothStatusCodes.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify state is synced and audio policy registered
+        assertThat(controllerWithMockHandler.isLocalSinkSynced).isTrue()
+        verify(audioManager).registerAudioPolicy(any())
+
+        // Trigger Unsync and Unregister Audio Policy
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(false)
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+        clearInvocations(mockHandler)
+
+        controllerWithMockHandler.reconcileLocalSinkState()
+
+        // 1. Verify and execute unsync task (Post #1)
+        val unsyncRunnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
+        verify(mockHandler).post(unsyncRunnableCaptor.capture())
+        `when`(mockHandler.looper).thenReturn(Looper.getMainLooper())
+        unsyncRunnableCaptor.value.run()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // 2. Trigger JNI callback for unsync
+        `when`(mockHandler.looper).thenReturn(mockLooper)
+        mockSinkCallback.onSourceStreamUnsynced(TEST_BROADCAST_ID, BluetoothStatusCodes.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // 3. Verify unregister audio policy task is posted to mockHandler (Post #2)
+        verify(mockHandler, times(2)).post(any())
     }
 
     companion object {
