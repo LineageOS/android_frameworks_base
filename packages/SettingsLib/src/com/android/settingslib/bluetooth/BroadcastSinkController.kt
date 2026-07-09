@@ -620,17 +620,9 @@ constructor(
             }
         }
 
-        val oldSyncedId: Int? =
+        val oldSyncedId =
             synchronized(lock) {
-                if (
-                    isLocalSinkSynced &&
-                        syncedBroadcastId != null &&
-                        syncedBroadcastId != streamingId
-                ) {
-                    syncedBroadcastId
-                } else {
-                    null
-                }
+                syncedBroadcastId?.takeIf { isLocalSinkSynced && it != streamingId }
             }
         if (oldSyncedId != null) {
             Log.d(
@@ -699,11 +691,8 @@ constructor(
         val silenceAudio = session.silenceAudio
 
         val deviceAndState =
-            if (broadcastCode == null || selectedChannels == BIS_INDEX_DEFAULT) {
-                getDeviceAndReceiveState(broadcastId)
-            } else {
-                null
-            }
+            takeIf { broadcastCode == null || selectedChannels == BIS_INDEX_DEFAULT }
+                ?.let { getDeviceAndReceiveState(broadcastId) }
 
         if (deviceAndState != null) {
             val device = deviceAndState.first
@@ -862,14 +851,12 @@ constructor(
     ): Pair<BluetoothDevice, BluetoothLeBroadcastReceiveState>? {
         val assistant = profileManager?.leAudioBroadcastAssistantProfile ?: return null
         val devices = assistant.connectedDevices ?: return null
-        for (device in devices) {
-            val state =
-                assistant.getAllSources(device)?.firstOrNull { it.broadcastId == broadcastId }
-            if (state != null) {
-                return Pair(device, state)
-            }
+        return devices.firstNotNullOfOrNull { device ->
+            assistant
+                .getAllSources(device)
+                ?.firstOrNull { it.broadcastId == broadcastId }
+                ?.let { state -> Pair(device, state) }
         }
-        return null
     }
 
     private fun isAnyDeviceStreaming(): Boolean {
@@ -882,16 +869,14 @@ constructor(
 
     private fun handleSearchStartFailed(reason: Int) {
         Log.e(TAG, "handleSearchStartFailed: reason=$reason")
-        var targetId: Int? = null
-        synchronized(lock) {
-            targetId = targetSession?.broadcastId
-            isSearching = false
-            isSyncInProgress = false
-        }
+        val targetId =
+            synchronized(lock) {
+                isSearching = false
+                isSyncInProgress = false
+                targetSession?.broadcastId
+            }
         mainHandler.removeCallbacks(searchTimeoutRunnable)
-        if (targetId != null) {
-            scheduleRetry(targetId!!, reason)
-        }
+        targetId?.let { scheduleRetry(it, reason) }
     }
 
     private fun startSearchFallback(broadcastId: Int, reason: Int) {
@@ -1063,16 +1048,14 @@ constructor(
                     }
 
                 val result =
-                    if (settings != null) {
+                    settings?.let {
                         try {
-                            sink.syncSourceStream(settings)
+                            sink.syncSourceStream(it)
                         } catch (exception: Exception) {
                             Log.e(TAG, "syncSourceStreamInternal: failed direct sync", exception)
                             BluetoothStatusCodes.ERROR_UNKNOWN
                         }
-                    } else {
-                        BluetoothStatusCodes.ERROR_UNKNOWN
-                    }
+                    } ?: BluetoothStatusCodes.ERROR_UNKNOWN
 
                 mainHandler.post {
                     val isOurSync =
@@ -1305,13 +1288,10 @@ constructor(
     }
 
     private fun unregisterAudioPolicyIfNeeded() {
-        var shouldUnregister = false
-        synchronized(lock) {
-            if (useAudioPolicyForCurrentSync) {
-                shouldUnregister = true
-                useAudioPolicyForCurrentSync = false
+        val shouldUnregister =
+            synchronized(lock) {
+                useAudioPolicyForCurrentSync.also { useAudioPolicyForCurrentSync = false }
             }
-        }
         if (shouldUnregister) {
             unregisterAudioPolicy()
         }
