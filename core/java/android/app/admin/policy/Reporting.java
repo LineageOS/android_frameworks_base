@@ -25,7 +25,6 @@ import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
@@ -47,7 +46,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /** Class containing policy definitions for Reporting. */
-@FlaggedApi(FLAG_POLICY_STREAMLINING)
+@FlaggedApi(FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
 public final class Reporting {
     private Reporting() {}
 

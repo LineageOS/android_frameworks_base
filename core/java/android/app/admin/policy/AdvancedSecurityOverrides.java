@@ -57,7 +57,7 @@ import java.lang.annotation.RetentionPolicy;
  * Advanced security settings. These policies could make a managed device less secure, so DPCs might
  * want to consider always setting these policies.
  */
-@FlaggedApi(Flags.FLAG_POLICY_STREAMLINING)
+@FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION)
 public class AdvancedSecurityOverrides {
 
     private AdvancedSecurityOverrides() {}
