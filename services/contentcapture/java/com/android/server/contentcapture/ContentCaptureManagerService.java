@@ -109,6 +109,7 @@ import android.view.contentcapture.ContentCaptureManager;
 import android.view.contentcapture.ContentCaptureSession;
 import android.view.contentcapture.DataRemovalRequest;
 import android.view.contentcapture.DataShareRequest;
+import android.view.contentcapture.flags.Flags;
 import android.view.contentcapture.IContentCaptureManager;
 import android.view.contentcapture.IContentCaptureOptionsCallback;
 import android.view.contentcapture.IDataShareWriteAdapter;
@@ -121,6 +122,7 @@ import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.IResultReceiver;
 import com.android.internal.util.DumpUtils;
 import com.android.server.LocalServices;
+import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.contentprotection.ContentProtectionAllowlistManager;
 import com.android.server.contentprotection.ContentProtectionConsentManager;
 import com.android.server.contentprotection.RemoteContentProtectionService;
@@ -277,7 +279,7 @@ public class ContentCaptureManagerService extends
     private ContentProtectionConsentManager mContentProtectionConsentManager;
 
     private static ServiceNameResolver getServiceNameResolver(@NonNull Context context) {
-        if (android.view.contentcapture.flags.Flags.enableContentCaptureProcessingService()
+        if (Flags.enableContentCaptureProcessingService()
                 && DeviceConfig.getBoolean(
                         DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
                         ContentCaptureManager
@@ -893,7 +895,7 @@ public class ContentCaptureManagerService extends
     private boolean isDefaultServiceLocked(int userId) {
         final String defaultServiceName = mServiceNameResolver.getDefaultServiceName(userId);
         if (defaultServiceName == null) {
-            return android.view.contentcapture.flags.Flags.enableContentCaptureProcessingService()
+            return Flags.enableContentCaptureProcessingService()
                     && mServiceNameResolver.getServiceName(userId) == null;
         }
 
@@ -1810,13 +1812,51 @@ public class ContentCaptureManagerService extends
 
         @Override // from GlobalWhitelistState
         public boolean isWhitelisted(@UserIdInt int userId, @NonNull ComponentName componentName) {
-            return super.isWhitelisted(userId, componentName)
+            boolean whitelisted = super.isWhitelisted(userId, componentName);
+            if (whitelisted
+                    && Flags.enableContentCaptureProcessingService()) {
+                final PersonalContextManagerInternal pcmi =
+                        LocalServices.getService(PersonalContextManagerInternal.class);
+                if (pcmi != null
+                        && !pcmi.isPersonalContextServiceEnabledForPackage(
+                                componentName.getPackageName(), userId)) {
+                    whitelisted = false;
+                }
+            }
+            return whitelisted
                     || isContentProtectionReceiverEnabled(userId, componentName.getPackageName());
         }
 
         private boolean isContentCaptureReceiverEnabled(
                 @UserIdInt int userId, @NonNull String packageName) {
-            return super.isWhitelisted(userId, packageName);
+            boolean whitelisted = super.isWhitelisted(userId, packageName);
+            if (whitelisted
+                    && Flags.enableContentCaptureProcessingService()) {
+                final PersonalContextManagerInternal pcmi =
+                        LocalServices.getService(PersonalContextManagerInternal.class);
+                if (pcmi != null
+                        && !pcmi.isPersonalContextServiceEnabledForPackage(packageName, userId)) {
+                    return false;
+                }
+            }
+            return whitelisted;
+        }
+
+        @Override // from GlobalWhitelistState
+        public ArraySet<ComponentName> getWhitelistedComponents(
+                @UserIdInt int userId, @NonNull String packageName) {
+            ArraySet<ComponentName> components =
+                    super.getWhitelistedComponents(userId, packageName);
+            if (components != null
+                    && Flags.enableContentCaptureProcessingService()) {
+                final PersonalContextManagerInternal pcmi =
+                        LocalServices.getService(PersonalContextManagerInternal.class);
+                if (pcmi != null
+                        && !pcmi.isPersonalContextServiceEnabledForPackage(packageName, userId)) {
+                    return null;
+                }
+            }
+            return components;
         }
 
         private boolean isContentProtectionReceiverEnabled(
