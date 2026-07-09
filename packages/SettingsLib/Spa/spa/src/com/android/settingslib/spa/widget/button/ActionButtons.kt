@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -228,20 +229,8 @@ private fun RowScope.ActionButton(actionButton: ActionButton) {
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun IconButton(actionButton: ActionButton) {
-    val targetContainerColor = if (actionButton.enabled) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    val targetContentColor = if (actionButton.enabled) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
-
     FilledIconButton(
-        onClick = {},
-        enabled = false, // Always disabled to avoid focus/click
+        onClick = actionButton.onClick,
         shapes = IconButtonDefaults.shapes(),
         modifier =
             Modifier
@@ -250,10 +239,16 @@ private fun IconButton(actionButton: ActionButton) {
                         IconButtonDefaults.IconButtonWidthOption.Wide
                     )
                 )
+                .focusProperties { canFocus = false }
                 .clearAndSetSemantics {}, // semantics set in IconButton
+        enabled = actionButton.enabled,
+        // Because buttons could appear, disappear or change positions, reset the interaction source
+        // to prevent highlight the wrong button.
+        interactionSource = remember(actionButton) { MutableInteractionSource() },
         colors = IconButtonDefaults.filledIconButtonColors(
-            disabledContainerColor = targetContainerColor,
-            disabledContentColor = targetContentColor,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surface,
         ),
     ) {
         Icon(
