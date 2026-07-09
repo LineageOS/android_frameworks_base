@@ -623,16 +623,17 @@ internal class MutableSceneTransitionLayoutStateImpl(
     val motionScheme: MotionScheme
         get() = uiDelegate().motionScheme
 
-    internal fun checkThread() {
+    internal fun checkThread(cause: Throwable? = null) {
         val current = Thread.currentThread()
         if (current !== creationThread) {
-            error(
+            throw IllegalStateException(
                 """
                     Only the original thread that created a SceneTransitionLayoutState can mutate it
                       Expected: ${creationThread.name}
                       Current: ${current.name}
                 """
-                    .trimIndent()
+                    .trimIndent(),
+                cause,
             )
         }
     }
@@ -711,6 +712,10 @@ internal class MutableSceneTransitionLayoutStateImpl(
         // before even starting the transition.
         prepareTransitionBeforeStarting(transition)
 
+        // If running the transition somehow throws, we catch the throwable and pass it to
+        // checkThread() so that we don't lose that exception if we somehow ended up in a different
+        // thread because of that exception.
+        var thrown: Throwable? = null
         try {
             // Add the transition to the list of [transitionStates].
             addTransitionToTransitionStates(transition, chain)
@@ -718,7 +723,11 @@ internal class MutableSceneTransitionLayoutStateImpl(
             // Run the transition until it is finished.
             // We call onTransitionStart() only when the transition is ready.
             transition.runInternal(onTransitionReady = { onTransitionStart(transition) })
+        } catch (t: Throwable) {
+            thrown = t
+            throw t
         } finally {
+            checkThread(thrown)
             finishTransition(transition)
             onTransitionEnd(transition)
         }
