@@ -76,7 +76,8 @@ public class InstallRestrictionFragment extends DialogFragment {
         // There is no root view here. Ok to pass null view root
         @SuppressWarnings("InflateParams")
         View dialogView = getLayoutInflater().inflate(
-                UiUtil.getInstallationLayoutResId(requireContext()), null);
+                UiUtil.getInstallationLayoutResId(requireContext(),
+                        /* isRegisteredAppStoreUI */ false), null);
         TextView customMessage = dialogView.requireViewById(R.id.custom_message);
         customMessage.setText(message);
         customMessage.setVisibility(View.VISIBLE);
