@@ -74,6 +74,7 @@ import com.android.internal.policy.IKeyguardStateCallback;
 import com.android.internal.policy.KeyguardState;
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.mediator.ScreenOnCoordinator;
+import com.android.systemui.Flags;
 import com.android.systemui.application.SystemUIApplication;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -612,6 +613,9 @@ public class KeyguardService extends Service {
             mKeyguardViewMediator.onSystemReady();
             if (SceneContainerFlag.isEnabled()) {
                 mWindowManagerLockscreenVisibilityManager.get().onKeyguardServiceSystemReady();
+                if (Flags.userPresentBroadcast()) {
+                    mKeyguardInteractor.setSystemReady(true);
+                }
             }
             Trace.endSection();
         }

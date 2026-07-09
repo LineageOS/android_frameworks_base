@@ -24,11 +24,16 @@ import android.os.UserManager
 import com.android.internal.annotations.GuardedBy
 import com.android.internal.widget.LockPatternUtils
 import com.android.systemui.CoreStartable
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import com.android.systemui.util.kotlin.pairwise
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -44,6 +49,9 @@ constructor(
     private val selectedUserInteractor: SelectedUserInteractor,
     private val lockPatternUtils: LockPatternUtils,
     private val userManager: UserManager,
+    private val powerInteractor: PowerInteractor,
+    private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
+    private val keyguardInteractor: KeyguardInteractor,
 ) : CoreStartable {
 
     private val lock = Any()
@@ -60,6 +68,30 @@ constructor(
                 }
             }
         }
+
+        if (Flags.userPresentBroadcast()) {
+            backgroundScope.launch {
+                powerInteractor.isAwake.collect { isAwake ->
+                    if (isAwake) {
+                        checkAndSendUserPresent()
+                    }
+                }
+            }
+
+            backgroundScope.launch {
+                deviceProvisioningInteractor.isDeviceProvisioned.pairwise().collect {
+                    (wasProvisioned, isDeviceProvisioned) ->
+                    if (!wasProvisioned && isDeviceProvisioned
+                        && keyguardInteractor.isSystemReady.value) {
+                        sendUserPresentBroadcast()
+                    }
+                }
+            }
+
+            backgroundScope.launch {
+                keyguardInteractor.isSystemReady.collect { checkAndSendUserPresent() }
+            }
+        }
     }
 
     override fun onBootCompleted() {
@@ -70,6 +102,23 @@ constructor(
             }
         }
         backgroundScope.launch { sendUserPresentBroadcast() }
+    }
+
+    private fun shouldWaitForProvisioning(userId: Int): Boolean {
+        return !deviceProvisioningInteractor.isDeviceProvisioned() &&
+            !lockPatternUtils.isSecure(userId)
+    }
+
+    private fun checkAndSendUserPresent() {
+        if (!keyguardInteractor.isSystemReady.value) {
+            return
+        }
+        val userId = selectedUserInteractor.getSelectedUserId()
+        if (lockPatternUtils.isLockScreenDisabled(userId)) {
+            sendUserPresentBroadcast()
+        } else if (shouldWaitForProvisioning(userId)) {
+            lockPatternUtils.userPresent(userId)
+        }
     }
 
     private fun sendUserPresentBroadcast() {
