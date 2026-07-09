@@ -21,8 +21,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.apps.apppicker.appPickerInteractor
-import com.android.systemui.apps.apppicker.fakeAppShortcutsRepository
 import com.android.systemui.apps.apppicker.shared.model.ComponentName
+import com.android.systemui.apps.data.fakeAppShortcutsRepository
 import com.android.systemui.apps.data.repository.createLauncherInfo
 import com.android.systemui.apps.data.repository.fakeUserVisibleAppsRepository
 import com.android.systemui.apps.shared.model.AppShortcutModel as SharedAppShortcutModel

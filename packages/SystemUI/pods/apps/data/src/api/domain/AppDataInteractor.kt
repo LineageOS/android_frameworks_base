@@ -19,33 +19,20 @@ package com.android.systemui.apps.data.domain
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Drawable
-import com.android.systemui.apps.data.repository.AppShortcutsRepository
-import com.android.systemui.apps.data.repository.UserVisibleAppsRepository
-import com.android.systemui.dagger.SysUISingleton
-import javax.inject.Inject
+import com.android.systemui.apps.shared.model.AppShortcutModel
+import com.android.systemui.apps.shared.model.UserVisibleAppModel
+import kotlinx.coroutines.flow.Flow
 
-@SysUISingleton
-class AppDataInteractor
-@Inject
-constructor(
-    private val userVisibleAppsRepository: UserVisibleAppsRepository,
-    private val appShortcutsRepository: AppShortcutsRepository,
-) {
-    val apps = userVisibleAppsRepository.userVisibleApps
-    val shortcuts = appShortcutsRepository.appShortcuts
+interface AppDataInteractor {
+    val apps: Flow<List<UserVisibleAppModel>>
+    val shortcuts: Flow<List<AppShortcutModel>>
 
     /** Loads the shortcut icon. */
-    suspend fun loadShortcutIcon(shortcutInfo: ShortcutInfo): Drawable? {
-        return appShortcutsRepository.loadShortcutIcon(shortcutInfo)
-    }
+    suspend fun loadShortcutIcon(shortcutInfo: ShortcutInfo): Drawable?
 
     /** Loads the app activity icon on a background thread. */
-    suspend fun loadAppIcon(launcherActivityInfo: LauncherActivityInfo): Drawable? {
-        return userVisibleAppsRepository.loadAppIcon(launcherActivityInfo)
-    }
+    suspend fun loadAppIcon(launcherActivityInfo: LauncherActivityInfo): Drawable?
 
     /** Loads the launcher activity label. */
-    suspend fun loadLabel(launcherActivityInfo: LauncherActivityInfo): CharSequence? {
-        return userVisibleAppsRepository.loadLabel(launcherActivityInfo)
-    }
+    suspend fun loadLabel(launcherActivityInfo: LauncherActivityInfo): CharSequence?
 }

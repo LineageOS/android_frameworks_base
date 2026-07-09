@@ -20,20 +20,9 @@ import com.android.systemui.apps.apppicker.domain.AppPickerInteractor
 import com.android.systemui.apps.apppicker.shared.model.ComponentName
 import com.android.systemui.apps.apppicker.ui.viewmodel.AppPickerViewModel
 import com.android.systemui.apps.apppicker.ui.viewmodel.AppShortcutListViewModel
-import com.android.systemui.apps.data.domain.AppDataInteractor
-import com.android.systemui.apps.data.repository.FakeAppShortcutsRepository
-import com.android.systemui.apps.data.repository.fakeUserVisibleAppsRepository
+import com.android.systemui.apps.data.appDataInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
-
-val Kosmos.fakeAppShortcutsRepository by Kosmos.Fixture { FakeAppShortcutsRepository() }
-
-val Kosmos.appDataInteractor by Kosmos.Fixture {
-    AppDataInteractor(
-        userVisibleAppsRepository = fakeUserVisibleAppsRepository,
-        appShortcutsRepository = fakeAppShortcutsRepository,
-    )
-}
 
 val Kosmos.appPickerInteractor by Kosmos.Fixture {
     AppPickerInteractor(appDataInteractor = appDataInteractor, scope = testScope.backgroundScope)
