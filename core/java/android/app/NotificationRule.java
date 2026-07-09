@@ -1819,6 +1819,39 @@ public final class NotificationRule implements Parcelable {
             return updated;
         }
 
+        /**
+         * For a newly-added profile, potentially add the profile to the list of users this filter
+         * pertains to, if it was previously restored.
+         * @return whether the filter was modified.
+         */
+        @Hide
+        public boolean maybeRestoreUserInfo(@UserIdInt int addedUser, @UserIdInt int ruleUser,
+                Context context) {
+            UserManager um = context.getSystemService(UserManager.class);
+            int userType = userTypeForId(addedUser, ruleUser, um);
+            if (userType < 0) {
+                // invalid or unknown
+                return false;
+            }
+
+            // If the list of users was previously empty (which means the rule applies to all users)
+            // then if a profile is added, we'll need to add the rule user to the list of user IDs
+            // as well to ensure it continues to apply to the parent user.
+            // Note that we should in theory never end up in this situation, as it would mean the
+            // backed-up state had *only* the profile user in mUsers, and there is no way for
+            // a user to configure a rule to apply only to the profile and not the full (parent)
+            // user. This is just an extra safety check to avoid creating an invalid state.
+            boolean wasEmpty = mUsers.isEmpty();
+            if (mRestoredUnknownUsers.remove(Integer.valueOf(userType))) {
+                if (wasEmpty) {
+                    mUsers.add(UserHandle.of(ruleUser));
+                }
+                mUsers.add(UserHandle.of(addedUser));
+                return true;
+            }
+            return false;
+        }
+
         private long getCreationTime() {
             return mCreationTime;
         }

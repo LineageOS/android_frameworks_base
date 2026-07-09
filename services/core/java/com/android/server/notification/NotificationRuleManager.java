@@ -918,8 +918,10 @@ public class NotificationRuleManager {
 
     /**
      * Adds system/NAS rules for the given user.
+     *
+     * @return whether system rules were added.
      */
-    void onUserAdded(@UserIdInt int user) {
+    boolean onUserAdded(@UserIdInt int user) {
         int potentialParent = mUmInternal.getProfileParentId(user);
         if (potentialParent == user) {
             synchronized (mLock) {
@@ -928,7 +930,44 @@ public class NotificationRuleManager {
                 rulesForUser.addAll(getDefaultSystemRules(user));
                 mNotificationRules.put(user, rulesForUser);
             }
+            return true;
         }
+        return false;
+    }
+
+    /**
+     * Potentially updates rules when a profile user is added. If the profile's parent has any
+     * restored rules that referred to a then-not-yet-existent profile, restore it to the actual
+     * user list.
+     * @return a list of changed rules, in the form of (user ID, rule) pairs.
+     */
+    List<Pair<Integer, NotificationRule>> onProfileUserAdded(@UserIdInt int profileUser) {
+        List<Pair<Integer, NotificationRule>> updatedRules = new ArrayList<>();
+        int parent = mUmInternal.getProfileParentId(profileUser);
+        if (parent == profileUser) {
+            // not actually a profile; shouldn't have called this method, but check to be safe.
+            return updatedRules;
+        }
+
+        // Added profile: determine if any of the parent's rules refer to the profile and
+        // update if so.
+        UserInfo info = mUmInternal.getUserInfo(profileUser);
+        if (info != null && info.isManagedProfile()) {
+            synchronized (mLock) {
+                for (NotificationRule rule : mNotificationRules.getOrDefault(parent,
+                        new ArrayList<>())) {
+                    if (rule.getFilters().isEmpty()) {
+                        continue;
+                    }
+                    boolean updated = rule.getFilters().getFirst().maybeRestoreUserInfo(profileUser,
+                            parent, mContext);
+                    if (updated) {
+                        updatedRules.add(Pair.create(parent, rule));
+                    }
+                }
+            }
+        }
+        return updatedRules;
     }
 
     /**
