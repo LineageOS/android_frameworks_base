@@ -20,6 +20,4 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="recents_quick_scrub_onboarding" msgid="2452671841151577157">"Dra til venstre for å bytte app raskt"</string>
-    <string name="dual_shade_educational_tooltip_notifs" msgid="6543179539438220549">"Sveip fra øverst til høyre for å åpne varsler"</string>
-    <string name="dual_shade_educational_tooltip_qs" msgid="5760503283520058116">"Sveip fra øverst til venstre for å åpne hurtiginnstillingene"</string>
 </resources>

@@ -20,6 +20,4 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="recents_quick_scrub_onboarding" msgid="2452671841151577157">"Arrastra a la izquierda para cambiar de app rápidamente"</string>
-    <string name="dual_shade_educational_tooltip_notifs" msgid="6543179539438220549">"Desliza desde la parte superior derecha para abrir las notificaciones"</string>
-    <string name="dual_shade_educational_tooltip_qs" msgid="5760503283520058116">"Desliza el dedo desde la parte superior izquierda para abrir la Configuración rápida"</string>
 </resources>

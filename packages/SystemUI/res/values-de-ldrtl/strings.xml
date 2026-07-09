@@ -20,6 +20,4 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="recents_quick_scrub_onboarding" msgid="2452671841151577157">"Zum schnellen Wechseln der Apps nach links ziehen"</string>
-    <string name="dual_shade_educational_tooltip_notifs" msgid="6543179539438220549">"Zum Öffnen von Benachrichtigungen von rechts oben nach unten wischen"</string>
-    <string name="dual_shade_educational_tooltip_qs" msgid="5760503283520058116">"Zum Öffnen der Schnelleinstellungen von links oben nach unten wischen"</string>
 </resources>
