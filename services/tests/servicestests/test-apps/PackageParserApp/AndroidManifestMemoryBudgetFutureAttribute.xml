@@ -14,14 +14,13 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     package="com.android.servicestests.apps.packageparserapp">
     <application>
         <!-- Catch-all baseline budget for background state.
              Older devices should fall back to this budget. -->
         <memory-budget
-            androidprv:maxMb="200"
-            androidprv:state="background" />
+            android:maxMb="200"
+            android:state="background" />
 
         <!-- Proposed future budget for background state using a future attribute.
              We use 'android:enabled' here to simulate a future attribute.
@@ -34,8 +33,8 @@
              If they don't ignore it, this element will override the baseline budget
              due to the "last-one-wins" rule (same state). -->
         <memory-budget
-            androidprv:maxMb="100"
-            androidprv:state="background"
+            android:maxMb="100"
+            android:state="background"
             android:enabled="true" />
     </application>
 </manifest>

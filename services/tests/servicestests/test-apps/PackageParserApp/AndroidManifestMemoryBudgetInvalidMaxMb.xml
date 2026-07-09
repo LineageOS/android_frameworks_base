@@ -14,9 +14,8 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     package="com.android.servicestests.apps.packageparserapp">
     <application>
-        <memory-budget androidprv:maxMb="0" />
+        <memory-budget android:maxMb="0" />
     </application>
 </manifest>

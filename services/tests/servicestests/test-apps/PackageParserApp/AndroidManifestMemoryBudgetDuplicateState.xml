@@ -14,14 +14,13 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     package="com.android.servicestests.apps.packageparserapp">
     <application>
         <memory-budget
-            androidprv:maxMb="100"
-            androidprv:state="foreground" />
+            android:maxMb="100"
+            android:state="foreground" />
         <memory-budget
-            androidprv:maxMb="200"
-            androidprv:state="foreground" />
+            android:maxMb="200"
+            android:state="foreground" />
     </application>
 </manifest>
