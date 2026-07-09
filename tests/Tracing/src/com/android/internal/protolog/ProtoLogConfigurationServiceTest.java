@@ -122,6 +122,7 @@ public class ProtoLogConfigurationServiceTest {
     ArgumentCaptor<IBinder.DeathRecipient> mSecondDeathRecipientArgumentCaptor;
 
     private File mViewerConfigFile;
+    private List<String> mTrustedPaths;
 
     public ProtoLogConfigurationServiceTest() throws IOException {
     }
@@ -132,12 +133,13 @@ public class ProtoLogConfigurationServiceTest {
         Mockito.when(mSecondMockClient.asBinder()).thenReturn(mSecondMockClientBinder);
 
         try {
-            mViewerConfigFile = File.createTempFile("viewer-config", ".pb");
+            mViewerConfigFile = File.createTempFile("viewer-config", ".protolog.pb");
             try (var fos = new FileOutputStream(mViewerConfigFile);
                     BufferedOutputStream bos = new BufferedOutputStream(fos)) {
 
                 bos.write(VIEWER_CONFIG.toByteArray());
             }
+            mTrustedPaths = List.of(mViewerConfigFile.getCanonicalFile().getParent() + "/");
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -159,7 +161,9 @@ public class ProtoLogConfigurationServiceTest {
     @Test
     public void willDumpViewerConfigOnlyOnceOnTraceStop()
             throws RemoteException, InvalidProtocolBufferException {
-        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl();
+        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl(
+                ProtoLog.getSharedSingleInstanceDataSource(),
+                mTrustedPaths);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };
@@ -200,7 +204,10 @@ public class ProtoLogConfigurationServiceTest {
             throws RemoteException, FileNotFoundException {
         final ProtoLogConfigurationServiceImpl.ViewerConfigFileTracer tracer =
                 Mockito.mock(ProtoLogConfigurationServiceImpl.ViewerConfigFileTracer.class);
-        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl(tracer);
+        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl(
+                ProtoLog.getSharedSingleInstanceDataSource(),
+                tracer,
+                mTrustedPaths);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };

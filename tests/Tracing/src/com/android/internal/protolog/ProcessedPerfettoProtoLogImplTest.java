@@ -97,7 +97,10 @@ import java.util.stream.Collectors;
 @RunWith(JUnit4.class)
 public class ProcessedPerfettoProtoLogImplTest {
     private static final String TEST_PROTOLOG_DATASOURCE_NAME = getTestDsName();
-    private static final String MOCK_VIEWER_CONFIG_FILE = "my/mock/viewer/config/file.pb";
+    private static final String MOCK_VIEWER_CONFIG_FILE = "my/mock/viewer/config/file.protolog.pb";
+    private static final List<String> TRUSTED_PATHS = List.of(
+            new File("my/mock/viewer/config").getAbsolutePath() + "/"
+    );
     private final File mTracingDirectory = InstrumentationRegistry.getInstrumentation()
             .getTargetContext().getFilesDir();
 
@@ -190,7 +193,7 @@ public class ProcessedPerfettoProtoLogImplTest {
             });
         };
         sProtoLogConfigurationService =
-                new ProtoLogConfigurationServiceImpl(sTestDataSource, tracer);
+                new ProtoLogConfigurationServiceImpl(sTestDataSource, tracer, TRUSTED_PATHS);
         DataSourceParams params =
                 new DataSourceParams.Builder()
                         .setBufferExhaustedPolicy(
@@ -1176,7 +1179,7 @@ public class ProcessedPerfettoProtoLogImplTest {
                 return new AutoClosableProtoInputStream(sViewerConfigBuilder.build().toByteArray());
             });
         };
-        return new ProtoLogConfigurationServiceImpl(dataSource, tracer);
+        return new ProtoLogConfigurationServiceImpl(dataSource, tracer, TRUSTED_PATHS);
     }
 
     @Test
