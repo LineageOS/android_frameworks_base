@@ -117,6 +117,7 @@ message SecureSettingsProto {
         optional SettingProto accessibility_magnification_follow_keyboard_enabled = 68 [ (android.privacy).dest = DEST_AUTOMATIC ];
         optional SettingProto accessibility_top_row_key_targets = 69 [ (android.privacy).dest = DEST_AUTOMATIC ];
         optional SettingProto accessibility_quick_access_targets = 70 [ (android.privacy).dest = DEST_AUTOMATIC ];
+        optional SettingProto accessibility_magnification_panel_button_enabled = 71 [ (android.privacy).dest = DEST_AUTOMATIC ];
     }
     optional Accessibility accessibility = 2;
 
