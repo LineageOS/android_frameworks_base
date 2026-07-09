@@ -47,6 +47,7 @@ import static android.view.Display.STATE_OFF;
 import static android.view.KeyEvent.KEYCODE_BACK;
 import static android.view.KeyEvent.KEYCODE_HOME;
 import static android.view.KeyEvent.KEYCODE_POWER;
+import static android.view.KeyEvent.KEYCODE_STEM_CROWN;
 import static android.view.KeyEvent.KEYCODE_STEM_PRIMARY;
 import static android.view.KeyEvent.KEYCODE_STYLUS_BUTTON_TAIL;
 import static android.view.KeyEvent.KEYCODE_UNKNOWN;
@@ -82,6 +83,7 @@ import static android.view.WindowManagerPolicyConstants.EXTRA_FROM_BRIGHTNESS_KE
 import static android.view.WindowManagerPolicyConstants.PRESENCE_INTERNAL;
 import static android.view.contentprotection.flags.Flags.createAccessibilityOverlayAppOpEnabled;
 
+import static com.android.hardware.input.Flags.enableNew27q2Keycodes;
 import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_DISPLAY_SWITCH;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_UNKNOWN;
@@ -102,6 +104,7 @@ import static com.android.server.policy.SingleKeyGestureEvent.ACTION_START;
 import static com.android.server.policy.SingleKeyGestureEvent.SINGLE_KEY_GESTURE_TYPE_LONG_PRESS;
 import static com.android.server.policy.SingleKeyGestureEvent.SINGLE_KEY_GESTURE_TYPE_PRESS;
 import static com.android.server.policy.SingleKeyGestureEvent.SINGLE_KEY_GESTURE_TYPE_VERY_LONG_PRESS;
+import static com.android.server.policy.WindowManagerPolicy.ACTION_PASS_TO_USER;
 import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.CAMERA_LENS_COVERED;
 import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.CAMERA_LENS_COVER_ABSENT;
 import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.CAMERA_LENS_UNCOVERED;
@@ -1109,7 +1112,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             }
         } else {
             // handled by another power key policy.
-            if (mSingleKeyGestureDetector.isKeyIntercepted(KEYCODE_POWER)) {
+            if (mSingleKeyGestureDetector.isKeyIntercepted(event.getKeyCode())) {
                 Slog.d(TAG, "Skip power key gesture for other policy has handled it.");
                 mSingleKeyGestureDetector.reset();
             }
@@ -3409,6 +3412,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     }
                 }
                 break;
+            case KeyEvent.KEYCODE_STEM_CROWN:
+                // Send to app if permitted.
+                return !prepareToSendSystemKeyToApplication(focusedToken, event);
             case KeyEvent.KEYCODE_STEM_PRIMARY:
                 if (prepareToSendSystemKeyToApplication(focusedToken, event)) {
                     // Send to app.
@@ -3508,7 +3514,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         boolean keyguardOn = keyguardOn();
         boolean canLaunchApp = isUserSetupComplete() && !keyguardOn;
         boolean isPowerKeyPressed = Arrays.stream(event.getKeycodes()).anyMatch(
-                (keycode) -> keycode == KeyEvent.KEYCODE_POWER);
+                (keycode) -> keycode == KeyEvent.KEYCODE_POWER
+                        || keycode == KeyEvent.KEYCODE_STEM_CROWN);
         if (complete && isPowerKeyPressed) {
             mPowerKeyHandled = true;
         }
@@ -3977,6 +3984,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             sendSystemKeyToStatusBarAsync(event);
             return true;
         }
+
+        if (keyCode == KEYCODE_STEM_CROWN) {
+            handleUnhandledSystemKey(event);
+            return true;
+        }
+
         return false;
     }
 
@@ -4454,6 +4467,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     /** {@inheritDoc} */
     @Override
     public int interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags) {
+        // Alternate STEM_CROWN to power key when 27Q2 keycodes flag is disabled.
+        if (event.getKeyCode() == KEYCODE_STEM_CROWN && !enableNew27q2Keycodes()) {
+            event = KeyEvent.obtain(
+                    event.getDownTime(), event.getEventTime(),
+                    event.getAction(), KeyEvent.KEYCODE_POWER,
+                    event.getRepeatCount(), event.getMetaState(),
+                    event.getDeviceId(), event.getScanCode(),
+                    event.getFlags(), event.getSource(), event.getDisplayId(), null);
+        }
+
         final int keyCode = event.getKeyCode();
         final boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
         boolean isWakeKey = (policyFlags & WindowManagerPolicyConstants.FLAG_WAKE) != 0
@@ -4464,7 +4487,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         // power keys. Power keys are handled later in the stack.
         final int eventDisplayId = event.getDisplayId();
         final boolean isPowerKeyCode = keyCode == KeyEvent.KEYCODE_POWER
-                    || keyCode == KeyEvent.KEYCODE_SLEEP || keyCode == KeyEvent.KEYCODE_WAKEUP;
+                    || keyCode == KeyEvent.KEYCODE_SLEEP || keyCode == KeyEvent.KEYCODE_WAKEUP
+                    || keyCode == KeyEvent.KEYCODE_STEM_CROWN;
         final int targetDisplayId = isPowerKeyCode || eventDisplayId != INVALID_DISPLAY
                 ? eventDisplayId : mTopFocusedDisplayId;
 
@@ -4962,6 +4986,38 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             case KeyEvent.KEYCODE_MACRO_4:
                 result &= ~ACTION_PASS_TO_USER;
                 break;
+
+            case KEYCODE_STEM_CROWN: {
+                notifyKeyGestureCompletedOnActionUp(event,
+                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_POWER);
+
+                // The wear crown key mirrors the behavior of KEYCODE_POWER except that it's
+                // allowed to pass to apps when enable_new_27q2_keycodes is enabled.
+                isWakeKey = false; // wake-up will be handled separately
+
+                if (down) {
+                    interceptPowerKeyDown(event, interactiveAndAwake, isKeyGestureTriggered);
+                }
+
+                boolean handled = mPowerKeyHandled;
+
+                if (!down) {
+                    interceptPowerKeyUp(event, canceled);
+                }
+
+                // prevent power key from forwarding to apps for both down and up events.
+                if (handled) {
+                    result &= ~ACTION_PASS_TO_USER;
+                    break;
+                }
+
+                if (down && event.getRepeatCount() == 0 && (result & ACTION_PASS_TO_USER) == 0) {
+                    // We've decided not to pass key to user at queueing stage. Make the gesture
+                    // executable.
+                    setDeferredKeyActionsExecutableAsync(keyCode, event.getDownTime());
+                }
+                break;
+            }
         }
 
         if (useHapticFeedback) {
@@ -4992,7 +5048,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     }
 
     private void handleKeyGesture(KeyEvent event, boolean interactive, int defaultDisplayState) {
-        if (event.getKeyCode() == KEYCODE_POWER && event.getAction() == KeyEvent.ACTION_DOWN) {
+        final int keyCode = event.getKeyCode();
+        if ((keyCode == KEYCODE_POWER || keyCode == KEYCODE_STEM_CROWN)
+                && event.getAction() == KeyEvent.ACTION_DOWN) {
             mPowerKeyHandled = handleCameraGesture(event, interactive);
             if (mPowerKeyHandled) {
                 // handled by camera gesture.
@@ -5570,7 +5628,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             int displayId, long eventTime, int keyCode, boolean isDown, int keyEventFlags) {
         if (mWindowWakeUpPolicy.wakeUpFromKey(
                 displayId, eventTime, keyCode, isDown, keyEventFlags)) {
-            final boolean keyCanLaunchHome = keyCode == KEYCODE_HOME || keyCode == KEYCODE_POWER;
+            final boolean keyCanLaunchHome = keyCode == KEYCODE_HOME || keyCode == KEYCODE_POWER
+                    || keyCode == KEYCODE_STEM_CROWN;
             // Start HOME with "reason" extra if sleeping for more than mWakeUpToLastStateTimeout
             if (shouldWakeUpWithHomeIntent() &&  keyCanLaunchHome) {
                 startDockOrHome(
