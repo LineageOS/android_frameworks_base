@@ -161,7 +161,10 @@ fun InteractiveTileContainer(
                 isClickable = isClickable,
                 onClick = onClick,
                 rippleRadius = tileState.decoration().rippleRadius,
-                modifier = Modifier.sysuiResTag("EditTileDecoration"),
+                modifier =
+                    Modifier.sysuiResTag("EditTileDecoration").graphicsLayer {
+                        this.alpha = decorationAlpha
+                    },
             ) {
                 Box(
                     Modifier.fillMaxSize()
@@ -184,7 +187,6 @@ fun InteractiveTileContainer(
                                 clipPath(path) { this@onDrawWithContent.drawContent() }
                             }
                         }
-                        .graphicsLayer { this.alpha = decorationAlpha }
                         .thenIf(tileState == Selected) {
                             Modifier.pointerHoverIcon(doubleArrowIcon)
                         }
@@ -265,14 +267,17 @@ fun StaticTileBadge(
         angle = { BADGE_ANGLE_RAD },
         offset = { offset },
         modifier =
-            modifier.sysuiResTag("EditTileDecoration").thenIf(QsEditModeFocusFixes.isEnabled) {
-                Modifier.focusProperties { canFocus = false }
-            },
+            modifier
+                .sysuiResTag("EditTileDecoration")
+                .graphicsLayer { this.alpha = alpha }
+                .thenIf(QsEditModeFocusFixes.isEnabled) {
+                    Modifier.focusProperties { canFocus = false }
+                },
         isClickable = enabled,
         onClick = onClick,
         rippleRadius = BadgeSize / 2,
     ) {
-        Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) {
+        Box(Modifier.fillMaxSize()) {
             val size = with(LocalDensity.current) { BadgeIconSize.toDp() }
             val primaryColor = MaterialTheme.colorScheme.primary
             Icon(
@@ -515,6 +520,7 @@ private object SelectionDefaults {
     @ReadOnlyComposable
     fun placeable(): VisibleDecoration {
         return VisibleDecoration(
+            alpha = 0f,
             iconAlpha = 0f,
             borderAlpha = 1f,
             color = MaterialTheme.colorScheme.primary,
