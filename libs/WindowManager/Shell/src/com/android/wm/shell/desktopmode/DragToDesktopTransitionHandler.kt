@@ -1158,7 +1158,7 @@ sealed class DragToDesktopTransitionHandler(
         // Reset the task's scale
         tx.setScale(sc, /* scaleX= */ 1F, /* scaleY= */ 1F)
         onTaskResizeAnimationListener.onAnimationStart(
-            state.draggedTaskId,
+            draggedTaskChange,
             tx,
             startAnimationBounds,
         )
@@ -1511,7 +1511,6 @@ constructor(
         )
 
         dragToDesktopStateListener?.onCommitToDesktopAnimationStart()
-
         SpringBoundsChangeAnimation(
                 draggedTaskChange,
                 startState,

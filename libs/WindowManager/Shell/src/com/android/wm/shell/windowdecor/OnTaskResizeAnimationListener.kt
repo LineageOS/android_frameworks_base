@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor
 import android.animation.PropertyValuesHolder
 import android.graphics.Rect
 import android.view.SurfaceControl
+import android.window.TransitionInfo
 import com.android.wm.shell.transition.Transitions.TransitionHandler
 
 /**
@@ -46,17 +47,11 @@ interface OnTaskResizeAnimationListener {
     /**
      * Notifies that a transition animation is about to be started with the given bounds.
      *
-     * @param taskId a task that's being animated.
+     * @param change transition change of the task that's being animated.
      * @param t a start animation [SurfaceControl.Transaction] to apply operations to.
      * @param bounds task bounds on the animation start.
-     * @param shouldShowVeil whether to show the solid resize veil.
      */
-    fun onAnimationStart(
-        taskId: Int,
-        t: SurfaceControl.Transaction,
-        bounds: Rect,
-        shouldShowVeil: Boolean = true,
-    )
+    fun onAnimationStart(change: TransitionInfo.Change, t: SurfaceControl.Transaction, bounds: Rect)
 
     /**
      * Notifies that a transition animation is expanding or shrinking the task to the given bounds.

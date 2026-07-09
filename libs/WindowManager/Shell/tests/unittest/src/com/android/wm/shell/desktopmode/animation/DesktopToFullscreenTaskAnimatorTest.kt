@@ -113,10 +113,9 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
 
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
-                taskId = eq(task.taskId),
+                change = eq(change),
                 t = eq(startTransaction),
                 bounds = eq(startBounds),
-                shouldShowVeil = eq(true),
             )
 
         animatorTestRule.advanceTimeBy(TO_FULLSCREEN_ANIMATION_DURATION_MS)
@@ -155,10 +154,9 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
 
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
-                taskId = eq(task.taskId),
+                change = eq(change),
                 t = eq(startTransaction),
                 bounds = eq(expectedStartBounds),
-                shouldShowVeil = eq(true),
             )
     }
 
@@ -231,10 +229,9 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
         // Verify that we don't show veil (shouldShowVeil = false)
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
-                taskId = eq(task.taskId),
+                change = eq(change),
                 t = eq(startTransaction),
                 bounds = eq(startBounds),
-                shouldShowVeil = eq(false),
             )
 
         // Verify that startTransaction hides the taskLeash (done by VeilLessResizeAnimationHelper)

@@ -89,10 +89,9 @@ class DesktopToFullscreenTaskAnimator(
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
         onTaskResizeAnimationListener?.onAnimationStart(
-            taskId = task.taskId,
+            change = change,
             t = startTransaction,
             bounds = startBounds,
-            shouldShowVeil = veilLessHelper == null,
         )
         startTransaction.apply()
 
