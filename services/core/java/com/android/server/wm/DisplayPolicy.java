@@ -2505,7 +2505,10 @@ public class DisplayPolicy {
         }
         final InsetsSourceProvider provider = swipeTarget.getControllableInsetProvider();
         final InsetsControlTarget controlTarget = provider != null
-                ? provider.getControlTarget() : null;
+                ? provider.getFakeControlTarget() != null
+                        ? provider.getFakeControlTarget()
+                        : provider.getControlTarget()
+                : null;
 
         if (controlTarget == null || controlTarget == getNotificationShade()) {
             // No transient mode on lockscreen (in notification shade window).
