@@ -437,4 +437,39 @@ public abstract class DevicePolicyManagerInternal {
      * @return true if USB_DATA_SIGNALING is enabled, false otherwise.
      */
     public abstract boolean isUsbDataSignalingEnabled();
+
+    /**
+     * Interface for pulling Advanced Security Telemetry events from a local source.
+     */
+    public interface AdvancedSecurityTelemetrySource {
+        /**
+         * Returns a list of available security telemetry events, or an empty list if none
+         * are ready or disabled.
+         */
+        @NonNull
+        // TODO(b/532837736): Update return type to List<AdvancedSecurityTelemetryEvent>
+        // once event models are added.
+        List<Object> getTelemetryEvents();
+    }
+
+    /**
+     * Types of telemetry sources that can be registered with
+     * {@link #registerAdvancedSecurityTelemetrySource}.
+     */
+    public enum AdvancedSecurityTelemetrySourceType {
+        /** Advanced Security Telemetry specific security logs. */
+        SECURITY_LOGS,
+        /** Advanced Security Telemetry specific network logs. */
+        NETWORK_LOGS
+    }
+
+    /**
+     * Registers a callback for pulling Advanced Security Telemetry events.
+     *
+     * @param type the type of telemetry source being registered
+     * @param telemetrySource the callback to register, or null to unregister
+     */
+    public abstract void registerAdvancedSecurityTelemetrySource(
+            @NonNull AdvancedSecurityTelemetrySourceType type,
+            @Nullable AdvancedSecurityTelemetrySource telemetrySource);
 }
