@@ -317,15 +317,14 @@ public class FocusTransitionObserver {
 
     private void notifyFocusedDisplayChanged() {
         notifyFocusedDisplayChangedToRemote();
+        final int focusedDisplayId = mFocusedDisplayId;
         ProtoLog.v(
                 ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
                 "%s: Notifying local listeners of display focus change: displayId=%d",
                 TAG,
-                mFocusedDisplayId);
+                focusedDisplayId);
         mLocalListeners.forEach((listener, executor) ->
-                executor.execute(() -> {
-                    listener.onFocusedDisplayChanged(mFocusedDisplayId);
-                }));
+                executor.execute(() -> listener.onFocusedDisplayChanged(focusedDisplayId)));
     }
 
     private void notifyFocusedDisplayChangedToRemote() {
