@@ -20,6 +20,9 @@ import android.app.WallpaperColors
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
+import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_GO_TO_APP
+import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_NONE
+import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_TRANSFER
 import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
 import android.os.UserHandle
@@ -27,7 +30,9 @@ import android.util.Log
 import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.R as SettingslibR
-import com.android.settingslib.media.LocalMediaManager
+import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTING
+import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTING_FAILED
+import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_GROUPING
 import com.android.settingslib.volume.data.repository.AudioSharingRepository
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -45,11 +50,13 @@ import com.android.systemui.media.dialog.data.repository.MediaNotificationReposi
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.data.repository.UserRestrictionsRepository
+import com.android.systemui.media.dialog.ui.model.ConnectionState
+import com.android.systemui.media.dialog.ui.model.DeviceClickAction
+import com.android.systemui.media.dialog.ui.model.GroupButtonState
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
 import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.media.dialog.ui.model.QuickAccessShelfButton
-import com.android.systemui.media.dialog.ui.model.SelectionAndGroupMemberState
 import com.android.systemui.media.dialog.ui.model.StopActionState
 import com.android.systemui.media.dialog.ui.model.UiMediaMetadata
 import com.android.systemui.monet.ColorScheme
@@ -272,7 +279,7 @@ constructor(
         return when (mediaSwitchingType) {
             MediaSwitchingType.OUTPUT ->
                 getOutputDeviceList(routerState, isGroupCollapsed, isVolumeRestricted)
-            MediaSwitchingType.INPUT -> getInputDeviceList(inputDevices)
+            MediaSwitchingType.INPUT -> getInputDeviceList(routerState, inputDevices)
             MediaSwitchingType.ALL ->
                 buildList {
                     add(
@@ -286,14 +293,17 @@ constructor(
                             titleResId = R.string.media_input_group_title
                         )
                     )
-                    addAll(getInputDeviceList(inputDevices))
+                    addAll(getInputDeviceList(routerState, inputDevices))
                 }
         }
     }
 
-    private fun getInputDeviceList(inputDevices: List<MediaDeviceModel>): List<MediaItem> {
+    private fun getInputDeviceList(
+        routerState: MediaRouterState,
+        inputDevices: List<MediaDeviceModel>,
+    ): List<MediaItem> {
         return inputDevices.map {
-            createMediaItem(it, isInputDevice = true, isVolumeRestricted = true)
+            createMediaItem(deviceModel = it, routerState = routerState, isVolumeRestricted = true)
         }
     }
 
@@ -323,10 +333,7 @@ constructor(
     ) {
         val selectedItems =
             mediaItems.filterIsInstance<MediaItem.DeviceMediaItem>().filter {
-                it.selectionAndGroupMemberState == SelectionAndGroupMemberState.SELECTED_NONE ||
-                    it.selectionAndGroupMemberState ==
-                        SelectionAndGroupMemberState.SELECTED_REMOVABLE ||
-                    it.selectionAndGroupMemberState == SelectionAndGroupMemberState.SELECTED_FIXED
+                it.connectionState == ConnectionState.CONNECTED
             }
         val hasGroupPlayback = selectedItems.size > 1
 
@@ -406,67 +413,154 @@ constructor(
     }
 
     private fun containsMutingExpectedDevice(devices: List<MediaDeviceModel>): Boolean =
-        devices.any { it.isMutingExpectedDevice }
+        devices.any {
+            it.isMutingExpectedDevice
+        }
+
+    private fun getDeviceStatusIcon(deviceModel: MediaDeviceModel): Int? =
+        if (deviceModel.state == STATE_CONNECTING_FAILED) {
+            R.drawable.media_output_status_failed
+        } else {
+            getDeviceStatusIconBasedOnSelectionBehavior(deviceModel)
+        }
+
+    private fun getDeviceStatusIconBasedOnSelectionBehavior(deviceModel: MediaDeviceModel): Int? =
+        when (deviceModel.selectionBehavior) {
+            SELECTION_BEHAVIOR_NONE -> R.drawable.media_output_status_failed
+            SELECTION_BEHAVIOR_GO_TO_APP -> R.drawable.media_output_status_help
+            else -> null
+        }
+
+    private fun getClickAction(deviceModel: MediaDeviceModel): DeviceClickAction {
+        if (deviceModel.state == STATE_CONNECTING_FAILED) {
+            return DeviceClickAction.Transfer
+        }
+        return when (deviceModel.selectionBehavior) {
+            SELECTION_BEHAVIOR_NONE -> DeviceClickAction.None
+            SELECTION_BEHAVIOR_TRANSFER -> DeviceClickAction.Transfer
+            SELECTION_BEHAVIOR_GO_TO_APP -> DeviceClickAction.GoToApp(deviceModel.id)
+            else -> DeviceClickAction.Transfer
+        }
+    }
+
+    private fun getSubtitle(deviceModel: MediaDeviceModel): String? {
+        return if (deviceModel.state == STATE_CONNECTING_FAILED) {
+            context.getString(R.string.media_output_dialog_connect_failed)
+        } else {
+            deviceModel.subtitle
+        }
+    }
+
+    private fun getGroupButtonState(
+        deviceModel: MediaDeviceModel,
+        hasGroupPlayback: Boolean,
+    ): GroupButtonState =
+        when {
+            deviceModel.isSelected && hasGroupPlayback && deviceModel.isDeselectable ->
+                GroupButtonState.REMOVE
+            !deviceModel.isSelected && deviceModel.isSelectable -> GroupButtonState.ADD
+            else -> GroupButtonState.NONE
+        }
 
     private fun isCurrentConnectedDeviceRemote(routerState: MediaRouterState): Boolean =
         routerState.currentConnectedDevice?.isRemote == true
+
+    private fun isAnyDeviceTransferring(devices: List<MediaDeviceModel>): Boolean = devices.any {
+        it.state == STATE_CONNECTING
+    }
 
     private fun getOutputMediaItemList(
         routerState: MediaRouterState,
         isVolumeRestricted: Boolean,
     ): List<MediaItem> {
         buildMediaItems(routerState)
-        val devices = routerState.deviceList
-        val isGroupingActive =
-            (devices.count { it.isSelected } > 1) || devices.any { it.isSelectable }
         return mediaOutputItemListProxy.createOutputMediaItemList {
             createMediaItem(
-                it,
-                isInputDevice = false,
+                deviceModel = it,
+                routerState = routerState,
                 isVolumeRestricted = isVolumeRestricted,
-                isGroupingActive = isGroupingActive,
             )
         }
     }
 
     private fun createMediaItem(
         deviceModel: MediaDeviceModel,
-        isInputDevice: Boolean = false,
+        routerState: MediaRouterState,
         isVolumeRestricted: Boolean,
-        isGroupingActive: Boolean = false,
     ): MediaItem.DeviceMediaItem {
-        // TODO: b/499022487 - Add Route Listing Preference (RLP) logic here.
-        val groupMemberState =
-            when {
-                !deviceModel.isSelected -> {
-                    if (deviceModel.isSelectable) {
-                        SelectionAndGroupMemberState.UNSELECTED_ADDABLE
-                    } else {
-                        SelectionAndGroupMemberState.UNSELECTED_FIXED
-                    }
-                }
-                !isGroupingActive -> SelectionAndGroupMemberState.SELECTED_NONE
-                deviceModel.isDeselectable -> SelectionAndGroupMemberState.SELECTED_REMOVABLE
-                else -> SelectionAndGroupMemberState.SELECTED_FIXED
+        val hasGroupPlayback = routerState.deviceList.count { it.isSelected } > 1
+        val isAnyTransferring = isAnyDeviceTransferring(routerState.deviceList)
+        val isMutingExpectedExist = containsMutingExpectedDevice(routerState.deviceList)
+        val isCurrentConnectedRemote = isCurrentConnectedDeviceRemote(routerState)
+        val currentConnectedDevice = routerState.currentConnectedDevice
+
+        val isSelected = deviceModel.isSelected
+        val isSingleConnectedDevice =
+            (deviceModel.id == currentConnectedDevice?.id) || (!hasGroupPlayback && isSelected)
+
+        var clickAction: DeviceClickAction = DeviceClickAction.None
+        var statusIconResId: Int? = null
+        var restrictVolumeAdjustment = isVolumeRestricted
+        var subtitle: String? = null
+        var connectionState = ConnectionState.DISCONNECTED
+        var groupButtonState = GroupButtonState.NONE
+        var isDisabled = false
+
+        if (isAnyTransferring) {
+            if (deviceModel.state == STATE_CONNECTING) {
+                connectionState = ConnectionState.CONNECTING
             }
+        } else {
+            if (deviceModel.isMutingExpectedDevice && !isCurrentConnectedRemote) {
+                connectionState = ConnectionState.CONNECTED
+                restrictVolumeAdjustment = true
+                clickAction = DeviceClickAction.Transfer
+            } else if (
+                isSingleConnectedDevice && isMutingExpectedExist && !isCurrentConnectedRemote
+            ) {
+                clickAction = DeviceClickAction.CancelMuteAwait
+            } else if (deviceModel.state == STATE_GROUPING) {
+                connectionState = ConnectionState.CONNECTING
+            } else {
+                subtitle = getSubtitle(deviceModel)
+
+                if (isSingleConnectedDevice || deviceModel.isSelected) {
+                    connectionState = ConnectionState.CONNECTED
+                } else { // disconnected
+                    statusIconResId = getDeviceStatusIcon(deviceModel)
+                    clickAction = getClickAction(deviceModel)
+                    isDisabled = clickAction == DeviceClickAction.None
+                }
+
+                groupButtonState = getGroupButtonState(deviceModel, hasGroupPlayback)
+            }
+        }
+
+        // TODO: b/522589810 - Add ongoingSessionStatus here.
+
+        if (deviceModel.isInputDevice) {
+            restrictVolumeAdjustment = true
+        }
 
         return MediaItem.DeviceMediaItem(
             id = deviceModel.id,
             title = deviceModel.name,
-            subtitle = null, // TODO: b/522130568 - Map appropriate subtitle from device state
+            subtitle = subtitle,
             icon = deviceModel.icon,
-            selectionAndGroupMemberState = groupMemberState,
-            isConnected = deviceModel.state == LocalMediaManager.MediaDeviceState.STATE_CONNECTED,
-            isInputDevice = isInputDevice,
+            connectionState = connectionState,
+            groupButtonState = groupButtonState,
+            isInputDevice = deviceModel.isInputDevice,
             isMutingExpectedDevice = deviceModel.isMutingExpectedDevice,
+            statusIconResId = statusIconResId,
+            clickAction = clickAction,
+            isDisabled = isDisabled,
             currentVolume = deviceModel.currentVolume,
             maxVolume = deviceModel.maxVolume,
-            isVolumeControlAllowed = !isVolumeRestricted,
+            isVolumeControlAllowed = !restrictVolumeAdjustment,
         )
     }
 
-    /** Initiates a connection to the specified device. */
-    fun connectDevice(deviceItem: MediaItem.DeviceMediaItem) {
+    fun transferOutput(deviceItem: MediaItem.DeviceMediaItem) {
         when {
             deviceItem.isInputDevice -> {
                 inputDeviceRepository?.selectDeviceById(deviceItem.id)
@@ -479,6 +573,11 @@ constructor(
                 enqueueOnActivatedScope { mediaRouterRepository.connectDevice(deviceItem.id) }
             }
         }
+    }
+
+    /** Triggers the navigation flow to launch the app-specific routing activity. */
+    fun onGoToAppClicked(routeId: String) {
+        // TODO: b/499025113 - Implement onGoToAppClicked when navigation events are integrated
     }
 
     /** Toggles the expansion state of the connected speakers group. */
@@ -495,7 +594,7 @@ constructor(
      * Cancels a pending switch to a new device and restores audio to the current one. Triggered
      * explicitly when the user clicks the cancel icon during a "Mute-Await" handshake.
      */
-    private fun cancelMuteAwaitConnection() {
+    fun cancelMuteAwaitConnection() {
         enqueueOnActivatedScope { mediaRouterRepository.cancelMuteAwaitConnection() }
         mediaOutputItemListProxy.removeMutingExpectedDevices()
     }
@@ -585,11 +684,6 @@ constructor(
             Log.w(TAG, "Failed to load app source icon for $packageName", e)
             null
         }
-    }
-
-    /** Selects a device for input routing by its unique ID. */
-    fun selectDeviceById(deviceId: String) {
-        inputDeviceRepository?.selectDeviceById(deviceId)
     }
 
     private fun launchBluetoothPairing() {

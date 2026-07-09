@@ -16,6 +16,7 @@
 
 package com.android.systemui.media.dialog.ui.viewmodel
 
+import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_TRANSFER
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -188,6 +189,7 @@ class MediaOutputItemListProxyTest : SysuiTestCase() {
             isSelected = isSelected,
             isSuggestedDevice = isSuggestedDevice,
             isMutingExpectedDevice = isMutingExpectedDevice,
+            selectionBehavior = SELECTION_BEHAVIOR_TRANSFER,
         )
     }
 
@@ -203,10 +205,9 @@ class MediaOutputItemListProxyTest : SysuiTestCase() {
             needToHandleMutingExpectedDevice = false,
         )
 
-        val mediaItems =
-            proxy.createOutputMediaItemList { model ->
-                MediaItem.DeviceMediaItem(id = model.id, title = model.name)
-            }
+        val mediaItems = proxy.createOutputMediaItemList { model ->
+            MediaItem.DeviceMediaItem(id = model.id, title = model.name)
+        }
 
         assertThat(mediaItems).hasSize(5)
 
