@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
@@ -49,6 +50,7 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsVie
 import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.util.kotlin.FlowDumperImpl
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import java.text.NumberFormat
 import javax.inject.Inject
@@ -67,7 +69,8 @@ constructor(
     kairosNetwork: KairosNetwork,
     private val notifCollection: CommonNotifCollection,
     private val activityStarter: ActivityStarter,
-) : HeadlineItemsAdapter {
+    dumpManager: DumpManager,
+) : HeadlineItemsAdapter, FlowDumperImpl(dumpManager) {
 
     private val ongoingChips: Flow<Sequence<HeadlineChipItemViewModel>> =
         combine(
@@ -87,15 +90,18 @@ constructor(
                     .flatMap { it.values.combine() }
             }
             .toColdConflatedFlow(kairosNetwork)
+            .dumpWhileCollecting("mediaChips")
 
     private val activeChips: Flow<List<HeadlineChipItemViewModel>> =
         combine(ongoingChips, mediaChips) { ongoing, media -> (ongoing + media).toList() }
 
     override val chips: Flow<List<HeadlineChipItemViewModel>> =
-        homeStatusBarVisibilityInteractor.canShowHeadline.flatMapLatestConflated { canShowHeadline
-            ->
-            if (canShowHeadline) activeChips else flowOf(emptyList())
-        }
+        homeStatusBarVisibilityInteractor.canShowHeadline
+            .dumpWhileCollecting("canShowHeadline")
+            .flatMapLatestConflated { canShowHeadline ->
+                if (canShowHeadline) activeChips else flowOf(emptyList())
+            }
+            .dumpWhileCollecting("chips")
 }
 
 private fun ongoingActivityChip(

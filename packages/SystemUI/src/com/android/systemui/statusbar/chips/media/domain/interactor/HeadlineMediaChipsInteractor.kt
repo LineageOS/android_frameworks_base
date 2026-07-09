@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.chips.media.domain.interactor
 
+import android.util.IndentingPrintWriter
 import com.android.internal.logging.InstanceId
 import com.android.systemui.KairosActivatable
 import com.android.systemui.animation.Expandable
@@ -23,6 +24,15 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.Printable
+import com.android.systemui.dump.util.PrintableRegistry
+import com.android.systemui.dump.util.asDumpable
+import com.android.systemui.dump.util.kairos.registerNestedPrintableState
+import com.android.systemui.dump.util.kairos.registerPrintableState
+import com.android.systemui.dump.util.printNested
+import com.android.systemui.dump.util.printSection
+import com.android.systemui.dump.util.println
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.ConflatedMutableEvents
@@ -31,6 +41,7 @@ import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.asyncEvent
 import com.android.systemui.kairos.buildSpec
+import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.emptyEvents
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.mapCheap
@@ -64,9 +75,15 @@ class HeadlineMediaChipsInteractor
 constructor(
     private val headsUpInteractor: HeadsUpNotificationInteractor,
     private val mediaInteractor: MediaInteractor,
+    dumpManager: DumpManager,
     @Background snapshotFlowBuilder: SnapshotFlowBuilder,
     @param:Main private val mainDispatcher: CoroutineDispatcher,
 ) : BaseKairosActivatableWithBuilder() {
+    private val printableRegistry =
+        PrintableRegistry().also {
+            dumpManager.registerNormalDumpable(this::class.simpleName!!, it.asDumpable())
+        }
+
     private val mediaSessions: Flow<Set<MediaSessionData>> =
         if (HeadlineUmo.isEnabled) {
             snapshotFlowBuilder
@@ -93,6 +110,7 @@ constructor(
         builder.buildIncremental {
             mediaSessions
                 .toState(emptySet())
+                .also { registerPrintableState(it, printableRegistry, "mediaSessions") }
                 // [mediaSessions] emits an entirely new list whenever anything changes.
                 // associateIncrementally will automatically coalesce updates to the same key.
                 .associateIncrementally(
@@ -105,6 +123,20 @@ constructor(
                 )
                 .applyStateful()
                 .applyLatestSpecForKey()
+                // Register to be dumped
+                .also { chipsById ->
+                    registerNestedPrintableState(
+                        chipsById.flattenStateIncrementally().map { interactorsByKey ->
+                            Printable {
+                                for ((key, interactor) in interactorsByKey) {
+                                    printNested("$key", interactor)
+                                }
+                            }
+                        },
+                        printableRegistry,
+                        "chipsById",
+                    )
+                }
         }
 
     private fun extractData(model: MediaSessionModel) =
@@ -118,7 +150,7 @@ constructor(
     private fun BuildScope.activeMediaSession(
         key: InstanceId,
         session: State<MediaSessionData>,
-    ): State<MediaChipInteractor> {
+    ): State<MediaChipInteractorImpl> {
         // Emits when a heads-up alert is requested.
         val hunShowEvents = ConflatedMutableEvents<Unit>()
         // Emits when the heads-up alert disappears (see below).
@@ -138,7 +170,9 @@ constructor(
                 }
                 // switch-in the completion event for the current alert, if present
                 .switchEvents()
-        return session.map { MediaChipInteractorImpl(it, hunShowEvents) }
+        return session.combine(hunVisible) { session, hunShowing ->
+            MediaChipInteractorImpl(session, hunShowEvents, hunShowing)
+        }
     }
 
     private suspend fun showMediaAlert(sessionId: InstanceId) {
@@ -158,13 +192,13 @@ constructor(
 
     /** Interactor for an individual media chip in the Headline. */
     interface MediaChipInteractor {
-        /** @see com.android.systemui.media.remedia.domain.model.MediaSessionModel.key */
+        /** @see MediaSessionModel.key */
         val sessionId: InstanceId
-        /** @see com.android.systemui.media.remedia.domain.model.MediaSessionModel.appIconModel */
+        /** @see MediaSessionModel.appIconModel */
         val appIconModel: MediaAppIconModel
-        /** @see com.android.systemui.media.remedia.domain.model.MediaSessionModel.background */
+        /** @see MediaSessionModel.background */
         val background: Icon?
-        /** @see com.android.systemui.media.remedia.domain.model.MediaSessionModel.state */
+        /** @see MediaSessionModel.state */
         val state: MediaSessionState
 
         /** Shows a media heads-up alert. */
@@ -177,8 +211,8 @@ constructor(
     private inner class MediaChipInteractorImpl(
         private val session: MediaSessionData,
         private val hunEvents: ConflatedMutableEvents<Unit>,
-    ) : MediaChipInteractor {
-
+        private val headsUpShowing: Boolean,
+    ) : MediaChipInteractor, Printable {
         override val sessionId: InstanceId
             get() = session.id
 
@@ -201,6 +235,13 @@ constructor(
                 ?.onClick
                 ?.invoke(expandable)
         }
+
+        override fun IndentingPrintWriter.print() {
+            printSection("MediaChipInteractorImpl") {
+                println("session", session)
+                println("headsUpShowing", headsUpShowing)
+            }
+        }
     }
 
     @dagger.Module
@@ -212,10 +253,7 @@ constructor(
 private val HeadsUpRowInteractor.isShowing: Flow<Boolean>
     get() = pinnedStatus.map { it != PinnedStatus.NotPinned }.distinctUntilChanged()
 
-/**
- * Subset of [MediaSessionModel][com.android.systemui.media.remedia.domain.model.MediaSessionModel]
- * used by headline media chips.
- */
+/** Subset of [MediaSessionModel][MediaSessionModel] used by headline media chips. */
 private data class MediaSessionData(
     val id: InstanceId,
     val background: Icon?,

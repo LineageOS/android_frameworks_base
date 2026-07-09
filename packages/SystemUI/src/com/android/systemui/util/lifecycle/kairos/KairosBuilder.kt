@@ -17,6 +17,11 @@
 package com.android.systemui.util.lifecycle.kairos
 
 import com.android.systemui.KairosActivatable
+import com.android.systemui.dump.util.Printable
+import com.android.systemui.dump.util.PrintableRegistry
+import com.android.systemui.dump.util.kairos.registerNestedPrintableState
+import com.android.systemui.dump.util.kairos.registerPrintableState
+import com.android.systemui.dump.util.printNested
 import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.BuildSpec
 import com.android.systemui.kairos.Events
@@ -27,6 +32,7 @@ import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.StateLoop
 import com.android.systemui.kairos.effect
+import com.android.systemui.kairos.map
 import com.android.systemui.kairos.toColdConflatedFlow
 import com.android.systemui.kairos.util.NameTag
 import com.android.systemui.kairos.util.nameTag
@@ -276,3 +282,59 @@ fun <T> KairosBuilder.buildStateFlow(
     sharingStarted: SharingStarted,
     initialValue: T,
 ): StateFlow<T> = buildColdConflatedFlow(spec).stateIn(scope, sharingStarted, initialValue)
+
+/**
+ * Like [KairosBuilder.buildState], but also registers the returned [State] with [registry], such
+ * that the current value is printed with the label [name] when registry is
+ * [printed][Printable.print].
+ *
+ * @see KairosBuilder.buildState
+ */
+fun <T> KairosBuilder.buildDumpableState(
+    registry: PrintableRegistry,
+    name: String,
+    block: BuildScope.() -> State<T>,
+): State<T> = buildState { block().also { registerPrintableState(it, registry, name) } }
+
+/**
+ * Like [KairosBuilder.buildIncremental], but also registers the returned [Incremental] with
+ * [registry], such that the current value is printed with the label [name] when registry is
+ * [printed][Printable.print].
+ *
+ * @see KairosBuilder.buildIncremental
+ */
+fun <K, V> KairosBuilder.buildDumpableIncremental(
+    registry: PrintableRegistry,
+    name: String,
+    block: BuildScope.() -> Incremental<K, V>,
+): Incremental<K, V> =
+    buildIncremental(name) { block().also { registerPrintableState(it, registry, name) } }
+
+/**
+ * Like [KairosBuilder.buildIncremental], but also registers the returned [Incremental] with
+ * [registry], such that the current value is printed with the label [name] when registry is
+ * [printed][Printable.print].
+ *
+ * @see KairosBuilder.buildIncremental
+ */
+fun <K, V : Printable> KairosBuilder.buildNestedDumpableIncremental(
+    registry: PrintableRegistry,
+    name: String,
+    keyToString: (K) -> String = { it.toString() },
+    block: BuildScope.() -> Incremental<K, V>,
+): Incremental<K, V> =
+    buildIncremental(name) {
+        block().also {
+            registerNestedPrintableState(
+                it.map { printableMap ->
+                    Printable {
+                        for ((key, printable) in printableMap) {
+                            printNested(keyToString(key), printable)
+                        }
+                    }
+                },
+                registry,
+                name,
+            )
+        }
+    }
