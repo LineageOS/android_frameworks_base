@@ -47,6 +47,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
@@ -1806,5 +1807,16 @@ public class StageCoordinatorTests extends ShellTestCase {
         assertThat(mainChange).isNotNull();
         assertEquals(WINDOWING_MODE_UNDEFINED, mainChange.getWindowingMode());
         assertThat(sideChange).isNull();
+    }
+
+    @Test
+    public void testIsSplitScreenVisibleOnDisplay() {
+        mMainStage.mVisible = true;
+        mSideStage.mVisible = true;
+        assertTrue(mStageCoordinator.isSplitScreenVisibleOnDisplay(DEFAULT_DISPLAY));
+        assertFalse(mStageCoordinator.isSplitScreenVisibleOnDisplay(DEFAULT_DISPLAY + 1));
+
+        mSideStage.mVisible = false;
+        assertFalse(mStageCoordinator.isSplitScreenVisibleOnDisplay(DEFAULT_DISPLAY));
     }
 }
