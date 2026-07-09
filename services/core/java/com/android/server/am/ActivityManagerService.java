@@ -333,6 +333,7 @@ import android.app.PendingIntent;
 import android.app.PendingIntentStats;
 import android.app.ProcessMemoryState;
 import android.app.ProfilerInfo;
+import android.app.RemoteServiceException;
 import android.app.ServiceStartNotAllowedException;
 import android.app.WaitResult;
 import android.app.assist.ActivityId;
@@ -4206,8 +4207,17 @@ public class ActivityManagerService extends IActivityManager.Stub
     void crashApplicationWithTypeWithExtrasLocked(int uid, int initialPid, String packageName,
             int userId, String message, boolean force, int exceptionTypeId,
             @Nullable Bundle extras, @SubReason int subReason) {
+        crashApplicationWithTypeWithExtrasLocked(
+                uid, initialPid, packageName, userId, message, force, exceptionTypeId, extras,
+                ApplicationExitInfo.REASON_CRASH, subReason);
+    }
+
+    @GuardedBy("this")
+    void crashApplicationWithTypeWithExtrasLocked(int uid, int initialPid, String packageName,
+            int userId, String message, boolean force, int exceptionTypeId,
+            @Nullable Bundle extras, int reason, @SubReason int subReason) {
         mAppErrors.scheduleAppCrashLocked(uid, initialPid, packageName, userId,
-                message, force, exceptionTypeId, extras, subReason);
+                message, force, exceptionTypeId, extras, reason, subReason);
     }
 
     /**
@@ -19698,6 +19708,70 @@ public class ActivityManagerService extends IActivityManager.Stub
         public boolean hasServiceBindingOrProviderUse(int uid, int clientUid) {
             synchronized (mGlobalLock) {
                 return hasServiceBindingOrProviderUseLocked(uid, clientUid);
+            }
+        }
+
+        @Override
+        public void crashApplication(int uid, int pid, @Nullable String packageName,
+                @NonNull String message, @ApplicationExitInfo.Reason int reason) {
+            if (pid <= 0) {
+                Preconditions.checkNotNull(packageName,
+                        "packageName is required when pid is 0 or less");
+            }
+            Preconditions.checkNotNull(message, "message");
+            if (!android.app.Flags.anomalyTreatmentsPlatform()) {
+                Slog.w(TAG, "crashApplication: Flag anomaly_treatments_platform is not enabled");
+                return;
+            }
+            final int subReason = (reason == ApplicationExitInfo.REASON_ANOMALY)
+                    ? ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC
+                    : ApplicationExitInfo.SUBREASON_UNKNOWN;
+            synchronized (mGlobalLock) {
+                crashApplicationWithTypeWithExtrasLocked(
+                        uid, pid, packageName, UserHandle.getUserId(uid), message,
+                        /* force= */ true,
+                        RemoteServiceException.AnomalyDetectedException.TYPE_ID, null,
+                        reason, subReason);
+            }
+        }
+
+        @Override
+        public void killApplication(int uid, int pid, @NonNull String message,
+                @ApplicationExitInfo.Reason int reason) {
+            Preconditions.checkNotNull(message, "message");
+            if (!android.app.Flags.anomalyTreatmentsPlatform()) {
+                Slog.w(TAG, "killApplication: Flag anomaly_treatments_platform is not enabled");
+                return;
+            }
+            final int subReason = (reason == ApplicationExitInfo.REASON_ANOMALY)
+                    ? ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC
+                    : ApplicationExitInfo.SUBREASON_UNKNOWN;
+            synchronized (mGlobalLock) {
+                if (pid <= 0) {
+                    final int appId = UserHandle.getAppId(uid);
+                    final int userId = UserHandle.getUserId(uid);
+                    synchronized (mProcLock) {
+                        mProcessList.killPackageProcessesLSP(null /* packageName */, appId, userId,
+                                PERSISTENT_PROC_ADJ, false /* callerWillRestart */,
+                                true /* allowRestart */, true /* doit */,
+                                true /* evenPersistent */, false /* setRemoved */,
+                                false /* uninstalling */,
+                                reason,
+                                subReason,
+                                message);
+                    }
+                } else {
+                    final ProcessRecord proc;
+                    synchronized (mPidsSelfLocked) {
+                        proc = mPidsSelfLocked.get(pid);
+                    }
+                    if (proc != null && proc.uid == uid) {
+                        proc.killLocked(message, reason, subReason, true);
+                    } else {
+                        Slog.w(TAG, "Cannot kill application (uid=" + uid + ", pid=" + pid
+                                + "): process not found or UID mismatch");
+                    }
+                }
             }
         }
     }

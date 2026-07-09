@@ -192,4 +192,18 @@ public class RemoteServiceException extends AndroidRuntimeException {
             super(msg);
         }
     }
+
+    /**
+     * Exception used to crash an app process when a resource anomaly is detected by the system
+     * attributed to that app process.
+     */
+    @Hide
+    public static class AnomalyDetectedException extends RemoteServiceException {
+        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
+        public static final int TYPE_ID = 10;
+
+        public AnomalyDetectedException(String msg) {
+            super(msg);
+        }
+    }
 }

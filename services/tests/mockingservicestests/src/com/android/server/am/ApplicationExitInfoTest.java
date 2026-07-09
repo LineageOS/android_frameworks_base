@@ -35,16 +35,23 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.app.ApplicationErrorReport;
 import android.app.ApplicationExitInfo;
+import android.app.RemoteServiceException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -53,6 +60,7 @@ import android.os.Debug;
 import android.os.FileUtils;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Message;
 import android.os.Process;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -65,6 +73,7 @@ import android.util.Pair;
 
 import com.android.internal.util.ArrayUtils;
 import com.android.server.LocalServices;
+import com.android.server.PackageWatchdog;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.MockUtils;
 import com.android.server.am.psc.PlatformCompatCache;
@@ -143,7 +152,15 @@ public class ApplicationExitInfoTest {
 
         mHandlerThread = new HandlerThread(TAG);
         mHandlerThread.start();
-        mHandler = new Handler(mHandlerThread.getLooper());
+        mHandler = new Handler(mHandlerThread.getLooper(), msg -> {
+            if (msg.what == ActivityManagerService.SHOW_ERROR_UI_MSG) {
+                if (mAms != null && mAms.mAppErrors != null) {
+                    mAms.mAppErrors.handleShowAppErrorUi(msg);
+                }
+                return true;
+            }
+            return false;
+        });
         mProcessList = spy(new ProcessList());
         ProcessList.sKillHandler = null;
         mAppExitInfoTracker = spy(new AppExitInfoTracker());
@@ -159,10 +176,19 @@ public class ApplicationExitInfoTest {
         setFieldValue(ProcessList.class, mProcessList, "mAppExitInfoTracker", mAppExitInfoTracker);
         mInjector = new TestInjector(mContext);
         mAms = new ActivityManagerService(mInjector, mServiceThreadRule.getThread());
+        AppErrors appErrors = spy(new AppErrors(mContext, mAms, mock(PackageWatchdog.class)));
+        doAnswer(invocation -> {
+            Message msg = invocation.getArgument(0);
+            AppErrorDialog.Data data = (AppErrorDialog.Data) msg.obj;
+            data.result.set(0);
+            return null;
+        }).when(appErrors).handleShowAppErrorUi(any());
+        setFieldValue(ActivityManagerService.class, mAms, "mAppErrors", appErrors);
         mAms.mActivityTaskManager = new ActivityTaskManagerService(mContext);
         mAms.mActivityTaskManager.initialize(null, null, mAms.mProcessStateController,
                 mContext.getMainLooper());
         mAms.mAtmInternal = spy(mAms.mActivityTaskManager.getAtmInternal());
+        doReturn(0).when(mAms.mAtmInternal).finishTopCrashedActivities(any(), anyString());
         mAms.mPackageManagerInt = mPackageManagerInt;
         doReturn(new ComponentName("", "")).when(mPackageManagerInt).getSystemUiServiceComponent();
         // Remove stale instance of PackageManagerInternal if there is any
@@ -233,6 +259,8 @@ public class ApplicationExitInfoTest {
     public void testAnomalyReasonToString() {
         assertEquals("ANOMALY", ApplicationExitInfo.reasonCodeToString(
                 ApplicationExitInfo.REASON_ANOMALY));
+        assertEquals("GENERIC ANOMALY", ApplicationExitInfo.subreasonToString(
+        ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC));
     }
 
     @Test
@@ -439,6 +467,164 @@ public class ApplicationExitInfoTest {
                 list);
         assertEquals(/* expected */ 1, list.size());
         assertEquals(ApplicationExitInfo.REASON_EXIT_SELF, list.get(0).getReason());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testScheduleAppCrash_writesCustomCrashInfo() {
+        final int pid = 12345;
+        final int uid = 10123;
+        final String processName = "com.android.test.app";
+        final String packageName = "com.android.test.app";
+
+        ProcessRecord app = makeProcessRecord(
+                pid, uid, uid, null, CONNECTION_GROUP,
+                PROCESS_STATE_LAST_ACTIVITY, 1000, 2000,
+                processName, packageName, false);
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        }
+
+        mAms.mAppErrors.scheduleAppCrashLocked(
+                uid, pid, packageName, app.userId,
+                "Custom Anomaly Message",
+                /* force= */ false,
+                RemoteServiceException.AnomalyDetectedException.TYPE_ID,
+                /* extras= */ null,
+                ApplicationExitInfo.REASON_ANOMALY,
+                ApplicationExitInfo.SUBREASON_UNKNOWN);
+
+        assertEquals(ApplicationExitInfo.REASON_ANOMALY,
+                app.mErrorState.getPendingCrashReason());
+        assertEquals(ApplicationExitInfo.SUBREASON_UNKNOWN,
+                app.mErrorState.getPendingCrashSubReason());
+        assertEquals("Custom Anomaly Message",
+                app.mErrorState.getPendingCrashDescription());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplicationInner_readsCustomCrashInfo() {
+        final int pid = 12345;
+        final int uid = 10123;
+        final String processName = "com.android.test.app";
+        final String packageName = "com.android.test.app";
+
+        ProcessRecord app = makeProcessRecord(
+                pid, uid, uid, null, CONNECTION_GROUP,
+                PROCESS_STATE_LAST_ACTIVITY, 1000, 2000,
+                processName, packageName, false);
+
+        app.mErrorState.setPendingCrashReason(ApplicationExitInfo.REASON_ANOMALY);
+        app.mErrorState.setPendingCrashSubReason(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC);
+        app.mErrorState.setPendingCrashDescription("Custom Anomaly Message");
+
+        ApplicationErrorReport.CrashInfo crashInfo = new ApplicationErrorReport.CrashInfo();
+        crashInfo.exceptionClassName = "RemoteServiceException$AnomalyDetectedException";
+        crashInfo.exceptionMessage = "Custom Anomaly Message";
+
+        mAms.mAppErrors.crashApplication(app, crashInfo);
+
+        verify(mProcessList).noteAppKill(
+                eq(app),
+                eq(ApplicationExitInfo.REASON_ANOMALY),
+                eq(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC),
+                eq("Custom Anomaly Message"));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplicationInner_standardNativeCrashPreservesNativeReason() {
+        final int pid = 12345;
+        final int uid = 10123;
+        final String processName = "com.android.test.app";
+        final String packageName = "com.android.test.app";
+
+        ProcessRecord app = makeProcessRecord(
+                pid, uid, uid, null, CONNECTION_GROUP,
+                PROCESS_STATE_LAST_ACTIVITY, 1000, 2000,
+                processName, packageName, false);
+
+        app.mErrorState.setPendingCrashReason(ApplicationExitInfo.REASON_CRASH);
+
+        ApplicationErrorReport.CrashInfo crashInfo = new ApplicationErrorReport.CrashInfo();
+        crashInfo.exceptionClassName = "Native crash";
+
+        mAms.mAppErrors.crashApplication(app, crashInfo);
+
+        verify(mProcessList).noteAppKill(
+                eq(app),
+                eq(ApplicationExitInfo.REASON_CRASH_NATIVE),
+                anyInt(),
+                anyString());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testScheduleAppCrash_writesStandardCrashInfo() {
+        final int pid = 12345;
+        final int uid = 10123;
+        final String processName = "com.android.test.app";
+        final String packageName = "com.android.test.app";
+
+        ProcessRecord app = makeProcessRecord(
+                pid, uid, uid, null, CONNECTION_GROUP,
+                PROCESS_STATE_LAST_ACTIVITY, 1000, 2000,
+                processName, packageName, false);
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        }
+
+        mAms.mAppErrors.scheduleAppCrashLocked(
+                uid, pid, packageName, app.userId,
+                "Custom Anomaly Message",
+                /* force= */ false,
+                RemoteServiceException.AnomalyDetectedException.TYPE_ID,
+                /* extras= */ null,
+                ApplicationExitInfo.REASON_ANOMALY,
+                ApplicationExitInfo.SUBREASON_UNKNOWN);
+
+        assertEquals(ApplicationExitInfo.REASON_CRASH, app.mErrorState.getPendingCrashReason());
+        assertNull(app.mErrorState.getPendingCrashDescription());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplicationInner_readsStandardCrashInfo() {
+        final int pid = 12345;
+        final int uid = 10123;
+        final String processName = "com.android.test.app";
+        final String packageName = "com.android.test.app";
+
+        ProcessRecord app = makeProcessRecord(
+                pid, uid, uid, null, CONNECTION_GROUP,
+                PROCESS_STATE_LAST_ACTIVITY, 1000, 2000,
+                processName, packageName, false);
+
+        app.mErrorState.setPendingCrashReason(ApplicationExitInfo.REASON_CRASH);
+        app.mErrorState.setPendingCrashSubReason(
+                ApplicationExitInfo.SUBREASON_EXCESSIVE_ENQUEUED_BROADCASTS_COUNT);
+        app.mErrorState.setPendingCrashDescription("Excessive enqueued broadcasts");
+
+        ApplicationErrorReport.CrashInfo crashInfo = new ApplicationErrorReport.CrashInfo();
+        crashInfo.exceptionClassName =
+                "RemoteServiceException$ExcessiveEnqueuedBroadcastsException";
+        crashInfo.exceptionMessage = "Excessive enqueued broadcasts";
+
+        mAms.mAppErrors.crashApplication(app, crashInfo);
+
+        verify(mProcessList).noteAppKill(
+                eq(app),
+                eq(ApplicationExitInfo.REASON_CRASH),
+                eq(ApplicationExitInfo.SUBREASON_EXCESSIVE_ENQUEUED_BROADCASTS_COUNT),
+                eq("Excessive enqueued broadcasts"));
     }
 
     private void testApplicationExitInfoVariant(boolean isNativeService) throws Exception {

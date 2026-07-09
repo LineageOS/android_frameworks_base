@@ -617,7 +617,6 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     @Hide
     public static final int SUBREASON_EXCESSIVE_ENQUEUED_BROADCASTS_COUNT = 49;
-    // LINT.ThenChange(:SubReasonToString, :SubReasonIntDef)
 
     /**
      * The process was killed because the storage volume it was on was being mounted; this
@@ -705,6 +704,13 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     @Hide
     public static final int SUBREASON_PROVIDER_CLIENT_REPORTED_DEATH = 61;
+
+    /**
+     * Generic subreason to ensure AppErrors retains dynamic anomaly descriptions.
+     */
+    @Hide
+    public static final int SUBREASON_ANOMALY_GENERIC = 62;
+    // LINT.ThenChange(:SubReasonToString, :SubReasonIntDef)
 
     // If there is any OEM code which involves additional app kill reasons, it should
     // be categorized in {@link #REASON_OTHER}, with subreason code starting from 1000.
@@ -950,6 +956,7 @@ public final class ApplicationExitInfo implements Parcelable {
         SUBREASON_RAPID_ACTIVITY_LAUNCH,
         SUBREASON_CONFIG_RESET_RESTART,
         SUBREASON_PROVIDER_CLIENT_REPORTED_DEATH,
+        SUBREASON_ANOMALY_GENERIC,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SubReason {
@@ -1798,6 +1805,8 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "CONFIG CHANGE RESTART";
             case SUBREASON_PROVIDER_CLIENT_REPORTED_DEATH:
                 return "PROVIDER CLIENT REPORTED DEATH";
+            case SUBREASON_ANOMALY_GENERIC:
+                return "GENERIC ANOMALY";
             case SUBREASON_UNKNOWN:
             default:
                 return "UNKNOWN";
