@@ -59,8 +59,6 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -312,6 +310,166 @@ public class PendingIntentControllerTest {
         assertBundleEquals(expected.toBundle(), result);
         // Check that launchTaskId is dropped in resultExtras.
         assertNotEquals(123, ActivityOptions.fromBundle(result).getLaunchTaskId());
+    }
+
+    @Test
+    public void testSend_mutablePendingIntent_stripsImmutableFlags() {
+        final PendingIntentRecord pir = createPendingIntentRecord(0);
+        final Intent attackerIntent = new Intent();
+        attackerIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        pir.send(0, attackerIntent, null, null, null, null, null);
+
+        final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mActivityManagerInternal).broadcastIntentInPackage(
+                eq(TEST_PACKAGE_NAME),
+                eq(TEST_FEATURE_ID),
+                eq(TEST_CALLING_UID),
+                eq(TEST_CALLING_UID), // realCallingUid
+                anyInt(), // realCallingPid
+                intentCaptor.capture(), // intent
+                any(), // resolvedType
+                any(), // resultToThread
+                any(), // resultTo
+                anyInt(), // resultCode
+                any(), // resultData
+                any(), // resultExtras
+                any(), // requiredPermission
+                any(), // bOptions
+                anyBoolean(), // serialized
+                anyBoolean(), // sticky
+                anyInt(), // userId
+                any(),  // backgroundStartPrivileges
+                any() // broadcastAllowList
+        );
+
+        final Intent capturedIntent = intentCaptor.getValue();
+        assertEquals("FLAG_GRANT_READ_URI_PERMISSION should be stripped",
+                0, capturedIntent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    }
+
+    @Test
+    public void testSend_mutablePendingIntent_preservesCreatorImmutableFlags() {
+        final Intent creatorIntent = new Intent();
+        creatorIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        final PendingIntentRecord pir = mPendingIntentController.getIntentSender(
+                ActivityManager.INTENT_SENDER_BROADCAST,
+                TEST_PACKAGE_NAME, TEST_FEATURE_ID, TEST_CALLING_UID, TEST_USER_ID, null, null, 0,
+                new Intent[]{creatorIntent}, null, 0, null);
+
+        final Intent attackerIntent = new Intent();
+        attackerIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
+        pir.send(0, attackerIntent, null, null, null, null, null);
+
+        final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mActivityManagerInternal).broadcastIntentInPackage(
+                eq(TEST_PACKAGE_NAME),
+                eq(TEST_FEATURE_ID),
+                eq(TEST_CALLING_UID),
+                eq(TEST_CALLING_UID), // realCallingUid
+                anyInt(), // realCallingPid
+                intentCaptor.capture(), // intent
+                any(), // resolvedType
+                any(), // resultToThread
+                any(), // resultTo
+                anyInt(), // resultCode
+                any(), // resultData
+                any(), // resultExtras
+                any(), // requiredPermission
+                any(), // bOptions
+                anyBoolean(), // serialized
+                anyBoolean(), // sticky
+                anyInt(), // userId
+                any(),  // backgroundStartPrivileges
+                any() // broadcastAllowList
+        );
+
+        final Intent capturedIntent = intentCaptor.getValue();
+        assertEquals("FLAG_GRANT_READ_URI_PERMISSION (creator flag) should be preserved",
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                capturedIntent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        assertEquals("FLAG_GRANT_WRITE_URI_PERMISSION (attacker flag) should be stripped",
+                0,
+                capturedIntent.getFlags() & Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+    }
+
+    @Test
+    public void testSend_mutablePendingIntent_restoresCreatorResolvedType_whenDataNotFilledIn() {
+        final String creatorResolvedType = "creator/type";
+        final Intent creatorIntent = new Intent("com.test.intent");
+
+        final PendingIntentRecord pir = mPendingIntentController.getIntentSender(
+                ActivityManager.INTENT_SENDER_BROADCAST,
+                TEST_PACKAGE_NAME, TEST_FEATURE_ID, TEST_CALLING_UID, TEST_USER_ID, null, null, 0,
+                new Intent[]{creatorIntent}, new String[]{creatorResolvedType}, 0, null);
+
+        final Intent senderIntent = new Intent();
+        final String senderResolvedType = "sender/type";
+
+        pir.send(0, senderIntent, senderResolvedType, null, null, null, null);
+
+        verify(mActivityManagerInternal).broadcastIntentInPackage(
+                eq(TEST_PACKAGE_NAME),
+                eq(TEST_FEATURE_ID),
+                eq(TEST_CALLING_UID),
+                eq(TEST_CALLING_UID), // realCallingUid
+                anyInt(), // realCallingPid
+                any(), // intent
+                eq(creatorResolvedType), // resolvedType
+                any(), // resultToThread
+                any(), // resultTo
+                anyInt(), // resultCode
+                any(), // resultData
+                any(), // resultExtras
+                any(), // requiredPermission
+                any(), // bOptions
+                anyBoolean(), // serialized
+                anyBoolean(), // sticky
+                anyInt(), // userId
+                any(),  // backgroundStartPrivileges
+                any() // broadcastAllowList
+        );
+    }
+
+    @Test
+    public void testSend_mutablePendingIntent_allowsSenderResolvedType_whenDataFilledIn() {
+        final String creatorResolvedType = "creator/type";
+        final Intent creatorIntent = new Intent("com.test.intent");
+
+        final PendingIntentRecord pir = mPendingIntentController.getIntentSender(
+                ActivityManager.INTENT_SENDER_BROADCAST,
+                TEST_PACKAGE_NAME, TEST_FEATURE_ID, TEST_CALLING_UID, TEST_USER_ID, null, null, 0,
+                new Intent[]{creatorIntent}, new String[]{creatorResolvedType}, 0, null);
+
+        final Intent senderIntent = new Intent();
+        senderIntent.setData(android.net.Uri.parse("content://test"));
+        final String senderResolvedType = "sender/type";
+
+        pir.send(0, senderIntent, senderResolvedType, null, null, null, null);
+
+        verify(mActivityManagerInternal).broadcastIntentInPackage(
+                eq(TEST_PACKAGE_NAME),
+                eq(TEST_FEATURE_ID),
+                eq(TEST_CALLING_UID),
+                eq(TEST_CALLING_UID), // realCallingUid
+                anyInt(), // realCallingPid
+                any(), // intent
+                eq(senderResolvedType), // resolvedType
+                any(), // resultToThread
+                any(), // resultTo
+                anyInt(), // resultCode
+                any(), // resultData
+                any(), // resultExtras
+                any(), // requiredPermission
+                any(), // bOptions
+                anyBoolean(), // serialized
+                anyBoolean(), // sticky
+                anyInt(), // userId
+                any(),  // backgroundStartPrivileges
+                any() // broadcastAllowList
+        );
     }
 
     private void assertBundleEquals(@NonNull Bundle expected, @NonNull Bundle observed) {

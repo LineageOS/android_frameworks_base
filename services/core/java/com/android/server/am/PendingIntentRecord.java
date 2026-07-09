@@ -510,6 +510,13 @@ public final class PendingIntentRecord extends IIntentSender.Stub {
                     if ((changes & Intent.FILL_IN_DATA) == 0) {
                         resolvedType = key.requestResolvedType;
                     }
+
+                    // Strip any IMMUTABLE_FLAGS injected by the caller via fillIn(),
+                    // and strictly restore only the flags originally set by the creator.
+                    final int creatorImmutableFlags = key.requestIntent != null
+                            ? (key.requestIntent.getFlags() & Intent.IMMUTABLE_FLAGS) : 0;
+                    finalIntent.setFlags((finalIntent.getFlags() & ~Intent.IMMUTABLE_FLAGS)
+                            | creatorImmutableFlags);
                 } else {
                     resolvedType = key.requestResolvedType;
                 }
