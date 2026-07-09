@@ -58,13 +58,16 @@ fun String.hasUnbalancedCurlyBrace(): Boolean {
     return false
 }
 
+fun String.lowercaseFirst(): String = replaceFirstChar { it.lowercase() }
+fun String.uppercaseFirst(): String = replaceFirstChar { it.titlecase() }
+
 fun String.toLowerCamel(): String {
-    if (length >= 2 && this[0] == 'm' && this[1].isUpperCase()) return substring(1).capitalize()
-    if (all { it.isLetterOrDigit() }) return decapitalize()
+    if (length >= 2 && this[0] == 'm' && this[1].isUpperCase()) return substring(1).uppercaseFirst()
+    if (all { it.isLetterOrDigit() }) return lowercaseFirst()
     return split("[^a-zA-Z0-9]".toRegex())
-            .map { it.lowercase().capitalize() }
+            .map { it.lowercase().uppercaseFirst() }
             .joinToString("")
-            .decapitalize()
+            .lowercaseFirst()
 }
 
 inline fun <T> List<T>.forEachLastAware(f: (T, Boolean) -> Unit) {
@@ -74,6 +77,13 @@ inline fun <T> List<T>.forEachLastAware(f: (T, Boolean) -> Unit) {
 @Suppress("UNCHECKED_CAST")
 fun <T : Expression> AnnotationExpr.singleArgAs()
         = ((this as SingleMemberAnnotationExpr).memberValue as T)
+
+fun AnnotationExpr.matches(name: String): Boolean {
+    val cleanName = name.removePrefix("@")
+    val simpleName = cleanName.substringAfterLast(".")
+    val annName = nameAsString
+    return annName == cleanName || annName == simpleName || annName.endsWith(".$simpleName")
+}
 
 inline operator fun <reified T> Array<T>.minus(item: T) = toList().minus(item).toTypedArray()
 

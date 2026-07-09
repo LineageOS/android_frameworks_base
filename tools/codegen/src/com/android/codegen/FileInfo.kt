@@ -176,8 +176,14 @@ class FileInfo(
                             // Legacy generated code doesn't have end markers
                             endInclusive = sourceNoPrefix.size - 2
                         }
+                        val preceding = fileInfo.generatedWarningNumPrecedingEmptyLines
+                        val actualPrecedingEmptyLines = sourceNoPrefix
+                                .subList(0, start)
+                                .takeLast(preceding)
+                                .takeLastWhile { it.isBlank() }
+                                .size
                         IntRange(
-                                range.start + start - fileInfo.generatedWarningNumPrecedingEmptyLines,
+                                range.start + start - actualPrecedingEmptyLines,
                                 range.start + endInclusive
                         )
                     }
@@ -222,12 +228,13 @@ class FileInfo(
 
             companion object {
                 fun parse(classBounds: ClassBounds): DataClass {
-                    val initial = Code(lines = classBounds.fileInfo.sourceLines.subList(
-                            fromIndex = classBounds.range.start,
-                            toIndex = findLowerBound(
+                    val lowerBound = findLowerBound(
                                     thisClass = classBounds,
                                     nextNestedClass = classBounds.nestedDataClasses.getOrNull(0)
                             )
+                    val initial = Code(lines = classBounds.fileInfo.sourceLines.subList(
+                            fromIndex = classBounds.range.start,
+                            toIndex = lowerBound
                     ))
 
                     val chunks = mutableListOf<CodeChunk>(initial)

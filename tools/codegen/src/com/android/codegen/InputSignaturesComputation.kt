@@ -16,9 +16,12 @@ import com.github.javaparser.ast.type.ClassOrInterfaceType
 import com.github.javaparser.ast.type.Type
 
 fun ClassPrinter.getInputSignatures(): List<String> {
+    val userDefinedBuilders = nestedClasses.filter {
+        it.nameAsString == BASE_BUILDER_CLASS || it.nameAsString == CANONICAL_BUILDER_CLASS
+    }
     return generateInputSignaturesForClass(classAst) +
             annotationToString(classAst.annotations.find { it.nameAsString == DataClass }) +
-            generateInputSignaturesForClass(customBaseBuilderAst)
+            userDefinedBuilders.flatMap { generateInputSignaturesForClass(it) }
 }
 
 private fun ClassPrinter.generateInputSignaturesForClass(classAst: ClassOrInterfaceDeclaration?): List<String> {
@@ -49,10 +52,7 @@ private fun ClassPrinter.generateInputSignaturesForClass(classAst: ClassOrInterf
         }
     } + ("class ${classAst.nameAsString}" +
             " extends ${classAst.extendedTypes.map { getFullClassName(it) }.ifEmpty { listOf("java.lang.Object") }.joinToString(", ")}" +
-            " implements [${classAst.implementedTypes.joinToString(", ") { getFullClassName(it) }}]") +
-    classAst.nestedNonDataClasses.flatMap { nestedClass ->
-        generateInputSignaturesForClass(nestedClass)
-    }
+            " implements [${classAst.implementedTypes.joinToString(", ") { getFullClassName(it) }}]")
 }
 
 private fun ClassPrinter.annotationsToString(annotatedAst: NodeWithAnnotations<*>): String {
@@ -116,13 +116,19 @@ private fun ClassPrinter.appendExpr(sb: StringBuilder, ex: Expression?) {
 }
 
 private fun ClassPrinter.getFullClassName(type: Type): String {
-    return if (type is ClassOrInterfaceType) {
-        getFullClassName(buildString {
-            type.scope.ifPresent { append(it).append(".") }
-            append(type.nameAsString)
-        }) + (type.typeArguments.orElse(null)?.let { args -> args.joinToString(",") {getFullClassName(it)}}?.let { "<$it>" } ?: "")
-    } else {
-        getFullClassName(type.asString())
+    return when (type) {
+        is ClassOrInterfaceType -> {
+            getFullClassName(buildString {
+                type.scope.ifPresent { append(it).append(".") }
+                append(type.nameAsString)
+            }) + (type.typeArguments.orElse(null)?.let { args -> args.joinToString(",") {getFullClassName(it)}}?.let { "<$it>" } ?: "")
+        }
+        is com.github.javaparser.ast.type.ArrayType -> {
+            getFullClassName(type.componentType) + "[]"
+        }
+        else -> {
+            getFullClassName(type.asString())
+        }
     }
 }
 
@@ -146,6 +152,17 @@ private fun ClassPrinter.getFullClassName(className: String): String {
     nestedTypes.find {
         it.nameAsString == className
     }?.let { return thisClassPrefix + it.nameAsString }
+
+    var parent = originalAst.parentNode.orElse(null)
+    while (parent is ClassOrInterfaceDeclaration) {
+        val found = parent.members.filterIsInstance<com.github.javaparser.ast.body.TypeDeclaration<*>>().find {
+            it.nameAsString == className
+        }
+        if (found != null) {
+            return getFullClassName(parent.nameAsString) + "." + className
+        }
+        parent = parent.parentNode.orElse(null)
+    }
 
     if (className == CANONICAL_BUILDER_CLASS || className == BASE_BUILDER_CLASS) {
         return thisClassPrefix + className
