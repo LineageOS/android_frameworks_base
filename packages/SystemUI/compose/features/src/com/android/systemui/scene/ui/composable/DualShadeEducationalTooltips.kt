@@ -71,6 +71,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.DualShadeEducationalTooltip.Dimensions.DefaultPadding
 import com.android.systemui.scene.ui.viewmodel.DualShadeEducationalTooltipsViewModel
+import com.android.systemui.util.ui.compose.LottieColorUtils
 
 @Composable
 fun DualShadeEducationalTooltips(
@@ -227,6 +228,10 @@ private fun AnchoredTooltip(
                         LottieAnimation(
                             composition = lottieComposition.value,
                             iterations = LottieConstants.IterateForever,
+                            dynamicProperties =
+                                LottieColorUtils.getDynamicProperties(
+                                    includeMaterialColorProperties = true
+                                ),
                             modifier = Modifier.fillMaxWidth().aspectRatio(2f),
                         )
                     }
