@@ -110,14 +110,21 @@ public class InstallationFragment extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         final InstallStage installStage = getCurrentInstallStage();
+        Log.i(LOG_TAG, "onCreateDialog installStage: "
+                + installStage.getClass().getSimpleName()
+                + " | stageCode: " + installStage.getStageCode());
 
         // Registered app store UI are displayed from as a bottom sheet dialog, different from other
         // cases where an alert dialog is displayed
-        if (installStage instanceof InstallUserActionRequired
-                && ((InstallUserActionRequired) installStage).getRegisteredAppStoreInfo()
-                != null) {
-            mIsRegisteredAppStoreUI = true;
+        if (installStage instanceof InstallInstalling) {
+            mIsRegisteredAppStoreUI = ((InstallInstalling) installStage)
+                    .isInstallingRegisteredAppStore();
+        } else if (installStage instanceof InstallUserActionRequired) {
+            mIsRegisteredAppStoreUI = ((InstallUserActionRequired) installStage)
+                    .isInstallingRegisteredAppStore();
         }
+        Log.i(LOG_TAG, "onCreateDialog isInstallingRegisteredAppStore: "
+                + mIsRegisteredAppStoreUI);
 
         // There is no root view here. Ok to pass null view root
         @SuppressWarnings("InflateParams")
@@ -1115,5 +1122,9 @@ public class InstallationFragment extends DialogFragment {
         return verificationPolicy == DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED
                 && verificationUserActionNeededReason
                 == DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_NETWORK_UNAVAILABLE;
+    }
+
+    public boolean isRegisteredAppStoreUI() {
+        return mIsRegisteredAppStoreUI;
     }
 }
