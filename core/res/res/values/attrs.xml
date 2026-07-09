@@ -9727,15 +9727,12 @@
         <attr name="visualQueryDetectionService" format="string" />
         <!-- Flag indicating whether this voice interaction service uses assist data when
              available. By default, this value is false. -->
-        <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
         <attr name="usesAssistData" format="boolean" />
         <!-- Flag indicating whether this voice interaction service uses assist screenshots
              when available. By default, this value is false. -->
-        <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
         <attr name="usesAssistScreenshots" format="boolean" />
         <!-- Flag indicating whether this voice interaction service uses the assist
              structure screen content when available. By default, this value is false. -->
-        <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
         <attr name="usesAssistStructureScreenContent" format="boolean" />
 
     </declare-styleable>

@@ -4170,11 +4170,8 @@
     <public name="zygotePreloadNativeLib"/>
     <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE) -->
     <public name="zygotePreloadNativeFunc"/>
-    <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
     <public name="usesAssistData"/>
-    <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
     <public name="usesAssistScreenshots"/>
-    <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
     <public name="usesAssistStructureScreenContent"/>
     <!-- @FlaggedApi(android.view.inputmethod.Flags.FLAG_IME_SUBTYPE_SHORT_LABEL) -->
     <public name="shortLabel"/>
@@ -4205,11 +4202,8 @@
   <public type="attr" name="zygotePreloadNativeLib" id="0x010106af" />
   <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE) -->
   <public type="attr" name="zygotePreloadNativeFunc" id="0x010106b0" />
-  <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
   <public type="attr" name="usesAssistData" id="0x010106b1" />
-  <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
   <public type="attr" name="usesAssistScreenshots" id="0x010106b2" />
-  <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
   <public type="attr" name="usesAssistStructureScreenContent" id="0x010106b3" />
   <!-- @FlaggedApi(android.view.inputmethod.Flags.FLAG_IME_SUBTYPE_SHORT_LABEL) -->
   <public type="attr" name="shortLabel" id="0x010106b4" />

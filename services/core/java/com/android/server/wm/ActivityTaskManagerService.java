@@ -3545,8 +3545,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             boolean newSessionId) {
 
         int flags = 0;
-        if (android.service.voice.flags.Flags.enableAssistResourceAttributes()
-                && requestType == ASSIST_CONTEXT_SKIP_SCREEN_CONTENT) {
+        if (requestType == ASSIST_CONTEXT_SKIP_SCREEN_CONTENT) {
             flags |= AssistStructure.FLAG_OMIT_SCREEN_CONTENT;
         }
 

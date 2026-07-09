@@ -163,7 +163,6 @@ public class VoiceInteractionSession implements KeyEvent.Callback, ComponentCall
      * as the new session will not receive any assist data, and thus no {@link AssistStructure}
      * will be included.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES)
     public static final int SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT = 1 << 8;
 
     @Hide
