@@ -744,6 +744,72 @@ public class DataLeakPreventionServiceTest {
         assertThat(required).isFalse();
     }
 
+    @Test
+    public void testCheckClipboardRead_samePackage_returnsTrue() {
+        setupDataTransferPolicy(true);
+        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+
+        boolean allowed =
+                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
+
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void testCheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
+        setupDataTransferPolicy(true);
+        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+
+        boolean allowed =
+                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+
+        assertThat(allowed).isFalse();
+    }
+
+    @Test
+    public void testCheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
+        setupDataTransferPolicy(false);
+        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+
+        boolean allowed =
+                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void testCheckClipboardRead_noMatchingPrecachedRules_fallsBack_allowed() {
+        setupDataTransferPolicy(false);
+        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "some.other.package");
+
+        boolean allowed =
+                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void testPrecheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
+        setupDataTransferPolicy(true);
+        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+
+        boolean allowed =
+                mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+
+        assertThat(allowed).isFalse();
+    }
+
+    @Test
+    public void testPrecheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
+        setupDataTransferPolicy(false);
+        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+
+        boolean allowed =
+                mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+
+        assertThat(allowed).isTrue();
+    }
+
     private static ClipData createClipData(int length) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < length; i++) {
