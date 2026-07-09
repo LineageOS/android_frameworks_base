@@ -57,7 +57,7 @@ import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.statusbar.policy.FakeConfigurationController
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.statusbar.policy.ResourcesSplitShadeStateController
-import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
+import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.testKosmos
 import com.android.systemui.util.animation.UniqueObjectHostView
 import com.android.systemui.util.mockito.nullable
@@ -559,7 +559,7 @@ class MediaHierarchyManagerTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(StatusBarPopupChips.FLAG_NAME)
+    @EnableFlags(StatusBarQuickActionChips.FLAG_NAME)
     fun testStatusBarPopupLocation() =
         testScope.runTest {
             mediaHierarchyManager.isMediaControlPopupShowing = true

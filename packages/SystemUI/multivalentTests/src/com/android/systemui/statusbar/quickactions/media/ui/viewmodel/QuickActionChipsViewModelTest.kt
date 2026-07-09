@@ -31,8 +31,8 @@ import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
+import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.mediaControlChipInteractor
-import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.ui.viewmodel.quickActionChipsViewModelFactory
@@ -45,7 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @SmallTest
-@EnableFlags(StatusBarPopupChips.FLAG_NAME)
+@EnableFlags(StatusBarQuickActionChips.FLAG_NAME)
 @RunWith(AndroidJUnit4::class)
 class QuickActionChipsViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()

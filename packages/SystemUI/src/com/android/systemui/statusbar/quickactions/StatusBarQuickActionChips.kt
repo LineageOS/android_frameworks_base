@@ -14,16 +14,21 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.quickactions.popups
+package com.android.systemui.statusbar.quickactions
 
 import com.android.systemui.Flags
 import com.android.systemui.flags.FlagToken
 import com.android.systemui.flags.RefactorFlagUtils
 
-/** Helper for reading or using the status bar popup chips flag state. */
+/** Helper for reading or using the status bar quick action chips flag state. */
 @Suppress("NOTHING_TO_INLINE")
-object StatusBarPopupChips {
-    /** The aconfig flag name */
+object StatusBarQuickActionChips {
+    /**
+     * The aconfig flag name.
+     *
+     * "POPUP" in the flag name is legacy. This flag refers to StatusBar's QuickAction chips, which
+     * could be PopupChips (with popups) or LaunchChips (without popups).
+     */
     const val FLAG_NAME = Flags.FLAG_STATUS_BAR_POPUP_CHIPS
 
     /** A token used for dependency declaration */

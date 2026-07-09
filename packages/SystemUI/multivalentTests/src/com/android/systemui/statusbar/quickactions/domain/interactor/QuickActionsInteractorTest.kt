@@ -26,9 +26,9 @@ import com.android.systemui.model.sysUiState
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_ACTIONS_SHOWING
+import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.avControlsPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.mediaControlPopupViewModelFactory
-import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
 import com.android.systemui.testKosmosNew
@@ -37,7 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @SmallTest
-@EnableFlags(StatusBarPopupChips.FLAG_NAME)
+@EnableFlags(StatusBarQuickActionChips.FLAG_NAME)
 @RunWith(AndroidJUnit4::class)
 class QuickActionsInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
