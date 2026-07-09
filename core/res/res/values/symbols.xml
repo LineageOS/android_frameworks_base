@@ -2194,6 +2194,7 @@
   <java-symbol type="bool" name="config_allowTheaterModeWakeFromWindowLayout" />
   <java-symbol type="bool" name="config_keepDreamingWhenUnplugging" />
   <java-symbol type="bool" name="config_dismissInteractiveDreamOnMouseMove" />
+  <java-symbol type="bool" name="config_dismissInteractiveDreamOnKey" />
   <java-symbol type="bool" name="config_alwaysAllowDreamRotation" />
   <java-symbol type="bool" name="config_glanceableHubEnabled" />
   <java-symbol type="bool" name="config_glanceableHubEnabledByDefault" />

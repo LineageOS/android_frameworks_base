@@ -29,6 +29,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -108,9 +109,6 @@ public class DreamServiceIntegrationTest {
         assumeDismissInteractiveDreamOnMouseMove();
         TestDreamService.setInteractiveStatic(true);
         startDreamAndWaitForResumed();
-        // Wait for the dream to be idle and sync input transactions.
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-        InstrumentationRegistry.getInstrumentation().getUiAutomation().syncInputTransactions();
 
         // Inject mouse events to dismiss the interactive dream.
         DisplayMetrics displayMetrics = mContext.getResources().getDisplayMetrics();
@@ -129,9 +127,6 @@ public class DreamServiceIntegrationTest {
         assumeDismissInteractiveDreamOnMouseMove();
         TestDreamService.setInteractiveStatic(true);
         startDreamAndWaitForResumed();
-        // Wait for the dream to be idle and sync input transactions.
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-        InstrumentationRegistry.getInstrumentation().getUiAutomation().syncInputTransactions();
 
         // Inject mouse drag events to dismiss the interactive dream.
         DisplayMetrics displayMetrics = mContext.getResources().getDisplayMetrics();
@@ -142,6 +137,18 @@ public class DreamServiceIntegrationTest {
 
         boolean stopped = waitForDreamStopped(5000);
         assertTrue("Dream should have stopped on mouse drag", stopped);
+    }
+
+    @Test
+    public void testKeyPress_whenFeatureEnabled_dismissesInteractiveDream() throws Exception {
+        assumeDismissInteractiveDreamOnKey();
+        TestDreamService.setInteractiveStatic(true);
+        startDreamAndWaitForResumed();
+
+        injectKeyPress(KeyEvent.KEYCODE_A);
+
+        boolean stopped = waitForDreamStopped(5000);
+        assertTrue("Dream should have stopped on key press", stopped);
     }
 
     private boolean waitForActivityResumed(ComponentName targetActivity, long timeoutMs) {
@@ -191,6 +198,10 @@ public class DreamServiceIntegrationTest {
                 dreamService.getPackageName(), DREAM_ACTIVITY_CLASS);
         boolean activityResumed = waitForActivityResumed(dreamActivity, 15000);
         assertTrue("Dream activity should be resumed", activityResumed);
+
+        // Wait for the dream to be idle and sync input transactions.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().syncInputTransactions();
     }
 
     private boolean waitForDreamStopped(long timeoutMs) {
@@ -208,6 +219,13 @@ public class DreamServiceIntegrationTest {
         final int resId = mContext.getResources().getIdentifier(
                 "config_dismissInteractiveDreamOnMouseMove", "bool", "android");
         assumeTrue("Feature config_dismissInteractiveDreamOnMouseMove not enabled",
+                resId > 0 && mContext.getResources().getBoolean(resId));
+    }
+
+    private void assumeDismissInteractiveDreamOnKey() {
+        final int resId = mContext.getResources().getIdentifier(
+                "config_dismissInteractiveDreamOnKey", "bool", "android");
+        assumeTrue("Feature config_dismissInteractiveDreamOnKey not enabled",
                 resId > 0 && mContext.getResources().getBoolean(resId));
     }
 
@@ -260,6 +278,22 @@ public class DreamServiceIntegrationTest {
         assertTrue("Failed to inject " + actionPrefix + "_END",
                 InstrumentationRegistry.getInstrumentation().getUiAutomation().injectInputEvent(
                         obtainMouseEvent(endAction, cx + 25, cy + 25, downTime, eventTime), true));
+    }
+
+    private void injectKeyPress(int keyCode) {
+        long downTime = SystemClock.uptimeMillis();
+        long eventTime = downTime;
+
+        KeyEvent downEvent = new KeyEvent(downTime, eventTime, KeyEvent.ACTION_DOWN, keyCode, 0);
+        assertTrue("Failed to inject KEY_DOWN",
+                InstrumentationRegistry.getInstrumentation().getUiAutomation().injectInputEvent(
+                        downEvent, true));
+
+        eventTime += 20;
+        KeyEvent upEvent = new KeyEvent(downTime, eventTime, KeyEvent.ACTION_UP, keyCode, 0);
+        assertTrue("Failed to inject KEY_UP",
+                InstrumentationRegistry.getInstrumentation().getUiAutomation().injectInputEvent(
+                        upEvent, true));
     }
 
     private static MotionEvent obtainMouseEvent(int action, float x, float y, long downTime,
