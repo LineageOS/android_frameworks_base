@@ -72,6 +72,7 @@ import static com.android.internal.util.FrameworkStatsLog.PRESSURE_STALL_INFORMA
 import static com.android.internal.util.FrameworkStatsLog.PRESSURE_STALL_INFORMATION__PSI_RESOURCE__PSI_RESOURCE_IO;
 import static com.android.internal.util.FrameworkStatsLog.PRESSURE_STALL_INFORMATION__PSI_RESOURCE__PSI_RESOURCE_MEMORY;
 import static com.android.internal.util.FrameworkStatsLog.PRESSURE_STALL_INFORMATION__PSI_RESOURCE__PSI_RESOURCE_UNKNOWN;
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_MEMORY_SNAPSHOT__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_UNKNOWN;
 import static com.android.internal.util.FrameworkStatsLog.SATELLITE_BYTES_TRANSFER;
 import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STATE__DETECTION_MODE__GEO;
 import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STATE__DETECTION_MODE__MANUAL;
@@ -2684,13 +2685,16 @@ public class StatsPullAtomService extends SystemService {
                             dmaBufRssInKilobytes,
                             ActivityManager.processStateAmToProto(managedProcess.procState),
                             managedProcess.currentTimeInStateMs,
-                            managedProcess.totalProcessDurationMs));
+                            managedProcess.totalProcessDurationMs,
+                            managedProcess.hostingZygoteVariant));
         }
         // Complement the data with native system processes. Given these measurements can be taken
         // in response to LMKs happening, we want to first collect the managed app stats (to
         // maximize the probability that a heavyweight process will be sampled before it dies).
         SparseArray<String> processCmdlines = getProcessCmdlines();
         managedProcessList.forEach(managedProcess -> processCmdlines.delete(managedProcess.pid));
+        final int unknownVariant =
+                PROCESS_MEMORY_SNAPSHOT__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_UNKNOWN;
         int size = processCmdlines.size();
         for (int i = 0; i < size; ++i) {
             int pid = processCmdlines.keyAt(i);
@@ -2719,7 +2723,8 @@ public class StatsPullAtomService extends SystemService {
                             dmaBufRssInKilobytes,
                             ActivityManager.processStateAmToProto(PROCESS_STATE_UNKNOWN),
                             0L,
-                            0L));
+                            0L,
+                            unknownVariant));
         }
         return StatsManager.PULL_SUCCESS;
     }

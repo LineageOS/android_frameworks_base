@@ -16,6 +16,8 @@
 
 package android.app;
 
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
+
 import static org.junit.Assert.assertEquals;
 
 import android.os.Parcel;
@@ -35,7 +37,8 @@ public class ProcessMemoryStateTest {
         ProcessMemoryState state = new ProcessMemoryState(
                 1000, 2000, "com.android.test", 100,
                 ActivityManager.PROCESS_STATE_TOP, true, 1, 2,
-                3000L, 4000L);
+                3000L, 4000L,
+                PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY);
 
         Parcel parcel = Parcel.obtain();
         state.writeToParcel(parcel, 0);
@@ -54,6 +57,7 @@ public class ProcessMemoryStateTest {
                 parceledState.mHistoricalHostingComponentTypes);
         assertEquals(state.currentTimeInStateMs, parceledState.currentTimeInStateMs);
         assertEquals(state.totalProcessDurationMs, parceledState.totalProcessDurationMs);
+        assertEquals(state.hostingZygoteVariant, parceledState.hostingZygoteVariant);
 
         parcel.recycle();
     }

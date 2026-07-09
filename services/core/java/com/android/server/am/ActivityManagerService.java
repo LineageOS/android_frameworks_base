@@ -159,6 +159,7 @@ import static com.android.internal.util.FrameworkStatsLog.EXTRA_INTENT_KEYS_COLL
 import static com.android.internal.util.FrameworkStatsLog.INTENT_CREATOR_TOKEN_ADDED;
 import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
 import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE;
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_UNKNOWN;
 import static com.android.internal.util.FrameworkStatsLog.UNSAFE_INTENT_EVENT_REPORTED__EVENT_TYPE__NEW_MUTABLE_IMPLICIT_PENDING_INTENT_RETRIEVED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_BY_RULES;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_ALLOW_TYPE_REPORTED__ALLOW_TYPE__ALLOWED_PER_MANIFEST;
@@ -5987,9 +5988,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     .endProto()
                     .emit();
 
-            final int hostingZygoteVariant = hostingRecord.isNativeService()
-                    ? PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE
-                    : PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
+            final int hostingZygoteVariant = getHostingZygoteVariant(hostingRecord);
 
             FrameworkStatsLog.write(
                     FrameworkStatsLog.PROCESS_START_TIME,
@@ -17903,6 +17902,15 @@ public class ActivityManagerService extends IActivityManager.Stub
         return mTimeoutRecordTracker;
     }
 
+    private static int getHostingZygoteVariant(HostingRecord hostingRecord) {
+        if (hostingRecord == null) {
+            return PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_UNKNOWN;
+        }
+        return hostingRecord.isNativeService()
+                ? PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE
+                : PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
+    }
+
     @VisibleForTesting
     public final class LocalService extends ActivityManagerInternal
             implements ActivityManagerLocal {
@@ -18436,12 +18444,15 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (info == null) {
                         Slog.w(TAG, "ProcessStateInfo missing for active pid " + r.getPid());
                     }
+                    final HostingRecord hostingRecord = r.getHostingRecord();
+                    final int hostingZygoteVariant = getHostingZygoteVariant(hostingRecord);
                     processMemoryStates.add(new ProcessMemoryState(
                             r.uid, r.getPid(), r.processName, oomAdj,
                             procState, hasForegroundServices,
                             r.mProfile.getCurrentHostingComponentTypes(),
                             r.mProfile.getHistoricalHostingComponentTypes(),
-                            currentTimeInStateMs, totalProcessDurationMs));
+                            currentTimeInStateMs, totalProcessDurationMs,
+                            hostingZygoteVariant));
                 }
             }
             return processMemoryStates;
