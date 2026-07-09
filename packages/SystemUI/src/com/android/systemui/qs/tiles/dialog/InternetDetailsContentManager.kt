@@ -165,7 +165,7 @@ constructor(
     private var entryBackgroundInactive: Drawable? = null
 
     private var clickJob: Job? = null
-    private var defaultDataSubId = internetDetailsContentController.defaultDataSubscriptionId
+    private var defaultDataSubId = internetDetailsContentController.cachedDefaultDataSubId
     @VisibleForTesting internal lateinit var adapter: InternetAdapter
     @VisibleForTesting internal var wifiEntriesCount: Int = 0
     @VisibleForTesting internal var hasMoreWifiEntries: Boolean = false
@@ -1301,6 +1301,7 @@ constructor(
     internal val internetDetailsCallback =
         object : InternetDetailsContentController.InternetDialogCallback {
             override fun onRefreshCarrierInfo() {
+                defaultDataSubId = internetDetailsContentController.cachedDefaultDataSubId
                 updateContent(shouldUpdateMobileNetwork = true)
             }
 
