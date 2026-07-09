@@ -21,6 +21,7 @@ import static android.app.privatecompute.PccEgressException.ERROR_UNKNOWN;
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -73,12 +74,9 @@ public abstract class EgressReceiverService extends Service {
                         return;
                     }
 
-                    final long token = Binder.clearCallingIdentity();
-                    try {
+                    getMainExecutor().execute(() -> {
                         dispatchRequest(request, callback);
-                    } finally {
-                        Binder.restoreCallingIdentity(token);
-                    }
+                    });
                 }
             };
 
@@ -102,12 +100,13 @@ public abstract class EgressReceiverService extends Service {
      * Called when a query is received from a client running inside the Private Compute Core (PCC)
      * sandbox.
      *
-     * <p>Note: This method is invoked on a binder thread. Implementations should avoid blocking
-     * this thread and offload heavy work to a background thread/executor.
+     * <p>Note: This method is invoked on the main thread. Implementations should offload heavy work
+     * to a background thread/executor to avoid blocking the main thread.
      *
      * @param request The {@link AssistantQueryRequest} containing the query payload.
      * @param callback The {@link OutcomeReceiver} to return the result or error.
      */
+    @MainThread
     @FlaggedApi(FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
     public void onQueryReceived(
             @NonNull AssistantQueryRequest request,
