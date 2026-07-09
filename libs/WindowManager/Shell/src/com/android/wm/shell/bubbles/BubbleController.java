@@ -1220,9 +1220,12 @@ public class BubbleController implements ConfigurationChangeListener,
      * - when the bubble overflow is showing
      * - when the user education for the stack is showing.
      *
-     * @param interceptBack whether back should be intercepted or not.
+     * @param interceptBack whether back should be intercepted or not. If true, the window is
+     *                      focusable and modal, allowing it to receive key events (like Back press)
+     *                      and capture touches outside the expanded view to collapse it. If false,
+     *                      it is non-focusable and non-modal, letting touches/focus pass through.
      */
-    void updateWindowFlagsForBackpress(boolean interceptBack) {
+    public void updateWindowFlagsForBackpress(boolean interceptBack) {
         if (mAddedToWindowManager) {
             BubbleLog.d("BubbleController.updateWindowFlagsForBackpress() interceptBack=%b",
                     interceptBack);

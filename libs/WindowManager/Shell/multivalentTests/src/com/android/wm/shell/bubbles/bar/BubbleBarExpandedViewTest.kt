@@ -721,6 +721,16 @@ class BubbleBarExpandedViewTest {
         verify(spyView).invalidateOutline()
     }
 
+    @Test
+    fun testUpdate_setsHandleContentDescription() {
+        val testAppName = "My Test App"
+        val testBubble = FakeBubbleFactory.createChatBubble(context, appName = testAppName)
+
+        getInstrumentation().runOnMainSync { bubbleExpandedView.update(testBubble) }
+
+        assertThat(bubbleExpandedView.handleView.contentDescription).isEqualTo(testAppName)
+    }
+
     private fun createOverflowViewWithMockContent():
         Pair<BubbleBarExpandedView, BubbleOverflowContainerView> {
         val mockOverflowView = mock<BubbleOverflowContainerView>()

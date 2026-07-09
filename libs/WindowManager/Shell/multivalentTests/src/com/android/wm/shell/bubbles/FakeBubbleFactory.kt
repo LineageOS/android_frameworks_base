@@ -65,7 +65,11 @@ class FakeBubbleFactory {
             return BubbleViewInfo().apply { bubbleBarExpandedView = bubbleExpandedView }
         }
 
-        fun createChatBubble(context: Context, key: String = "key"): Bubble {
+        fun createChatBubble(
+            context: Context,
+            key: String = "key",
+            appName: String? = null,
+        ): Bubble {
             val bubble =
                 Bubble(
                     key,
@@ -81,6 +85,10 @@ class FakeBubbleFactory {
                     null, /* locus */
                     true, /* isDismissable */
                 ) {}
+            if (appName != null) {
+                val info = BubbleViewInfo().apply { this.appName = appName }
+                bubble.setViewInfo(info)
+            }
             return bubble
         }
     }

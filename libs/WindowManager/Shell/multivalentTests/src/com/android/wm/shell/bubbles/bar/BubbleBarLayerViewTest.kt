@@ -100,7 +100,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 /** Tests for [BubbleBarLayerView] */
 @SmallTest
@@ -200,7 +202,7 @@ class BubbleBarLayerViewTest {
                 FakeBubbleUserResolver(),
             )
 
-        bubbleController =
+        val realController =
             createBubbleController(
                 bubbleData,
                 windowManager,
@@ -209,7 +211,10 @@ class BubbleBarLayerViewTest {
                 mainExecutor,
                 bgExecutor,
             )
-        bubbleController.asBubbles().setSysuiProxy(mock<SysuiProxy>())
+        bubbleController = spy(realController)
+        val mockProxy = mock<SysuiProxy>()
+        bubbleController.asBubbles().setSysuiProxy(mockProxy)
+        whenever(bubbleController.sysuiProxy).doReturn(mockProxy)
         bubbleStateListener = FakeBubbleStateListener()
         bubbleController.registerBubbleStateListener(bubbleStateListener)
         bubbleController.setLauncherHasBubbleBar(true)
@@ -803,6 +808,20 @@ class BubbleBarLayerViewTest {
         waitForCollapseViewAnimation()
         assertThat(bubble.bubbleBarExpandedView).isNull()
         assertThat(bubble.getIconView()).isNull()
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    @Test
+    fun testExpand_setsNonFocusableAtAnimationEnd() {
+        val bubble = createBubble("first")
+
+        getInstrumentation().runOnMainSync { bubbleBarLayerView.showExpandedView(bubble) }
+
+        verify(bubbleController).updateWindowFlagsForBackpress(true)
+
+        waitForExpandedViewAnimation()
+
+        verify(bubbleController).updateWindowFlagsForBackpress(false)
     }
 
     @Test
