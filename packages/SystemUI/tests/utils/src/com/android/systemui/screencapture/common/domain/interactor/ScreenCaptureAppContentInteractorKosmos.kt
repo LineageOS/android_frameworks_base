@@ -16,6 +16,7 @@
 
 package com.android.systemui.screencapture.common.domain.interactor
 
+import android.content.applicationContext
 import android.os.UserHandle
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureAppContentRepository
@@ -24,6 +25,7 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiPar
 var Kosmos.screenCaptureAppContentInteractor by
     Kosmos.Fixture {
         ScreenCaptureAppContentInteractor(
+            context = applicationContext,
             repository = fakeScreenCaptureAppContentRepository,
             parameters = ScreenCaptureUiParameters.ShareScreen(UserHandle.CURRENT),
         )

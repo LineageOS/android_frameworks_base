@@ -16,7 +16,9 @@
 
 package com.android.systemui.screencapture.common.domain.interactor
 
+import android.content.Context
 import android.media.projection.IAppContentProjectionCallback
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.data.repository.ScreenCaptureAppContentRepository
@@ -45,6 +47,7 @@ data class SingleAppContent(
 class ScreenCaptureAppContentInteractor
 @Inject
 constructor(
+    @Application private val context: Context,
     private val repository: ScreenCaptureAppContentRepository,
     @ScreenCapture private val parameters: ScreenCaptureUiParameters,
 ) {
@@ -80,7 +83,7 @@ constructor(
                     SingleAppContent(
                         contents =
                             appContentResult.contents
-                                .map { ScreenCaptureAppContent(packageName, it) }
+                                .map { ScreenCaptureAppContent(context, packageName, it) }
                                 .sortedByDescending { it.contentId },
                         projectionCallback = appContentResult.projectionCallback,
                     )

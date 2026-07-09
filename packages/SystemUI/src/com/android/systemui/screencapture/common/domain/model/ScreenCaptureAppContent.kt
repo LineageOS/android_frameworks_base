@@ -16,9 +16,11 @@
 
 package com.android.systemui.screencapture.common.domain.model
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.media.projection.MediaProjectionAppContent
+import androidx.core.graphics.drawable.toBitmap
 
 /** Collection of information about currently available app content. */
 data class ScreenCaptureAppContent(
@@ -26,9 +28,10 @@ data class ScreenCaptureAppContent(
     val contentId: Int,
     val label: CharSequence,
     val thumbnail: Bitmap?,
-    val icon: Icon?,
+    val icon: Bitmap?,
 ) : TargetModel {
     constructor(
+        context: Context,
         packageName: String,
         appContent: MediaProjectionAppContent,
     ) : this(
@@ -36,7 +39,11 @@ data class ScreenCaptureAppContent(
         contentId = appContent.id,
         label = appContent.title,
         thumbnail = appContent.thumbnail,
-        icon = appContent.icon,
+        icon =
+            appContent.icon
+                ?.takeIf { it.type == Icon.TYPE_BITMAP || it.type == Icon.TYPE_ADAPTIVE_BITMAP }
+                ?.loadDrawable(context)
+                ?.toBitmap(),
     )
 
     override val traceTag: String = "AppContent($packageName, $contentId)"
