@@ -152,6 +152,16 @@ flag {
 }
 
 flag {
+    name: "fix_orphaned_events_bypassing_filter"
+    namespace: "accessibility"
+    description: "Prevent subsequent gesture events from bypassing Talkback when FLAG_PASS_TO_USER is stripped midway by the system."
+    bug: "529904447"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_stuck_pointers_on_reconfig"
     namespace: "accessibility"
     description: "Avoid dropping input events when device context clears mid-stream, preventing stuck pointers."
