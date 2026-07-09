@@ -19,6 +19,8 @@
 
 #include <C2BlockInternal.h>
 #include <C2HandleIonInternal.h>
+#include <C2AllocatorGralloc.h>
+#include <C2PlatformSupport.h>
 #include <C2ParamDef.h>
 #include <aidl/android/hardware/tv/tuner/DemuxFilterEvent.h>
 #include <aidl/android/hardware/tv/tuner/DemuxFilterMonitorEvent.h>
@@ -120,7 +122,8 @@ struct MediaEvent : public RefBase {
     int mAvHandleRefCnt;
     jweak mMediaEventObj;
     jweak mLinearBlockObj;
-    C2HandleIon* mIonHandle;
+    C2Handle* mIonHandle;
+    bool mIsGrallocHandle;
     std::weak_ptr<C2Buffer> mC2Buffer;
 };
 
