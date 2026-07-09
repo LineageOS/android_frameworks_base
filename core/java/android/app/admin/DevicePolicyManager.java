@@ -3136,7 +3136,6 @@ public class DevicePolicyManager {
      * Enable quick settings actions during LockTask mode. This feature flag can only be used in
      * combination with {@link #LOCK_TASK_FEATURE_NOTIFICATIONS}.
      */
-    @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_LOCK_TASK_FEATURE_QUICK_SETTINGS)
     @SystemApi
     public static final int LOCK_TASK_FEATURE_QUICK_SETTINGS = 1 << 7;
 
