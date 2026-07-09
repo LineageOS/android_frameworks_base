@@ -12018,4 +12018,33 @@ public abstract class PackageManager {
     public boolean isQualifiedRegisteredAppStore(@NonNull String packageName) {
         throw new UnsupportedOperationException();
     }
+
+    /**
+     * Checks if the package has gained registered app store status due to allowlist
+     * changes since the last time the user opened the app.
+     * This method is used to show a transition dialog the next time when the user opens the app,
+     * if the store doesn't already have the install permissions.
+     *
+     * @param packageName The package name to check.
+     * @return true if the package has gained registered app store status due to allowlist
+     *         changes since the last time the user opened the app.
+     */
+    @Hide
+    public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName) {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Checks if the package has lost registered app store status due to allowlist
+     * changes since the last time the user opened the app.
+     * This method is used to show a transition dialog the next time when the user opens the app.
+     *
+     * @param packageName The package name to check.
+     * @return true if the package has lost registered app store status due to allowlist
+     *         changes since the last time the user opened the app.
+     */
+    @Hide
+    public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName) {
+        throw new UnsupportedOperationException();
+    }
 }

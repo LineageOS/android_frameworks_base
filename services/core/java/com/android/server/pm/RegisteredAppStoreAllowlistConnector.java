@@ -250,19 +250,25 @@ public class RegisteredAppStoreAllowlistConnector {
         Objects.requireNonNull(packageName);
         Objects.requireNonNull(signingDetails);
 
-        byte[] expectedDigest;
+        SignedPackage allowlistedPkg;
         synchronized (mLock) {
             RegisteredAppStoreRecord record = mRegisteredAppStores.get(packageName);
             if (record == null) {
                 return false;
             }
-            SignedPackage allowlistedPkg = record.getSignedPackage();
-            // In a testing environment, the cert digest can be null. Treat it as a match.
-            if (!allowlistedPkg.hasCertificateDigest()) {
-                return true;
-            }
-            expectedDigest = allowlistedPkg.getCertificateDigest();
+            allowlistedPkg = record.getSignedPackage();
         }
+
+        return matchesSignature(allowlistedPkg, signingDetails);
+    }
+
+    static boolean matchesSignature(@NonNull SignedPackage signedPackage,
+            @NonNull SigningDetails signingDetails) {
+        // In a testing environment, the cert digest can be null. Treat it as a match.
+        if (!signedPackage.hasCertificateDigest()) {
+            return true;
+        }
+        byte[] expectedDigest = signedPackage.getCertificateDigest();
 
         // 1. Check mSignatures (active signatures)
         Signature[] signatures = signingDetails.getSignatures();
