@@ -133,6 +133,8 @@ protected:
             rt.queue().postDelayed(1_ms, [&] { waitForDestroyFinished.set_value(1); });
         });
     }
+    nsecs_t getLastUpdate() { return mWrapper->mLastUpdate; }
+    void setLastUpdate(nsecs_t time) { mWrapper->mLastUpdate = time; }
 };
 
 std::shared_ptr<HintSessionWrapperTests::MockHintSessionBinding>
@@ -197,7 +199,60 @@ TEST_F(HintSessionWrapperTests, loadResetHintsSendCorrectly) {
             .Times(1);
     mWrapper->init();
     waitForWrapperReady();
-    mWrapper->sendCpuLoadResetHint();
+    mWrapper->sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::Other);
+}
+
+TEST_F(HintSessionWrapperTests, loadResetHintsLimitsAndReasons) {
+    mWrapper->init();
+    waitForWrapperReady();
+
+    // First reset should be sent
+    EXPECT_CALL(*sMockBinding,
+                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
+            .Times(1);
+    mWrapper->sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::Other);
+    Mock::VerifyAndClearExpectations(sMockBinding.get());
+    nsecs_t firstUpdate = getLastUpdate();
+
+    // Pass the hint cooldown
+    setLastUpdate(systemTime() - 105_ms);
+    nsecs_t expiredTime = getLastUpdate();
+
+    // Second reset with Other shouldn't be sent
+    EXPECT_CALL(*sMockBinding, fakeSendHint(sessionPtr, _)).Times(0);
+    mWrapper->sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::Other);
+    EXPECT_EQ(getLastUpdate(), expiredTime);
+    Mock::VerifyAndClearExpectations(sMockBinding.get());
+
+    // Second reset with PointerMove should be sent
+    EXPECT_CALL(*sMockBinding,
+                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
+            .Times(1);
+    mWrapper->sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::PointerMove);
+    Mock::VerifyAndClearExpectations(sMockBinding.get());
+    nsecs_t secondUpdate = getLastUpdate();
+    EXPECT_GT(secondUpdate, expiredTime);
+
+    // Additional PointerMove resets shouldn't be sent
+    setLastUpdate(systemTime() - 105_ms);
+    expiredTime = getLastUpdate();
+    EXPECT_CALL(*sMockBinding, fakeSendHint(sessionPtr, _)).Times(0);
+    mWrapper->sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::PointerMove);
+    Mock::VerifyAndClearExpectations(sMockBinding.get());
+    EXPECT_EQ(getLastUpdate(), expiredTime);
+
+    // Reporting actual duration resets the limit, allowing a new reset hint
+    mWrapper->reportActualWorkDuration(10_ms);
+
+    // Pass the hint cooldown again
+    setLastUpdate(systemTime() - 105_ms);
+
+    // The hint should now send again
+    EXPECT_CALL(*sMockBinding,
+                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
+            .Times(1);
+    mWrapper->sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::Other);
+    Mock::VerifyAndClearExpectations(sMockBinding.get());
 }
 
 TEST_F(HintSessionWrapperTests, delayedDeletionWorksCorrectlyAndOnlyClosesOnce) {

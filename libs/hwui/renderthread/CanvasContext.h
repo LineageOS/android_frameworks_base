@@ -266,7 +266,7 @@ public:
 
     static CanvasContext* getActiveContext();
 
-    void sendCpuLoadResetHint();
+    void sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason reason);
 
     void sendCpuLoadIncreaseHint();
 
