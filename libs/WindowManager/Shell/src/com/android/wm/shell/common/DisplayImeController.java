@@ -20,7 +20,6 @@ import static android.view.EventLogTags.IMF_IME_REMOTE_ANIM_CANCEL;
 import static android.view.EventLogTags.IMF_IME_REMOTE_ANIM_END;
 import static android.view.EventLogTags.IMF_IME_REMOTE_ANIM_START;
 import static android.view.inputmethod.ImeTracker.DEBUG_IME_VISIBILITY;
-
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_IME_CONTROLLER;
 
 import android.animation.Animator;
@@ -51,14 +50,11 @@ import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.view.inputmethod.Flags;
 import android.view.inputmethod.ImeTracker;
-
 import androidx.annotation.VisibleForTesting;
-
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.sysui.ShellInit;
-
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -384,7 +380,9 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                 positionChanged = !imeSourceControl.getSurfacePosition().equals(
                         lastSurfacePosition);
                 if (mAnimation != null) {
-                    if (positionChanged) {
+                    if (positionChanged
+                            || (Flags.restartDisplayImeAnimationOnLeashChange()
+                                    && !haveSameLeash(mImeSourceControl, imeSourceControl))) {
                         // For showing the IME, the leash has to be available first. Hiding
                         // the IME happens directly via {@link #hideInsets} (triggered by
                         // setImeInputTargetRequestedVisibility) while the leash is not gone
