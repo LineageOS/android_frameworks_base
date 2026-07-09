@@ -78,6 +78,7 @@ import static android.provider.Settings.Secure.VOLUME_HUSH_OFF;
 import static android.provider.Settings.Secure.VOLUME_HUSH_VIBRATE;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
+import static com.android.media.audio.Flags.absoluteVolumeRampOnStreamSwitch;
 import static com.android.media.audio.Flags.alarmMinVolumeZero;
 import static com.android.media.audio.Flags.ashaRingerVibrateFix;
 import static com.android.media.audio.Flags.audioStreamBtScoCleanup;
@@ -885,6 +886,8 @@ public class AudioService extends IAudioService.Stub
      */
     private static final long MODE_TRANSITION_TIMEOUT_NS = 1_000_000_000L; // 1s
 
+    private final AbsoluteVolumeRampHelper mAbsoluteVolumeRampHelper;
+
     private final Object mCachedAbsVolDrivingStreamsLock = new Object();
     // Contains for all the device types which support absolute volume the current streams that
     // are driving the volume changes
@@ -1567,6 +1570,8 @@ public class AudioService extends IAudioService.Stub
         mSystemServer = systemServer;
         mAudioVolumeGroupHelper = audioVolumeGroupHelper;
         mSettings = settings;
+
+        mAbsoluteVolumeRampHelper = createAbsoluteVolumeRampHelper();
 
         mAudioPolicy = audioPolicy;
         mAudioPolicy.registerOnStartTask(() -> {
@@ -3759,7 +3764,7 @@ public class AudioService extends IAudioService.Stub
                 dstMin, dstMax);
     }
 
-    private int rescaleIndex(int index, int srcStream, int dstStream) {
+    /*package*/ int rescaleIndex(int index, int srcStream, int dstStream) {
         final VolumeStreamState srcVss = getVssForStreamOrDefault(srcStream);
         final VolumeStreamState dstVss = getVssForStreamOrDefault(dstStream);
         int newIndex = rescaleIndex(index, srcVss.getMinIndex(), srcVss.getMaxIndex(),
@@ -4764,10 +4769,22 @@ public class AudioService extends IAudioService.Stub
     private boolean handleAbsoluteVolume(int streamType, int streamTypeAlias,
             @NonNull AudioDeviceAttributes ada, int newIndex, boolean muted, int flags,
             boolean hasModifyAudioSettings) {
+        return handleAbsoluteVolume(streamType, streamTypeAlias, ada, newIndex, muted, flags,
+                hasModifyAudioSettings, false /*isRampStep*/);
+    }
+
+    /*package*/ boolean handleAbsoluteVolume(int streamType, int streamTypeAlias,
+            @NonNull AudioDeviceAttributes ada, int newIndex, boolean muted, int flags,
+            boolean hasModifyAudioSettings, boolean isRampStep) {
         if (DEBUG_VOL) {
             Slog.d(TAG,
                     "handleAbsoluteVolume(): streamType=" + streamType + " alias=" + streamTypeAlias
-                            + " ada=" + ada + " newIndex=" + newIndex + " muted=" + muted);
+                            + " ada=" + ada + " newIndex=" + newIndex + " muted=" + muted
+                            + " isRampStep=" + isRampStep);
+        }
+        if (!isRampStep && mAbsoluteVolumeRampHelper.onAbsoluteVolumeCommand(
+                streamTypeAlias, ada, newIndex)) {
+            return true;
         }
         final int streamDrivesAbs = mCachedAbsVolDrivingStreams.getOrDefault(ada.getInternalType(),
                 AudioSystem.STREAM_DEFAULT);
@@ -4852,6 +4869,10 @@ public class AudioService extends IAudioService.Stub
                 mDeviceBroker.postSetHearingAidVolumeIndex(haIndex, streamTypeAlias);
                 volumeHandled = true;
             }
+        }
+
+        if (volumeHandled) {
+            mAbsoluteVolumeRampHelper.updateLastSentVolume(newIndex, streamTypeAlias, ada);
         }
 
         return volumeHandled;
@@ -5762,7 +5783,8 @@ public class AudioService extends IAudioService.Stub
         return getBluetoothContextualVolumeStream(mMode.get());
     }
 
-    private int getBluetoothContextualVolumeStream(int mode) {
+    @VisibleForTesting
+    /*package*/ int getBluetoothContextualVolumeStream(int mode) {
         boolean voiceActivityCanOverride = true;
         switch (mode) {
             case AudioSystem.MODE_IN_COMMUNICATION:
@@ -6031,6 +6053,8 @@ public class AudioService extends IAudioService.Stub
                 + bleHearingAidDeviceImpl());
         pw.println("\tcom.android.media.audio.Flags.dropExtVolumeOnModeSwitch:"
                 + dropExtVolumeOnModeSwitch());
+        pw.println("\tcom.android.media.audio.Flags.absoluteVolumeRampOnStreamSwitch:"
+                + absoluteVolumeRampOnStreamSwitch());
     }
 
     private void dumpAudioMode(PrintWriter pw) {
@@ -6092,6 +6116,13 @@ public class AudioService extends IAudioService.Stub
         try {
             final int targetMode = mMode.get();
             final int streamType = getBluetoothContextualVolumeStream(targetMode);
+
+            Map<Integer, Integer> oldDrivingStreams = null;
+            if (absoluteVolumeRampOnStreamSwitch()) {
+                synchronized (mCachedAbsVolDrivingStreamsLock) {
+                    oldDrivingStreams = new HashMap<>(mCachedAbsVolDrivingStreams);
+                }
+            }
 
             Slog.i(TAG,
                     "onUpdateContextualVolumes: absolute volume driving streams " + streamType
@@ -6160,8 +6191,26 @@ public class AudioService extends IAudioService.Stub
                         + ", index: " + index);
             }
 
-            if (!handleAbsoluteVolume(streamType, streamTypeAlias, device, index * 10, muted,
-                    /*flags=*/0, /*hasModifyAudioSettings=*/true)) {
+            if (absoluteVolumeRampOnStreamSwitch()) {
+                int oldStreamType = oldDrivingStreams.getOrDefault(
+                        device.getInternalType(), AudioSystem.STREAM_DEFAULT);
+                if (oldStreamType != AudioSystem.STREAM_DEFAULT && oldStreamType != streamType) {
+                    // We only ramp if the transition involves STREAM_ASSISTANT, as this is
+                    // the primary case where we experience volume spikes due to contextual
+                    // volume changes.
+                    if (oldStreamType == AudioSystem.STREAM_ASSISTANT
+                            || streamType == AudioSystem.STREAM_ASSISTANT) {
+                        // Introduce a ramp if needed, otherwise we directly set the volume below.
+                        if (mAbsoluteVolumeRampHelper.triggerRamp(streamTypeAlias, device, muted)) {
+                            return;
+                        }
+                    }
+                }
+            }
+
+            if (!handleAbsoluteVolume(streamType, streamTypeAlias, device,
+                    index * 10, muted, /*flags=*/0,
+                    /*hasModifyAudioSettings=*/true)) {
                 return;
             }
 
@@ -14944,6 +14993,10 @@ public class AudioService extends IAudioService.Stub
         }
         pw.println();
 
+        if (mAbsoluteVolumeRampHelper != null) {
+            mAbsoluteVolumeRampHelper.dump(pw, "  ");
+        }
+
         mSoundDoseHelper.dump(pw);
 
         pw.println("## Loudness alignment");
@@ -17952,6 +18005,23 @@ public class AudioService extends IAudioService.Stub
             return address;
         }
         return "XX:XX:XX:XX" + address.substring("XX:XX:XX:XX".length());
+    }
+
+    protected AbsoluteVolumeRampHelper createAbsoluteVolumeRampHelper() {
+        return new AbsoluteVolumeRampHelper(this);
+    }
+
+    /*package*/ void postDelayedOnAudioHandler(Runnable r, long delayMs) {
+        mAudioHandler.postDelayed(r, delayMs);
+    }
+
+    /*package*/ void removeCallbacksOnAudioHandler(Runnable r) {
+        mAudioHandler.removeCallbacks(r);
+    }
+
+    @VisibleForTesting
+    /*package*/ AbsoluteVolumeRampHelper getAbsoluteVolumeRampHelper() {
+        return mAbsoluteVolumeRampHelper;
     }
 
     @VisibleForTesting
