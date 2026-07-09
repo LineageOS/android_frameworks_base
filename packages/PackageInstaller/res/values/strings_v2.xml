@@ -63,6 +63,7 @@
     <string name="title_restore_error_installer_absent"><xliff:g id="installer_name">%1$s</xliff:g> is not installed</string>
     <string name="title_restore_error_generic">Something went wrong</string>
 
+    <string name="title_registered_app_store_confirmation">Install this app store?</string>
     <!-- Dialog Titles end -->
 
     <!-- Dialog Messages -->

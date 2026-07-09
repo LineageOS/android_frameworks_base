@@ -500,7 +500,13 @@ public class InstallationFragment extends DialogFragment {
     private void updateUserActionRequiredUI(Dialog dialog, InstallUserActionRequired installStage) {
         switch (installStage.getActionReason()) {
             case InstallUserActionRequired.USER_ACTION_REASON_INSTALL_CONFIRMATION -> {
-                updateInstallConfirmationUI(dialog, installStage);
+                if (installStage.getRegisteredAppStoreInfo() != null) {
+                    // If we're installing a registered app store, there is a different UI
+                    // that needs to be displayed for user confirmation.
+                    updateInstallRegisteredAppStoreConfirmationUI(dialog, installStage);
+                } else {
+                    updateInstallConfirmationUI(dialog, installStage);
+                }
             }
             case InstallUserActionRequired.USER_ACTION_REASON_UNKNOWN_SOURCE -> {
                 updateUnknownSourceUI(dialog, installStage);
@@ -682,6 +688,57 @@ public class InstallationFragment extends DialogFragment {
             } else {
                 UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
             }
+            negativeButton.setText(R.string.button_cancel);
+            negativeButton.setOnClickListener(view -> {
+                // Set clickable of the button to false to avoid the user clicks it
+                // more than once quickly
+                view.setClickable(false);
+                mInstallActionListener.onNegativeResponse(installStage.getStageCode());
+            });
+        }
+    }
+
+    private void updateInstallRegisteredAppStoreConfirmationUI(Dialog dialog,
+            InstallUserActionRequired installStage) {
+        mCustomMessageTextView.setVisibility(View.GONE);
+        mIndeterminateProgressBar.setVisibility(View.GONE);
+        mProgressBar.setVisibility(View.GONE);
+
+        mAppSnippet.setVisibility(View.VISIBLE);
+
+        // Set the app icon and label
+        mAppIcon.setImageDrawable(installStage.getAppIcon());
+        mAppLabelTextView.setText(installStage.getAppLabel());
+
+        // Set the title and the message
+        dialog.setTitle(R.string.title_registered_app_store_confirmation);
+
+        // TODO(b/452944332): display developer name and link in the UI
+        Log.i(LOG_TAG,
+                "updateInstallRegisteredAppStoreConfirmationUI for developer "
+                        + installStage.getDeveloperName());
+
+        // Set the button and the listener
+        Button positiveButton = UiUtil.getAlertDialogPositiveButton(dialog);
+        if (positiveButton != null) {
+            positiveButton.setVisibility(View.VISIBLE);
+            UiUtil.applyFilledButtonStyle(requireContext(), positiveButton);
+            positiveButton.setText(R.string.button_install);
+            positiveButton.setFilterTouchesWhenObscured(true);
+            positiveButton.setOnClickListener(view -> {
+                // Set clickable of the button to false to avoid the user clicks it
+                // more than once quickly
+                view.setClickable(false);
+                mInstallActionListener.onPositiveResponse(
+                        InstallUserActionRequired.USER_ACTION_REASON_INSTALL_CONFIRMATION);
+            });
+        }
+
+        // Set the button and the listener
+        Button negativeButton = UiUtil.getAlertDialogNegativeButton(dialog);
+        if (negativeButton != null) {
+            negativeButton.setVisibility(View.VISIBLE);
+            UiUtil.applyFilledButtonStyle(requireContext(), negativeButton);
             negativeButton.setText(R.string.button_cancel);
             negativeButton.setOnClickListener(view -> {
                 // Set clickable of the button to false to avoid the user clicks it
