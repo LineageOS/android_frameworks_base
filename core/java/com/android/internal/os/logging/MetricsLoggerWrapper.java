@@ -26,33 +26,52 @@ import libcore.util.NativeAllocationRegistry;
 
 import java.util.Collection;
 
-
 /**
  * Used to wrap different logging calls in one, so that client side code base is clean and more
  * readable.
  */
 public class MetricsLoggerWrapper {
 
-    public static void logAppOverlayEnter(int uid, String packageName, boolean changed, int type, boolean usingAlertWindow) {
+    /** Logs when an app enters overlay state. */
+    public static void logAppOverlayEnter(
+            int uid, String packageName, boolean changed, int type, boolean usingAlertWindow) {
         if (changed) {
             if (type != LayoutParams.TYPE_APPLICATION_OVERLAY) {
-                FrameworkStatsLog.write(FrameworkStatsLog.OVERLAY_STATE_CHANGED, uid, packageName,
-                        true, FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__ENTERED);
-            } else if (!usingAlertWindow){
-                FrameworkStatsLog.write(FrameworkStatsLog.OVERLAY_STATE_CHANGED, uid, packageName,
-                        false, FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__ENTERED);
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED,
+                        uid,
+                        packageName,
+                        true,
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__ENTERED);
+            } else if (!usingAlertWindow) {
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED,
+                        uid,
+                        packageName,
+                        false,
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__ENTERED);
             }
         }
     }
 
-    public static void logAppOverlayExit(int uid, String packageName, boolean changed, int type, boolean usingAlertWindow) {
+    /** Logs when an app exits overlay state. */
+    public static void logAppOverlayExit(
+            int uid, String packageName, boolean changed, int type, boolean usingAlertWindow) {
         if (changed) {
             if (type != LayoutParams.TYPE_APPLICATION_OVERLAY) {
-                FrameworkStatsLog.write(FrameworkStatsLog.OVERLAY_STATE_CHANGED, uid, packageName,
-                        true, FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__EXITED);
-            } else if (!usingAlertWindow){
-                FrameworkStatsLog.write(FrameworkStatsLog.OVERLAY_STATE_CHANGED, uid, packageName,
-                        false, FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__EXITED);
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED,
+                        uid,
+                        packageName,
+                        true,
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__EXITED);
+            } else if (!usingAlertWindow) {
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED,
+                        uid,
+                        packageName,
+                        false,
+                        FrameworkStatsLog.OVERLAY_STATE_CHANGED__STATE__EXITED);
             }
         }
     }
@@ -64,8 +83,14 @@ public class MetricsLoggerWrapper {
         int pid = Process.myPid();
         String processName = Process.myProcessName();
         Collection<NativeAllocationRegistry.Metrics> metrics =
-            NativeAllocationRegistry.getMetrics();
-        int nMetrics = metrics.size();
+                NativeAllocationRegistry.getMetrics();
+        int nMetrics = 0;
+        for (NativeAllocationRegistry.Metrics m : metrics) {
+            if (m.getMallocedBytes() == 0 && m.getNonmallocedBytes() == 0) {
+                continue;
+            }
+            nMetrics++;
+        }
 
         String[] classNames = new String[nMetrics];
         long[] mallocedCount = new long[nMetrics];
@@ -75,6 +100,9 @@ public class MetricsLoggerWrapper {
 
         int i = 0;
         for (NativeAllocationRegistry.Metrics m : metrics) {
+            if (m.getMallocedBytes() == 0 && m.getNonmallocedBytes() == 0) {
+                continue;
+            }
             classNames[i] = m.getClassName();
             mallocedCount[i] = m.getMallocedCount();
             mallocedBytes[i] = m.getMallocedBytes();
@@ -85,23 +113,52 @@ public class MetricsLoggerWrapper {
 
         ProcfsMemoryUtil.MemorySnapshot m = ProcfsMemoryUtil.readMemorySnapshotFromProcfs();
         if (m != null) {
-            int oom_score_adj = ProcfsMemoryUtil.readOomScoreAdjFromProcfs();
+            int oomScoreAdj = ProcfsMemoryUtil.readOomScoreAdjFromProcfs();
             Runtime runtime = Runtime.getRuntime();
-            FrameworkStatsLog.write(FrameworkStatsLog.POSTGC_MEMORY_SNAPSHOT,
-                m.uid, processName, pid,
-                oom_score_adj,
-                m.rssInKilobytes,
-                m.anonRssInKilobytes,
-                m.swapInKilobytes,
-                m.anonRssInKilobytes + m.swapInKilobytes,
-                classNames,
-                mallocedCount,
-                mallocedBytes,
-                nonmallocedCount,
-                nonmallocedBytes,
-                runtime.freeMemory(),
-                runtime.totalMemory(),
-                runtime.maxMemory());
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.POSTGC_MEMORY_SNAPSHOT,
+                    m.uid,
+                    processName,
+                    pid,
+                    oomScoreAdj,
+                    m.rssInKilobytes,
+                    m.anonRssInKilobytes,
+                    m.swapInKilobytes,
+                    m.anonRssInKilobytes + m.swapInKilobytes,
+                    classNames,
+                    // TODO(b/529840319): Deprecate the following four fields once
+                    // the POST_GC_NATIVE_CLASS_ALLOCATION atom is logged and the metrics rollout
+                    // is complete.
+                    mallocedCount,
+                    mallocedBytes,
+                    nonmallocedCount,
+                    nonmallocedBytes,
+                    runtime.freeMemory(),
+                    runtime.totalMemory(),
+                    runtime.maxMemory());
+
+            for (NativeAllocationRegistry.Metrics metric : metrics) {
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.POST_GC_NATIVE_CLASS_ALLOCATION_REPORTED,
+                        m.uid,
+                        processName,
+                        pid,
+                        oomScoreAdj,
+                        metric.getClassName(),
+                        safeCastCount(metric.getMallocedCount()),
+                        safeCastToKb(metric.getMallocedBytes()),
+                        safeCastCount(metric.getNonmallocedCount()),
+                        safeCastToKb(metric.getNonmallocedBytes()));
+            }
         }
+    }
+
+    private static int safeCastToKb(long bytes) {
+        long kb = bytes / 1024;
+        return kb > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) kb;
+    }
+
+    private static int safeCastCount(long count) {
+        return count > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) count;
     }
 }
