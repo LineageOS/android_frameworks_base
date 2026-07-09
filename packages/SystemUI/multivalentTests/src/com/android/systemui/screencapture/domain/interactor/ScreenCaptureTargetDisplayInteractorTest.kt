@@ -26,12 +26,16 @@ import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.shade.data.repository.fakeFocusedDisplayRepository
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
@@ -166,4 +170,19 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
 
             assertThat(targetDisplay).isNull()
         }
+
+    @Test
+    fun targetDisplay_hotFlow_preventsRaceConditionOnSubscription() = kosmos.runTest {
+        val display1 = display(id = 1)
+        kosmos.displayRepository.addDisplays(display1)
+        kosmos.fakeMultiDisplayCursorPositionRepository.addCursorPosition(
+            CursorPosition(0f, 0f, display1.displayId)
+        )
+
+        testScope.runCurrent()
+
+        val targetDisplay by collectLastValue(underTest.targetDisplay)
+
+        assertThat(targetDisplay?.displayId).isEqualTo(display1.displayId)
+    }
 }
