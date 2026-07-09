@@ -33,7 +33,6 @@ import static com.android.systemui.Flags.notifFocusableWithQsOpen;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
 import static com.android.systemui.dump.util.DumpUtilsKt.visibilityString;
-import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_HIGHLIGHTS;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_NEWS;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_PROMO;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_RECS;
@@ -62,6 +61,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.os.Trace;
@@ -90,7 +90,6 @@ import android.widget.ScrollView;
 
 import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.graphics.ColorUtils;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.keyguard.BouncerPanelExpansionCalculator;
@@ -232,9 +231,7 @@ public class NotificationStackScrollLayout
     // Record the pointerId for the MotionEvents that's outside of drawBounds
     private int mOutBoundsEventId = -1;
 
-    // TODO(b/517167992): Replace this with an energy shader overlay.
-    private final Paint mSectionOverlayPaint = new Paint();
-    private NotificationSection mOverlaySection;
+    @Nullable private SectionOverlay mSectionOverlay;
 
     private final boolean mDebugLines;
     private Paint mDebugPaint;
@@ -697,10 +694,14 @@ public class NotificationStackScrollLayout
         Resources res = getResources();
         mDebugLines = notificationDebugDrawing();
         mDebugRemoveAnimation = SPEW;
+
         mSectionsManager = Dependency.get(NotificationSectionsManager.class);
         mSectionsManager.initialize(this);
         if (HighlightsSectionUi.isEnabled()) {
-            mOverlaySection = mSectionsManager.getSection(BUCKET_HIGHLIGHTS);
+            mSectionOverlay = mSectionsManager.getSectionOverlay();
+            if (mSectionOverlay != null) {
+                mSectionOverlay.getDrawable().setCallback(this);
+            }
         }
 
         mAmbientState = Dependency.get(AmbientState.class);
@@ -717,11 +718,6 @@ public class NotificationStackScrollLayout
         mStackScrollAlgorithm =  new StackScrollAlgorithm(context, this, mHeadsUpAnimator);
         mStateAnimator = new StackStateAnimator(context, this, mHeadsUpAnimator);
         setOutlineProvider(mOutlineProvider);
-
-        // Temporary section overlay: solid primary color rectangle @50% opacity
-        int primaryColor = context.getColor(com.android.internal.R.color.materialColorPrimary);
-        mSectionOverlayPaint.setColor(ColorUtils.setAlphaComponent(primaryColor, 128));
-        mSectionOverlayPaint.setStyle(Paint.Style.FILL);
 
         // We could set this whenever we 'requestChildUpdate' much like the viewTreeObserver, but
         // that adds a bunch of complexity, and drawing nothing isn't *that* expensive.
@@ -7176,6 +7172,23 @@ public class NotificationStackScrollLayout
     }
 
     @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (mSectionOverlay != null) {
+            mSectionOverlay.hide(/* animated= */ false);
+        }
+    }
+
+    @Override
+    protected boolean verifyDrawable(@NonNull Drawable who) {
+        if (HighlightsSectionUi.isEnabled()) {
+            return super.verifyDrawable(who)
+                    || (mSectionOverlay != null && who == mSectionOverlay.getDrawable());
+        }
+        return super.verifyDrawable(who);
+    }
+
+    @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         if (mBlurEffect != null) {
             spewLog("Applying blur RenderEffect to NotificationStackScrollLayout");
@@ -7232,39 +7245,82 @@ public class NotificationStackScrollLayout
             }
             super.dispatchDraw(canvas);
         }
-        drawSectionOverlay(canvas);
+        applySectionOverlay(canvas);
     }
 
-    private void drawSectionOverlay(Canvas canvas) {
+    private void applySectionOverlay(Canvas canvas) {
         if (HighlightsSectionUi.isEnabled()) {
-            // TODO(b/517167992): Handle the entry/exit animation.
-            if (mAmbientState.getExpansionFraction() < 1f) {
+            if (mSectionOverlay == null) {
                 return;
             }
 
-            ExpandableView firstChild = mOverlaySection.getFirstVisibleChild();
-            ExpandableView lastChild = mOverlaySection.getLastVisibleChild();
-            // The section is visible if the children are not null. The children might also be the
-            // same if there's only one notification in the section.
-            if (firstChild != null && lastChild != null) {
-                float top = firstChild.getTranslationY();
-                float bottom = lastChild.getTranslationY() + lastChild.getActualHeight();
-                // TODO(b/517167992): Refine the interaction between the glow and the shelf.
-                if (mShelf != null && mShelf.getVisibility() != GONE) {
-                    bottom = Math.min(bottom, mShelf.getTranslationY());
-                }
+            float expansion = mAmbientState.getExpansionFraction();
+            if (expansion <= 0.7f) {
+                // If the shade is more than a third collapsed, the overlay should disappear
+                // if it hasn't already.
+                mSectionOverlay.hide(/* animated= */ false);
+            } else if (expansion < 1f) {
+                mSectionOverlay.hide(/* animated= */ true);
+            } else {
+                mSectionOverlay.show(/* animated= */ true);
+            }
 
-                if (bottom > top) {
-                    float left = mSidePaddings;
-                    float right = getWidth() - mSidePaddings;
+            if (!mSectionOverlay.isShowing()) {
+                // No need to draw anything
+                return;
+            }
 
-                    int saveCount = canvas.save();
-                    applyClipToCanvas(canvas);
-                    canvas.drawRect(left, top, right, bottom, mSectionOverlayPaint);
-                    canvas.restoreToCount(saveCount);
-                }
+            NotificationSection section = mSectionsManager.getSection(mSectionOverlay.getBucket());
+            if (section == null) {
+                Log.w(
+                        TAG,
+                        "Section associated with overlay was not found! Is the bucket "
+                                + mSectionOverlay.getBucket()
+                                + " valid?");
+                return;
+            }
+
+            if (drawSectionOverlay(canvas, section)) return;
+
+            // If we should be showing but didn't draw anything above, perhaps there are no more
+            // notifications in the section so we should update the overlay state.
+            mSectionOverlay.hide(/* animated= */ false);
+        }
+    }
+
+    private boolean drawSectionOverlay(Canvas canvas, NotificationSection section) {
+        if (!HighlightsSectionUi.isEnabled() || mSectionOverlay == null) {
+            return false;
+        }
+
+        ExpandableView firstChild = section.getFirstVisibleChild();
+        ExpandableView lastChild = section.getLastVisibleChild();
+        // The section is visible if the children are not null. The children might also be the
+        // same if there's only one notification in the section.
+        if (firstChild != null && lastChild != null) {
+            float top = firstChild.getTranslationY();
+            float bottom = lastChild.getTranslationY() + lastChild.getActualHeight();
+            // TODO(b/517167992): Refine the interaction between the glow and the shelf.
+            if (mShelf != null && mShelf.getVisibility() != GONE) {
+                bottom = Math.min(bottom, mShelf.getTranslationY());
+            }
+
+            if (bottom > top) {
+                float left = mSidePaddings;
+                float right = getWidth() - mSidePaddings;
+
+                Drawable drawable = mSectionOverlay.getDrawable();
+                drawable.setBounds((int) left, (int) top, (int) right, (int) bottom);
+
+                int saveCount = canvas.save();
+                applyClipToCanvas(canvas);
+                drawable.draw(canvas);
+                canvas.restoreToCount(saveCount);
+                return true;
             }
         }
+
+        return false;
     }
 
     private void applyClipToCanvas(Canvas canvas) {
