@@ -610,6 +610,62 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testEvaluateWithSourceAndActionType_trimsTrailingIneffectiveRules() {
+        DataLeakPreventionRule rule1 =
+                new DataLeakPreventionRule(
+                        "rule1",
+                        null,
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_DISABLED));
+        // Ineffective rule in the middle - should NOT be trimmed
+        DataLeakPreventionRule rule2 =
+                new DataLeakPreventionRule(
+                        "rule2",
+                        null,
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_ALLOWED,
+                                EnforcementAction.REPORTING_DISABLED));
+        DataLeakPreventionRule rule3 =
+                new DataLeakPreventionRule(
+                        "rule3",
+                        null,
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_REDACTED,
+                                EnforcementAction.REPORTING_ENABLED));
+        // Trailing ineffective rule - should be trimmed
+        DataLeakPreventionRule rule4 =
+                new DataLeakPreventionRule(
+                        "rule4",
+                        null,
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_ALLOWED,
+                                EnforcementAction.REPORTING_DISABLED));
+
+        DataLeakPrevention policy =
+                new DataLeakPrevention(Arrays.asList(rule1, rule2, rule3, rule4));
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        List<FastRule> matches =
+                mService.evaluateDataLeakPreventionWithSourceAndActionType(
+                        USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        // rule1, rule2, rule3 should remain. rule4 should be trimmed.
+        assertThat(matches).hasSize(3);
+        assertThat(matches.get(0).getOriginalRule().getRuleId()).isEqualTo("rule1");
+        assertThat(matches.get(1).getOriginalRule().getRuleId()).isEqualTo("rule2");
+        assertThat(matches.get(2).getOriginalRule().getRuleId()).isEqualTo("rule3");
+    }
+
+    @Test
     public void testIsDataTransferDataLeakPreventionEnabled_noPolicy_returnsFalse() {
         assertThat(mInternalService.isDataTransferDataLeakPreventionEnabled(USER_ID_1)).isFalse();
     }

@@ -272,8 +272,6 @@ public final class DataLeakPreventionService {
             List<FastRule> rules =
                     evaluateDataLeakPreventionWithSourceAndActionType(
                             userId, sourcePackage, TransferAction.ACTION_TYPE_DATA_TRANSFER);
-            // TODO: check if all access policies are allowing and all reporting policies are
-            // disabling reporting.
             return rules != null && !rules.isEmpty();
         }
 
@@ -384,6 +382,16 @@ public final class DataLeakPreventionService {
             FastRule rule = activeRules.get(i);
             if (rule.matchesSourceAndActionType(sourcePackage, actionType)) {
                 matches.add(rule);
+            }
+        }
+
+        // Remove ineffective rules from the end of the list. Since first match wins, trailing
+        // ineffective rules will not change the evaluation result.
+        for (int i = matches.size() - 1; i >= 0; i--) {
+            if (matches.get(i).isIneffective) {
+                matches.remove(i);
+            } else {
+                break;
             }
         }
 
