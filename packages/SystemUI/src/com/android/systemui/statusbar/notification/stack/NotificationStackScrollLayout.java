@@ -5258,6 +5258,7 @@ public class NotificationStackScrollLayout
                 finalizeClearAllAnimation();
                 if (SceneContainerFlag.isEnabled()) {
                     clearPendingAnimationRequests();
+                    clearTemporaryViews();
                 }
             }
             updateNotificationAnimationStates();
@@ -5283,7 +5284,13 @@ public class NotificationStackScrollLayout
             mFromMoreCardAdditions.clear();
         }
 
-        mChildrenToRemoveAnimated.removeIf(child -> !isPinnedHeadsUp(child) && !isHeadsUp(child));
+        mChildrenToRemoveAnimated.removeIf(child -> {
+            boolean remove = !isPinnedHeadsUp(child) && !isHeadsUp(child);
+            if (remove) {
+                child.removeFromTransientContainer();
+            }
+            return remove;
+        });
 
         if (!mInHeadsUpPinnedMode) {
             mNeedViewResizeAnimation = false;

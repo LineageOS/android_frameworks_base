@@ -2876,4 +2876,30 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         mStackScroller.generateGoToFullShadeEvent();
         assertThat(mStackScroller.getAnimationEvents()).isEmpty();
     }
+
+    @Test
+    @EnableSceneContainer
+    public void shadeCollapse_removesTransientViewsWhenClearingAnimations() {
+        // GIVEN: Shade is expanded, animations enabled
+        mStackScroller.setIsExpanded(true);
+        mStackScroller.setAnimationsEnabled(true);
+
+        // AND: a row is populated and removed (simulating animation out)
+        ExpandableNotificationRow row = createRow();
+        mStackScroller.addContainerView(row);
+
+        // Simulate what StackStateAnimator does during a removal animation:
+        // The row is removed from the parent but kept around as a transient view to animate out.
+        mStackScroller.removeContainerView(row);
+        mStackScroller.addTransientView(row, 0);
+        row.setTransientContainer(mStackScroller);
+
+        assertThat(row.getTransientContainer()).isNotNull();
+
+        // WHEN: Shade is collapsed
+        mStackScroller.setIsExpanded(false);
+
+        // THEN: Transient Views are cleared.
+        assertThat(row.getTransientContainer()).isNull();
+    }
 }
