@@ -111,6 +111,7 @@ struct Theme::Entry {
 AssetManager2::AssetManager2(ApkAssetsList apk_assets, const ResTable_config& configuration)
   : display_id_(kDefaultDisplayId), device_id_(kDefaultDeviceId) {
   configurations_.push_back(configuration);
+  package_ids_.fill(0xff);
 
   // Don't invalidate caches here as there's nothing cached yet.
   SetApkAssets(apk_assets, false);
@@ -118,10 +119,13 @@ AssetManager2::AssetManager2(ApkAssetsList apk_assets, const ResTable_config& co
 
 AssetManager2::AssetManager2() : display_id_(kDefaultDisplayId), device_id_(kDefaultDeviceId) {
   configurations_.emplace_back();
+  package_ids_.fill(0xff);
 }
 
 bool AssetManager2::SetApkAssets(ApkAssetsList apk_assets, bool invalidate_caches) {
-  BuildDynamicRefTable(apk_assets);
+  if (!BuildDynamicRefTable(apk_assets)) {
+    return false;
+  }
   RebuildFilterList();
   if (invalidate_caches) {
     InvalidateCaches(static_cast<uint32_t>(-1));
@@ -129,8 +133,8 @@ bool AssetManager2::SetApkAssets(ApkAssetsList apk_assets, bool invalidate_cache
   return true;
 }
 
-void AssetManager2::PresetApkAssets(ApkAssetsList apk_assets) {
-  BuildDynamicRefTable(apk_assets);
+bool AssetManager2::PresetApkAssets(ApkAssetsList apk_assets) {
+  return BuildDynamicRefTable(apk_assets);
 }
 
 bool AssetManager2::SetApkAssets(std::initializer_list<ApkAssetsPtr> apk_assets,
@@ -138,18 +142,16 @@ bool AssetManager2::SetApkAssets(std::initializer_list<ApkAssetsPtr> apk_assets,
   return SetApkAssets(ApkAssetsList(apk_assets.begin(), apk_assets.size()), invalidate_caches);
 }
 
-void AssetManager2::BuildDynamicRefTable(ApkAssetsList apk_assets) {
+bool AssetManager2::BuildDynamicRefTable(ApkAssetsList apk_assets) {
   auto op = StartOperation();
 
-  apk_assets_.resize(apk_assets.size());
+  std::vector<std::pair<ApkAssetsWPtr, ApkAssetsPtr>> temp_apk_assets;
+  temp_apk_assets.resize(apk_assets.size());
   for (size_t i = 0; i != apk_assets.size(); ++i) {
-    apk_assets_[i].first = apk_assets[i];
+    temp_apk_assets[i].first = apk_assets[i];
     // Let's populate the locked assets right away as we're going to need them here later.
-    apk_assets_[i].second = apk_assets[i];
+    temp_apk_assets[i].second = apk_assets[i];
   }
-
-  package_groups_.clear();
-  package_ids_.fill(0xff);
 
   // A mapping from path of apk assets that could be target packages of overlays to the runtime
   // package id of its first loaded package. Overlays currently can only override resources in the
@@ -173,6 +175,30 @@ void AssetManager2::BuildDynamicRefTable(ApkAssetsList apk_assets) {
     apk_assets_cookies[apk_assets[i].get()] = static_cast<ApkAssetsCookie>(i);
   }
 
+  std::vector<PackageGroup> temp_package_groups;
+  decltype(package_ids_) temp_package_ids;
+  temp_package_ids.fill(0xff);
+
+  std::array<bool, temp_package_ids.size()> is_id_used{};
+  is_id_used[0x00] = true; // Invalid
+  is_id_used[0x01] = true; // Reserved for System
+  is_id_used[0x7f] = true; // Reserved for App
+
+  // Reserve all static package IDs
+  for (const ApkAssets* apk_assets : sorted_apk_assets) {
+    const LoadedArsc* loaded_arsc = apk_assets->GetLoadedArsc();
+    for (const std::unique_ptr<const LoadedPackage>& package : loaded_arsc->GetPackages()) {
+      if (!package->IsDynamic()) {
+        int id = package->GetPackageId();
+        if (id <= 0 || static_cast<size_t>(id) >= temp_package_ids.size()) {
+          LOG(ERROR) << "Static package ID " << id << " is out of range.";
+          return false;
+        }
+        is_id_used[id] = true;
+      }
+    }
+  }
+
   // 0x01 is reserved for the android package.
   int next_package_id = 0x02;
   for (const ApkAssets* apk_assets : sorted_apk_assets) {
@@ -192,12 +218,12 @@ void AssetManager2::BuildDynamicRefTable(ApkAssetsList apk_assets) {
             loaded_idmap->GetOverlayDynamicRefTable(target_package_id));
 
         // Add the overlay resource map to the target package's set of overlays.
-        const uint8_t target_idx = package_ids_[target_package_id];
+        const uint8_t target_idx = temp_package_ids[target_package_id];
         CHECK(target_idx != 0xff) << "overlay target '" << loaded_idmap->TargetApkPath()
                                   << "'added to apk_assets_package_ids but does not have an"
                                   << " assigned package group";
 
-        PackageGroup& target_package_group = package_groups_[target_idx];
+        PackageGroup& target_package_group = temp_package_groups[target_idx];
         target_package_group.overlays_.push_back(ConfiguredOverlay{
                   loaded_idmap->GetTargetResourcesMap(target_package_id, overlay_ref_table.get()),
                   apk_assets_cookies[apk_assets],
@@ -211,23 +237,33 @@ void AssetManager2::BuildDynamicRefTable(ApkAssetsList apk_assets) {
       // Get the package ID or assign one if a shared library.
       int package_id;
       if (package->IsDynamic()) {
-        package_id = next_package_id++;
+        while (static_cast<size_t>(next_package_id) < temp_package_ids.size() &&
+               is_id_used[next_package_id]) {
+          next_package_id++;
+        }
+        if (static_cast<size_t>(next_package_id) >= temp_package_ids.size()) {
+          LOG(ERROR) << "Too many dynamic packages, out of package IDs";
+          return false;
+        }
+        package_id = next_package_id;
+        is_id_used[package_id] = true;
+        next_package_id++;
       } else {
         package_id = package->GetPackageId();
       }
 
-      uint8_t idx = package_ids_[package_id];
+      uint8_t idx = temp_package_ids[package_id];
       if (idx == 0xff) {
         // Add the mapping for package ID to index if not present.
-        package_ids_[package_id] = idx = static_cast<uint8_t>(package_groups_.size());
-        PackageGroup& new_group = package_groups_.emplace_back(std::move(overlay_ref_table));
+        temp_package_ids[package_id] = idx = static_cast<uint8_t>(temp_package_groups.size());
+        PackageGroup& new_group = temp_package_groups.emplace_back(std::move(overlay_ref_table));
         DynamicRefTable* ref_table = new_group.dynamic_ref_table.get();
         ref_table->mAssignedPackageId = package_id;
         ref_table->mAppAsLib = package->IsDynamic() && package->GetPackageId() == 0x7f;
       }
 
       // Add the package to the set of packages with the same ID.
-      PackageGroup* package_group = &package_groups_[idx];
+      PackageGroup* package_group = &temp_package_groups[idx];
       package_group->packages_.emplace_back().loaded_package_ = package.get();
       package_group->cookies_.push_back(apk_assets_cookies[apk_assets]);
 
@@ -244,6 +280,11 @@ void AssetManager2::BuildDynamicRefTable(ApkAssetsList apk_assets) {
       }
     }
   }
+
+  // No errors, we can commit to member variables.
+  apk_assets_ = std::move(temp_apk_assets);
+  package_groups_ = std::move(temp_package_groups);
+  package_ids_ = temp_package_ids;
 
   // Now assign the runtime IDs so that we have a build-time to runtime ID map.
   DynamicRefTable::AliasMap aliases;
@@ -273,6 +314,8 @@ void AssetManager2::BuildDynamicRefTable(ApkAssetsList apk_assets) {
     }
     package_groups_.back().dynamic_ref_table->setAliases(std::move(aliases));
   }
+
+  return true;
 }
 
 void AssetManager2::DumpToLog() const {
