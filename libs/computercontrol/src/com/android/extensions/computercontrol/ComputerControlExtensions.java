@@ -204,6 +204,7 @@ public class ComputerControlExtensions {
                         .setPreviewIntent(params.getPreviewIntent())
                         .setAppInteractionAttribution(params.getAppInteractionAttribution())
                         .setNotificationParams(systemNotificationParams)
+                        .setRemoteDeviceAuthToken(params.getRemoteDeviceAuthToken())
                         .build();
 
         var sessionCallback =

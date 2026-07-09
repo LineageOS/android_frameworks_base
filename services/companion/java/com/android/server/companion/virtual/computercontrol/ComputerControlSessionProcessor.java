@@ -31,6 +31,7 @@ import static com.android.server.companion.virtual.computercontrol.utils.Compute
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.Activity;
 import android.app.IApplicationThread;
@@ -48,16 +49,22 @@ import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningDetails;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.OutcomeReceiver;
 import android.os.Parcel;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.security.authenticationpolicy.AuthenticationPolicyManager;
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.util.ArraySet;
 import android.util.Slog;
 
@@ -75,6 +82,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.security.cert.CertificateException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -119,6 +127,8 @@ public final class ComputerControlSessionProcessor {
     private final ComputerControlAllowlistController mAllowlistController;
     private final ComputerControlConsentController mConsentController;
     private final PermissionManagerServiceInterface mPermissionManager;
+    @Nullable
+    private final AuthenticationPolicyManager mAuthenticationPolicyManager;
 
     /** The binders of all currently active sessions. */
     @GuardedBy("itself")
@@ -195,6 +205,7 @@ public final class ComputerControlSessionProcessor {
         mActivityTaskManagerInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
         mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
         mAllowlistController = allowlistController;
+        mAuthenticationPolicyManager = context.getSystemService(AuthenticationPolicyManager.class);
         mConsentController = consentController;
         mConsentController.setConsentRevocationListener(this::onConsentRevoked);
         mPermissionManager = permissionManager;
@@ -279,6 +290,7 @@ public final class ComputerControlSessionProcessor {
      * {@link IComputerControlSessionCallback#onSessionCreationFailed} method on the provided
      * {@code callback} will be invoked.
      */
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     public void processNewSessionRequest(@NonNull ComputerControlSessionRequest request) {
         if (android.companion.virtualdevice.flags.Flags.computerControlSupportV5()
                 && android.companion.virtualdevice.flags.Flags.computerControlRequireV5()
@@ -291,6 +303,57 @@ public final class ComputerControlSessionProcessor {
         validateRequest(request);
         startHandlerThreadIfNeeded();
 
+        if (!request.containsRemoteDeviceAuthToken()) {
+            processNewSessionRequestInternal(request);
+            return;
+        }
+
+        if (request.params().getTargetComputerControlVersion() < 6) {
+            Slog.w(TAG, "Target ComputerControl version must be at least 6 to use cross-device"
+                    + " authentication");
+            dispatchSessionCreationFailed(request,
+                    ComputerControlSession.ERROR_UNKNOWN);
+            return;
+        }
+
+        if (mAuthenticationPolicyManager == null) {
+            Slog.e(TAG, "AuthenticationPolicyManager not available");
+            dispatchSessionCreationFailed(request, ComputerControlSession.ERROR_UNKNOWN);
+            return;
+        }
+
+        Binder.withCleanCallingIdentity(() ->
+                mAuthenticationPolicyManager.parseCrossDeviceAuthenticationRequest(
+                        request.params().getRemoteDeviceAuthToken(),
+                        request.ownerPackageName(),
+                        mHandler::post,
+                        new OutcomeReceiver<>() {
+                            @Override
+                            public void onResult(CrossDeviceAuthenticatedMessage message) {
+                                ComputerControlSessionRequest authenticatedRequest =
+                                        request.withCrossDeviceAuthenticatedMessage(message);
+                                try {
+                                    validateRemoteDeviceRequest(authenticatedRequest);
+                                } catch (SecurityException e) {
+                                    Slog.e(TAG, "Validation failed for cross-device agent", e);
+                                    dispatchSessionCreationFailed(request,
+                                            ComputerControlSession.ERROR_PERMISSION_DENIED);
+                                    return;
+                                }
+                                processNewSessionRequestInternal(authenticatedRequest);
+                            }
+
+                            @Override
+                            public void onError(CrossDeviceAuthenticationException e) {
+                                Slog.e(TAG, "Cross-device authentication failed", e);
+                                dispatchSessionCreationFailed(request,
+                                        ComputerControlSession.ERROR_PERMISSION_DENIED);
+                            }
+                        }));
+    }
+
+    private void processNewSessionRequestInternal(@NonNull ComputerControlSessionRequest request) {
+        // Check consent for the packages associated with the request.
         final List<String> targetPackagesForConsentRequest = new ArrayList<>();
         for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
             final String packageName = request.params().getTargetPackageNames().get(i);
@@ -347,8 +410,7 @@ public final class ComputerControlSessionProcessor {
         });
 
         if (!mAllowlistController.isPackageAllowedToCreateSession(
-                request.ownerPackageName(), request.ownerPackageManager(),
-                request.ownerUser())) {
+                request.ownerPackageName(), request.ownerUid(), request.ownerPackageManager())) {
             ComputerControlStatsController.writeFailedSessionWithStatsReason(
                     mPackageManager, request.attributionSource(), request.params(),
                     COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__CALLER_NOT_ALLOWED);
@@ -373,7 +435,8 @@ public final class ComputerControlSessionProcessor {
             final String packageName = request.params().getTargetPackageNames().get(i);
 
             if (!mAllowlistController.isPackageAutomatable(
-                    packageName, request.ownerPackageName(), request.ownerPackageManager())) {
+                    packageName, request.ownerUserId(), request.ownerPackageName(),
+                    request.ownerPackageManager())) {
                 ComputerControlStatsController.writeFailedSessionWithStatsReason(
                         mPackageManager, request.attributionSource(), request.params(),
                         COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__INVALID_TARGET_APPLICATION
@@ -381,6 +444,34 @@ public final class ComputerControlSessionProcessor {
                 throw new IllegalArgumentException(
                         "Invalid target package for ComputerControl: " + packageName);
             }
+        }
+    }
+
+    private void validateRemoteDeviceRequest(@NonNull ComputerControlSessionRequest request) {
+        if (request.crossDeviceAuthenticatedMessage() == null) {
+            return;
+        }
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage remotePackage =
+                request.crossDeviceAuthenticatedMessage().getCallingPackage();
+        final String remotePackageName = remotePackage.getPackageName();
+        final SigningDetails remotePackageSigningDetails;
+        try {
+            // TODO(b/532081707): Use SigningDetails from CrossDeviceAuthenticatedMessage
+            //  directly instead of creating one.
+            remotePackageSigningDetails = new SigningDetails(
+                    remotePackage.getSignatures().toArray(new Signature[0]),
+                    SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2);
+        } catch (CertificateException e) {
+            throw new SecurityException("Error parsing remote package signing details", e);
+        }
+        if (!mAllowlistController.isPackageApprovedToRunAutomation(
+                remotePackageName, remotePackageSigningDetails)) {
+            ComputerControlStatsController.writeFailedSessionWithStatsReason(
+                    mPackageManager, request.attributionSource(), request.params(),
+                    COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__CALLER_NOT_ALLOWED);
+            throw new SecurityException("Cross-device caller " + remotePackageName
+                    + " is not allowed to create a session");
         }
     }
 
@@ -403,7 +494,7 @@ public final class ComputerControlSessionProcessor {
         final String ownerPackageName = attributionSource.getPackageName();
         try {
             return mAllowlistController.isPackageAllowedToCreateSession(ownerPackageName,
-                    ownerPackageManager, ownerUser);
+                    attributionSource.getUid(), ownerPackageManager);
         } catch (SecurityException e) {
             Slog.e(TAG, "Exception in"
                     + " ComputerControlAllowlistController#isPackageAllowedToCreateSession", e);
@@ -727,10 +818,7 @@ public final class ComputerControlSessionProcessor {
             deviceId = Context.DEVICE_ID_DEFAULT;
         }
 
-        boolean isDeviceLocked =
-                Binder.withCleanCallingIdentity(
-                        () -> mKeyguardManager.isDeviceLocked(request.ownerUserId(), deviceId));
-        if (isDeviceLocked) {
+        if (isDeviceLocked(request, deviceId)) {
             dispatchSessionCreationFailed(request, ComputerControlSession.ERROR_DEVICE_LOCKED);
             return false;
         }
@@ -738,7 +826,7 @@ public final class ComputerControlSessionProcessor {
         if (request.params().getTargetComputerControlVersion()
                 >= MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17) {
             // Enforce that the caller is in foreground on the device.
-            if (!isUidForeground(request.ownerUid(), deviceId)) {
+            if (!isAgentForeground(request, deviceId)) {
                 Slog.e(TAG, "Agent app " + request.ownerPackageName()
                         + " does not have a non-toast visible window on the default device.");
                 dispatchSessionCreationFailed(request,
@@ -774,6 +862,22 @@ public final class ComputerControlSessionProcessor {
         return deviceId != Context.DEVICE_ID_DEFAULT
                 || mActivityTaskManagerInternal.isUidForegroundForDevice(
                         ownerUid, Context.DEVICE_ID_DEFAULT);
+    }
+
+    private boolean isDeviceLocked(@NonNull ComputerControlSessionRequest request, int deviceId) {
+        if (request.crossDeviceAuthenticatedMessage() != null) {
+            return request.crossDeviceAuthenticatedMessage().isDeviceLocked();
+        }
+        return Binder.withCleanCallingIdentity(
+                () -> mKeyguardManager.isDeviceLocked(request.ownerUserId(), deviceId));
+    }
+
+    private boolean isAgentForeground(
+            @NonNull ComputerControlSessionRequest request, int deviceId) {
+        if (request.crossDeviceAuthenticatedMessage() != null) {
+            return request.crossDeviceAuthenticatedMessage().getWasCallingPackageInForeground();
+        }
+        return isUidForeground(request.ownerUid(), deviceId);
     }
 
     /** Notifies the client that session creation failed. */

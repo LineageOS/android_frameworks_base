@@ -193,14 +193,18 @@ public class ComputerControlAllowlistControllerTest {
     @Test
     public void isPackageAllowedToCreateSession_nullPackageName_returnsFalse() {
         assertFalse(mAllowlistController
-                .isPackageAllowedToCreateSession(null, mPackageManager, USER_HANDLE));
+                .isPackageAllowedToCreateSession(
+                        null, Process.myUid(), mPackageManager));
     }
 
     @Test
     public void isPackageAutomatable_nullPackageName_returnsFalse() {
-        assertFalse(mAllowlistController.isPackageAutomatable("hello", null, mPackageManager));
-        assertFalse(mAllowlistController.isPackageAutomatable(null, "hello", mPackageManager));
-        assertFalse(mAllowlistController.isPackageAutomatable(null, null, mPackageManager));
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                "hello", USER_HANDLE.getIdentifier(), null, mPackageManager));
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                null, USER_HANDLE.getIdentifier(), "hello", mPackageManager));
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                null, USER_HANDLE.getIdentifier(), null, mPackageManager));
     }
 
     @Test
@@ -217,7 +221,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -242,9 +246,9 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                packageName2, mPackageManager, USER_HANDLE));
+                packageName2, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -261,7 +265,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -275,7 +279,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(Process.myUid());
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -294,10 +298,10 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(List.of("com.another.app"));
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
-        @Test
+    @Test
     public void isPackageAllowedToCreateSession_superAgent_debuggableBuild_returnsTrue()
             throws Exception {
         doCallRealMethod().when(mSpyContext)
@@ -308,7 +312,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(Process.myUid());
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                SUPER_AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                SUPER_AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -324,7 +328,7 @@ public class ComputerControlAllowlistControllerTest {
 
         assertThrows(SecurityException.class, () ->
                 mAllowlistController.isPackageAllowedToCreateSession(
-                        SUPER_AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                        SUPER_AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -339,9 +343,8 @@ public class ComputerControlAllowlistControllerTest {
                 eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL), any()))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
-        assertTrue(
-                mAllowlistController.isPackageAllowedToCreateSession(AGENT_PACKAGE, mPackageManager,
-                        USER_HANDLE));
+        assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -357,13 +360,14 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
     public void isPackageAutomatable_testSession_nullPackage_returnsFalse() {
-        assertFalse(mAllowlistController.isPackageAutomatable(null, /* isTestSession= */ true,
-                "com.agent", mPackageManager, mKeyguardManager));
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                null, USER_HANDLE.getIdentifier(), /* isTestSession= */ true, "com.agent",
+                mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -371,8 +375,10 @@ public class ComputerControlAllowlistControllerTest {
         final String packageName = "com.hello.test";
         preparePackage(packageName, generateSignature((byte) 2));
 
-        assertFalse(mAllowlistController.isPackageAutomatable(packageName,
-                /* isTestSession= */ true, "com.agent", mPackageManager, mKeyguardManager));
+        assertFalse(
+                mAllowlistController.isPackageAutomatable(
+                        packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ true,
+                        "com.agent", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -382,8 +388,10 @@ public class ComputerControlAllowlistControllerTest {
                 /* testOnly= */ true);
         when(mKeyguardManager.isKeyguardSecure()).thenReturn(true);
 
-        assertFalse(mAllowlistController.isPackageAutomatable(packageName,
-                /* isTestSession= */ true, "com.agent", mPackageManager, mKeyguardManager));
+        assertFalse(
+                mAllowlistController.isPackageAutomatable(
+                        packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ true,
+                        "com.agent", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -393,8 +401,10 @@ public class ComputerControlAllowlistControllerTest {
                 /* testOnly= */ true);
         when(mKeyguardManager.isKeyguardSecure()).thenReturn(false);
 
-        assertTrue(mAllowlistController.isPackageAutomatable(packageName,
-                /* isTestSession= */ true, "com.agent", mPackageManager, mKeyguardManager));
+        assertTrue(
+                mAllowlistController.isPackageAutomatable(
+                        packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ true,
+                        "com.agent", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -410,7 +420,8 @@ public class ComputerControlAllowlistControllerTest {
 
         assertFalse(
                 mAllowlistController.isPackageAutomatable(
-                        packageName, "com.some.owner", mPackageManager));
+                        packageName, USER_HANDLE.getIdentifier(), "com.some.owner",
+                        mPackageManager));
     }
 
     @Test
@@ -424,7 +435,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -444,9 +455,9 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName1, "com.some.owner1", mPackageManager));
+                packageName1, USER_HANDLE.getIdentifier(), "com.some.owner1", mPackageManager));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName2, "com.some.owner2", mPackageManager));
+                packageName2, USER_HANDLE.getIdentifier(), "com.some.owner2", mPackageManager));
     }
 
     @Test
@@ -464,7 +475,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner1", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner1", mPackageManager));
     }
 
     @Test
@@ -484,9 +495,9 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName1, "com.some.owner1", mPackageManager));
+                packageName1, USER_HANDLE.getIdentifier(), "com.some.owner1", mPackageManager));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName2, "com.some.owner2", mPackageManager));
+                packageName2, USER_HANDLE.getIdentifier(), "com.some.owner2", mPackageManager));
     }
 
     @Test
@@ -496,7 +507,7 @@ public class ComputerControlAllowlistControllerTest {
         preparePackage(packageName, signature);
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -507,7 +518,7 @@ public class ComputerControlAllowlistControllerTest {
         preparePackage(packageName, signature);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, SUPER_AGENT_PACKAGE, mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), SUPER_AGENT_PACKAGE, mPackageManager));
     }
 
     @Test
@@ -519,7 +530,7 @@ public class ComputerControlAllowlistControllerTest {
         preparePackage(packageName, signature);
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, SUPER_AGENT_PACKAGE, mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), SUPER_AGENT_PACKAGE, mPackageManager));
     }
 
     @Test
@@ -535,7 +546,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -550,7 +561,8 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                PERMISSION_CONTROLLER_PACKAGE, "com.some.owner", mPackageManager));
+                PERMISSION_CONTROLLER_PACKAGE, USER_HANDLE.getIdentifier(), "com.some.owner",
+                mPackageManager));
     }
 
     @Test
@@ -562,7 +574,7 @@ public class ComputerControlAllowlistControllerTest {
         preparePackage(packageName, signature);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, SUPER_AGENT_PACKAGE, mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), SUPER_AGENT_PACKAGE, mPackageManager));
     }
 
     @Test
@@ -572,7 +584,8 @@ public class ComputerControlAllowlistControllerTest {
         preparePackage(PERMISSION_CONTROLLER_PACKAGE, signature);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                PERMISSION_CONTROLLER_PACKAGE, SUPER_AGENT_PACKAGE, mPackageManager));
+                PERMISSION_CONTROLLER_PACKAGE, USER_HANDLE.getIdentifier(), SUPER_AGENT_PACKAGE,
+                mPackageManager));
     }
 
     @Test
@@ -597,11 +610,11 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName1, "com.some.owner1", mPackageManager));
+                packageName1, USER_HANDLE.getIdentifier(), "com.some.owner1", mPackageManager));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName2, "com.some.owner2", mPackageManager));
+                packageName2, USER_HANDLE.getIdentifier(), "com.some.owner2", mPackageManager));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName3, "com.some.owner3", mPackageManager));
+                packageName3, USER_HANDLE.getIdentifier(), "com.some.owner3", mPackageManager));
 
         final List<SignedPackage> blocked = List.of(
                 new SignedPackage(packageName1, certificateDigest1),
@@ -610,11 +623,11 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName1, "com.some.owner1", mPackageManager));
+                packageName1, USER_HANDLE.getIdentifier(), "com.some.owner1", mPackageManager));
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName2, "com.some.owner2", mPackageManager));
+                packageName2, USER_HANDLE.getIdentifier(), "com.some.owner2", mPackageManager));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName3, "com.some.owner3", mPackageManager));
+                packageName3, USER_HANDLE.getIdentifier(), "com.some.owner3", mPackageManager));
     }
 
     @Test
@@ -634,7 +647,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -657,7 +670,7 @@ public class ComputerControlAllowlistControllerTest {
         final String expectedFileContent = AGENT_PACKAGE + ":" + certificateDigest;
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
 
         // Write malformed value via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY,
@@ -667,7 +680,7 @@ public class ComputerControlAllowlistControllerTest {
         // Verify that the package is still allowlisted, based on the last persisted allowlist.
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -687,9 +700,8 @@ public class ComputerControlAllowlistControllerTest {
         final Path filePath = Paths.get(mSessionOwnerAllowlistFile.getAbsolutePath());
         final String expectedFileContent = AGENT_PACKAGE + ":" + certificateDigest;
         assertEquals(expectedFileContent, Files.readString(filePath));
-        assertTrue(
-                mAllowlistController.isPackageAllowedToCreateSession(AGENT_PACKAGE, mPackageManager,
-                        USER_HANDLE));
+        assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
 
         // Write empty value via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_SESSION_OWNER_ALLOWLIST_KEY, "");
@@ -698,7 +710,7 @@ public class ComputerControlAllowlistControllerTest {
         // Verify that the allowlist is cleared.
         assertEquals("", Files.readString(filePath));
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -719,7 +731,7 @@ public class ComputerControlAllowlistControllerTest {
         final String expectedFileContent = packageName + ":" + certificateDigest;
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
 
         // Write malformed value via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY,
@@ -729,7 +741,7 @@ public class ComputerControlAllowlistControllerTest {
         // Verify that the package is still allowlisted, based on the last persisted allowlist.
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -748,7 +760,7 @@ public class ComputerControlAllowlistControllerTest {
         final String expectedFileContent = packageName + ":" + certificateDigest;
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
 
         // Write empty value via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_ALLOWLIST_KEY, "");
@@ -757,7 +769,7 @@ public class ComputerControlAllowlistControllerTest {
         // Verify that the allowlist is cleared.
         assertEquals("", Files.readString(filePath));
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -781,7 +793,7 @@ public class ComputerControlAllowlistControllerTest {
         final String expectedFileContent = packageName + ":" + certificateDigest;
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
 
         // Write malformed value via DeviceConfig.
         mDeviceConfigWriter.writeValue(COMPUTER_CONTROL_AUTOMATABLE_APP_DENYLIST_KEY,
@@ -791,7 +803,7 @@ public class ComputerControlAllowlistControllerTest {
         // Verify that the package is still denylisted, based on the last persisted allowlist.
         assertEquals(expectedFileContent, Files.readString(filePath));
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -927,8 +939,8 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -963,8 +975,8 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -999,7 +1011,7 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                packageName, mPackageManager, USER_HANDLE));
+                packageName, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -1034,8 +1046,8 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -1084,8 +1096,8 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -1140,11 +1152,11 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName1, "com.some.owner1", mPackageManager));
+                packageName1, USER_HANDLE.getIdentifier(), "com.some.owner1", mPackageManager));
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName2, "com.some.owner2", mPackageManager));
+                packageName2, USER_HANDLE.getIdentifier(), "com.some.owner2", mPackageManager));
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName3, "com.some.owner3", mPackageManager));
+                packageName3, USER_HANDLE.getIdentifier(), "com.some.owner3", mPackageManager));
     }
 
     @Test
@@ -1165,8 +1177,8 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -1202,7 +1214,7 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertTrue(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -1239,7 +1251,7 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -1279,7 +1291,7 @@ public class ComputerControlAllowlistControllerTest {
                 .thenReturn(List.of("com.another.app"));
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -1302,7 +1314,7 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -1342,13 +1354,13 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertTrue(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
-    public void isPackageAllowedToCreateSession_allowlistedInAllowlistManager_differentSignature_returnsFalse()
+    public void isPackageAllowedToCreateSession_allowlisted_differentSignature_returnsFalse()
             throws Exception {
         final String packageName = AGENT_PACKAGE;
         final Signature signatureInSystem = generateSignature((byte) 1);
@@ -1384,7 +1396,7 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                packageName, mPackageManager, USER_HANDLE));
+                packageName, Process.myUid(), mPackageManager));
     }
 
     @Test
@@ -1424,8 +1436,8 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -1465,8 +1477,8 @@ public class ComputerControlAllowlistControllerTest {
         }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
-                mKeyguardManager));
+                packageName, USER_HANDLE.getIdentifier(), /* isTestSession= */ false,
+                "com.some.owner", mPackageManager, mKeyguardManager));
     }
 
     @Test
@@ -1481,7 +1493,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAutomatable(
-                packageName, "com.some.owner", mPackageManager));
+                packageName, USER_HANDLE.getIdentifier(), "com.some.owner", mPackageManager));
     }
 
     @Test
@@ -1498,7 +1510,7 @@ public class ComputerControlAllowlistControllerTest {
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
-                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
+                AGENT_PACKAGE, Process.myUid(), mPackageManager));
     }
 
     private void createAllowlistController(boolean buildIsDebuggable) {
