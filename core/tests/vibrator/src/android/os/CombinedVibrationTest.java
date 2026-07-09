@@ -347,6 +347,21 @@ public class CombinedVibrationTest {
     }
 
     @Test
+    public void testSerializationStereo_duplicateVibratorId_throwsBadParcelableException() {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeInt(2); // PARCEL_TOKEN_STEREO
+        parcel.writeInt(2); // size
+        parcel.writeInt(0); // vibratorId 0
+        VALID_EFFECT.writeToParcel(parcel, 0);
+        parcel.writeInt(0); // duplicate vibratorId 0
+        VALID_EFFECT.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        assertThrows(BadParcelableException.class,
+                () -> CombinedVibration.CREATOR.createFromParcel(parcel));
+    }
+
+    @Test
     public void testSerializationLegacyMonoWithoutBoolean() {
         Parcel parcel = Parcel.obtain();
         parcel.writeInt(1); // PARCEL_TOKEN_MONO

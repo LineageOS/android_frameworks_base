@@ -134,10 +134,9 @@ class SpringBoundsChangeAnimationTest : ShellTestCase() {
 
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
-                eq(change.taskInfo!!.taskId),
+                eq(change),
                 eq(updateTransaction),
                 eq(change.startAbsBounds),
-                any(),
             )
 
         animator.end()
@@ -170,10 +169,9 @@ class SpringBoundsChangeAnimationTest : ShellTestCase() {
 
         verify(onTaskResizeAnimationListener)
             .onAnimationStart(
-                eq(change.taskInfo!!.taskId),
+                eq(change),
                 eq(updateTransaction),
                 eq(change.startAbsBounds),
-                any(),
             )
 
         animator.cancel()

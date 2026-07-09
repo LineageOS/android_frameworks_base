@@ -45,9 +45,27 @@ fun ClassPrinter.generateConstDef(consts: List<Pair<VariableDeclarator, FieldDec
             .filterNot { it.isBlank() }
             .map { it.lowercase().capitalize() }
             .joinToString("")
-    val annotatedConst = consts.find { it.second.annotations.isNonEmpty }
+    val ignoredAnnotations = setOf(
+        "SuppressLint",
+        "FlaggedApi",
+        "SuppressWarnings",
+        "Deprecated",
+        "UnsupportedAppUsage",
+        "NonNull",
+        "Nullable",
+        "Hide",
+        "SystemApi",
+        "TestApi"
+    )
+    val annotatedConst = consts.find { pair ->
+        pair.second.annotations.any { ann ->
+            ann.nameAsString.substringAfterLast(".") !in ignoredAnnotations
+        }
+    }
     if (annotatedConst != null) {
-        AnnotationName = annotatedConst.second.annotations.first().nameAsString
+        AnnotationName = annotatedConst.second.annotations
+                .map { it.nameAsString }
+                .first { it.substringAfterLast(".") !in ignoredAnnotations }
     }
     val type = consts[0].first.type.asString()
     val flag = type == "int" && consts.all { it.first.initializer.get().toString().startsWith("0x") }
@@ -70,7 +88,7 @@ fun ClassPrinter.generateConstDef(consts: List<Pair<VariableDeclarator, FieldDec
 
     val Retention = classRef("java.lang.annotation.Retention")
     val RetentionPolicySource = memberRef("java.lang.annotation.RetentionPolicy.SOURCE")
-    val ConstDef = classRef("android.annotation.${type.capitalize()}Def")
+    val ConstDef = classRef("android.annotation.${type.uppercaseFirst()}Def")
 
     if (FeatureFlag.CONST_DEFS.hidden) {
         +"@$Hide"
@@ -86,11 +104,13 @@ fun ClassPrinter.generateConstDef(consts: List<Pair<VariableDeclarator, FieldDec
     +""
 
     if (type == "int") {
-        if (FeatureFlag.CONST_DEFS.hidden) {
+        val hideToStringHelper = dataClassAnnotationFeatures["genHiddenToStringHelper"]
+                ?: FeatureFlag.CONST_DEFS.hidden
+        if (hideToStringHelper) {
             +"@$Hide"
         }
         +GENERATED_MEMBER_HEADER
-        val methodDefLine = "$visibility static String ${AnnotationName.decapitalize()}ToString(" +
+        val methodDefLine = "$visibility static @$NonNull String ${AnnotationName.lowercaseFirst()}ToString(" +
                 "@$AnnotationName int value)"
         if (flag) {
             val flg2str = memberRef("com.android.internal.util.BitUtils.flagsToString")
@@ -552,6 +572,9 @@ fun ClassPrinter.generateParcelable() {
                             methodArgs += "$FieldClass.class.getClassLoader()"
                             methodArgs += "$FieldClass.class"
                         }
+                        ParcelMethodsSuffix == "ArraySet" -> {
+                            methodArgs += "$FieldInnerClass.class.getClassLoader()"
+                        }
                         ParcelMethodsSuffix == "SparseArray" -> {
                             methodArgs += "$FieldInnerClass.class.getClassLoader()"
                             methodArgs += "$FieldInnerClass.class"
@@ -633,7 +656,7 @@ fun ClassPrinter.generateEqualsHashcode() {
             +"// boolean fieldNameEquals(FieldType otherValue) { ... }"
             +""
             """if (this == o) return true;
-                        if (o == null || getClass() != o.getClass()) return false;
+                        if (!(o instanceof $ClassName)) return false;
                         @SuppressWarnings("unchecked")
                         $ClassType that = ($ClassType) o;
                         //noinspection PointlessBooleanExpression
@@ -695,7 +718,7 @@ fun ClassPrinter.generateToString() {
                         hasMethod(customToString) -> "$customToString()"
                         isArray -> "${memberRef("java.util.Arrays.toString")}($internalGetter)"
                         intOrStringDef?.type?.isInt == true ->
-                            "${intOrStringDef!!.AnnotationName.decapitalize()}ToString($name)"
+                            "${intOrStringDef!!.AnnotationName.lowercaseFirst()}ToString($name)"
                         else -> internalGetter
                     }
                     +"\"$nameLowerCamel = \" + $expr${if_(!isLast, " + \", \"")} +"
@@ -725,8 +748,17 @@ fun ClassPrinter.generateSetters() {
 
 fun ClassPrinter.generateGetters() {
     (fields + lazyTransientFields).forEachApply {
-        val methodPrefix = if (Type == "boolean") "is" else "get"
-        val methodName = methodPrefix + NameUpperCamel
+        val methodName = if (Type == "boolean") {
+            if (NameUpperCamel.startsWith("Should") && NameUpperCamel.length > 6 && NameUpperCamel[6].isUpperCase()) {
+                NameUpperCamel.lowercaseFirst()
+            } else if (NameUpperCamel.startsWith("Can") && NameUpperCamel.length > 3 && NameUpperCamel[3].isUpperCase()) {
+                NameUpperCamel.lowercaseFirst()
+            } else {
+                "is$NameUpperCamel"
+            }
+        } else {
+            "get$NameUpperCamel"
+        }
 
         if (!isMethodGenerationSuppressed(methodName) && !fieldAst.isPublic) {
 
@@ -859,6 +891,12 @@ private fun ClassPrinter.appendLinesWithContinuationIndent(text: String) {
 }
 
 private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
+    if (!isPrimitive) {
+        val nonNullAnn = fieldAst.annotations.find { it.matches("NonNull") }
+        if (nonNullAnn != null) {
+            appendValidateCall(nonNullAnn, name)
+        }
+    }
     if (isNonEmpty) {
         "if ($isEmptyExpr)" {
             +"throw new IllegalArgumentException(\"$nameLowerCamel cannot be empty\");"
@@ -906,6 +944,7 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
                 || it.nameAsString in knownNonValidationAnnotations
                 || it in perElementValidations
                 || it.args.any { (_, value) -> value is ArrayInitializerExpr }
+                || it.matches("NonNull")
     }.filter { annotation ->
         isValidatableAnnotation(annotation.nameAsString)
     }.forEach { annotation ->
@@ -925,8 +964,7 @@ private fun ClassPrinter.generateFieldValidation(field: FieldInfo) = field.run {
 }
 
 fun ClassPrinter.appendValidateCall(annotation: AnnotationExpr, valueToValidate: String) {
-    val annName = annotation.nameAsString
-    if (annName == "NonNull" || annName == "android.annotation.NonNull") {
+    if (annotation.matches("NonNull")) {
         val requireNonNull = memberRef("java.util.Objects.requireNonNull")
         +"$requireNonNull($valueToValidate);"
         return

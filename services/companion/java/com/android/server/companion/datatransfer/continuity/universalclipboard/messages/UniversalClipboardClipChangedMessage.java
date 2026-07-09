@@ -32,8 +32,8 @@ public record UniversalClipboardClipChangedMessage(long creationTimestampMs)
         implements TaskContinuityMessage.Data {
 
     @Override
-    public int getDataField() {
-        return (int) android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_CHANGED;
+    public long getDataField() {
+        return android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_CHANGED;
     }
 
     @Override

@@ -28,6 +28,7 @@ import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.kairos.util.plus
 import com.android.systemui.kairos.util.toNameData
 import com.android.systemui.kairos.util.zipWith
+import java.util.Collections.singletonMap
 
 // TODO: caching story? should each Scope have a cache of applied Stateful instances?
 /** A computation that can accumulate [Events] into [State]. */
@@ -1259,9 +1260,14 @@ internal fun <A, B> StateScope.applyLatestStateful(
     init: Stateful<A>,
 ): Pair<Events<B>, DeferredValue<A>> {
     val singletonMap =
-        events.mapCheap(nameData + "singletonMap") { spec -> mapOf(Unit to maybeOf(spec)) }
+        events.mapCheap(nameData + "singletonMap") { spec -> singletonMap(Unit, maybeOf(spec)) }
     val (events, result) =
-        applyLatestStatefulForKey(nameData, singletonMap, init = mapOf(Unit to init), numKeys = 1)
+        applyLatestStatefulForKey(
+            nameData,
+            singletonMap,
+            init = singletonMap(Unit, init),
+            numKeys = 1,
+        )
     val outEvents: Events<B> =
         events.mapMaybe(nameData + "outEvents") {
             checkNotNull(it[Unit]) { "applyLatest: expected result, but none present in: $it" }

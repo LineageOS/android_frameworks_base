@@ -16,8 +16,12 @@
 package com.android.wm.shell.hierarchy.updates
 
 import android.util.Log
+import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.TaskCreationParams
+import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
+import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.hierarchy.ContainerHierarchy
@@ -59,8 +63,20 @@ class HierarchyUpdateRequesterImpl(
         shellTaskOrganizer.deleteTask(task.token)
     }
 
+    /** @see HierarchyUpdateRequester.local */
+    override fun local(
+        reason: String,
+        updateHierarchyCallback: (affectedContainersOut: MutableList<Container>) -> Unit,
+    ) {
+        ProtoLog.v(WM_SHELL_MODES, "Local change requested: %s", reason)
+        val info = TransitionInfo(TRANSIT_CHANGE, 0)
+        val transitionToken = transitions.startLocalAnimation(info, null)
+        updater.addOneShotLocalTransitionCallback(transitionToken, updateHierarchyCallback)
+    }
+
     /** @see HierarchyUpdateRequester.wm */
     override fun wm(reason: String, transitType: Int, wct: WindowContainerTransaction) {
+        ProtoLog.v(WM_SHELL_MODES, "WM change requested: %s", reason)
         // TODO(b/514425978): validate the given request -- look at the tokens and determine if the
         //  operations on that token are valid or not
         transitions.startTransition(transitType, wct, null)

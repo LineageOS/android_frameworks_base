@@ -616,14 +616,15 @@ public class MediaQualityService extends SystemService {
 
         private boolean hasPermissionToUpdatePictureProfile(
                 PictureProfile fromDb, PictureProfile toUpdate, int uid, int pid) {
-            if (fromDb == null) {
-                Slog.e(TAG, "Failed to get picture profile from db");
+            if (fromDb == null || toUpdate == null) {
+                Slog.e(TAG, "Picture profile from db or to update is null");
                 return false;
             }
 
             if (fromDb.getProfileType() != toUpdate.getProfileType()
-                    || !fromDb.getName().equals(toUpdate.getName())
-                    || !fromDb.getPackageName().equals(toUpdate.getPackageName())) {
+                    || !java.util.Objects.equals(fromDb.getName(), toUpdate.getName())
+                    || !java.util.Objects.equals(
+                            fromDb.getPackageName(), toUpdate.getPackageName())) {
                 return false;
             }
 
@@ -631,7 +632,8 @@ public class MediaQualityService extends SystemService {
                 return true;
             }
 
-            boolean isPackageOwner = fromDb.getPackageName().equals(getPackageOfUid(uid));
+            boolean isPackageOwner = java.util.Objects.equals(
+                    fromDb.getPackageName(), getPackageOfUid(uid));
             boolean isAppProfile = fromDb.getProfileType() == PictureProfile.TYPE_APPLICATION;
 
             return isPackageOwner && isAppProfile;

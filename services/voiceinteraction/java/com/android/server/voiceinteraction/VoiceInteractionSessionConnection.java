@@ -287,13 +287,11 @@ final class VoiceInteractionSessionConnection implements ServiceConnection,
             flags |= VoiceInteractionSession.SHOW_WITH_SCREENSHOT;
         }
 
-        // If this session should restrict access to AssistStructure screen content and the
-        // associated permission flag is enabled then READ_ASSIST_STRUCTURE_SCREEN_CONTENT must be
-        // held by the VIS package (mCallingUid) to or it should be considered a disabled flag.
-        // Whether to restrict is based on the target-sdk of the VIS package and the associated flag
-        // for VIS manifest declarations.
-        if (android.permission.flags.Flags.restrictAssistStructureScreenContentEnabled()
-                && mEnableRestrictAssistStructureScreenContent
+        // If this session should restrict access to AssistStructure screen content then
+        // READ_ASSIST_STRUCTURE_SCREEN_CONTENT must be held by the VIS package (mCallingUid) or it
+        // should be considered a disabled flag. Whether to restrict is based on the target-sdk of
+        // the VIS package and the associated flag for VIS manifest declarations.
+        if (mEnableRestrictAssistStructureScreenContent
                 && mContext != null
                 && mContext.checkPermission(
                                 android.Manifest.permission.READ_ASSIST_STRUCTURE_SCREEN_CONTENT,

@@ -482,6 +482,10 @@ public abstract class CombinedVibration implements Parcelable {
             mEffects = new SparseArray<>(size);
             for (int i = 0; i < size; i++) {
                 int vibratorId = in.readInt();
+                if (mEffects.indexOfKey(vibratorId) >= 0) {
+                    throw new BadParcelableException("Duplicate vibrator id in parcel: "
+                            + vibratorId);
+                }
                 mEffects.put(vibratorId, VibrationEffect.CREATOR.createFromParcel(in));
             }
         }

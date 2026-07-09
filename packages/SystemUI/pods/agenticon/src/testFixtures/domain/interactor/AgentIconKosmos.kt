@@ -22,6 +22,7 @@ import android.content.packageManager
 import android.content.res.mainResources
 import android.content.testableContext
 import android.graphics.drawable.Icon
+import android.provider.Settings
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
@@ -36,10 +37,14 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
+import com.android.systemui.util.settings.fakeSettings
 
 val Kosmos.agentIconLogger by Kosmos.Fixture { logcatLogBuffer("AgentIcon") }
 
-val Kosmos.agentIconRepository by Kosmos.Fixture { AgentIconRepository(mainResources) }
+val Kosmos.agentIconRepository by
+    Kosmos.Fixture {
+        AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
+    }
 val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
 val Kosmos.whisperSceneRepository by Kosmos.Fixture { WhisperSceneRepository() }
 
@@ -111,3 +116,13 @@ val Kosmos.defaultAgentIconState by
             createPendingIntent(applicationContext),
         )
     }
+
+fun Kosmos.enableAgentIconSetting() {
+    fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)
+    agentIconRepository.start()
+}
+
+fun Kosmos.disableAgentIconSetting() {
+    fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 0)
+    agentIconRepository.start()
+}

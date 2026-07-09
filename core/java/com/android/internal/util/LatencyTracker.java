@@ -1,15 +1,17 @@
 /*
  * Copyright (C) 2017 The Android Open Source Project
  *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
- * except in compliance with the License. You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software distributed under the
- * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
- * KIND, either express or implied. See the License for the specific language governing
- * permissions and limitations under the License.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 package com.android.internal.util;
@@ -77,6 +79,8 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.provider.DeviceConfig;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodReplace;
 import android.text.TextUtils;
 import android.util.EventLog;
 import android.util.Log;
@@ -103,6 +107,7 @@ import java.util.concurrent.TimeUnit;
  * eventually we'd want to merge these two packages together so Keyguard can use common classes
  * that are shared with SystemUI.
  */
+@RavenwoodKeepWholeClass
 public class LatencyTracker {
     private static final String TAG = "LatencyTracker";
     public static final String SETTINGS_ENABLED_KEY = "enabled";
@@ -497,7 +502,7 @@ public class LatencyTracker {
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_KEYGUARD_FPS_UNLOCK_TO_HOME,
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_BACK_SYSTEM_ANIMATION,
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE,
-            UIACTION_LATENCY_REPORTED__ACTION__ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE_WITH_SHADE_OPEN,
+        UIACTION_LATENCY_REPORTED__ACTION__ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE_WITH_SHADE_OPEN,
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_KEYGUARD_FACE_UNLOCK_TO_HOME,
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_SHADE_WINDOW_DISPLAY_CHANGE,
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG,
@@ -603,6 +608,7 @@ public class LatencyTracker {
      */
     @VisibleForTesting
     @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
+    @RavenwoodReplace
     public void startListeningForLatencyTrackerConfigChanges(Executor executor) {
         final Context context = ActivityThread.currentApplication();
         if (context == null) {
@@ -627,10 +633,7 @@ public class LatencyTracker {
         // Post initialization to the background in case we're running on the main thread.
         executor.execute(() -> {
             try {
-                this.updateProperties(
-                        DeviceConfig.getProperties(NAMESPACE_LATENCY_TRACKER));
-                DeviceConfig.addOnPropertiesChangedListener(NAMESPACE_LATENCY_TRACKER,
-                        executor, mOnPropertiesChangedListener);
+                updatePropertiesAndRegisterListener(executor);
             } catch (SecurityException ex) {
                 // In case of running tests that the main thread passes the check,
                 // but the background thread doesn't have necessary permissions.
@@ -640,6 +643,29 @@ public class LatencyTracker {
                         + ", package=" + context.getPackageName());
             }
         });
+    }
+
+    /**
+     * Ravenwood replacement for {@link #startListeningForLatencyTrackerConfigChanges(Executor)}.
+     *
+     * @param executor used for reading initial properties, listener registration and running
+     *                 callbacks from that listener
+     */
+    public void startListeningForLatencyTrackerConfigChanges$ravenwood(Executor executor) {
+        executor.execute(() -> {
+            try {
+                updatePropertiesAndRegisterListener(executor);
+            } catch (SecurityException ex) {
+                // Ignore in tests
+            }
+        });
+    }
+
+    private void updatePropertiesAndRegisterListener(Executor executor) {
+        this.updateProperties(
+                DeviceConfig.getProperties(NAMESPACE_LATENCY_TRACKER));
+        DeviceConfig.addOnPropertiesChangedListener(NAMESPACE_LATENCY_TRACKER,
+                executor, mOnPropertiesChangedListener);
     }
 
     /**
@@ -721,8 +747,11 @@ public class LatencyTracker {
                 return "ACTION_BACK_SYSTEM_ANIMATION";
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE:
                 return "ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE";
-            case UIACTION_LATENCY_REPORTED__ACTION__ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE_WITH_SHADE_OPEN:
+            // CHECKSTYLE:OFF IndentationCheck
+            case
+        UIACTION_LATENCY_REPORTED__ACTION__ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE_WITH_SHADE_OPEN:
                 return "ACTION_NOTIFICATIONS_HIDDEN_FOR_MEASURE_WITH_SHADE_OPEN";
+            // CHECKSTYLE:ON IndentationCheck
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_KEYGUARD_FACE_UNLOCK_TO_HOME:
                 return "ACTION_KEYGUARD_FACE_UNLOCK_TO_HOME";
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_SHADE_WINDOW_DISPLAY_CHANGE:
@@ -733,12 +762,18 @@ public class LatencyTracker {
                 return "ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_MENU";
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_DESKTOP_MODE_EXIT_MODE:
                 return "ACTION_DESKTOP_MODE_EXIT_MODE";
-            case UIACTION_LATENCY_REPORTED__ACTION__ACTION_DESKTOP_MODE_EXIT_MODE_ON_LAST_WINDOW_CLOSE:
+            // CHECKSTYLE:OFF IndentationCheck
+            case
+        UIACTION_LATENCY_REPORTED__ACTION__ACTION_DESKTOP_MODE_EXIT_MODE_ON_LAST_WINDOW_CLOSE:
                 return "ACTION_DESKTOP_MODE_EXIT_MODE_ON_LAST_WINDOW_CLOSE";
+            // CHECKSTYLE:ON IndentationCheck
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_SWITCH_DISPLAY_FOLD:
                 return "ACTION_SWITCH_DISPLAY_FOLD";
-            case UIACTION_LATENCY_REPORTED__ACTION__ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP:
+            // CHECKSTYLE:OFF IndentationCheck
+            case
+        UIACTION_LATENCY_REPORTED__ACTION__ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP:
                 return "ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP";
+            // CHECKSTYLE:ON IndentationCheck
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_LOCATION_BUTTON_OPEN_SESSION:
                 return "ACTION_LOCATION_BUTTON_OPEN_SESSION";
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK:

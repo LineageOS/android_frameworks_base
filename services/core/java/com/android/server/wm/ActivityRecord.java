@@ -6749,7 +6749,9 @@ final class ActivityRecord extends WindowToken {
             Slog.i(TAG, "Clear pending relaunch count on stopped " + this);
             clearRelaunching();
         }
-        app.onActivityStopped(this);
+        if (app != null) {
+            app.onActivityStopped(this);
+        }
 
         if (finishing) {
             abortAndClearOptionsAnimation();

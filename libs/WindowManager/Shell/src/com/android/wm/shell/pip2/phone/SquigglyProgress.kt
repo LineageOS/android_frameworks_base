@@ -30,7 +30,7 @@ import com.android.internal.graphics.ColorUtils
 private const val TAG = "Squiggly"
 
 private const val TWO_PI = (Math.PI * 2f).toFloat()
-@VisibleForTesting internal const val DISABLED_ALPHA = 128 // 50% alpha for visibility
+@VisibleForTesting internal const val DISABLED_ALPHA = 77 // ~30% alpha for inactive part
 
 /** A drawable that draws a squiggly line. */
 class SquigglyProgress : Drawable() {

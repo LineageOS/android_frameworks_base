@@ -32,8 +32,8 @@ import java.util.Objects;
 public record HandoffRequestMessage(int taskId) implements TaskContinuityMessage.Data {
 
     @Override
-    public int getDataField() {
-        return (int) android.companion.TaskContinuityMessage.HANDOFF_REQUEST;
+    public long getDataField() {
+        return android.companion.TaskContinuityMessage.HANDOFF_REQUEST;
     }
 
     @Override

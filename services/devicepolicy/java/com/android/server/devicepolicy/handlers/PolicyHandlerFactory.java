@@ -135,6 +135,15 @@ public class PolicyHandlerFactory {
                                 .USB_FILE_TRANSFER_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        DeviceConnectivityManagement.Vpn.USER_CONFIGURED_VPN,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_CONFIG_VPN),
+                        /* trueValue= */ DeviceConnectivityManagement.Vpn
+                                .USER_CONFIGURED_VPN_DISALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.Vpn
+                                .USER_CONFIGURED_VPN_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.EASTER_EGGS,
                         delegate.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_FUN),
                         /* trueValue= */ PolicyIdentifier.EASTER_EGGS_DISALLOWED,
@@ -146,13 +155,6 @@ public class PolicyHandlerFactory {
                                 UserManager.DISALLOW_FACTORY_RESET),
                         /* trueValue= */ PolicyIdentifier.FACTORY_RESET_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.FACTORY_RESET_ALLOWED));
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.USER_CONFIGURED_VPN,
-                        delegate.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_CONFIG_VPN),
-                        /* trueValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_ALLOWED));
         handlers.add(
                 new EnumStoredAsGlobalAndLocalBooleanPolicyHandler(
                         AdvancedSecurityOverrides.UNTRUSTED_APPS,

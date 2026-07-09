@@ -2375,7 +2375,6 @@ public abstract class CameraMetadata<TKey> {
      * @see CaptureRequest#CONTROL_AWB_MODE
      * @see CaptureRequest#COLOR_CORRECTION_MODE
      */
-    @FlaggedApi(Flags.FLAG_COLOR_TEMPERATURE)
     public static final int COLOR_CORRECTION_MODE_CCT = 3;
 
     //

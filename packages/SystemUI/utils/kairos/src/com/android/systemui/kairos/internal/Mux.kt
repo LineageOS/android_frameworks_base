@@ -120,7 +120,7 @@ internal sealed class MuxNode<W, K, V, R>(
         newDepth: Int,
     ) {
         if (
-            depthTracker.addDirectUpstream(oldDepth = null, newDepth) or
+            depthTracker.addDirectUpstream(oldDepth = -1, newDepth) or
                 depthTracker.removeIndirectUpstream(depth = oldIndirectDepth) or
                 depthTracker.updateIndirectRoots(removals = oldIndirectRoots)
         ) {
@@ -154,7 +154,7 @@ internal sealed class MuxNode<W, K, V, R>(
         newIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         if (
-            depthTracker.addIndirectUpstream(oldDepth = null, newDepth) or
+            depthTracker.addIndirectUpstream(oldDepth = -1, newDepth) or
                 depthTracker.removeDirectUpstream(oldDepth) or
                 depthTracker.updateIndirectRoots(
                     additions = newIndirectSet,
@@ -384,12 +384,12 @@ internal fun <W, K, V, R> MuxNode<W, K, V, R>.initializeDepth() {
         val conn = branch.upstream
         if (conn.depthTracker.snapshotIsDirect) {
             depthTracker.addDirectUpstream(
-                oldDepth = null,
+                oldDepth = -1,
                 newDepth = conn.depthTracker.snapshotDirectDepth,
             )
         } else {
             depthTracker.addIndirectUpstream(
-                oldDepth = null,
+                oldDepth = -1,
                 newDepth = conn.depthTracker.snapshotIndirectDepth,
             )
             depthTracker.updateIndirectRoots(

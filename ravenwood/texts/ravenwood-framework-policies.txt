@@ -13,6 +13,17 @@ class com.android.internal.util.FrameworkStatsLog keepclass  # no-pta
 
 # Auto generated
 class android.content.AttributionSourceState keepclass # no-pta
+class android.app.EventLogTags keepclass  # no-pta
+class android.content.EventLogTags keepclass  # no-pta
+class android.net.EventLogTags keepclass  # no-pta
+class android.os.EventLogTags keepclass  # no-pta
+class android.speech.tts.EventLogTags keepclass  # no-pta
+class android.view.EventLogTags keepclass  # no-pta
+class android.webkit.EventLogTags keepclass  # no-pta
+class com.android.internal.app.EventLogTags keepclass  # no-pta
+class com.android.internal.jank.EventLogTags keepclass  # no-pta
+class com.android.internal.logging.EventLogTags keepclass  # no-pta
+class org.chromium.arc.EventLogTags keepclass  # no-pta
 
 # Included in module-utils; cannot use annotations
 class com.android.internal.util.FastXmlSerializer keepclass  # no-pta

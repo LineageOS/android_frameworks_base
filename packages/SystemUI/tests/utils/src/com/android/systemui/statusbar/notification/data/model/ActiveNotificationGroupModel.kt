@@ -22,7 +22,7 @@ import com.android.systemui.notifications.data.model.ActiveNotificationModel
 /** Simple ActiveNotificationModel builder for use in tests. */
 fun activeNotificationGroupModel(
     groupKey: String,
-    isSuppressedFromStatusBar: Boolean = false,
+    isSuppressedFromStatusBarForAmbient: Boolean = false,
     numChildren: Int = 2,
 ): ActiveNotificationGroupModel {
     val summary = activeNotificationModel("summary", groupKey = groupKey, isGroupSummary = true)
@@ -32,7 +32,7 @@ fun activeNotificationGroupModel(
             activeNotificationModel(
                 key = "notif$groupKey$i",
                 groupKey = groupKey,
-                isSuppressedFromStatusBar = isSuppressedFromStatusBar,
+                isSuppressedFromStatusBarForAmbient = isSuppressedFromStatusBarForAmbient,
             )
         )
     }

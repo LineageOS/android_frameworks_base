@@ -44,10 +44,9 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.RuntimeInit;
-import com.android.ravenwood.OpenJdkWorkaround;
-import com.android.ravenwood.RavenwoodRuntimeNative;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
+import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 import com.android.server.LocalServices;
 
 import org.junit.runner.Description;

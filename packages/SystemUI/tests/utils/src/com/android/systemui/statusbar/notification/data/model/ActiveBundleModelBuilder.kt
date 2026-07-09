@@ -26,7 +26,7 @@ import com.android.systemui.notifications.data.model.ActiveNotificationEntryMode
 fun activeBundleModel(
     context: Context,
     key: String = "android.app.news",
-    isSuppressedFromStatusBar: Boolean = false,
+    isSuppressedFromStatusBarForAmbient: Boolean = false,
     @DrawableRes iconResId: Int = com.android.settingslib.R.drawable.ic_news,
     numSingletonEntries: Int = 2,
     numGroupEntries: Int = 1,
@@ -37,7 +37,7 @@ fun activeBundleModel(
             activeNotificationModel(
                 key = "bundlenotif$i",
                 groupKey = "bundlekey$i",
-                isSuppressedFromStatusBar = isSuppressedFromStatusBar,
+                isSuppressedFromStatusBarForAmbient = isSuppressedFromStatusBarForAmbient,
             )
         )
     }
@@ -45,7 +45,7 @@ fun activeBundleModel(
         children.add(
             activeNotificationGroupModel(
                 groupKey = "bundlegroup$i",
-                isSuppressedFromStatusBar = isSuppressedFromStatusBar,
+                isSuppressedFromStatusBarForAmbient = isSuppressedFromStatusBarForAmbient,
             )
         )
     }

@@ -923,6 +923,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     + "management app's authentication policy";
     private static final String NOT_SYSTEM_CALLER_MSG = "Only the system can %s";
 
+
     static final String PROVISIONING_PRECONDITIONS_FAILED_WITH_RESULT =
             "Provisioning preconditions failed with result: ";
 
@@ -6502,6 +6503,48 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mInjector.binderRestoreCallingIdentity(id);
         }
         return false;
+    }
+
+    @Override
+    public boolean setKeyPairCertificateWithScope(
+            @Nullable ComponentName admin,
+            String callerPackage,
+            String alias,
+            byte[] cert,
+            byte[] chain,
+            boolean isUserSelectable,
+            int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+        validateKeyScope(scope);
+        final CallerIdentity caller = getCallerIdentity(admin, callerPackage);
+        Preconditions.checkCallAuthorization(
+                canManageCertificates(caller, alias));
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (isCredentialManagementApp(caller)) {
+                throw new SecurityException(
+                        "Credential management app cannot manage device keys.");
+            }
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new SecurityException("Only affiliated users can manage device keys.");
+            }
+        }
+
+        KeyPairAlias keyPairAlias = new KeyPairAlias(alias, caller.getUserId(), scope);
+        return mInjector.binderWithCleanCallingIdentity(() -> {
+            final KeyChainManagerInternal keyChainLocalService =
+                    mInjector.getKeyChainManagerInternal();
+            if (!keyChainLocalService.setKeyPairCertificate(cert, chain, keyPairAlias)) {
+                return false;
+            }
+            keyChainLocalService.setKeyPairUserSelectable(keyPairAlias, isUserSelectable);
+            return true;
+        });
     }
 
     @Override
@@ -14414,20 +14457,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         CallerIdentity caller = getCallerIdentity(who, callerPackageName);
 
-        if (android.app.supervision.flags.Flags.enableLockTaskFeatureQuickSettings()) {
-            boolean hasQuickSettings = (flags & LOCK_TASK_FEATURE_QUICK_SETTINGS) != 0;
-            Preconditions.checkArgument(hasNotification || !hasQuickSettings,
-                    "Cannot use LOCK_TASK_FEATURE_QUICK_SETTINGS without "
-                            + "LOCK_TASK_FEATURE_NOTIFICATIONS");
-            synchronized (getLockObject()) {
-                // TODO(b/378102594): Remove access for test admins.
-                final boolean isTestAdmin = hasActiveSupervisionTestAdminLocked(caller.getUserId());
-                Preconditions.checkCallAuthorization(!hasQuickSettings
-                                || isCallerSystemSupervisionRoleHolder(caller)
-                                || isTestAdmin,
-                        "Caller (%s) needs to hold SYSTEM_SUPERVISION role to enable "
-                                + "Quick Settings on LockTask mode", caller);
-            }
+        boolean hasQuickSettings = (flags & LOCK_TASK_FEATURE_QUICK_SETTINGS) != 0;
+        Preconditions.checkArgument(hasNotification || !hasQuickSettings,
+                "Cannot use LOCK_TASK_FEATURE_QUICK_SETTINGS without "
+                        + "LOCK_TASK_FEATURE_NOTIFICATIONS");
+        synchronized (getLockObject()) {
+            // TODO(b/378102594): Remove access for test admins.
+            final boolean isTestAdmin = hasActiveSupervisionTestAdminLocked(caller.getUserId());
+            Preconditions.checkCallAuthorization(!hasQuickSettings
+                            || isCallerSystemSupervisionRoleHolder(caller)
+                            || isTestAdmin,
+                    "Caller (%s) needs to hold SYSTEM_SUPERVISION role to enable "
+                            + "Quick Settings on LockTask mode", caller);
         }
 
         synchronized (getLockObject()) {

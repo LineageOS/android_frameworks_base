@@ -56,29 +56,13 @@ constructor(
         }
 
         applicationScope.launch {
-            var view: View? = null
             dependencies.viewModel.isVisible.distinctUntilChanged().collect { isVisible ->
                 if (isVisible) {
                     uiHandler.post {
-                        val v = createView()
-                        view = v
                         windowManager.addView(
-                            v,
+                            createView(),
                             AlternateBouncerWindowViewLayoutParams.layoutParams,
                         )
-                    }
-                } else if (Flags.alternateBouncerHandlerThread()) {
-                    // This "removes" the flicker by not animating the alternate bouncer
-                    // fadeOut.
-                    // TODO(b/517111816) tracks solving the flicker issue when the animation
-                    // is present.
-                    uiHandler.post {
-                        view?.let { v ->
-                            if (v.isAttachedToWindow) {
-                                windowManager.removeView(v)
-                            }
-                        }
-                        view = null
                     }
                 }
             }
@@ -93,9 +77,9 @@ constructor(
                     AlternateBouncer(
                         alternateBouncerDependencies = dependencies,
                         onHideAnimationFinished = {
-                            if (!Flags.alternateBouncerHandlerThread()) {
+                            uiHandler.post {
                                 if (root.isAttachedToWindow) {
-                                    uiHandler.post { windowManager.removeView(root) }
+                                    windowManager.removeView(root)
                                 }
                             }
                         },

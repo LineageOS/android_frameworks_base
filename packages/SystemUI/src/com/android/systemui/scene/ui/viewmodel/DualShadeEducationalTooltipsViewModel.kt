@@ -48,8 +48,7 @@ constructor(
      * allowed, as the tooltip may interfere with test automation.
      */
     private val disableEducationTooltips =
-        (!ignoreTestHarness && ActivityManager.isRunningInUserTestHarness()) ||
-            context.resources.getBoolean(R.bool.config_disableDualShadeEducationalTooltips)
+        !ignoreTestHarness && ActivityManager.isRunningInUserTestHarness()
 
     /** Whether the educational tooltips are important for accessibility. */
     val isImportantForAccessibility: Boolean

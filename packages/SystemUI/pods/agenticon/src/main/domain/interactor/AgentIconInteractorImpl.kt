@@ -61,6 +61,8 @@ constructor(
 
     private var whisperTimeoutJob by agentIconRepository::whisperTimeoutJob
 
+    private val isAgentIconSettingEnabled by agentIconRepository::isAgentIconSettingEnabled
+
     private val supportsClick by agentIconRepository::doesAgentIconSupportClicks
 
     override val stlState: HoistedSceneTransitionLayoutState
@@ -68,6 +70,11 @@ constructor(
 
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {
         StatusBarAgentIcon.expectInNewMode()
+
+        if (!isAgentIconSettingEnabled) {
+            logger.i({ "User has disabled Agent Icon setting; returning early." }) {}
+            return
+        }
 
         val oldDefaultState = defaultState
         defaultState =
@@ -111,6 +118,13 @@ constructor(
 
     override suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel {
         StatusBarAgentIcon.expectInNewMode()
+
+        if (!isAgentIconSettingEnabled) {
+            return SetAgentTaskResultModel.Error(
+                "User has disabled Agent Icon setting; " +
+                    "see `SecureSettings.STATUS_BAR_AGENT_ICON_ENABLED`."
+            )
+        }
 
         if (defaultState == null) {
             return SetAgentTaskResultModel.Error(

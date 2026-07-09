@@ -26,8 +26,8 @@ class ClassPrinter(
         val fieldsWithMissingNullablity = fields.filter { field ->
             !field.isPrimitive &&
                     field.fieldAst.modifiers.none { it.keyword == Modifier.Keyword.TRANSIENT } &&
-                    "@$Nullable" !in field.annotations &&
-                    "@$NonNull" !in field.annotations
+                    !field.hasAnnotation(Nullable) &&
+                    !field.hasAnnotation(NonNull)
         }
         if (fieldsWithMissingNullablity.isNotEmpty()) {
             abort(
@@ -146,7 +146,7 @@ class ClassPrinter(
             FeatureFlag.PARCELABLE -> "Parcelable" in superInterfaces
             FeatureFlag.AIDL -> fileInfo.mainClass.nameAsString == ClassName && FeatureFlag.PARCELABLE()
             FeatureFlag.IMPLICIT_NONNULL -> fields.any { it.isNullable } &&
-                    fields.none { "@$NonNull" in it.annotations }
+                    fields.none { it.hasAnnotation(NonNull) }
             else -> onByDefault
         }
     }

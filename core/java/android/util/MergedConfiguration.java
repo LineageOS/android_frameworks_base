@@ -11,7 +11,7 @@
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
- * limitations under the License
+ * limitations under the License.
  */
 
 package android.util;
@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.content.res.Configuration;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.io.PrintWriter;
 
@@ -31,6 +32,7 @@ import java.io.PrintWriter;
  * setters.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class MergedConfiguration implements Parcelable {
 
     private final Configuration mGlobalConfig = new Configuration();
@@ -75,17 +77,18 @@ public class MergedConfiguration implements Parcelable {
         return 0;
     }
 
-    public static final @android.annotation.NonNull Creator<MergedConfiguration> CREATOR = new Creator<MergedConfiguration>() {
-        @Override
-        public MergedConfiguration createFromParcel(Parcel in) {
-            return new MergedConfiguration(in);
-        }
+    public static final @android.annotation.NonNull Creator<MergedConfiguration> CREATOR =
+            new Creator<MergedConfiguration>() {
+                @Override
+                public MergedConfiguration createFromParcel(Parcel in) {
+                    return new MergedConfiguration(in);
+                }
 
-        @Override
-        public MergedConfiguration[] newArray(int size) {
-            return new MergedConfiguration[size];
-        }
-    };
+                @Override
+                public MergedConfiguration[] newArray(int size) {
+                    return new MergedConfiguration[size];
+                }
+            };
 
     /**
      * Update global and override configurations.

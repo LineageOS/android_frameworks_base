@@ -665,7 +665,8 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         // for the multiple devices dialog.
         // See AssociationRequestsProcessor#mayAssociateWithoutPrompt.
         final String deviceProfile = mRequest.getDeviceProfile();
-        if (deviceProfile == null || mRequest.isSkipPrompt()) {
+        final boolean hasPermissions = !CollectionUtils.isEmpty(mRequest.getRequestedPerms());
+        if ((deviceProfile == null && !hasPermissions) || mRequest.isSkipPrompt()) {
             onUserSelectedDevice(mSelectedDevice);
             return;
         }
@@ -929,4 +930,11 @@ public class CompanionAssociationActivity extends FragmentActivity implements
     public void onHelperDialogDismissed() {
         mAssociationConfirmationDialog.setVisibility(View.VISIBLE);
     }
+
+    @Override
+    public void onProvideAssistContent(android.app.assist.AssistContent outContent) {
+        super.onProvideAssistContent(outContent);
+        outContent.setDefaultIntent(new Intent());
+    }
 }
+

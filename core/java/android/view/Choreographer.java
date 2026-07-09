@@ -38,6 +38,8 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodRedirect;
+import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.ravenwood.annotation.RavenwoodReplace;
 import android.util.Log;
 import android.util.TimeUtils;
@@ -92,6 +94,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * </p>
  */
 @RavenwoodKeepWholeClass
+@RavenwoodRedirectionClass("Choreographer_ravenwood")
 public final class Choreographer {
     private static final String TAG = "Choreographer";
 
@@ -183,7 +186,8 @@ public final class Choreographer {
     private static final boolean USE_BUFFER_STUFFING_RECOVERY = SystemProperties.getBoolean(
             "debug.choreographer.use_buffer_stuffing_recovery", true);
 
-    private static final int MSG_DO_FRAME = 0;
+    // This message is used by Choreographer_ravenwood too, so package-private.
+    static final int MSG_DO_FRAME = 0;
     private static final int MSG_DO_SCHEDULE_VSYNC = 1;
     private static final int MSG_DO_SCHEDULE_CALLBACK = 2;
 
@@ -959,11 +963,30 @@ public final class Choreographer {
                 if (DEBUG_FRAMES) {
                     Log.d(TAG, "Scheduling next frame in " + (nextFrameTime - now) + " ms.");
                 }
-                Message msg = mHandler.obtainMessage(MSG_DO_FRAME);
-                msg.setAsynchronous(true);
-                mHandler.sendMessageAtTime(msg, nextFrameTime);
+                postFrameMessage(mHandler, nextFrameTime);
             }
         }
+    }
+
+    /**
+     * This is used to schedule MSG_DO_FRAME when VSYNC is disabled.
+     *
+     * This method directly posts MSG_DO_FRAME with a delay, but that would cause a discrepancy
+     * from the real USE_VSYNC behavior, in that when the next frame is being scheduled,
+     * MessageQueue.looperCheckIsIdle() would return *false*, where it would return *true*
+     * with USE_VSYNC enabled.
+     *
+     * On Ravenwood, in order to simulate USE_VSYNC behavior, we use a redirection, which
+     * uses an ScheduledExecutorService to schedule a delay.
+     *
+     * (We may want to do the same thing on non-Ravenwood too, but we don't know use's using
+     * VSYNC-off, so let's avoid changing the original behavior.)
+     */
+    @RavenwoodRedirect
+    static void postFrameMessage(Handler handler, long nextFrameTime) {
+        Message msg = handler.obtainMessage(MSG_DO_FRAME);
+        msg.setAsynchronous(true);
+        handler.sendMessageAtTime(msg, nextFrameTime);
     }
 
     /**

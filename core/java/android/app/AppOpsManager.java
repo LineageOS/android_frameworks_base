@@ -3111,14 +3111,12 @@ public class AppOpsManager {
      * Access to read blood pressure.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
     public static final String OPSTR_READ_BLOOD_PRESSURE = "android:read_blood_pressure";
 
     /**
      * Access to read heart rate variability.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
     public static final String OPSTR_READ_HEART_RATE_VARIABILITY =
             "android:read_heart_rate_variability";
 
@@ -3126,14 +3124,12 @@ public class AppOpsManager {
      * Access to read respiratory rate.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
     public static final String OPSTR_READ_RESPIRATORY_RATE = "android:read_respiratory_rate";
 
     /**
      * Access to read VO2 max.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_GRANULAR_HEALTH_PERMISSIONS_PHASE_TWO_ENABLED)
     public static final String OPSTR_READ_VO2_MAX = "android:read_vo2_max";
 
     /**
@@ -3261,11 +3257,10 @@ public class AppOpsManager {
             OP_READ_HEART_RATE,
             OP_READ_SKIN_TEMPERATURE,
             OP_READ_OXYGEN_SATURATION,
-            Flags.granularHealthPermissionsPhaseTwoEnabled() ? OP_READ_BLOOD_PRESSURE : OP_NONE,
-            Flags.granularHealthPermissionsPhaseTwoEnabled()
-            ? OP_READ_HEART_RATE_VARIABILITY : OP_NONE,
-            Flags.granularHealthPermissionsPhaseTwoEnabled() ? OP_READ_RESPIRATORY_RATE : OP_NONE,
-            Flags.granularHealthPermissionsPhaseTwoEnabled() ? OP_READ_VO2_MAX : OP_NONE,
+            OP_READ_BLOOD_PRESSURE,
+            OP_READ_HEART_RATE_VARIABILITY,
+            OP_READ_RESPIRATORY_RATE,
+            OP_READ_VO2_MAX,
             // Android XR
             android.xr.Flags.xrManifestEntries() ? OP_EYE_TRACKING_COARSE : OP_NONE,
             android.xr.Flags.xrManifestEntries() ? OP_EYE_TRACKING_FINE : OP_NONE,
@@ -3917,24 +3912,17 @@ public class AppOpsManager {
                         ? Manifest.permission.ACCESS_LOCAL_NETWORK : null)
                 .setDefaultMode(AppOpsManager.MODE_ALLOWED).build(),
         new AppOpInfo.Builder(OP_READ_BLOOD_PRESSURE, OPSTR_READ_BLOOD_PRESSURE,
-                "READ_BLOOD_PRESSURE").setPermission(
-                        Flags.granularHealthPermissionsPhaseTwoEnabled()
-                                ? HealthPermissions.READ_BLOOD_PRESSURE : null)
+                "READ_BLOOD_PRESSURE").setPermission(HealthPermissions.READ_BLOOD_PRESSURE)
                 .setDefaultMode(AppOpsManager.MODE_ALLOWED).build(),
         new AppOpInfo.Builder(OP_READ_HEART_RATE_VARIABILITY, OPSTR_READ_HEART_RATE_VARIABILITY,
-                "READ_HEART_RATE_VARIABILITY").setPermission(
-                        Flags.granularHealthPermissionsPhaseTwoEnabled()
-                                ? HealthPermissions.READ_HEART_RATE_VARIABILITY : null)
+                "READ_HEART_RATE_VARIABILITY")
+                .setPermission(HealthPermissions.READ_HEART_RATE_VARIABILITY)
                 .setDefaultMode(AppOpsManager.MODE_ALLOWED).build(),
         new AppOpInfo.Builder(OP_READ_RESPIRATORY_RATE, OPSTR_READ_RESPIRATORY_RATE,
-                "READ_RESPIRATORY_RATE").setPermission(
-                        Flags.granularHealthPermissionsPhaseTwoEnabled()
-                                ? HealthPermissions.READ_RESPIRATORY_RATE : null)
+                "READ_RESPIRATORY_RATE").setPermission(HealthPermissions.READ_RESPIRATORY_RATE)
                 .setDefaultMode(AppOpsManager.MODE_ALLOWED).build(),
         new AppOpInfo.Builder(OP_READ_VO2_MAX, OPSTR_READ_VO2_MAX,
-                "READ_VO2_MAX").setPermission(
-                        Flags.granularHealthPermissionsPhaseTwoEnabled()
-                                ? HealthPermissions.READ_VO2_MAX : null)
+                "READ_VO2_MAX").setPermission(HealthPermissions.READ_VO2_MAX)
                 .setDefaultMode(AppOpsManager.MODE_ALLOWED).build(),
         new AppOpInfo.Builder(OP_CONTINUE_ACROSS_DEVICES, OPSTR_CONTINUE_ACROSS_DEVICES,
                 "CONTINUE_ACROSS_DEVICES", AppOpsManager.MODE_ERRORED)

@@ -41,13 +41,14 @@ fun Kosmos.getPopulatedActiveNotificationsStore(): ActiveNotificationsStore {
             activeNotificationModel(
                 key = "notif6",
                 groupKey = "g6",
-                isSuppressedFromStatusBar = true,
+                isSuppressedFromStatusBarForAmbient = true,
             ),
             activeNotificationModel(key = "notif7", groupKey = "g7", isPulsing = true),
             activeNotificationModel(
                 key = "notif8",
                 groupKey = "g8",
-                isSuppressedFromStatusBar = true,
+                isSuppressedFromStatusBarForAmbient = true,
+                isSuppressedFromStatusBarForAgentTask = true,
                 isAmbient = true,
             ),
             activeNotificationModel(
@@ -58,7 +59,7 @@ fun Kosmos.getPopulatedActiveNotificationsStore(): ActiveNotificationsStore {
             activeBundleModel(key = "bundle1", context = applicationContext),
             activeBundleModel(
                 key = "bundle2",
-                isSuppressedFromStatusBar = true,
+                isSuppressedFromStatusBarForAmbient = true,
                 context = applicationContext,
             ),
         )

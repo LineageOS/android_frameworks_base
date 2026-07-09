@@ -207,10 +207,7 @@ flag {
     name: "enable_auto_sim_pin_ui"
     namespace: "security"
     description: "Enables the user interface for automatic management of SIM PIN"
-    bug: "481248675"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
+    bug: "510005434"
 }
 
 flag {
@@ -251,7 +248,7 @@ flag {
     name: "sim_pin_auto_management_additions"
     namespace: "security"
     description: "Adds new necessary APIs for automatic management of SIM PIN"
-    bug: "381850338"
+    bug: "510005434"
     is_exported: true
 }
 
@@ -277,6 +274,16 @@ flag {
     namespace: "security"
     description: "Clamps lockout end time for safe consumption as a long of millis"
     bug: "525144841"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "lockless_separate_profile_challenge_key_read"
+    namespace: "security"
+    description: "Remove unnecessary lock on read of SEPARATE_PROFILE_CHALLENGE_KEY"
+    bug: "461782120"
     metadata {
       purpose: PURPOSE_BUGFIX
     }

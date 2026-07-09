@@ -766,14 +766,12 @@ private class AODPromotedNotificationViewUpdater(root: View) {
     private fun updateConversationIcon(content: PromotedNotificationContentModel) {
         // Unlike other templates, CallStyle icon rendering differs from standard
         // notification icons. This unifies the appearance of the conversation
-        // icon for use small_icon case, guaranteeing that the small icon is
-        // rendered in the same way.
+        // icon for the small_icon case, guaranteeing the small icon is rendered
+        // in the same way.
         if (content.skeletonNotifIcon is PromotedNotificationContentModel.NotifIcon.SmallIcon) {
             conversationIcon?.setPadding(iconPaddingPx, iconPaddingPx, iconPaddingPx, iconPaddingPx)
-
-            // For rendering performance:
-            conversationIcon?.clipToOutline = false
         }
+        conversationIcon?.clipToOutline = false
         updateNotifIcon(conversationIcon, content.skeletonNotifIcon, content.iconLevel)
         (conversationIcon?.layoutParams as? MarginLayoutParams)?.let {
             it.bottomMargin = marginPx

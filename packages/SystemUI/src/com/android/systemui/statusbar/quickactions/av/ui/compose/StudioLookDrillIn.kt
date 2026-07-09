@@ -16,23 +16,13 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.compose
 
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.ButtonViewModel
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.StudioLookDrillInViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun StudioLookDrillIn(
@@ -61,41 +51,9 @@ fun StudioLookDrillIn(
         DrillInButtonColumn(
             buttonViewModels = listOf(portraitRelightButtonViewModel, faceRetouchButtonViewModel),
             buttonFactory = { shape: Shape, buttonViewModel: ButtonViewModel ->
-                StudioLookSwitch(shape = shape, viewModel = buttonViewModel)
+                DrillInSwitch(shape = shape, viewModel = buttonViewModel)
             },
             splitSections = false,
         )
     }
-}
-
-/** A toggle switch with an icon and label, used for enabling/disabling a Studio Look feature. */
-@Composable
-fun StudioLookSwitch(shape: Shape, viewModel: ButtonViewModel) {
-    val scope = rememberCoroutineScope()
-    ListItem(
-        leadingContent = {
-            viewModel.state.image?.let {
-                Icon(painter = painterResource(id = it), contentDescription = null)
-            }
-        },
-        headlineContent = {
-            viewModel.state.mainTitle?.let {
-                Text(
-                    text = stringResource(it),
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                )
-            }
-        },
-        trailingContent = {
-            Switch(
-                checked = viewModel.state.isEnabled,
-                onCheckedChange = { scope.launch { viewModel.onClick() } },
-            )
-        },
-        // Color of the item itself is never 'enabled', just the switch.
-        colors = itemColors(false),
-        modifier =
-            Modifier.clip(shape = shape)
-                .clickable(onClick = { scope.launch { viewModel.onClick() } }),
-    )
 }

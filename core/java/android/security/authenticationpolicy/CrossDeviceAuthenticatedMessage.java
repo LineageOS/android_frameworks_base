@@ -19,9 +19,9 @@ package android.security.authenticationpolicy;
 import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
 import android.app.KeyguardManager;
 import android.companion.DeviceId;
 import android.content.pm.Signature;
@@ -39,8 +39,7 @@ import java.util.Objects;
  * <p>This message is parsed and verified on the target device, and contains the source device's
  * {@link DeviceId} as recognized by the target device.
  */
-@SystemApi
-@FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+@Hide
 public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
     private final DeviceId mDeviceId;
@@ -253,8 +252,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     /**
      * Represents the calling application for a {@link CrossDeviceAuthenticatedMessage}.
      */
-    @SystemApi
-    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    @Hide
     public static final class CallingPackage implements Parcelable {
         private final String mPackageName;
         private final List<Signature> mSignatures;

@@ -23,6 +23,7 @@ import android.content.pm.UserInfo
 import android.graphics.Rect
 import android.hardware.devicestate.DeviceStateManager
 import android.hardware.display.DisplayManager
+import android.os.Binder
 import android.os.Handler
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
@@ -110,15 +111,15 @@ class HierarchyUpdaterTest : ShellTestCase() {
     // Create a test hierarchy
     private val display =
         StubContainer(
-                WindowContainerToken.createProxy("Display"),
-                DisplayContainerProperties(DEFAULT_DISPLAY),
-            )
+            WindowContainerToken.createProxy("Display"),
+            DisplayContainerProperties(DEFAULT_DISPLAY),
+        )
             .apply { leash = mock<SurfaceControl>() }
     private val displayArea =
         StubContainer(
-                WindowContainerToken.createProxy("DisplayArea"),
-                DisplayAreaContainerProperties(FEATURE_DEFAULT_TASK_CONTAINER),
-            )
+            WindowContainerToken.createProxy("DisplayArea"),
+            DisplayAreaContainerProperties(FEATURE_DEFAULT_TASK_CONTAINER),
+        )
             .apply { leash = mock<SurfaceControl>() }
     private val child1 =
         StubContainer(
@@ -176,7 +177,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
 
         // Ensure that a container was added
         assertThat(hierarchy.getContainer(wct)).isNotNull()
@@ -196,7 +203,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
 
         // Ensure that a container was removed
         assertThat(hierarchy.getContainer(wct)).isNull()
@@ -223,7 +236,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
 
         // Verify 1 moved to top
         assertThat(displayArea.children.indexOf(container1))
@@ -250,7 +269,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
 
         // Verify 2 moved to back
         assertThat(displayArea.children.indexOf(container2))
@@ -271,9 +296,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         // default display
         val otherDisplay =
             Container(
-                    WindowContainerToken.createProxy("Display2"),
-                    DisplayContainerProperties(12345),
-                )
+                WindowContainerToken.createProxy("Display2"),
+                DisplayContainerProperties(12345),
+            )
                 .apply {
                     parent = hierarchy.root
                     leash = mock<SurfaceControl>()
@@ -298,7 +323,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
             }
         val animationPlan = mock<AnimationPlan>()
 
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
 
         // Verify that the context has changed
         assertThat(displayProps.getDisplayContext(baseContext))
@@ -368,7 +399,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val startTransaction = mock<SurfaceControl.Transaction>()
 
         // Notify the transition
-        updater.observeTransition(animationPlan, info, info, startTransaction)
+        updater.observeTransition(Binder(), animationPlan, info, info, startTransaction)
 
         val inOrder = inOrder(hierarchyUpdaterCallback)
         inOrder
@@ -461,7 +492,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val animationPlan = mock<AnimationPlan>()
 
         // Update the hierarchy from the transition
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
         updater.planTransition(animationPlan, info, info)
 
         // Verify the hook above was called and the transitions ran
@@ -491,7 +528,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
 
         // Verify the root container's focus state is updated
         val rootProps = hierarchy.root.rootProps()
@@ -674,7 +717,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
         }
         val animationPlan = mock<AnimationPlan>()
 
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(
+            Binder(),
+            animationPlan,
+            info,
+            info,
+            mock<SurfaceControl.Transaction>()
+        )
 
         // Verify it is removed from hierarchy (but that we haven't released any surfaces yet
         // because the transitions are not idle)
@@ -730,6 +779,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             }
 
         updater.observeTransition(
+            Binder(),
             animationPlan,
             closeInfo,
             closeInfo,
@@ -756,6 +806,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             }
 
         updater.observeTransition(
+            Binder(),
             animationPlan,
             openInfo,
             openInfo,
@@ -782,7 +833,40 @@ class HierarchyUpdaterTest : ShellTestCase() {
 
         return modeContainers.all { container ->
             snapshot.snapshots.containsKey(container) &&
-                snapshot.getChangedAncestors(container).isNotEmpty()
+                    snapshot.getChangedAncestors(container).isNotEmpty()
         } && snapshot.getChanges(expectedContainer)[expectedFlag]
+    }
+
+    @Test
+    fun testOneShotLocalTransitionCallbackCalledAndChangesAdded() {
+        val transitionToken = mock<android.os.IBinder>()
+        val animationPlan = mock<AnimationPlan>()
+        var callbackCalled = false
+        val affectedContainer = child1
+
+        updater.addOneShotLocalTransitionCallback(transitionToken) { affectedContainersOut ->
+            callbackCalled = true
+            affectedContainersOut.add(affectedContainer)
+        }
+
+        val info = TransitionInfo(TRANSIT_OPEN, 0)
+        val plannableInfo = TransitionInfo(TRANSIT_OPEN, 0)
+
+        updater.observeTransition(
+            transitionToken,
+            animationPlan,
+            info,
+            plannableInfo,
+            mock<SurfaceControl.Transaction>()
+        )
+
+        // Verify callback was called
+        assertThat(callbackCalled).isTrue()
+
+        // Verify affected container was added to plannableInfo only
+        assertThat(info.changes).isEmpty()
+        assertThat(plannableInfo.changes).hasSize(1)
+        val change = plannableInfo.changes[0]
+        assertThat(change.container).isEqualTo(affectedContainer.token)
     }
 }

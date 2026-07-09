@@ -87,7 +87,6 @@ final class SupervisedDeviceActionDisabledByAdminController
             return null;
         }
         if (!Flags.enableSupervisionSettingsSessionUpdates()
-                && Flags.supervisionManagerApis()
                 && enforcingAdmin.getAuthority() instanceof SystemAuthority authority
                 && authority
                         .getSystemEntity()

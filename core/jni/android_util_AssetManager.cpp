@@ -344,6 +344,7 @@ static void NativeSetApkAssets(JNIEnv* env, jclass /*clazz*/, jlong ptr,
   }
 
   auto assetmanager = LockAndStartAssetManager(ptr);
+  // TODO: Propagate SetApkAssets failure to Java and throw IllegalStateException
   if (preset) {
     assetmanager->PresetApkAssets(apk_assets);
   } else {

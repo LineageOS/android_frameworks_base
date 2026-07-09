@@ -36,7 +36,7 @@ import android.system.StructTimespec;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.ravenwood.OpenJdkWorkaround;
+import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

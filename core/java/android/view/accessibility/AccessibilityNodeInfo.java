@@ -3258,7 +3258,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *         additional structured data attached.
      * @see #setStructuredDataInfo(StructuredDataInfo)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_MATH_API)
     @Nullable
     public StructuredDataInfo getStructuredDataInfo() {
         return mStructuredDataInfo;
@@ -3272,7 +3271,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *             describing the node.
      * @see #getStructuredDataInfo()
      */
-    @FlaggedApi(Flags.FLAG_A11Y_MATH_API)
     public void setStructuredDataInfo(@Nullable StructuredDataInfo info) {
         enforceNotSealed();
         mStructuredDataInfo = info;
@@ -5391,12 +5389,10 @@ public class AccessibilityNodeInfo implements Parcelable {
             }
         }
 
-        if (Flags.a11yMathApi()) {
-            if (other.mStructuredDataInfo instanceof MathInfo) {
-                mStructuredDataInfo = new MathInfo((MathInfo) other.mStructuredDataInfo);
-            } else {
-                mStructuredDataInfo = null;
-            }
+        if (other.mStructuredDataInfo instanceof MathInfo) {
+            mStructuredDataInfo = new MathInfo((MathInfo) other.mStructuredDataInfo);
+        } else {
+            mStructuredDataInfo = null;
         }
     }
 
@@ -8251,7 +8247,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @see #getStructuredDataInfo()
      * @see #setStructuredDataInfo(StructuredDataInfo)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_MATH_API)
     public abstract static class StructuredDataInfo {
         private final String mTag;
         private Bundle mAttributes;
@@ -8366,7 +8361,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * using {@link #putAttribute(String, String)}, and then call {@link
      * #setStructuredDataInfo(StructuredDataInfo)} on the {@link AccessibilityNodeInfo}.
      */
-    @FlaggedApi(Flags.FLAG_A11Y_MATH_API)
     public static final class MathInfo extends StructuredDataInfo implements Parcelable {
 
         @Hide

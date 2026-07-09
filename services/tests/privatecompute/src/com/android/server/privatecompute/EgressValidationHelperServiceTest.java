@@ -1,0 +1,705 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.privatecompute;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
+
+import android.app.job.JobParameters;
+import android.app.privatecompute.AssistantQueryRequest;
+import android.app.privatecompute.AssistantQueryResponse;
+import android.app.privatecompute.EgressRequest;
+import android.app.privatecompute.EgressResponse;
+import android.content.Context;
+import android.os.Bundle;
+import android.os.PersistableBundle;
+import android.os.SystemClock;
+import android.service.personalcontext.hint.BundleHint;
+import android.service.personalcontext.hint.ContextHint;
+import android.util.Base64;
+
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
+
+import com.android.internal.os.BackgroundThread;
+import com.android.server.LocalServices;
+import com.android.server.privatecompute.AssistantQueryEgressValidationProcessor.SessionInfo;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class EgressValidationHelperServiceTest {
+
+    private Context mContext;
+    private EgressValidationHelperService mService;
+    private EgressValidationHelperInternal mLocalService;
+    private TestInjector mInjector;
+    private PccSandboxManagerInternal mMockPccManager;
+    private Executor mMockBackgroundExecutor;
+    private static final int TEST_USER_ID = 10;
+    private static final int TEST_USER_ID_2 = 11;
+    private static final int TEST_CALLING_UID = 12345;
+    private static final int TEST_TARGET_UID = 67890;
+    private static final String TEST_PACKAGE_NAME = "com.example.app";
+    private static final String TEST_SANDBOX_PACKAGE_NAME = "com.example.sandbox";
+    private static final String TEST_REQUEST_CONTENT = "Sample Request";
+    private static final String TEST_RESPONSE_CONTENT = "Sample Response";
+
+    @Before
+    public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
+        mMockPccManager = mock(PccSandboxManagerInternal.class);
+        mMockBackgroundExecutor = mock(Executor.class);
+
+        // Make the mock executor run tasks immediately
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return null;
+        }).when(mMockBackgroundExecutor).execute(any(Runnable.class));
+
+        mInjector = new TestInjector(mMockPccManager);
+        mService = new EgressValidationHelperService(
+                mContext, mInjector, mMockBackgroundExecutor);
+
+        LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
+
+        // Trigger startup (submits async clearAllTables task and schedules periodic cleanup)
+        mService.onStart();
+
+        // Reset the mock executor so that startup tasks do not pollute our test assertions!
+        Mockito.reset(mMockBackgroundExecutor);
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return null;
+        }).when(mMockBackgroundExecutor).execute(any(Runnable.class));
+
+        mLocalService = LocalServices.getService(EgressValidationHelperInternal.class);
+    }
+
+    @After
+    public void tearDown() {
+        LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
+        mInjector.closeDatabase();
+    }
+
+    private static String getSessionIdWithUid(int userId, String sessionId) {
+        return EgressValidationUtils.getSessionIdWithUid(userId, sessionId);
+    }
+
+    private AssistantQueryRequest createMockRequest(String sessionId) {
+        AssistantQueryRequest mockRequest = mock(AssistantQueryRequest.class);
+        AssistantQueryRequest.Query mockQuery = mock(AssistantQueryRequest.Query.class);
+        when(mockQuery.getSessionId()).thenReturn(sessionId);
+        when(mockRequest.getQuery()).thenReturn(mockQuery);
+        when(mockRequest.toString()).thenReturn(TEST_REQUEST_CONTENT);
+        return mockRequest;
+    }
+
+    private ContextHint createSampleHint(String key, String value) {
+        Bundle bundle = new Bundle();
+        bundle.putString(key, value);
+        return new BundleHint.Builder().setDataBundle(bundle).build();
+    }
+
+    private List<ContextHint> createSampleHints(int count) {
+        List<ContextHint> hints = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            hints.add(createSampleHint("key_" + i, "val_" + i));
+        }
+        return hints;
+    }
+
+    @Test
+    public void testSessionLifecycle_startStreamValidateEnd() throws Exception {
+        String sessionId = mLocalService.startSession();
+        assertThat(sessionId).isNotNull();
+
+        List<ContextHint> hints = createSampleHints(2);
+        boolean streamSuccess = mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+        assertThat(streamSuccess).isTrue();
+
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).containsKey(scopedKey);
+        assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(2);
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(2);
+
+        boolean validateSuccess1 = mLocalService.validateSession(TEST_USER_ID, sessionId);
+        assertThat(validateSuccess1).isTrue();
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(2);
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID, TEST_PACKAGE_NAME, mockRequest);
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(1);
+
+        assertThat(mLocalService.validateSession(TEST_USER_ID, sessionId)).isTrue();
+
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID, TEST_PACKAGE_NAME, mockRequest);
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).containsKey(scopedKey);
+        assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(0);
+
+        boolean validateSuccess3 = mLocalService.validateSession(TEST_USER_ID, sessionId);
+        assertThat(validateSuccess3).isFalse();
+
+        mLocalService.endSession(TEST_USER_ID, sessionId);
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).doesNotContainKey(scopedKey);
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+    }
+
+    @Test
+    public void testValidation_exhausted_auditDisabled_removesFromCache() {
+        String sessionId = "exhausted_audit_disabled";
+
+        mInjector.setAuditModeEnabled(false);
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
+
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).containsKey(scopedKey);
+
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID,
+                TEST_CALLING_UID,
+                TEST_TARGET_UID,
+                TEST_PACKAGE_NAME,
+                createMockRequest(sessionId));
+
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).doesNotContainKey(scopedKey);
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+    }
+
+    @Test
+    public void testValidation_exhausted_auditEnabled_retainedInCache() {
+        String sessionId = "exhausted_audit_enabled";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
+
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).containsKey(scopedKey);
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(1);
+
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID,
+                TEST_CALLING_UID,
+                TEST_TARGET_UID,
+                TEST_PACKAGE_NAME,
+                createMockRequest(sessionId));
+
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).containsKey(scopedKey);
+        assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(0);
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(1);
+
+        mLocalService.endSession(TEST_USER_ID, sessionId);
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).doesNotContainKey(scopedKey);
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+    }
+
+    @Test
+    public void testStreamHints_underLimit_storedInMemory() {
+        String sessionId = "session_under_limit";
+        List<ContextHint> hints = createSampleHints(500);
+
+        boolean success = mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+        assertThat(success).isTrue();
+
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        SessionInfo sessionInfo = activeSessions.get(scopedKey);
+
+        assertThat(sessionInfo).isNotNull();
+        assertThat(sessionInfo.getHintCount()).isEqualTo(500);
+        assertThat(sessionInfo.getHints()).hasSize(500);
+        assertThat(sessionInfo.isFlushedToDb()).isFalse();
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(500);
+
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        assertThat(db.getHintsForSession(scopedKey)).isEmpty();
+    }
+
+    @Test
+    public void testStreamHints_overLimit_flushedToDb() {
+        String sessionId = "session_over_limit";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(500));
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(500);
+
+        boolean success = mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
+        assertThat(success).isTrue();
+
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        SessionInfo sessionInfo = activeSessions.get(scopedKey);
+
+        assertThat(sessionInfo).isNotNull();
+        assertThat(sessionInfo.getHintCount()).isEqualTo(501);
+        assertThat(sessionInfo.getHints()).isNull();
+        assertThat(sessionInfo.isFlushedToDb()).isTrue();
+
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
+        assertThat(db.getHintsForSession(scopedKey)).hasSize(501);
+    }
+
+    @Test
+    public void testStreamHints_globalLimit_flushesTriggeringSession() {
+        String sessionIdA = "session_a";
+        String sessionIdB = "session_b";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionIdA, createSampleHints(300));
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(300);
+
+        boolean success = mLocalService.streamHints(
+                TEST_USER_ID_2, sessionIdB, createSampleHints(201));
+        assertThat(success).isTrue();
+
+        String scopedKeyA = getSessionIdWithUid(TEST_USER_ID, sessionIdA);
+        String scopedKeyB = getSessionIdWithUid(TEST_USER_ID_2, sessionIdB);
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+
+        assertThat(activeSessions.get(scopedKeyA).isFlushedToDb()).isFalse();
+        assertThat(activeSessions.get(scopedKeyA).getHints()).hasSize(300);
+
+        assertThat(activeSessions.get(scopedKeyB).isFlushedToDb()).isTrue();
+        assertThat(activeSessions.get(scopedKeyB).getHints()).isNull();
+
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(300);
+
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        assertThat(db.getHintsForSession(scopedKeyB)).isNotEmpty();
+        assertThat(db.getHintsForSession(scopedKeyA)).isEmpty();
+    }
+
+    @Test
+    public void testEndSession_reclaimsInMemoryBudget() {
+        String sessionId = "end_reclaims_budget";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(300));
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(300);
+
+        mLocalService.endSession(TEST_USER_ID, sessionId);
+        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+    }
+
+    @Test
+    public void testValidation_flushed_worksInMemoryWithoutDbWrite() {
+        String sessionId = "validate_db_session";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+
+        assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
+
+        Mockito.reset(mMockBackgroundExecutor);
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return null;
+        }).when(mMockBackgroundExecutor).execute(any(Runnable.class));
+
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID,
+                TEST_CALLING_UID,
+                TEST_TARGET_UID,
+                TEST_PACKAGE_NAME,
+                createMockRequest(sessionId));
+
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(500);
+
+        assertThat(db.getHintsForSession(scopedKey)).hasSize(501);
+    }
+
+    @Test
+    public void testAuditing_underLimit_auditsFromMemory() throws Exception {
+        String sessionId = "audit_memory_session";
+
+        List<ContextHint> hints = createSampleHints(5);
+        mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID,
+                TEST_CALLING_UID,
+                TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME,
+                mockRequest);
+
+        ArgumentCaptor<PersistableBundle> bundleCaptor =
+                ArgumentCaptor.forClass(PersistableBundle.class);
+        verify(mMockPccManager).writeToAuditLog(
+                bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
+
+        PersistableBundle bundle = bundleCaptor.getValue();
+        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
+                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
+        assertThat(bundle.getString(AuditLogBundleKeys.EGRESS_REQUEST))
+                .isEqualTo(TEST_REQUEST_CONTENT);
+        assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
+
+        String[] serializedHints = bundle.getStringArray(AuditLogBundleKeys.HINTS);
+        assertThat(serializedHints).hasLength(5);
+
+        for (int i = 0; i < 5; i++) {
+            byte[] bytes = Base64.decode(serializedHints[i], Base64.NO_WRAP);
+            ContextHint decodedHint = EgressValidationUtils.toContextHint(bytes);
+            assertThat(decodedHint).isInstanceOf(BundleHint.class);
+            Bundle hintBundle = ((BundleHint) decodedHint).getDataBundle();
+            assertThat(hintBundle.getString("key_" + i)).isEqualTo("val_" + i);
+        }
+    }
+
+    @Test
+    public void testAuditing_overLimit_auditsFromDb() throws Exception {
+        String sessionId = "audit_db_session";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID,
+                TEST_CALLING_UID,
+                TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME,
+                mockRequest);
+
+        ArgumentCaptor<PersistableBundle> bundleCaptor =
+                ArgumentCaptor.forClass(PersistableBundle.class);
+        verify(mMockPccManager).writeToAuditLog(
+                bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
+
+        PersistableBundle bundle = bundleCaptor.getValue();
+        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
+                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
+        assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
+        String[] serializedHints = bundle.getStringArray(AuditLogBundleKeys.HINTS);
+        assertThat(serializedHints).hasLength(501);
+    }
+
+    @Test
+    public void testEndSession_flushed_deletesFromDb() {
+        String sessionId = "end_session_db";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
+
+        mLocalService.endSession(TEST_USER_ID, sessionId);
+
+        assertThat(db.getHintsForSession(scopedKey)).isEmpty();
+    }
+
+    @Test
+    public void testCacheEviction_flushed_deletesFromDb() throws Exception {
+        String sessionId = "evict_session_db";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions.get(scopedKey).setCreationTimestamp(
+                SystemClock.elapsedRealtime() - TimeUnit.HOURS.toMillis(25));
+
+        mService.onPruneStaleData();
+
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        assertThat(db.getHintsForSession(scopedKey)).isEmpty();
+    }
+
+    @Test
+    public void testAuditing_userIdMismatch_doesNotRetrieveHintsFromDb() throws Exception {
+        String sessionId = "user_mismatch_session";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+
+        String scopedSessionId1 = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        String scopedSessionId2 = getSessionIdWithUid(TEST_USER_ID_2, sessionId);
+        assertThat(db.getHintsForSession(scopedSessionId1)).isNotEmpty();
+        assertThat(db.getHintsForSession(scopedSessionId2)).isEmpty();
+
+        Mockito.reset(mMockBackgroundExecutor);
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return null;
+        }).when(mMockBackgroundExecutor).execute(any(Runnable.class));
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID_2, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        verify(mMockPccManager, never()).writeToAuditLog(any(), any(), anyInt());
+    }
+
+    @Test
+    public void testAuditing_auditModeDisabled_auditsWithoutHints() throws Exception {
+        mInjector.setAuditModeEnabled(false);
+
+        String sessionId = "audit_disabled_session";
+
+        List<ContextHint> hints = createSampleHints(5);
+        mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        ArgumentCaptor<PersistableBundle> bundleCaptor =
+                ArgumentCaptor.forClass(PersistableBundle.class);
+        verify(mMockPccManager).writeToAuditLog(
+                bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
+
+        PersistableBundle bundle = bundleCaptor.getValue();
+        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
+                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
+        assertThat(bundle.getString(AuditLogBundleKeys.SESSION_ID)).isEqualTo(sessionId);
+        assertThat(bundle.getInt(AuditLogBundleKeys.USER_ID)).isEqualTo(TEST_USER_ID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
+        assertThat(bundle.getString(AuditLogBundleKeys.EGRESS_REQUEST))
+                .isEqualTo(TEST_REQUEST_CONTENT);
+
+        assertThat(bundle.containsKey(AuditLogBundleKeys.HINTS)).isFalse();
+    }
+
+    @Test
+    public void testAuditing_nullQuery_doesNotAudit() throws Exception {
+        reset(mMockBackgroundExecutor);
+
+        AssistantQueryRequest mockRequest = mock(AssistantQueryRequest.class);
+        when(mockRequest.getQuery()).thenReturn(null);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        verify(mMockBackgroundExecutor, never()).execute(any());
+    }
+
+    @Test
+    public void testAuditing_response_auditsSuccessfully() throws Exception {
+        String sessionId = "audit_response_session";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(5));
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        AssistantQueryResponse mockResponse = mock(AssistantQueryResponse.class);
+        when(mockResponse.getQueryId()).thenReturn(sessionId);
+        when(mockResponse.getQueryResponse()).thenReturn(TEST_RESPONSE_CONTENT);
+        when(mockResponse.toString()).thenReturn(TEST_RESPONSE_CONTENT);
+
+        mLocalService.onQueryResponseReceived(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest, mockResponse);
+
+        ArgumentCaptor<PersistableBundle> bundleCaptor =
+                ArgumentCaptor.forClass(PersistableBundle.class);
+        verify(mMockPccManager).writeToAuditLog(
+                bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
+
+        PersistableBundle bundle = bundleCaptor.getValue();
+        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
+                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
+        assertThat(bundle.getString(AuditLogBundleKeys.EGRESS_RESPONSE))
+                .isEqualTo(TEST_RESPONSE_CONTENT);
+        assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
+    }
+
+    @Test
+    public void testAuditing_unsupportedRequestType_doesNotAudit() throws Exception {
+        reset(mMockBackgroundExecutor);
+
+        EgressRequest<?> mockRequest = mock(EgressRequest.class);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        verify(mMockBackgroundExecutor, never()).execute(any());
+    }
+
+    @Test
+    public void testAuditing_unsupportedResponseType_doesNotAudit() throws Exception {
+        reset(mMockBackgroundExecutor);
+
+        AssistantQueryRequest mockRequest = createMockRequest("some_session");
+        EgressResponse mockResponse = mock(EgressResponse.class);
+        mLocalService.onQueryResponseReceived(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest, mockResponse);
+
+        verify(mMockBackgroundExecutor, never()).execute(any());
+    }
+
+    @Test
+    public void testStreamHints_overActiveSessionLimit_rejectsNewSession() {
+        int limit = AssistantQueryEgressValidationProcessor.ACTIVE_SESSION_LIMIT;
+        for (int i = 0; i < limit; i++) {
+            String sessionId = "session_" + i;
+            boolean success = mLocalService.streamHints(
+                    TEST_USER_ID, sessionId, createSampleHints(1));
+            assertThat(success).isTrue();
+        }
+
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).hasSize(limit);
+
+        String extraSessionId = "session_" + limit;
+        boolean success = mLocalService.streamHints(
+                TEST_USER_ID, extraSessionId, createSampleHints(1));
+        assertThat(success).isFalse();
+
+        activeSessions = mService.getActiveSessionsForTesting();
+        assertThat(activeSessions).hasSize(limit);
+        String extraScopedKey = getSessionIdWithUid(TEST_USER_ID, extraSessionId);
+        assertThat(activeSessions).doesNotContainKey(extraScopedKey);
+
+        for (int i = 0; i < limit; i++) {
+            String scopedKey = getSessionIdWithUid(TEST_USER_ID, "session_" + i);
+            assertThat(activeSessions).containsKey(scopedKey);
+        }
+    }
+
+    @Test
+    public void testCleanupJobService_execution_prunesData() throws Exception {
+        String sessionId = "job_cleanup_session";
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
+
+        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions.get(scopedKey).setCreationTimestamp(
+                SystemClock.elapsedRealtime() - TimeUnit.HOURS.toMillis(25));
+
+        EgressValidationHelperService.EgressValidationCleanupJobService jobService =
+                new EgressValidationHelperService.EgressValidationCleanupJobService();
+        attachContextToService(jobService);
+        jobService.onBind(null);
+
+        JobParameters mockParams = mock(JobParameters.class);
+
+        boolean workOngoing = jobService.onStartJob(mockParams);
+        assertThat(workOngoing).isTrue();
+
+        // Synchronize with BackgroundThread to wait for the pruning to complete
+        final CountDownLatch latch = new CountDownLatch(1);
+        BackgroundThread.getExecutor().execute(latch::countDown);
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
+
+        assertThat(db.getHintsForSession(scopedKey)).isEmpty();
+    }
+
+    private void attachContextToService(android.app.Service service) {
+        try {
+            java.lang.reflect.Method method =
+                    android.content.ContextWrapper.class.getDeclaredMethod(
+                            "attachBaseContext", Context.class);
+            method.setAccessible(true);
+            method.invoke(service, mContext);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to attach context to service", e);
+        }
+    }
+
+    private static class TestInjector extends EgressValidationHelperService.Injector {
+        private final PccSandboxManagerInternal mPccManager;
+        private boolean mAuditModeEnabled = true;
+        private EgressValidationDatabase mDb;
+
+        TestInjector(PccSandboxManagerInternal pccManager) {
+            mPccManager = pccManager;
+        }
+
+        void setAuditModeEnabled(boolean enabled) {
+            mAuditModeEnabled = enabled;
+        }
+
+        void closeDatabase() {
+            if (mDb != null) {
+                mDb.close();
+                mDb = null;
+            }
+        }
+
+        @Override
+        PccSandboxManagerInternal getPccSandboxManagerInternal() {
+            return mPccManager;
+        }
+
+        @Override
+        boolean auditModeEnabled() {
+            return mAuditModeEnabled;
+        }
+
+        @Override
+        EgressValidationDatabase getDatabase(Context context) {
+            if (mDb == null) {
+                mDb = new EgressValidationDatabase(context);
+            }
+            return mDb;
+        }
+    }
+}

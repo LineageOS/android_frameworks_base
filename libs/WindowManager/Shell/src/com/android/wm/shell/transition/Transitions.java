@@ -1774,9 +1774,12 @@ public class Transitions implements RemoteCallable<Transitions>,
      * Public call to the Mixpatcher for starting a Shell-only local animation that bypasses the
      * Window Manager.
      */
-    public void startLocalAnimation(@NonNull TransitionInfo info,
-            @NonNull ITransitionAnimation animation) {
-        mMixpatcher.startLocalAnimation(info, animation);
+    public IBinder startLocalAnimation(@NonNull TransitionInfo info,
+            @Nullable ITransitionAnimation animation) {
+        if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
+            throw new IllegalStateException("Local animations not supported without Mixpatcher");
+        }
+        return mMixpatcher.startLocalAnimation(info, animation);
     }
 
     /**

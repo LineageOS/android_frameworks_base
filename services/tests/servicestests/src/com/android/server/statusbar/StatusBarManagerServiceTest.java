@@ -1220,7 +1220,6 @@ public class StatusBarManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public void testGlobalActionsDisabled_showGlobalActionsFromApp_disabledImmediate()
             throws Exception {
         String pkg = mContext.getPackageName();
@@ -1248,7 +1247,6 @@ public class StatusBarManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public void showGlobalActionsFromApp_callsStatusBar() throws Exception {
         try {
             InstrumentationRegistry.getInstrumentation()
@@ -1266,7 +1264,6 @@ public class StatusBarManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public void showGlobalActionsFromApp_statusBarNoResponse_timeout() throws Exception {
         try {
             InstrumentationRegistry.getInstrumentation()
@@ -1284,7 +1281,6 @@ public class StatusBarManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public void showGlobalActionsFromApp_powerMenuShowing_showingImmediately() throws Exception {
         try {
             InstrumentationRegistry.getInstrumentation()
@@ -1304,7 +1300,6 @@ public class StatusBarManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public void showGlobalActionsFromApp_powerMenuShows_thenReturnsTrue() throws Exception {
         try {
             InstrumentationRegistry.getInstrumentation()
@@ -1327,23 +1322,7 @@ public class StatusBarManagerServiceTest {
         }
     }
 
-    @Test
-    @DisableFlags(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
-    public void showGlobalActionsFromApp_flagOff_exception() throws Exception {
-        try {
-            InstrumentationRegistry.getInstrumentation()
-                    .getUiAutomation()
-                    .adoptShellPermissionIdentity(Manifest.permission.SHOW_POWER_MENU_PRIVILEGED);
-            AndroidFuture<Boolean> future = new AndroidFuture<>();
 
-            mStatusBarManagerService.showGlobalActionsFromApp(future);
-            assertEquals(RuntimeException.class, future.exceptionNow().getClass());
-        } finally {
-            InstrumentationRegistry.getInstrumentation()
-                    .getUiAutomation()
-                    .dropShellPermissionIdentity();
-        }
-    }
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)

@@ -23,24 +23,36 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.ButtonViewModel
+import kotlinx.coroutines.launch
 
 /** A generic scaffolding composable for drill-in pages, providing a title and a back button. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -48,8 +60,8 @@ import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.ButtonViewMod
 fun DrillIn(
     drillInTitle: String,
     returnToMainPage: () -> Unit,
-    subtitle: String? = null,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier) {
@@ -68,7 +80,8 @@ fun DrillIn(
                 )
             }
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 56.dp),
+                modifier =
+                    Modifier.fillMaxWidth().padding(horizontal = 56.dp).align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -142,5 +155,62 @@ fun DrillInButtonColumn(
 
             buttonFactory(shape, buttonViewModel)
         }
+    }
+}
+
+/** A toggle switch with an icon and label, used for enabling/disabling a drill-in feature. */
+@Composable
+fun DrillInSwitch(shape: Shape, viewModel: ButtonViewModel, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        shape = shape,
+        color = colorScheme.surfaceContainer,
+        onClick = { scope.launch { viewModel.onClick() } },
+        modifier = modifier,
+    ) {
+        ListItem(
+            leadingContent = {
+                viewModel.state.image?.let {
+                    Icon(
+                        painter = painterResource(id = it),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            },
+            headlineContent = {
+                viewModel.state.mainTitle?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = MaterialTheme.typography.titleSmallEmphasized,
+                    )
+                }
+            },
+            trailingContent = {
+                Switch(
+                    checked = viewModel.state.isEnabled,
+                    onCheckedChange = { scope.launch { viewModel.onClick() } },
+                    modifier = Modifier.scale(0.8f),
+                    thumbContent = {
+                        if (viewModel.state.isEnabled) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(SwitchDefaults.IconSize),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(SwitchDefaults.IconSize),
+                            )
+                        }
+                    },
+                )
+            },
+            // Color of the item itself is never 'enabled', just the switch.
+            colors = itemColors(false).copy(containerColor = Color.Transparent),
+        )
     }
 }

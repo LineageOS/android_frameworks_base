@@ -28,6 +28,7 @@ import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.kairos.util.orError
 import com.android.systemui.kairos.util.plus
 import com.android.systemui.kairos.util.toNameData
+import java.util.Collections.singletonMap
 
 /**
  * Returns a [KeyedEvents] that can be used to efficiently split a single [Events] into multiple
@@ -92,7 +93,7 @@ internal fun <K, A> Events<A>.groupBy(
     numKeys: Int? = null,
     extractKey: TransactionScope.(A) -> K,
 ): KeyedEvents<K, A> =
-    map(nameData + "extractKey") { mapOf(extractKey(it) to it) }.groupByKey(nameData, numKeys)
+    map(nameData + "extractKey") { singletonMap(extractKey(it), it) }.groupByKey(nameData, numKeys)
 
 /**
  * A mapping from keys of type [K] to [Events] emitting values of type [A].
@@ -195,9 +196,14 @@ internal fun <A, B> Events<These<A, B>>.partitionThese(
     val grouped =
         mapCheap(nameData + "projectBools") {
                 when (it) {
-                    is These.Both -> hashMapOf(true to it, false to it)
-                    is These.Second -> hashMapOf(false to it)
-                    is These.First -> hashMapOf(true to it)
+                    is These.First -> singletonMap(true, it)
+                    is These.Second -> singletonMap(false, it)
+                    is These.Both -> {
+                        HashMap<Boolean, These<A, B>>(2).apply {
+                            put(true, it)
+                            put(false, it)
+                        }
+                    }
                 }
             }
             .groupByKey(nameData, numKeys = 2)

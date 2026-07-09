@@ -21,6 +21,7 @@ import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.BroadcastReceiver;
+import android.content.Intent;
 import android.content.ReceiverFinishController;
 import android.os.Handler;
 import android.os.IBinder;
@@ -94,6 +95,10 @@ public final class SelfBroadcastQueue {
         // 2. There is no final resultTo callback to deliver
         // 3. The receiver is a registered receiver
         return !broadcast.ordered && broadcast.resultTo == null && r.registered;
+    }
+
+    private static boolean isNoAbort(@NonNull Intent intent) {
+        return (intent.getFlags() & Intent.FLAG_RECEIVER_NO_ABORT) != 0;
     }
 
     @MainThread
@@ -210,8 +215,7 @@ public final class SelfBroadcastQueue {
             mActiveBroadcast.resultData = res.getResultData();
             mActiveBroadcast.resultExtras = res.getResultExtras(false);
 
-            // TODO: Handle case where ordered broadcast is marked as not abortable.
-            if (res.getAbortBroadcast()) {
+            if (res.getAbortBroadcast() && !isNoAbort(mActiveBroadcast.intent)) {
                 if (DEBUG) {
                     Slog.i(TAG, "Broadcast aborted by receiver " + mActiveReceiverIndex);
                 }

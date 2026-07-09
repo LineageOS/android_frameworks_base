@@ -152,6 +152,7 @@ class AppHandleViewHolder(
                     }
                 }
         }
+        captionHandle.defaultFocusHighlightEnabled = true
     }
 
     override fun bindData(data: HandleData) {

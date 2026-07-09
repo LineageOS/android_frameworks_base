@@ -41,7 +41,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.data.repository.shadeRepository
 import com.android.systemui.shade.shared.model.ShadeMode
-import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
+import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -953,7 +953,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_DUAL_SHADE, StatusBarPopupChips.FLAG_NAME)
+    @EnableFlags(FLAG_DUAL_SHADE, StatusBarQuickActionChips.FLAG_NAME)
     fun expandNotificationsShade_dualShadeQuickActionsOpen_replacesOverlay() =
         kosmos.runTest {
             enableDualShade()
@@ -1039,7 +1039,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_DUAL_SHADE, StatusBarPopupChips.FLAG_NAME)
+    @EnableFlags(FLAG_DUAL_SHADE, StatusBarQuickActionChips.FLAG_NAME)
     fun expandQuickSettingsShade_dualShadeQuickActionsOpen_replacesOverlay() =
         kosmos.runTest {
             enableDualShade()
@@ -1246,7 +1246,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_DUAL_SHADE, StatusBarPopupChips.FLAG_NAME)
+    @EnableFlags(FLAG_DUAL_SHADE, StatusBarQuickActionChips.FLAG_NAME)
     fun toggleNotificationsShade_dualShadeWithQuickActionsOpen_replacesWithNotificationsOverlay() =
         kosmos.runTest {
             // GIVEN dual shade is enabled and the Quick Actions overlay is open
@@ -1309,7 +1309,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_DUAL_SHADE, StatusBarPopupChips.FLAG_NAME)
+    @EnableFlags(FLAG_DUAL_SHADE, StatusBarQuickActionChips.FLAG_NAME)
     fun toggleQuickSettingsShade_dualShadeWithQuickActionsOpen_replacesWithQsOverlay() =
         kosmos.runTest {
             // GIVEN dual shade is enabled and the Quick Actions overlay is open

@@ -953,8 +953,6 @@ public class LockSettingsService extends ILockSettings.Stub {
 
                         synchronized (mSpManager) {
                             // Do not tie on user start when user has configured a separate lock.
-                            // We check isCredentialShareableWithParent to mitigate a lock inversion
-                            // TODO: b/461782120 - Clean up isCredentialShareableWithParent check
                             if (!isCredentialShareableWithParent(userId)
                                     || !isUseOneLockSettingEnabledInternal(userId)) {
                                 return;
@@ -1391,9 +1389,12 @@ public class LockSettingsService extends ILockSettings.Stub {
      */
     @VisibleForTesting
     boolean getSeparateProfileChallengeEnabledInternal(int userId) {
-        synchronized (mSeparateChallengeLock) {
-            return mStorage.getBoolean(SEPARATE_PROFILE_CHALLENGE_KEY, false, userId);
+        if (!android.security.Flags.locklessSeparateProfileChallengeKeyRead()) {
+            synchronized (mSeparateChallengeLock) {
+                return mStorage.getBoolean(SEPARATE_PROFILE_CHALLENGE_KEY, false, userId);
+            }
         }
+        return mStorage.getBoolean(SEPARATE_PROFILE_CHALLENGE_KEY, false, userId);
     }
 
     @Override
@@ -3815,9 +3816,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         }
 
         // Lock user's Keystore by wiping the user's super key cache.
-        if (com.android.server.flags.Flags.fixKeystoreMemoryCleanup()) {
-            lockKeystore(userId);
-        }
+        lockKeystore(userId);
 
         // Reset the user's strong auth flags.
         int strongAuthFlags = LockPatternUtils.StrongAuthTracker.getDefaultFlags(mContext);

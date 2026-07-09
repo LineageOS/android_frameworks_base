@@ -18,23 +18,27 @@ package com.android.systemui.kairos.internal
 
 import com.android.systemui.kairos.util.NameData
 
+internal fun interface DeferredAction {
+    fun run()
+}
+
 internal interface DeferScope {
-    fun deferAction(block: () -> Unit)
+    fun deferAction(action: DeferredAction)
 
     fun <R> deferAsync(block: () -> R): Lazy<R>
 }
 
 internal class DeferScopeImpl : DeferScope {
-    val deferrals = ArrayDeque<() -> Unit>()
+    val deferrals = ArrayDeque<DeferredAction>()
 
     fun drainDeferrals() {
         while (deferrals.isNotEmpty()) {
-            deferrals.removeFirst().invoke()
+            deferrals.removeFirst().run()
         }
     }
 
-    override fun deferAction(block: () -> Unit) {
-        deferrals.add(block)
+    override fun deferAction(action: DeferredAction) {
+        deferrals.add(action)
     }
 
     override fun <R> deferAsync(block: () -> R): Lazy<R> =

@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -64,6 +65,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentMatcher;
+import org.mockito.InOrder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -348,30 +350,32 @@ public class FocusTransitionObserverTest extends ShellTestCase {
     @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
     public void testTaskFocusChange_whenTaskIsAlreadyFocused_doesNotNotifyListeners()
             throws RemoteException {
+        // 1. Register listener and verify initial state notification
+        final FocusTransitionListener listener = mock(FocusTransitionListener.class);
+        mFocusTransitionObserver.setLocalFocusTransitionListener(listener, mShellExecutor);
+        mShellExecutor.flushAll();
+        verify(listener, times(1)).onFocusedDisplayChanged(DEFAULT_DISPLAY);
+        clearInvocations(listener);
+
+        // 2. Call updateFocusState() with a new task focus and verify notification is sent
         final TransitionInfo info = mock(TransitionInfo.class);
         final List<TransitionInfo.Change> changes = new ArrayList<>();
         final TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
                 DEFAULT_DISPLAY, true /* focused */, false /* movedToTop */);
         when(info.getChanges()).thenReturn(changes);
-        // Set the task as focused in the observer and then add a new listener.
-        mFocusTransitionObserver.updateFocusState(info);
-        final FocusTransitionListener newListener = mock(FocusTransitionListener.class);
-        mFocusTransitionObserver.setLocalFocusTransitionListener(newListener, mShellExecutor);
 
-        // when updateFocusState is called again, the task should already be focused and the
-        // listener should not be notified.
         mFocusTransitionObserver.updateFocusState(info);
-
         mShellExecutor.flushAll();
-        // original listener notified only once (first focus update)
-        verify(mListener, never()).onFocusedDisplayChanged(anyInt());
-        verify(mListener, times(1)).onFocusedTaskChanged(
+        verify(listener, times(1)).onFocusedTaskChanged(
                 argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
                 eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
         assertTrue(mFocusTransitionObserver.hasGlobalFocus(change.getTaskInfo()));
-        // new listener was not notified
-        verify(newListener, never()).onFocusedTaskChanged(any(), anyBoolean(), anyBoolean());
-        clearInvocations(mListener);
+        clearInvocations(listener);
+
+        // 3. Call updateFocusState() again with unchanged state and verify no notification is sent
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+        verify(listener, never()).onFocusedTaskChanged(any(), anyBoolean(), anyBoolean());
         changes.clear();
     }
 
@@ -487,6 +491,53 @@ public class FocusTransitionObserverTest extends ShellTestCase {
         // Verify the method was actually called
         verify(remoteListener, times(1)).onFocusedTaskChanged(any(), anyBoolean(), anyBoolean());
     }
+
+    @Test
+    public void testSetLocalFocusTransitionListener_notifiesInitialState() {
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */);
+        when(info.getChanges()).thenReturn(changes);
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        FocusTransitionListener newListener = mock(FocusTransitionListener.class);
+        mFocusTransitionObserver.setLocalFocusTransitionListener(newListener, mShellExecutor);
+        mShellExecutor.flushAll();
+
+        verify(newListener, times(1)).onFocusedDisplayChanged(DEFAULT_DISPLAY);
+        verify(newListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+    }
+
+    @Test
+    public void testNotifyFocusedDisplayChanged_snapshotsDisplayId() {
+        FocusTransitionListener listener = mock(FocusTransitionListener.class);
+        mFocusTransitionObserver.setLocalFocusTransitionListener(listener, mShellExecutor);
+        mShellExecutor.flushAll();
+        clearInvocations(listener);
+
+        TransitionInfo info1 = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes1 = new ArrayList<>();
+        setupDisplayToTopChange(changes1, SECONDARY_DISPLAY_ID, /* isDisconnect= */ false);
+        when(info1.getChanges()).thenReturn(changes1);
+        mFocusTransitionObserver.updateFocusState(info1);
+
+        TransitionInfo info2 = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes2 = new ArrayList<>();
+        setupDisplayToTopChange(changes2, DEFAULT_DISPLAY, /* isDisconnect= */ false);
+        when(info2.getChanges()).thenReturn(changes2);
+        mFocusTransitionObserver.updateFocusState(info2);
+
+        mShellExecutor.flushAll();
+
+        InOrder inOrder = inOrder(listener);
+        inOrder.verify(listener).onFocusedDisplayChanged(SECONDARY_DISPLAY_ID);
+        inOrder.verify(listener).onFocusedDisplayChanged(DEFAULT_DISPLAY);
+    }
+
 
     private TransitionInfo.Change setupTaskChange(List<TransitionInfo.Change> changes, int taskId,
             @TransitionMode int mode, int displayId, boolean focused) {

@@ -4791,6 +4791,14 @@ public class Editor {
             updateReplaceItem(menu);
             mHelper.updateAssistMenuItems(menu, null);
 
+            if (android.view.flags.Flags.forwardTextSelectionToSystemui()) {
+                mode.setTextSelection(
+                        mTextView.getText(),
+                        mTextView.getSelectionStart(),
+                        mTextView.getSelectionEnd(),
+                        mTextView.getTextLocales());
+            }
+
             Callback customCallback = getCustomCallback();
             if (customCallback != null) {
                 return customCallback.onPrepareActionMode(mode, menu);
@@ -8410,17 +8418,6 @@ public class Editor {
             Log.d(TAG, location);
         } else {
             Log.d(TAG, location + ": " + String.format(msgFormat, msgArgs));
-        }
-    }
-
-    void updateActionModeTextSelection() {
-        if (mTextActionMode != null
-                && android.view.flags.Flags.forwardTextSelectionToSystemui()) {
-            mTextActionMode.setTextSelection(
-                    mTextView.getText(),
-                    mTextView.getSelectionStart(),
-                    mTextView.getSelectionEnd(),
-                    mTextView.getTextLocales());
         }
     }
 }

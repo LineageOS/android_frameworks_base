@@ -141,12 +141,12 @@ internal class MuxPromptNode<W, K, V, R>(
                 val branchDepthTracker = newBranch.upstream.depthTracker
                 if (branchDepthTracker.snapshotIsDirect) {
                     depthTracker.addDirectUpstream(
-                        oldDepth = null,
+                        oldDepth = -1,
                         newDepth = branchDepthTracker.snapshotDirectDepth,
                     )
                 } else {
                     depthTracker.addIndirectUpstream(
-                        oldDepth = null,
+                        oldDepth = -1,
                         newDepth = branchDepthTracker.snapshotIndirectDepth,
                     )
                     depthTracker.updateIndirectRoots(
@@ -363,12 +363,12 @@ private class MuxPromptActivator<W, K, V, R>(
                 patches?.upstream?.let { conn ->
                     if (conn.depthTracker.snapshotIsDirect) {
                         depthTracker.addDirectUpstream(
-                            oldDepth = null,
+                            oldDepth = -1,
                             newDepth = conn.depthTracker.snapshotDirectDepth,
                         )
                     } else {
                         depthTracker.addIndirectUpstream(
-                            oldDepth = null,
+                            oldDepth = -1,
                             newDepth = conn.depthTracker.snapshotIndirectDepth,
                         )
                         depthTracker.updateIndirectRoots(

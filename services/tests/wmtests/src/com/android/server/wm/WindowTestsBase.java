@@ -532,13 +532,8 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         }
 
         final Task task = createTask(dc, windowingMode, activityType);
-        final ActivityRecord activity = new ActivityBuilder(dc.mWmService.mAtmService)
-                .setTask(task)
-                .setUid(uid)
-                .setOnTop(true)
-                .build();
-        postCreateActivitySetup(activity, dc);
-        return activity;
+        return new ActivityBuilder(dc.mWmService.mAtmService).setTask(task).setUid(uid)
+                .setOnTop(true).build();
     }
 
     @NonNull
@@ -874,12 +869,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
      * [Task] - [ActivityRecord]
      */
     static ActivityRecord createActivityRecord(DisplayContent dc, Task task) {
-        final ActivityRecord activity = new ActivityBuilder(dc.mWmService.mAtmService)
-                .setTask(task)
-                .setOnTop(true)
-                .build();
-        postCreateActivitySetup(activity, dc);
-        return activity;
+        return new ActivityBuilder(dc.mWmService.mAtmService).setTask(task).setOnTop(true).build();
     }
 
     /**
@@ -899,18 +889,13 @@ public class WindowTestsBase extends SystemServiceTestsBase {
      * [Task1] - [Task2] - [ActivityRecord]
      */
     static ActivityRecord createActivityRecordWithParentTask(Task parentTask) {
-        final ActivityRecord activity = new ActivityBuilder(parentTask.mAtmService)
-                .setParentTask(parentTask)
-                .setCreateTask(true)
-                .setOnTop(true)
-                .build();
-        postCreateActivitySetup(activity, parentTask.getDisplayContent());
-        return activity;
+        return new ActivityBuilder(parentTask.mAtmService).setParentTask(parentTask)
+                .setCreateTask(true).setOnTop(true).build();
     }
 
+    /** This is only used for an ActivityRecord created by ActivityBuilder without a task. */
     static void postCreateActivitySetup(ActivityRecord activity, DisplayContent dc) {
         activity.onDisplayChanged(dc);
-        activity.setOccludesParent(true);
         activity.setVisible(true);
         activity.setVisibleRequested(true);
     }

@@ -17,17 +17,39 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.content.res.Resources
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.util.settings.SecureSettings
+import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @SysUISingleton
-class AgentIconRepository @Inject constructor(@Main resources: Resources) {
+class AgentIconRepository
+@Inject
+constructor(
+    @Main resources: Resources,
+    private val secureSettings: SecureSettings,
+    @Background private val backgroundScope: CoroutineScope,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
+) : CoreStartable {
     /** SceneTransitionLayoutState of the AgentIcon STL. For scene see [AgentIconStl.Scenes]. */
     val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
 
@@ -53,4 +75,28 @@ class AgentIconRepository @Inject constructor(@Main resources: Resources) {
         resources.getBoolean(
             com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching
         )
+
+    /** Whether or not the user has enabled the Agent Icon setting in the Settings app. */
+    var isAgentIconSettingEnabled by mutableStateOf(false)
+        private set
+
+    override fun start() {
+        if (!StatusBarAgentIcon.isEnabled) {
+            return
+        }
+        backgroundScope.launch {
+            secureSettings
+                .observerFlow(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED)
+                .onStart { emit(Unit) }
+                .flowOn(backgroundDispatcher)
+                .collect { setAgentIconEnabledSetting() }
+        }
+    }
+
+    private suspend fun setAgentIconEnabledSetting() {
+        withContext(backgroundDispatcher) {
+            isAgentIconSettingEnabled =
+                secureSettings.getInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 0) == 1
+        }
+    }
 }

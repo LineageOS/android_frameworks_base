@@ -1831,10 +1831,6 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
 
         @SuppressWarnings("unchecked") final AndroidFuture<Integer> typedFuture = future;
 
-        if (!android.app.Flags.statusbarApiShowPowerMenu()) {
-            typedFuture.completeExceptionally(new RuntimeException("Disabled flag"));
-        }
-
         if (mGlobalActionsProvider.isGlobalActionsDisabled()) {
             typedFuture.complete(SHOW_POWER_MENU_RESULT_DISABLED);
             return;

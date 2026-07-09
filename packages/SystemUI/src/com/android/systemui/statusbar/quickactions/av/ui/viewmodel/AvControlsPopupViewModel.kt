@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionPopupViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
@@ -32,10 +32,10 @@ constructor(
     val blurDrillInViewModelFactory: BlurDrillInViewModel.Factory,
     val studioLookDrillInViewModelFactory: StudioLookDrillInViewModel.Factory,
     val studioMicDrillInViewModelFactory: StudioMicDrillInViewModel.Factory,
-) : StatusBarPopupViewModel {
+) : QuickActionPopupViewModel {
     /** A factory to be used to create view model instances. */
     @AssistedFactory
-    interface Factory : StatusBarPopupViewModel.Factory.AvControls {
+    interface Factory : QuickActionPopupViewModel.Factory.AvControls {
         override fun create(): AvControlsPopupViewModel
     }
 }

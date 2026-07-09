@@ -176,9 +176,9 @@ object SceneWindowRootViewBinder {
                     legacyView.isVisible = false
 
                     // This moves the SharedNotificationContainer to the WindowRootView just after
-                    //  the SceneContainerView. This SharedNotificationContainer should contain NSSL
-                    //  due to the NotificationStackScrollLayoutSection (legacy) or
-                    //  NotificationSection (scene container) moving it there.
+                    // the SceneContainerView. This SharedNotificationContainer should contain NSSL
+                    // due to the NotificationStackScrollLayoutSection (legacy) or
+                    // NotificationSection (scene container) moving it there.
                     (sharedNotificationContainer.parent as? ViewGroup)?.removeView(
                         sharedNotificationContainer
                     )
@@ -194,7 +194,7 @@ object SceneWindowRootViewBinder {
                         bottomMargin = 0
                     }
 
-                    if (DualShadeFlag.isEnabled) {
+                    if (enableDualShadeEducationalTooltips(view.context)) {
                         view.addView(
                             createDualShadeEducationalTooltipsView(
                                 context = view.context,
@@ -281,8 +281,7 @@ object SceneWindowRootViewBinder {
                         modifier =
                             Modifier
                                 // Gated because attaching a pointer modifier (even a passive one)
-                                // can
-                                // subtly change event propagation or hit-testing behavior.
+                                // can subtly change event propagation or hit-testing behavior.
                                 .thenIf(Flags.notificationDeveloperLogging()) {
                                     Modifier.assertPointerState { Log.wtf(TAG, it) }
                                 },
@@ -304,6 +303,11 @@ object SceneWindowRootViewBinder {
                 }
             }
         return TouchLoggingViewWrapper(context, "SceneContainer").apply { addView(composeView) }
+    }
+
+    private fun enableDualShadeEducationalTooltips(context: Context): Boolean {
+        return DualShadeFlag.isEnabled &&
+            !context.resources.getBoolean(R.bool.config_disableDualShadeEducationalTooltips)
     }
 
     private fun createDualShadeEducationalTooltipsView(
@@ -445,8 +449,8 @@ fun SceneContainerContainer(
                         hoverOverlayAlpha = 0.11f,
                         pressedOverlayColor = MaterialTheme.colorScheme.onSurface,
                         pressedOverlayAlpha = 0.15f,
-                        // we are OK using this as our content is clipped and all
-                        // corner radius are larger than this
+                        // we are OK using this as our content is clipped and all corner radii
+                        // are larger than this.
                         surfaceCornerRadius = 16.dp,
                     )
                 ),

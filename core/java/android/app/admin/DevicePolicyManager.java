@@ -3136,7 +3136,6 @@ public class DevicePolicyManager {
      * Enable quick settings actions during LockTask mode. This feature flag can only be used in
      * combination with {@link #LOCK_TASK_FEATURE_NOTIFICATIONS}.
      */
-    @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_LOCK_TASK_FEATURE_QUICK_SETTINGS)
     @SystemApi
     public static final int LOCK_TASK_FEATURE_QUICK_SETTINGS = 1 << 7;
 
@@ -8422,9 +8421,8 @@ public class DevicePolicyManager {
             return mService.setKeyGrantForApp(
                     admin, mContext.getPackageName(), alias, packageName, true);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8454,9 +8452,8 @@ public class DevicePolicyManager {
             // The result is wrapped into intermediate parcelable representation.
             return mService.getKeyPairGrants(mContext.getPackageName(), alias).getPackagesByUid();
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return null;
     }
 
     /**
@@ -8491,9 +8488,8 @@ public class DevicePolicyManager {
             return mService.setKeyGrantForApp(
                     admin, mContext.getPackageName(), alias, packageName, false);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8517,9 +8513,8 @@ public class DevicePolicyManager {
         try {
             return mService.setKeyGrantToWifiAuth(mContext.getPackageName(), alias, true);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8543,9 +8538,8 @@ public class DevicePolicyManager {
         try {
             return mService.setKeyGrantToWifiAuth(mContext.getPackageName(), alias, false);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8566,9 +8560,8 @@ public class DevicePolicyManager {
         try {
             return mService.isKeyPairGrantedToWifiAuth(mContext.getPackageName(), alias);
         } catch (RemoteException e) {
-            e.rethrowFromSystemServer();
+            throw e.rethrowFromSystemServer();
         }
-        return false;
     }
 
     /**
@@ -8640,8 +8633,76 @@ public class DevicePolicyManager {
                 pemChain = Credentials.convertToPem(
                         certs.subList(1, certs.size()).toArray(new Certificate[0]));
             }
+            if (android.security.Flags.enableDeviceCertificates()) {
+                return mService.setKeyPairCertificateWithScope(
+                        admin,
+                        mContext.getPackageName(),
+                        alias,
+                        pemCert,
+                        pemChain,
+                        isUserSelectable,
+                        KeyChainManager.KEYPAIR_SCOPE_USER);
+            }
             return mService.setKeyPairCertificate(admin, mContext.getPackageName(), alias, pemCert,
                     pemChain, isUserSelectable);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        } catch (CertificateException | IOException e) {
+            Log.w(TAG, "Could not pem-encode certificate", e);
+        }
+        return false;
+    }
+
+    /**
+     * Associates certificate chain with a specific scoped key.
+     *
+     * <p>This method extends {@link #setKeyPairCertificate(ComponentName, String, List,
+     * boolean)}, adding the {@code scope} parameter to determine if the certificates should
+     * be associated with a key pair in user-specific or device-wide keychain.
+     *
+     * <p>Key differences in this overload:
+     * <ul>
+     *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}: The certificates will be
+     *       associated with a key pair in the device-wide keychain. The caller MUST be
+     *       running in an affiliated user to manage device keys. See {@link
+     *       #isAffiliatedUser}. Credential management apps are not permitted to use this
+     *       scope.
+     *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_USER}: The certificates will be
+     *       associated with a key pair in the calling user's own keychain.
+     * </ul>
+     *
+     * @param alias The private key alias under which to install the certificate.
+     * @param certs The certificate chain to install.
+     * @param isUserSelectable {@code true} to indicate that a user can select this key via the
+     *        certificate selection prompt, {@code false} to indicate that this key can only be
+     *        granted access by implementing
+     *        {@link android.app.admin.DeviceAdminReceiver#onChoosePrivateKeyAlias}
+     *        or calling {@link #grantKeyPairToApp} and {@link #grantKeyPairToWifiAuth}.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or
+     *     {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return {@code true} if the certificates were associated successfully, {@code false}
+     *         otherwise.
+     * @throws SecurityException if the caller is not authorized.
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public boolean setKeyPairCertificate(
+            @NonNull String alias,
+            @NonNull List<Certificate> certs,
+            boolean isUserSelectable,
+            @KeyChainManager.KeyPairScope int scope) {
+        throwIfParentInstance("setKeyPairCertificate");
+        Preconditions.checkArgument(!certs.isEmpty(), "certs must not be empty");
+        try {
+            final byte[] pemCert = Credentials.convertToPem(certs.get(0));
+            byte[] pemChain = null;
+            if (certs.size() > 1) {
+                pemChain = Credentials.convertToPem(
+                        certs.subList(1, certs.size()).toArray(new Certificate[0]));
+            }
+            return mService.setKeyPairCertificateWithScope(
+                    null, mContext.getPackageName(), alias, pemCert, pemChain,
+                    isUserSelectable, scope);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         } catch (CertificateException | IOException e) {

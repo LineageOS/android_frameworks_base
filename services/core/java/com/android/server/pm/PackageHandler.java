@@ -103,14 +103,15 @@ final class PackageHandler extends Handler {
                 request.closeFreezer();
                 request.onInstallCompleted();
                 request.runPostInstallRunnable();
-                if (!request.isInstallExistingForUser()) {
-                    mPm.handlePackagePostInstall(request, didRestore);
-                } else if (DEBUG_INSTALL) {
-                    // No post-install when we run restore from installExistingPackageForUser
-                    Slog.i(TAG, "Nothing to do for post-install token " + token);
-                }
-
-                Trace.asyncTraceEnd(TRACE_TAG_PACKAGE_MANAGER, "postInstall", token);
+                mPm.performAdditionalRoleUpdates(request, this::post, () -> {
+                    if (!request.isInstallExistingForUser()) {
+                        mPm.handlePackagePostInstall(request, didRestore);
+                    } else if (DEBUG_INSTALL) {
+                        // No post-install when we run restore from installExistingPackageForUser
+                        Slog.i(TAG, "Nothing to do for post-install token " + token);
+                    }
+                    Trace.asyncTraceEnd(TRACE_TAG_PACKAGE_MANAGER, "postInstall", token);
+                });
             } break;
             case DEFERRED_NO_KILL_POST_DELETE: {
                 CleanUpArgs args = (CleanUpArgs) msg.obj;

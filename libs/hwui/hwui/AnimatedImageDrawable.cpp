@@ -21,6 +21,7 @@
 #include <com_android_graphics_hwui_flags.h>
 #include <gui/TraceUtils.h>
 
+#include <algorithm>
 #include <optional>
 
 #include "AnimatedImageThread.h"
@@ -319,7 +320,12 @@ std::chrono::milliseconds AnimatedImageDrawable::drawStaging(SkCanvas* canvas) {
         }
     }
 
-    return std::chrono::milliseconds(ns2ms(mTimeToShowNextSnapshot - mCurrentTime));
+    nsecs_t remainingTimeNs = mTimeToShowNextSnapshot - mCurrentTime;
+    if (remainingTimeNs <= 0) {
+        return std::chrono::milliseconds(0);
+    }
+    nsecs_t remainingTimeMs = ns2ms(remainingTimeNs);
+    return std::chrono::milliseconds(std::max<nsecs_t>(1, remainingTimeMs));
 }
 
 SkRect AnimatedImageDrawable::onGetBounds() {

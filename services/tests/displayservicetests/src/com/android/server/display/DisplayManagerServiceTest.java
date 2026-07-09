@@ -137,6 +137,7 @@ import android.hardware.display.HdrConversionMode;
 import android.hardware.display.IDisplayManagerCallback;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.hardware.display.VirtualDisplayConfig;
+import android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig;
 import android.hardware.display.WifiDisplay;
 import android.media.projection.IMediaProjection;
 import android.media.projection.IMediaProjectionManager;
@@ -1643,7 +1644,10 @@ public class DisplayManagerServiceTest {
         final VirtualDisplayConfig.Builder builder2 = new VirtualDisplayConfig.Builder(
                 VIRTUAL_DISPLAY_NAME, width, height, dpi).setUniqueId(uniqueId2);
         builder2.setUniqueId(uniqueId2);
-        builder2.setDisplayIdToMirror(firstDisplayId);
+        builder2.setMirroringDisplayConfig(
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(firstDisplayId)
+                        .build());
         builder2.setFlags(VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
         final int secondDisplayId = binderService.createVirtualDisplay(builder2.build(),
                 mMockAppToken2 /* callback */, null /* projection */,
@@ -2372,7 +2376,10 @@ public class DisplayManagerServiceTest {
         final VirtualDisplayConfig.Builder builder2 = new VirtualDisplayConfig.Builder(
                 VIRTUAL_DISPLAY_NAME, width, height, dpi)
                 .setUniqueId(uniqueId2)
-                .setWindowManagerMirroringEnabled(true);
+                .setMirroringDisplayConfig(
+                        new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                                .setWindowManagerMirroringEnabled(true)
+                                .build());
         final int secondDisplayId = binderService.createVirtualDisplay(builder2.build(),
                 mMockAppToken2 /* callback */, null /* projection */,
                 PACKAGE_NAME);
@@ -2421,7 +2428,9 @@ public class DisplayManagerServiceTest {
                 VIRTUAL_DISPLAY_NAME, width, height, dpi)
                 .setUniqueId(uniqueId)
                 .setFlags(VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
-                .setTaskToMirror(launchCookie);
+                .setMirroringDisplayConfig(new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setTaskToMirror(launchCookie)
+                        .build());
 
         final int displayId = binderService.createVirtualDisplay(builder.build(),
                 mMockAppToken /* callback */, null /* projection */, PACKAGE_NAME);
@@ -2592,7 +2601,10 @@ public class DisplayManagerServiceTest {
         final VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(
                 VIRTUAL_DISPLAY_NAME, 600, 800, 320);
         builder.setUniqueId("uniqueId --- setContentRecordingSession true");
-        builder.setDisplayIdToMirror(displayToRecord);
+        builder.setMirroringDisplayConfig(
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(displayToRecord)
+                        .build());
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         registerDefaultDisplays(mDisplayManager);
@@ -2653,7 +2665,10 @@ public class DisplayManagerServiceTest {
         final VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(
                 VIRTUAL_DISPLAY_NAME, 600, 800, 320);
         builder.setUniqueId("uniqueId --- setContentRecordingSession false");
-        builder.setDisplayIdToMirror(displayToRecord);
+        builder.setMirroringDisplayConfig(
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(displayToRecord)
+                        .build());
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         registerDefaultDisplays(mDisplayManager);
@@ -8368,7 +8383,9 @@ public class DisplayManagerServiceTest {
 
         final VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
-                        .setTaskToMirror(new LaunchCookie())
+                        .setMirroringDisplayConfig(new MirroringDisplayConfig.Builder()
+                                .setTaskToMirror(new LaunchCookie())
+                                .build())
                         // Explicitly do NOT set VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
                         .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED);
 
@@ -8400,7 +8417,9 @@ public class DisplayManagerServiceTest {
 
         final VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
-                        .setTaskToMirror(new LaunchCookie())
+                        .setMirroringDisplayConfig(new MirroringDisplayConfig.Builder()
+                                .setTaskToMirror(new LaunchCookie())
+                                .build())
                         .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
 
         assertThrows(SecurityException.class, () -> {
@@ -8423,7 +8442,9 @@ public class DisplayManagerServiceTest {
         IMediaProjection projection = mock(IMediaProjection.class);
         VirtualDisplayConfig config =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
-                        .setTaskToMirror(new LaunchCookie())
+                        .setMirroringDisplayConfig(new MirroringDisplayConfig.Builder()
+                                .setTaskToMirror(new LaunchCookie())
+                                .build())
                         .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
                         .build();
 
@@ -8446,7 +8467,9 @@ public class DisplayManagerServiceTest {
                         .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
 
         assertThrows(UnsupportedOperationException.class, () -> {
-            builder.setTaskToMirror(new LaunchCookie());
+            builder.setMirroringDisplayConfig(new MirroringDisplayConfig.Builder()
+                    .setTaskToMirror(new LaunchCookie())
+                    .build());
         });
     }
 }

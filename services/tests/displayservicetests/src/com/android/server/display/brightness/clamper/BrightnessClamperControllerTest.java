@@ -22,6 +22,8 @@ import static android.view.Display.STATE_ON;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -299,6 +301,31 @@ public class BrightnessClamperControllerTest {
         mTestHandler.flush();
 
         verify(mMockExternalListener).onChanged();
+    }
+
+    @Test
+    public void test_clampsSetsShouldUpdateBrightnessSettings_aggregatedStateChanged() {
+        float initialBrightness = 0.8f;
+        boolean initialSlowChange = false;
+
+        doAnswer((invocation) -> {
+            ModifiersAggregatedState argument = invocation.getArgument(0);
+            // we need to do changes in AggregatedState to trigger onChange
+            argument.mMaxHdrBrightness = 0.5f;
+            return null;
+        }).when(mMockStatefulModifier).applyStateChange(any());
+
+        // aggregated state changed - next clamp should set updateScreenBrightnessSettings
+        mTestInjector.mCapturedChangeListener.onChanged();
+        mTestHandler.flush();
+
+        DisplayBrightnessState state = mClamperController.clamp(mDisplayBrightnessState,
+                mMockRequest, initialBrightness, initialSlowChange, STATE_ON);
+        assertTrue(state.shouldUpdateScreenBrightnessSetting());
+        // aggregated state not changed - updateScreenBrightnessSettings is not set
+        state = mClamperController.clamp(mDisplayBrightnessState,
+                mMockRequest, initialBrightness, initialSlowChange, STATE_ON);
+        assertFalse(state.shouldUpdateScreenBrightnessSetting());
     }
 
     @Test

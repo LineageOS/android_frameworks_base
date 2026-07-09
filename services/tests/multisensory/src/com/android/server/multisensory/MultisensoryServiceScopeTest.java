@@ -299,6 +299,24 @@ public class MultisensoryServiceScopeTest {
     }
 
     @Test
+    public void playToken_withAudio_playsWithDefaultPlayer() {
+        // Given a token with audio
+        int token = MultisensoryManager.TOKEN_UNLOCK;
+        String audioResource = mRepository.getSoundEffect(token);
+        assertNotNull(audioResource);
+
+        // When played with audio enabled on the default player (triggering lazy loading)
+        assertFalse(mUnderTest.isRemotePlayerRegistered());
+        playToken(token, true);
+
+        // Then it plays via the default player
+        assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
+        MultisensoryPlaybackRecord[] records = mUnderTest.getPlaybackRecords();
+        assertEquals(1, records.length);
+        assertEquals(MultisensoryPlaybackRecord.PlayerType.DEFAULT, records[0].getPlayerUsed());
+    }
+
+    @Test
     public void registerRemotePlayer_capabilitiesAreQueried() throws RemoteException {
         int capability = MultisensoryRemotePlayerScope.CAPABILITY_FLAG_SUPPORTS_SESSIONS;
         mRemotePlayer.setCapability(capability);
@@ -339,7 +357,7 @@ public class MultisensoryServiceScopeTest {
         mDeviceId = vibratorManager.getDefaultVibrator().getId();
         mUnderTest = new MultisensoryServiceScope(mRepository, mDeviceId);
         mUnderTest.initialize(
-                vibratorManager.getDefaultVibrator(), testContext.getContentResolver(), false);
+                vibratorManager.getDefaultVibrator(), testContext.getContentResolver());
     }
 
     private void assertVibrationCall(int token, MultisensoryPlaybackRecord.PlayerType playerType) {

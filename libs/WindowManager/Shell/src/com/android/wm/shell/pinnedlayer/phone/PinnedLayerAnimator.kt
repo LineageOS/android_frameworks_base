@@ -55,7 +55,9 @@ class PinnedLayerAnimator {
             sctFactory: () -> SurfaceControl.Transaction = {
                 SurfaceControl.Transaction()
             }, // for testing
-            onAnimationStart: (Int, SurfaceControl.Transaction, Rect) -> Unit = { _, _, _ -> },
+            onAnimationStart: (TransitionInfo.Change, SurfaceControl.Transaction, Rect) -> Unit =
+                { _, _, _ ->
+                },
             onAnimationUpdate: (Int, SurfaceControl.Transaction, Rect) -> Unit = { _, _, _ -> },
             onAnimationEnd: (Int) -> Unit = {},
         ): Animator {
@@ -98,7 +100,7 @@ class PinnedLayerAnimator {
                     override fun onAnimationStart(animation: Animator) {
                         super.onAnimationStart(animation)
                         addTxWithBounds(startTransaction, startBounds)
-                        onAnimationStart(task.taskId, startTransaction, startBounds)
+                        onAnimationStart(change, startTransaction, startBounds)
                         startTransaction.apply()
                     }
 

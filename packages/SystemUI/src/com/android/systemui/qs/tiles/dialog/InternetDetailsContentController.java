@@ -114,12 +114,12 @@ import com.android.wifitrackerlib.WifiEntry;
 import kotlinx.coroutines.CoroutineScope;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -172,18 +172,15 @@ public class InternetDetailsContentController implements AccessPointController.A
 
     private final FeatureFlags mFeatureFlags;
 
-    //Should be accessible only to the main thread.
     @VisibleForTesting
     final Map<Integer, TelephonyDisplayInfo>
-            mSubIdTelephonyDisplayInfoMap = new HashMap<>();
-    //Should be accessible only to the main thread.
+            mSubIdTelephonyDisplayInfoMap = new ConcurrentHashMap<>();
     @VisibleForTesting
     final Map<Integer, TelephonyManager>
-            mSubIdTelephonyManagerMap = new HashMap<>();
-    // Should be accessible only to the main thread.
+            mSubIdTelephonyManagerMap = new ConcurrentHashMap<>();
     @VisibleForTesting
     final Map<Integer, TelephonyCallback>
-            mSubIdTelephonyCallbackMap = new HashMap<>();
+            mSubIdTelephonyCallbackMap = new ConcurrentHashMap<>();
     private final ShadeDialogContextInteractor mShadeDialogContextInteractor;
 
     private WifiManager mWifiManager;
@@ -194,7 +191,7 @@ public class InternetDetailsContentController implements AccessPointController.A
     private CarrierConfigTracker mCarrierConfigTracker;
     private Handler mHandler;
     private Handler mWorkerHandler;
-    private MobileMappings.Config mConfig = null;
+    private volatile MobileMappings.Config mConfig = null;
     private Executor mExecutor;
     private AccessPointController mAccessPointController;
     private IntentFilter mConnectionStateFilter;
@@ -205,7 +202,7 @@ public class InternetDetailsContentController implements AccessPointController.A
     private BroadcastDispatcher mBroadcastDispatcher;
     private KeyguardUpdateMonitor mKeyguardUpdateMonitor;
     private GlobalSettings mGlobalSettings;
-    private int mDefaultDataSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+    private volatile int mDefaultDataSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
     private ConnectivityManager.NetworkCallback mConnectivityManagerNetworkCallback;
     private WindowManager mWindowManager;
     private ToastFactory mToastFactory;
@@ -221,7 +218,7 @@ public class InternetDetailsContentController implements AccessPointController.A
     private boolean mHasMultipleFullUsers = false;
 
     @VisibleForTesting
-    Map<Integer, ServiceState> mSubIdServiceState = new HashMap<>();
+    Map<Integer, ServiceState> mSubIdServiceState = new ConcurrentHashMap<>();
     @VisibleForTesting
     static final float TOAST_PARAMS_HORIZONTAL_WEIGHT = 1.0f;
     @VisibleForTesting
@@ -352,25 +349,22 @@ public class InternetDetailsContentController implements AccessPointController.A
         final InternetOnSubscriptionChangedListener subscriptionListener =
                 new InternetOnSubscriptionChangedListener();
         mOnSubscriptionsChangedListener = subscriptionListener;
-        refreshHasActiveSubIdOnDds();
-
-        mWorkerHandler.post(() -> {
-            mSubscriptionManager.addOnSubscriptionsChangedListener(mExecutor,
-                    subscriptionListener);
-        });
-
-        mDefaultDataSubId = getDefaultDataSubscriptionId();
-        mConfig = MobileMappings.Config.readConfig(mContext);
-        mTelephonyManager = mTelephonyManager.createForSubscriptionId(mDefaultDataSubId);
-        mSubIdTelephonyManagerMap.put(mDefaultDataSubId, mTelephonyManager);
-        registerInternetTelephonyCallback(mTelephonyManager, mDefaultDataSubId);
 
         final ConnectivityManager.NetworkCallback connectivityCallback =
                 mConnectivityManagerNetworkCallback;
         final ConnectivityManager.NetworkCallback satelliteNetworkCallback =
                 mSatelliteNetworkCallback;
-        // Listen the connectivity changes
+        // Listen the connectivity and subscription changes on worker thread
         mWorkerHandler.post(() -> {
+            mSubscriptionManager.addOnSubscriptionsChangedListener(mExecutor,
+                    subscriptionListener);
+            mDefaultDataSubId = getDefaultDataSubscriptionId();
+            mConfig = MobileMappings.Config.readConfig(mContext);
+            mTelephonyManager = mTelephonyManager.createForSubscriptionId(mDefaultDataSubId);
+            mSubIdTelephonyManagerMap.put(mDefaultDataSubId, mTelephonyManager);
+            registerInternetTelephonyCallback(mTelephonyManager, mDefaultDataSubId);
+            refreshHasActiveSubIdOnDdsInternal();
+
             mConnectivityManager.registerDefaultNetworkCallback(
                     connectivityCallback, mHandler);
             mConnectivityManager.registerBestMatchingNetworkCallback(
@@ -458,8 +452,27 @@ public class InternetDetailsContentController implements AccessPointController.A
         mConnectivityManager.setAirplaneMode(false);
     }
 
+    /**
+     * Performs a synchronous query (via {@link SubscriptionManager#getDefaultDataSubscriptionId()})
+     * to retrieve the active default data subscription ID over Binder IPC.
+     * <p>
+     * Note: Because this makes a synchronous across-process Binder transaction, callers on the main
+     * UI thread (such as during dialog construction or {@code onStart}) should prefer calling
+     * {@link #getCachedDefaultDataSubId()} to prevent UI jank or ANRs.
+     */
     protected int getDefaultDataSubscriptionId() {
         return mSubscriptionManager.getDefaultDataSubscriptionId();
+    }
+
+    /**
+     * Returns the cached default data subscription ID ({@code mDefaultDataSubId}).
+     * <p>
+     * This method reads the in-memory {@code volatile} field populated in the background by
+     * {@code mWorkerHandler}, safely allowing UI dialog controllers to retrieve the subscription ID
+     * without executing synchronous Telephony Binder IPCs on the main UI thread.
+     */
+    public int getCachedDefaultDataSubId() {
+        return mDefaultDataSubId;
     }
 
     @VisibleForTesting

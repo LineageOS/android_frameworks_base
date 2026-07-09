@@ -16,13 +16,11 @@
 
 package android.app.supervision;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.app.supervision.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
@@ -42,7 +40,6 @@ import java.util.Objects;
  * recovery method or to reset the supervision credentials.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
 public final class SupervisionRecoveryInfo implements Parcelable {
     /**
      * Extra key used to pass supervision recovery information within an intent.

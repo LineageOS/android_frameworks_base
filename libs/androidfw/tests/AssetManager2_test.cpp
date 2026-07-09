@@ -1073,4 +1073,115 @@ TEST_F(AssetManager2Test, MergeSortedBagsTest) {
   }
 }
 
+TEST_F(AssetManager2Test, ExpiredPackagesAreSafelySkipped) {
+  AssetManager2::ApkAssetsPtr local_assets =
+      ApkAssets::Load(GetTestDataPath() + "/basic/basic.apk");
+  ASSERT_NE(nullptr, local_assets);
+
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({local_assets});
+
+  // 1. Resolve and cache a bag resource BEFORE expiration
+  auto bag = assetmanager.GetBag(basic::R::array::integerArray1);
+  ASSERT_TRUE(bag.has_value());
+
+  // Release our only strong reference. Native ApkAssets is destroyed.
+  local_assets = nullptr;
+
+  // 2. Querying a resource name after expiration should fail safely (uncached)
+  auto name_res = assetmanager.GetResourceName(basic::R::string::test1);
+  ASSERT_FALSE(name_res.has_value());
+
+  // 3. Querying a resource value after expiration should fail safely (uncached)
+  auto value_res = assetmanager.GetResource(basic::R::string::test1);
+  ASSERT_FALSE(value_res.has_value());
+
+  // 4. Querying the PREVIOUSLY RESOLVED bag should succeed safely (cached, no UAF)
+  auto cached_bag_res = assetmanager.GetBag(basic::R::array::integerArray1);
+  ASSERT_TRUE(cached_bag_res.has_value());
+
+  // 5. Querying a NEW, UNRESOLVED bag after expiration should fail safely (uncached)
+  auto uncached_bag_res = assetmanager.GetBag(basic::R::style::Theme1);
+  ASSERT_FALSE(uncached_bag_res.has_value());
+}
+
+TEST_F(AssetManager2Test, DefaultInitializationSetSentinel) {
+  AssetManager2 assetmanager;
+  EXPECT_EQ(nullptr, assetmanager.GetDynamicRefTableForPackage(0x02));
+  EXPECT_EQ(nullptr, assetmanager.GetDynamicRefTableForPackage(0x7f));
+}
+
+TEST_F(AssetManager2Test, StaticIdReservationBasic) {
+  AssetManager2 assetmanager;
+  ASSERT_TRUE(assetmanager.SetApkAssets({lib_one_assets_, appaslib_assets_}));
+
+  bool found_lib_one = false;
+  bool found_appaslib = false;
+  assetmanager.ForEachPackage([&](const std::string& name, uint8_t id) {
+    if (name == "com.android.lib_one") {
+      EXPECT_EQ(0x02, id);
+      found_lib_one = true;
+    } else if (name == "com.android.test.basic") {
+      EXPECT_EQ(0x03, id);
+      found_appaslib = true;
+    }
+    return true;
+  });
+  EXPECT_TRUE(found_lib_one);
+  EXPECT_TRUE(found_appaslib);
+}
+
+TEST_F(AssetManager2Test, MaxPackageGroupsWithStaticReserveSuccess) {
+  std::vector<AssetManager2::ApkAssetsPtr> assets;
+  assets.push_back(system_assets_); // ID 0x01
+  assets.push_back(lib_one_assets_); // ID 0x02
+  assets.push_back(basic_assets_);  // ID 0x7f
+  assets.push_back(flagged_assets_); // ID 0x80
+  for (int i = 0; i < 251; ++i) {
+    assets.push_back(appaslib_assets_);
+  }
+
+  AssetManager2 am;
+  ASSERT_TRUE(am.SetApkAssets(assets));
+
+  int group_count = 0;
+  am.ForEachPackage([&group_count](const std::string& /*name*/, uint8_t /*id*/) {
+    group_count++;
+    return true;
+  });
+  EXPECT_EQ(255, group_count);
+}
+
+TEST_F(AssetManager2Test, MaxPackageGroupsWithStaticReserveExceededFails) {
+  std::vector<AssetManager2::ApkAssetsPtr> assets;
+  assets.push_back(system_assets_); // ID 0x01
+  assets.push_back(lib_one_assets_); // ID 0x02
+  assets.push_back(basic_assets_);  // ID 0x7f
+  assets.push_back(flagged_assets_); // ID 0x80
+  for (int i = 0; i < 252; ++i) {
+    assets.push_back(appaslib_assets_);
+  }
+
+  AssetManager2 am;
+  ASSERT_FALSE(am.SetApkAssets(assets));
+}
+
+TEST_F(AssetManager2Test, ExceedPackageLimitFailsAndKeepsState) {
+  AssetManager2 assetmanager;
+  // Initialize with a valid asset
+  ASSERT_TRUE(assetmanager.SetApkAssets({basic_assets_}));
+
+  // Dynamic packages start at 0x02 and 0x7f is skipped as it is reserved for the app.
+  // Creating 254 assets will attempt to assign IDs up to 256, exceeding the limit of 255.
+  std::vector<AssetManager2::ApkAssetsPtr> too_many_assets;
+  for (int i = 0; i < 254; ++i) {
+    too_many_assets.push_back(lib_one_assets_);
+  }
+  ASSERT_FALSE(assetmanager.SetApkAssets(too_many_assets));
+
+  // Verify the state was NOT modified and still contains only the original asset
+  EXPECT_EQ(1, assetmanager.GetApkAssetsCount());
+  EXPECT_EQ(basic_assets_, assetmanager.GetApkAssets(0));
+}
+
 }  // namespace android

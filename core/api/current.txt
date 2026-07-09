@@ -281,7 +281,7 @@ package android {
     field @FlaggedApi("android.app.supervision.flags.enable_supervision_package_usage_apis") public static final String QUERY_APP_USAGE = "android.permission.QUERY_APP_USAGE";
     field @FlaggedApi("android.permission.flags.ranging_permission_enabled") public static final String RANGING = "android.permission.RANGING";
     field public static final String READ_ASSISTANT_APP_SEARCH_DATA = "android.permission.READ_ASSISTANT_APP_SEARCH_DATA";
-    field @FlaggedApi("android.permission.flags.restrict_assist_structure_screen_content_enabled") public static final String READ_ASSIST_STRUCTURE_SCREEN_CONTENT = "android.permission.READ_ASSIST_STRUCTURE_SCREEN_CONTENT";
+    field public static final String READ_ASSIST_STRUCTURE_SCREEN_CONTENT = "android.permission.READ_ASSIST_STRUCTURE_SCREEN_CONTENT";
     field public static final String READ_BASIC_PHONE_STATE = "android.permission.READ_BASIC_PHONE_STATE";
     field public static final String READ_CALENDAR = "android.permission.READ_CALENDAR";
     field public static final String READ_CALL_LOG = "android.permission.READ_CALL_LOG";
@@ -8148,11 +8148,11 @@ package android.app {
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskLaunchSupported();
     method public void requestAddTileService(@NonNull android.content.ComponentName, @NonNull CharSequence, @NonNull android.graphics.drawable.Icon, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @FlaggedApi("android.app.status_bar_agent_icon") public void setAgentTask(@Nullable android.agenticon.AgentTaskUpdate, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.agenticon.AgentTaskOutcome, Throwable>);
-    method @FlaggedApi("android.app.statusbar_api_show_power_menu") @RequiresPermission(anyOf={android.Manifest.permission.SHOW_POWER_MENU, android.Manifest.permission.SHOW_POWER_MENU_PRIVILEGED}) public void showPowerMenu(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Integer, Throwable>);
+    method @RequiresPermission(anyOf={android.Manifest.permission.SHOW_POWER_MENU, android.Manifest.permission.SHOW_POWER_MENU_PRIVILEGED}) public void showPowerMenu(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Integer, Throwable>);
     field @FlaggedApi("android.app.status_bar_agent_icon") public static final String ACTION_AGENT_TASK_MAIN = "android.app.action.AGENT_TASK_MAIN";
-    field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1; // 0x1
-    field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_SHOWING = 0; // 0x0
-    field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_UNKNOWN = -1; // 0xffffffff
+    field public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1; // 0x1
+    field public static final int SHOW_POWER_MENU_RESULT_SHOWING = 0; // 0x0
+    field public static final int SHOW_POWER_MENU_RESULT_UNKNOWN = -1; // 0xffffffff
     field public static final int TILE_ADD_REQUEST_ERROR_APP_NOT_IN_FOREGROUND = 1004; // 0x3ec
     field public static final int TILE_ADD_REQUEST_ERROR_BAD_COMPONENT = 1002; // 0x3ea
     field public static final int TILE_ADD_REQUEST_ERROR_MISMATCHED_PACKAGE = 1000; // 0x3e8
@@ -8859,6 +8859,7 @@ package android.app.admin {
     method public void setGlobalSetting(@NonNull android.content.ComponentName, String, String);
     method public void setKeepUninstalledPackages(@Nullable android.content.ComponentName, @NonNull java.util.List<String>);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean setKeyPairCertificate(@Nullable android.content.ComponentName, @NonNull String, @NonNull java.util.List<java.security.cert.Certificate>, boolean);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean setKeyPairCertificate(@NonNull String, @NonNull java.util.List<java.security.cert.Certificate>, boolean, int);
     method public boolean setKeyguardDisabled(@NonNull android.content.ComponentName, boolean);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_KEYGUARD, conditional=true) public void setKeyguardDisabledFeatures(@Nullable android.content.ComponentName, int);
     method public void setLocationEnabled(@NonNull android.content.ComponentName, boolean);
@@ -9556,6 +9557,19 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final class DeviceConnectivityManagement.Vpn {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USER_CONFIGURED_VPN;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_DISALLOWED = 1; // 0x1
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final class DeviceConnectivityManagement.Wifi {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3; // 0x3
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1; // 0x1
   }
 
   @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public class DeviceRadioState {
@@ -21062,8 +21076,8 @@ package android.hardware.camera2 {
     field @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<int[]> AUTOMOTIVE_LENS_FACING;
     field @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<Integer> AUTOMOTIVE_LOCATION;
     field @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<int[]> COLOR_CORRECTION_AVAILABLE_ABERRATION_MODES;
-    field @FlaggedApi("com.android.internal.camera.flags.color_temperature") @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<int[]> COLOR_CORRECTION_AVAILABLE_MODES;
-    field @FlaggedApi("com.android.internal.camera.flags.color_temperature") @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<android.util.Range<Integer>> COLOR_CORRECTION_COLOR_TEMPERATURE_RANGE;
+    field @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<int[]> COLOR_CORRECTION_AVAILABLE_MODES;
+    field @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<android.util.Range<Integer>> COLOR_CORRECTION_COLOR_TEMPERATURE_RANGE;
     field @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<int[]> CONTROL_AE_AVAILABLE_ANTIBANDING_MODES;
     field @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<int[]> CONTROL_AE_AVAILABLE_MODES;
     field @FlaggedApi("com.android.internal.camera.flags.ae_priority") @NonNull public static final android.hardware.camera2.CameraCharacteristics.Key<int[]> CONTROL_AE_AVAILABLE_PRIORITY_MODES;
@@ -21369,7 +21383,7 @@ package android.hardware.camera2 {
     field public static final int COLOR_CORRECTION_ABERRATION_MODE_FAST = 1; // 0x1
     field public static final int COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY = 2; // 0x2
     field public static final int COLOR_CORRECTION_ABERRATION_MODE_OFF = 0; // 0x0
-    field @FlaggedApi("com.android.internal.camera.flags.color_temperature") public static final int COLOR_CORRECTION_MODE_CCT = 3; // 0x3
+    field public static final int COLOR_CORRECTION_MODE_CCT = 3; // 0x3
     field public static final int COLOR_CORRECTION_MODE_FAST = 1; // 0x1
     field public static final int COLOR_CORRECTION_MODE_HIGH_QUALITY = 2; // 0x2
     field public static final int COLOR_CORRECTION_MODE_TRANSFORM_MATRIX = 0; // 0x0
@@ -21668,8 +21682,8 @@ package android.hardware.camera2 {
     method public void writeToParcel(android.os.Parcel, int);
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Boolean> BLACK_LEVEL_LOCK;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> COLOR_CORRECTION_ABERRATION_MODE;
-    field @FlaggedApi("com.android.internal.camera.flags.color_temperature") @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> COLOR_CORRECTION_COLOR_TEMPERATURE;
-    field @FlaggedApi("com.android.internal.camera.flags.color_temperature") @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> COLOR_CORRECTION_COLOR_TINT;
+    field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> COLOR_CORRECTION_COLOR_TEMPERATURE;
+    field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> COLOR_CORRECTION_COLOR_TINT;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<android.hardware.camera2.params.RggbChannelVector> COLOR_CORRECTION_GAINS;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> COLOR_CORRECTION_MODE;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<android.hardware.camera2.params.ColorSpaceTransform> COLOR_CORRECTION_TRANSFORM;
@@ -21763,8 +21777,8 @@ package android.hardware.camera2 {
     method public int getSequenceId();
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Boolean> BLACK_LEVEL_LOCK;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> COLOR_CORRECTION_ABERRATION_MODE;
-    field @FlaggedApi("com.android.internal.camera.flags.color_temperature") @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> COLOR_CORRECTION_COLOR_TEMPERATURE;
-    field @FlaggedApi("com.android.internal.camera.flags.color_temperature") @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> COLOR_CORRECTION_COLOR_TINT;
+    field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> COLOR_CORRECTION_COLOR_TEMPERATURE;
+    field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> COLOR_CORRECTION_COLOR_TINT;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.hardware.camera2.params.RggbChannelVector> COLOR_CORRECTION_GAINS;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> COLOR_CORRECTION_MODE;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.hardware.camera2.params.ColorSpaceTransform> COLOR_CORRECTION_TRANSFORM;
@@ -35673,8 +35687,8 @@ package android.os {
     field @NonNull public static final String SKU;
     field @NonNull public static final String SOC_MANUFACTURER;
     field @NonNull public static final String SOC_MODEL;
-    field @FlaggedApi("android.os.strongbox_properties_api") @NonNull public static final String STRONGBOX_MANUFACTURER;
-    field @FlaggedApi("android.os.strongbox_properties_api") @NonNull public static final String STRONGBOX_MODEL;
+    field @NonNull public static final String STRONGBOX_MANUFACTURER;
+    field @NonNull public static final String STRONGBOX_MODEL;
     field public static final String[] SUPPORTED_32_BIT_ABIS;
     field public static final String[] SUPPORTED_64_BIT_ABIS;
     field public static final String[] SUPPORTED_ABIS;
@@ -58203,7 +58217,7 @@ package android.view.accessibility {
     method public android.view.accessibility.AccessibilityNodeInfo.RangeInfo getRangeInfo();
     method @FlaggedApi("android.view.accessibility.a11y_selection_api") @Nullable public android.view.accessibility.AccessibilityNodeInfo.Selection getSelection();
     method @Nullable public CharSequence getStateDescription();
-    method @FlaggedApi("android.view.accessibility.a11y_math_api") @Nullable public android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo getStructuredDataInfo();
+    method @Nullable public android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo getStructuredDataInfo();
     method @FlaggedApi("android.view.accessibility.supplemental_description") @Nullable public CharSequence getSupplementalDescription();
     method public CharSequence getText();
     method public int getTextSelectionEnd();
@@ -58317,7 +58331,7 @@ package android.view.accessibility {
     method public void setSource(android.view.View);
     method public void setSource(android.view.View, int);
     method public void setStateDescription(@Nullable CharSequence);
-    method @FlaggedApi("android.view.accessibility.a11y_math_api") public void setStructuredDataInfo(@Nullable android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo);
+    method public void setStructuredDataInfo(@Nullable android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo);
     method @FlaggedApi("android.view.accessibility.supplemental_description") public void setSupplementalDescription(@Nullable CharSequence);
     method public void setText(CharSequence);
     method public void setTextEntryKey(boolean);
@@ -58553,7 +58567,7 @@ package android.view.accessibility {
     method @FlaggedApi("android.view.accessibility.a11y_extra_rendering_info_color_additions") @NonNull public android.view.accessibility.AccessibilityNodeInfo.ExtraRenderingInfo.Builder setTextSizeUnit(int);
   }
 
-  @FlaggedApi("android.view.accessibility.a11y_math_api") public static final class AccessibilityNodeInfo.MathInfo extends android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo implements android.os.Parcelable {
+  public static final class AccessibilityNodeInfo.MathInfo extends android.view.accessibility.AccessibilityNodeInfo.StructuredDataInfo implements android.os.Parcelable {
     ctor public AccessibilityNodeInfo.MathInfo(@NonNull String);
     method public int describeContents();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -58631,7 +58645,7 @@ package android.view.accessibility {
     method @NonNull public android.view.accessibility.AccessibilityNodeInfo.SelectionPosition.Builder setOffsetType(int);
   }
 
-  @FlaggedApi("android.view.accessibility.a11y_math_api") public abstract static class AccessibilityNodeInfo.StructuredDataInfo {
+  public abstract static class AccessibilityNodeInfo.StructuredDataInfo {
     method @Nullable public String getAttribute(@NonNull String);
     method @NonNull public java.util.Map<String, String> getAttributes();
     method @NonNull public String getTag();
@@ -61405,16 +61419,16 @@ package android.webkit {
     method public abstract String[] getAcceptTypes();
     method @Nullable public abstract String getFilenameHint();
     method public abstract int getMode();
-    method @FlaggedApi("android.webkit.file_system_access") public int getPermissionMode();
+    method public int getPermissionMode();
     method @Nullable public abstract CharSequence getTitle();
     method public abstract boolean isCaptureEnabled();
     method @Nullable public static android.net.Uri[] parseResult(int, android.content.Intent);
     field public static final int MODE_OPEN = 0; // 0x0
-    field @FlaggedApi("android.webkit.file_system_access") public static final int MODE_OPEN_FOLDER = 2; // 0x2
+    field public static final int MODE_OPEN_FOLDER = 2; // 0x2
     field public static final int MODE_OPEN_MULTIPLE = 1; // 0x1
     field public static final int MODE_SAVE = 3; // 0x3
-    field @FlaggedApi("android.webkit.file_system_access") public static final int PERMISSION_MODE_READ = 0; // 0x0
-    field @FlaggedApi("android.webkit.file_system_access") public static final int PERMISSION_MODE_READ_WRITE = 1; // 0x1
+    field public static final int PERMISSION_MODE_READ = 0; // 0x0
+    field public static final int PERMISSION_MODE_READ_WRITE = 1; // 0x1
   }
 
   public abstract class WebHistoryItem implements Cloneable {
@@ -65041,12 +65055,16 @@ package android.window {
 
   public final class TrustedPresentationThresholds implements android.os.Parcelable {
     ctor public TrustedPresentationThresholds(@FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @IntRange(from=1) int);
+    ctor @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public TrustedPresentationThresholds(@FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) float, @IntRange(from=1) int, int);
     method public int describeContents();
     method @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) public float getMinAlpha();
     method @FloatRange(from=0.0f, fromInclusive=false, to=1.0f) public float getMinFractionRendered();
+    method @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public int getSignalMode();
     method @IntRange(from=1) public int getStabilityRequirementMillis();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.window.TrustedPresentationThresholds> CREATOR;
+    field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_STRICT_OCCLUSION = 1; // 0x1
+    field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_TRUSTED_PRESENTATION = 0; // 0x0
   }
 
 }

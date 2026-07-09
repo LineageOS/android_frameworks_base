@@ -852,21 +852,21 @@ package android.app {
     field public static final String OPSTR_PROJECT_MEDIA = "android:project_media";
     field @FlaggedApi("android.permission.flags.ranging_permission_enabled") public static final String OPSTR_RANGING = "android:ranging";
     field @FlaggedApi("android.view.contentprotection.flags.rapid_clear_notifications_by_listener_app_op_enabled") public static final String OPSTR_RAPID_CLEAR_NOTIFICATIONS_BY_LISTENER = "android:rapid_clear_notifications_by_listener";
-    field @FlaggedApi("android.permission.flags.granular_health_permissions_phase_two_enabled") public static final String OPSTR_READ_BLOOD_PRESSURE = "android:read_blood_pressure";
+    field public static final String OPSTR_READ_BLOOD_PRESSURE = "android:read_blood_pressure";
     field public static final String OPSTR_READ_CLIPBOARD = "android:read_clipboard";
     field public static final String OPSTR_READ_HEART_RATE = "android:read_heart_rate";
-    field @FlaggedApi("android.permission.flags.granular_health_permissions_phase_two_enabled") public static final String OPSTR_READ_HEART_RATE_VARIABILITY = "android:read_heart_rate_variability";
+    field public static final String OPSTR_READ_HEART_RATE_VARIABILITY = "android:read_heart_rate_variability";
     field public static final String OPSTR_READ_ICC_SMS = "android:read_icc_sms";
     field public static final String OPSTR_READ_MEDIA_AUDIO = "android:read_media_audio";
     field public static final String OPSTR_READ_MEDIA_IMAGES = "android:read_media_images";
     field public static final String OPSTR_READ_MEDIA_VIDEO = "android:read_media_video";
     field public static final String OPSTR_READ_MEDIA_VISUAL_USER_SELECTED = "android:read_media_visual_user_selected";
     field public static final String OPSTR_READ_OXYGEN_SATURATION = "android:read_oxygen_saturation";
-    field @FlaggedApi("android.permission.flags.granular_health_permissions_phase_two_enabled") public static final String OPSTR_READ_RESPIRATORY_RATE = "android:read_respiratory_rate";
+    field public static final String OPSTR_READ_RESPIRATORY_RATE = "android:read_respiratory_rate";
     field @FlaggedApi("com.android.internal.telephony.flags.secure_access_to_restricted_rcs_messages") public static final String OPSTR_READ_RESTRICTED_MESSAGES = "android:read_restricted_messages";
     field public static final String OPSTR_READ_SCREEN_CONTEXT = "android:read_screen_context";
     field public static final String OPSTR_READ_SKIN_TEMPERATURE = "android:read_skin_temperature";
-    field @FlaggedApi("android.permission.flags.granular_health_permissions_phase_two_enabled") public static final String OPSTR_READ_VO2_MAX = "android:read_vo2_max";
+    field public static final String OPSTR_READ_VO2_MAX = "android:read_vo2_max";
     field public static final String OPSTR_READ_WRITE_HEALTH_DATA = "android:read_write_health_data";
     field public static final String OPSTR_RECEIVE_AMBIENT_TRIGGER_AUDIO = "android:receive_ambient_trigger_audio";
     field public static final String OPSTR_RECEIVE_EMERGENCY_BROADCAST = "android:receive_emergency_broadcast";
@@ -1670,7 +1670,7 @@ package android.app.admin {
     field public static final int FLAG_SUPPORTED_MODES_DEVICE_OWNER = 4; // 0x4
     field public static final int FLAG_SUPPORTED_MODES_ORGANIZATION_OWNED = 1; // 0x1
     field public static final int FLAG_SUPPORTED_MODES_PERSONALLY_OWNED = 2; // 0x2
-    field @FlaggedApi("android.app.supervision.flags.enable_lock_task_feature_quick_settings") public static final int LOCK_TASK_FEATURE_QUICK_SETTINGS = 128; // 0x80
+    field public static final int LOCK_TASK_FEATURE_QUICK_SETTINGS = 128; // 0x80
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED = 1; // 0x1
@@ -3740,20 +3740,20 @@ package android.app.supervision {
     method public void onSupervisionEnabled();
   }
 
-  @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public class SupervisionManager {
-    method @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public android.content.Intent createConfirmSupervisionCredentialsIntent();
+  public class SupervisionManager {
+    method @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public android.content.Intent createConfirmSupervisionCredentialsIntent();
     method @FlaggedApi("android.app.supervision.flags.enable_supervision_manager_policy_apis") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_SUPERVISION) public java.util.List<android.app.supervision.Policy> getPolicies();
     method @FlaggedApi("android.app.supervision.flags.allow_restricted_approval_methods") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public boolean hasSupervisionCredentials();
-    method @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public boolean isSupervisionEnabled();
+    method @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.QUERY_USERS}) public boolean isSupervisionEnabled();
     method @FlaggedApi("android.app.supervision.flags.enable_supervision_manager_policy_apis") @RequiresPermission(android.Manifest.permission.MANAGE_SUPERVISION) public void setPolicy(@NonNull android.app.supervision.Policy);
     method @FlaggedApi("android.permission.flags.enable_system_supervision_role_behavior") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public boolean shouldAllowBypassingSupervisionRoleQualification();
     field @FlaggedApi("android.app.supervision.flags.enable_confirm_supervision_approval_api") public static final String ACTION_CONFIRM_SUPERVISION_APPROVAL = "android.app.supervision.action.CONFIRM_SUPERVISION_APPROVAL";
-    field @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public static final String ACTION_DISABLE_SUPERVISION = "android.app.supervision.action.DISABLE_SUPERVISION";
-    field @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public static final String ACTION_ENABLE_SUPERVISION = "android.app.supervision.action.ENABLE_SUPERVISION";
+    field public static final String ACTION_DISABLE_SUPERVISION = "android.app.supervision.action.DISABLE_SUPERVISION";
+    field public static final String ACTION_ENABLE_SUPERVISION = "android.app.supervision.action.ENABLE_SUPERVISION";
     field @FlaggedApi("android.app.supervision.flags.allow_restricted_approval_methods") public static final String EXTRA_RESTRICT_APPROVAL_METHODS = "android.app.supervision.extra.RESTRICT_APPROVAL_METHODS";
   }
 
-  @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public final class SupervisionRecoveryInfo implements android.os.Parcelable {
+  public final class SupervisionRecoveryInfo implements android.os.Parcelable {
     ctor public SupervisionRecoveryInfo(@NonNull String, @NonNull String, int, @Nullable android.os.PersistableBundle);
     method public int describeContents();
     method @NonNull public android.os.PersistableBundle getAccountData();
@@ -4837,7 +4837,7 @@ package android.content {
     field public static final String SHARED_CONNECTIVITY_SERVICE = "shared_connectivity";
     field public static final String SMARTSPACE_SERVICE = "smartspace";
     field public static final String STATS_MANAGER = "stats";
-    field @FlaggedApi("android.app.supervision.flags.supervision_manager_apis") public static final String SUPERVISION_SERVICE = "supervision";
+    field public static final String SUPERVISION_SERVICE = "supervision";
     field public static final String SYSTEM_CONFIG_SERVICE = "system_config";
     field public static final String SYSTEM_UPDATE_SERVICE = "system_update";
     field @FlaggedApi("com.android.net.thread.platform.flags.thread_enabled_platform") public static final String THREAD_NETWORK_SERVICE = "thread_network";
@@ -6753,7 +6753,7 @@ package android.hardware.display {
 
   public final class VirtualDisplayConfig implements android.os.Parcelable {
     method @Nullable public android.view.DisplayCutout getDisplayCutout();
-    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @Nullable public android.app.ActivityOptions.LaunchCookie getTaskToMirror();
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @Nullable public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig getMirroringDisplayConfig();
     method @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") @Nullable public String getUniqueId();
     method public boolean isHomeSupported();
     method public boolean isIgnoreActivitySizeRestrictions();
@@ -6763,8 +6763,21 @@ package android.hardware.display {
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setDisplayCutout(@Nullable android.view.DisplayCutout);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setHomeSupported(boolean);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setIgnoreActivitySizeRestrictions(boolean);
-    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setTaskToMirror(@NonNull android.app.ActivityOptions.LaunchCookie);
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setMirroringDisplayConfig(@Nullable android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig);
     method @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") @NonNull @RequiresPermission(android.Manifest.permission.ADD_TRUSTED_DISPLAY) public android.hardware.display.VirtualDisplayConfig.Builder setUniqueId(@Nullable String);
+  }
+
+  @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class VirtualDisplayConfig.MirroringDisplayConfig implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.app.ActivityOptions.LaunchCookie getTaskToMirror();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig> CREATOR;
+  }
+
+  @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class VirtualDisplayConfig.MirroringDisplayConfig.Builder {
+    ctor public VirtualDisplayConfig.MirroringDisplayConfig.Builder();
+    method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig build();
+    method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig.Builder setTaskToMirror(@NonNull android.app.ActivityOptions.LaunchCookie);
   }
 
 }
@@ -13443,6 +13456,11 @@ package android.os.allowlist {
     field public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3; // 0x3
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final int ALLOWLIST_ID_REGISTERED_STORE = 6; // 0x6
     field @FlaggedApi("android.permission.flags.search_engine_role_enabled") public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7; // 0x7
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED = "android.allowlist.metadata.key.APP_FUNCTION_TYPE_DOWNLOADED";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_APP_FUNCTION_TYPE_PREINSTALLED = "android.allowlist.metadata.key.APP_FUNCTION_TYPE_PREINSTALLED";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_DEVELOPMENT = "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_DEVELOPMENT";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_DOWNLOADED = "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_DOWNLOADED";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_PREINSTALLED = "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_PREINSTALLED";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_NAME = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_NAME";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_URL = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_URL";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED = "android.allowlist.metadata.key.REGISTERED_STORE_IS_RESTRICTED";
@@ -14392,7 +14410,6 @@ package android.security.authenticationpolicy {
     method @FlaggedApi("android.security.secure_lockdown") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public int enableSecureLockDevice(@NonNull android.security.authenticationpolicy.EnableSecureLockDeviceParams);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public int getSecureLockDeviceAvailability();
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public boolean isSecureLockDeviceEnabled();
-    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES) public void parseCrossDeviceAuthenticationRequest(@NonNull byte[], @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage, android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public void registerSecureLockDeviceStatusListener(@NonNull java.util.concurrent.Executor, @NonNull android.security.authenticationpolicy.AuthenticationPolicyManager.SecureLockDeviceStatusListener);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public void unregisterSecureLockDeviceStatusListener(@NonNull android.security.authenticationpolicy.AuthenticationPolicyManager.SecureLockDeviceStatusListener);
     field @FlaggedApi("android.security.secure_lockdown") public static final int ERROR_ALREADY_ENABLED = 6; // 0x6
@@ -14408,37 +14425,6 @@ package android.security.authenticationpolicy {
   @FlaggedApi("android.security.secure_lock_device") public static interface AuthenticationPolicyManager.SecureLockDeviceStatusListener {
     method public void onSecureLockDeviceAvailableStatusChanged(int);
     method public void onSecureLockDeviceEnabledStatusChanged(boolean);
-  }
-
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticatedMessage implements android.os.Parcelable {
-    method public int describeContents();
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
-    method @NonNull public android.companion.DeviceId getDeviceId();
-    method @NonNull public java.time.Instant getTimestamp();
-    method public boolean getWasCallingPackageInForeground();
-    method public boolean isDeviceLocked();
-    method public boolean isDeviceSecure();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage> CREATOR;
-  }
-
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.Builder {
-    ctor public CrossDeviceAuthenticatedMessage.Builder(@NonNull android.companion.DeviceId);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage build();
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackage(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceLocked(boolean);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceSecure(boolean);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setTimestamp(@NonNull java.time.Instant);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setWasCallingPackageInForeground(boolean);
-  }
-
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.CallingPackage implements android.os.Parcelable {
-    ctor public CrossDeviceAuthenticatedMessage.CallingPackage(@NonNull String, @NonNull java.util.List<android.content.pm.Signature>);
-    method public int describeContents();
-    method @NonNull public String getPackageName();
-    method @NonNull public java.util.List<android.content.pm.Signature> getSignatures();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage> CREATOR;
   }
 
   @FlaggedApi("android.security.secure_lockdown") public final class DisableSecureLockDeviceParams implements android.os.Parcelable {
@@ -21727,7 +21713,7 @@ package android.webkit {
   }
 
   public abstract static class WebChromeClient.FileChooserParams {
-    field @FlaggedApi("android.webkit.file_system_access") public static final long ENABLE_FILE_SYSTEM_ACCESS = 364980165L; // 0x15c127c5L
+    field public static final long ENABLE_FILE_SYSTEM_ACCESS = 364980165L; // 0x15c127c5L
   }
 
   public abstract class WebHistoryItem implements Cloneable {

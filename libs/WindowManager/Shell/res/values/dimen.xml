@@ -63,10 +63,11 @@
     <dimen name="pip_umo_scrubber_min_width">100dp</dimen>
 
     <!-- Squiggly seekbar dimensions -->
-    <dimen name="pip_umo_seekbar_progress_wavelength">22dp</dimen>
-    <dimen name="pip_umo_seekbar_progress_amplitude">4dp</dimen>
-    <dimen name="pip_umo_seekbar_progress_phase">12dp</dimen>
-    <dimen name="pip_umo_seekbar_progress_stroke_width">3dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_wavelength">20dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_amplitude">1.5dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_phase">8dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_stroke_width">2dp</dimen>
+    <dimen name="pip_umo_seekbar_track_height">2dp</dimen>
     <dimen name="pip_umo_seekbar_height">48dp</dimen>
 
 
@@ -697,6 +698,9 @@
     <dimen name="desktop_mode_header_window_control_button_ripple_radius">16dp</dimen>
     <!-- The horizontal inset to apply to the header's window control buttons' ripple drawables. -->
     <dimen name="desktop_mode_header_window_control_button_ripple_inset">8dp</dimen>
+
+    <!-- The stroke width of the focus ring for desktop mode caption buttons. -->
+    <dimen name="desktop_mode_button_focus_stroke_width">2dp</dimen>
 
     <!-- The max width of the app name shown on the app header -->
     <dimen name="desktop_mode_header_app_name_max_width">130dp</dimen>

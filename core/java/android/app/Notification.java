@@ -834,6 +834,12 @@ public class Notification implements Parcelable
         return mAgentInteractionFlags;
     }
 
+    @Hide
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void setAgentInteractionFlags(@AgentTaskInteractionFlag int agentInteractionFlags) {
+        mAgentInteractionFlags = agentInteractionFlags;
+    }
+
     private static final Set<Class<? extends Style>> PLATFORM_STYLE_CLASSES = Set.of(
             BigTextStyle.class,
             BigPictureStyle.class,
@@ -1400,6 +1406,15 @@ public class Notification implements Parcelable
      * {@link Builder#setContentText(CharSequence)}.
      */
     public static final String EXTRA_TEXT = "android.text";
+
+    /**
+     * {@link #extras} key: this is the accessibility live region mode for the notification text,
+     * as one of {@link android.view.View#ACCESSIBILITY_LIVE_REGION_NONE},
+     * {@link android.view.View#ACCESSIBILITY_LIVE_REGION_POLITE}, or
+     * {@link android.view.View#ACCESSIBILITY_LIVE_REGION_ASSERTIVE}.
+     */
+    @Hide
+    public static final String EXTRA_TEXT_LIVE_REGION = "android.textLiveRegion";
 
     /**
      * {@link #extras} key: this is a third line of text, as supplied to

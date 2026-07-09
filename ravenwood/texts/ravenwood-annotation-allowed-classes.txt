@@ -655,6 +655,7 @@ android.util.LruCache
 android.util.MalformedJsonException
 android.util.MapCollections
 android.util.MathUtils
+android.util.MergedConfiguration
 android.util.MonthDisplayHelper
 android.util.MutableBoolean
 android.util.MutableByte
@@ -703,6 +704,7 @@ android.util.TimingsTraceLog
 android.util.TypedValue
 android.util.UtilConfig
 android.util.Xml
+android.util.XmlPullAttributes
 android.util.proto.EncodedBuffer
 android.util.proto.ProtoFieldFilter
 android.util.proto.ProtoInputStream
@@ -802,6 +804,7 @@ com.android.internal.util.HexDump
 com.android.internal.util.ImageUtils
 com.android.internal.util.IndentingPrintWriter
 com.android.internal.util.IntPair
+com.android.internal.util.LatencyTracker
 com.android.internal.util.LineBreakBufferedWriter
 com.android.internal.util.LocalLog
 com.android.internal.util.MessageUtils

@@ -16,16 +16,16 @@
 
 package com.android.systemui.statusbar.quickactions.sharescreen.ui.viewmodel
 
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
 import com.android.systemui.statusbar.quickactions.sharescreen.domain.interactor.ShareScreenPrivacyIndicatorInteractor
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionPopupViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
-/** A [StatusBarPopupViewModel] for the screen share privacy indicator popup. */
+/** A [QuickActionPopupViewModel] for the screen share privacy indicator popup. */
 class ShareScreenPrivacyIndicatorPopupViewModel
 @AssistedInject
 constructor(private val interactor: ShareScreenPrivacyIndicatorInteractor) :
-    StatusBarPopupViewModel {
+    QuickActionPopupViewModel {
 
     fun stopShare() {
         interactor.stopShare()
@@ -33,7 +33,7 @@ constructor(private val interactor: ShareScreenPrivacyIndicatorInteractor) :
 
     /** A factory for creating a [ShareScreenPrivacyIndicatorPopupViewModel]. */
     @AssistedFactory
-    interface Factory : StatusBarPopupViewModel.Factory.ShareScreen {
+    interface Factory : QuickActionPopupViewModel.Factory.ShareScreen {
         override fun create(): ShareScreenPrivacyIndicatorPopupViewModel
     }
 }

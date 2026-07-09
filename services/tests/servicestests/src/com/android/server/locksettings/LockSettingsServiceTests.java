@@ -231,7 +231,20 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
+    @DisableFlags(android.security.Flags.FLAG_LOCKLESS_SEPARATE_PROFILE_CHALLENGE_KEY_READ)
+    public void testManagedProfileUnifiedChallenge_useSpProtectorPasswordAfterMigration_locking()
+            throws Exception {
+        testManagedProfileUnifiedChallenge_useSpProtectorPasswordAfterMigrationHelper();
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_LOCKLESS_SEPARATE_PROFILE_CHALLENGE_KEY_READ)
     public void testManagedProfileUnifiedChallenge_useSpProtectorPasswordAfterMigration()
+            throws Exception {
+        testManagedProfileUnifiedChallenge_useSpProtectorPasswordAfterMigrationHelper();
+    }
+
+    private void testManagedProfileUnifiedChallenge_useSpProtectorPasswordAfterMigrationHelper()
             throws Exception {
         final LockscreenCredential unifiedPassword = newPassword("pwd-1");
         setUpUnifiedPassword(unifiedPassword, /* isLegacy= */ true);
@@ -248,7 +261,18 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
+    @DisableFlags(android.security.Flags.FLAG_LOCKLESS_SEPARATE_PROFILE_CHALLENGE_KEY_READ)
+    public void testManagedProfileSeparateChallenge_locking() throws RemoteException {
+        testManagedProfileSeparateChallengeHelper();
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_LOCKLESS_SEPARATE_PROFILE_CHALLENGE_KEY_READ)
     public void testManagedProfileSeparateChallenge() throws RemoteException {
+        testManagedProfileSeparateChallengeHelper();
+    }
+
+    private void testManagedProfileSeparateChallengeHelper() throws RemoteException {
         final LockscreenCredential primaryPassword = newPassword("primary");
         final LockscreenCredential profilePassword = newPassword("profile");
         setCredential(PRIMARY_USER_ID, primaryPassword);
@@ -897,7 +921,6 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @EnableFlags(com.android.server.flags.Flags.FLAG_FIX_KEYSTORE_MEMORY_CLEANUP)
     public void testLockUser_locksCeStorageAndKeystore() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential password = newPassword("password");

@@ -72,6 +72,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun start_flagOn_registersListener() =
         kosmos.runTest {
+            enableAgentIconSetting()
             val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
             whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
@@ -87,6 +88,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun start_flagOn_updatesInitialState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
             whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
@@ -105,6 +107,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun assistantRoleChanged_updatesState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
             // Initial start with no assistant
@@ -134,6 +137,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun nonAssistantRoleChanged_doesNotUpdateState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
             whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
@@ -161,6 +165,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun updateState_updatesToNoAssistant_clearsState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
             // Start with assistant
@@ -226,6 +231,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_multipleAssistants_usesFirstOne() =
         kosmos.runTest {
+            enableAgentIconSetting()
             val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
             whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
@@ -244,6 +250,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun userSwitched_updatesState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             // Start with initial user and assistant
             val initialUser = fakeUserRepository.getSelectedUserInfo().userHandle
             setPackageAsAssistantRoleHolderForUser(
@@ -277,6 +284,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun userUnlocked_updatesState() =
         kosmos.runTest {
+            enableAgentIconSetting()
             val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
             // Start with user locked

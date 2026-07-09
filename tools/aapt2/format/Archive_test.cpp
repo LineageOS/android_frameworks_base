@@ -365,10 +365,14 @@ TEST_F(ArchiveTest, ZipFileWriteRawEntrySuccess) {
 TEST_F(ArchiveTest, ZipFileWriteMinimumCompression) {
   std::string output_path = GetTestPath("output.apk");
   std::unique_ptr<IArchiveWriter> writer = MakeZipFileWriter(output_path);
-  std::unique_ptr<uint8_t[]> data = MakeTestArray();
-  auto data_copy = std::make_unique<uint8_t[]>(kTestDataLength);
-  std::copy(data.get(), data.get() + kTestDataLength, data_copy.get());
-  auto input = std::make_unique<TestData>(data_copy, kTestDataLength);
+
+  // Mock data is made to be highly compressible to yield significant gains upon compression.
+  // Otherwise the test file will be rewound and stored as per the behavior in
+  // ZipFileWriter.WriteFile.
+  std::unique_ptr<uint8_t[]> data = std::make_unique<uint8_t[]>(kTestDataLength);
+  std::fill(data.get(), data.get() + kTestDataLength, 0);
+
+  auto input = std::make_unique<TestData>(data, kTestDataLength);
 
   // Write file with kCompressOThroughput
   ASSERT_TRUE(writer->WriteFile("test_min", ArchiveEntry::kCompressOThroughput, input.get()));

@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DestinationMatcher;
+import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.SourceMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
@@ -53,6 +54,9 @@ public final class FastRule {
      */
     public final int actionMask;
 
+    /** True if this rule has no enforcement consequence. */
+    public final boolean isIneffective;
+
     public FastRule(@NonNull DataLeakPreventionRule rule) {
         this.originalRule = rule;
 
@@ -78,6 +82,13 @@ public final class FastRule {
             }
         }
         this.actionMask = aMask;
+
+        EnforcementAction action = originalRule.getEnforcementAction();
+        int ac = action.getAccessControl();
+        int rp = action.getReporting();
+        this.isIneffective =
+                (ac == EnforcementAction.ACCESS_CONTROL_ALLOWED || ac == 0)
+                        && (rp == EnforcementAction.REPORTING_DISABLED || rp == 0);
     }
 
     @Nullable

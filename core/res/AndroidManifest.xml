@@ -3102,12 +3102,10 @@
          omit any screen content from the provided AssistStructure.
 
          <p>Protection level: normal
-         @FlaggedApi(android.permission.flags.Flags.FLAG_RESTRICT_ASSIST_STRUCTURE_SCREEN_CONTENT_ENABLED)
      -->
     <permission
         android:name="android.permission.READ_ASSIST_STRUCTURE_SCREEN_CONTENT"
         android:protectionLevel="normal"
-        android:featureFlag="android.permission.flags.restrict_assist_structure_screen_content_enabled"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- Allows an application to manage voice interaction read screen context requests (e.g.
@@ -10628,7 +10626,6 @@
     @FlaggedApi(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU) -->
     <permission android:name="android.permission.SHOW_POWER_MENU"
         android:protectionLevel="internal|role"
-        android:featureFlag="android.app.statusbar_api_show_power_menu"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!--
@@ -10637,7 +10634,6 @@
         @FlaggedApi(android.app.Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU) -->
     <permission android:name="android.permission.SHOW_POWER_MENU_PRIVILEGED"
         android:protectionLevel="internal|privileged"
-        android:featureFlag="android.app.statusbar_api_show_power_menu"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- @SystemApi Allows an application to draw motion cues.
@@ -11456,6 +11452,9 @@
 
         <service android:name="com.android.server.appwidget.ReportWidgetEventsJob"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service android:name="com.android.server.privatecompute.EgressValidationHelperService$EgressValidationCleanupJobService"
+                 android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <provider
             android:name="com.android.server.textclassifier.IconsContentProvider"

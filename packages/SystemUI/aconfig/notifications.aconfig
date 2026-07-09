@@ -63,6 +63,16 @@ flag {
 }
 
 flag {
+    name: "notif_focusable_with_qs_open"
+    namespace: "notifications"
+    description: "Fix notifications being focusable when Quick Settings is open"
+    bug: "446819850"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "notification_animated_action_style_2026"
     namespace: "notifications"
     description: "Whether to use the new 2026 style for notification animated actions."

@@ -81,7 +81,7 @@ class FakeHomeStatusBarViewModel(
 
     override fun onShadeExpansionIntent(eventX: Float, statusBarWidth: Int) {}
 
-    override val popupChips = emptyList<QuickActionChipModel.PopupChip>()
+    override val quickActionChips = emptyList<QuickActionChipModel.PopupChip>()
 
     override val mediaProjectionStopDialogDueToCallEndedState =
         MutableStateFlow(MediaProjectionStopDialogModel.Hidden)

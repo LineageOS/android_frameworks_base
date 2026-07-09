@@ -4503,4 +4503,24 @@ public class ApplicationPackageManager extends PackageManager {
             throw e.rethrowFromSystemServer();
         }
     }
+
+    @Override
+    public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName) {
+        Objects.requireNonNull(packageName);
+        try {
+            return mPM.isRegisteredAppStoreGainedStatus(packageName);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @Override
+    public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName) {
+        Objects.requireNonNull(packageName);
+        try {
+            return mPM.isRegisteredAppStoreLostStatus(packageName);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 }

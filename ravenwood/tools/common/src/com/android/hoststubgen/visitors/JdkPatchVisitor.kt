@@ -25,13 +25,16 @@ import org.objectweb.asm.Opcodes.INVOKESTATIC
 import org.objectweb.asm.Opcodes.INVOKEVIRTUAL
 
 private const val JDK_PATCH_CLASS = "android/platform/test/ravenwood/RavenwoodJdkPatch"
+private const val JDK_REDIRECT_PKG = "com/android/ravenwood/jdkpatch"
 
 private val classRemap = mapOf(
-    "java/io/FileInputStream" to "com/android/ravenwood/RavenwoodFileInputStream",
-    "java/io/FileOutputStream" to "com/android/ravenwood/RavenwoodFileOutputStream",
-    "java/nio/NioUtils" to "com/android/ravenwood/RavenwoodNioUtils",
-    "java/net/InetSocketAddress" to "com/android/ravenwood/RavenwoodInetSocketAddress",
-    "java/lang/StringFactory" to "com/android/ravenwood/RavenwoodStringFactory",
+    "java/io/FileInputStream" to "$JDK_REDIRECT_PKG/FileInputStream",
+    "java/io/FileOutputStream" to "$JDK_REDIRECT_PKG/FileOutputStream",
+    "java/nio/NioUtils" to "$JDK_REDIRECT_PKG/NioUtils",
+    "java/net/InetSocketAddress" to "$JDK_REDIRECT_PKG/InetSocketAddress",
+    "java/lang/StringFactory" to "$JDK_REDIRECT_PKG/StringFactory",
+    "java/nio/charset/CharsetEncoder" to "$JDK_REDIRECT_PKG/CharsetEncoder",
+    "sun/util/locale/provider/CalendarDataUtility" to "$JDK_REDIRECT_PKG/CalendarDataUtility",
 )
 
 private val methodRemap = mapOf(
@@ -66,6 +69,9 @@ private val methodRemap = mapOf(
     "java/util/LinkedHashMap" to mapOf(
         "eldest" to "eldest",
     ),
+    "java/util/TimeZone" to mapOf(
+        "setDefault" to "setDefaultTimeZone",
+    ),
     "java/util/regex/Pattern" to mapOf(
         "compile" to "compilePattern",
     ),
@@ -73,6 +79,9 @@ private val methodRemap = mapOf(
         "logE" to "logE",
         "logI" to "logI",
         "logW" to "logW",
+    ),
+    "java/text/DateFormat" to mapOf(
+        "set24HourTimePref" to "set24HourTimePref",
     ),
     "javax/xml/parsers/DocumentBuilderFactory" to mapOf(
         "newInstance" to "newInstance",
@@ -88,6 +97,9 @@ private val fieldRemap = mapOf(
         "ANY" to "Inet4Address_ANY",
         "LOOPBACK" to "Inet4Address_LOOPBACK",
         "ALL" to "Inet4Address_ALL",
+    ),
+    "java/text/DateFormat" to mapOf(
+        "is24Hour" to "DateFormat_is24Hour",
     ),
 )
 
@@ -122,7 +134,7 @@ class JdkPatchVisitor(cv: ClassVisitor) : ClassVisitor(Opcodes.ASM9, cv) {
     class MethodCallRewrite(mv: MethodVisitor) : MethodVisitor(Opcodes.ASM9, mv) {
 
         override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
-            if (opcode == Opcodes.GETSTATIC) {
+            if (opcode == Opcodes.GETSTATIC || opcode == Opcodes.PUTSTATIC) {
                 fieldRemap[owner]?.let { it[name] }?.let { newName ->
                     super.visitFieldInsn(opcode, JDK_PATCH_CLASS, newName, descriptor)
                     return
@@ -147,7 +159,9 @@ class JdkPatchVisitor(cv: ClassVisitor) : ClassVisitor(Opcodes.ASM9, cv) {
             descriptor: String,
             isInterface: Boolean
         ) {
-            if (!owner.startsWith("java/") && !owner.startsWith("javax/")) {
+            if (!owner.startsWith("java/")
+                && !owner.startsWith("javax/")
+                && !owner.startsWith("sun/")) {
                 // We only care about patching JDK methods
                 super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
                 return

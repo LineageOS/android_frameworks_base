@@ -70,7 +70,7 @@ import com.android.wm.shell.windowdecor.caption.customizable.HeaderType
 import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.Theme
-import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
+import com.android.wm.shell.windowdecor.common.createFocusableBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.identityHashCode
 import com.android.wm.shell.windowdecor.extension.setDimensions
 import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
@@ -558,6 +558,8 @@ class AppHeaderViewHolder(
         enableMaximizeLongClick: Boolean,
         isCaptionVisible: Boolean,
     ) {
+        val strokeWidth =
+            context.resources.getDimensionPixelSize(R.dimen.desktop_mode_button_focus_stroke_width)
         val headerState =
             HeaderThemeResolver.getHeaderState(
                 taskInfo,
@@ -591,10 +593,11 @@ class AppHeaderViewHolder(
             val isRestartMenuEnabledForDisplayMove =
                 currentTaskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
             background =
-                createBackgroundDrawable(
+                createFocusableBackgroundDrawable(
                     color = foregroundColor,
                     cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.appChipBackgroundInsets,
+                    strokeWidth = strokeWidth,
                 )
             expandMenuButton.imageTintList = colorStateList
             expandMenuErrorImageView.visibility =
@@ -619,10 +622,11 @@ class AppHeaderViewHolder(
         minimizeWindowButton.apply {
             imageTintList = colorStateList
             background =
-                createBackgroundDrawable(
+                createFocusableBackgroundDrawable(
                     color = foregroundColor,
                     cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                    strokeWidth = strokeWidth,
                 )
         }
         // Maximize button.
@@ -632,10 +636,11 @@ class AppHeaderViewHolder(
                 iconForegroundColor = colorStateList,
                 baseForegroundColor = foregroundColor,
                 backgroundDrawable =
-                    createBackgroundDrawable(
+                    createFocusableBackgroundDrawable(
                         color = foregroundColor,
                         cornerRadius = dimensions.windowControlButtonCornerRadius,
                         drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                        strokeWidth = strokeWidth,
                     ),
             )
             val icon = getMaximizeButtonIcon(isTaskMaximized, inFullImmersiveState)
@@ -671,10 +676,11 @@ class AppHeaderViewHolder(
         closeWindowButton.apply {
             imageTintList = colorStateList
             background =
-                createBackgroundDrawable(
+                createFocusableBackgroundDrawable(
                     color = foregroundColor,
                     cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                    strokeWidth = strokeWidth,
                 )
         }
         if (!enableMaximizeLongClick) {

@@ -39,8 +39,8 @@ public record TaskStackBroadcastMessage(@NonNull List<RemoteTaskInfo> remoteTask
     }
 
     @Override
-    public int getDataField() {
-        return (int) android.companion.TaskContinuityMessage.TASK_STACK_BROADCAST;
+    public long getDataField() {
+        return android.companion.TaskContinuityMessage.TASK_STACK_BROADCAST;
     }
 
     @Override

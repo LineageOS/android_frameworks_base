@@ -239,26 +239,6 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
                             + DEFAULT_RESONANT_FREQUENCY);
             f0 = DEFAULT_RESONANT_FREQUENCY;
         }
-        if (fMax <= f0) {
-            Slog.w(
-                    TAG,
-                    "Device max frequency is less than or equal to resonant frequency ("
-                            + fMax
-                            + " <= "
-                            + f0
-                            + "), increasing to prevent division by zero");
-            fMax = f0 + 1f; // Prevent division by zero
-        }
-        if (fMin >= f0) {
-            Slog.w(
-                    TAG,
-                    "Device min frequency is greater than or equal to resonant frequency ("
-                            + fMin
-                            + " >= "
-                            + f0
-                            + "), decreasing to prevent division by zero");
-            fMin = f0 - 1f; // Prevent division by zero
-        }
 
         // Shift the sharpness to avoid generating a frequency that is too close to the resonant
         // frequency. This is because LRA nonlinear frequency response changes the ratio between
@@ -270,22 +250,35 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
         float fInput =
                 VibrationAdapterUtil.convertSharpnessToFrequencyHz(sharpness, fMin, fMax, f0);
 
+        // We have VTS tests to validate fMin <= f0, fMax >= f0, so we only have to deal with the
+        // cases where f0 is equal to fMin or fMax here.
         if (sharpness >= VibrationEffect.RESONANT_FREQUENCY_SHARPNESS
                 && fInput - beatsPerSec < f0) {
-            sharpnessShifted =
-                    Math.min(
-                            (beatsPerSec * (1f - VibrationEffect.RESONANT_FREQUENCY_SHARPNESS))
-                                            / (fMax - f0)
-                                    + VibrationEffect.RESONANT_FREQUENCY_SHARPNESS,
-                            1f);
+            // Avoid division by zero.
+            if (fMax == f0) {
+                sharpnessShifted = VibrationEffect.RESONANT_FREQUENCY_SHARPNESS;
+            } else {
+                sharpnessShifted =
+                        Math.min(
+                                (beatsPerSec * (1f - VibrationEffect.RESONANT_FREQUENCY_SHARPNESS))
+                                                / (fMax - f0)
+                                        + VibrationEffect.RESONANT_FREQUENCY_SHARPNESS,
+                                1f);
+            }
         }
+
         if (sharpness < VibrationEffect.RESONANT_FREQUENCY_SHARPNESS && fInput + beatsPerSec > f0) {
-            sharpnessShifted =
-                    Math.max(
-                            (f0 - beatsPerSec - fMin)
-                                    * VibrationEffect.RESONANT_FREQUENCY_SHARPNESS
-                                    / (f0 - fMin),
-                            0f);
+            // Avoid division by zero.
+            if (fMin == f0) {
+                sharpnessShifted = VibrationEffect.RESONANT_FREQUENCY_SHARPNESS;
+            } else {
+                sharpnessShifted =
+                        Math.max(
+                                (f0 - beatsPerSec - fMin)
+                                        * VibrationEffect.RESONANT_FREQUENCY_SHARPNESS
+                                        / (f0 - fMin),
+                                0f);
+            }
         }
 
         float frequencyHz =

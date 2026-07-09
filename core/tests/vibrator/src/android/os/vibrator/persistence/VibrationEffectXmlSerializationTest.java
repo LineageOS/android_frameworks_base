@@ -66,14 +66,13 @@ import java.util.Set;
 @RunWith(JUnit4.class)
 public class VibrationEffectXmlSerializationTest {
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
     public void isSupportedMimeType_onlySupportsVibrationXmlMimeType() {
         // Single MIME type supported
-        assertThat(isSupportedMimeType(
-                VibrationXmlParser.APPLICATION_VIBRATION_XML_MIME_TYPE)).isTrue();
+        assertThat(isSupportedMimeType(VibrationXmlParser.APPLICATION_VIBRATION_XML_MIME_TYPE))
+                .isTrue();
         assertThat(isSupportedMimeType("application/vnd.android.haptics.vibration+xml")).isTrue();
         // without xml suffix not supported
         assertThat(isSupportedMimeType("application/vnd.android.haptics.vibration")).isFalse();
@@ -85,19 +84,287 @@ public class VibrationEffectXmlSerializationTest {
 
     @Test
     public void testParseVibrationEffect_fromPullParser_succeeds() throws Exception {
-        VibrationEffect effect = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .compose();
-        String xml = """
+        VibrationEffect effect =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .compose();
+        String xml =
+                """
                 <vibration-effect>
                     <primitive-effect name="click"/>
                     <primitive-effect name="tick" scale="0.2497"/>
                 </vibration-effect>
-                """.trim();
+                """
+                        .trim();
 
         TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
         assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(effect);
+        assertEndOfDocument(parser);
+    }
+
+    @EnableFlags({
+        Flags.FLAG_VIBRATION_XML_APIS_V2,
+        Flags.FLAG_COMPOSITION_API,
+        Flags.FLAG_BEATING_EFFECT_API
+    })
+    @Test
+    public void testParseVibrationEffect_Presets_succeeds() throws Exception {
+        VibrationEffect expectedEffect =
+                new VibrationEffect.Builder()
+                        .addPreset(
+                                0,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                        .addPreset(
+                                10,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                        .addPreset(
+                                20,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_LOW_TICK, 1.0f))
+                        .build();
+
+        String xml =
+                """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <preset presetEnum="click" scale="0.8" />
+                        </event>
+                        <event startTimeMillis="10">
+                            <preset presetEnum="tick" scale="0.5" />
+                        </event>
+                        <event startTimeMillis="20">
+                            <preset presetEnum="low_tick" scale="1.0" />
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """
+                        .trim();
+
+        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
+        assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(expectedEffect);
+        assertEndOfDocument(parser);
+    }
+
+    @EnableFlags({
+        Flags.FLAG_VIBRATION_XML_APIS_V2,
+        Flags.FLAG_COMPOSITION_API,
+        Flags.FLAG_BEATING_EFFECT_API
+    })
+    @Test
+    public void testParseVibrationEffect_BasicEnvelope_succeeds() throws Exception {
+        VibrationEffect expectedEffect =
+                new VibrationEffect.Builder()
+                        .addEnvelope(
+                                0,
+                                VibrationEffect.Envelope.create(
+                                        new VibrationEffect.BasicEnvelopeBuilder()
+                                                .setInitialSharpness(0.5f)
+                                                .addControlPoint(0.8f, 0.6f, 120)
+                                                .addControlPoint(0.4f, 0.5f, 100)
+                                                .addControlPoint(0.0f, 0.4f, 30)))
+                        .build();
+
+        String xml =
+                """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <basicEnvelope initialSharpness="0.5">
+                                <controlPoint intensity="0.8" sharpness="0.6"
+                                        durationMillis="120" />
+                                <controlPoint intensity="0.4" sharpness="0.5"
+                                        durationMillis="100" />
+                                <controlPoint intensity="0.0" sharpness="0.4" durationMillis="30" />
+                            </basicEnvelope>
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """
+                        .trim();
+
+        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
+        assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(expectedEffect);
+        assertEndOfDocument(parser);
+    }
+
+    @EnableFlags({
+        Flags.FLAG_VIBRATION_XML_APIS_V2,
+        Flags.FLAG_COMPOSITION_API,
+        Flags.FLAG_BEATING_EFFECT_API
+    })
+    @Test
+    public void testParseVibrationEffect_AdvancedEnvelope_succeeds() throws Exception {
+        VibrationEffect expectedEffect =
+                new VibrationEffect.Builder()
+                        .addEnvelope(
+                                10,
+                                VibrationEffect.Envelope.create(
+                                        new VibrationEffect.WaveformEnvelopeBuilder()
+                                                .setInitialFrequencyHz(150f)
+                                                .addControlPoint(0.8f, 150f, 100)
+                                                .addControlPoint(0.5f, 120f, 150)
+                                                .addControlPoint(0.2f, 100f, 200)))
+                        .build();
+
+        String xml =
+                """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="10">
+                            <advancedEnvelope initialFrequency="150.0">
+                                <controlPoint amplitude="0.8" frequencyHz="150.0"
+                                        durationMillis="100" />
+                                <controlPoint amplitude="0.5" frequencyHz="120.0"
+                                        durationMillis="150" />
+                                <controlPoint amplitude="0.2" frequencyHz="100.0"
+                                        durationMillis="200" />
+                            </advancedEnvelope>
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """
+                        .trim();
+
+        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
+        assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(expectedEffect);
+        assertEndOfDocument(parser);
+    }
+
+    @EnableFlags({
+        Flags.FLAG_VIBRATION_XML_APIS_V2,
+        Flags.FLAG_COMPOSITION_API,
+        Flags.FLAG_BEATING_EFFECT_API
+    })
+    @Test
+    public void testParseVibrationEffect_BeatingEnvelope_succeeds() throws Exception {
+        VibrationEffect expectedEffect =
+                new VibrationEffect.Builder()
+                        .addEnvelope(
+                                20,
+                                new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.7f, 10.0f)
+                                        .addControlPoint(1.0f, 100)
+                                        .addControlPoint(0.5f, 150)
+                                        .addControlPoint(0.0f, 200)
+                                        .build())
+                        .build();
+
+        String xml =
+                """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="20">
+                            <beatingEnvelope sharpness="0.7" beatsPerSecond="10.0">
+                                <controlPoint amplitudeScale="1.0" durationMillis="100" />
+                                <controlPoint amplitudeScale="0.5" durationMillis="150" />
+                                <controlPoint amplitudeScale="0.0" durationMillis="200" />
+                            </beatingEnvelope>
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """
+                        .trim();
+
+        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
+        assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(expectedEffect);
+        assertEndOfDocument(parser);
+    }
+
+    @EnableFlags({
+        Flags.FLAG_VIBRATION_XML_APIS_V2,
+        Flags.FLAG_COMPOSITION_API,
+        Flags.FLAG_BEATING_EFFECT_API
+    })
+    @Test
+    public void testParseVibrationEffect_Mixed_succeeds() throws Exception {
+        VibrationEffect expectedEffect =
+                new VibrationEffect.Builder()
+                        .addPreset(
+                                0,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                        .addPreset(
+                                10,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                        .addPreset(
+                                20,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_LOW_TICK, 1.0f))
+                        .addEnvelope(
+                                50,
+                                VibrationEffect.Envelope.create(
+                                        new VibrationEffect.BasicEnvelopeBuilder()
+                                                .setInitialSharpness(0.5f)
+                                                .addControlPoint(0.8f, 0.6f, 120)
+                                                .addControlPoint(0.4f, 0.5f, 100)
+                                                .addControlPoint(0.0f, 0.6f, 30)))
+                        .addEnvelope(
+                                300,
+                                VibrationEffect.Envelope.create(
+                                        new VibrationEffect.WaveformEnvelopeBuilder()
+                                                .setInitialFrequencyHz(150.0f)
+                                                .addControlPoint(0.5f, 200.0f, 150)
+                                                .addControlPoint(0.8f, 150.0f, 100)
+                                                .addControlPoint(0.2f, 100.0f, 200)))
+                        .addEnvelope(
+                                750,
+                                new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.7f, 10.0f)
+                                        .addControlPoint(1.0f, 100)
+                                        .addControlPoint(0.5f, 150)
+                                        .addControlPoint(0.0f, 200)
+                                        .build())
+                        .build();
+
+        String xml =
+                """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <preset presetEnum="click" scale="0.8" />
+                        </event>
+                        <event startTimeMillis="10">
+                            <preset presetEnum="tick" scale="0.5" />
+                        </event>
+                        <event startTimeMillis="20">
+                            <preset presetEnum="low_tick" scale="1.0" />
+                        </event>
+                        <event startTimeMillis="50">
+                            <basicEnvelope initialSharpness="0.5">
+                                <controlPoint intensity="0.8" sharpness="0.6"
+                                        durationMillis="120" />
+                                <controlPoint intensity="0.4" sharpness="0.5"
+                                        durationMillis="100" />
+                                <controlPoint intensity="0.0" sharpness="0.6" durationMillis="30" />
+                            </basicEnvelope>
+                        </event>
+                        <event startTimeMillis="300">
+                            <advancedEnvelope initialFrequency="150.0">
+                                <controlPoint amplitude="0.5" frequencyHz="200.0"
+                                        durationMillis="150" />
+                                <controlPoint amplitude="0.8" frequencyHz="150.0"
+                                        durationMillis="100" />
+                                <controlPoint amplitude="0.2" frequencyHz="100.0"
+                                        durationMillis="200" />
+                            </advancedEnvelope>
+                        </event>
+                        <event startTimeMillis="750">
+                            <beatingEnvelope sharpness="0.7" beatsPerSecond="10.0">
+                                <controlPoint amplitudeScale="1.0" durationMillis="100" />
+                                <controlPoint amplitudeScale="0.5" durationMillis="150" />
+                                <controlPoint amplitudeScale="0.0" durationMillis="200" />
+                            </beatingEnvelope>
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """
+                        .trim();
+
+        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
+        assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(expectedEffect);
         assertEndOfDocument(parser);
     }
 
@@ -105,33 +372,40 @@ public class VibrationEffectXmlSerializationTest {
     public void testParseVibrationEffect_fromPullParser_invalidXml_fails() throws Exception {
         String xml = "<vibration-select/>";
         TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
-        assertThrows(VibrationXmlParser.ParseFailedException.class,
+        assertThrows(
+                VibrationXmlParser.ParseFailedException.class,
                 () -> VibrationXmlParser.parseVibrationEffect(parser));
     }
 
     @Test
     public void testParseElement_fromVibrationTag_succeedAndParserPointsToEndVibrationTag()
             throws Exception {
-        VibrationEffect effect = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .compose();
-        String xml = """
+        VibrationEffect effect =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .compose();
+        String xml =
+                """
                 <vibration-effect>
                     <primitive-effect name="click"/>
                     <primitive-effect name="tick" scale="0.2497"/>
                 </vibration-effect>
-                """.trim();
-        VibrationEffect effect2 = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
-                .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
-                .compose();
-        String xml2 = """
+                """
+                        .trim();
+        VibrationEffect effect2 =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
+                        .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
+                        .compose();
+        String xml2 =
+                """
                 <vibration-effect>
                     <primitive-effect name="low_tick" delayMs="356"/>
                     <primitive-effect name="spin" scale="0.6364" delayMs="7"/>
                 </vibration-effect>
-                """.trim();
+                """
+                        .trim();
 
         TypedXmlPullParser parser = createXmlPullParser(xml);
         assertParseElementSucceeds(parser, effect);
@@ -160,12 +434,14 @@ public class VibrationEffectXmlSerializationTest {
         assertEndOfDocument(parser);
 
         // Check when there is comment before the end tag.
-        xml = """
-            <vibration-effect>
-                <primitive-effect name="tick"/>
-                <!-- hi -->
-            </vibration-effect>
-            """.trim();
+        xml =
+                """
+                <vibration-effect>
+                    <primitive-effect name="tick"/>
+                    <!-- hi -->
+                </vibration-effect>
+                """
+                        .trim();
         parser = createXmlPullParser(xml);
         assertParseElementSucceeds(
                 parser, VibrationEffect.startComposition().addPrimitive(PRIMITIVE_TICK).compose());
@@ -175,26 +451,32 @@ public class VibrationEffectXmlSerializationTest {
     public void
             testParseElement_fromVibrationSelectTag_succeedAndParserPointsToEndVibrationSelectTag()
                     throws Exception {
-        VibrationEffect effect1 = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .compose();
-        String vibrationXml1 = """
+        VibrationEffect effect1 =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .compose();
+        String vibrationXml1 =
+                """
                 <vibration-effect>
                     <primitive-effect name="click"/>
                     <primitive-effect name="tick" scale="0.2497"/>
                 </vibration-effect>
-                """.trim();
-        VibrationEffect effect2 = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
-                .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
-                .compose();
-        String vibrationXml2 = """
+                """
+                        .trim();
+        VibrationEffect effect2 =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
+                        .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
+                        .compose();
+        String vibrationXml2 =
+                """
                 <vibration-effect>
                     <primitive-effect name="low_tick" delayMs="356"/>
                     <primitive-effect name="spin" scale="0.6364" delayMs="7"/>
                 </vibration-effect>
-                """.trim();
+                """
+                        .trim();
 
         String xml = "<vibration-select>" + vibrationXml1 + vibrationXml2 + "</vibration-select>";
         TypedXmlPullParser parser = createXmlPullParser(xml);
@@ -216,9 +498,16 @@ public class VibrationEffectXmlSerializationTest {
         parser.next();
         assertStartTag(parser, "next-tag");
 
-        xml = "<vibration-select>" + vibrationXml1 + vibrationXml2 + "</vibration-select>"
-                + "<vibration-select>" + vibrationXml2 + vibrationXml1 + "</vibration-select>"
-                + vibrationXml1;
+        xml =
+                "<vibration-select>"
+                        + vibrationXml1
+                        + vibrationXml2
+                        + "</vibration-select>"
+                        + "<vibration-select>"
+                        + vibrationXml2
+                        + vibrationXml1
+                        + "</vibration-select>"
+                        + vibrationXml1;
         parser = createXmlPullParser(xml);
         assertParseElementSucceeds(parser, effect1, effect2);
         parser.next();
@@ -238,19 +527,23 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     public void testParseElement_withHiddenApis_onlySucceedsWithFlag() throws Exception {
         // Check when the root tag is "vibration".
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <predefined-effect name="texture_tick"/>
                 </vibration-effect>
-                """.trim();
-        assertParseElementSucceeds(createXmlPullParser(xml),
+                """
+                        .trim();
+        assertParseElementSucceeds(
+                createXmlPullParser(xml),
                 VibrationXmlSerializer.FLAG_ALLOW_HIDDEN_APIS,
                 VibrationEffect.get(VibrationEffect.EFFECT_TEXTURE_TICK));
         assertParseElementFails(xml);
 
         // Check when the root tag is "vibration-select".
         xml = "<vibration-select>" + xml + "</vibration-select>";
-        assertParseElementSucceeds(createXmlPullParser(xml),
+        assertParseElementSucceeds(
+                createXmlPullParser(xml),
                 VibrationXmlSerializer.FLAG_ALLOW_HIDDEN_APIS,
                 VibrationEffect.get(VibrationEffect.EFFECT_TEXTURE_TICK));
         assertParseElementFails(xml);
@@ -259,32 +552,38 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     public void testParseElement_badXml_throwsException() {
         // No "vibration-select" tag.
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     rand text
                     <primitive-effect name="click"/>
                 </vibration-effect>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <bad-tag>
                     <primitive-effect name="click"/>
                 </vibration-effect>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <primitive-effect name="click"/>
                 </vibration-effect>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <primitive-effect name="click"/>
                 """);
 
         // Incomplete XML.
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-select>
                     <primitive-effect name="click"/>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-select>
                     <vibration-effect>
                         <primitive-effect name="low_tick" delayMs="356"/>
@@ -292,7 +591,8 @@ public class VibrationEffectXmlSerializationTest {
                 """);
 
         // Bad vibration XML.
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-select>
                     <primitive-effect name="low_tick" delayMs="356"/>
                     </vibration-effect>
@@ -300,7 +600,8 @@ public class VibrationEffectXmlSerializationTest {
                 """);
 
         // "vibration-select" tag should have no attributes.
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-select bad_attr="123">
                     <vibration-effect>
                         <predefined-effect name="tick"/>
@@ -312,7 +613,8 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     public void testInvalidEffects_allFail() {
         // Invalid root tag.
-        String xml = """
+        String xml =
+                """
                 <vibration>
                     <predefined-effect name="click"/>
                 </vibration>
@@ -322,7 +624,8 @@ public class VibrationEffectXmlSerializationTest {
         assertHiddenApisParserFails(xml);
 
         // Invalid effect name.
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <predefined-effect name="invalid"/>
                 </vibration-effect>
@@ -335,7 +638,8 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     public void testVibrationSelectTag_onlyParseDocumentSucceeds() throws Exception {
         VibrationEffect effect = VibrationEffect.get(VibrationEffect.EFFECT_CLICK);
-        String xml = """
+        String xml =
+                """
                 <vibration-select>
                     <vibration-effect><predefined-effect name="click"/></vibration-effect>
                 </vibration-select>
@@ -350,13 +654,15 @@ public class VibrationEffectXmlSerializationTest {
 
     @Test
     public void testPrimitives_allSucceed() throws Exception {
-        VibrationEffect effect = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
-                .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
-                .compose();
-        String xml = """
+        VibrationEffect effect =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
+                        .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
+                        .compose();
+        String xml =
+                """
                 <vibration-effect>
                     <primitive-effect name="click"/>
                     <primitive-effect name="tick" scale="0.2497"/>
@@ -376,9 +682,11 @@ public class VibrationEffectXmlSerializationTest {
 
     @Test
     public void testWaveforms_allSucceed() throws Exception {
-        VibrationEffect effect = VibrationEffect.createWaveform(new long[]{123, 456, 789, 0},
-                new int[]{254, 1, 255, 0}, /* repeat= */ 0);
-        String xml = """
+        VibrationEffect effect =
+                VibrationEffect.createWaveform(
+                        new long[] {123, 456, 789, 0}, new int[] {254, 1, 255, 0}, /* repeat= */ 0);
+        String xml =
+                """
                 <vibration-effect>
                     <waveform-effect>
                         <repeating>
@@ -405,12 +713,14 @@ public class VibrationEffectXmlSerializationTest {
             throws Exception {
         for (Map.Entry<String, Integer> entry : createPublicPredefinedEffectsMap().entrySet()) {
             VibrationEffect effect = VibrationEffect.get(entry.getValue());
-            String xml = String.format("""
-                    <vibration-effect>
-                        <predefined-effect name="%s"/>
-                    </vibration-effect>
-                    """,
-                    entry.getKey());
+            String xml =
+                    String.format(
+                            """
+                            <vibration-effect>
+                                <predefined-effect name="%s"/>
+                            </vibration-effect>
+                            """,
+                            entry.getKey());
 
             assertPublicApisParserSucceeds(xml, effect);
             assertPublicApisSerializerSucceeds(effect, entry.getKey());
@@ -426,12 +736,14 @@ public class VibrationEffectXmlSerializationTest {
     public void testPredefinedEffects_hiddenEffects_onlySucceedsWithFlag() throws Exception {
         for (Map.Entry<String, Integer> entry : createHiddenPredefinedEffectsMap().entrySet()) {
             VibrationEffect effect = VibrationEffect.get(entry.getValue());
-            String xml = String.format("""
-                    <vibration-effect>
-                        <predefined-effect name="%s"/>
-                    </vibration-effect>
-                    """,
-                    entry.getKey());
+            String xml =
+                    String.format(
+                            """
+                            <vibration-effect>
+                                <predefined-effect name="%s"/>
+                            </vibration-effect>
+                            """,
+                            entry.getKey());
 
             assertPublicApisParserFails(xml);
             assertPublicApisSerializerFails(effect);
@@ -448,12 +760,14 @@ public class VibrationEffectXmlSerializationTest {
         for (Map.Entry<String, Integer> entry : createAllPredefinedEffectsMap().entrySet()) {
             boolean nonDefaultFallback = !PrebakedSegment.DEFAULT_SHOULD_FALLBACK;
             VibrationEffect effect = VibrationEffect.get(entry.getValue(), nonDefaultFallback);
-            String xml = String.format("""
-                    <vibration-effect>
-                        <predefined-effect name="%s" fallback="%s"/>
-                    </vibration-effect>
-                    """,
-                    entry.getKey(), nonDefaultFallback);
+            String xml =
+                    String.format(
+                            """
+                            <vibration-effect>
+                                <predefined-effect name="%s" fallback="%s"/>
+                            </vibration-effect>
+                            """,
+                            entry.getKey(), nonDefaultFallback);
 
             assertPublicApisParserFails(xml);
             assertPublicApisSerializerFails(effect);
@@ -467,12 +781,14 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testWaveformEnvelopeEffect_allSucceed() throws Exception {
-        VibrationEffect effect = new VibrationEffect.WaveformEnvelopeBuilder()
-                .addControlPoint(0.2f, 80f, 10)
-                .addControlPoint(0.5f, 150f, 10)
-                .build();
+        VibrationEffect effect =
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .addControlPoint(0.2f, 80f, 10)
+                        .addControlPoint(0.5f, 150f, 10)
+                        .build();
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
@@ -492,13 +808,15 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testWaveformEnvelopeEffectWithInitialFrequency_allSucceed() throws Exception {
-        VibrationEffect effect = new VibrationEffect.WaveformEnvelopeBuilder()
-                .setInitialFrequencyHz(20)
-                .addControlPoint(0.2f, 80f, 10)
-                .addControlPoint(0.5f, 150f, 10)
-                .build();
+        VibrationEffect effect =
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .setInitialFrequencyHz(20)
+                        .addControlPoint(0.2f, 80f, 10)
+                        .addControlPoint(0.5f, 150f, 10)
+                        .build();
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect initialFrequencyHz="20.0">
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
@@ -519,20 +837,23 @@ public class VibrationEffectXmlSerializationTest {
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testWaveformEnvelopeEffect_badXml_throwsException() throws IOException {
         // Incomplete XML
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
                 </vibration-effect>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10">
                     </waveform-envelope-effect>
                 </vibration-effect>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
@@ -540,7 +861,8 @@ public class VibrationEffectXmlSerializationTest {
                 """);
 
         // Bad vibration XML
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
                     </waveform-envelope-effect>
@@ -548,7 +870,8 @@ public class VibrationEffectXmlSerializationTest {
                 """);
 
         // "waveform-envelope-effect" tag with invalid attributes
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <waveform-envelope-effect init_freq="20.0">
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
@@ -564,17 +887,20 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = "<vibration-effect><waveform-envelope-effect> \n "
-                + "</waveform-envelope-effect></vibration-effect>";
+        xml =
+                "<vibration-effect><waveform-envelope-effect> \n "
+                        + "</waveform-envelope-effect></vibration-effect>";
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = "<vibration-effect><waveform-envelope-effect>invalid</waveform-envelope-effect"
-                + "></vibration-effect>";
+        xml =
+                "<vibration-effect><waveform-envelope-effect>invalid</waveform-envelope-effect"
+                        + "></vibration-effect>";
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                     <control-point />
@@ -584,7 +910,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect initialFrequencyHz="20.0" />
                 </vibration-effect>
@@ -592,7 +919,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                 <waveform-envelope-effect initialFrequencyHz="20.0"> \n </waveform-envelope-effect>
                 </vibration-effect>
@@ -600,7 +928,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect initialFrequencyHz="20.0">
                     invalid
@@ -610,7 +939,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect initialFrequencyHz="20.0">
                     <control-point />
@@ -624,7 +954,8 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testWaveformEnvelopeEffect_badControlPointData_allFail() throws IOException {
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                     <control-point amplitude="-1" frequencyHz="80.0" durationMs="100" />
@@ -634,7 +965,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                     <control-point amplitude="0.2" frequencyHz="0" durationMs="100" />
@@ -644,7 +976,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect initialFrequencyHz="0">
                     <control-point amplitude="0.2" frequencyHz="30" durationMs="100" />
@@ -654,7 +987,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                     <control-point amplitude="0.2" frequencyHz="80.0" durationMs="0" />
@@ -664,7 +998,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect>
                     <control-point amplitude="0.2" />
@@ -678,13 +1013,15 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @DisableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testWaveformEnvelopeEffect_featureFlagDisabled_allFail() throws Exception {
-        VibrationEffect effect = new VibrationEffect.WaveformEnvelopeBuilder()
-                .setInitialFrequencyHz(20)
-                .addControlPoint(0.2f, 80f, 10)
-                .addControlPoint(0.5f, 150f, 10)
-                .build();
+        VibrationEffect effect =
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .setInitialFrequencyHz(20)
+                        .addControlPoint(0.2f, 80f, 10)
+                        .addControlPoint(0.5f, 150f, 10)
+                        .build();
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect initialFrequencyHz="20.0">
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
@@ -702,12 +1039,14 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testBasicEnvelopeEffect_allSucceed() throws Exception {
-        VibrationEffect effect = new VibrationEffect.BasicEnvelopeBuilder()
-                .addControlPoint(0.2f, 0.5f, 10)
-                .addControlPoint(0.0f, 1f, 10)
-                .build();
+        VibrationEffect effect =
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .addControlPoint(0.2f, 0.5f, 10)
+                        .addControlPoint(0.0f, 1f, 10)
+                        .build();
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                         <control-point intensity="0.2" sharpness="0.5" durationMs="10" />
@@ -727,13 +1066,15 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testBasicEnvelopeEffectWithInitialSharpness_allSucceed() throws Exception {
-        VibrationEffect effect = new VibrationEffect.BasicEnvelopeBuilder()
-                .setInitialSharpness(0.3f)
-                .addControlPoint(0.2f, 0.5f, 10)
-                .addControlPoint(0.0f, 1f, 10)
-                .build();
+        VibrationEffect effect =
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .setInitialSharpness(0.3f)
+                        .addControlPoint(0.2f, 0.5f, 10)
+                        .addControlPoint(0.0f, 1f, 10)
+                        .build();
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect initialSharpness="0.3">
                         <control-point intensity="0.2" sharpness="0.5" durationMs="10" />
@@ -754,14 +1095,16 @@ public class VibrationEffectXmlSerializationTest {
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testBasicEnvelopeEffect_badXml_throwsException() throws IOException {
         // Incomplete XML
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                         <control-point intensity="0.2" sharpness="0.8" durationMs="10" />
                         <control-point intensity="0.0" sharpness="1.0" durationMs="10" />
                 </vibration-effect>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                         <control-point intensity="0.2" sharpness="0.8" durationMs="10">
@@ -769,7 +1112,8 @@ public class VibrationEffectXmlSerializationTest {
                     </basic-envelope-effect>
                 </vibration-effect>
                 """);
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                         <control-point intensity="0.2" sharpness="0.8" durationMs="10" />
@@ -778,7 +1122,8 @@ public class VibrationEffectXmlSerializationTest {
                 """);
 
         // Bad vibration XML
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                         <control-point intensity="0.2" sharpness="0.8" durationMs="10" />
                         <control-point intensity="0.0" sharpness="1.0" durationMs="10" />
@@ -787,7 +1132,8 @@ public class VibrationEffectXmlSerializationTest {
                 """);
 
         // "basic-envelope-effect" tag with invalid attributes
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                     <basic-envelope-effect init_sharp="20.0">
                         <control-point intensity="0.2" sharpness="0.8" durationMs="10" />
@@ -804,17 +1150,20 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = "<vibration-effect><basic-envelope-effect> \n "
-                + "</basic-envelope-effect></vibration-effect>";
+        xml =
+                "<vibration-effect><basic-envelope-effect> \n "
+                        + "</basic-envelope-effect></vibration-effect>";
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = "<vibration-effect><basic-envelope-effect>invalid</basic-envelope-effect"
-                + "></vibration-effect>";
+        xml =
+                "<vibration-effect><basic-envelope-effect>invalid</basic-envelope-effect"
+                        + "></vibration-effect>";
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                     <control-point />
@@ -824,7 +1173,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect initialSharpness="0.2" />
                 </vibration-effect>
@@ -832,7 +1182,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                 <basic-envelope-effect initialSharpness="0.2"> \n </basic-envelope-effect>
                 </vibration-effect>
@@ -840,7 +1191,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect initialSharpness="0.2">
                     invalid
@@ -850,7 +1202,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect initialSharpness="0.2">
                     <control-point />
@@ -864,7 +1217,8 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testBasicEnvelopeEffect_badControlPointData_allFail() throws IOException {
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                     <control-point intensity="-1" sharpness="0.8" durationMs="100" />
@@ -875,7 +1229,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                     <control-point intensity="0.2" sharpness="-1" durationMs="100" />
@@ -886,7 +1241,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect initialSharpness="-1.0">
                     <control-point intensity="0.2" sharpness="0.8" durationMs="0" />
@@ -897,7 +1253,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect initialSharpness="2.0">
                     <control-point intensity="0.2" sharpness="0.8" durationMs="0" />
@@ -908,7 +1265,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                     <control-point intensity="0.2" sharpness="0.8" durationMs="10" />
@@ -919,7 +1277,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(xml);
         assertHiddenApisParserFails(xml);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect>
                     <control-point intensity="0.2" />
@@ -934,13 +1293,15 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @DisableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testBasicEnvelopeEffect_featureFlagDisabled_allFail() throws Exception {
-        VibrationEffect effect = new VibrationEffect.BasicEnvelopeBuilder()
-                .setInitialSharpness(0.3f)
-                .addControlPoint(0.2f, 0.5f, 10)
-                .addControlPoint(0.0f, 1f, 10)
-                .build();
+        VibrationEffect effect =
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .setInitialSharpness(0.3f)
+                        .addControlPoint(0.2f, 0.5f, 10)
+                        .addControlPoint(0.0f, 1f, 10)
+                        .build();
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <basic-envelope-effect initialSharpness="0.3">
                         <control-point intensity="0.2" sharpness="0.5" durationMs="10" />
@@ -959,18 +1320,21 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testRepeating_withWaveformEnvelopeEffect_allSucceed() throws Exception {
-        VibrationEffect preamble = new VibrationEffect.WaveformEnvelopeBuilder()
-                .addControlPoint(0.1f, 50f, 10)
-                .addControlPoint(0.2f, 60f, 20)
-                .build();
-        VibrationEffect repeating = new VibrationEffect.WaveformEnvelopeBuilder()
-                .setInitialFrequencyHz(70f)
-                .addControlPoint(0.3f, 80f, 25)
-                .addControlPoint(0.4f, 90f, 30)
-                .build();
+        VibrationEffect preamble =
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .addControlPoint(0.1f, 50f, 10)
+                        .addControlPoint(0.2f, 60f, 20)
+                        .build();
+        VibrationEffect repeating =
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .setInitialFrequencyHz(70f)
+                        .addControlPoint(0.3f, 80f, 25)
+                        .addControlPoint(0.4f, 90f, 30)
+                        .build();
         VibrationEffect effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <preamble>
@@ -990,18 +1354,21 @@ public class VibrationEffectXmlSerializationTest {
                 """;
 
         assertPublicApisParserSucceeds(xml, effect);
-        assertPublicApisSerializerSucceeds(effect, "0.1", "0.2", "0.3", "0.4", "50.0", "60.0",
-                "70.0", "80.0", "90.0", "10", "20", "25", "30");
+        assertPublicApisSerializerSucceeds(
+                effect, "0.1", "0.2", "0.3", "0.4", "50.0", "60.0", "70.0", "80.0", "90.0", "10",
+                "20", "25", "30");
         assertPublicApisRoundTrip(effect);
 
         assertHiddenApisParserSucceeds(xml, effect);
-        assertHiddenApisSerializerSucceeds(effect, "0.1", "0.2", "0.3", "0.4", "50.0", "60.0",
-                "70.0", "80.0", "90.0", "10", "20", "25", "30");
+        assertHiddenApisSerializerSucceeds(
+                effect, "0.1", "0.2", "0.3", "0.4", "50.0", "60.0", "70.0", "80.0", "90.0", "10",
+                "20", "25", "30");
         assertHiddenApisRoundTrip(effect);
 
         effect = VibrationEffect.createRepeatingEffect(repeating);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <repeating>
@@ -1015,33 +1382,36 @@ public class VibrationEffectXmlSerializationTest {
                 """;
 
         assertPublicApisParserSucceeds(xml, effect);
-        assertPublicApisSerializerSucceeds(effect, "0.3", "0.4", "70.0", "80.0", "90.0", "25",
-                "30");
+        assertPublicApisSerializerSucceeds(
+                effect, "0.3", "0.4", "70.0", "80.0", "90.0", "25", "30");
         assertPublicApisRoundTrip(effect);
 
         assertHiddenApisParserSucceeds(xml, effect);
-        assertHiddenApisSerializerSucceeds(effect, "0.3", "0.4", "70.0", "80.0", "90.0", "25",
-                "30");
+        assertHiddenApisSerializerSucceeds(
+                effect, "0.3", "0.4", "70.0", "80.0", "90.0", "25", "30");
         assertHiddenApisRoundTrip(effect);
     }
 
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testRepeating_withBasicEnvelopeEffect_allSucceed() throws Exception {
-        VibrationEffect preamble = new VibrationEffect.BasicEnvelopeBuilder()
-                .addControlPoint(0.1f, 0.1f, 10)
-                .addControlPoint(0.2f, 0.2f, 20)
-                .addControlPoint(0.0f, 0.2f, 20)
-                .build();
-        VibrationEffect repeating = new VibrationEffect.BasicEnvelopeBuilder()
-                .setInitialSharpness(0.3f)
-                .addControlPoint(0.3f, 0.4f, 25)
-                .addControlPoint(0.4f, 0.6f, 30)
-                .addControlPoint(0.0f, 0.7f, 35)
-                .build();
+        VibrationEffect preamble =
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .addControlPoint(0.1f, 0.1f, 10)
+                        .addControlPoint(0.2f, 0.2f, 20)
+                        .addControlPoint(0.0f, 0.2f, 20)
+                        .build();
+        VibrationEffect repeating =
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .setInitialSharpness(0.3f)
+                        .addControlPoint(0.3f, 0.4f, 25)
+                        .addControlPoint(0.4f, 0.6f, 30)
+                        .addControlPoint(0.0f, 0.7f, 35)
+                        .build();
         VibrationEffect effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <preamble>
@@ -1063,18 +1433,21 @@ public class VibrationEffectXmlSerializationTest {
                 """;
 
         assertPublicApisParserSucceeds(xml, effect);
-        assertPublicApisSerializerSucceeds(effect, "0.0", "0.1", "0.2", "0.3", "0.4", "0.1", "0.2",
-                "0.3", "0.4", "0.6", "0.7", "10", "20", "25", "30", "35");
+        assertPublicApisSerializerSucceeds(
+                effect, "0.0", "0.1", "0.2", "0.3", "0.4", "0.1", "0.2", "0.3", "0.4", "0.6", "0.7",
+                "10", "20", "25", "30", "35");
         assertPublicApisRoundTrip(effect);
 
         assertHiddenApisParserSucceeds(xml, effect);
-        assertHiddenApisSerializerSucceeds(effect, "0.0", "0.1", "0.2", "0.3", "0.4", "0.1", "0.2",
-                "0.3", "0.4", "0.6", "0.7", "10", "20", "25", "30", "35");
+        assertHiddenApisSerializerSucceeds(
+                effect, "0.0", "0.1", "0.2", "0.3", "0.4", "0.1", "0.2", "0.3", "0.4", "0.6", "0.7",
+                "10", "20", "25", "30", "35");
         assertHiddenApisRoundTrip(effect);
 
         effect = VibrationEffect.createRepeatingEffect(repeating);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <repeating>
@@ -1089,13 +1462,13 @@ public class VibrationEffectXmlSerializationTest {
                 """;
 
         assertPublicApisParserSucceeds(xml, effect);
-        assertPublicApisSerializerSucceeds(effect, "0.3", "0.4", "0.0", "0.4", "0.6", "0.7", "25",
-                "30", "35");
+        assertPublicApisSerializerSucceeds(
+                effect, "0.3", "0.4", "0.0", "0.4", "0.6", "0.7", "25", "30", "35");
         assertPublicApisRoundTrip(effect);
 
         assertHiddenApisParserSucceeds(xml, effect);
-        assertHiddenApisSerializerSucceeds(effect, "0.3", "0.4", "0.0", "0.4", "0.6", "0.7", "25",
-                "30", "35");
+        assertHiddenApisSerializerSucceeds(
+                effect, "0.3", "0.4", "0.0", "0.4", "0.6", "0.7", "25", "30", "35");
         assertHiddenApisRoundTrip(effect);
     }
 
@@ -1106,19 +1479,21 @@ public class VibrationEffectXmlSerializationTest {
             VibrationEffect preamble = VibrationEffect.get(entry.getValue());
             VibrationEffect repeating = VibrationEffect.get(entry.getValue());
             VibrationEffect effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
-            String xml = String.format("""
-                    <vibration-effect>
-                        <repeating-effect>
-                            <preamble>
-                                <predefined-effect name="%s"/>
-                            </preamble>
-                            <repeating>
-                                <predefined-effect name="%s"/>
-                            </repeating>
-                        </repeating-effect>
-                    </vibration-effect>
-                    """,
-                    entry.getKey(), entry.getKey());
+            String xml =
+                    String.format(
+                            """
+                            <vibration-effect>
+                                <repeating-effect>
+                                    <preamble>
+                                        <predefined-effect name="%s"/>
+                                    </preamble>
+                                    <repeating>
+                                        <predefined-effect name="%s"/>
+                                    </repeating>
+                                </repeating-effect>
+                            </vibration-effect>
+                            """,
+                            entry.getKey(), entry.getKey());
 
             assertPublicApisParserSucceeds(xml, effect);
             assertPublicApisSerializerSucceeds(effect, entry.getKey());
@@ -1129,16 +1504,18 @@ public class VibrationEffectXmlSerializationTest {
             assertHiddenApisRoundTrip(effect);
 
             effect = VibrationEffect.createRepeatingEffect(repeating);
-            xml = String.format("""
-                    <vibration-effect>
-                        <repeating-effect>
-                            <repeating>
-                                <predefined-effect name="%s"/>
-                            </repeating>
-                        </repeating-effect>
-                    </vibration-effect>
-                    """,
-                    entry.getKey());
+            xml =
+                    String.format(
+                            """
+                            <vibration-effect>
+                                <repeating-effect>
+                                    <repeating>
+                                        <predefined-effect name="%s"/>
+                                    </repeating>
+                                </repeating-effect>
+                            </vibration-effect>
+                            """,
+                            entry.getKey());
 
             assertPublicApisParserSucceeds(xml, effect);
             assertPublicApisSerializerSucceeds(effect, entry.getKey());
@@ -1153,13 +1530,20 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testRepeating_withWaveformEntry_allSucceed() throws Exception {
-        VibrationEffect preamble = VibrationEffect.createWaveform(new long[]{123, 456, 789, 0},
-                new int[]{254, 1, 255, 0}, /* repeat= */ -1);
-        VibrationEffect repeating = VibrationEffect.createWaveform(new long[]{123, 456, 789, 0},
-                new int[]{254, 1, 255, 0}, /* repeat= */ -1);
+        VibrationEffect preamble =
+                VibrationEffect.createWaveform(
+                        new long[] {123, 456, 789, 0},
+                        new int[] {254, 1, 255, 0},
+                        /* repeat= */ -1);
+        VibrationEffect repeating =
+                VibrationEffect.createWaveform(
+                        new long[] {123, 456, 789, 0},
+                        new int[] {254, 1, 255, 0},
+                        /* repeat= */ -1);
         VibrationEffect effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <repeating-effect>
                         <preamble>
@@ -1186,7 +1570,8 @@ public class VibrationEffectXmlSerializationTest {
         assertHiddenApisSerializerSucceeds(effect, "123", "456", "789", "254", "1", "255", "0");
         assertHiddenApisRoundTrip(effect);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <repeating-effect>
                         <repeating>
@@ -1213,21 +1598,24 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testRepeating_withPrimitives_allSucceed() throws Exception {
-        VibrationEffect preamble = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
-                .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
-                .compose();
-        VibrationEffect repeating = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
-                .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
-                .compose();
+        VibrationEffect preamble =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
+                        .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
+                        .compose();
+        VibrationEffect repeating =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
+                        .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
+                        .compose();
         VibrationEffect effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <repeating-effect>
                         <preamble>
@@ -1254,15 +1642,17 @@ public class VibrationEffectXmlSerializationTest {
         assertHiddenApisSerializerSucceeds(effect, "click", "tick", "low_tick", "spin");
         assertHiddenApisRoundTrip(effect);
 
-        repeating = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
-                .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
-                .compose();
+        repeating =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
+                        .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
+                        .compose();
         effect = VibrationEffect.createRepeatingEffect(repeating);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <repeating-effect>
                         <repeating>
@@ -1287,25 +1677,27 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testRepeating_withMixedVibrations_allSucceed() throws Exception {
-        VibrationEffect preamble = new VibrationEffect.WaveformEnvelopeBuilder()
-                .addControlPoint(0.1f, 50f, 10)
-                .build();
+        VibrationEffect preamble =
+                new VibrationEffect.WaveformEnvelopeBuilder()
+                        .addControlPoint(0.1f, 50f, 10)
+                        .build();
         VibrationEffect repeating = VibrationEffect.get(VibrationEffect.EFFECT_TICK);
         VibrationEffect effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
-        String xml = """
-                    <vibration-effect>
-                        <repeating-effect>
-                            <preamble>
-                                <waveform-envelope-effect>
-                                <control-point amplitude="0.1" frequencyHz="50.0" durationMs="10"/>
-                                </waveform-envelope-effect>
-                            </preamble>
-                            <repeating>
-                                <predefined-effect name="tick"/>
-                            </repeating>
-                        </repeating-effect>
-                    </vibration-effect>
-                    """;
+        String xml =
+                """
+                <vibration-effect>
+                    <repeating-effect>
+                        <preamble>
+                            <waveform-envelope-effect>
+                            <control-point amplitude="0.1" frequencyHz="50.0" durationMs="10"/>
+                            </waveform-envelope-effect>
+                        </preamble>
+                        <repeating>
+                            <predefined-effect name="tick"/>
+                        </repeating>
+                    </repeating-effect>
+                </vibration-effect>
+                """;
         assertPublicApisParserSucceeds(xml, effect);
         assertPublicApisSerializerSucceeds(effect, "0.1", "50.0", "10", "tick");
         assertPublicApisRoundTrip(effect);
@@ -1314,15 +1706,18 @@ public class VibrationEffectXmlSerializationTest {
         assertHiddenApisSerializerSucceeds(effect, "0.1", "50.0", "10", "tick");
         assertHiddenApisRoundTrip(effect);
 
-        preamble = VibrationEffect.createWaveform(new long[]{123, 456},
-                new int[]{254, 1}, /* repeat= */ -1);
-        repeating = new VibrationEffect.BasicEnvelopeBuilder()
-                .addControlPoint(0.3f, 0.4f, 25)
-                .addControlPoint(0.0f, 0.5f, 30)
-                .build();
+        preamble =
+                VibrationEffect.createWaveform(
+                        new long[] {123, 456}, new int[] {254, 1}, /* repeat= */ -1);
+        repeating =
+                new VibrationEffect.BasicEnvelopeBuilder()
+                        .addControlPoint(0.3f, 0.4f, 25)
+                        .addControlPoint(0.0f, 0.5f, 30)
+                        .build();
         effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <repeating-effect>
                         <preamble>
@@ -1340,21 +1735,20 @@ public class VibrationEffectXmlSerializationTest {
                 """;
 
         assertPublicApisParserSucceeds(xml, effect);
-        assertPublicApisSerializerSucceeds(effect, "123", "456", "254", "1", "0.3", "0.0", "0.4",
-                "0.5", "25", "30");
+        assertPublicApisSerializerSucceeds(
+                effect, "123", "456", "254", "1", "0.3", "0.0", "0.4", "0.5", "25", "30");
         assertPublicApisRoundTrip(effect);
 
         assertHiddenApisParserSucceeds(xml, effect);
-        assertHiddenApisSerializerSucceeds(effect, "123", "456", "254", "1", "0.3", "0.0", "0.4",
-                "0.5", "25", "30");
+        assertHiddenApisSerializerSucceeds(
+                effect, "123", "456", "254", "1", "0.3", "0.0", "0.4", "0.5", "25", "30");
         assertHiddenApisRoundTrip(effect);
 
-        preamble = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .compose();
+        preamble = VibrationEffect.startComposition().addPrimitive(PRIMITIVE_CLICK).compose();
         effect = VibrationEffect.createRepeatingEffect(preamble, repeating);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <repeating-effect>
                         <preamble>
@@ -1383,7 +1777,8 @@ public class VibrationEffectXmlSerializationTest {
     @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testRepeating_badXml_throwsException() throws IOException {
         // Incomplete XML
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <preamble>
@@ -1393,7 +1788,8 @@ public class VibrationEffectXmlSerializationTest {
                         <primitive-effect name="click" />
                 """);
 
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                 <repeating-effect>
                         <primitive-effect name="click" />
@@ -1404,7 +1800,8 @@ public class VibrationEffectXmlSerializationTest {
                 </vibration-effect>
                 """);
 
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <preamble>
@@ -1416,7 +1813,8 @@ public class VibrationEffectXmlSerializationTest {
                 """);
 
         // Bad vibration XML
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <repeating>
@@ -1429,7 +1827,8 @@ public class VibrationEffectXmlSerializationTest {
                 </vibration-effect>
                 """);
 
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <repeating>
@@ -1442,7 +1841,8 @@ public class VibrationEffectXmlSerializationTest {
                 </vibration-effect>
                 """);
 
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <preamble>
@@ -1455,7 +1855,8 @@ public class VibrationEffectXmlSerializationTest {
                 </vibration-effect>
                 """);
 
-        assertParseElementFails("""
+        assertParseElementFails(
+                """
                 <vibration-effect>
                 <repeating-effect>
                     <primitive-effect name="click" />
@@ -1468,15 +1869,17 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     @DisableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
     public void testRepeatingEffect_featureFlagDisabled_allFail() throws Exception {
-        VibrationEffect repeating = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_CLICK)
-                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
-                .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
-                .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
-                .compose();
+        VibrationEffect repeating =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK)
+                        .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                        .addPrimitive(PRIMITIVE_LOW_TICK, 1f, 356)
+                        .addPrimitive(PRIMITIVE_SPIN, 0.6364f, 7)
+                        .compose();
         VibrationEffect effect = VibrationEffect.createRepeatingEffect(repeating);
 
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <repeating-effect>
                         <repeating>
@@ -1501,7 +1904,7 @@ public class VibrationEffectXmlSerializationTest {
         vendorData.putInt("id", 1);
         vendorData.putDouble("scale", 0.5);
         vendorData.putBoolean("loop", false);
-        vendorData.putLongArray("amplitudes", new long[] { 0, 255, 128 });
+        vendorData.putLongArray("amplitudes", new long[] {0, 255, 128});
         vendorData.putString("label", "vibration");
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -1509,9 +1912,10 @@ public class VibrationEffectXmlSerializationTest {
         String vendorDataStr = Base64.getEncoder().encodeToString(outputStream.toByteArray());
 
         VibrationEffect effect = VibrationEffect.createVendorEffect(vendorData);
-        String xml = "<vibration-effect><vendor-effect>  " // test trailing whitespace is ignored
-                + vendorDataStr
-                + " \n </vendor-effect></vibration-effect>";
+        String xml =
+                "<vibration-effect><vendor-effect>  " // test trailing whitespace is ignored
+                        + vendorDataStr
+                        + " \n </vendor-effect></vibration-effect>";
 
         assertPublicApisParserSucceeds(xml, effect);
         assertPublicApisSerializerSucceeds(effect, vendorDataStr);
@@ -1523,13 +1927,14 @@ public class VibrationEffectXmlSerializationTest {
 
         // Check PersistableBundle from round-trip
         PersistableBundle parsedVendorData =
-                ((VibrationEffect.VendorEffect) parseVibrationEffect(serialize(effect),
-                        /* flags= */ 0)).getVendorData();
+                ((VibrationEffect.VendorEffect)
+                                parseVibrationEffect(serialize(effect), /* flags= */ 0))
+                        .getVendorData();
         assertThat(parsedVendorData.size()).isEqualTo(vendorData.size());
         assertThat(parsedVendorData.getInt("id")).isEqualTo(1);
         assertThat(parsedVendorData.getDouble("scale")).isEqualTo(0.5);
         assertThat(parsedVendorData.getBoolean("loop")).isFalse();
-        assertArrayEquals(parsedVendorData.getLongArray("amplitudes"), new long[] { 0, 255, 128 });
+        assertArrayEquals(parsedVendorData.getLongArray("amplitudes"), new long[] {0, 255, 128});
         assertThat(parsedVendorData.getString("label")).isEqualTo("vibration");
     }
 
@@ -1557,9 +1962,10 @@ public class VibrationEffectXmlSerializationTest {
         PersistableBundle emptyData = new PersistableBundle();
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         emptyData.writeToStream(outputStream);
-        String emptyBundleString = "<vibration-effect><vendor-effect>"
-                + Base64.getEncoder().encodeToString(outputStream.toByteArray())
-                + "</vendor-effect></vibration-effect>";
+        String emptyBundleString =
+                "<vibration-effect><vendor-effect>"
+                        + Base64.getEncoder().encodeToString(outputStream.toByteArray())
+                        + "</vendor-effect></vibration-effect>";
         assertPublicApisParserFails(emptyBundleString);
         assertHiddenApisParserFails(emptyBundleString);
     }
@@ -1567,7 +1973,8 @@ public class VibrationEffectXmlSerializationTest {
     @Test
     public void testStartTimeMillis_allSucceed() throws Exception {
         long startTime = 1234L;
-        String xml = """
+        String xml =
+                """
                 <vibration-effect>
                     <predefined-effect name="click" startTimeMs="1234"/>
                 </vibration-effect>
@@ -1580,7 +1987,8 @@ public class VibrationEffectXmlSerializationTest {
 
         assertHiddenApisRoundTrip(effect);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-effect>
                         <waveform-entry durationMs="10" amplitude="255" startTimeMs="5678"/>
@@ -1593,7 +2001,8 @@ public class VibrationEffectXmlSerializationTest {
 
         assertHiddenApisRoundTrip(effect);
 
-        xml = """
+        xml =
+                """
                 <vibration-effect>
                     <waveform-envelope-effect startTimeMs="9999">
                         <control-point amplitude="0.2" frequencyHz="80.0" durationMs="10" />
@@ -1610,11 +2019,13 @@ public class VibrationEffectXmlSerializationTest {
 
     @Test
     public void testPrimitiveDelayType_allSucceed() throws Exception {
-        VibrationEffect effect = VibrationEffect.startComposition()
-                .addPrimitive(PRIMITIVE_TICK, 1.0f, 0, DELAY_TYPE_RELATIVE_START_OFFSET)
-                .addPrimitive(PRIMITIVE_CLICK, 0.123f, 10, DELAY_TYPE_PAUSE)
-                .compose();
-        String xml = """
+        VibrationEffect effect =
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_TICK, 1.0f, 0, DELAY_TYPE_RELATIVE_START_OFFSET)
+                        .addPrimitive(PRIMITIVE_CLICK, 0.123f, 10, DELAY_TYPE_PAUSE)
+                        .compose();
+        String xml =
+                """
                 <vibration-effect>
                     <primitive-effect name="tick" delayType="relative_start_offset"/>
                     <primitive-effect name="click" scale="0.123" delayMs="10"/>
@@ -1632,18 +2043,22 @@ public class VibrationEffectXmlSerializationTest {
         assertHiddenApisRoundTrip(effect);
 
         // Check PersistableBundle from round-trip
-        VibrationEffect.Composed parsedEffect = ((VibrationEffect.Composed) parseVibrationEffect(
-                serialize(effect), /* flags= */ 0));
+        VibrationEffect.Composed parsedEffect =
+                ((VibrationEffect.Composed)
+                        parseVibrationEffect(serialize(effect), /* flags= */ 0));
         assertThat(parsedEffect.getRepeatIndex()).isEqualTo(-1);
-        assertThat(parsedEffect.getSegments()).containsExactly(
-                new PrimitiveSegment(PRIMITIVE_TICK, 1.0f, 0, DELAY_TYPE_RELATIVE_START_OFFSET),
-                new PrimitiveSegment(PRIMITIVE_CLICK, 0.123f, 10, DELAY_TYPE_PAUSE))
+        assertThat(parsedEffect.getSegments())
+                .containsExactly(
+                        new PrimitiveSegment(
+                                PRIMITIVE_TICK, 1.0f, 0, DELAY_TYPE_RELATIVE_START_OFFSET),
+                        new PrimitiveSegment(PRIMITIVE_CLICK, 0.123f, 10, DELAY_TYPE_PAUSE))
                 .inOrder();
     }
 
     @Test
     public void testPrimitiveInvalidDelayType_allFail() {
-        String emptyAttribute = """
+        String emptyAttribute =
+                """
                 <vibration-effect>
                     <primitive-effect name="tick" delayType=""/>
                 </vibration-effect>
@@ -1651,7 +2066,8 @@ public class VibrationEffectXmlSerializationTest {
         assertPublicApisParserFails(emptyAttribute);
         assertHiddenApisParserFails(emptyAttribute);
 
-        String invalidString = """
+        String invalidString =
+                """
                 <vibration-effect>
                     <primitive-effect name="tick" delayType="invalid"/>
                 </vibration-effect>
@@ -1661,16 +2077,19 @@ public class VibrationEffectXmlSerializationTest {
     }
 
     private void assertPublicApisParserFails(String xml) {
-        assertThrows("Expected parseVibrationEffect to fail for " + xml,
+        assertThrows(
+                "Expected parseVibrationEffect to fail for " + xml,
                 VibrationXmlParser.ParseFailedException.class,
                 () -> parseVibrationEffect(xml, /* flags= */ 0));
-        assertThrows("Expected parseDocument to fail for " + xml,
+        assertThrows(
+                "Expected parseDocument to fail for " + xml,
                 VibrationXmlParser.ParseFailedException.class,
                 () -> parseDocument(xml, /* flags= */ 0));
     }
 
     private void assertPublicApisParseVibrationEffectFails(String xml) {
-        assertThrows("Expected parseVibrationEffect to fail for " + xml,
+        assertThrows(
+                "Expected parseVibrationEffect to fail for " + xml,
                 VibrationXmlParser.ParseFailedException.class,
                 () -> parseVibrationEffect(xml, /* flags= */ 0));
     }
@@ -1693,16 +2112,19 @@ public class VibrationEffectXmlSerializationTest {
     }
 
     private void assertHiddenApisParserFails(String xml) {
-        assertThrows("Expected parseVibrationEffect to fail for " + xml,
+        assertThrows(
+                "Expected parseVibrationEffect to fail for " + xml,
                 VibrationXmlParser.ParseFailedException.class,
                 () -> parseVibrationEffect(xml, VibrationXmlParser.FLAG_ALLOW_HIDDEN_APIS));
-        assertThrows("Expected parseDocument to fail for " + xml,
+        assertThrows(
+                "Expected parseDocument to fail for " + xml,
                 VibrationXmlParser.ParseFailedException.class,
                 () -> parseDocument(xml, VibrationXmlParser.FLAG_ALLOW_HIDDEN_APIS));
     }
 
     private void assertHiddenApisParseVibrationEffectFails(String xml) {
-        assertThrows("Expected parseVibrationEffect to fail for " + xml,
+        assertThrows(
+                "Expected parseVibrationEffect to fail for " + xml,
                 VibrationXmlParser.ParseFailedException.class,
                 () -> parseVibrationEffect(xml, VibrationXmlParser.FLAG_ALLOW_HIDDEN_APIS));
     }
@@ -1726,24 +2148,26 @@ public class VibrationEffectXmlSerializationTest {
     }
 
     private void assertPublicApisSerializerFails(VibrationEffect effect) {
-        assertThrows("Expected serialization to fail for " + effect,
+        assertThrows(
+                "Expected serialization to fail for " + effect,
                 VibrationXmlSerializer.SerializationFailedException.class,
                 () -> serialize(effect));
     }
 
     private void assertHiddenApisSerializerFails(VibrationEffect effect) {
-        assertThrows("Expected serialization to fail for " + effect,
+        assertThrows(
+                "Expected serialization to fail for " + effect,
                 VibrationXmlSerializer.SerializationFailedException.class,
                 () -> serialize(effect, VibrationXmlSerializer.FLAG_ALLOW_HIDDEN_APIS));
     }
 
-    private void assertPublicApisSerializerSucceeds(VibrationEffect effect,
-            String... expectedSegments) throws Exception {
+    private void assertPublicApisSerializerSucceeds(
+            VibrationEffect effect, String... expectedSegments) throws Exception {
         assertSerializationContainsSegments(serialize(effect), expectedSegments);
     }
 
-    private void assertHiddenApisSerializerSucceeds(VibrationEffect effect,
-            String... expectedSegments) throws Exception {
+    private void assertHiddenApisSerializerSucceeds(
+            VibrationEffect effect, String... expectedSegments) throws Exception {
         assertSerializationContainsSegments(
                 serialize(effect, VibrationXmlSerializer.FLAG_ALLOW_HIDDEN_APIS), expectedSegments);
     }
@@ -1778,8 +2202,8 @@ public class VibrationEffectXmlSerializationTest {
      * Asserts parsing vibration from an open TypedXmlPullParser succeeds, and that the parser
      * points to the end "vibration" or "vibration-select" tag.
      */
-    private void assertParseElementSucceeds(
-            TypedXmlPullParser parser, VibrationEffect... effects) throws Exception {
+    private void assertParseElementSucceeds(TypedXmlPullParser parser, VibrationEffect... effects)
+            throws Exception {
         assertParseElementSucceeds(parser, VibrationXmlParser.FLAG_ALLOW_HIDDEN_APIS, effects);
     }
 
@@ -1810,7 +2234,8 @@ public class VibrationEffectXmlSerializationTest {
     }
 
     private void assertParseElementFails(String xml) {
-        assertThrows("Expected parsing to fail for " + xml,
+        assertThrows(
+                "Expected parsing to fail for " + xml,
                 VibrationXmlParser.ParseFailedException.class,
                 () -> parseElement(createXmlPullParser(xml), /* flags= */ 0));
     }

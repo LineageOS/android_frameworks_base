@@ -177,14 +177,6 @@ flag {
 }
 
 flag {
-  name: "enable_supervision_pin_metrics"
-  is_exported: false
-  namespace: "supervision"
-  description: "Flag that enables metrics log for PIN related flows"
-  bug: "443286819"
-}
-
-flag {
   name: "enable_supervision_manager_policy_apis"
   is_exported: true
   namespace: "supervision"

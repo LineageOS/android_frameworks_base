@@ -175,7 +175,10 @@ class DisplayUpdateTests : WindowTestsBase() {
             .shouldShowSystemDecorsLocked(any())
         var newDisplayId = Display.INVALID_DISPLAY
         displayManager.updateDisplays {
-            newDisplayId = add().displayInfo.displayId
+            newDisplayId = add {
+                info.type = Display.TYPE_VIRTUAL
+                info.flags = Display.FLAG_TRUSTED
+            }.displayInfo.displayId
         }
         testPlayer.flush()
         // Let onDisplayAdded run and create DisplayContent

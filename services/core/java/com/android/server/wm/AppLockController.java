@@ -166,6 +166,20 @@ final class AppLockController {
                         packageName, userId);
                 getRecentTasks().onPackageAppLockEnabledChanged(packageName, userId,
                         /* enabled= */ false);
+
+                synchronized (mWmService.mGlobalLock) {
+                    // Only remove snapshots if WindowManager currently thinks the package is locked
+                    // by App Lock. Due to asynchronous updates from AppLockInternal, it's possible
+                    // for onPackageAppLockDisabled to be called while the package is still
+                    // internally marked as locked.
+                    if (!isPackageLockedByAppLockLocked(packageName, userId)) {
+                        ProtoLog.d(WM_DEBUG_APP_LOCK, "onPackageAppLockDisabled: package %s is not "
+                                + "locked by App Lock, not clearing overlay snapshots",
+                                packageName);
+                        return;
+                    }
+                    mAppLockOverlayController.clearAppLockOverlaySnapshots(packageName, userId);
+                }
             } finally {
                 Trace.endSection();
             }

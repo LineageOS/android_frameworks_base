@@ -13,3 +13,10 @@ class com.android.server.compat.overrides.Overrides keepclass  # no-pta
 class com.android.server.compat.overrides.RawOverrideValue keepclass  # no-pta
 class com.android.server.compat.overrides.XmlParser keepclass  # no-pta
 class com.android.server.compat.overrides.XmlWriter keepclass  # no-pta
+
+# Auto-generated
+class com.android.server.EventLogTags keepclass  # no-pta
+class com.android.server.am.EventLogTags keepclass  # no-pta
+class com.android.server.am.psc.EventLogTags keepclass  # no-pta
+class com.android.server.policy.EventLogTags keepclass  # no-pta
+class com.android.server.wm.EventLogTags keepclass  # no-pta

@@ -94,6 +94,7 @@ import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
 import static com.android.window.flags.Flags.balReportAbortedActivityStarts;
+import static com.android.window.flags.Flags.removeActivityStarterObjectPool;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -313,6 +314,7 @@ class ActivityStarter {
          * Generates an {@link ActivityStarter} that is ready to handle a new start request.
          * @return an {@link ActivityStarter}
          */
+        @NonNull
         ActivityStarter obtain();
 
         /**
@@ -338,8 +340,8 @@ class ActivityStarter {
         private ActivityTaskSupervisor mSupervisor;
         private ActivityStartInterceptor mInterceptor;
 
-        private SynchronizedPool<ActivityStarter> mStarterPool =
-                new SynchronizedPool<>(MAX_STARTER_COUNT);
+        private SynchronizedPool<ActivityStarter> mStarterPool = removeActivityStarterObjectPool()
+                ? null : new SynchronizedPool<>(MAX_STARTER_COUNT);
 
         DefaultFactory(ActivityTaskManagerService service,
                 ActivityTaskSupervisor supervisor, ActivityStartInterceptor interceptor) {
@@ -353,9 +355,11 @@ class ActivityStarter {
             mController = controller;
         }
 
+        @NonNull
         @Override
         public ActivityStarter obtain() {
-            ActivityStarter starter = mStarterPool.acquire();
+            ActivityStarter starter = removeActivityStarterObjectPool()
+                    ? null : mStarterPool.acquire();
 
             if (starter == null) {
                 if (mService.mRootWindowContainer == null) {
@@ -374,6 +378,9 @@ class ActivityStarter {
 
         @Override
         public void recycle(ActivityStarter starter) {
+            if (removeActivityStarterObjectPool()) {
+                return;
+            }
             starter.reset(true /* clearRequest*/);
             mStarterPool.release(starter);
         }

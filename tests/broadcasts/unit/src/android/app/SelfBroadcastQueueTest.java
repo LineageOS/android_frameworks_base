@@ -321,6 +321,44 @@ public class SelfBroadcastQueueTest {
     }
 
     @Test
+    public void testAbortBroadcast_notAbortable() throws Exception {
+        final List<Object> executionOrder = new ArrayList<>();
+        final CountDownLatch latch = new CountDownLatch(2);
+
+        final BroadcastReceiver r1 = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                executionOrder.add(this);
+                abortBroadcast();
+                latch.countDown();
+            }
+        };
+
+        final BroadcastReceiver r2 = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                executionOrder.add(this);
+                latch.countDown();
+            }
+        };
+
+        final SelfBroadcastData data = new SelfBroadcastData();
+        data.intent = new Intent(TEST_ACTION);
+        data.intent.addFlags(Intent.FLAG_RECEIVER_NO_ABORT);
+        data.ordered = true;
+        data.receivers = List.of(
+                createRegisteredReceiverInfo(r1, true),
+                createRegisteredReceiverInfo(r2, true)
+        );
+
+        mQueue.enqueue(data);
+
+        assertThat(latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)).isTrue();
+        syncMainHandler();
+        assertThat(executionOrder).containsExactly(r1, r2).inOrder();
+    }
+
+    @Test
     public void testAsyncExecution() throws Exception {
         final List<Object> executionOrder = new ArrayList<>();
         final CountDownLatch r1Latch = new CountDownLatch(1);

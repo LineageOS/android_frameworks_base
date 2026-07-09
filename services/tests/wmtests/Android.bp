@@ -445,7 +445,7 @@ test_module_config {
     name: "WmTests-wm-ActivityStartControllerTests",
     base: "WmTests",
     test_suites: ["device-tests"],
-    include_filters: ["com.android.server.wm.ActivityStartControllerTests"],
+    include_filters: ["com.android.server.wm.ActivityStartControllerTest"],
 }
 
 test_module_config {

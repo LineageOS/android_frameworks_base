@@ -27,3 +27,13 @@ flag {
     description: "Bypass system server and downgrade priority for broadcasts sent by an app to itself"
     bug: "507484536"
 }
+
+flag {
+    name: "cleanup_orphaned_queues_on_attached"
+    namespace: "backstage_power"
+    description: "Clean up old process if a new process attaches to a queue that is already associated with an active process."
+    bug: "418438520"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

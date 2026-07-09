@@ -100,7 +100,7 @@ import static android.view.WindowManagerGlobal.RELAYOUT_RES_CANCEL_AND_REDRAW;
 import static android.view.WindowManagerGlobal.RELAYOUT_RES_FIRST_TIME;
 import static android.view.WindowManagerGlobal.RELAYOUT_RES_SURFACE_CHANGED;
 import static android.view.accessibility.Flags.reduceWindowContentChangedEventThrottle;
-import static android.view.flags.Flags.atomicTraversalBarrier;
+
 import static android.view.flags.Flags.cleanupInitialTouchBoostOnDetach;
 import static android.view.flags.Flags.enableWindowlessWindowFocusNavigation;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
@@ -794,14 +794,11 @@ public final class ViewRootImpl implements ViewParent,
     /**
      * @deprecated Use {@link #isTraversalScheduled()} internally.
      *             This field is updated best-effort on the UI thread for reflection
-     *             compatibility, but is not the source of truth when
-     *             {@link Flags#atomicTraversalBarrier()} is enabled.
+     *             compatibility, but {@link #mTraversalState} is the source of truth.
      */
     @Deprecated
     public boolean mTraversalScheduled;
     private final ViewInvalidationTracer mInvalidationTracer = new ViewInvalidationTracer();
-    int mTraversalBarrier;  // Posted sync barrier; not safe for concurrent access!
-
     /**
      * Tracks the traversal scheduling state and active sync barrier token.
      * Stores a packed 64-bit value:
@@ -809,13 +806,8 @@ public final class ViewRootImpl implements ViewParent,
      * - Bit 62: Scheduled flag (scheduled but barrier not yet posted).
      * - Bit 63: Has-barrier flag (set if a sync barrier is active).
      * - Bits 0-31: The active sync barrier token (valid if Has-barrier is set).
-     *
-     * Only used if {@link Flags#atomicTraversalBarrier()} is enabled.
      */
     private final AtomicLong mTraversalState = new AtomicLong(pack(0, false, false, 0));
-
-    private final boolean mAtomicTraversalBarrier = atomicTraversalBarrier();
-
     boolean mWillDrawSoon;
     /** Set to true while in performTraversals for detecting when die(true) is called from internal
      * callbacks such as onMeasure, onPreDraw, onDraw and deferring doDie() until later. */
@@ -3396,9 +3388,7 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     private boolean isTraversalScheduled() {
-        return mAtomicTraversalBarrier
-                ? !isUnset(mTraversalState.get())
-                : mTraversalScheduled;
+        return !isUnset(mTraversalState.get());
     }
 
 
@@ -3424,169 +3414,138 @@ public final class ViewRootImpl implements ViewParent,
         // View#requestLayout or View#invalidate) is guaranteed to run after
         // the scheduled traversals have occurred unless the message is
         // specifically "asynchronous" - see Message#setAsynchronous
-        if (mAtomicTraversalBarrier) {
-            while (true) {
-                final long current = mTraversalState.get();
-                final int version = unpackVersion(current);
-                if (!isUnset(current)) {
-                    // Already scheduled or in transition. Do nothing.
-                    break;
+        while (true) {
+            final long current = mTraversalState.get();
+            final int version = unpackVersion(current);
+            if (!isUnset(current)) {
+                // Already scheduled or in transition. Do nothing.
+                break;
+            }
+
+            // Claim the scheduling right by transitioning to SCHEDULED_NO_BARRIER.
+            // This prevents concurrent threads from posting multiple sync barriers.
+            final long transitionalState = pack(version + 1, false, true, 0);
+            if (mTraversalState.compareAndSet(current, transitionalState)) {
+                int newBarrier = -1;
+                boolean postSuccessful = false;
+                try {
+                    // Post the sync barrier to block synchronous messages in the queue.
+                    newBarrier = mQueue.postSyncBarrier();
+                    postSuccessful = true;
+                } finally {
+                    if (!postSuccessful) {
+                        // Rollback transitional state to UNSET if barrier posting fails.
+                        // Increments version to prevent ABA if another thread has raced.
+                        mTraversalState.compareAndSet(
+                                transitionalState, pack(version + 2, false, false, 0));
+                    }
                 }
 
-                // Claim the scheduling right by transitioning to SCHEDULED_NO_BARRIER.
-                // This prevents concurrent threads from posting multiple sync barriers.
-                final long transitionalState = pack(version + 1, false, true, 0);
-                if (mTraversalState.compareAndSet(current, transitionalState)) {
-                    int newBarrier = -1;
-                    boolean postSuccessful = false;
+                // Publish the barrier token in the state machine (targetState).
+                final long targetState = pack(version + 1, true, false, newBarrier);
+                if (!mTraversalState.compareAndSet(transitionalState, targetState)) {
+                    // Cancelled in flight (unscheduleTraversals was called concurrently
+                    // and transitioned the state to UNSET with a higher version).
+                    // Clean up the barrier we just posted.
                     try {
-                        // Post the sync barrier to block synchronous messages in the queue.
-                        newBarrier = mQueue.postSyncBarrier();
-                        postSuccessful = true;
+                        mQueue.removeSyncBarrier(newBarrier);
+                    } catch (IllegalStateException ignore) {}
+                } else {
+                    boolean callbackSuccessful = false;
+                    try {
+                        // Request the traversal callback from Choreographer.
+                        mChoreographer.postVsyncCallback(
+                                Choreographer.CALLBACK_TRAVERSAL, mTraversalCallback);
+                        notifyRendererOfFramePending();
+                        pokeDrawLockIfNeeded();
+                        mTraversalScheduled = true;
+                        callbackSuccessful = true;
                     } finally {
-                        if (!postSuccessful) {
-                            // Rollback transitional state to UNSET if barrier posting fails.
-                            // Increments version to prevent ABA if another thread has raced.
-                            mTraversalState.compareAndSet(
-                                    transitionalState, pack(version + 2, false, false, 0));
-                        }
-                    }
-
-                    // Publish the barrier token in the state machine (targetState).
-                    final long targetState = pack(version + 1, true, false, newBarrier);
-                    if (!mTraversalState.compareAndSet(transitionalState, targetState)) {
-                        // Cancelled in flight (unscheduleTraversals was called concurrently
-                        // and transitioned the state to UNSET with a higher version).
-                        // Clean up the barrier we just posted.
-                        try {
-                            mQueue.removeSyncBarrier(newBarrier);
-                        } catch (IllegalStateException ignore) {}
-                    } else {
-                        boolean callbackSuccessful = false;
-                        try {
-                            // Request the traversal callback from Choreographer.
-                            mChoreographer.postVsyncCallback(
-                                    Choreographer.CALLBACK_TRAVERSAL, mTraversalCallback);
-                            notifyRendererOfFramePending();
-                            pokeDrawLockIfNeeded();
-                            mTraversalScheduled = true;
-                            callbackSuccessful = true;
-                        } finally {
-                            if (!callbackSuccessful) {
-                                // Rollback targetState to UNSET if callback posting fails.
-                                // If successful, we also clean up the sync barrier.
-                                if (mTraversalState.compareAndSet(
-                                        targetState, pack(version + 2, false, false, 0))) {
-                                    try {
-                                        mQueue.removeSyncBarrier(newBarrier);
-                                    } catch (IllegalStateException ignore) {}
-                                }
+                        if (!callbackSuccessful) {
+                            // Rollback targetState to UNSET if callback posting fails.
+                            // If successful, we also clean up the sync barrier.
+                            if (mTraversalState.compareAndSet(
+                                    targetState, pack(version + 2, false, false, 0))) {
+                                try {
+                                    mQueue.removeSyncBarrier(newBarrier);
+                                } catch (IllegalStateException ignore) {}
                             }
                         }
                     }
-                    break;
                 }
-            }
-        } else {
-            if (!mTraversalScheduled) {
-                mTraversalScheduled = true;
-                mTraversalBarrier = mQueue.postSyncBarrier();
-                mChoreographer.postVsyncCallback(
-                        Choreographer.CALLBACK_TRAVERSAL, mTraversalCallback);
-                notifyRendererOfFramePending();
-                pokeDrawLockIfNeeded();
+                break;
             }
         }
     }
 
     @SuppressWarnings("unused") // Called by layoutlib's ViewRootImpl_Accessor via reflection
     private void postTraversalBarrier() {
-        if (mAtomicTraversalBarrier) {
-            final int newBarrier = mQueue.postSyncBarrier();
-            while (true) {
-                final long current = mTraversalState.get();
-                final int version = unpackVersion(current);
-                final long targetState = pack(version + 1, true, false, newBarrier);
-                if (mTraversalState.compareAndSet(current, targetState)) {
-                    if (hasBarrier(current)) {
-                        try {
-                            mQueue.removeSyncBarrier(unpackToken(current));
-                        } catch (Throwable ignore) {}
-                    }
-                    break;
+        final int newBarrier = mQueue.postSyncBarrier();
+        while (true) {
+            final long current = mTraversalState.get();
+            final int version = unpackVersion(current);
+            final long targetState = pack(version + 1, true, false, newBarrier);
+            if (mTraversalState.compareAndSet(current, targetState)) {
+                if (hasBarrier(current)) {
+                    try {
+                        mQueue.removeSyncBarrier(unpackToken(current));
+                    } catch (Throwable ignore) {}
                 }
+                break;
             }
-        } else {
-            mTraversalBarrier = mQueue.postSyncBarrier();
         }
     }
 
     void unscheduleTraversals() {
         checkThreadCompat();
-        if (mAtomicTraversalBarrier) {
-            while (true) {
-                final long current = mTraversalState.get();
-                final int version = unpackVersion(current);
-                if (isUnset(current)) {
-                    break;
-                }
-                final long targetState = pack(version + 1, false, false, 0);
-                if (mTraversalState.compareAndSet(current, targetState)) {
-                    if (hasBarrier(current)) {
-                        final int barrier = unpackToken(current);
-                        try {
-                            mQueue.removeSyncBarrier(barrier);
-                        } catch (Throwable ignore) {}
-                    }
-                    try {
-                        mChoreographer.removeVsyncCallback(
-                                Choreographer.CALLBACK_TRAVERSAL, mTraversalCallback);
-                    } catch (Throwable ignore) {}
-                    mTraversalScheduled = false;
-                    break;
-                }
+        while (true) {
+            final long current = mTraversalState.get();
+            final int version = unpackVersion(current);
+            if (isUnset(current)) {
+                // Already unscheduled or in transition. Do nothing.
+                break;
             }
-        } else {
-            if (mTraversalScheduled) {
+            final long targetState = pack(version + 1, false, false, 0);
+            if (mTraversalState.compareAndSet(current, targetState)) {
+                if (hasBarrier(current)) {
+                    final int barrier = unpackToken(current);
+                    try {
+                        mQueue.removeSyncBarrier(barrier);
+                    } catch (Throwable ignore) {}
+                }
+                try {
+                    mChoreographer.removeVsyncCallback(
+                            Choreographer.CALLBACK_TRAVERSAL, mTraversalCallback);
+                } catch (Throwable ignore) {}
                 mTraversalScheduled = false;
-                mQueue.removeSyncBarrier(mTraversalBarrier);
-                mChoreographer.removeVsyncCallback(
-                        Choreographer.CALLBACK_TRAVERSAL, mTraversalCallback);
+                break;
             }
         }
     }
 
     void doTraversal(long frameTimeNanos) {
-        if (mAtomicTraversalBarrier) {
-            int barrier = -1;
-            boolean hasBarrierToRemove = false;
-            while (true) {
-                final long current = mTraversalState.get();
-                final int version = unpackVersion(current);
-                if (!hasBarrier(current)) {
-                    // Either UNSET or in transition
-                    break;
-                }
-                final long targetState = pack(version + 1, false, false, 0);
-                if (mTraversalState.compareAndSet(current, targetState)) {
-                    barrier = unpackToken(current);
-                    hasBarrierToRemove = true;
-                    break;
-                }
+        int barrier = -1;
+        boolean hasBarrierToRemove = false;
+        while (true) {
+            final long current = mTraversalState.get();
+            final int version = unpackVersion(current);
+            if (!hasBarrier(current)) {
+                // Either UNSET or in transition
+                break;
             }
-            if (hasBarrierToRemove) {
-                try {
-                    mQueue.removeSyncBarrier(barrier);
-                } catch (Throwable ignore) {}
-                mTraversalScheduled = false;
-                performTraversals(frameTimeNanos);
+            final long targetState = pack(version + 1, false, false, 0);
+            if (mTraversalState.compareAndSet(current, targetState)) {
+                barrier = unpackToken(current);
+                hasBarrierToRemove = true;
+                break;
             }
-        } else {
-            if (mTraversalScheduled) {
-                mTraversalScheduled = false;
-                mQueue.removeSyncBarrier(mTraversalBarrier);
-                performTraversals(frameTimeNanos);
-            }
+        }
+        if (hasBarrierToRemove) {
+            try {
+                mQueue.removeSyncBarrier(barrier);
+            } catch (Throwable ignore) {}
+            mTraversalScheduled = false;
+            performTraversals(frameTimeNanos);
         }
     }
 
@@ -11067,26 +11026,21 @@ public final class ViewRootImpl implements ViewParent,
         writer.println(innerPrefix + "mPendingInputEventCount=" + mPendingInputEventCount);
         writer.println(innerPrefix + "mProcessInputEventsScheduled="
                 + mProcessInputEventsScheduled);
-        if (mAtomicTraversalBarrier) {
-            final long packed = mTraversalState.get();
-            final int version = unpackVersion(packed);
-            final boolean scheduled = !isUnset(packed);
-            writer.println(innerPrefix + "mTraversalScheduled=" + scheduled);
-            String stateStr;
-            if (isUnset(packed)) {
-                stateStr = "UNSET";
-            } else if (isScheduledNoBarrier(packed)) {
-                stateStr = "SCHEDULED_NO_BARRIER";
-            } else if (hasBarrier(packed)) {
-                stateStr = "BARRIER(" + unpackToken(packed) + ")";
-            } else {
-                stateStr = "UNKNOWN";
-            }
-            writer.println(innerPrefix + "mTraversalState=" + stateStr + " (v" + version + ")");
+        final long packed = mTraversalState.get();
+        final int version = unpackVersion(packed);
+        final boolean scheduled = !isUnset(packed);
+        writer.println(innerPrefix + "mTraversalScheduled=" + scheduled);
+        String stateStr;
+        if (isUnset(packed)) {
+            stateStr = "UNSET";
+        } else if (isScheduledNoBarrier(packed)) {
+            stateStr = "SCHEDULED_NO_BARRIER";
+        } else if (hasBarrier(packed)) {
+            stateStr = "BARRIER(" + unpackToken(packed) + ")";
         } else {
-            writer.println(innerPrefix + "mTraversalScheduled=" + mTraversalScheduled);
-            writer.println(innerPrefix + "mTraversalBarrier=" + mTraversalBarrier);
+            stateStr = "UNKNOWN";
         }
+        writer.println(innerPrefix + "mTraversalState=" + stateStr + " (v" + version + ")");
         writer.println(innerPrefix + "mIsInTraversal=" + mIsInTraversal);
         writer.println(innerPrefix + "mWillDrawSoon=" + mWillDrawSoon);
         writer.println(innerPrefix + "mReportNextDraw=" + mReportNextDraw);

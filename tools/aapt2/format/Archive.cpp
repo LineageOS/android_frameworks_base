@@ -241,7 +241,8 @@ class ZipFileWriter : public IArchiveWriter {
       // Check to see if the file was compressed enough. This is preserving behavior of AAPT.
       // XML files, especially proto XML, can be highly incompressible but should always be
       // kept compressed because they are highly compressible in the final binary APK format.
-      if (!util::EndsWith(path, ".xml") && (flags & ArchiveEntry::kCompress) != 0 &&
+      if (!util::EndsWith(path, ".xml") &&
+          (flags & (ArchiveEntry::kCompress | ArchiveEntry::kCompressOThroughput)) != 0 &&
           in->CanRewind()) {
         ZipWriter::FileEntry last_entry;
         int32_t result = writer_->GetLastEntry(&last_entry);
@@ -259,7 +260,7 @@ class ZipFileWriter : public IArchiveWriter {
             error_ = ZipWriter::ErrorCodeString(result);
             return false;
           }
-          flags &= ~ArchiveEntry::kCompress;
+          flags &= ~(ArchiveEntry::kCompress | ArchiveEntry::kCompressOThroughput);
 
           continue;
         }

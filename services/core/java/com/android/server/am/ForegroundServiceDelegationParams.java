@@ -16,7 +16,6 @@
 
 package com.android.server.am;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -36,7 +35,6 @@ import java.lang.annotation.RetentionPolicy;
  * actual service component nor add it to their manifest file.
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
-@FlaggedApi(Flags.FLAG_FGS_DELEGATE_SYSTEM_API)
 public final class ForegroundServiceDelegationParams {
 
     /**

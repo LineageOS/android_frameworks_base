@@ -31,8 +31,10 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -42,6 +44,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.security.Flags;
 import android.view.Display;
+import android.window.TaskSnapshot;
 
 import androidx.test.filters.MediumTest;
 
@@ -798,6 +801,107 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                     TEST_USER_ID_1);
 
         assertThat(state).isEqualTo(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void clearAppLockOverlaySnapshots_nullSnapshot_removesSnapshot() {
+        final TaskSnapshotController snapshotController = mWm.mTaskSnapshotController;
+        spyOn(snapshotController);
+
+        final Task task = getTestTask();
+        task.mUserId = TEST_USER_ID_1;
+        task.realActivity = TEST_COMPONENT_1;
+        spyOn(task);
+
+        doReturn(null).when(snapshotController).getSnapshot(eq(task.mTaskId), anyInt(), anyInt());
+
+        mAppLockOverlayController.clearAppLockOverlaySnapshots(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(snapshotController).removeAndDeleteSnapshot(task.mTaskId, TEST_USER_ID_1);
+        verify(task).onSnapshotReleased();
+    }
+
+    @Test
+    public void clearAppLockOverlaySnapshots_nullSnapshotComponent_removesSnapshot() {
+        final TaskSnapshotController snapshotController = mWm.mTaskSnapshotController;
+        spyOn(snapshotController);
+
+        // Create a task that matches the package and user ID
+        final Task task = getTestTask();
+        task.mUserId = TEST_USER_ID_1;
+        task.realActivity = TEST_COMPONENT_1;
+        spyOn(task);
+
+        // Create a task that matches the package but for a different user ID
+        final Task otherUserTask = getTestTask();
+        otherUserTask.mUserId = TEST_USER_ID_2;
+        otherUserTask.realActivity = TEST_COMPONENT_1;
+        spyOn(otherUserTask);
+
+        final TaskSnapshot snapshot = mock(TaskSnapshot.class);
+        when(snapshot.getTopActivityComponent()).thenReturn(null);
+        doReturn(snapshot).when(snapshotController).getSnapshot(eq(task.mTaskId), anyInt(),
+                anyInt());
+        doReturn(null).when(snapshotController).getSnapshot(eq(otherUserTask.mTaskId), anyInt(),
+                anyInt());
+
+        mAppLockOverlayController.clearAppLockOverlaySnapshots(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // Verify snapshot removed and released for the correct task
+        verify(snapshotController).removeAndDeleteSnapshot(task.mTaskId, TEST_USER_ID_1);
+        verify(task).onSnapshotReleased();
+
+        // Verify snapshot NOT removed and NOT released for the wrong user's task
+        verify(snapshotController, never()).removeAndDeleteSnapshot(otherUserTask.mTaskId,
+                TEST_USER_ID_2);
+        verify(otherUserTask, never()).onSnapshotReleased();
+    }
+
+    @Test
+    public void clearAppLockOverlaySnapshots_overlaySnapshotComponent_removesSnapshot() {
+        final TaskSnapshotController snapshotController = mWm.mTaskSnapshotController;
+        spyOn(snapshotController);
+
+        final Task task = getTestTask();
+        task.mUserId = TEST_USER_ID_1;
+        task.realActivity = TEST_COMPONENT_1;
+        spyOn(task);
+
+        final TaskSnapshot snapshot = mock(TaskSnapshot.class);
+        when(snapshot.getTopActivityComponent()).thenReturn(
+                LockedAppActivity.createLockedAppActivityIntent(TEST_PACKAGE_1, TEST_USER_ID_1,
+                        /* target= */ null).getComponent());
+        doReturn(snapshot).when(snapshotController)
+                .getSnapshot(eq(task.mTaskId), anyInt(), anyInt());
+
+        mAppLockOverlayController.clearAppLockOverlaySnapshots(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(snapshotController).removeAndDeleteSnapshot(task.mTaskId, TEST_USER_ID_1);
+        verify(task).onSnapshotReleased();
+    }
+
+    @Test
+    public void clearAppLockOverlaySnapshots_realAppSnapshotComponent_keepsSnapshot() {
+        final TaskSnapshotController snapshotController = mWm.mTaskSnapshotController;
+        spyOn(snapshotController);
+
+        final Task task = getTestTask();
+        task.mUserId = TEST_USER_ID_1;
+        task.realActivity = TEST_COMPONENT_1;
+        spyOn(task);
+
+        final TaskSnapshot snapshot = mock(TaskSnapshot.class);
+        when(snapshot.getTopActivityComponent()).thenReturn(
+                TEST_COMPONENT_1);
+        doReturn(snapshot).when(snapshotController)
+                .getSnapshot(eq(task.mTaskId), anyInt(), anyInt());
+
+        mAppLockOverlayController.clearAppLockOverlaySnapshots(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // Verify snapshot is NOT removed because it's a valid app snapshot
+        verify(snapshotController, never()).removeAndDeleteSnapshot(task.mTaskId,
+                TEST_USER_ID_1);
+        verify(task, never()).onSnapshotReleased();
     }
 
     @Test

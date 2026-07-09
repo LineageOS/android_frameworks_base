@@ -80,6 +80,11 @@ struct FindEntryResult;
 
 // AssetManager2 is the main entry point for accessing assets and resources.
 // AssetManager2 provides caching of resources retrieved via the underlying ApkAssets.
+//
+// NOTE: This class is NOT internally thread-safe and must be externally
+// synchronized when accessed concurrently by multiple threads (e.g. via JNI
+// locking or external mutexes). Concurrent access without external
+// synchronization will cause data races and corrupt the internal state.
 class AssetManager2 {
   friend Theme;
 
@@ -127,7 +132,7 @@ class AssetManager2 {
   bool SetApkAssets(std::initializer_list<ApkAssetsPtr> apk_assets, bool invalidate_caches = true);
   // This one is an optimization - it skips all calculations for applying the currently set
   // configuration, expecting a configuration update later with a forced refresh.
-  void PresetApkAssets(ApkAssetsList apk_assets);
+  bool PresetApkAssets(ApkAssetsList apk_assets);
 
   const ApkAssetsPtr& GetApkAssets(ApkAssetsCookie cookie) const;
   int GetApkAssetsCount() const {
@@ -448,7 +453,7 @@ class AssetManager2 {
 
   // Assigns package IDs to all shared library ApkAssets.
   // Should be called whenever the ApkAssets are changed.
-  void BuildDynamicRefTable(ApkAssetsList assets);
+  bool BuildDynamicRefTable(ApkAssetsList assets);
 
   // Purge all resources that are cached and vary by the configuration axis denoted by the
   // bitmask `diff`.

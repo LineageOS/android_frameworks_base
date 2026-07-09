@@ -182,6 +182,11 @@ public @interface DataClass {
      */
     boolean genHiddenConstDefs() default false;
 
+    /**
+     * {@link #genConstDefs}'s toString helper with @hide
+     */
+    boolean genHiddenToStringHelper() default false;
+
 
     /**
      * Allows specifying custom parcelling logic based on reusable

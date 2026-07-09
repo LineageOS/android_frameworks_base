@@ -39,7 +39,7 @@ public record TaskContinuityMessage(@Nullable Data data) implements Proto {
 
     /** Interface representing the content of a TaskContinuityMessage. */
     public interface Data extends Proto {
-        int getDataField();
+        long getDataField();
 
         int getTypeForMetrics();
     }
@@ -85,10 +85,13 @@ public record TaskContinuityMessage(@Nullable Data data) implements Proto {
         @Override
         protected void processField(@NonNull ProtoInputStream pis, int fieldNumber)
                 throws IOException {
-            Supplier<? extends Proto.Builder<? extends Data>> supplier =
-                    DATA_BUILDERS.get((long) fieldNumber);
-            if (supplier != null) {
-                setData(supplier.get().readFromField(pis, fieldNumber).build());
+            for (Map.Entry<Long, Supplier<? extends Proto.Builder<? extends Data>>> entry :
+                    DATA_BUILDERS.entrySet()) {
+                long descriptor = entry.getKey();
+                if ((int) descriptor == fieldNumber) {
+                    setData(entry.getValue().get().readFromField(pis, descriptor).build());
+                    return;
+                }
             }
         }
 

@@ -58,7 +58,10 @@ internal fun <A> State<A>.selector(
         this,
         changes(nameData + "changes")
             .map(nameData + "changesOnAndOff") { new ->
-                mapOf(new to true, sampleDeferred().value to false)
+                HashMap<A, Boolean>(2).apply {
+                    put(new, true)
+                    put(sample(), false)
+                }
             }
             .groupByKey(nameData, numDistinctValues),
     )

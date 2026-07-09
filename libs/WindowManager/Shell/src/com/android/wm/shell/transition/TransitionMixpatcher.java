@@ -360,19 +360,25 @@ public class TransitionMixpatcher {
      * and using a specific TransitionAnimation through the LocalAnimationPlanner.
      *
      * @param info      The info containing leashes and changes for the transition.
-     * @param animation The animation to play for all changes.
+     * @param animation The animation to play for all changes, if null, then the resolution of the
+     *                  animation will follow normal transitions (via the registered planners).
      */
-    public void startLocalAnimation(@NonNull TransitionInfo info,
-            @NonNull ITransitionAnimation animation) {
+    public IBinder startLocalAnimation(@NonNull TransitionInfo info,
+            @Nullable ITransitionAnimation animation) {
+        mMainExecutor.assertCurrentThread();
+
         // Synthesize a local token since WM is not involved in this lifecycle.
         final IBinder token = new Binder("LocalAnimation");
         final TransitionState state = new TransitionState(token);
+        final String animDebugId = animation != null ? animation.getDebugId() : "Unspecified";
         // Set unique negative ID for local animations
         info.setDebugId(mNextLocalAnimationDebugId);
         mNextLocalAnimationDebugId--;
         ProtoLog.v(WM_SHELL_MIXPATCHER, "startLocalAnimation #%d: Synthesized token=%s, "
-                + "direct animation=%s", info.getDebugId(), token, animation.getDebugId());
-        state.mInterest = List.of(new LocalAnimationPlanner(animation));
+                + "direct animation=%s", info.getDebugId(), token, animDebugId);
+        if (animation != null) {
+            state.mInterest = List.of(new LocalAnimationPlanner(animation));
+        }
         state.mIsLocalAnimOnly = true;
         mPending.add(state);
         mMainExecutor.executeDelayed(() -> {
@@ -380,6 +386,7 @@ public class TransitionMixpatcher {
             SurfaceControl.Transaction finishT = mTransactionSupplier.get();
             onTransitionReady(token, info, startT, finishT);
         }, 0);
+        return token;
     }
 
     void onTransitionReady(@NonNull IBinder transition, @NonNull TransitionInfo info,

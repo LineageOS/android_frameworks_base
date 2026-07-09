@@ -206,7 +206,6 @@ public interface ActivityManagerLocal {
      * @return true if delegate is started successfully, false otherwise.
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
-    @FlaggedApi(Flags.FLAG_FGS_DELEGATE_SYSTEM_API)
     boolean startForegroundServiceDelegate(
             @NonNull ForegroundServiceDelegationParams params,
             @Nullable ServiceConnection connection);
@@ -218,7 +217,6 @@ public interface ActivityManagerLocal {
      * @param params the foreground service delegate params.
      */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
-    @FlaggedApi(Flags.FLAG_FGS_DELEGATE_SYSTEM_API)
     void stopForegroundServiceDelegate(
             @NonNull ForegroundServiceDelegationParams params);
 }

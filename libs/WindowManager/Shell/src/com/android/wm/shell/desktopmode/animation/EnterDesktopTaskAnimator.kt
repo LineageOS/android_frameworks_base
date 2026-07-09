@@ -87,10 +87,9 @@ class EnterDesktopTaskAnimator(
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
 
         onTaskResizeAnimationListener?.onAnimationStart(
-            taskId = taskId,
+            change = change,
             t = startTransaction,
             bounds = startBounds,
-            shouldShowVeil = veilLessHelper == null,
         )
         startTransaction.apply()
 

@@ -87,14 +87,6 @@ flag {
 }
 
 flag {
-    name: "assist_display_id_public"
-    namespace: "windowing_sdk"
-    description: "Make the preferred display id extra for launching assistant public."
-    bug: "428619705"
-    is_exported: true
-}
-
-flag {
     namespace: "windowing_sdk"
     name: "fix_multi_window_task_focus_change"
     description: "Avoid changing focus to a lower z-ordering multi-window task"
@@ -246,4 +238,14 @@ flag {
     name: "freeform_deprecation_enabled"
     description: "Gates deprecation of WINDOWING_MODE_FREEFORM"
     bug: "410687864"
+}
+
+flag {
+    namespace: "windowing_sdk"
+    name: "remove_activity_starter_object_pool"
+    description: "Always instantiate a fresh ActivityStarter per request instead of using the object pool."
+    bug: "532018358"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
