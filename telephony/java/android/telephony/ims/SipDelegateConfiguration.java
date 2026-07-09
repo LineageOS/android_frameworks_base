@@ -24,10 +24,10 @@ import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.net.InetAddresses;
 import android.net.Uri;
+import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telephony.ims.stub.SipDelegate;
-import android.util.Log;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -857,11 +857,13 @@ public final class SipDelegateConfiguration implements Parcelable {
         final byte[] addressBytes = source.createByteArray();
         final int port = source.readInt();
         try {
-            return new InetSocketAddress(InetAddress.getByAddress(addressBytes), port);
-        } catch (UnknownHostException e) {
-            // Should not happen, as length of array was verified before parcelling.
-            Log.e("SipDelegateConfiguration", "exception reading address, returning null");
-            return null;
+            InetAddress address = InetAddress.getByAddress(addressBytes);
+            if (addressBytes.length != address.getAddress().length) {
+                throw new BadParcelableException("Address length mismatch");
+            }
+            return new InetSocketAddress(address, port);
+        } catch (UnknownHostException | IllegalArgumentException e) {
+            throw new BadParcelableException(e);
         }
     }
 
