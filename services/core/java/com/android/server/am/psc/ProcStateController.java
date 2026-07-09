@@ -419,7 +419,8 @@ final class ProcStateController {
     }
     // LINT.ThenChange(
     //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopState|
-    //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopSleepingState)
+    //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopSleepingState|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_traceInitialization)
 
     /**
      * Evaluates the {@link ProcessState} for a process that is running a remote animation.
@@ -437,7 +438,9 @@ final class ProcStateController {
         }
         return MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isRunningRemoteAnimation)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_isRunningRemoteAnimation|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_traceInitialization)
 
     /**
      * Evaluates the {@link ProcessState} for a process that has activities.
@@ -529,7 +532,9 @@ final class ProcStateController {
                 ? PROCESS_STATE_FOREGROUND_SERVICE
                 : MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasActiveInstrumentation)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_hasActiveInstrumentation|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_traceInitialization)
 
     /**
      * Evaluates the {@link ProcessState} based on the foreground service state of the target node.
@@ -687,7 +692,9 @@ final class ProcStateController {
                 ? PROCESS_STATE_SERVICE
                 : MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasExecutingServices)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_hasExecutingServices|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_traceInitialization)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the process is receiving a broadcast.
@@ -704,7 +711,9 @@ final class ProcStateController {
                 ? PROCESS_STATE_RECEIVER
                 : MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isReceivingBroadcast)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_isReceivingBroadcast|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_traceInitialization)
 
     /**
      * Evaluates the {@link ProcessState} based on whether the target process is the heavy-weight
@@ -1105,6 +1114,7 @@ final class ProcStateController {
         static final int INCONSISTENT_BEHAVIOR_BACKUP = 1 << 3; // b/475982332
         static final int INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT = 1 << 4; // b/513452568
         static final int INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY = 1 << 5; // b/523051709
+        static final int INCONSISTENT_BEHAVIOR_INITIALIZATION_IF_ELSE = 1 << 6; // b/475982344
         @IntDef(flag = true, prefix = "INCONSISTENT_BEHAVIOR_", value = {
                 INCONSISTENT_BEHAVIOR_OTHER_ACTIVITY,
                 INCONSISTENT_BEHAVIOR_ATTACHING_TOP,
@@ -1112,6 +1122,7 @@ final class ProcStateController {
                 INCONSISTENT_BEHAVIOR_BACKUP,
                 INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT,
                 INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY,
+                INCONSISTENT_BEHAVIOR_INITIALIZATION_IF_ELSE,
         })
         @Retention(RetentionPolicy.SOURCE)
         @interface InconsistentBehavior {}
