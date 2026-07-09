@@ -1073,4 +1073,36 @@ TEST_F(AssetManager2Test, MergeSortedBagsTest) {
   }
 }
 
+TEST_F(AssetManager2Test, ExpiredPackagesAreSafelySkipped) {
+  AssetManager2::ApkAssetsPtr local_assets =
+      ApkAssets::Load(GetTestDataPath() + "/basic/basic.apk");
+  ASSERT_NE(nullptr, local_assets);
+
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({local_assets});
+
+  // 1. Resolve and cache a bag resource BEFORE expiration
+  auto bag = assetmanager.GetBag(basic::R::array::integerArray1);
+  ASSERT_TRUE(bag.has_value());
+
+  // Release our only strong reference. Native ApkAssets is destroyed.
+  local_assets = nullptr;
+
+  // 2. Querying a resource name after expiration should fail safely (uncached)
+  auto name_res = assetmanager.GetResourceName(basic::R::string::test1);
+  ASSERT_FALSE(name_res.has_value());
+
+  // 3. Querying a resource value after expiration should fail safely (uncached)
+  auto value_res = assetmanager.GetResource(basic::R::string::test1);
+  ASSERT_FALSE(value_res.has_value());
+
+  // 4. Querying the PREVIOUSLY RESOLVED bag should succeed safely (cached, no UAF)
+  auto cached_bag_res = assetmanager.GetBag(basic::R::array::integerArray1);
+  ASSERT_TRUE(cached_bag_res.has_value());
+
+  // 5. Querying a NEW, UNRESOLVED bag after expiration should fail safely (uncached)
+  auto uncached_bag_res = assetmanager.GetBag(basic::R::style::Theme1);
+  ASSERT_FALSE(uncached_bag_res.has_value());
+}
+
 }  // namespace android

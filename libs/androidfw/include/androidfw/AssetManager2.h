@@ -80,6 +80,11 @@ struct FindEntryResult;
 
 // AssetManager2 is the main entry point for accessing assets and resources.
 // AssetManager2 provides caching of resources retrieved via the underlying ApkAssets.
+//
+// NOTE: This class is NOT internally thread-safe and must be externally
+// synchronized when accessed concurrently by multiple threads (e.g. via JNI
+// locking or external mutexes). Concurrent access without external
+// synchronization will cause data races and corrupt the internal state.
 class AssetManager2 {
   friend Theme;
 
