@@ -260,6 +260,21 @@ public class SystemUIDialogTest extends SysuiTestCase {
         assertThat(calledStop.get()).isTrue();
     }
 
+    @Test
+    public void shouldDismissOnShadeCollapse_defaultIsFalse() {
+        SystemUIDialog dialog = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                /* shouldAcsdDismissDialog */ true);
+        assertThat(dialog.shouldDismissOnShadeCollapse()).isFalse();
+    }
+
+    @Test
+    public void shouldDismissOnShadeCollapse_delegateTrue() {
+        when(mDelegate.shouldDismissOnShadeCollapse(ArgumentMatchers.any())).thenReturn(true);
+        SystemUIDialog dialog = mSystemUIDialogDotFactory.create(mDelegate, mContext,
+                /* shouldAcsdDismissDialog */ true);
+        assertThat(dialog.shouldDismissOnShadeCollapse()).isTrue();
+    }
+
     /** Regression test for b/386871258 */
     @Test
     @EnableFlags(Flags.FLAG_SELECTIVE_DIALOG_TASKBAR_STASH)
