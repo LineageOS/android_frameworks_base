@@ -19,8 +19,10 @@ package com.android.server.pm;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -43,6 +45,7 @@ import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
 import android.platform.test.annotations.Presubmit;
 import android.util.Pair;
+import android.util.SparseArray;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
@@ -101,7 +104,9 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     private MockitoSession mMockitoSession;
     private RegisteredAppStoreAllowlistConnector mConnector;
-    private Consumer<AllowlistResponse> mQueryCallback;
+    private final SparseArray<AllowlistManager> mAllowlistManagersForUsers = new SparseArray<>();
+    private final SparseArray<Consumer<AllowlistResponse>> mQueryCallbacksForUsers =
+            new SparseArray<>();
 
     @Before
     public void setup() {
@@ -124,12 +129,29 @@ public class RegisteredAppStoreAllowlistConnectorTest {
             return true;
         }).when(mHandler).post(any(Runnable.class));
 
-        doAnswer(invocation -> {
-            mQueryCallback = invocation.getArgument(2);
-            return null;
-        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
+        mAllowlistManagersForUsers.clear();
+        mQueryCallbacksForUsers.clear();
 
-        when(mContext.getSystemService(AllowlistManager.class)).thenReturn(mAllowlistManager);
+        doAnswer(invocation -> {
+            android.os.UserHandle user = invocation.getArgument(0);
+            if (user == null) {
+                return null;
+            }
+            int userId = user.getIdentifier();
+            Context userContext = mock(Context.class);
+            AllowlistManager allowlistManager = mock(AllowlistManager.class);
+            mAllowlistManagersForUsers.put(userId, allowlistManager);
+
+            doAnswer(queryInvocation -> {
+                Consumer<AllowlistResponse> callback = queryInvocation.getArgument(2);
+                mQueryCallbacksForUsers.put(userId, callback);
+                return null;
+            }).when(allowlistManager).queryAllowlist(any(), any(), any());
+
+            when(userContext.getSystemService(AllowlistManager.class)).thenReturn(allowlistManager);
+            return userContext;
+        }).when(mContext).createContextAsUser(any(), anyInt());
+
         mConnector = new RegisteredAppStoreAllowlistConnector(mContext, mHandler);
     }
 
@@ -142,25 +164,28 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     @Test
     public void testInitialize_allowlistManagerBecomesAvailable() {
-        when(mContext.getSystemService(AllowlistManager.class))
+        Context userContext = mock(Context.class);
+        doReturn(userContext).when(mContext).createContextAsUser(any(), anyInt());
+        when(userContext.getSystemService(AllowlistManager.class))
                 .thenReturn(null)
                 .thenReturn(mAllowlistManager);
 
         RegisteredAppStoreAllowlistConnector connector =
                 new RegisteredAppStoreAllowlistConnector(mContext, mHandler);
-        connector.initialize();
+        connector.initialize(new int[]{0});
         verify(mAllowlistManager, never()).addOnAllowlistChangedListener(any(), any(), any());
 
-        connector.initialize();
+        connector.initialize(new int[]{0});
         verify(mAllowlistManager).addOnAllowlistChangedListener(any(), any(), any());
     }
 
     @Test
     public void testInitialize_initialQuery_updatesAllowlistedStores() {
-        mConnector.initialize();
+        mConnector.initialize(new int[]{0});
 
-        verify(mAllowlistManager).addOnAllowlistChangedListener(any(), any(), any());
-        verify(mAllowlistManager).queryAllowlist(any(), any(), any());
+        AllowlistManager manager = mAllowlistManagersForUsers.get(0);
+        verify(manager).addOnAllowlistChangedListener(any(), any(), any());
+        verify(manager).queryAllowlist(any(), any(), any());
 
         // Supply AllowlistResponse. Package A has metadata, but Package C does not.
         setAllowlistedStores(
@@ -168,11 +193,11 @@ public class RegisteredAppStoreAllowlistConnectorTest {
                 createPkgWithMetadata(mPackageC, null, null));
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isTrue();
         assertThat(mConnector.isAllowlisted(
-                mPackageB.getPackageName(), mockSigningDetails(mPackageB))).isFalse();
+                mPackageB.getPackageName(), mockSigningDetails(mPackageB), 0)).isFalse();
         assertThat(mConnector.isAllowlisted(
-                mPackageC.getPackageName(), mockSigningDetails(mPackageC))).isFalse();
+                mPackageC.getPackageName(), mockSigningDetails(mPackageC), 0)).isFalse();
     }
 
     @Test
@@ -180,7 +205,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         setAllowlistedStores(createPkgWithMetadata(mPackageA, null, TEST_STORE_URL_A));
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isFalse();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
     }
 
     @Test
@@ -188,15 +213,20 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         setAllowlistedStores(createPkgWithMetadata(mPackageA, TEST_DEV_NAME_A, null));
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isFalse();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
     }
 
     @Test
     public void testInitialize_queryException_caught() {
-        doThrow(new RuntimeException("Test Exception"))
-                .when(mAllowlistManager).queryAllowlist(any(), any(), any());
+        // Initialize first to create the UserState and trigger the mock
+        mConnector.initialize(new int[]{0});
+        AllowlistManager manager = mAllowlistManagersForUsers.get(0);
 
-        mConnector.initialize();
+        doThrow(new RuntimeException("Test Exception"))
+                .when(manager).queryAllowlist(any(), any(), any());
+
+        // Re-query (mock callback won't be saved, but exception will be thrown and caught)
+        mConnector.onUserAdded(0);
     }
 
     @Test
@@ -204,15 +234,17 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         setAllowlistedStores();
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isFalse();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
     }
 
     @Test
     public void testConstructor_nullAllowlistManager() {
-        when(mContext.getSystemService(AllowlistManager.class)).thenReturn(null);
+        Context userContext = mock(Context.class);
+        doReturn(userContext).when(mContext).createContextAsUser(any(), anyInt());
+        when(userContext.getSystemService(AllowlistManager.class)).thenReturn(null);
         RegisteredAppStoreAllowlistConnector connector =
                 new RegisteredAppStoreAllowlistConnector(mContext, mHandler);
-        connector.initialize();
+        connector.initialize(new int[]{0});
         verify(mAllowlistManager, never()).addOnAllowlistChangedListener(any(), any(), any());
     }
 
@@ -221,9 +253,9 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         setAllowlistedStores(new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isTrue();
         PackageInstaller.RegisteredAppStoreInfo retrieved =
-                mConnector.getRegisteredAppStoreInfo(mPackageA.getPackageName());
+                mConnector.getRegisteredAppStoreInfo(mPackageA.getPackageName(), 0);
         assertThat(retrieved).isNotNull();
         assertThat(retrieved.getDeveloperName()).isEqualTo(TEST_DEV_NAME_A);
         assertThat(retrieved.getDeveloperUri().toString()).isEqualTo(TEST_STORE_URL_A);
@@ -231,8 +263,8 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         // Disallowlists and verify metadata is cleaned up.
         setAllowlistedStores();
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isFalse();
-        assertThat(mConnector.getRegisteredAppStoreInfo(mPackageA.getPackageName())).isNull();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
+        assertThat(mConnector.getRegisteredAppStoreInfo(mPackageA.getPackageName(), 0)).isNull();
     }
 
     @Test
@@ -251,7 +283,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     @Test
     public void testListener_allowlistAndDisallowlist_notifiesStatusChanged() {
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isFalse();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
 
         setAllowlistedStores();
 
@@ -261,13 +293,13 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         // Allowlists package.
         setAllowlistedStores(new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isTrue();
         assertThat(listener.hasNotification(mPackageA, true)).isTrue();
 
         // Disallowlists package.
         setAllowlistedStores();
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isFalse();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
         assertThat(listener.hasNotification(mPackageA, false)).isTrue();
     }
 
@@ -288,35 +320,36 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         ArgumentCaptor<Consumer<AllowlistRequest>> changeListenerCaptor =
                 ArgumentCaptor.forClass(Consumer.class);
 
-        mConnector.initialize();
+        mConnector.initialize(new int[]{0});
+        AllowlistManager manager = mAllowlistManagersForUsers.get(0);
 
-        verify(mAllowlistManager).addOnAllowlistChangedListener(
+        verify(manager).addOnAllowlistChangedListener(
                 any(), any(), changeListenerCaptor.capture());
-        verify(mAllowlistManager).queryAllowlist(
+        verify(manager).queryAllowlist(
                 any(), any(), any());
 
         setAllowlistedStores(new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isTrue();
         assertThat(mConnector.isAllowlisted(
-                mPackageB.getPackageName(), mockSigningDetails(mPackageB))).isFalse();
+                mPackageB.getPackageName(), mockSigningDetails(mPackageB), 0)).isFalse();
 
         TestListener listener = new TestListener();
         mConnector.addListener(listener, mExecutor);
 
         changeListenerCaptor.getValue().accept(
                 new AllowlistRequest(AllowlistManager.ALLOWLIST_ID_REGISTERED_STORE, new Bundle()));
-        verify(mAllowlistManager, times(2))
+        verify(manager, times(2))
                 .queryAllowlist(any(), any(), any());
         setAllowlistedStores(new RegisteredAppStoreRecord(
                 mPackageB, new PackageInstaller.RegisteredAppStoreInfo(
                         TEST_DEV_NAME_B, Uri.parse(TEST_STORE_URL_B))));
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isFalse();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
         assertThat(mConnector.isAllowlisted(
-                mPackageB.getPackageName(), mockSigningDetails(mPackageB))).isTrue();
+                mPackageB.getPackageName(), mockSigningDetails(mPackageB), 0)).isTrue();
 
         assertThat(listener.hasNotification(mPackageA, false)).isTrue();
         assertThat(listener.hasNotification(mPackageB, true)).isTrue();
@@ -343,10 +376,10 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         setAllowlistedStores(new RegisteredAppStoreRecord(nullCertPackage, mDefaultInfo));
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA))).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isTrue();
         SignedPackage newPkg = new SignedPackage(mPackageA.getPackageName(), new byte[]{9, 9, 9});
         assertThat(mConnector.isAllowlisted(
-                newPkg.getPackageName(), mockSigningDetails(newPkg))).isTrue();
+                newPkg.getPackageName(), mockSigningDetails(newPkg), 0)).isTrue();
     }
 
     @Test
@@ -358,7 +391,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
         assertThat(mConnector.isAllowlisted(
                 packageMismatched.getPackageName(),
-                mockSigningDetails(packageMismatched))).isFalse();
+                mockSigningDetails(packageMismatched), 0)).isFalse();
     }
 
     @Test
@@ -375,7 +408,8 @@ public class RegisteredAppStoreAllowlistConnectorTest {
                 null,
                 new Signature[]{signaturePast});
 
-        assertThat(mConnector.isAllowlisted(mPackageA.getPackageName(), signingDetails)).isTrue();
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), signingDetails, 0)).isTrue();
     }
 
     @Test
@@ -387,7 +421,30 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
         SigningDetails signingDetails = mockSigningDetails(mPackageA);
 
-        assertThat(mConnector.isAllowlisted(mPackageA.getPackageName(), signingDetails)).isFalse();
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), signingDetails, 0)).isFalse();
+    }
+
+    @Test
+    public void testMultiUser_allowlistsIndependent() {
+        mConnector.initialize(new int[]{0, 10});
+
+        // Set Package A for User 0
+        setAllowlistedStoresForUser(0, new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
+        // Set Package B for User 10
+        setAllowlistedStoresForUser(10, new RegisteredAppStoreRecord(mPackageB, mDefaultInfo));
+
+        // Verify User 0 has Package A, but not Package B
+        assertThat(mConnector.isAllowlisted(mPackageA.getPackageName(),
+                mockSigningDetails(mPackageA), 0)).isTrue();
+        assertThat(mConnector.isAllowlisted(mPackageB.getPackageName(),
+                mockSigningDetails(mPackageB), 0)).isFalse();
+
+        // Verify User 10 has Package B, but not Package A
+        assertThat(mConnector.isAllowlisted(mPackageA.getPackageName(),
+                mockSigningDetails(mPackageA), 10)).isFalse();
+        assertThat(mConnector.isAllowlisted(mPackageB.getPackageName(),
+                mockSigningDetails(mPackageB), 10)).isTrue();
     }
 
 
@@ -396,8 +453,10 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     private void setAllowlistedStores(SignedPackageWithMetadata... pkgs) {
-        if (mQueryCallback == null) {
-            mConnector.initialize();
+        Consumer<AllowlistResponse> callback = mQueryCallbacksForUsers.get(0);
+        if (callback == null) {
+            mConnector.initialize(new int[]{0});
+            callback = mQueryCallbacksForUsers.get(0);
         }
         ArrayList<SignedPackageWithMetadata> list = new ArrayList<>();
         if (pkgs != null) {
@@ -406,24 +465,34 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         Bundle bundle = new Bundle();
         bundle.putParcelableArrayList(
                 AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA, list);
-        mQueryCallback.accept(new AllowlistResponse(
+        callback.accept(new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, bundle));
+    }
+
+    private void setAllowlistedStoresForUser(int userId, RegisteredAppStoreRecord... records) {
+        Consumer<AllowlistResponse> callback = mQueryCallbacksForUsers.get(userId);
+        if (callback == null) {
+            mConnector.initialize(new int[]{userId});
+            callback = mQueryCallbacksForUsers.get(userId);
+        }
+        ArrayList<SignedPackageWithMetadata> list = new ArrayList<>();
+        if (records != null) {
+            for (RegisteredAppStoreRecord r : records) {
+                Uri devUri = r.getRegisteredAppStoreInfo().getDeveloperUri();
+                list.add(createPkgWithMetadata(r.getSignedPackage(),
+                        r.getRegisteredAppStoreInfo().getDeveloperName(),
+                        devUri != null ? devUri.toString() : null));
+            }
+        }
+        Bundle bundle = new Bundle();
+        bundle.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA, list);
+        callback.accept(new AllowlistResponse(
                 AllowlistManager.RESPONSE_STATUS_SUCCESS, bundle));
     }
 
     private void setAllowlistedStores(RegisteredAppStoreRecord... records) {
-        if (records == null || records.length == 0) {
-            setAllowlistedStores((SignedPackageWithMetadata[]) null);
-            return;
-        }
-        SignedPackageWithMetadata[] pkgs = new SignedPackageWithMetadata[records.length];
-        for (int i = 0; i < records.length; i++) {
-            RegisteredAppStoreRecord r = records[i];
-            pkgs[i] = createPkgWithMetadata(r.getSignedPackage(),
-                    r.getRegisteredAppStoreInfo().getDeveloperName(),
-                    r.getRegisteredAppStoreInfo().getDeveloperUri() != null
-                            ? r.getRegisteredAppStoreInfo().getDeveloperUri().toString() : null);
-        }
-        setAllowlistedStores(pkgs);
+        setAllowlistedStoresForUser(0, records);
     }
 
     private SigningDetails mockSigningDetails(SignedPackage pkg) {
@@ -455,7 +524,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
         @Override
         public synchronized void onAllowlistStatusChanged(
-                @NonNull SignedPackage signedPackage, boolean allowlisted) {
+                @NonNull SignedPackage signedPackage, int userId, boolean allowlisted) {
             mNotifications.add(new Pair<>(signedPackage, allowlisted));
         }
 

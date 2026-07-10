@@ -22,7 +22,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spy;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -45,7 +44,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.UserHandle;
-import android.os.UserManager;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistResponse;
 import android.permission.flags.Flags;
@@ -90,9 +88,6 @@ public class RegisteredAppStoreControllerTest {
 
     @Mock
     private RoleManager mRoleManager;
-
-    @Mock
-    private UserManager mUserManager;
 
     private RegisteredAppStoreAllowlistConnector mConnector;
 
@@ -146,10 +141,11 @@ public class RegisteredAppStoreControllerTest {
         }).when(mHandler).post(any(Runnable.class));
 
         when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
-        when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
 
         AllowlistManager allowlistManager = mock(AllowlistManager.class);
-        when(mContext.getSystemService(AllowlistManager.class)).thenReturn(allowlistManager);
+        Context userContext = mock(Context.class);
+        when(mContext.createContextAsUser(any(), anyInt())).thenReturn(userContext);
+        when(userContext.getSystemService(AllowlistManager.class)).thenReturn(allowlistManager);
 
         Bundle metadataBundle = new Bundle();
         metadataBundle.putString(
@@ -174,12 +170,6 @@ public class RegisteredAppStoreControllerTest {
         }).when(allowlistManager).queryAllowlist(any(), any(), any());
 
         mConnector = spy(new RegisteredAppStoreAllowlistConnector(mContext, mHandler));
-
-        // Mock users on device.
-        List<UserHandle> users = new ArrayList<>();
-        users.add(mUserHandle0);
-        users.add(mUserHandle10);
-        when(mUserManager.getUserHandles(anyBoolean())).thenReturn(users);
 
         // Setup Computer snapshot to return valid SignedPackage information for mock packages.
         setupMockPackageInfo(ALLOWED_PACKAGE_NAME, ALLOWLISTED_CERT_DIGEST);
@@ -225,17 +215,17 @@ public class RegisteredAppStoreControllerTest {
     public void testPublicConstructor() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
     }
 
     @Test
     public void testInitialize_addsListenerAndInitializesConnector() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
 
         verify(mConnector).addListener(any(), any());
-        verify(mConnector).initialize();
+        verify(mConnector).initialize(eq(new int[]{0, 10}));
     }
 
     @Test
@@ -243,46 +233,46 @@ public class RegisteredAppStoreControllerTest {
         ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
 
         verify(mConnector, never()).addListener(any(), any());
-        verify(mConnector, never()).initialize();
+        verify(mConnector, never()).initialize(any());
     }
 
     @Test
     public void testGetRegisteredAppStoreInfo() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        mConnector.initialize();
+        mConnector.initialize(new int[]{0, 10});
 
         PackageInstaller.RegisteredAppStoreInfo info =
-                controller.getRegisteredAppStoreInfo(ALLOWED_PACKAGE_NAME);
+                controller.getRegisteredAppStoreInfo(ALLOWED_PACKAGE_NAME, 0);
         assertThat(info).isNotNull();
         assertThat(info.getDeveloperName()).isEqualTo(mDefaultInfo.getDeveloperName());
         assertThat(info.getDeveloperUri()).isEqualTo(mDefaultInfo.getDeveloperUri());
 
-        assertThat(controller.getRegisteredAppStoreInfo(DISALLOWED_PACKAGE_NAME)).isNull();
+        assertThat(controller.getRegisteredAppStoreInfo(DISALLOWED_PACKAGE_NAME, 0)).isNull();
     }
 
     @Test
     public void testIsPackageAllowlisted_validLineage_returnsTrue() throws Exception {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        mConnector.initialize();
+        mConnector.initialize(new int[]{0, 10});
 
         // Verify that the package is allowlisted!
         assertThat(controller.isPackageAllowlisted(
-                ALLOWED_PACKAGE_NAME, mockSigningDetails(mAllowedPackage))).isTrue();
+                ALLOWED_PACKAGE_NAME, mockSigningDetails(mAllowedPackage), 0)).isTrue();
     }
 
     @Test
     public void testIsPackageAllowlisted_invalidLineage_returnsFalse() throws Exception {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        mConnector.initialize();
+        mConnector.initialize(new int[]{0, 10});
 
         assertThat(controller.isPackageAllowlisted(
-                ALLOWED_PACKAGE_NAME, mockSigningDetails(mDisallowedPackage))).isFalse();
+                ALLOWED_PACKAGE_NAME, mockSigningDetails(mDisallowedPackage), 0)).isFalse();
     }
 
     @Test
@@ -304,7 +294,7 @@ public class RegisteredAppStoreControllerTest {
 
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
 
         verify(mConnector).addListener(any(), any());
 
@@ -375,7 +365,7 @@ public class RegisteredAppStoreControllerTest {
 
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
 
         verify(mConnector).addListener(any(), any());
 
@@ -391,12 +381,12 @@ public class RegisteredAppStoreControllerTest {
     }
 
     @Test
-    public void testSyncAllowlistWithRoles_nullManagers_skipsSync() {
-        when(mContext.getSystemService(UserManager.class)).thenReturn(null);
+    public void testSyncAllowlistWithRoles_nullRoleManager_skipsSync() {
+        when(mContext.getSystemService(RoleManager.class)).thenReturn(null);
 
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
 
         verify(mConnector).addListener(any(), any());
 
@@ -408,7 +398,7 @@ public class RegisteredAppStoreControllerTest {
             throws Exception {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
 
         InstallRequest request = mock(InstallRequest.class);
         AndroidPackage pkg = mock(AndroidPackage.class);
@@ -423,7 +413,7 @@ public class RegisteredAppStoreControllerTest {
         when(packageState.getSigningDetails()).thenReturn(signingDetails);
         when(request.getScannedPackageSetting()).thenReturn(packageState);
         when(request.getNewUsers()).thenReturn(new int[]{0});
-        doReturn(true).when(mConnector).isAllowlisted(eq(ALLOWED_PACKAGE_NAME), any());
+        doReturn(true).when(mConnector).isAllowlisted(eq(ALLOWED_PACKAGE_NAME), any(), eq(0));
 
         ArgumentCaptor<Consumer<Boolean>> consumerCaptor = ArgumentCaptor.forClass(Consumer.class);
         AtomicBoolean callbackRun = new AtomicBoolean(false);
@@ -445,7 +435,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         doAnswer(invocation -> {
@@ -454,7 +444,8 @@ public class RegisteredAppStoreControllerTest {
             return null;
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
 
         verify(mRoleManager).addRoleHolderAsUser(
                 eq(RoleManager.ROLE_REGISTERED_APP_STORE),
@@ -485,14 +476,14 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // Setup currently installed package with signature MISMATCHED_CERT_DIGEST (different from
         // mAllowedPackage signature ALLOWLISTED_CERT_DIGEST) to mimic signature mismatch.
         setupMockPackageInfo(ALLOWED_PACKAGE_NAME, MISMATCHED_CERT_DIGEST);
 
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
 
         verify(mRoleManager, never()).addRoleHolderAsUser(
                 any(), any(), anyInt(), any(), any(), any());
@@ -505,7 +496,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         AndroidPackageInternal pkg = mock(AndroidPackageInternal.class);
@@ -516,7 +507,7 @@ public class RegisteredAppStoreControllerTest {
         when(packageState.getSigningDetails()).thenReturn(signingDetails);
         when(mComputer.getPackageStateInternal(eq(ALLOWED_PACKAGE_NAME))).thenReturn(packageState);
 
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
 
         verify(mRoleManager, never()).addRoleHolderAsUser(
                 any(), any(), anyInt(), any(), any(), any());
@@ -529,7 +520,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         PackageStateInternal packageState = mComputer.getPackageStateInternal(
@@ -548,7 +539,8 @@ public class RegisteredAppStoreControllerTest {
             return null;
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
 
         verify(mRoleManager).addRoleHolderAsUser(
                 eq(RoleManager.ROLE_REGISTERED_APP_STORE),
@@ -573,7 +565,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         List<String> holders0 = new ArrayList<>();
@@ -591,7 +583,7 @@ public class RegisteredAppStoreControllerTest {
             return null;
         }).when(mRoleManager).removeRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, false);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
 
         verify(mRoleManager).removeRoleHolderAsUser(
                 eq(RoleManager.ROLE_REGISTERED_APP_STORE),
@@ -622,7 +614,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // Setup currently installed package with signature MISMATCHED_CERT_DIGEST (different from
@@ -635,7 +627,7 @@ public class RegisteredAppStoreControllerTest {
                 RoleManager.ROLE_REGISTERED_APP_STORE, mUserHandle0))
                 .thenReturn(holders0);
 
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, false);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
 
         verify(mRoleManager, never()).removeRoleHolderAsUser(
                 any(),
@@ -650,7 +642,7 @@ public class RegisteredAppStoreControllerTest {
     public void testStatusGetters_initialState_returnsFalse() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
 
         // Before any allowlist updates or role changes occur, status getters must report false.
         assertThat(controller.isRegisteredAppStoreGainedStatus(
@@ -665,7 +657,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // Simulate a role grant failure from RoleManager.
@@ -677,7 +669,7 @@ public class RegisteredAppStoreControllerTest {
 
         // When allowlist update triggers a role grant attempt that fails, status should
         // remain false.
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
         assertThat(controller.isRegisteredAppStoreGainedStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
         assertThat(controller.isRegisteredAppStoreLostStatus(
@@ -690,7 +682,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // Simulate a successful role grant from RoleManager.
@@ -702,7 +694,7 @@ public class RegisteredAppStoreControllerTest {
 
         // When a package successfully gains the role due to allowlist update, gained status
         // becomes true.
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
         assertThat(controller.isRegisteredAppStoreGainedStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
         assertThat(controller.isRegisteredAppStoreLostStatus(
@@ -715,7 +707,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // First, grant the role successfully so the package is tracked in gained status.
@@ -724,7 +716,7 @@ public class RegisteredAppStoreControllerTest {
             consumer.accept(true);
             return null;
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
         assertThat(controller.isRegisteredAppStoreGainedStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
 
@@ -744,7 +736,7 @@ public class RegisteredAppStoreControllerTest {
 
         // When revocation succeeds, gained status is cleared, and since it was previously gained,
         // lost status is not added (no net change).
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, false);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
         assertThat(controller.isRegisteredAppStoreLostStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
         assertThat(controller.isRegisteredAppStoreGainedStatus(
@@ -757,7 +749,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // Simulate that the package holds the role initially (without gaining it in this session).
@@ -775,7 +767,7 @@ public class RegisteredAppStoreControllerTest {
         }).when(mRoleManager).removeRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
         // When a package holding the role loses it, lost status becomes true.
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, false);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
         assertThat(controller.isRegisteredAppStoreLostStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
         assertThat(controller.isRegisteredAppStoreGainedStatus(
@@ -788,7 +780,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // Simulate that the package holds the role initially.
@@ -812,7 +804,7 @@ public class RegisteredAppStoreControllerTest {
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
         // 1. Package loses role -> lost status is true.
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, false);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
         assertThat(controller.isRegisteredAppStoreLostStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
 
@@ -823,7 +815,7 @@ public class RegisteredAppStoreControllerTest {
                 .thenReturn(holders);
 
         // 2. Package gains role back -> no net change, both statuses become false.
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
         assertThat(controller.isRegisteredAppStoreLostStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
         assertThat(controller.isRegisteredAppStoreGainedStatus(
@@ -836,7 +828,7 @@ public class RegisteredAppStoreControllerTest {
                 ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize();
+        controller.initialize(new int[]{0, 10});
         verify(mConnector).addListener(listenerCaptor.capture(), any());
 
         // Setup: Package holds role on User 0 but NOT User 10.
@@ -865,7 +857,8 @@ public class RegisteredAppStoreControllerTest {
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
 
         // 1. Package loses role -> lost status is true for User 0, false for User 10.
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, false);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, false);
         assertThat(controller.isRegisteredAppStoreLostStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
         assertThat(controller.isRegisteredAppStoreLostStatus(
@@ -875,7 +868,8 @@ public class RegisteredAppStoreControllerTest {
         holders0.clear();
 
         // 2. Package gains role back on both users.
-        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
 
         // For User 0: gained status cancels out with lost status -> both false.
         assertThat(controller.isRegisteredAppStoreLostStatus(
@@ -888,6 +882,40 @@ public class RegisteredAppStoreControllerTest {
                 ALLOWED_PACKAGE_NAME, mUserHandle10.getIdentifier())).isFalse();
         assertThat(controller.isRegisteredAppStoreGainedStatus(
                 ALLOWED_PACKAGE_NAME, mUserHandle10.getIdentifier())).isTrue();
+    }
+
+    @Test
+    public void testOnUserAdded_flagDisabled_returnsEarly() {
+        ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.onUserAdded(10);
+        verify(mConnector, never()).onUserAdded(anyInt());
+    }
+
+    @Test
+    public void testOnUserRemoved_flagDisabled_returnsEarly() {
+        ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.onUserRemoved(10);
+        verify(mConnector, never()).onUserRemoved(anyInt());
+    }
+
+    @Test
+    public void testOnUserAdded_flagEnabled_notifiesConnector() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.onUserAdded(10);
+        verify(mConnector).onUserAdded(10);
+    }
+
+    @Test
+    public void testOnUserRemoved_flagEnabled_notifiesConnectorAndClearsState() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.onUserRemoved(10);
+        verify(mConnector).onUserRemoved(10);
     }
 
     private SigningDetails mockSigningDetails(SignedPackage pkg) {
