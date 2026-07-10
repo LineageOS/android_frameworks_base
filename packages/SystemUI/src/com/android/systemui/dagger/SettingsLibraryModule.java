@@ -22,7 +22,6 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Process;
 import android.os.UserHandle;
-import android.util.Log;
 
 import com.android.settingslib.bluetooth.HearingAidDeviceManager;
 import com.android.settingslib.bluetooth.LocalBluetoothManager;
