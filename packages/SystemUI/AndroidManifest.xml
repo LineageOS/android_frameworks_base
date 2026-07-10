@@ -801,11 +801,10 @@
             android:name=".screencapture.ui.ShareScreenActivity"
             android:label="@string/screen_share_a11y_announcement"
             android:showForAllUsers="true"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.SystemUI.ShareScreenTranslucent"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:excludeFromRecents="true"
-            android:visibleToInstantApps="true"/>
+            android:excludeFromRecents="true"/>
 
         <activity
             android:name=".mediaprojection.appselector.MediaProjectionAppSelectorActivity"
