@@ -149,6 +149,7 @@ public final class NotificationAttentionHelper {
     static final int MUTE_REASON_OTHER_INSISTENT_PLAYING = 1 << 13;
     static final int MUTE_REASON_SUPPRESSED_BUBBLE = 1 << 14;
     static final int MUTE_REASON_COOLDOWN = 1 << 15;
+    static final int MUTE_REASON_AGENT_TASK = 1 << 16;
 
     @IntDef(prefix = { "MUTE_REASON_" }, value = {
         MUTE_REASON_NOT_MUTED,
@@ -163,6 +164,7 @@ public final class NotificationAttentionHelper {
         MUTE_REASON_OTHER_INSISTENT_PLAYING,
         MUTE_REASON_SUPPRESSED_BUBBLE,
         MUTE_REASON_COOLDOWN,
+        MUTE_REASON_AGENT_TASK,
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface MuteReason {}
@@ -857,6 +859,12 @@ public final class NotificationAttentionHelper {
             if (notification.isSilent()) {
                 return MUTE_REASON_FLAG_SILENT;
             }
+        }
+
+        // Suppressed because agent task requested hiding visual alerts
+        if (android.app.Flags.statusBarAgentIcon() && (signals.mAgentInteractionFlags
+                & Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS) != 0) {
+            return MUTE_REASON_AGENT_TASK;
         }
 
         // Suppressed for being too recently noisy
@@ -1578,10 +1586,16 @@ public final class NotificationAttentionHelper {
     public static class Signals {
         private final boolean isCurrentProfile;
         private final int listenerHints;
+        private final int mAgentInteractionFlags;
 
         public Signals(boolean isCurrentProfile, int listenerHints) {
+            this(isCurrentProfile, listenerHints, 0);
+        }
+
+        public Signals(boolean isCurrentProfile, int listenerHints, int agentInteractionFlags) {
             this.isCurrentProfile = isCurrentProfile;
             this.listenerHints = listenerHints;
+            this.mAgentInteractionFlags = agentInteractionFlags;
         }
     }
 

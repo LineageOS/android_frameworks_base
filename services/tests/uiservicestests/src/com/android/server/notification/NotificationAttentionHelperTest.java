@@ -741,6 +741,24 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testAgentTaskMuteVisualAlerts_mutesAttention() throws Exception {
+        NotificationRecord r = getBuzzyNotification();
+        NotificationAttentionHelper.Signals signals = new NotificationAttentionHelper.Signals(
+                true, // isCurrentProfile
+                0,    // listenerHints
+                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS // agentInteractionFlags
+        );
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, signals);
+
+        // Verify it is muted
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
+        verifyNeverVibrate();
+        verifyNeverBeep();
+    }
+
+    @Test
     public void testMuteAccessibilityWhenInLockTaskMode() throws Exception {
         when(mActivityTaskManager.isInLockTaskMode()).thenReturn(true);
         NotificationRecord r = getBeepyNotification();

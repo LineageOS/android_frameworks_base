@@ -11658,9 +11658,7 @@ public class NotificationManagerService extends SystemService {
                         }
 
                         buzzBeepBlinkLoggingCode = mAttentionHelper.buzzBeepBlinkLocked(r,
-                                new NotificationAttentionHelper.Signals(
-                                        mUserProfiles.isCurrentProfile(r.getUserId()),
-                                        mListenerHints));
+                                createAttentionSignals(r));
                     }
 
                     if (notification.getSmallIcon() != null) {
@@ -12246,9 +12244,7 @@ public class NotificationManagerService extends SystemService {
 
                 mAttentionHelper.buzzBeepBlinkLocked(
                         record,
-                        new NotificationAttentionHelper.Signals(
-                                mUserProfiles.isCurrentProfile(record.getUserId()),
-                                mListenerHints));
+                        createAttentionSignals(record));
 
                 // Log alert after change in intercepted state to Zen Log as well
                 ZenLog.traceAlertOnUpdatedIntercept(record);
@@ -12260,14 +12256,27 @@ public class NotificationManagerService extends SystemService {
                     record.isNewEnoughForAlerting(System.currentTimeMillis())) {
                 mAttentionHelper.evaluateLateCallLightLocked(
                         record,
-                        new NotificationAttentionHelper.Signals(
-                                mUserProfiles.isCurrentProfile(record.getUserId()),
-                                mListenerHints));
+                        createAttentionSignals(record));
             }
         }
         if (changed) {
             mHandler.scheduleSendRankingUpdate();
         }
+    }
+
+    private NotificationAttentionHelper.Signals createAttentionSignals(NotificationRecord r) {
+        int agentFlags = 0;
+        if (android.app.Flags.statusBarAgentIcon()
+                && mStatusBar != null
+                && mStatusBar.canSetAgentTask(
+                        r.getSbn().getPackageName(),
+                        r.getSbn().getNormalizedUserId())) {
+            agentFlags = r.getNotification().getAgentInteractionFlags();
+        }
+        return new NotificationAttentionHelper.Signals(
+                mUserProfiles.isCurrentProfile(r.getUserId()),
+                mListenerHints,
+                agentFlags);
     }
 
     void handleRankingSort() {
