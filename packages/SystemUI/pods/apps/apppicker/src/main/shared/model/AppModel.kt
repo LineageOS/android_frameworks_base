@@ -16,4 +16,11 @@
 
 package com.android.systemui.apps.apppicker.shared.model
 
-data class AppModel(val componentName: ComponentName, val label: String, val hasShortcuts: Boolean)
+import android.content.pm.LauncherActivityInfo
+
+data class AppModel(
+    val componentName: ComponentName,
+    val label: String,
+    val hasShortcuts: Boolean,
+    val launcherActivityInfo: LauncherActivityInfo,
+)

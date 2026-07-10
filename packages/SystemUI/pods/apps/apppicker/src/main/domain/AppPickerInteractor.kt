@@ -110,10 +110,15 @@ constructor(private val appDataInteractor: AppDataInteractor, @Application scope
             componentName = cn,
             label = loadLabel(this.launcherActivityInfo)?.toString() ?: "",
             hasShortcuts = hasShortcuts,
+            launcherActivityInfo = this.launcherActivityInfo,
         )
     }
 
     private fun SharedAppShortcutModel.toAppPickerShortcutModel(): AppShortcutModel {
-        return AppShortcutModel(shortcutId = this.shortcutId, label = this.label?.toString())
+        return AppShortcutModel(
+            shortcutId = this.shortcutId,
+            label = this.label?.toString(),
+            shortcutInfo = this.shortcutInfo,
+        )
     }
 }

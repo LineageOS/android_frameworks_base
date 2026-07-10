@@ -16,6 +16,10 @@
 
 package com.android.systemui.apps.apppicker.shared.model
 
-import android.graphics.drawable.Drawable
+import android.content.pm.ShortcutInfo
 
-data class AppShortcutModel(val shortcutId: String, val label: String?, val icon: Drawable? = null)
+data class AppShortcutModel(
+    val shortcutId: String,
+    val label: String?,
+    val shortcutInfo: ShortcutInfo,
+)

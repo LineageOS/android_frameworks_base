@@ -17,12 +17,44 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.apps.apppicker_main",
     defaults: ["sysui_main"],
+    use_resource_processor: true,
+    manifest: "AndroidManifest.xml",
+    visibility: [
+        "//frameworks/base/packages/SystemUI",
+    ],
     static_libs: [
         // go/keep-sorted start
+        "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
+        "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
+        "SystemUI-res",
+        "SystemUILogLib",
         "SystemUISharedLib",
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.material_material-icons-extended",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigation_navigation-common",
+        "androidx.navigation_navigation-compose",
+        "androidx.navigation_navigation-runtime",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
         "com.android.systemui.apps.data_api",
         "com.android.systemui.apps_api",
         "com.android.systemui.lifecycle_api",
@@ -32,11 +64,20 @@ java_library {
     ],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.apps.apppicker_dagger",
     defaults: ["sysui_dagger"],
+    manifest: "AndroidManifest.xml",
     static_libs: [
+        // go/keep-sorted start
+        "androidx.activity_activity",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
         "com.android.systemui.apps.apppicker_main",
+        // go/keep-sorted end
     ],
 }
 

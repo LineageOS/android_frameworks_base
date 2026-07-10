@@ -16,6 +16,7 @@
 
 package com.android.systemui.apps.apppicker.ui.viewmodel
 
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Drawable
 import com.android.systemui.apps.apppicker.domain.AppPickerInteractor
@@ -44,6 +45,10 @@ constructor(
 
     suspend fun loadShortcutIcon(shortcutInfo: ShortcutInfo): Drawable? {
         return interactor.loadShortcutIcon(shortcutInfo)
+    }
+
+    suspend fun loadAppIcon(launcherActivityInfo: LauncherActivityInfo): Drawable? {
+        return interactor.loadAppIcon(launcherActivityInfo)
     }
 
     @AssistedFactory
