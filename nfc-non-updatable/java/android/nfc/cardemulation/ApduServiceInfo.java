@@ -250,9 +250,17 @@ public final class ApduServiceInfo implements Parcelable {
         this.mRequiresDeviceUnlock = requiresUnlock;
         this.mRequiresDeviceScreenOn = requiresScreenOn;
         for (AidGroup aidGroup : staticAidGroups) {
+            if (this.mStaticAidGroups.containsKey(aidGroup.getCategory())) {
+                throw new IllegalArgumentException("Duplicate static AID group category: "
+                        + aidGroup.getCategory());
+            }
             this.mStaticAidGroups.put(aidGroup.getCategory(), aidGroup);
         }
         for (AidGroup aidGroup : dynamicAidGroups) {
+            if (this.mDynamicAidGroups.containsKey(aidGroup.getCategory())) {
+                throw new IllegalArgumentException("Duplicate dynamic AID group category: "
+                        + aidGroup.getCategory());
+            }
             this.mDynamicAidGroups.put(aidGroup.getCategory(), aidGroup);
         }
         this.mBannerResourceId = bannerResource;
