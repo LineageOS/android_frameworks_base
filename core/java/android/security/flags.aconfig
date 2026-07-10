@@ -148,14 +148,6 @@ flag {
 }
 
 flag {
-    name: "talisman_service_api"
-    namespace: "cross_device_authentication"
-    description: "Enable the Talisman service API."
-    bug: "433283951"
-    is_exported: true
-}
-
-flag {
     name: "enable_service_side_credential_type_cache"
     namespace: "security"
     description: "Enable credential type cache in LockSettingsService"
