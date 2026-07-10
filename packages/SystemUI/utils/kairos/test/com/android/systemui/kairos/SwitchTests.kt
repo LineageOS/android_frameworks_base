@@ -325,4 +325,38 @@ class SwitchTests {
             results,
         )
     }
+
+    @Test
+    fun switchEvents_reactivation() = kairosTest { network ->
+        var eventsActiveCount = 0
+        val active = MutableState(false)
+
+        activateSpec(network) {
+            val events =
+                events<Unit> {
+                    eventsActiveCount++
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        // no-op
+                    }
+                }
+            val switched = active.map { if (it) events else emptyEvents }.switchEvents()
+            switched.observeSync {}
+        }
+        runCurrent()
+        assertEquals(0, eventsActiveCount)
+
+        active.setValue(true)
+        runCurrent()
+        assertEquals(1, eventsActiveCount)
+
+        active.setValue(false)
+        runCurrent()
+        assertEquals(1, eventsActiveCount)
+
+        active.setValue(true)
+        runCurrent()
+        assertEquals(2, eventsActiveCount)
+    }
 }
