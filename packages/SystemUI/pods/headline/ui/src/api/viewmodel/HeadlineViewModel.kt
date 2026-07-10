@@ -27,6 +27,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
@@ -81,27 +82,45 @@ public sealed interface HeadlineItemContent {
         ) : TextBasedContent
     }
 
-    public data class IconItem(val icon: Icon) : HeadlineItemContent
+    sealed interface IconBasedContent : HeadlineItemContent {
+        val iconBackgroundModel: HeadlineIconBackgroundModel
 
-    public data class ClippedIconItem(val icon: Icon) : HeadlineItemContent
+        public data class IconItem(
+            val icon: Icon,
+            override val iconBackgroundModel: HeadlineIconBackgroundModel =
+                HeadlineIconBackgroundModel.Default,
+        ) : IconBasedContent
 
-    public data class DrawableItem(
-        val drawable: Drawable,
-        val contentDescription: ContentDescription,
-    ) : HeadlineItemContent
+        public data class ClippedIconItem(
+            val icon: Icon,
+            override val iconBackgroundModel: HeadlineIconBackgroundModel =
+                HeadlineIconBackgroundModel.Default,
+        ) : IconBasedContent
 
-    public data class ImageViewItem(
-        val iconKey: String,
-        val contentDescription: ContentDescription,
-    ) : HeadlineItemContent
+        public data class DrawableItem(
+            val drawable: Drawable,
+            val contentDescription: ContentDescription,
+            override val iconBackgroundModel: HeadlineIconBackgroundModel =
+                HeadlineIconBackgroundModel.Default,
+        ) : IconBasedContent
 
-    public data class AnimatedIconItem(
-        @RawRes val playingRes: Int,
-        @RawRes val inRes: Int,
-        @RawRes val outRes: Int,
-        @DrawableRes val idleRes: Int,
-        val isPlaying: Boolean,
-    ) : HeadlineItemContent
+        public data class ImageViewItem(
+            val iconKey: String,
+            val contentDescription: ContentDescription,
+            override val iconBackgroundModel: HeadlineIconBackgroundModel =
+                HeadlineIconBackgroundModel.Default,
+        ) : IconBasedContent
+
+        public data class AnimatedIconItem(
+            @RawRes val playingRes: Int,
+            @RawRes val inRes: Int,
+            @RawRes val outRes: Int,
+            @DrawableRes val idleRes: Int,
+            val isPlaying: Boolean,
+            override val iconBackgroundModel: HeadlineIconBackgroundModel =
+                HeadlineIconBackgroundModel.Default,
+        ) : IconBasedContent
+    }
 }
 
 sealed interface HeadlineItemKey {
