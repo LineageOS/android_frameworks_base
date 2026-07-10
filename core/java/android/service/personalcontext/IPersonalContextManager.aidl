@@ -118,4 +118,11 @@ interface IPersonalContextManager {
             in ComponentName componentName,
             int understanderType,
             boolean enabled);
+
+    int getPersonalContextModeEnabledDefault(in PersonalContextManagerMetadata metadata);
+
+    @EnforcePermission("PERSONAL_CONTEXT_WRITE_SETTINGS")
+    void setPersonalContextModeEnabledDefault(
+            in PersonalContextManagerMetadata metadata,
+            int value);
 }

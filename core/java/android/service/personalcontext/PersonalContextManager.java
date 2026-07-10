@@ -30,6 +30,7 @@ import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.content.ComponentName;
 import android.content.Context;
@@ -652,5 +653,47 @@ public final class PersonalContextManager {
         intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT, componentName);
         intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE, understanderType);
         return intent;
+    }
+
+    /**
+     * Returns the personal context mode enabled default setting value.
+     *
+     * <p>This default is used to determine if personal context is enabled for an app when the
+     * app's personal context mode is unset (i.e. neither explicitly enabled nor disabled by the
+     * user).
+     *
+     * <p>This method is used by CTS tests to verify the current default value.
+     *
+     * @return 0 if disabled by default, 1 if enabled by default, or -1 if the default is unset.
+     */
+    @TestApi
+    public int getPersonalContextModeEnabledDefault() {
+        try {
+            return mService.getPersonalContextModeEnabledDefault(mMetadata);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the personal context mode enabled default setting value.
+     *
+     * <p>This default is used to determine if personal context is enabled for an app when the
+     * app's personal context mode is unset (i.e. neither explicitly enabled nor disabled by the
+     * user).
+     *
+     * <p>CTS tests can use this method to override the default value to verify system behavior
+     * when personal context is enabled, disabled, or not set by default.
+     *
+     * @param value 0 to disable by default, 1 to enable by default, or -1 to unset the default.
+     */
+    @TestApi
+    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
+    public void setPersonalContextModeEnabledDefault(int value) {
+        try {
+            mService.setPersonalContextModeEnabledDefault(mMetadata, value);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 }

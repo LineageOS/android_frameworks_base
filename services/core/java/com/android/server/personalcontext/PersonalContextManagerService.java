@@ -981,6 +981,30 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
+    private int getPersonalContextModeEnabledDefault(@UserIdInt int userId) {
+        return Settings.Secure.getIntForUser(
+                getContext().getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                -1,
+                userId);
+    }
+
+    private void setPersonalContextModeEnabledDefault(int value, @UserIdInt int userId) {
+        if (value == -1) {
+            Settings.Secure.putStringForUser(
+                    getContext().getContentResolver(),
+                    Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                    null,
+                    userId);
+        } else {
+            Settings.Secure.putIntForUser(
+                    getContext().getContentResolver(),
+                    Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                    value,
+                    userId);
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private void sendPersonalContextModeChangedBroadcasts(
             String packageName, @UserIdInt int userId) {
@@ -1926,6 +1950,47 @@ public class PersonalContextManagerService extends SystemService {
 
         @RequiresNoPermission
         @Override
+        public int getPersonalContextModeEnabledDefault(
+                PersonalContextManagerMetadata metadata) {
+            if (Flags.serviceExecutor()) {
+                return executeServiceImplementationForResult(
+                        metadata,
+                        /* permissionCheck= */ null,
+                        (callingUid, service) ->
+                                service.getPersonalContextModeEnabledDefault(metadata.getUserId()));
+            } else {
+                verifyMetadata(metadata);
+                return Binder.withCleanCallingIdentity(
+                        () -> getService().getPersonalContextModeEnabledDefault(
+                                metadata.getUserId()));
+            }
+        }
+
+        @SuppressWarnings("MissingEnforcePermissionHelper")
+        @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
+        @Override
+        public void setPersonalContextModeEnabledDefault(
+                PersonalContextManagerMetadata metadata, int value) {
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        metadata,
+                        this::setPersonalContextModeEnabledDefault_enforcePermission,
+                        (callingUid, service) ->
+                                service.setPersonalContextModeEnabledDefault(
+                                        value, metadata.getUserId()));
+            } else {
+                if (enforcePermissions(metadata.getUserId())) {
+                    setPersonalContextModeEnabledDefault_enforcePermission();
+                }
+                verifyMetadata(metadata);
+                Binder.withCleanCallingIdentity(
+                        () -> getService().setPersonalContextModeEnabledDefault(
+                                value, metadata.getUserId()));
+            }
+        }
+
+        @RequiresNoPermission
+        @Override
         public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
                 @Nullable FileDescriptor err, @NonNull String[] args,
                 @Nullable ShellCallback callback, @NonNull ResultReceiver resultReceiver)
@@ -1942,13 +2007,15 @@ public class PersonalContextManagerService extends SystemService {
                 }
 
                 final PrintWriter pw = getOutPrintWriter();
+
+                final int callingUid = Binder.getCallingUid();
+                if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
+                    pw.println("Error: must be root or shell to use this command");
+                    return -1;
+                }
+
                 switch (cmd) {
                     case "set-test-mode" -> {
-                        final int callingUid = Binder.getCallingUid();
-                        if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
-                            pw.println("Error: must be root or shell to use this command");
-                            return -1;
-                        }
                         final String mode = getNextArgRequired();
 
                         final int operatingMode;
@@ -1964,15 +2031,20 @@ public class PersonalContextManagerService extends SystemService {
                         getService().updateOperatingMode(operatingMode);
                         return 0;
                     }
+                    case "get-test-mode" -> {
+                        final int operatingMode = getService().mCurrentOperatingMode;
+                        if (operatingMode == PersonalContextManager.OPERATING_MODE_TEST) {
+                            pw.println("enabled");
+                        } else if (operatingMode == PersonalContextManager.OPERATING_MODE_DEFAULT) {
+                            pw.println("disabled");
+                        } else {
+                            pw.println("unknown");
+                        }
+                        return 0;
+                    }
                     case "show-consent" -> {
                         if (!Flags.allowUnderstanderRegistration()) {
                             pw.println("Error: PersonalContext UserInterface is disabled");
-                            return -1;
-                        }
-                        final int callingUid = Binder.getCallingUid();
-                        if (callingUid != Process.ROOT_UID
-                                && callingUid != Process.SHELL_UID) {
-                            pw.println("Error: must be root or shell to use this command");
                             return -1;
                         }
                         final String componentStr = getNextArgRequired();
@@ -2004,6 +2076,8 @@ public class PersonalContextManagerService extends SystemService {
                 pw.println("    Print this help text.");
                 pw.println("  set-test-mode [enabled/disabled]");
                 pw.println("    Enables or disables test mode");
+                pw.println("  get-test-mode");
+                pw.println("    Gets the current test mode status");
                 if (Flags.allowUnderstanderRegistration()) {
                     pw.println("  show-consent <component_name>");
                     pw.println("    Shows the understander consent dialog for the component");
