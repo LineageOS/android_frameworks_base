@@ -28,6 +28,7 @@ import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.utils.HashCodeHelpers;
 import android.hardware.camera2.utils.SurfaceUtils;
 import android.hardware.camera2.utils.TypeReference;
+import android.os.BadParcelableException;
 import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -607,6 +608,10 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
             String physicalId = in.readString();
             CameraMetadataNative physicalCameraSettings = new CameraMetadataNative();
             physicalCameraSettings.readFromParcel(in);
+            if (mPhysicalCameraSettings.containsKey(physicalId)) {
+                throw new BadParcelableException("Physical camera id " + physicalId
+                        + " has already been read");
+            }
             mPhysicalCameraSettings.put(physicalId, physicalCameraSettings);
         }
 
