@@ -18,18 +18,14 @@ package com.android.server.am;
 
 import static com.android.server.am.UserController.USER_SWITCHING_DIALOG_ANIMATION_TIMEOUT_MSG;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.AnimatorSet;
-import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.pm.ActivityInfo;
 import android.content.pm.UserInfo;
+import android.content.pm.ActivityInfo;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -56,6 +52,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -63,7 +61,6 @@ import android.widget.TextView;
 import com.android.internal.R;
 import com.android.internal.util.ObjectUtils;
 import com.android.internal.util.UserIcons;
-import com.android.server.UiThread;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -83,7 +80,7 @@ class UserSwitchingDialog extends Dialog {
 
     private static final long DIALOG_SHOW_HIDE_ANIMATION_DURATION_MS = 100;
     private volatile boolean mDisableAnimations;
-    private final boolean mAnimateUserAvatarWithRotatingMotion;
+    private final boolean mAnimateUserAvatar;
 
     // Time to wait for the onAnimationEnd() callbacks before moving on
     private static final int ANIMATION_TIMEOUT_MS = 1000;
@@ -121,7 +118,7 @@ class UserSwitchingDialog extends Dialog {
                         && mContext.getResources()
                                 .getBoolean(R.bool.config_userSwitchingMustGoThroughLoginScreen);
 
-        mAnimateUserAvatarWithRotatingMotion = mContext.getResources().getBoolean(
+        mAnimateUserAvatar = mContext.getResources().getBoolean(
                 com.android.internal.R.bool.config_animateUserAvatarDuringUserSwitch)
                 && Flags.userSwitchingDialogAnimateUserAvatar();
 
@@ -172,7 +169,7 @@ class UserSwitchingDialog extends Dialog {
 
         final ImageView imageView = findViewById(R.id.icon);
         if (imageView != null) {
-            if (mAnimateUserAvatarWithRotatingMotion) {
+            if (mAnimateUserAvatar) {
                 replaceUserIconWithAnimated(imageView);
             } else {
                 imageView.setImageBitmap(getUserIconRounded());
@@ -181,7 +178,7 @@ class UserSwitchingDialog extends Dialog {
 
         final ImageView progressCircular = findViewById(R.id.progress_circular);
         if (progressCircular != null) {
-            if (mDisableAnimations || mAnimateUserAvatarWithRotatingMotion) {
+            if (mDisableAnimations || mAnimateUserAvatar) {
                 progressCircular.setVisibility(View.GONE);
             } else {
                 final TypedValue value = new TypedValue();
@@ -256,8 +253,8 @@ class UserSwitchingDialog extends Dialog {
     public void show(@NonNull Runnable onShown) {
         if (DEBUG) Slog.d(TAG, "show called");
         show();
-        runMainAnimationLoop(/*isDismiss=*/false, () -> {
-            animateUserAvatarAndProceed(onShown);
+        startShowAnimation(() -> {
+            onShown.run();
         });
     }
 
@@ -267,64 +264,49 @@ class UserSwitchingDialog extends Dialog {
             // no animation needed
             dismiss();
         } else {
-            runMainAnimationLoop(/*isDismiss=*/true, () -> {
+            startDismissAnimation(() -> {
                 dismiss();
                 onDismissed.run();
             });
         }
     }
 
-    private void runMainAnimationLoop(boolean isDismiss, Runnable onAnimationEnd) {
-        final Animator dialogFadeAnimator = getFadeAnimation(isDismiss);
-        if (mDisableAnimations || dialogFadeAnimator == null) {
+    private void startShowAnimation(Runnable onAnimationEnd) {
+        if (mDisableAnimations) {
+            onAnimationEnd.run();
+            return;
+        }
+        asyncTraceBegin("showAnimation", 1);
+
+        startDialogAnimation("show", new AlphaAnimation(0, 1), () -> {
+            asyncTraceEnd("showAnimation", 1);
+
+            if (mAnimateUserAvatar) {
+                onAnimationEnd.run();
+            } else {
+                asyncTraceBegin("spinnerAnimation", 2);
+                startProgressAnimation(() -> {
+                    asyncTraceEnd("spinnerAnimation", 2);
+
+                    onAnimationEnd.run();
+                });
+            }
+        });
+    }
+
+    private void startDismissAnimation(Runnable onAnimationEnd) {
+        if (mDisableAnimations) {
+            // animations are disabled or screen is frozen, no need to play an animation
             onAnimationEnd.run();
             return;
         }
 
-        AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.play(dialogFadeAnimator);
+        asyncTraceBegin("dismissAnimation", 3);
+        startDialogAnimation("dismiss", new AlphaAnimation(1, 0), () -> {
+            asyncTraceEnd("dismissAnimation", 3);
 
-        // Start the animation with timeout
-        startAnimationWithTimeout(animatorSet, isDismiss, onAnimationEnd);
-    }
-
-    private void startAnimationWithTimeout(Animator animator, boolean isDismiss, Runnable onEnd) {
-        // Start the animation with timeout
-        final Runnable onAnimationEndWithTimeout = animationWithTimeout(
-                isDismiss ? "dismiss" : "show", onEnd);
-        animator.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                onAnimationEndWithTimeout.run();
-            }
+            onAnimationEnd.run();
         });
-        animator.start();
-    }
-
-    private Animator getFadeAnimation(boolean isDismiss) {
-        final View view = findViewById(R.id.outer_container);
-        if (view == null) return null;
-        final float startAlpha = isDismiss ? 1.0f : 0.0f;
-        final float endAlpha = isDismiss ? 0.0f : 1.0f;
-        ObjectAnimator uiFadeAnimator = ObjectAnimator.ofFloat(view, View.ALPHA,
-                startAlpha, endAlpha);
-        uiFadeAnimator.setDuration(DIALOG_SHOW_HIDE_ANIMATION_DURATION_MS);
-        return uiFadeAnimator;
-    }
-
-    private void animateUserAvatarAndProceed(Runnable onAnimationEnd) {
-        if (!mAnimateUserAvatarWithRotatingMotion) {
-            // Fallback to legacy progress animation.
-            asyncTraceBegin("avatarProgressCircle", 2);
-            startProgressAnimation(() -> {
-                asyncTraceEnd("avatarProgressCircle", 2);
-                onAnimationEnd.run();
-            });
-            return;
-        }
-
-        // The rotating user avatar starts spinning when attached to the view. Continue.
-        onAnimationEnd.run();
     }
 
     private void startProgressAnimation(Runnable onAnimationEnd) {
@@ -354,6 +336,30 @@ class UserSwitchingDialog extends Dialog {
         return null;
     }
 
+    private void startDialogAnimation(String name, Animation animation, Runnable onAnimationEnd) {
+        final View view = findViewById(R.id.outer_container);
+        if (mDisableAnimations || view == null) {
+            onAnimationEnd.run();
+            return;
+        }
+        final Runnable onAnimationEndWithTimeout = animationWithTimeout(name, onAnimationEnd);
+        animation.setDuration(DIALOG_SHOW_HIDE_ANIMATION_DURATION_MS);
+        animation.setAnimationListener(
+                new Animation.AnimationListener() {
+                    @Override
+                    public void onAnimationStart(Animation animation) {}
+
+                    @Override
+                    public void onAnimationEnd(Animation animation) {
+                        onAnimationEndWithTimeout.run();
+                    }
+
+                    @Override
+                    public void onAnimationRepeat(Animation animation) {}
+                });
+        view.startAnimation(animation);
+    }
+
     private Runnable animationWithTimeout(String name, Runnable onAnimationEnd) {
         final AtomicBoolean isFirst = new AtomicBoolean(true);
         final Runnable onAnimationEndOrTimeout = () -> {
@@ -365,14 +371,7 @@ class UserSwitchingDialog extends Dialog {
         mHandler.postDelayed(() -> {
             Slog.w(TAG, name + " animation not completed in " + ANIMATION_TIMEOUT_MS + " ms");
             mDisableAnimations = true;
-            if (mShowWallpaper) {
-                // Hop to the UI thread to run the callbacks since they touch views. Gated behind
-                // feature flag to verify the behavior for now.
-                UiThread.getHandler().post(onAnimationEndOrTimeout);
-            } else {
-                // Previous behavior. Run the callback in this thread (activity manager).
-                onAnimationEndOrTimeout.run();
-            }
+            onAnimationEndOrTimeout.run();
         }, USER_SWITCHING_DIALOG_ANIMATION_TIMEOUT_MSG, ANIMATION_TIMEOUT_MS);
 
         return onAnimationEndOrTimeout;
