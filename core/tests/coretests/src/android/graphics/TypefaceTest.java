@@ -27,6 +27,8 @@ import android.graphics.fonts.FontFamily;
 import android.graphics.fonts.SystemFonts;
 import android.os.SharedMemory;
 import android.platform.test.annotations.DisabledOnRavenwood;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.text.FontConfig;
@@ -302,5 +304,41 @@ public class TypefaceTest {
                 typeface.releaseNativeObjectForTest();
             }
         }
+    }
+
+    @Test
+    @SmallTest
+    @RequiresFlagsDisabled(com.android.text.flags.Flags.FLAG_DEFAULT_FONT_CUSTOMIZATION)
+    public void testOverrideDefaultFont_FlagDisabled() {
+        Typeface.overrideDefaultFontForApp("serif");
+
+        // Since the flag is disabled, "sans-serif" should resolve to SANS_SERIF, not "serif"
+        Typeface resolved = Typeface.create("sans-serif", Typeface.NORMAL);
+        assertEquals(Typeface.SANS_SERIF.getNativeInstance(), resolved.getNativeInstance());
+    }
+
+    @Test
+    @SmallTest
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_DEFAULT_FONT_CUSTOMIZATION)
+    public void testOverrideDefaultFont_InvalidInputs() {
+        // Case 1: Passing "sans-serif" (no-op)
+        Typeface.overrideDefaultFontForApp("sans-serif");
+        assertEquals(Typeface.SANS_SERIF.getNativeInstance(),
+                Typeface.create("sans-serif", Typeface.NORMAL).getNativeInstance());
+
+        // Case 2: Passing empty string (no-op)
+        Typeface.overrideDefaultFontForApp("");
+        assertEquals(Typeface.SANS_SERIF.getNativeInstance(),
+                Typeface.create("sans-serif", Typeface.NORMAL).getNativeInstance());
+
+        // Case 3: Passing null (no-op)
+        Typeface.overrideDefaultFontForApp(null);
+        assertEquals(Typeface.SANS_SERIF.getNativeInstance(),
+                Typeface.create("sans-serif", Typeface.NORMAL).getNativeInstance());
+
+        // Case 4: Passing non-existent font family (no-op)
+        Typeface.overrideDefaultFontForApp("non-existent-font-family");
+        assertEquals(Typeface.SANS_SERIF.getNativeInstance(),
+                Typeface.create("sans-serif", Typeface.NORMAL).getNativeInstance());
     }
 }

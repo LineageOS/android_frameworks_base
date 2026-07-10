@@ -8438,6 +8438,16 @@ public final class ActivityThread extends ClientTransactionHandler
                     if (useFontation != -1) {
                         Typeface.setFontRenderingBackend(useFontation);
                     }
+
+                    // Uses AndroidManifest meta-data to override the default font family
+                    // (sans-serif) on a per-application basis for screenshot testing.
+                    if (com.android.text.flags.Flags.defaultFontCustomization()) {
+                        final String defaultFont = info.metaData.getString(
+                                "android.graphics.text.default_font");
+                        if (defaultFont != null) {
+                            Typeface.overrideDefaultFontForApp(defaultFont);
+                        }
+                    }
                 }
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
