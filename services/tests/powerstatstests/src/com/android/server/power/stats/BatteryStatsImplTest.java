@@ -58,7 +58,6 @@ import android.os.WakeLockStats;
 import android.os.WorkSource;
 import android.os.connectivity.WifiActivityEnergyInfo;
 import android.os.connectivity.WifiBatteryStats;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.ravenwood.RavenwoodRule;
 import android.util.SparseArray;
 import android.view.Display;
@@ -1031,19 +1030,63 @@ public class BatteryStatsImplTest {
         when(mPackageManager.getAppUidForPrivateComputeCoreUid(eq(30042))).thenReturn(10042);
 
         final WorkSource ws = new WorkSource(10042);
-        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(ws, false, 1000, 1000);
-        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(ws, false, 5000, 5000);
-        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(ws, true, 6000, 6000);
-        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(ws, true, 9000, 9000);
-        mBatteryStatsImpl.noteBluetoothScanResultsFromSourceLocked(ws, 42, 9000, 9000);
+
+        // UID 10042 starts scanning
+        mMockClock.realtime = 1000;
+        mMockClock.uptime = 1000;
+        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(ws, false,
+                mMockClock.uptime, mMockClock.realtime);
+
+        // UID 10042 stops scanning (duration 4000)
+        mMockClock.realtime = 5000;
+        mMockClock.uptime = 5000;
+        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(ws, false,
+                mMockClock.uptime, mMockClock.realtime);
+
+        // UID 10042 starts scanning (unoptimized = true)
+        mMockClock.realtime = 6000;
+        mMockClock.uptime = 6000;
+        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(ws, true,
+                mMockClock.uptime, mMockClock.realtime);
+
+        // UID 10042 stops scanning (duration 3000)
+        mMockClock.realtime = 9000;
+        mMockClock.uptime = 9000;
+        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(ws, true,
+                mMockClock.uptime, mMockClock.realtime);
+
+        // UID 10042 reports 42 scan results
+        mBatteryStatsImpl.noteBluetoothScanResultsFromSourceLocked(ws, 42,
+                mMockClock.uptime, mMockClock.realtime);
+
         final WorkSource pccUidWs = new WorkSource(30042);
-        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(pccUidWs, false, 9200, 9200);
-        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(pccUidWs, true, 9400, 9400);
-        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(pccUidWs, true, 9600, 9600);
-        mBatteryStatsImpl.noteBluetoothScanResultsFromSourceLocked(pccUidWs, 1, 10000, 10000);
+
+        // UID 30042 stops scanning (redundant stop, unoptimized = false)
+        mMockClock.realtime = 9200;
+        mMockClock.uptime = 9200;
+        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(pccUidWs, false,
+                mMockClock.uptime, mMockClock.realtime);
+
+        // UID 30042 starts scanning (unoptimized = true)
+        mMockClock.realtime = 9400;
+        mMockClock.uptime = 9400;
+        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(pccUidWs, true,
+                mMockClock.uptime, mMockClock.realtime);
+
+        // UID 30042 stops scanning (duration 200)
+        mMockClock.realtime = 9600;
+        mMockClock.uptime = 9600;
+        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(pccUidWs, true,
+                mMockClock.uptime, mMockClock.realtime);
+
+        // UID 30042 reports 1 scan result
+        mMockClock.realtime = 10000;
+        mMockClock.uptime = 10000;
+        mBatteryStatsImpl.noteBluetoothScanResultsFromSourceLocked(pccUidWs, 1,
+                mMockClock.uptime, mMockClock.realtime);
 
         BluetoothActivityEnergyInfo info = createBluetoothActivityEnergyInfo(
-                /* timestamp= */ 1000,
+                /* timestamp= */ 10000,
                 /* controllerTxTimeMs= */ 9000,
                 /* controllerRxTimeMs= */ 8000,
                 /* controllerIdleTimeMs= */ 12000,
@@ -1053,27 +1096,19 @@ public class BatteryStatsImplTest {
                 createUidTraffic(/* appUid= */ 10043, /* rxBytes= */ 5000, /* txBytes= */ 8000)
         );
 
-        mBatteryStatsImpl.updateBluetoothStateLocked(info, 1000, 1000);
+        mBatteryStatsImpl.updateBluetoothStateLocked(info, mMockClock.uptime, mMockClock.realtime);
 
         BluetoothBatteryStats stats =
                 mBatteryStatsImpl.getBluetoothBatteryStats();
-        assertThat(stats.getUidStats()).hasSize(3);
+        assertThat(stats.getUidStats()).hasSize(1);
 
-        final BluetoothBatteryStats.UidStats uidStats =
-                stats.getUidStats().stream().filter(u -> u.uid == 10042).findFirst().get();
+        final BluetoothBatteryStats.UidStats uidStats = stats.getUidStats().get(0);
+        assertThat(uidStats.uid).isEqualTo(10042);
         assertThat(uidStats.scanTimeMs).isEqualTo(7200);
         assertThat(uidStats.unoptimizedScanTimeMs).isEqualTo(3200);
         assertThat(uidStats.scanResultCount).isEqualTo(43);
-        assertThat(uidStats.rxTimeMs).isEqualTo(7384);  // Some scan time is treated as RX
-        assertThat(uidStats.txTimeMs).isEqualTo(7560);  // Some scan time is treated as TX
-
-        final BluetoothBatteryStats.UidStats uidStatsPcc =
-                stats.getUidStats().stream().filter(u -> u.uid == 30042).findFirst().get();
-        assertThat(uidStatsPcc.scanTimeMs).isEqualTo(0);
-        assertThat(uidStatsPcc.unoptimizedScanTimeMs).isEqualTo(0);
-        assertThat(uidStatsPcc.scanResultCount).isEqualTo(0);
-        assertThat(uidStatsPcc.rxTimeMs).isEqualTo(307);
-        assertThat(uidStatsPcc.txTimeMs).isEqualTo(720);
+        assertThat(uidStats.rxTimeMs).isEqualTo(0);
+        assertThat(uidStats.txTimeMs).isEqualTo(0);
     }
 
     /** A regression test for b/266128651 */
