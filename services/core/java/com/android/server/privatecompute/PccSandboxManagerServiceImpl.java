@@ -129,6 +129,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     private PccSandboxManagerInternal mInternal;
     private final PccSandboxManagerNativeImpl mNativeImpl = new PccSandboxManagerNativeImpl();
 
+    private final AssistantQueryEgressRateLimiter mRateLimiter;
     private final AlarmManager.OnAlarmListener mAuditLogCleanupListener;
 
     private final BroadcastReceiver mUserUnlockedReceiver = new BroadcastReceiver() {
@@ -157,6 +158,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
+        mRateLimiter = new AssistantQueryEgressRateLimiter();
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
 
         // Data retention: Delete audit log files when the user is first unlocked, after boot.
@@ -530,6 +532,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             pw.println("Disabled trusting instrumented clients");
                         }
                     }
+                    return 0;
+                }
+                case "clear-egress-rate-limits" -> {
+                    final int callingUid = mInjector.getCallingUid();
+                    if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
+                        pw.println("Error: must be root or shell to use this command");
+                        return -1;
+                    }
+                    mRateLimiter.clear();
+                    pw.println("Cleared all egress rate limits");
                     return 0;
                 }
                 case "audit-start" -> {
@@ -919,6 +931,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 throw new IllegalArgumentException(
                         "Egress session ID reuse detected: " + sessionId);
             }
+            // Rate Limit Validation and Logging (Atomic)
+            if (mRateLimiter.getExceededStatusAndMaybeLogAttempt(userId, targetPackage)) {
+                throw new IllegalStateException(
+                        "Rate limit exceeded for package: " + targetPackage);
+            }
             logSessionIdConsumed(userId, sessionId);
         }
     }
@@ -1030,7 +1047,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             int userId) {
         final EgressReceiverServiceConnection connection =
                 EgressReceiverServiceConnection.getOrCreateConnection(
-                        mContext, targetPackage, userId, this);
+                        mContext, targetPackage, userId, this, mRateLimiter);
         connection.enqueueRequest(request, callback);
     }
 
