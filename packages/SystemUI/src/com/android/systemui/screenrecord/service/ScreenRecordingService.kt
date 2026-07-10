@@ -173,7 +173,7 @@ open class ScreenRecordingService : ComponentService() {
     private fun RecordingContext.stopRecording(@StopReason reason: Int) {
         var recordingUri: Uri? = null
         try {
-            recordingUri = recorder.createRecordingUri()
+            recordingUri = recorder.getRecordingUri()
             Log.d(tag, "Stopping screen recording reason=$reason")
             recordingContext = null
             screenRecordingPreferenceRepository.maybeRestoreSetting()
@@ -230,6 +230,7 @@ open class ScreenRecordingService : ComponentService() {
                     displayId = parameters.displayId,
                     shouldShowTaps = parameters.shouldShowTaps,
                     shouldShowSeconds = parameters.shouldShowSeconds,
+                    outputUri = parameters.outputUri,
                     recorder =
                         ScreenMediaRecorder(
                             this@ScreenRecordingService,
@@ -238,6 +239,7 @@ open class ScreenRecordingService : ComponentService() {
                             parameters.audioSource,
                             parameters.captureTarget,
                             parameters.displayId,
+                            parameters.outputUri,
                             screenMediaRecorderListener,
                         ),
                 )
@@ -254,6 +256,7 @@ open class ScreenRecordingService : ComponentService() {
         val shouldShowTaps: Boolean,
         val shouldShowSeconds: Boolean,
         val notificationId: Int,
+        val outputUri: Uri? = null,
     )
 
     companion object {

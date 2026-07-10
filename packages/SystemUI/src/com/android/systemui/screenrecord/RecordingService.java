@@ -217,6 +217,7 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
                         mAudioSource,
                         captureTarget,
                         displayId,
+                        null,
                         this
                 );
 

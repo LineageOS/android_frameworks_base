@@ -16,6 +16,7 @@
 
 package com.android.systemui.screencapture.record.ui.viewmodel
 
+import android.net.Uri
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import com.android.internal.logging.UiEventLogger
@@ -49,6 +50,9 @@ constructor(
     private val screenCaptureCameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor,
     private val uiEventLogger: UiEventLogger,
 ) : HydratedActivatable() {
+
+    val outputUri: Uri?
+        get() = interactor.outputUri
 
     val audioSource: ScreenRecordingAudioSource by interactor::audioSource
     val canChangeAudioSource: Boolean by
