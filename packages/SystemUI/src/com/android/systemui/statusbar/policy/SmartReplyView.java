@@ -35,7 +35,6 @@ import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.NotificationUtils;
 import com.android.systemui.statusbar.notification.row.AnimatedActionBackgroundDrawable;
-import com.google.errorprone.annotations.InlineMe;
 
 import java.text.BreakIterator;
 import java.util.ArrayList;
@@ -857,7 +856,6 @@ public class SmartReplyView extends ViewGroup {
 
     }
 
-    @VisibleForTesting
     public static class LayoutParams extends ViewGroup.LayoutParams {
 
         /** Button is not squeezed. */
@@ -903,20 +901,6 @@ public class SmartReplyView extends ViewGroup {
 
         public void setButtonType(SmartButtonType buttonType) {
             this.buttonType = buttonType;
-        }
-
-        /** @deprecated Use {@link #getButtonType()} instead. */
-        @Deprecated
-        @InlineMe(replacement = "this.getButtonType()")
-        public final SmartButtonType getMButtonType() {
-            return getButtonType();
-        }
-
-        /** @deprecated Use {@link #setButtonType(SmartButtonType)} instead. */
-        @Deprecated
-        @InlineMe(replacement = "this.setButtonType(buttonType)")
-        public final void setMButtonType(SmartButtonType buttonType) {
-            setButtonType(buttonType);
         }
     }
 
