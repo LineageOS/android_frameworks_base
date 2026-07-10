@@ -417,11 +417,25 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
         final int eventSource = event.getSource();
         if ((policyFlags & WindowManagerPolicyConstants.FLAG_PASS_TO_USER) == 0) {
-            if (DEBUG) {
-                Slog.d(TAG, "Not processing event " + event);
+            boolean shouldPassToSuper = true;
+            if (Flags.fixOrphanedEventsBypassingFilter()) {
+                if (event instanceof MotionEvent motionEvent) {
+                    if ((motionEvent.getSource() & InputDevice.SOURCE_CLASS_POINTER) != 0) {
+                        if (state instanceof TouchScreenEventStreamState touchState) {
+                            if (touchState.mTouchSequenceStarted) {
+                                shouldPassToSuper = false;
+                            }
+                        }
+                    }
+                }
             }
-            super.onInputEvent(event, policyFlags);
-            return;
+            if (shouldPassToSuper) {
+                if (DEBUG) {
+                    Slog.d(TAG, "Not processing event " + event);
+                }
+                super.onInputEvent(event, policyFlags);
+                return;
+            }
         }
 
         if (state.updateInputSource(event.getSource())) {
