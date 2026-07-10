@@ -221,6 +221,9 @@ public class PolicyDefinitionMap {
         userRestrictionFlags.put(UserManager.DISALLOW_CONFIG_SCREEN_TIMEOUT, /* flags= */ 0);
         userRestrictionFlags.put(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, /* flags= */ 0);
         userRestrictionFlags.put(
+                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES,
+                /* flags= */ 0);
+        userRestrictionFlags.put(
                 UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY,
                 POLICY_FLAG_GLOBAL_ONLY_POLICY);
         userRestrictionFlags.put(UserManager.DISALLOW_CONFIG_BLUETOOTH, /* flags= */ 0);
