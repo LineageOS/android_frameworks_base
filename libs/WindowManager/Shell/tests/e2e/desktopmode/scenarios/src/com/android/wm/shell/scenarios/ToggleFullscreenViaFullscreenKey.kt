@@ -20,6 +20,7 @@ import android.app.ActivityOptions
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.tools.device.apphelpers.ClockAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.uiautomator.UiDevice
@@ -27,6 +28,7 @@ import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.ImmersiveAppHelper
 import com.android.server.wm.flicker.helpers.KeyEventHelper
+import com.android.wm.shell.Utils
 import com.android.wm.shell.flicker.utils.SplitScreenUtils
 import org.junit.After
 import org.junit.Before
@@ -82,9 +84,17 @@ abstract class ToggleFullscreenViaFullscreenKey : TestScenarioBase() {
     open fun moveSplitScreenToFullscreen() {
         // Enter split screen mode.
         clockApp.exitDesktopModeToSplitScreenWithDesktopLayoutMenu(wmHelper, device)
-        tapl.launchedAppState.taskbar
-            .getAppIcon(immersiveAppHelper.appName)
-            .launch(immersiveApp.packageName)
+
+        if (Utils.isInDesktopFirstMode(wmHelper, DEFAULT_DISPLAY)) {
+            tapl.launchedAppState.taskbar
+                .getAppIcon(immersiveAppHelper.appName)
+                .launch(immersiveApp.packageName)
+        } else {
+            // In non-desktop first mode, taskbar is hidden during the wait to launch splitscreen
+            // app pair
+            keyEventHelper.press(KeyEvent.KEYCODE_META_RIGHT)
+            tapl.allApps.getAppIcon(immersiveAppHelper.appName).launch(immersiveApp.packageName)
+        }
         SplitScreenUtils.waitForSplitComplete(wmHelper, clockApp, immersiveApp)
 
         // Ensure that the immersive app is in focus.
