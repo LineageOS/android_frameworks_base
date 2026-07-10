@@ -923,10 +923,11 @@ class ActivityClientController extends IActivityClientController.Stub {
                     }
                 }
 
+                final int oldOrientation = r.getConfiguration().orientation;
                 r.setRequestedOrientation(requestedOrientation);
 
                 if (transition != null) {
-                    if (transition.mParticipants.size() == 1 && !transition.hasChanged(r)) {
+                    if (oldOrientation == r.getConfiguration().orientation) {
                         transition.abort();
                         return;
                     }
