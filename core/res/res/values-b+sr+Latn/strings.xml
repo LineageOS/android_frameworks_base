@@ -2750,19 +2750,15 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Dodirnite da biste videli savete za poboljšanje doživljaja otključavanja"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Bez treptanja"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Dugo pritisnite dugme za uključivanje i isključite TV"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Novosti od roditelja"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je za sad uklonjena"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je sada dostupna"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacija je pauzirana"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Dostigao/la si vremensko ograničenje za aplikaciju <xliff:g id="APP_NAME">%1$s</xliff:g> danas na ovom uređaju. Ovo ograničenje je podesio roditelj i ponovo ćeš moći da koristiš aplikaciju sutra."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Prikaži ograničenja aplikacija"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Ograničenje od <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min podešeno je za <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> će se uskoro pauzirati"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Još <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Prebacuj na druge"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"Uređaj za USB privezivanje neće raditi"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Povezani uređaj koristi nepodržani standard za USB privezivanje. Razmislite o tome da koristite WiFi."</string>

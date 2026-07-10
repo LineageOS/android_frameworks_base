@@ -2750,19 +2750,15 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"אפשר ללחוץ כאן כדי לקבל טיפים לפתיחה נוחה יותר של המכשיר"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"ללא הבהוב"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"כדי לכבות את הטלוויזיה, צריך ללחוץ לחיצה ארוכה על כפתור ההפעלה"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"בוצע עדכון על ידי ההורה"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> הוסרה בינתיים"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> זמינה עכשיו"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"האפליקציה מושהית"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"הגעת למגבלת הזמן של <xliff:g id="APP_NAME">%1$s</xliff:g> להיום במכשיר הזה. המגבלה הזו הוגדרה על ידי ההורה שלך והיא תתאפס מחר."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"לצפייה במגבלות הזמן לשימוש באפליקציה"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"הוגדרה מגבלה של <xliff:g id="TIME_LIMIT">%1$d</xliff:g> דק\' לאפליקציה <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> תושהה בקרוב"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"יש עוד <xliff:g id="TIME_LEFT">%1$d</xliff:g> דק‘"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"‏הפעלת Cast למכשירים אחרים"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"‏שיתוף אינטרנט ב-USB לא יפעל"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"‏המכשיר המחובר משתמש בתקן שיתוף אינטרנט ב-USB שלא נתמך. כדאי להשתמש ב-Wi-Fi במקום זאת."</string>

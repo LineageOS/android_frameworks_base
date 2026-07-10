@@ -745,7 +745,7 @@
     <string name="biometric_error_generic" msgid="6784371929985434439">"Erro ao autenticar."</string>
     <string name="screen_lock_app_setting_name" msgid="6054944352976789228">"Usar o bloqueio de ecrã"</string>
     <string name="screen_lock_dialog_default_subtitle" msgid="120359538048533695">"Introduza o bloqueio de ecrã para continuar"</string>
-    <string name="fingerprint_acquired_partial" msgid="4323789264604479684">"Prima firmemente o sensor"</string>
+    <string name="fingerprint_acquired_partial" msgid="4323789264604479684">"Prima firmemente \\no sensor"</string>
     <string name="fingerprint_acquired_insufficient" msgid="2410176550915730974">"Impressão digital não reconhecida. Tente novamente."</string>
     <string name="fingerprint_acquired_imager_dirty" msgid="1770676120848224250">"Limpe o sensor de impressões digitais e tente novamente"</string>
     <string name="fingerprint_acquired_imager_dirty_alt" msgid="9169582140486372897">"Limpe o sensor e tente novamente"</string>
@@ -2750,19 +2750,15 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Toque para rever dicas para melhorar a sua experiência de desbloqueio"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Sem intermitência"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Mantenha premido o botão ligar/desligar para desligar a TV"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Atualização dos teus pais"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> foi removida por agora"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> já está disponível"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App pausada"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Atingiste o limite de tempo para a app <xliff:g id="APP_NAME">%1$s</xliff:g> hoje neste dispositivo. Este limite foi definido pelos teus pais e vai começar novamente amanhã."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Ver limites de apps"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Limite de <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min definido para a app <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> vai ser pausada em breve"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Resta(m) <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmitir para outras pessoas"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"O dispositivo de ligação USB via telemóvel não vai funcionar"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"O dispositivo ligado usa um padrão de ligação USB via telemóvel incompatível. Em alternativa, considere usar o Wi-Fi."</string>

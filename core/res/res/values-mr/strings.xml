@@ -2749,19 +2749,15 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"तुमच्या अनलॉक करण्याच्या अनुभवामध्ये सुधारणा करण्यासाठी टिपांचे पुनरावलोकन करण्याकरिता टॅप करा"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"ब्लिंक करू नका"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"टीव्ही बंद करण्यासाठी पॉवर बटण प्रेस करून ठेवा"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"तुमच्या पालकांकडील अपडेट"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"सध्या <xliff:g id="APP_NAME">%1$s</xliff:g> काढून टाकले आहे"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> आता उपलब्ध आहे"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"अ‍ॅप थांबवले आहे"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"तुम्ही आज या डिव्हाइसवर <xliff:g id="APP_NAME">%1$s</xliff:g> साठी वेळेची मर्यादा गाठली आहे. ही मर्यादा तुमच्या पालकांनी सेट केली होती आणि उद्या पुन्हा सुरू होईल."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ॲप मर्यादा पहा"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="APP_NAME">%2$s</xliff:g> साठी <xliff:g id="TIME_LIMIT">%1$d</xliff:g> मिनिटांची मर्यादा सेट केली आहे"</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> लवकरच थांबेल"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> मिनिटे शिल्लक आहेत"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"इतर डिव्हाइसवर कास्ट करा"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB टेदरिंग डिव्हाइस काम करणार नाही"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"कनेक्ट केलेले डिव्हाइस सपोर्ट नसलेले USB टेदरिंगचे मानके वापरते. त्याऐवजी वाय-फाय वापरण्याचा विचार करा."</string>
