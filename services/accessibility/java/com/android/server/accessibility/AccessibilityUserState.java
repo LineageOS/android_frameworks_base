@@ -618,6 +618,12 @@ public class AccessibilityUserState {
                 .append(String.valueOf(mMagnificationFollowKeyboardEnabled));
         pw.append(", alwaysOnMagnificationEnabled=")
                 .append(String.valueOf(mAlwaysOnMagnificationEnabled));
+        pw.append(", textHighContrastEnabled=")
+                .append(String.valueOf(mIsTextHighContrastEnabled));
+        pw.append(", mouseKeysEnabled=")
+                .append(String.valueOf(mMouseKeysEnabled));
+        pw.append(", permittedAccessibilityServices=")
+                .append(String.valueOf(mPermittedAccessibilityServices));
         pw.append("}");
         pw.println();
         pw.append("     button mode: ");
