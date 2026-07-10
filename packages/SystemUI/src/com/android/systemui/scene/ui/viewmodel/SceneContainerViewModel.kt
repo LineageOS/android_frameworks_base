@@ -17,17 +17,14 @@
 package com.android.systemui.scene.ui.viewmodel
 
 import android.annotation.StringRes
-import android.content.res.Resources
 import android.view.MotionEvent
 import android.view.WindowInsetsController
 import androidx.core.view.WindowInsetsCompat
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ContentKey
-import com.android.compose.animation.scene.DynamicSizeEdgeDetector
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
-import com.android.compose.animation.scene.SwipeSourceDetector
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -54,7 +51,6 @@ import com.android.systemui.scene.shared.model.TransitionKeys
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
-import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.NotificationContainerInteractor
@@ -74,7 +70,6 @@ import kotlinx.coroutines.launch
 class SceneContainerViewModel
 @AssistedInject
 constructor(
-    @param:ShadeDisplayAware private val resources: Resources,
     @param:ShadeDisplayAware private val systemBarUtilsState: SystemBarUtilsState,
     private val sceneInteractor: LegacySceneInteractor,
     desktopInteractor: DesktopInteractor,
@@ -151,31 +146,16 @@ constructor(
      */
     private var lastNavigationBarVisibleRequest: Boolean? = null
 
-    private val dualShadeGestureSplitRatio =
-        resources.getFloat(R.dimen.config_invocationGestureSplitRatio)
-
-    private val statusBarHeightPx: Int by
-        systemBarUtilsState.statusBarHeight.hydratedStateOf(initialValue = 0)
-
-    private val dynamicSizeEdgeDetector = DynamicSizeEdgeDetector { statusBarHeightPx }
-
     /**
-     * The [SwipeSourceDetector] to use for defining which areas of the screen can be defined in the
-     * [UserAction]s for this container.
+     * Whether to use split gesture detection on the top edge (left, right regions) or treat the
+     * entire top edge as a single swipe source.
      */
-    val swipeSourceDetector: SwipeSourceDetector by
-        shadeModeInteractor.shadeModeFlow
-            .map {
-                if (it is ShadeMode.Dual) {
-                    SceneContainerSwipeDetector(
-                        dynamicSizeEdgeDetector = dynamicSizeEdgeDetector,
-                        invocationGestureSplitRatio = dualShadeGestureSplitRatio,
-                    )
-                } else {
-                    dynamicSizeEdgeDetector
-                }
-            }
-            .hydratedStateOf(initialValue = dynamicSizeEdgeDetector)
+    val useSplitEdgeGestureDetection: Boolean
+        get() = shadeModeInteractor.isDualShade
+
+    /** The height of the status bar, in pixels. */
+    val statusBarHeightPx: Int by
+        systemBarUtilsState.statusBarHeight.hydratedStateOf(initialValue = 0)
 
     private val accessibilityEnabled: Boolean by
         accessibilityInteractor.isEnabledFiltered.hydratedStateOf(initialValue = false)

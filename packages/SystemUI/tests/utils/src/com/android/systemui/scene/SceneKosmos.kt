@@ -1,6 +1,5 @@
 package com.android.systemui.scene
 
-import android.content.res.mainResources
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
@@ -174,7 +173,6 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
             motionEventHandlerReceiver: (SceneContainerViewModel.MotionEventHandler?) -> Unit
         ): SceneContainerViewModel =
             SceneContainerViewModel(
-                resources = mainResources,
                 systemBarUtilsState = systemBarUtilsState,
                 sceneInteractor = sceneInteractor,
                 desktopInteractor = desktopInteractor,
