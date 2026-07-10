@@ -44,6 +44,7 @@ import android.os.Looper
 import android.os.TestLooperManager
 import android.os.UserHandle
 import android.os.UserManager
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
 import android.platform.test.flag.junit.SetFlagsRule
@@ -1817,5 +1818,210 @@ class PeripheralCustomizationControllerTest {
 
         assertNotNull(result)
         verifyNoInteractions(mUgmInternal)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2,
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_IMPL_V2,
+    )
+    fun testAddPeripheralCustomization_keyToCopy() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action =
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_COPY
+                        }
+                    )
+            },
+            TEST_CALLING_UID,
+            TEST_CALLING_PID,
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapPeripheralKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_COPY),
+            )
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2,
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_IMPL_V2,
+    )
+    fun testAddPeripheralCustomization_keyToPaste() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action =
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_PASTE
+                        }
+                    )
+            },
+            TEST_CALLING_UID,
+            TEST_CALLING_PID,
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapPeripheralKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_PASTE),
+            )
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2,
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_IMPL_V2,
+    )
+    fun testAddPeripheralCustomization_keyToCut() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action =
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_CUT }
+                    )
+            },
+            TEST_CALLING_UID,
+            TEST_CALLING_PID,
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapPeripheralKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_CUT),
+            )
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2,
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_IMPL_V2,
+    )
+    fun testAddPeripheralCustomization_keyToSwitchInputLanguage() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action =
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_SWITCH_INPUT_LANGUAGE
+                        }
+                    )
+            },
+            TEST_CALLING_UID,
+            TEST_CALLING_PID,
+        )
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper)
+            .remapPeripheralKey(
+                eq(USER_ID),
+                eq(identifier),
+                eq(KeyEvent.KEYCODE_F1),
+                eq(KeyEvent.KEYCODE_LANGUAGE_SWITCH),
+            )
+    }
+
+    @Test
+    @DisableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2)
+    fun testAddPeripheralCustomization_keyToCopy_flagDisabled() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            mPeripheralCustomizationController.addPeripheralCustomization(
+                USER_ID,
+                AidlPeripheralCustomizationData().apply {
+                    vendorId = TEST_VENDOR_ID
+                    productId = TEST_PRODUCT_ID
+                    this.trigger = trigger.getAidlTrigger()
+                    action =
+                        AidlCustomizationAction.simpleAction(
+                            AidlSimpleAction().apply {
+                                actionType = SimpleCustomizationAction.TYPE_COPY
+                            }
+                        )
+                },
+                TEST_CALLING_UID,
+                TEST_CALLING_PID,
+            )
+        }
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper, never())
+            .remapPeripheralKey(eq(USER_ID), eq(identifier), eq(KeyEvent.KEYCODE_F1), anyInt())
+        verifyNoInteractions(mKeyGestureController)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2)
+    @DisableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_IMPL_V2)
+    fun testAddPeripheralCustomization_keyToCopy_implFlagDisabled() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            mPeripheralCustomizationController.addPeripheralCustomization(
+                USER_ID,
+                AidlPeripheralCustomizationData().apply {
+                    vendorId = TEST_VENDOR_ID
+                    productId = TEST_PRODUCT_ID
+                    this.trigger = trigger.getAidlTrigger()
+                    action =
+                        AidlCustomizationAction.simpleAction(
+                            AidlSimpleAction().apply {
+                                actionType = SimpleCustomizationAction.TYPE_COPY
+                            }
+                        )
+                },
+                TEST_CALLING_UID,
+                TEST_CALLING_PID,
+            )
+        }
+
+        val identifier = mInputDevice1.identifier
+        verify(mInputDeviceRemapper, never())
+            .remapPeripheralKey(eq(USER_ID), eq(identifier), eq(KeyEvent.KEYCODE_F1), anyInt())
+        verifyNoInteractions(mKeyGestureController)
     }
 }

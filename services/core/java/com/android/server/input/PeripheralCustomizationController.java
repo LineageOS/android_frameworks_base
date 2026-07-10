@@ -15,6 +15,7 @@
  */
 package com.android.server.input;
 
+import static com.android.hardware.input.Flags.enablePoemInputCustomizationImplV2;
 import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 
 import android.annotation.Hide;
@@ -196,6 +197,18 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             case SimpleCustomizationAction.TYPE_DO_NOTHING,
                  SimpleCustomizationAction.TYPE_CLOSE_WINDOW,
                  SimpleCustomizationAction.TYPE_PARTIAL_SCREENSHOT -> NOT_REMAPPABLE;
+            case SimpleCustomizationAction.TYPE_COPY ->
+                    enablePoemInputCustomizationImplV2()
+                            ? KeyEvent.KEYCODE_COPY : KeyEvent.KEYCODE_UNKNOWN;
+            case SimpleCustomizationAction.TYPE_PASTE ->
+                    enablePoemInputCustomizationImplV2()
+                            ? KeyEvent.KEYCODE_PASTE : KeyEvent.KEYCODE_UNKNOWN;
+            case SimpleCustomizationAction.TYPE_CUT ->
+                    enablePoemInputCustomizationImplV2()
+                            ? KeyEvent.KEYCODE_CUT : KeyEvent.KEYCODE_UNKNOWN;
+            case SimpleCustomizationAction.TYPE_SWITCH_INPUT_LANGUAGE ->
+                    enablePoemInputCustomizationImplV2()
+                            ? KeyEvent.KEYCODE_LANGUAGE_SWITCH : KeyEvent.KEYCODE_UNKNOWN;
             default -> KeyEvent.KEYCODE_UNKNOWN;
         };
     }
