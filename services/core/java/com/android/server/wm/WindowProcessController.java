@@ -933,12 +933,32 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         if (!hasVisibleActivities()) return false;
         for (int i = mActivities.size() - 1; i >= 0; --i) {
             final ActivityRecord activityRecord = mActivities.get(i);
+            if (isActivityOnUntrustedDisplay(activityRecord)) {
+                continue;
+            }
             if ((activityRecord.isVisible() || activityRecord.isVisibleRequested())
                     && !activityRecord.inPinnedWindowingMode()) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Checks if the activity is on an untrusted display.
+     *
+     * @return {@code true} if the display is untrusted, or if the display content is null
+     *         (which can happen during reparenting transitions). Returning {@code true} for null
+     *         display is a secure-safe boundary to treat it as untrusted/ignored in visibility
+     *         calculations.
+     *         <p>
+     *         Note: Tests using mock {@link ActivityRecord} must mock
+     *         {@link ActivityRecord#getDisplayContent()} to return a trusted display to avoid
+     *         the activity being treated as untrusted.
+     */
+    private boolean isActivityOnUntrustedDisplay(@NonNull ActivityRecord r) {
+        final DisplayContent dc = r.getDisplayContent();
+        return dc == null || !dc.isTrusted();
     }
 
     @Nullable
@@ -1312,6 +1332,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         final boolean wasAnyVisible = (mActivityStateFlags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0;
         for (int i = mActivities.size() - 1; i >= 0; i--) {
             final ActivityRecord r = mActivities.get(i);
+            if (isActivityOnUntrustedDisplay(r)) {
+                continue;
+            }
             if (r.isVisible()) {
                 stateFlags |= ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE;
             }
@@ -1375,8 +1398,12 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             // Make this process have visible state if its organizer embeds visible activities of
             // other process, so this process can be responsive for the organizer events.
             for (int i = mRemoteActivities.size() - 1; i >= 0; i--) {
+                final ActivityRecord r = mRemoteActivities.keyAt(i);
+                if (isActivityOnUntrustedDisplay(r)) {
+                    continue;
+                }
                 if ((mRemoteActivities.valueAt(i)[0] & REMOTE_ACTIVITY_FLAG_EMBEDDED_ACTIVITY) != 0
-                        && mRemoteActivities.keyAt(i).isVisibleRequested()) {
+                        && r.isVisibleRequested()) {
                     stateFlags |= ACTIVITY_STATE_FLAG_IS_VISIBLE;
                 }
             }

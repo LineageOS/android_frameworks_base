@@ -333,6 +333,29 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
+    public void testRankTaskLayers_untrustedDisplay_rankedInvisible() {
+        // Create an untrusted display
+        final DisplayContent untrustedDisplay = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .build();
+        doReturn(false).when(untrustedDisplay).isTrusted();
+
+        // Create a task on that display
+        final Task task = new TaskBuilder(mSupervisor)
+                .setDisplay(untrustedDisplay)
+                .setCreateActivity(true)
+                .build();
+        final ActivityRecord r = task.getTopMostActivity();
+        r.setState(RESUMED, "test");
+        task.setVisibleRequested(true);
+
+        mRootWindowContainer.rankTaskLayers();
+
+        // The task on untrusted display should be ranked as INVISIBLE
+        assertEquals(Task.LAYER_RANK_INVISIBLE, task.mLayerRank);
+    }
+
+    @Test
     public void testForceStopPackage() {
         final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
         final ActivityRecord activity = task.getTopMostActivity();
