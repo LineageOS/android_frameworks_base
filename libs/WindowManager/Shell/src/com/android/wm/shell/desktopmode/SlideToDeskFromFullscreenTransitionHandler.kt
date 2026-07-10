@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.desktopmode
 
+import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
 import android.graphics.Rect
@@ -409,7 +410,12 @@ class SlideToDeskFromFullscreenTransitionHandler(
             TAG,
             deskTasks.map { it.taskInfo?.taskId }.toString(),
         )
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Home task: %d", TAG, homeChange?.taskInfo?.taskId)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "%s: Home task: %d",
+            TAG,
+            homeChange?.taskInfo?.taskId ?: INVALID_TASK_ID,
+        )
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Wallpaper found = %b", TAG, wallpaperChange != null)
 
         return FullscreenToDeskBoundsChange(

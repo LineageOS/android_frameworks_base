@@ -17,6 +17,7 @@
 package com.android.wm.shell.recents
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
 import android.os.IBinder
 import android.util.ArrayMap
@@ -214,7 +215,11 @@ class TaskStackTransitionObserver(
         if (!enableShellTopTaskTracking()) {
             return
         }
-        ProtoLog.v(WM_SHELL_TASK_OBSERVER, "Task vanished: task=%d", taskInfo?.taskId)
+        ProtoLog.v(
+            WM_SHELL_TASK_OBSERVER,
+            "Task vanished: task=%d",
+            taskInfo?.taskId ?: INVALID_TASK_ID,
+        )
         pendingCloseTasks.removeIf { it.taskId == taskInfo?.taskId }
         if (visibleTasks.any { it.taskId == taskInfo?.taskId }) {
             visibleTasks.removeIf { it.taskId == taskInfo?.taskId }

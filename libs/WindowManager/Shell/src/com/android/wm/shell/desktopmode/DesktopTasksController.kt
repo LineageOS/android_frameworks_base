@@ -3196,8 +3196,8 @@ class DesktopTasksController(
             "startLaunchTransition type=%s launchingTaskId=%d deskId=%d displayId=%d" +
                 " requestedTaskBounds=%s flexibleLaunchSize=%b",
             transitTypeToString(transitionType),
-            launchingTaskId,
-            deskId,
+            launchingTaskId ?: INVALID_TASK_ID,
+            deskId ?: INVALID_DESK_ID,
             displayId,
             requestedTaskBounds,
             flexibleLaunchSize,
@@ -3507,7 +3507,7 @@ class DesktopTasksController(
                 WM_SHELL_DESKTOP_MODE,
                 "calculateRememberedBounds: Not using remembered bounds for task#%d because " +
                     "another instance of the same package (%s) is active.",
-                taskInfo?.taskId,
+                taskInfo?.taskId ?: INVALID_TASK_ID,
                 packageName,
             )
             return null
@@ -3557,7 +3557,7 @@ class DesktopTasksController(
             ratio,
             stableBounds,
             packageName,
-            taskInfo?.taskId,
+            taskInfo?.taskId ?: INVALID_TASK_ID,
         )
         return Rect().apply {
             left = (stableBounds.left + stableBounds.width() * clippedRatio.left).toInt()
@@ -4244,7 +4244,11 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         newTaskIdInFront: Int? = null,
     ) {
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "bringDesktopAppsToFront, newTaskId=%d", newTaskIdInFront)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "bringDesktopAppsToFront, newTaskId=%d",
+            newTaskIdInFront ?: INVALID_TASK_ID,
+        )
         val repository = userRepositories.getProfile(userId)
         prepareForDeskActivation(displayId, wct)
 
@@ -4449,11 +4453,11 @@ class DesktopTasksController(
                 "removingLastTaskId=%d shouldEndUpAtHome=%b skipWallpaperAndHomeOrdering=%b " +
                 "skipUpdatingExitDesktopListener=%b exitReason=%s, removeTasks=%b " +
                 "skipReorder=%b",
-            deskId,
+            deskId ?: INVALID_DESK_ID,
             displayId,
             userId,
             exitAction,
-            removingLastTaskId,
+            removingLastTaskId ?: INVALID_TASK_ID,
             shouldEndUpAtHome,
             skipWallpaperAndHomeOrdering,
             skipUpdatingExitDesktopListener,
@@ -6409,7 +6413,7 @@ class DesktopTasksController(
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "addDeskActivationChanges newTaskId=%d deskId=%d displayId=%d userId=%d",
-            newTask?.taskId,
+            newTask?.taskId ?: INVALID_TASK_ID,
             deskId,
             displayId,
             userId,
@@ -6702,7 +6706,7 @@ class DesktopTasksController(
                 "activateDesk deskId=%d userId=%d taskIdToReorderToFront=%d remoteTransition=%s",
                 deskId,
                 userId,
-                taskIdToReorderToFront,
+                taskIdToReorderToFront ?: INVALID_TASK_ID,
                 remoteTransition,
             )
             val repository = userRepositories.getProfile(userId)
@@ -6844,8 +6848,8 @@ class DesktopTasksController(
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
             "startActivateDeskTransition taskIdToReorderToFront=%d activeDeskId=%d",
-            taskIdToReorderToFront,
-            activeDeskId,
+            taskIdToReorderToFront ?: INVALID_TASK_ID,
+            activeDeskId ?: INVALID_DESK_ID,
         )
 
         // If there is no active desk, we are moving to a desk from outside desktop.

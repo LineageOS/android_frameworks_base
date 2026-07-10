@@ -388,7 +388,7 @@ class AppToWebRepositoryImpl(
                 ProtoLog.e(
                     WM_SHELL_DESKTOP_MODE,
                     "An exception occurred while updating the app-to-web repository \n%s",
-                    exception.stackTrace,
+                    exception.stackTraceToString(),
                 )
             }
         }

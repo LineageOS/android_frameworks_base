@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.animation.Animator
+import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.content.Context
 import android.graphics.PointF
 import android.graphics.Rect
@@ -24,6 +25,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
 import android.view.Display
+import android.view.Display.INVALID_DISPLAY
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
@@ -211,8 +213,8 @@ class DesktopMinimizationTransitionHandler(
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
                 "displayContext is null for taskId=%d, displayId=%d",
-                change.taskInfo?.taskId,
-                change.taskInfo?.displayId,
+                change.taskInfo?.taskId ?: INVALID_TASK_ID,
+                change.taskInfo?.displayId ?: INVALID_DISPLAY,
             )
             return null
         }

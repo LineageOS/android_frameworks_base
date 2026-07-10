@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.content.Context
 import android.os.IBinder
 import android.view.SurfaceControl
@@ -416,7 +417,7 @@ class DesktopTasksLimiter(
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "addAndGetMinimizeTaskChanges, newFrontTask=%d",
-            newFrontTaskId,
+            newFrontTaskId ?: INVALID_TASK_ID,
         )
         val taskRepository = desktopUserRepositories.current
         val taskIdToMinimize =
@@ -524,7 +525,7 @@ class DesktopTasksLimiter(
             visibleOrderedTasks,
             launchingNewIntent,
             taskLimit,
-            visibleOrderedTasks.last(),
+            visibleOrderedTasks.lastOrNull() ?: INVALID_TASK_ID,
         )
         return visibleOrderedTasks.last()
     }
