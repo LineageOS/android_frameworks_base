@@ -254,7 +254,8 @@ public final class CompanionDeviceManager {
     @Hide
     @IntDef(prefix = {"TRUST_TYPE_"}, value = {
             TRUST_TYPE_SCREEN_AUTOMATION,
-            TRUST_TYPE_PROACTIVE_ASSISTANCE
+            TRUST_TYPE_PROACTIVE_ASSISTANCE,
+            TRUST_TYPE_CROSS_DEVICE_AUTHENTICATION
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface TrustType {}
@@ -262,6 +263,8 @@ public final class CompanionDeviceManager {
     /**
      * Trust type for screen automation. E.g. allowing agents to see and interact with the screen
      * to help you complete tasks even if the screen is off.
+     *
+     * @see #requestDeviceTrustPairing
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     public static final int TRUST_TYPE_SCREEN_AUTOMATION = 0;
@@ -269,9 +272,26 @@ public final class CompanionDeviceManager {
     /**
      * Trust type for proactive assistance. E.g. agents can use your app's screen content to provide
      * proactive assistance.
+     *
+     * @see #requestDeviceTrustPairing
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     public static final int TRUST_TYPE_PROACTIVE_ASSISTANCE = 1;
+
+    /**
+     * Trust type for platform-level cross-device authentication.
+     *
+     * <p>This trust type is used for features where one device can authenticate another, typically
+     * based on proximity. For example, allowing a trusted watch to unlock a companion phone.
+     *
+     * <p>When this trust type is requested and granted during Companion Device Manager (CDM) trust
+     * pairing, the platform utilizes the established secure channel to facilitate these
+     * authentication flows.
+     *
+     * @see #requestDeviceTrustPairing
+     */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_TYPE_CROSS_DEVICE_AUTHENTICATION = 2;
 
     @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
