@@ -47,6 +47,7 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.ShellDesktopState
@@ -108,6 +109,12 @@ object WindowDecorationTestHelper {
                 }
         }
     }
+
+    /** Creates a fullscreen task that is requesting immersive mode (status bar hidden). */
+    fun createImmersiveFullscreenTask(displayId: Int = Display.DEFAULT_DISPLAY): RunningTaskInfo =
+        createFullscreenTask(displayId = displayId).apply {
+            requestedVisibleTypes = requestedVisibleTypes and WindowInsets.Type.statusBars().inv()
+        }
 
     /** Adds an inset source of the given type to the [InsetsState]. */
     fun InsetsState.addInsetsSource(@WindowInsets.Type.InsetsType type: Int, visible: Boolean) {

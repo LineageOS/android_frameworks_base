@@ -62,6 +62,7 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.addInsetsSource
+import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.createImmersiveFullscreenTask
 import com.android.wm.shell.windowdecor.caption.CaptionController
 import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
@@ -245,7 +246,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
         val relayoutParams = decoration.getRelayoutParams(task)
 
-        //assertTrue(relayoutParams.shouldUpdateCaptionView)
+        // assertTrue(relayoutParams.shouldUpdateCaptionView)
     }
 
     @Test
@@ -257,7 +258,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
         val relayoutParams = decoration.getRelayoutParams(task)
 
-        //assertTrue(relayoutParams.shouldUpdateCaptionView)
+        // assertTrue(relayoutParams.shouldUpdateCaptionView)
     }
 
     @Test
@@ -269,7 +270,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
         val relayoutParams = decoration.getRelayoutParams(task)
 
-        //assertTrue(relayoutParams.shouldUpdateCaptionView)
+        // assertTrue(relayoutParams.shouldUpdateCaptionView)
     }
 
     @Test
@@ -284,10 +285,16 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
         decoration.relayout(task, true, Region())
 
-        verify(spyController).relayout(
-            argThat { latchedGlobalFocusDuringRecents },
-            any(), any(), any(), any(), any(), any()
-        )
+        verify(spyController)
+            .relayout(
+                argThat { latchedGlobalFocusDuringRecents },
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
     }
 
     @Test
@@ -302,10 +309,16 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
         decoration.relayout(task, false, Region())
 
-        verify(spyController).relayout(
-            argThat { !latchedGlobalFocusDuringRecents },
-            any(), any(), any(), any(), any(), any()
-        )
+        verify(spyController)
+            .relayout(
+                argThat { !latchedGlobalFocusDuringRecents },
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
     }
 
     @Test
@@ -326,10 +339,16 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         // Focus lost
         decoration.relayout(task, false, Region())
 
-        verify(spyController).relayout(
-            argThat { latchedGlobalFocusDuringRecents },
-            any(), any(), any(), any(), any(), any()
-        )
+        verify(spyController)
+            .relayout(
+                argThat { latchedGlobalFocusDuringRecents },
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
     }
 
     @Test
@@ -350,10 +369,16 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         // Focus granted
         decoration.relayout(task, true, Region())
 
-        verify(spyController).relayout(
-            argThat { latchedGlobalFocusDuringRecents },
-            any(), any(), any(), any(), any(), any()
-        )
+        verify(spyController)
+            .relayout(
+                argThat { latchedGlobalFocusDuringRecents },
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
     }
 
     @Test
@@ -374,10 +399,16 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         // Focus remains false
         decoration.relayout(task, false, Region())
 
-        verify(spyController).relayout(
-            argThat { !latchedGlobalFocusDuringRecents },
-            any(), any(), any(), any(), any(), any()
-        )
+        verify(spyController)
+            .relayout(
+                argThat { !latchedGlobalFocusDuringRecents },
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
     }
 
     @Test
@@ -398,10 +429,16 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         // Focus lost
         decoration.relayout(task, false, Region())
 
-        verify(spyController).relayout(
-            argThat { !latchedGlobalFocusDuringRecents },
-            any(), any(), any(), any(), any(), any()
-        )
+        verify(spyController)
+            .relayout(
+                argThat { !latchedGlobalFocusDuringRecents },
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
     }
 
     @Test
@@ -472,6 +509,48 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         assertFalse(
             (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
         )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun getRelayoutParams_fullscreenImmersive_statusBarVisible_captionVisible() {
+        val task = createImmersiveFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverPositionProvider = { Optional.empty() },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun getRelayoutParams_fullscreenImmersive_statusBarHidden_captionInvisible() {
+        val task = createImmersiveFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = false)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverPositionProvider = { Optional.empty() },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isCaptionVisible)
     }
 
     @Test
