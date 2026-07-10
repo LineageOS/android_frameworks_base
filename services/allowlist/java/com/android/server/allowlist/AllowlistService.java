@@ -26,7 +26,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
-import android.annotation.UserIdInt;
 import android.app.appfunctions.flags.Flags;
 import android.content.Context;
 import android.content.pm.SignedPackage;
@@ -36,6 +35,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
+import android.os.PermissionEnforcer;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -56,6 +56,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.appbinding.AppBindingService;
@@ -145,7 +146,7 @@ public final class AllowlistService extends SystemService {
 
         private void reRegisterListeners(@NonNull List<AllowlistRequest> requests,
                 boolean isTestRequests) {
-            dispatchAllowlistServiceEvent(getContext().getUserId(), isTestRequests, service -> {
+            dispatchAllowlistServiceEvent(isTestRequests, service -> {
                 if (service == null) {
                     Slog.w(LOG_TAG, "AllowlistProviderService connection is null after binderDied");
                     return;
@@ -300,7 +301,7 @@ public final class AllowlistService extends SystemService {
                 wrapperCallback.sendResult(null);
             }
         } else {
-            dispatchAllowlistServiceEvent(getContext().getUserId(),
+            dispatchAllowlistServiceEvent(
                     request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST,
                     service -> {
                         if (service == null) {
@@ -352,7 +353,7 @@ public final class AllowlistService extends SystemService {
                 Slog.w(LOG_TAG, "Exception when adding test provider listener", e);
             }
         } else {
-            dispatchAllowlistServiceEvent(getContext().getUserId(),
+            dispatchAllowlistServiceEvent(
                     request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST,
                     service -> {
                         if (service == null) {
@@ -418,7 +419,7 @@ public final class AllowlistService extends SystemService {
                     Slog.w(LOG_TAG, "Exception when adding test provider listener", e);
                 }
             } else {
-                dispatchAllowlistServiceEvent(getContext().getUserId(),
+                dispatchAllowlistServiceEvent(
                         request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST,
                         service -> {
                             if (service == null) {
@@ -489,11 +490,11 @@ public final class AllowlistService extends SystemService {
         }
     }
 
-    private void dispatchAllowlistServiceEvent(@UserIdInt int userId, boolean isTestAllowlist,
+    private void dispatchAllowlistServiceEvent(boolean isTestAllowlist,
             @NonNull Consumer<IAllowlistProviderService> action) {
         Binder.withCleanCallingIdentity(() -> {
             getAppBindingService().dispatchAppServiceEvent(AllowlistProviderServiceFinder.class,
-                    userId,
+                    UserHandle.USER_SYSTEM,
                     connection -> {
                         if (connection == null) {
                             Slog.w(LOG_TAG, "AllowlistProviderService connection is null");
@@ -753,7 +754,17 @@ public final class AllowlistService extends SystemService {
         }
     }
 
-    private final class BinderService extends IAllowlistService.Stub {
+    @VisibleForTesting
+    public IAllowlistService getBinderService() {
+        return new BinderService();
+    }
+
+    @VisibleForTesting
+    final class BinderService extends IAllowlistService.Stub {
+
+        BinderService() {
+            super(PermissionEnforcer.fromContext(getContext()));
+        }
 
         @Override
         @EnforcePermission(QUERY_ALLOWLIST)
