@@ -33,7 +33,6 @@ import com.android.systemui.kairos.LocalNetwork
 import com.android.systemui.kairos.MutableEvents
 import com.android.systemui.kairos.TransactionEffectScope
 import com.android.systemui.kairos.TransactionScope
-import com.android.systemui.kairos.changes
 import com.android.systemui.kairos.groupByKey
 import com.android.systemui.kairos.init
 import com.android.systemui.kairos.internal.util.childScope
@@ -282,6 +281,9 @@ internal class BuildScopeImpl(
                 .activate(evalScope = stateScope.evalScope, outputNode)
                 ?.let { (conn, needsEval) ->
                     outputNode.upstream = conn
+                    // We're only ever comparing with `null`, which outputNode will never be, so
+                    // this is safe to suppress.
+                    @Suppress("ATOMIC_REF_WITHOUT_CONSISTENT_IDENTITY")
                     if (!subRef.compareAndSet(null, Maybe.present(outputNode))) {
                         // Handle's already been disposed, schedule deactivation
                         scheduleDeactivation(outputNode)
