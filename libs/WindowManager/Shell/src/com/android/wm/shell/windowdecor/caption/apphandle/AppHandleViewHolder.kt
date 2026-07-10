@@ -19,7 +19,6 @@ import android.animation.ValueAnimator
 import android.annotation.ColorInt
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Point
 import android.hardware.input.InputManager
 import android.os.Bundle
@@ -30,12 +29,12 @@ import android.view.MotionEvent.ACTION_DOWN
 import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewDebug
+import android.view.ViewStub
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
-import android.widget.ImageButton
 import android.window.DesktopExperienceFlags
 import android.window.DesktopModeFlags
 import androidx.core.view.ViewCompat
@@ -44,6 +43,7 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.policy.SystemBarUtils
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
+import com.android.wm.shell.Flags.enableAppHandleMenuAnimation
 import com.android.wm.shell.Flags.enableAppHandleOnFoldable
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -59,6 +59,7 @@ import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
 import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
+import com.android.wm.shell.windowdecor.common.ColoredAppHandle
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.Theme
 import com.android.wm.shell.windowdecor.extension.identityHashCode
@@ -103,10 +104,19 @@ class AppHandleViewHolder(
             }
     private val captionView: WindowDecorLinearLayout =
         rootView.requireViewById(R.id.desktop_mode_caption)
-    val captionHandle: ImageButton = rootView.requireViewById(R.id.caption_handle)
+    val captionHandle: View =
+        rootView.findViewById<ViewStub>(R.id.captionStub).run {
+            layoutResource =
+                if (enableAppHandleMenuAnimation()) {
+                    R.layout.drawing_app_handle
+                } else {
+                    R.layout.app_handle_image_button
+                }
+            inflate()
+        }
     private val inputManager = context.getSystemService(InputManager::class.java)
     private val decorThemeUtil = decorThemeUtilFactory.create(context)
-    private val animator: AppHandleAnimator = AppHandleAnimator(rootView, captionHandle)
+    private val animator = AppHandleAnimator(rootView, captionHandle as ColoredAppHandle)
     private var statusBarInputLayerExists = false
 
     // An invisible View that takes up the same coordinates as captionHandle but is layered
@@ -178,7 +188,9 @@ class AppHandleViewHolder(
         if (DesktopExperienceFlags.ENABLE_REENABLE_APP_HANDLE_COLOR_ANIMATIONS.isTrue) {
             animator.animateColorChange(getCaptionHandleBarColor(taskInfo))
         } else {
-            captionHandle.imageTintList = ColorStateList.valueOf(getCaptionHandleBarColor(taskInfo))
+            (captionHandle as ColoredAppHandle).finalizeHandleColor(
+                getCaptionHandleBarColor(taskInfo)
+            )
         }
         this.taskInfo = taskInfo
         if (!shouldAddStatusBarInputLayer) {
