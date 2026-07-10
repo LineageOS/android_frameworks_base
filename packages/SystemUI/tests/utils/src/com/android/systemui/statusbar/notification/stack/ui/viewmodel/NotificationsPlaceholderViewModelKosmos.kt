@@ -23,6 +23,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.remedia.ui.viewmodel.factory.mediaViewModelFactory
 import com.android.systemui.notifications.stack.emptyshade.ui.composable.EmptyShadeContent
 import com.android.systemui.notifications.stack.emptyshade.ui.viewmodel.EmptyShadeViewModel
@@ -55,6 +56,7 @@ val Kosmos.notificationsPlaceholderViewModelFactory by Fixture {
                 activeNotificationsInteractor = activeNotificationsInteractor,
                 emptyShadeViewModelFactory = emptyShadeViewModelFactory,
                 emptyShadeComposer = emptyShadeComposer,
+                mediaCarouselInteractor = mediaCarouselInteractor,
                 wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
                 mediaViewModelFactory = mediaViewModelFactory,
             )

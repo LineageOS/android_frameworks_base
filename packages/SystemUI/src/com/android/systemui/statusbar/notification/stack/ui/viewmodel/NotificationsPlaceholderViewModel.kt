@@ -28,6 +28,7 @@ import com.android.compose.animation.scene.Scale
 import com.android.systemui.Flags
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.notifications.stack.emptyshade.ui.composable.EmptyShadeContent
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
@@ -36,11 +37,13 @@ import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewMode
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpMediaAlertInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeViewModelImpl
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
@@ -48,7 +51,6 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrim
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
 import com.android.systemui.util.kotlin.ActivatableFlowDumper
 import com.android.systemui.util.kotlin.ActivatableFlowDumperImpl
-import com.android.systemui.util.kotlin.BooleanFlowOperators.not
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -58,6 +60,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -71,7 +74,8 @@ constructor(
     private val placeholderStateStorage: NotificationPlaceholderStateStorage,
     private val scrimViewModel: NotificationScrimViewModel,
     private val interactor: NotificationStackAppearanceInteractor,
-    private val activeNotificationsInteractor: ActiveNotificationsInteractor,
+    activeNotificationsInteractor: ActiveNotificationsInteractor,
+    mediaCarouselInteractor: MediaCarouselInteractor,
     private val sceneInteractor: LegacySceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
@@ -89,17 +93,21 @@ constructor(
         tag = "NotificationsPlaceholderViewModel",
     ) {
 
-    private val isStackEmpty: Boolean by
-        not(activeNotificationsInteractor.areAnyNotificationsPresent)
-            .hydratedStateOf(initialValue = false)
-
-    /**
-     * Should the EmptyShade content be shown?
-     *
-     * @param isMediaShownInShade Whether the Media object is shown in the scrollable shade.
-     */
-    fun shouldShowEmptyShade(isMediaShownInShade: Boolean = false): Boolean =
-        !isMediaShownInShade && isStackEmpty
+    val isEmptyShadeVisible =
+        if (EmptyShadeInCompose.isEnabled) {
+            combine(
+                    activeNotificationsInteractor.areAnyNotificationsPresent,
+                    mediaCarouselInteractor.hasActiveMedia,
+                    shadeModeInteractor.shadeModeFlow,
+                ) { anyNotifs, anyMedia, shadeMode ->
+                    if (shadeMode is ShadeMode.Dual) {
+                        !anyNotifs && !anyMedia
+                    } else {
+                        !anyNotifs
+                    }
+                }
+                .distinctUntilChanged()
+        } else flowOf(false)
 
     private val mediaHuns: List<HeadsUpMediaAlertInteractor> by
         headsUpNotificationInteractor.activeHeadsUpRowKeys

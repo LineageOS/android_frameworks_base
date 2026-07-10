@@ -21,8 +21,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
@@ -30,17 +32,15 @@ import com.android.systemui.statusbar.notification.stack.ui.viewmodel.Notificati
 /**
  * Renders the empty shade UI with enter/exit fade animations. This is shown when there are no
  * notifications in the shade.
- *
- * @param @param isMediaShownInShade Whether the Media object is shown in the scrollable shade.
  */
 @Composable
 internal fun ContentScope.AnimatedEmptyNotificationShade(
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
-    isMediaShownInShade: Boolean = false,
 ) {
-    val isEmptyShadeVisible: Boolean =
-        viewModel.shouldShowEmptyShade(isMediaShownInShade = isMediaShownInShade)
+    val isEmptyShadeVisible by
+        viewModel.isEmptyShadeVisible.collectAsStateWithLifecycle(initialValue = false)
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         AnimatedVisibility(visible = isEmptyShadeVisible, enter = fadeIn(), exit = fadeOut()) {
             EmptyNotificationShade(viewModel)
