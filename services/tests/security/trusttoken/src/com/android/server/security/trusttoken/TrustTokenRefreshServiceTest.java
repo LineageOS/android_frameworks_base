@@ -106,7 +106,7 @@ public final class TrustTokenRefreshServiceTest {
     public void onStartJob_adaptiveRefillFlagOff_callsRefillTokens() {
         mService.onStartJob(mJobParams);
 
-        verify(mInternal, timeout(5000)).refillTokens(eq(mProvider), eq(1500), any(), any());
+        verify(mInternal, timeout(5000)).refillTokens(eq(mProvider), eq(400), any(), any());
         verify(mInternal, never()).adaptiveRefillTokens(any(), any(), any());
     }
 

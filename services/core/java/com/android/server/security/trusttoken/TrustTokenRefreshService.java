@@ -156,9 +156,9 @@ public class TrustTokenRefreshService extends JobService {
                         mInternal.adaptiveRefillTokens(mProvider, cancellation, callback);
                     } else {
                         int num = switch (params.getJobId()) {
-                            case URGENT_REFRESH_JOB_ID -> 100;
-                            case REGULAR_REFRESH_JOB_ID -> 1500;
-                            case LOW_INVENTORY_REFRESH_JOB_ID -> 100;
+                            case URGENT_REFRESH_JOB_ID -> 50;
+                            case REGULAR_REFRESH_JOB_ID -> 400;
+                            case LOW_INVENTORY_REFRESH_JOB_ID -> 50;
                             default -> 0;
                         };
                         mInternal.refillTokens(mProvider, num, cancellation, callback);

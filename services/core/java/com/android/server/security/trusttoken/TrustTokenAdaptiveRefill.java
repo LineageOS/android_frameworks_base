@@ -21,7 +21,6 @@ import android.os.OutcomeReceiver;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.Clock;
 
 import java.io.PrintWriter;
@@ -50,18 +49,19 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class TrustTokenAdaptiveRefill {
     private static final String TAG = "TrustTokenAdaptiveRefill";
 
-    @VisibleForTesting static final int MIN_TARGET_INVENTORY = 100;
-    private static final int MAX_TARGET_INVENTORY = 1500;
+    private static final int MIN_TARGET_INVENTORY = 40;
+    private static final int INITIAL_TARGET_INVENTORY = 120;
+    private static final int MAX_TARGET_INVENTORY = 800;
     // The ratio determines whether the target inventory is too high compared to the usage. If the
     // token used in a refill period is less than (1 - OVER_REFILL_RATIO) * targetInventory, the
     // target should be decreased.
-    private static final double OVER_REFILL_RATIO = 0.9;
+    private static final double OVER_REFILL_RATIO = 0.95;
     // The ratio determines whether the target inventory is too low compared to the usage. If the
     // token used in a refill period is more than (1 - UNDER_REFILL_RATIO) * targetInventory, the
     // target should be increased.
     private static final double UNDER_REFILL_RATIO = 0.2;
     // The multiplier controls how fast to increase the target.
-    private static final double INCREASE_REFILL_TARGET_MULTIPLIER = 2.0;
+    private static final double INCREASE_REFILL_TARGET_MULTIPLIER = 1.41;
     // The multiplier controls how fast to decrease the target.
     private static final double DECREASE_REFILL_TARGET_MULTIPLIER = 0.9;
     // The threshold of low inventory with regarding to the target inventory.
@@ -89,7 +89,7 @@ final class TrustTokenAdaptiveRefill {
         int inventory = mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE);
         Integer targetInventory = mDatabase.getTargetInventory();
         if (targetInventory == null) {
-            targetInventory = MIN_TARGET_INVENTORY;
+            targetInventory = INITIAL_TARGET_INVENTORY;
         } else {
             // Try to recover the number of used tokens. Note that the inventory can be above the
             // target, since we may refill additional tokens if the current inventory is going to

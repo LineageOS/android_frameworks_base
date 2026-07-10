@@ -86,7 +86,7 @@ import java.util.stream.Collectors;
 /** A service that manages trust tokens. */
 public class TrustTokenManagerService extends SystemService {
     private static final String TAG = "TrustTokenManagerService";
-    private static final int MAX_TOKEN_NUM_PER_TYPE = 20000;
+    private static final int MAX_TOKEN_NUM_PER_TYPE = 5000;
     private static final int LOW_INVENTORY_THRESHOLD = 10;
     private static final int MASTER_KEY_INCARNATION_BYTES = 8;
 

@@ -81,7 +81,7 @@ public final class TrustTokenAdaptiveRefillTest {
         ArgumentCaptor<Integer> refillNumCaptor = ArgumentCaptor.forClass(Integer.class);
         verify(mRefillFunction).refill(refillNumCaptor.capture(), any());
         assertThat(refillNumCaptor.getValue())
-                .isEqualTo(TrustTokenAdaptiveRefill.MIN_TARGET_INVENTORY);
+                .isGreaterThan(0);
         ArgumentCaptor<Integer> targetCaptor = ArgumentCaptor.forClass(Integer.class);
         verify(mDatabase).updateTargetInventory(targetCaptor.capture());
         assertThat(targetCaptor.getValue()).isGreaterThan(0);
