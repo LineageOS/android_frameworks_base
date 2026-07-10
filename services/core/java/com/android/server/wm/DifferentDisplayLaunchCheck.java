@@ -17,7 +17,9 @@
 package com.android.server.wm;
 
 import android.annotation.NonNull;
+import android.os.Process;
 import android.util.Slog;
+import android.util.SparseIntArray;
 import android.util.SparseLongArray;
 import android.view.Display;
 
@@ -30,29 +32,79 @@ import com.android.server.wm.BackgroundActivityStartController.BalState;
  * Checks for launching on different display restrictions, which requires app to be focused or
  * focused within last {@link #LOST_FOCUS_GRACE_PERIOD_MS }.
  */
+// TODO(b/535317893): Separate the class into repository and check logic and get rid of the plumbing
+// calls in BackgroundActivityStartController..
 public class DifferentDisplayLaunchCheck {
     private static final String TAG = "DifferentDisplayCheck";
 
-    private static final int LOST_FOCUS_GRACE_PERIOD_MS = 3_000;
-    private final ActivityTaskManagerService mService;
+    static final int LOST_FOCUS_GRACE_PERIOD_MS = 3_000;
     private final SparseLongArray mUidToFocusLossTime = new SparseLongArray();
     private final Clock mClock;
+    private final SparseIntArray mUidOfLastFocusedTaskPerDisplay = new SparseIntArray();
+    private int mFocusedDisplayId = Display.INVALID_DISPLAY;
 
-    public DifferentDisplayLaunchCheck(ActivityTaskManagerService service) {
-        this(service, Clock.SYSTEM_CLOCK);
+    public DifferentDisplayLaunchCheck() {
+        this(Clock.SYSTEM_CLOCK);
     }
 
     @VisibleForTesting
-    DifferentDisplayLaunchCheck(ActivityTaskManagerService service, Clock clock) {
-        mService = service;
+    DifferentDisplayLaunchCheck(Clock clock) {
         mClock = clock;
     }
 
+    void onFocusedDisplayChanged(int focusedDisplayId) {
+        final int previousFocusedUid = mUidOfLastFocusedTaskPerDisplay.get(
+                mFocusedDisplayId, Process.INVALID_UID);
+
+        Slog.d(TAG, "Focus shifted from display " + mFocusedDisplayId + " to display "
+                + focusedDisplayId + " previous focused UID: " + previousFocusedUid);
+        mFocusedDisplayId = focusedDisplayId;
+
+        if (previousFocusedUid != Process.INVALID_UID) {
+            mUidToFocusLossTime.put(previousFocusedUid, mClock.uptimeMillis());
+        }
+    }
+
     void onTaskFocusChanged(@NonNull Task task, boolean focused) {
+        final int displayId = task.getDisplayId();
+        final int effectiveUid = task.effectiveUid;
+        if (displayId == Display.INVALID_DISPLAY) {
+            Slog.w(TAG, "Received a focus event from a task without a valid display ID: " + task);
+            return;
+        }
+
+        if (focused) {
+            Slog.d(TAG, "Focus gained for Task " + task + " on display " + displayId);
+            mUidOfLastFocusedTaskPerDisplay.put(displayId, effectiveUid);
+        }
+
         if (!focused) {
-            Slog.i(TAG, "Focus lost for Task " + task);
-            mUidToFocusLossTime.put(task.effectiveUid, mClock.uptimeMillis());
-            //TODO: clear focus cache
+            Slog.d(TAG, "Focus lost for Task " + task + " on display " + displayId);
+
+            final int uidOfLastFocusedTask =
+                    mUidOfLastFocusedTaskPerDisplay.get(displayId, Process.INVALID_UID);
+            if (uidOfLastFocusedTask == effectiveUid) {
+                mUidOfLastFocusedTaskPerDisplay.delete(displayId);
+            }
+
+            if (displayId == mFocusedDisplayId) {
+                mUidToFocusLossTime.put(effectiveUid, mClock.uptimeMillis());
+            }
+            // TODO(b/535309893): clear focus cache when the last package is removed
+        }
+    }
+
+    void onDisplayRemoved(int displayId) {
+        final int uidOfLastFocusedTask =
+                mUidOfLastFocusedTaskPerDisplay.get(mFocusedDisplayId, Process.INVALID_UID);
+        if (mFocusedDisplayId == displayId && uidOfLastFocusedTask != Process.INVALID_UID) {
+            mUidToFocusLossTime.put(uidOfLastFocusedTask, mClock.uptimeMillis());
+        }
+
+        mUidOfLastFocusedTaskPerDisplay.delete(displayId);
+
+        if (mFocusedDisplayId == displayId) {
+            mFocusedDisplayId = Display.INVALID_DISPLAY;
         }
     }
 
@@ -62,8 +114,14 @@ public class DifferentDisplayLaunchCheck {
             return false;
         }
 
-        Task focusedTask = mService.mRootWindowContainer.getTopDisplayFocusedLeafTask();
-        boolean isFocused = focusedTask != null && focusedTask.effectiveUid == uid;
+        if (mFocusedDisplayId == Display.INVALID_DISPLAY) {
+            Slog.w(TAG, "No display is focused.");
+            return true;
+        }
+
+        final int uidOfLastFocusedTask =
+                mUidOfLastFocusedTaskPerDisplay.get(mFocusedDisplayId, Process.INVALID_UID);
+        boolean isFocused = uidOfLastFocusedTask == uid;
         if (isFocused) {
             return false;
         }
