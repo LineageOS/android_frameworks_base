@@ -18,6 +18,7 @@ package com.android.wm.shell.splitscreen;
 
 import static com.android.internal.util.FrameworkStatsLog.SPLITSCREEN_UICHANGED__ENTER_REASON__LAUNCHER;
 import static com.android.internal.util.FrameworkStatsLog.SPLITSCREEN_UICHANGED__ENTER_REASON__MULTI_INSTANCE;
+import static com.android.internal.util.FrameworkStatsLog.SPLITSCREEN_UICHANGED__ENTER_REASON__NOTIFICATIONS;
 import static com.android.internal.util.FrameworkStatsLog.SPLITSCREEN_UICHANGED__ENTER_REASON__UNKNOWN_ENTER;
 import static com.android.internal.util.FrameworkStatsLog.SPLITSCREEN_UICHANGED__EXIT_REASON__APP_DOES_NOT_SUPPORT_MULTIWINDOW;
 import static com.android.internal.util.FrameworkStatsLog.SPLITSCREEN_UICHANGED__EXIT_REASON__APP_FINISHED;
@@ -44,6 +45,7 @@ import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSIT
 import static com.android.wm.shell.splitscreen.SplitScreenController.ENTER_REASON_DRAG;
 import static com.android.wm.shell.splitscreen.SplitScreenController.ENTER_REASON_LAUNCHER;
 import static com.android.wm.shell.splitscreen.SplitScreenController.ENTER_REASON_MULTI_INSTANCE;
+import static com.android.wm.shell.splitscreen.SplitScreenController.ENTER_REASON_NOTIFICATIONS;
 import static com.android.wm.shell.splitscreen.SplitScreenController.ENTER_REASON_UNKNOWN;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_DOES_NOT_SUPPORT_MULTIWINDOW;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_FINISHED;
@@ -110,15 +112,17 @@ public class SplitscreenEventLogger {
     }
 
     public boolean isEnterRequestedByDrag() {
-        return mEnterReason == ENTER_REASON_DRAG;
+        return mEnterReason == ENTER_REASON_DRAG || mEnterReason == ENTER_REASON_NOTIFICATIONS;
     }
 
     /**
      * May be called before logEnter() to indicate that the session was started from a drag.
      */
-    public void enterRequestedByDrag(@SplitPosition int position, InstanceId enterSessionId) {
+    public void enterRequestedByDrag(@SplitPosition int position, InstanceId enterSessionId,
+            boolean isFromNotification) {
         mDragEnterPosition = position;
-        enterRequested(enterSessionId, ENTER_REASON_DRAG);
+        enterRequested(enterSessionId,
+                isFromNotification ? ENTER_REASON_NOTIFICATIONS : ENTER_REASON_DRAG);
     }
 
     /**
@@ -188,6 +192,8 @@ public class SplitscreenEventLogger {
                 return SPLITSCREEN_UICHANGED__ENTER_REASON__LAUNCHER;
             case ENTER_REASON_DRAG:
                 return getDragEnterReasonFromSplitPosition(mDragEnterPosition, isLandscape);
+            case ENTER_REASON_NOTIFICATIONS:
+                return SPLITSCREEN_UICHANGED__ENTER_REASON__NOTIFICATIONS;
             case ENTER_REASON_UNKNOWN:
             default:
                 return SPLITSCREEN_UICHANGED__ENTER_REASON__UNKNOWN_ENTER;

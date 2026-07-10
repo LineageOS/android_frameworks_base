@@ -4425,8 +4425,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     /**
      * Sets drag info to be logged when splitscreen is next entered.
      */
-    public void onDroppedToSplit(@SplitPosition int position, InstanceId dragSessionId) {
-        ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onDroppedToSplit: position=%d", position);
+    public void onDroppedToSplit(@SplitPosition int position, InstanceId dragSessionId,
+            boolean isFromNotification) {
+        ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onDroppedToSplit: position=%d, isFromNotification=%b",
+                position, isFromNotification);
         if (!isSplitScreenVisible()) {
             mIsDropEnteringSplitInvisible = true;
             mSkipEvictingMainStageChildren = true;
@@ -4434,7 +4436,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mIsDropEnteringSplitVisible = true;
         }
 
-        mLogger.enterRequestedByDrag(position, dragSessionId);
+        mLogger.enterRequestedByDrag(position, dragSessionId, isFromNotification);
     }
 
     /**
