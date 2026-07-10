@@ -921,7 +921,7 @@ public class MemoryLimiterTest {
     }
 
     // A manual limit request.
-    private record ManualRequest(int pid, long limit) {}
+    private record ManualRequest(int pid, int uid, long limit) {}
 
     /**
      * A TestController that captures a parsed "manual" request.
@@ -935,8 +935,8 @@ public class MemoryLimiterTest {
         }
 
         @Override
-        public void setManualLimit(int pid, long limit) {
-            mRequest = new ManualRequest(pid, limit);
+        public void setManualLimit(int pid, int uid, long limit) {
+            mRequest = new ManualRequest(pid, uid, limit);
         }
     }
 
@@ -956,6 +956,34 @@ public class MemoryLimiterTest {
         return setManualLimit(service, pid, String.format(fmt, val));
     }
 
+    private boolean setManualUidLimit(MemoryLimiter service, int uid, String limit) {
+        String cmd = String.format("manual -u %d %s", uid, limit);
+        TestCommand parser = new TestCommand(cmd);
+        int result = service.shellCommand(parser);
+        if (result != 0) {
+            Log.i(TAG, "manual-uid-test: \"" + cmd + "\": " + parser.getErr());
+        }
+        return result == 0;
+    }
+
+    private boolean setManualUidLimit(MemoryLimiter service, int uid, String fmt, long val) {
+        return setManualUidLimit(service, uid, String.format(fmt, val));
+    }
+
+    private boolean setManualPidLimit(MemoryLimiter service, int pid, String limit) {
+        String cmd = String.format("manual -p %d %s", pid, limit);
+        TestCommand parser = new TestCommand(cmd);
+        int result = service.shellCommand(parser);
+        if (result != 0) {
+            Log.i(TAG, "manual-pid-test: \"" + cmd + "\": " + parser.getErr());
+        }
+        return result == 0;
+    }
+
+    private boolean setManualPidLimit(MemoryLimiter service, int pid, String fmt, long val) {
+        return setManualPidLimit(service, pid, String.format(fmt, val));
+    }
+
     /**
      * This test focuses on the "manual" shell command parsing.
      */
@@ -965,32 +993,61 @@ public class MemoryLimiterTest {
         try (ManualController controller = new ManualController()) {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 final int pid = 1000;
+                final int uid = 10050;
 
                 long limit = 10;
 
                 assertTrue(setManualLimit(service, pid, "%dMB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, limit * MB));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * MB));
 
                 assertTrue(setManualLimit(service, pid, "%dGB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, limit * GB));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
 
                 // Now check that the suffixes are case-insensitive.
                 assertTrue(setManualLimit(service, pid, "%dgb", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, limit * GB));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
 
                 assertTrue(setManualLimit(service, pid, "%dgB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, limit * GB));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
 
                 // Quick tests around the back-compat limit.
                 limit = MemoryLimiter.LEGACY_MANUAL_LIMIT;
                 assertTrue(setManualLimit(service, pid, "%d", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, limit));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit));
 
                 limit = MemoryLimiter.LEGACY_MANUAL_LIMIT - 1;
                 assertTrue(setManualLimit(service, pid, "%d", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, limit * MB));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * MB));
 
                 assertFalse(setManualLimit(service, pid, "57XB"));
+
+                // Test PID-based manual limit parsing with optional -p flag.
+                limit = 30;
+                assertTrue(setManualPidLimit(service, pid, "%dMB", limit));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * MB));
+
+                assertTrue(setManualPidLimit(service, pid, "%dGB", limit));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
+
+                assertTrue(setManualPidLimit(service, pid, "none"));
+                assertThat(controller.mRequest).isEqualTo(
+                        new ManualRequest(pid, 0, MemoryLimiter.LIMIT_IS_IGNORED));
+
+                assertFalse(setManualPidLimit(service, pid, "invalid_val"));
+
+                // Test UID-based manual limit parsing with -u flag.
+                limit = 20;
+                assertTrue(setManualUidLimit(service, uid, "%dMB", limit));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(0, uid, limit * MB));
+
+                assertTrue(setManualUidLimit(service, uid, "%dGB", limit));
+                assertThat(controller.mRequest).isEqualTo(new ManualRequest(0, uid, limit * GB));
+
+                assertTrue(setManualUidLimit(service, uid, "none"));
+                assertThat(controller.mRequest).isEqualTo(
+                        new ManualRequest(0, uid, MemoryLimiter.LIMIT_IS_IGNORED));
+
+                assertFalse(setManualUidLimit(service, uid, "invalid_val"));
             }
         }
     }

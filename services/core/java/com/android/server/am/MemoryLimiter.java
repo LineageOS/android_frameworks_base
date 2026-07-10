@@ -519,8 +519,8 @@ class MemoryLimiter implements AutoCloseable {
         // The process limit has changed.  Push the update to the native layer.
         void setLimit(int pid, int uid, Limits limit);
 
-        // Set a manual limit on a pid.
-        void setManualLimit(int pid, long limit);
+        // Set a manual limit on a target (PID or UID).
+        void setManualLimit(int pid, int uid, long limit);
 
         // Set or clear the budget for a target.
         void setBudget(int pid, int uid, long budget);
@@ -561,7 +561,7 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public void setManualLimit(int pid, long limit) {
+        public void setManualLimit(int pid, int uid, long limit) {
         }
 
         @Override
@@ -1148,14 +1148,18 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public void setManualLimit(int pid, long limit) {
-            // Fetch the limiter for the pid.  Throw IllegalArgumentException if the pid is not
-            // found.
-            Limiter limiter = mInjector.limiterForPid(pid);
-            if (limiter == null) {
-                throw new IllegalArgumentException("pid " + pid + " not found");
+        public void setManualLimit(int pid, int uid, long limit) {
+            if (pid != 0) {
+                // Fetch the limiter for the pid.  Throw IllegalArgumentException if the pid is not
+                // found.
+                Limiter limiter = mInjector.limiterForPid(pid);
+                if (limiter == null) {
+                    throw new IllegalArgumentException("pid " + pid + " not found");
+                }
+                limiter.setManualLimit(limit);
+            } else {
+                mUidObserver.setManualLimit(uid, limit);
             }
-            limiter.setManualLimit(limit);
         }
 
         @Override
@@ -1799,13 +1803,18 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
-     * Set a manual override for the process with the specified PID.  This throws an
-     * IllegalArgumentException if the pid is not found, and InvalidLimitsException if the
-     * override value is illegal.
+     * Set a manual override for the process with the specified PID or package with the specified
+     * UID.  This throws an IllegalArgumentException if the pid is not found, and
+     * InvalidLimitsException if the override value is illegal.
      */
     @VisibleForTesting
+    void manualLimit(int pid, int uid, long limit) {
+        mController.setManualLimit(pid, uid, limit);
+    }
+
+    @VisibleForTesting
     void manualLimit(int pid, long limit) {
-        mController.setManualLimit(pid, limit);
+        manualLimit(pid, 0, limit);
     }
 
     /**
@@ -2010,15 +2019,45 @@ class MemoryLimiter implements AutoCloseable {
                         return 0;
                     }
 
-                    String pidStr = shell.getNextArgRequired();
-                    String limitStr = shell.getNextArgRequired();
-                    int pid;
-                    try {
-                        pid = Integer.parseInt(pidStr);
-                    } catch (NumberFormatException e) {
-                        epw.println("Invalid PID: \"" + pidStr + "\"");
-                        return -1;
+                    int pid = 0;
+                    int uid = 0;
+                    boolean isUidLimit = false;
+                    boolean isPidLimit = false;
+                    String opt;
+                    while ((opt = shell.getNextOption()) != null) {
+                        if (opt.equals("-u")) {
+                            String uidStr = shell.getNextArgRequired();
+                            try {
+                                uid = Integer.parseInt(uidStr);
+                                isUidLimit = true;
+                            } catch (NumberFormatException e) {
+                                epw.println("Invalid UID: \"" + uidStr + "\"");
+                                return -1;
+                            }
+                        } else if (opt.equals("-p")) {
+                            String pidStr = shell.getNextArgRequired();
+                            try {
+                                pid = Integer.parseInt(pidStr);
+                                isPidLimit = true;
+                            } catch (NumberFormatException e) {
+                                epw.println("Invalid PID: \"" + pidStr + "\"");
+                                return -1;
+                            }
+                        } else {
+                            epw.println("Error: Unknown option: " + opt);
+                            return -1;
+                        }
                     }
+                    if (!isUidLimit && !isPidLimit) {
+                        String pidStr = shell.getNextArgRequired();
+                        try {
+                            pid = Integer.parseInt(pidStr);
+                        } catch (NumberFormatException e) {
+                            epw.println("Invalid PID: \"" + pidStr + "\"");
+                            return -1;
+                        }
+                    }
+                    String limitStr = shell.getNextArgRequired();
                     long limit;
                     if ("none".equals(limitStr)) {
                         limit = MemoryLimiter.LIMIT_IS_IGNORED;
@@ -2044,7 +2083,7 @@ class MemoryLimiter implements AutoCloseable {
                     }
 
                     try {
-                        manualLimit(pid, limit);
+                        manualLimit(pid, uid, limit);
                     } catch (InvalidLimitsException e) {
                         epw.println("Error: invalid limit: " + e.getMessage());
                         return -1;
@@ -2083,8 +2122,10 @@ class MemoryLimiter implements AutoCloseable {
         pw.println("      ignore <UID|none|all>: do not configure limits for the UID.");
         pw.println("          none: resume normal operation for all UIDs.");
         pw.println("          all: ignore all processes (disable limiting globally).");
-        pw.println("      manual <PID> <SIZE|max|none>: set a manual memory limit"
-                + " for a process.");
+        pw.println("      manual [-u <UID> | [-p] <PID>] <SIZE|max|none>: set a manual memory limit"
+                + " for a process or a UID.");
+        pw.println("          -u <UID>: apply the limit to all processes in the UID.");
+        pw.println("          -p <PID>: apply the limit to the process with PID.");
         pw.println("          SIZE: absolute memory limit (integer)."
                 + " May be suffixed with MB or GB.");
         pw.println("          max: set the limit to \"unlimited\".");
