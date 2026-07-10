@@ -127,7 +127,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testFeatureFiltering_noFeature() {
-        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, "", 0, 0);
+        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND,
+                MemoryBudget.FEATURE_UNSPECIFIED, 0, 0);
         ApplicationInfo appInfo = createApplicationInfo(budget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -139,7 +140,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testFeatureFiltering_noFeature_deviceHasFeatures() {
-        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, "", 0, 0);
+        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND,
+                MemoryBudget.FEATURE_UNSPECIFIED, 0, 0);
         ApplicationInfo appInfo = createApplicationInfo(budget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -233,7 +235,7 @@ public class ManifestMemoryBudgetsTest {
                 new MemoryBudget(
                     100,
                     MemoryBudget.STATE_FOREGROUND,
-                    "com.example.unsupported.feature",
+                    1000, // Some large number, representing an unknown feature
                     0,
                     0);
         ApplicationInfo appInfo = createApplicationInfo(unsupportedBudget);

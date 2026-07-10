@@ -82,10 +82,9 @@ public class MemoryBudgetParseUtils {
                 return input.error("Invalid memory budget state: " + state);
             }
 
-            String feature = sa.getString(R.styleable.AndroidManifestMemoryBudget_feature);
-            if (feature == null) {
-                feature = "";
-            } else if (!feature.isEmpty() && !MemoryBudget.supportedFeature(feature)) {
+            int feature = sa.getInt(R.styleable.AndroidManifestMemoryBudget_feature,
+                    MemoryBudget.FEATURE_UNSPECIFIED);
+            if (!MemoryBudget.supportedFeature(feature)) {
                 // Unknown features are allowed but will not result in a memory budget.
                 return input.success(null);
             }

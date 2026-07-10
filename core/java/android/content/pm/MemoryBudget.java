@@ -28,7 +28,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * Memory budget information for an application.
@@ -40,6 +39,7 @@ public final class MemoryBudget implements Parcelable {
     public static final int STATE_PERCEPTIBLE = 200;
     public static final int STATE_BACKGROUND = 300;
 
+    // LINT.IfChange
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_FOREGROUND,
             STATE_PERCEPTIBLE,
@@ -48,11 +48,21 @@ public final class MemoryBudget implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface State {}
 
-    public static final String FEATURE_AUTOMOTIVE = "automotive";
-    public static final String FEATURE_LEANBACK = "leanback";
-    public static final String FEATURE_WATCH = "watch";
-    private static final Set<String> SUPPORTED_FEATURES =
-            Set.of(FEATURE_AUTOMOTIVE, FEATURE_LEANBACK, FEATURE_WATCH);
+    public static final int FEATURE_UNSPECIFIED = 0;
+    public static final int FEATURE_AUTOMOTIVE = 1;
+    public static final int FEATURE_LEANBACK = 2;
+    public static final int FEATURE_WATCH = 3;
+    private static final int FEATURE_MAX = FEATURE_WATCH;
+
+    @IntDef(prefix = { "FEATURE_" }, value = {
+        FEATURE_UNSPECIFIED,
+        FEATURE_AUTOMOTIVE,
+        FEATURE_LEANBACK,
+        FEATURE_WATCH
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface Feature {}
+    // LINT.ThenChange(/core/res/res/values/attrs_manifest.xml)
 
     // Upper limits on the values.
     public static final long MAX_MAXMB = 1024 * 1024L;
@@ -60,8 +70,6 @@ public final class MemoryBudget implements Parcelable {
     public static final long MAX_ADDITIONAL_MB_PER_DENSITY = 4096L;
     // Permit at most 100 budgets in a manifest, to protect against DoS attacks.
     public static final int MAX_BUDGETS = 100;
-    // Permit at most 256 characters in a feature string, to protect against DoS attacks.
-    public static final int MAX_FEATURE_LENGTH = 256;
 
     private static final long BYTES_PER_MB = 1024 * 1024L;
 
@@ -71,9 +79,8 @@ public final class MemoryBudget implements Parcelable {
     // important) than the one that this budget specifies, this budget may still apply if a budget
     // doesn't exist for the current state.
     private final @State int mState;
-    // The feature to which the budget applies. The feature may be an empty string, in which case
-    // the budget matches any feature.
-    private final @NonNull String mFeature;
+    // The feature to which the budget applies.
+    private final @Feature int mFeature;
     // Additional memory needed for each display pixel.  This allows the budget to scale with
     // display size.
     private final long mAdditionalBytesPerDisplayPixel;
@@ -101,7 +108,7 @@ public final class MemoryBudget implements Parcelable {
         return mState;
     }
 
-    public @NonNull String getFeature() {
+    public @Feature int getFeature() {
         return mFeature;
     }
 
@@ -126,26 +133,40 @@ public final class MemoryBudget implements Parcelable {
     }
 
     /**
+     * Return the name of the feature, for debug messages.
+     */
+    public static String featureString(int feature) {
+        return switch (feature) {
+            case FEATURE_UNSPECIFIED -> "unspecified";
+            case FEATURE_AUTOMOTIVE -> "automotive";
+            case FEATURE_LEANBACK -> "leanback";
+            case FEATURE_WATCH -> "watch";
+            default -> "unknown";
+        };
+    }
+
+    /**
      * Return whether this is a supported feature.
      */
-    public static boolean supportedFeature(@NonNull String feature) {
-        return SUPPORTED_FEATURES.contains(feature);
+    public static boolean supportedFeature(int feature) {
+        return feature >= 0 && feature <= FEATURE_MAX;
     }
 
     public MemoryBudget(long maxMb, @State int state) {
-        this(maxMb, state, "", 0, 0);
+        this(maxMb, state, FEATURE_UNSPECIFIED, 0, 0);
     }
 
     public MemoryBudget(long maxMb, @State int state, long additionalBytesPerDisplayPixel,
             long additionalMbPerDensity) {
-        this(maxMb, state, "", additionalBytesPerDisplayPixel, additionalMbPerDensity);
+        this(maxMb, state, FEATURE_UNSPECIFIED, additionalBytesPerDisplayPixel,
+                additionalMbPerDensity);
     }
 
-    public MemoryBudget(long maxMb, @State int state, @NonNull String feature,
+    public MemoryBudget(long maxMb, @State int state, @Feature int feature,
             long additionalBytesPerDisplayPixel, long additionalMbPerDensity) {
         this.mMaxMb = maxMb;
         this.mState = state;
-        this.mFeature = Objects.requireNonNull(feature);
+        this.mFeature = feature;
         this.mAdditionalBytesPerDisplayPixel = additionalBytesPerDisplayPixel;
         this.mAdditionalMbPerDensity = additionalMbPerDensity;
         validate();
@@ -163,7 +184,7 @@ public final class MemoryBudget implements Parcelable {
     private MemoryBudget(Parcel source) {
         mMaxMb = source.readLong();
         mState = source.readInt();
-        mFeature = Objects.requireNonNull(source.readString8());
+        mFeature = source.readInt();
         mAdditionalBytesPerDisplayPixel = source.readLong();
         mAdditionalMbPerDensity = source.readLong();
         validate();
@@ -173,9 +194,6 @@ public final class MemoryBudget implements Parcelable {
     private void validate() {
         if (mMaxMb > MAX_MAXMB || mMaxMb <= 0) {
             throw new IllegalArgumentException("Budget maxMb invalid: " + mMaxMb);
-        }
-        if (mFeature.length() > MAX_FEATURE_LENGTH) {
-            throw new IllegalArgumentException("Budget feature is too long");
         }
         if (mAdditionalBytesPerDisplayPixel > MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL
                 || mAdditionalBytesPerDisplayPixel < 0) {
@@ -193,7 +211,7 @@ public final class MemoryBudget implements Parcelable {
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeLong(mMaxMb);
         dest.writeInt(mState);
-        dest.writeString8(mFeature);
+        dest.writeInt(mFeature);
         dest.writeLong(mAdditionalBytesPerDisplayPixel);
         dest.writeLong(mAdditionalMbPerDensity);
     }
@@ -221,8 +239,7 @@ public final class MemoryBudget implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         MemoryBudget that = (MemoryBudget) o;
-        return mMaxMb == that.mMaxMb && mState == that.mState
-                && Objects.equals(mFeature, that.mFeature)
+        return mMaxMb == that.mMaxMb && mState == that.mState && mFeature == that.mFeature
                 && mAdditionalBytesPerDisplayPixel == that.mAdditionalBytesPerDisplayPixel
                 && mAdditionalMbPerDensity == that.mAdditionalMbPerDensity;
     }
@@ -236,7 +253,7 @@ public final class MemoryBudget implements Parcelable {
     @Override
     public String toString() {
         return "MemoryBudget{maxMb=" + mMaxMb + ", state=" + stateString(mState)
-                + ", feature=\"" + mFeature + "\""
+                + ", feature=" + featureString(mFeature)
                 + ", additionalBytesPerDisplayPixel=" + mAdditionalBytesPerDisplayPixel
                 + ", additionalMbPerDensity=" + mAdditionalMbPerDensity + "}";
     }
@@ -249,8 +266,7 @@ public final class MemoryBudget implements Parcelable {
      * The method throws an exception if the list size is at or above MAX_BUDGETS.
      */
     public static void addBudget(List<MemoryBudget> budgetList, MemoryBudget budget) {
-        budgetList.removeIf(b -> b.mState == budget.mState
-                && Objects.equals(b.mFeature, budget.mFeature));
+        budgetList.removeIf(b -> b.mState == budget.mState && b.mFeature == budget.mFeature);
         if (budgetList.size() >= MAX_BUDGETS) {
             throw new IllegalArgumentException("Too many memory budgets, limit is " + MAX_BUDGETS);
         }

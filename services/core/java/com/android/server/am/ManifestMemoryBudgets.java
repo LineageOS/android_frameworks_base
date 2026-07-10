@@ -77,25 +77,24 @@ public final class ManifestMemoryBudgets {
                 continue;
             }
             boolean applicable = false;
-            String feature = budget.getFeature();
-            // feature should be non-null but it can't hurt to check.
-            if (feature == null || feature.isEmpty()) {
+            int feature = budget.getFeature();
+            if (feature == MemoryBudget.FEATURE_UNSPECIFIED) {
                 applicable = true;
             } else {
                 if (pm == null) {
                     pm = context.getPackageManager();
                 }
-                if (feature.equals(MemoryBudget.FEATURE_AUTOMOTIVE)) {
+                if (feature == MemoryBudget.FEATURE_AUTOMOTIVE) {
                     if (isAuto == null) {
                         isAuto = pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
                     }
                     applicable = isAuto;
-                } else if (feature.equals(MemoryBudget.FEATURE_LEANBACK)) {
+                } else if (feature == MemoryBudget.FEATURE_LEANBACK) {
                     if (isTv == null) {
                         isTv = pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK);
                     }
                     applicable = isTv;
-                } else if (feature.equals(MemoryBudget.FEATURE_WATCH)) {
+                } else if (feature == MemoryBudget.FEATURE_WATCH) {
                     if (isWatch == null) {
                         isWatch = pm.hasSystemFeature(PackageManager.FEATURE_WATCH);
                     }

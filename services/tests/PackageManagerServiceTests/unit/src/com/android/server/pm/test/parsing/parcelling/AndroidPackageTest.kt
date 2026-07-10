@@ -332,7 +332,7 @@ class AndroidPackageTest : ParcelableComponentTest(AndroidPackage::class, Packag
         getSetByValue(
             AndroidPackage::getMemoryBudgets,
             PackageImpl::addMemoryBudget,
-            MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, "some_feature", 10, 4),
+            MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, MemoryBudget.FEATURE_WATCH, 10, 4),
             transformGet = { it.singleOrNull() },
             compare = { first, second -> first == second }
         ),

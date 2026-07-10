@@ -3000,7 +3000,12 @@
         <!-- Value of the device form factor that this memory budget should apply to. Currently must
              be one of "automotive", "leanback", "watch". If no feature is provided, this memory
              budget can apply generally to any form factor. -->
-        <attr name="feature" format="string" />
+        <attr name="feature">
+            <enum name="unspecified" value="0" />
+            <enum name="automotive" value="1" />
+            <enum name="leanback" value="2" />
+            <enum name="watch" value="3" />
+        </attr>
 
         <!-- Value of the additional bytes per display pixel. Must be a non-negative integer. If
              this is non-zero then the budget is tweaked by multiplying this value by the number of

@@ -204,8 +204,6 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetNoState.apk";
     private static final String TEST_APP_MEMORY_BUDGET_NO_FEATURE_APK =
             "PackageParserTestAppMemoryBudgetNoFeature.apk";
-    private static final String TEST_APP_MEMORY_BUDGET_UNRECOGNIZED_FEATURE_APK =
-            "PackageParserTestAppMemoryBudgetUnrecognizedFeature.apk";
     private static final String TEST_APP_MEMORY_BUDGET_INVALID_MAX_MB_APK =
             "PackageParserTestAppMemoryBudgetInvalidMaxMb.apk";
     private static final String TEST_APP_MEMORY_BUDGET_INVALID_ADDITIONAL_BYTES_APK =
@@ -868,7 +866,7 @@ public class PackageParserTest {
             MemoryBudget b2 = pkg.getMemoryBudgets().get(1);
             assertEquals(200, b2.getMaxMb());
             assertEquals(MemoryBudget.STATE_BACKGROUND, b2.getState());
-            assertEquals("", b2.getFeature());
+            assertEquals(MemoryBudget.FEATURE_UNSPECIFIED, b2.getFeature());
             assertEquals(20, b2.getAdditionalBytesPerDisplayPixel());
             assertEquals(3, b2.getAdditionalMbPerDensity());
         } finally {
@@ -887,7 +885,7 @@ public class PackageParserTest {
             MemoryBudget b1 = pkg.getMemoryBudgets().get(0);
             assertEquals(200, b1.getMaxMb());
             assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b1.getState());
-            assertEquals("", b1.getFeature());
+            assertEquals(MemoryBudget.FEATURE_UNSPECIFIED, b1.getFeature());
             assertEquals(10, b1.getAdditionalBytesPerDisplayPixel());
             assertEquals(4, b1.getAdditionalMbPerDensity());
 
@@ -936,7 +934,7 @@ public class PackageParserTest {
             MemoryBudget b = pkg.getMemoryBudgets().get(0);
             assertEquals(200, b.getMaxMb());
             assertEquals(MemoryBudget.STATE_BACKGROUND, b.getState());
-            assertEquals("", b.getFeature());
+            assertEquals(MemoryBudget.FEATURE_UNSPECIFIED, b.getFeature());
         } finally {
             testFile.delete();
         }
@@ -969,24 +967,7 @@ public class PackageParserTest {
             assertEquals(100, b.getMaxMb());
             assertEquals(2, b.getAdditionalMbPerDensity());
             assertEquals(10, b.getAdditionalBytesPerDisplayPixel());
-            assertEquals("", b.getFeature()); // Default
-        } finally {
-            testFile.delete();
-        }
-    }
-
-    @Test
-    @EnableFlags(FLAG_MEMORY_BUDGETS_ENABLED)
-    public void testParseMemoryBudgetUnrecognizedFeature() throws Exception {
-        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_UNRECOGNIZED_FEATURE_APK);
-        try {
-            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
-            // The test package includes 2 memory budgets, one of which is a feature that is not
-            // recognized.
-            assertEquals(1, pkg.getMemoryBudgets().size());
-            MemoryBudget b = pkg.getMemoryBudgets().get(0);
-            assertEquals(100, b.getMaxMb());
-            assertEquals(MemoryBudget.FEATURE_WATCH, b.getFeature());
+            assertEquals(MemoryBudget.FEATURE_UNSPECIFIED, b.getFeature()); // Default
         } finally {
             testFile.delete();
         }
@@ -1196,14 +1177,13 @@ public class PackageParserTest {
         List<MemoryBudget> list = new ArrayList<>();
         for (int i = 0; i < MemoryBudget.MAX_BUDGETS; i++) {
             MemoryBudget.addBudget(list, new MemoryBudget(
-                    100, MemoryBudget.STATE_FOREGROUND, "feature_" + i, 0, 4));
+                    100, MemoryBudget.STATE_FOREGROUND, i, 0, 4));
         }
         assertEquals(MemoryBudget.MAX_BUDGETS, list.size());
 
         try {
             MemoryBudget.addBudget(list, new MemoryBudget(
-                    100, MemoryBudget.STATE_FOREGROUND, "feature_" + MemoryBudget.MAX_BUDGETS,
-                    0, 4));
+                    100, MemoryBudget.STATE_FOREGROUND, MemoryBudget.MAX_BUDGETS, 0, 4));
             fail("Should have thrown IllegalArgumentException for exceeding "
                     + MemoryBudget.MAX_BUDGETS + " budgets");
         } catch (IllegalArgumentException e) {
@@ -1212,10 +1192,10 @@ public class PackageParserTest {
 
         // Duplicate should override and not increase size
         MemoryBudget.addBudget(list, new MemoryBudget(
-                200, MemoryBudget.STATE_FOREGROUND, "feature_0", 0, 4));
+                200, MemoryBudget.STATE_FOREGROUND, 0, 0, 4));
         assertEquals(MemoryBudget.MAX_BUDGETS, list.size());
         assertTrue(list.stream().anyMatch(
-                b -> b.getMaxMb() == 200 && "feature_0".equals(b.getFeature())));
+                b -> b.getMaxMb() == 200 && b.getFeature() == 0));
     }
 
     @Test
