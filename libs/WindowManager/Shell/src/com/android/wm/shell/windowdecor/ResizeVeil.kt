@@ -100,8 +100,7 @@ constructor(
      * Note: when animating a [ResizeVeil.hideVeil], the veil is considered visible as soon as the
      * animation starts.
      */
-    var isVisible = false
-        private set
+    private var isVisible = false
 
     private val onDisplaysChangedListener: OnDisplaysChangedListener =
         object : OnDisplaysChangedListener {
