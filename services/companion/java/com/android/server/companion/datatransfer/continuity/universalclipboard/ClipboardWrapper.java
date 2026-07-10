@@ -21,8 +21,6 @@ import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
-import android.content.IClipboard;
-import android.os.RemoteException;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Slog;
@@ -40,16 +38,14 @@ public class ClipboardWrapper {
 
     private static final long DEBOUNCE_DELAY_MS = 5000;
 
-    private final IClipboard mClipboard;
     private final Context mContext;
     private final int mUserId;
 
     @GuardedBy("this")
     private RemoteClipState mRemoteClipState = null;
 
-    public ClipboardWrapper(@NonNull Context context, IClipboard clipboard, int userId) {
+    public ClipboardWrapper(@NonNull Context context, int userId) {
         mContext = Objects.requireNonNull(context);
-        mClipboard = clipboard;
         mUserId = userId;
     }
 
@@ -69,19 +65,17 @@ public class ClipboardWrapper {
         }
 
         Objects.requireNonNull(clipData);
-        // TODO(b/522430853): Add new function in ClipboardManagerInternal to get/set clip data
-        // without using IClipboard or ClipboardManager.
-        ClipDescription localClipDescription;
-        try {
-            localClipDescription =
-                    mClipboard.getPrimaryClipDescription(
-                            mContext.getOpPackageName(),
-                            mContext.getAttributionTag(),
-                            mUserId,
-                            mContext.getDeviceId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
+        ClipboardManagerInternal clipboardInternal =
+                LocalServices.getService(ClipboardManagerInternal.class);
+        if (clipboardInternal == null) {
+            Slog.e(TAG, "ClipboardManagerInternal not found");
+            return;
         }
+
+        ClipData localClip =
+                clipboardInternal.getPrimaryClip(mUserId, mContext.getDeviceId());
+        ClipDescription localClipDescription =
+                localClip == null ? null : localClip.getDescription();
 
         // TODO(b//522431353): Use the timestamp of when remote clip metadata is received.
         if (localClipDescription != null
@@ -93,15 +87,9 @@ public class ClipboardWrapper {
                             + " keep local clip");
             return;
         }
-        ClipboardManagerInternal clipboardInternal =
-                LocalServices.getService(ClipboardManagerInternal.class);
-        if (clipboardInternal != null) {
-            clipboardInternal.setPrimaryClipFromRemoteClipboard(
-                    clipData, mContext.getOpPackageName(), mUserId, mContext.getDeviceId());
-            Slog.i(TAG, "Successfully set new remote clip");
-        } else {
-            Slog.e(TAG, "ClipboardManagerInternal not found");
-        }
+        clipboardInternal.setPrimaryClipFromRemoteClipboard(
+                clipData, mContext.getOpPackageName(), mUserId, mContext.getDeviceId());
+        Slog.i(TAG, "Successfully set new remote clip");
 
         synchronized (this) {
             mRemoteClipState = new RemoteClipState(associationId, clipData.getDescription());
