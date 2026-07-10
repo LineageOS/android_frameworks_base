@@ -349,7 +349,7 @@ flag {
 
 flag {
     name: "computer_control_cross_device_authentication"
-    namespace: "virtualdevice"
+    namespace: "virtual_devices"
     description: "Guard ComputerControl cross-device authentication"
     bug: "519544290"
     metadata {
