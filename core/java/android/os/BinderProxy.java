@@ -199,7 +199,7 @@ public final class BinderProxy implements IBinder {
          * Add the key-value pair to the map.
          * Requires that the indicated key is not already in the map.
          */
-        void set(long key, @NonNull BinderProxy value) {
+        @Nullable CrashInfo set(long key, @NonNull BinderProxy value) {
             int myHash = hash(key);
             ArrayList<WeakReference<BinderProxy>> valueArray = mMainIndexValues[myHash];
             if (valueArray == null) {
@@ -224,19 +224,20 @@ public final class BinderProxy implements IBinder {
                             remove(myHash, i + 1 + rnd);
                         }
                     }
-                    return;
+                    return null;
                 }
             }
-            valueArray.add(size, newWr);
             Long[] keyArray = mMainIndexKeys[myHash];
             if (keyArray.length == size) {
                 // size >= 1, since we initially allocated one element
                 Long[] newArray = new Long[size + size / 2 + 2];
                 System.arraycopy(keyArray, 0, newArray, 0, size);
                 newArray[size] = key;
+                valueArray.add(size, newWr);
                 mMainIndexKeys[myHash] = newArray;
             } else {
                 keyArray[size] = key;
+                valueArray.add(size, newWr);
             }
             if (size >= mWarnBucketSize) {
                 final int totalSize = size();
@@ -250,22 +251,7 @@ public final class BinderProxy implements IBinder {
                     // about to crash.
                     final int totalUnclearedSize = unclearedSize();
                     if (totalUnclearedSize >= CRASH_AT_SIZE) {
-                        // Clear identity since the binder proxy could be getting created from
-                        // an external call
-                        final long identity = Binder.clearCallingIdentity();
-                        try {
-                            dumpProxyInterfaceCounts();
-                        } finally {
-                            Binder.restoreCallingIdentity(identity);
-                        }
-                        // The dump returns the UID and count of the top offender
-                        final String proxyCounts = dumpPerUidProxyCounts();
-                        Runtime.getRuntime().gc();
-                        throw new BinderProxyMapSizeException(
-                                "Binder ProxyMap has too many entries: "
-                                + totalSize + " (total), " + totalUnclearedSize + " (uncleared), "
-                                + unclearedSize() + " (uncleared after GC). BinderProxy leak? "
-                                + proxyCounts);
+                        return new CrashInfo(totalSize, totalUnclearedSize);
                     } else if (totalSize > 3 * totalUnclearedSize / 2) {
                         Log.v(Binder.TAG, "BinderProxy map has many cleared entries: "
                                 + (totalSize - totalUnclearedSize) + " of " + totalSize
@@ -273,6 +259,7 @@ public final class BinderProxy implements IBinder {
                     }
                 }
             }
+            return null;
         }
 
         private InterfaceCount[] getSortedInterfaceCounts(int maxToReturn) {
@@ -409,6 +396,15 @@ public final class BinderProxy implements IBinder {
                 new ArrayList[MAIN_INDEX_SIZE];
     }
 
+    private static class CrashInfo {
+        final int totalSize;
+        final int totalUnclearedSize;
+        CrashInfo(int totalSize, int totalUnclearedSize) {
+            this.totalSize = totalSize;
+            this.totalUnclearedSize = totalUnclearedSize;
+        }
+    }
+
     @GuardedBy("sProxyMap")
     private static final ProxyMap sProxyMap = new ProxyMap();
 
@@ -475,8 +471,10 @@ public final class BinderProxy implements IBinder {
      * @param iBinder C++ pointer to IBinder. Does not take ownership of referenced object.
      */
     @RavenwoodKeep
+    @SuppressWarnings("GuardedBy")
     private static BinderProxy getInstance(long nativeData, long iBinder) {
         BinderProxy result;
+        CrashInfo crashInfo = null;
         synchronized (sProxyMap) {
             try {
                 result = sProxyMap.get(iBinder);
@@ -492,7 +490,29 @@ public final class BinderProxy implements IBinder {
             }
             NoImagePreloadHolder.sRegistry.registerNativeAllocation(result, nativeData);
             // The registry now owns nativeData, even if registration threw an exception.
-            sProxyMap.set(iBinder, result);
+            crashInfo = sProxyMap.set(iBinder, result);
+        }
+        if (crashInfo != null) {
+            // Clear identity since the binder proxy could be getting created from
+            // an external call
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                sProxyMap.dumpProxyInterfaceCounts();
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+            final String proxyCounts = sProxyMap.dumpPerUidProxyCounts();
+            Runtime.getRuntime().gc();
+            int unclearedAfterGc;
+            synchronized (sProxyMap) {
+                unclearedAfterGc = sProxyMap.unclearedSize();
+            }
+            throw new BinderProxyMapSizeException(
+                    "Binder ProxyMap has too many entries: "
+                    + crashInfo.totalSize + " (total), "
+                    + crashInfo.totalUnclearedSize + " (uncleared), "
+                    + unclearedAfterGc + " (uncleared after GC). BinderProxy leak? "
+                    + proxyCounts);
         }
         return result;
     }
