@@ -30,6 +30,7 @@ import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.FeatureDetails;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
+import android.app.ondeviceintelligence.BaseOnDeviceModel;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.OnDeviceModel;
 import android.app.ondeviceintelligence.TokenInfo;
@@ -48,7 +49,7 @@ import java.util.concurrent.Executor;
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)
-public final class ContentProtectionModel implements OnDeviceModel, Parcelable {
+public final class ContentProtectionModel extends BaseOnDeviceModel implements Parcelable {
 
     private final Feature mFeature;
     private final String mModelSignature;

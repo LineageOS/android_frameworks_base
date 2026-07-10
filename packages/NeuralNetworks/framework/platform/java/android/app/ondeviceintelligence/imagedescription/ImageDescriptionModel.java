@@ -29,6 +29,7 @@ import android.app.ondeviceintelligence.DownloadCallback;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
+import android.app.ondeviceintelligence.BaseOnDeviceModel;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.OnDeviceModel;
 import android.app.ondeviceintelligence.FeatureDetails;
@@ -56,7 +57,7 @@ import java.util.concurrent.Executor;
 // <p> TODO(b/492256294): Add release date to the model metadata.
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
-public final class ImageDescriptionModel implements OnDeviceModel, Parcelable {
+public final class ImageDescriptionModel extends BaseOnDeviceModel implements Parcelable {
     private OnDeviceIntelligenceManager mManager;
     private final Feature mFeature;
     private final String mModelSignature;

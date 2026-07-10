@@ -32,6 +32,7 @@ import android.app.ondeviceintelligence.DownloadCallback;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
+import android.app.ondeviceintelligence.BaseOnDeviceModel;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.OnDeviceModel;
 import android.app.ondeviceintelligence.FeatureDetails;
@@ -68,7 +69,7 @@ import java.util.stream.Collectors;
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
-public final class EmbeddingModel implements OnDeviceModel, Parcelable {
+public final class EmbeddingModel extends BaseOnDeviceModel implements Parcelable {
 
     @Hide
     @IntDef(value = {MODALITY_TEXT, MODALITY_IMAGE, MODALITY_AUDIO})
