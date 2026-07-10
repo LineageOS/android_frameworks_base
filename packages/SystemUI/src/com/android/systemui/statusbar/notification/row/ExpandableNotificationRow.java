@@ -285,6 +285,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private NotificationRebindingTracker mRebindingTracker;
     private FalsingManager mFalsingManager;
     private ImageView mDismissButton;
+    private Runnable mHideDismissButtonRunnable;
 
     /**
      * Whether or not the notification is using the heads up view and should peek from the top.
@@ -880,6 +881,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             return super.onInterceptHoverEvent(event);
         }
 
+        // Handle hover enter in onInterceptHoverEvent rather than onHoverEvent.
+        // If the pointer enters the row directly on top of a child view (like the app icon or
+        // title), that child view consumes the hover event, and the parent's onHoverEvent would
+        // be bypassed. Intercepting the event ensures we always detect hover entry.
         // Do not bother checking the dismiss button's visibility if the notification cannot
         // be dismissed.
         if (!canExpandableViewBeDismissed()) {
@@ -887,23 +892,17 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
 
         final Boolean targetVisibilityFromEvent = shouldDismissButtonBeVisible(event);
-
         if (targetVisibilityFromEvent != null) {
-            if (NotificationXButtonClipFix.isEnabled()) {
-                if (Flags.notificationAccessibleDismissButton()) {
-                    if (mIsDismissButtonVisibleFromHover != targetVisibilityFromEvent) {
-                        mIsDismissButtonVisibleFromHover = targetVisibilityFromEvent;
-                        updateDismissButtonVisibility();
-                    }
-                } else {
-                    mDismissButton.setVisibility(targetVisibilityFromEvent ? VISIBLE : GONE);
-                }
-
+            if (!targetVisibilityFromEvent) {
+                // Defer hiding the dismiss button via a runnable posted to the next frame. When a
+                // touch down event arrives on a currently hovered view, the system cleans up the
+                // hover state by synthesizing a hover exit event first. Deferring the hide
+                // ensures the button remains visible when the subsequent touch event is dispatched,
+                // preventing the touch from falling through to the views behind.
+                resetHideDismissButtonRunnable(/* createNew= */ true);
             } else {
-                for (DismissButtonTargetVisibilityListener listener :
-                        mDismissButtonTargetVisibilityListeners) {
-                    listener.onTargetVisibilityChanged(targetVisibilityFromEvent);
-                }
+                resetHideDismissButtonRunnable(/* createNew= */ false);
+                showOrHideDismissButton(/* show= */ true);
             }
         }
 
@@ -911,21 +910,85 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         return false;
     }
 
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (NotificationAddXOnHoverToDismiss.isEnabled()) {
+            // Touch events are preceded by a synthesized ACTION_HOVER_EXIT dispatched by
+            // ViewGroup to end the active hover state. We cancel the pending hide runnable
+            // here so the dismiss button remains visible for the touch down, preventing click
+            // fall-through to the views behind it.
+            resetHideDismissButtonRunnable(/* createNew= */ false);
+        }
+
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+
+        if (NotificationAddXOnHoverToDismiss.isEnabled()) {
+            // Cancel any pending runnable to hide the dismiss button when the view is detached,
+            // preventing memory leaks and potential NullPointerExceptions.
+            resetHideDismissButtonRunnable(/* createNew= */ false);
+        }
+    }
+
+    /**
+     * Cancels any pending runnable to hide the dismiss button, and optionally instantiates a new
+     * runnable to hide the button.
+     *
+     * @param createNew If true, instantiates a new runnable to hide the dismiss button.
+     */
+    private void resetHideDismissButtonRunnable(boolean createNew) {
+        if (mHideDismissButtonRunnable != null) {
+            removeCallbacks(mHideDismissButtonRunnable);
+            mHideDismissButtonRunnable = null;
+        }
+
+        if (createNew) {
+            mHideDismissButtonRunnable = () -> showOrHideDismissButton(/* show= */ false);
+            post(mHideDismissButtonRunnable);
+        }
+    }
+
+    /**
+     * Shows or hides the dismiss button. If the clip fix flag is disabled, this delegates to
+     * registered target visibility listeners. Otherwise, it updates the dismiss button's
+     * visibility state directly.
+     *
+     * @param show True to show the dismiss button, false to hide it.
+     */
+    private void showOrHideDismissButton(boolean show) {
+        if (NotificationXButtonClipFix.isEnabled()) {
+            if (Flags.notificationAccessibleDismissButton()) {
+                if (mIsDismissButtonVisibleFromHover != show) {
+                    mIsDismissButtonVisibleFromHover = show;
+                    updateDismissButtonVisibility();
+                }
+            } else {
+                mDismissButton.setVisibility(show ? VISIBLE : INVISIBLE);
+            }
+        } else {
+            for (DismissButtonTargetVisibilityListener listener :
+                    mDismissButtonTargetVisibilityListeners) {
+                listener.onTargetVisibilityChanged(show);
+            }
+        }
+    }
+
     // Returns true if the MotionEvent indicates the notification is currently hovered. Returns
     // false if the MotionEvent indicates the notification is not currently hovered. Returns null if
     // the MotionEvent has not changed the hover state of the notification.
     private @Nullable Boolean shouldDismissButtonBeVisible(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_HOVER_EXIT) {
-            // The notification dismiss button should be hidden when the hover exit event is located
-            // outside of the notification. NOTE: The hover exit event can be inside the
-            // notification if hover moves from one hoverable child to another.
-            final Rect localBounds = new Rect(0, 0, this.getWidth(), this.getActualHeight());
-            if (!localBounds.contains((int) event.getX(), (int) event.getY())) {
-                return Boolean.FALSE;
-            }
-        } else if (event.getAction() == MotionEvent.ACTION_HOVER_ENTER) {
+        if (event.getAction() == MotionEvent.ACTION_HOVER_ENTER) {
             // Hide the dismiss button for a child notification if the parent group is not expanded.
             return !isChildInGroup() || isParentGroupExpanded();
+        }
+
+        if (event.getAction() == MotionEvent.ACTION_HOVER_EXIT) {
+            // Unconditionally hide the dismiss button on hover exit.
+            return Boolean.FALSE;
         }
 
         return null;
@@ -938,7 +1001,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         boolean shouldShow = hasAccessibilityFocus() || mContainsFocus
                 || mIsDismissButtonVisibleFromHover;
-        mDismissButton.setVisibility(shouldShow ? VISIBLE : GONE);
+        mDismissButton.setVisibility(shouldShow ? VISIBLE : INVISIBLE);
     }
 
     private boolean hasAccessibilityFocus() {
@@ -2568,6 +2631,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         if (NotificationXButtonClipFix.isEnabled()) {
             mDismissButton = findViewById(R.id.dismiss_button);
+
+            // Initialize as INVISIBLE instead of GONE to avoid triggering
+            // unnecessary layout passes (relayouts) when toggling visibility on hover.
+            mDismissButton.setVisibility(INVISIBLE);
 
             View.OnClickListener listener = getDismissButtonOnClickListener();
             if (listener != null) {
