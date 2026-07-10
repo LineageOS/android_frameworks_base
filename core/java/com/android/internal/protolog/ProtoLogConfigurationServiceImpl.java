@@ -33,13 +33,16 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -134,26 +137,54 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
 
     private final ViewerConfigFileTracer mViewerConfigFileTracer;
 
+    // Only allow paths from trusted read-only partitions that cannot
+    // be written to by untrusted apps.
+    private static final List<String> DEFAULT_TRUSTED_PATHS = List.of(
+            "/system/etc/",
+            "/system_ext/etc/"
+    );
+
+    private final List<String> mTrustedPaths;
+
     public ProtoLogConfigurationServiceImpl() {
         this(ProtoLog.getSharedSingleInstanceDataSource(),
-                ProtoLogConfigurationServiceImpl::dumpViewerConfig);
+                ProtoLogConfigurationServiceImpl::dumpViewerConfig,
+                DEFAULT_TRUSTED_PATHS);
     }
 
     @VisibleForTesting
     public ProtoLogConfigurationServiceImpl(@NonNull ProtoLogDataSource datasource) {
-        this(datasource, ProtoLogConfigurationServiceImpl::dumpViewerConfig);
+        this(datasource, ProtoLogConfigurationServiceImpl::dumpViewerConfig,
+                DEFAULT_TRUSTED_PATHS);
     }
 
     @VisibleForTesting
     public ProtoLogConfigurationServiceImpl(@NonNull ViewerConfigFileTracer tracer) {
-        this(ProtoLog.getSharedSingleInstanceDataSource(), tracer);
+        this(ProtoLog.getSharedSingleInstanceDataSource(), tracer,
+                DEFAULT_TRUSTED_PATHS);
     }
 
     @VisibleForTesting
     public ProtoLogConfigurationServiceImpl(
             @NonNull ProtoLogDataSource datasource,
             @NonNull ViewerConfigFileTracer tracer) {
+        this(datasource, tracer, DEFAULT_TRUSTED_PATHS);
+    }
+
+    @VisibleForTesting
+    public ProtoLogConfigurationServiceImpl(
+            @NonNull ProtoLogDataSource datasource,
+            @NonNull List<String> trustedPaths) {
+        this(datasource, ProtoLogConfigurationServiceImpl::dumpViewerConfig, trustedPaths);
+    }
+
+    @VisibleForTesting
+    public ProtoLogConfigurationServiceImpl(
+            @NonNull ProtoLogDataSource datasource,
+            @NonNull ViewerConfigFileTracer tracer,
+            @NonNull List<String> trustedPaths) {
         mViewerConfigFileTracer = tracer;
+        mTrustedPaths = trustedPaths;
 
         datasource.registerOnStartCallback(this::onTracingInstanceStart);
         datasource.registerOnFlushCallback(this::onTracingInstanceFlush);
@@ -181,6 +212,10 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
         final IBinder clientBinder = client.asBinder();
 
         final String viewerConfigFile = args.viewerConfigFile;
+        if (viewerConfigFile != null && !isViewerConfigPathTrusted(viewerConfigFile)) {
+            throw new SecurityException("Only trusted viewer config files are allowed. "
+                    + "Attempted to register: " + viewerConfigFile);
+        }
 
         synchronized (mConfigLock) {
             mClientRecords.put(clientBinder, new ClientRecord(client, viewerConfigFile));
@@ -447,5 +482,22 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
                         "Failed to load viewer config file " + viewerConfigFilePath, e);
             }
         });
+    }
+
+    private boolean isViewerConfigPathTrusted(@NonNull String path) {
+        try {
+            File file = new File(path);
+            String canonicalPath = file.getCanonicalPath();
+            boolean isTrustedDir = false;
+            for (String trustedPath : mTrustedPaths) {
+                if (canonicalPath.startsWith(trustedPath)) {
+                    isTrustedDir = true;
+                    break;
+                }
+            }
+            return isTrustedDir && canonicalPath.endsWith(".protolog.pb");
+        } catch (IOException e) {
+            return false;
+        }
     }
 }
