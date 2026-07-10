@@ -209,6 +209,31 @@ public final class XmlReader {
         return value;
     }
 
+    /**
+     * Read attribute from current tag as a positive integer, returning default value if
+     * attribute is missing.
+     */
+    public static int readAttributeIntPositive(
+            TypedXmlPullParser parser, String attrName, int defaultValue)
+            throws XmlParserException {
+        if (parser.getAttributeIndex(NAMESPACE, attrName) < 0) {
+            return defaultValue;
+        }
+        return readAttributeIntPositive(parser, attrName);
+    }
+
+    /** Read attribute from current tag as a positive integer. */
+    public static int readAttributeIntPositive(TypedXmlPullParser parser, String attrName)
+            throws XmlParserException {
+        String tagName = parser.getName();
+        int value = readAttributeInt(parser, attrName);
+
+        XmlValidator.checkParserCondition(value > 0,
+                "Unexpected %s = %d in tag %s, expected %s > 0",
+                attrName, value, tagName, attrName);
+        return value;
+    }
+
     /** Read attribute from current tag as an integer within given inclusive range. */
     public static int readAttributeIntInRange(
             TypedXmlPullParser parser, String attrName, int lowerInclusive, int upperInclusive)

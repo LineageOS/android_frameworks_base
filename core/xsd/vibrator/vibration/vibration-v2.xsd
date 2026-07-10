@@ -15,7 +15,7 @@
       <xs:element name="event" type="Event" minOccurs="1" maxOccurs="unbounded"/>
     </xs:sequence>
     <xs:attribute name="repetitions" type="xs:int" default="1" />
-    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="optional"/>
+    <xs:attribute name="durationMillis" type="xs:positiveInteger" use="optional"/>
   </xs:complexType>
   <xs:complexType name="Event">
     <xs:choice>
@@ -51,16 +51,16 @@
   <xs:complexType name="BasicControlPoint">
     <xs:attribute name="intensity" type="UnitInterval" use="required"/>
     <xs:attribute name="sharpness" type="UnitInterval" use="required"/>
-    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="durationMillis" type="xs:positiveInteger" use="required"/>
   </xs:complexType>
   <xs:complexType name="AdvancedControlPoint">
     <xs:attribute name="amplitude" type="UnitInterval" use="required"/>
     <xs:attribute name="frequencyHz" type="NonNegativeDouble" use="required"/>
-    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="durationMillis" type="xs:positiveInteger" use="required"/>
   </xs:complexType>
   <xs:complexType name="BeatingControlPoint">
     <xs:attribute name="amplitudeScale" type="UnitInterval" use="required"/>
-    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="durationMillis" type="xs:positiveInteger" use="required"/>
   </xs:complexType>
   <xs:complexType name="Preset">
     <xs:attribute name="scale" type="UnitInterval" use="optional"/>

@@ -192,8 +192,8 @@ public class VibrationEffectXmlParser {
             repetitions = XmlReader.readAttributeIntInRange(
                     parser, ATTRIBUTE_REPETITIONS, REPETITIONS_INFINITE, Integer.MAX_VALUE);
         }
-        int durationMillis =
-                XmlReader.readAttributeIntNonNegative(parser, ATTRIBUTE_DURATION_MILLIS, -1);
+         int durationMillis =
+                XmlReader.readAttributeIntPositive(parser, ATTRIBUTE_DURATION_MILLIS, -1);
 
         int depth = parser.getDepth();
         VibrationEffect.Builder builder = new VibrationEffect.Builder();
@@ -273,7 +273,7 @@ public class VibrationEffectXmlParser {
                 float sharpness =
                         XmlReader.readAttributeFloatInRange(parser, ATTRIBUTE_SHARPNESS, 0f, 1f);
                 int durationMillis =
-                        XmlReader.readAttributeIntNonNegative(parser, ATTRIBUTE_DURATION_MILLIS);
+                        XmlReader.readAttributeIntPositive(parser, ATTRIBUTE_DURATION_MILLIS);
                 builder.addControlPoint(intensity, sharpness, durationMillis);
                 hasControlPoints = true;
                 XmlReader.readEndTag(parser);
@@ -318,7 +318,7 @@ public class VibrationEffectXmlParser {
                         XmlReader.readAttributeFloatInRange(
                                 parser, ATTRIBUTE_FREQUENCY_HZ, 0f, Float.MAX_VALUE);
                 int durationMillis =
-                        XmlReader.readAttributeIntNonNegative(parser, ATTRIBUTE_DURATION_MILLIS);
+                        XmlReader.readAttributeIntPositive(parser, ATTRIBUTE_DURATION_MILLIS);
                 builder.addControlPoint(amplitude, freq, durationMillis);
                 hasControlPoints = true;
                 XmlReader.readEndTag(parser);
@@ -360,7 +360,7 @@ public class VibrationEffectXmlParser {
                 float amplitudeScale = XmlReader.readAttributeFloatInRange(
                         parser, ATTRIBUTE_AMPLITUDE_SCALE, 0f, 1f);
                 int durationMillis =
-                        XmlReader.readAttributeIntNonNegative(parser, ATTRIBUTE_DURATION_MILLIS);
+                        XmlReader.readAttributeIntPositive(parser, ATTRIBUTE_DURATION_MILLIS);
                 builder.addControlPoint(amplitudeScale, durationMillis);
                 hasControlPoints = true;
                 XmlReader.readEndTag(parser);
