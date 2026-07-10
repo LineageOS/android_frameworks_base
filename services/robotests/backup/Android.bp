@@ -26,6 +26,7 @@ package {
 
 android_app {
     name: "BackupFrameworksServicesLib",
+    defaults: ["services_robo_apps_defaults"],
     platform_apis: true,
 
     privileged: true,
