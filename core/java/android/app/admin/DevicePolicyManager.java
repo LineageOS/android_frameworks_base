@@ -15383,7 +15383,12 @@ public class DevicePolicyManager {
      * @return {@code true} if security logging is enabled, {@code false} otherwise.
      * @throws SecurityException if the caller is not allowed to control security logging.
      */
-    @RequiresPermission(value = MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional = true)
+    @RequiresPermission(anyOf = {
+            MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+            "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING",
+            "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"
+    }, conditional = true)
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
     public boolean isSecurityLoggingEnabled(@Nullable ComponentName admin) {
         throwIfParentInstance("isSecurityLoggingEnabled");
         try {
@@ -15486,7 +15491,12 @@ public class DevicePolicyManager {
      * @see DeviceAdminReceiver#onSecurityLogsAvailable
      */
     @SuppressLint("NullableCollection")
-    @RequiresPermission(value = MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional = true)
+    @RequiresPermission(anyOf = {
+            MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+            "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING",
+            "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"
+    }, conditional = true)
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
     public @Nullable List<SecurityEvent> retrieveSecurityLogs(@Nullable ComponentName admin) {
         throwIfParentInstance("retrieveSecurityLogs");
         try {

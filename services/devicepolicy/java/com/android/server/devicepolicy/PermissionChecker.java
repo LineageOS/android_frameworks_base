@@ -76,6 +76,8 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SMS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STATUS_BAR;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SUPPORT_MESSAGE;
@@ -160,6 +162,7 @@ public class PermissionChecker implements IPermissionChecker {
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_PACKAGE_STATE, DELEGATION_PACKAGE_ACCESS);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS, DELEGATION_PERMISSION_GRANT);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, DELEGATION_SECURITY_LOGGING);
+
     }
 
     private static final HashMap<String, String> CROSS_USER_PERMISSIONS = new HashMap<>();
@@ -169,6 +172,12 @@ public class PermissionChecker implements IPermissionChecker {
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_FACTORY_RESET, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_MTE, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, null);
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING, null);
+            CROSS_USER_PERMISSIONS.put(
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        }
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_STATUS_BAR, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_SYSTEM_UPDATES, null);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING, null);
@@ -422,7 +431,7 @@ public class PermissionChecker implements IPermissionChecker {
 
     /** All the permissions granted to a profile owner. */
     private static final List<String> MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS =
-            List.of(
+            new ArrayList<>(List.of(
                     MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT,
                     MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL,
                     MANAGE_DEVICE_POLICY_APPS_CONTROL,
@@ -461,7 +470,7 @@ public class PermissionChecker implements IPermissionChecker {
                     MANAGE_DEVICE_POLICY_TIME,
                     MANAGE_DEVICE_POLICY_VPN,
                     MANAGE_DEVICE_POLICY_WIPE_DATA,
-                    MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES);
+                    MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES));
 
     /** All the additional permissions granted to an organisation owned profile owner. */
     private static final List<String>
@@ -586,6 +595,25 @@ public class PermissionChecker implements IPermissionChecker {
                 UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
         AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
                 ADDITIONAL_AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
+
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+
+            MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+            MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING);
+
+            MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+
+            UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+
+            AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        }
 
         DPC_PERMISSIONS.put(DEVICE_OWNER, DEVICE_OWNER_PERMISSIONS);
         DPC_PERMISSIONS.put(FINANCED_DEVICE_OWNER, FINANCED_DEVICE_OWNER_PERMISSIONS);
