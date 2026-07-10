@@ -21,17 +21,21 @@
 # and their durations.
 query: {
     id: "cujs"
-    table: {
-        table_name: "android_jank_latency_cujs"
-        module_name: "android.cujs.sysui_cujs"
+    sql: {
         column_names: "cuj_name"
         column_names: "ts"
         column_names: "dur"
-        column_names: "cuj_id"
+        column_names: "id"
+        sql: "
+            INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;
+            SELECT cuj_name, ts, dur, cuj_id AS id
+            FROM android_jank_latency_cujs
+            WHERE dur >= 0
+        "
     }
     select_columns: { column_name: "cuj_name" }
     select_columns: { column_name: "dur" }
-    select_columns: { column_name: "cuj_id" alias: "id" }
+    select_columns: { column_name: "id" }
     select_columns: { column_name: "ts" }
 }
 
@@ -40,20 +44,21 @@ query: {
 
 query: {
     id: "sf_critical_work_slices"
-    simple_slices: {
-      track_name_glob: "CriticalWorkload"
-      process_name_glob: "/system/bin/surfaceflinger"
-    }
-    # filtering slices by slice name since few instantaneous events are also tracked in CriticalWorkload
-    # track and they appear as slices in the stdlib slice table.
-    filters: {
-      column_name: "slice_name"
-      op: EQUAL
-      string_rhs: "Commit"
-      string_rhs: "Composition"
-      string_rhs: "Post Composition"
-      string_rhs: "Transaction Handling"
-      string_rhs: "Refresh Rate Selection"
+    sql: {
+        column_names: "id"
+        column_names: "ts"
+        column_names: "dur"
+        column_names: "slice_name"
+        sql: "
+            SELECT slice.id, slice.ts, slice.dur, slice.name AS slice_name
+            FROM slice
+            JOIN process_track ON slice.track_id = process_track.id
+            JOIN process USING (upid)
+            WHERE process.name GLOB '/system/bin/surfaceflinger'
+              AND process_track.name GLOB 'CriticalWorkload'
+              AND slice.name IN ('Commit', 'Composition', 'Post Composition', 'Transaction Handling', 'Refresh Rate Selection')
+              AND slice.dur >= 0
+        "
     }
     select_columns: { column_name: "dur" }
     select_columns: { column_name: "slice_name" }
