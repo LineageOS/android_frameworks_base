@@ -19,6 +19,7 @@ package com.android.systemui.keyguard.ui.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -48,6 +49,7 @@ constructor(
     private val keyguardMediaViewModelFactory: KeyguardMediaViewModel.Factory,
     activeNotificationsInteractor: ActiveNotificationsInteractor,
     transitionInteractor: KeyguardTransitionInteractor,
+    private val desktopInteractor: DesktopInteractor,
 ) : HydratedActivatable() {
     data class Decision<T>(val choice: T, val reason: String)
 
@@ -89,6 +91,12 @@ constructor(
     private val keyguardMediaViewModel: KeyguardMediaViewModel by lazy {
         keyguardMediaViewModelFactory.create()
     }
+
+    val useDesktopStatusBar: Boolean by
+        desktopInteractor.useDesktopStatusBar.hydratedStateOf(initialValue = false)
+
+    val isMediaVisible: Boolean
+        get() = keyguardMediaViewModel.isMediaVisible
 
     private val forcedClockSize: ClockSize? by
         clockInteractor.forcedClockSize.hydratedStateOf(initialValue = null)
