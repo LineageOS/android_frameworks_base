@@ -47,7 +47,6 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.MessageQueue;
 import android.os.SystemProperties;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 
@@ -251,9 +250,14 @@ public class RollbackPackageHealthObserverTest {
     }
 
     @Test
-    public void testMayObservePackage_withoutAnyRollback() {
+    public void testMayObservePackage_withoutAnyRollback()
+            throws PackageManager.NameNotFoundException {
         RollbackPackageHealthObserver observer =
                 spy(new RollbackPackageHealthObserver(mMockContext));
+        ApplicationInfo info = new ApplicationInfo();
+        info.flags = ApplicationInfo.FLAG_PERSISTENT | ApplicationInfo.FLAG_SYSTEM;
+        when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
+        when(mMockPackageManager.getApplicationInfo(APP_A, 0)).thenReturn(info);
         when(mMockContext.getSystemService(RollbackManager.class)).thenReturn(mRollbackManager);
         when(mRollbackManager.getAvailableRollbacks()).thenReturn(List.of());
         assertFalse(observer.mayObservePackage(APP_A));
@@ -280,12 +284,26 @@ public class RollbackPackageHealthObserverTest {
         RollbackPackageHealthObserver observer =
                 spy(new RollbackPackageHealthObserver(mMockContext));
         when(mMockContext.getSystemService(RollbackManager.class)).thenReturn(mRollbackManager);
-        when(mRollbackManager.getAvailableRollbacks()).thenReturn(List.of(mRollbackInfo));
-        when(mRollbackInfo.getPackages()).thenReturn(List.of(mPackageRollbackInfo));
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         when(mMockPackageManager.getApplicationInfo(APP_A, 0))
                 .thenThrow(new PackageManager.NameNotFoundException());
         assertFalse(observer.mayObservePackage(APP_A));
+        verify(mRollbackManager, never()).getAvailableRollbacks();
+    }
+
+    @Test
+    public void testMayObservePackage_forNonPersistentApp_doesNotQueryRollbackManager()
+            throws PackageManager.NameNotFoundException {
+        RollbackPackageHealthObserver observer =
+                spy(new RollbackPackageHealthObserver(mMockContext));
+        when(mMockContext.getSystemService(RollbackManager.class)).thenReturn(mRollbackManager);
+        when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
+        ApplicationInfo info = new ApplicationInfo();
+        info.flags = 0; // Not persistent or system
+        when(mMockPackageManager.getApplicationInfo(APP_A, 0)).thenReturn(info);
+
+        assertFalse(observer.mayObservePackage(APP_A));
+        verify(mRollbackManager, never()).getAvailableRollbacks();
     }
 
     /**
