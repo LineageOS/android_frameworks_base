@@ -25,22 +25,19 @@ import com.android.systemui.statusbar.notification.mockNotificationActivityStart
 import com.android.systemui.statusbar.policy.domain.interactor.zenModeInteractor
 import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
 
-val Kosmos.emptyShadeViewModel by
-    Kosmos.Fixture {
-        EmptyShadeViewModelImpl(
-            zenModeInteractor,
-            seenNotificationsInteractor,
-            mockNotificationActivityStarter,
-            notificationSettingsInteractor,
-            fakeSelectedUserInteractor,
-            testDispatcher,
-            dumpManager,
-        )
-    }
-
 val Kosmos.emptyShadeViewModelFactory: EmptyShadeViewModelImpl.Factory by
     Kosmos.Fixture {
         object : EmptyShadeViewModelImpl.Factory {
-            override fun create() = emptyShadeViewModel
+            override fun create(): EmptyShadeViewModelImpl {
+                return EmptyShadeViewModelImpl(
+                    zenModeInteractor,
+                    seenNotificationsInteractor,
+                    mockNotificationActivityStarter,
+                    notificationSettingsInteractor,
+                    fakeSelectedUserInteractor,
+                    testDispatcher,
+                    dumpManager,
+                )
+            }
         }
     }
