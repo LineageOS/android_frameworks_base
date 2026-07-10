@@ -201,4 +201,23 @@ public class AgentTaskEventTest {
 
         assertThat(consumer.mAccepted).containsExactly(backgroundIcon, leadingIcon, trailingIcon);
     }
+
+    @Test
+    public void extraContentIconsAreChecked() {
+        Icon leadingIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
+        Icon trailingIcon = Icon.createWithResource(mContext, android.R.drawable.alert_light_frame);
+
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
+                .setExtraContent(new AgentTaskEvent.ExtraContent.Builder("ext")
+                    .setLeadingIcons(List.of(leadingIcon))
+                    .setTrailingIcons(List.of(trailingIcon))
+                    .build()
+                )
+                .build();
+
+        IconConsumer consumer = new IconConsumer();
+        event.checkPermissionForIcons(consumer);
+
+        assertThat(consumer.mAccepted).containsExactly(leadingIcon, trailingIcon);
+    }
 }
