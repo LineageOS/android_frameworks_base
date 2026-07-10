@@ -19,6 +19,7 @@ package com.android.server.autofill;
 import static android.service.personalcontext.Flags.FLAG_ALLOW_NULL_AUTOFILL_VALUE_IN_HINT;
 import static android.service.personalcontext.Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION;
 import static android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE;
+import static android.service.personalcontext.Flags.FLAG_SURFACE_BASED_WORKFLOWS;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -352,7 +353,11 @@ public class RemoteAugmentedAutofillServiceTest {
         assertInlinePresentationResult(AUTOFILL_INLINE_PRESENTATION_SPEC);
     }
 
-    @EnableFlags({FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE, FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION})
+    @EnableFlags({
+        FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION,
+        FLAG_SURFACE_BASED_WORKFLOWS
+    })
     @Test
     public void onRequestAutofillLocked_autofillDestinationEnabled_sendsAutofillHint()
             throws Exception {
@@ -366,7 +371,7 @@ public class RemoteAugmentedAutofillServiceTest {
     }
 
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
-    @DisableFlags(FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION)
+    @DisableFlags({FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION, FLAG_SURFACE_BASED_WORKFLOWS})
     @Test
     public void onRequestAutofillLocked_autofillDestinationDisabled_sendsTriggeringHint()
             throws Exception {
