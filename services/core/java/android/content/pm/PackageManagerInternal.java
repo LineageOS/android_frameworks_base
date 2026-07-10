@@ -371,6 +371,19 @@ public abstract class PackageManagerInternal {
             @PackageManager.PackageInfoFlagsBits long flags, int userId);
 
     /**
+     * Do a straight uid lookup for the given package/application in the given user, returning the
+     * PCC UID.
+     * @see PackageManager#getPackageUidAsUser(String, int, int)
+     * @param packageName The full name of the desired package.
+     * @param flags Additional option flags to modify the data returned.
+     * @param userId The user handle identifier to look up the package under.
+     * @return The app's pcc uid, or < 0 if the package was not found in that user, or no PCC UID
+     * exists for that package.
+     */
+    public abstract int getPccUidForPackage(String packageName,
+            @PackageManager.PackageInfoFlagsBits long flags, int userId);
+
+    /**
      * Retrieve all of the information we know about a particular package/application.
      * @param filterCallingUid The results will be filtered in the context of this UID instead
      * of the calling UID.

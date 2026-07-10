@@ -306,6 +306,13 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     }
 
     @Override
+    public final int getPccUidForPackage(String packageName,
+            @PackageManager.PackageInfoFlagsBits long flags, int userId) {
+        return snapshot().getPackageUidInternal(
+                packageName, flags, userId, Process.SYSTEM_UID, true /* forPcc */);
+    }
+
+    @Override
     @Deprecated
     public final ApplicationInfo getApplicationInfo(String packageName,
             @PackageManager.ApplicationInfoFlagsBits long flags, int filterCallingUid, int userId) {

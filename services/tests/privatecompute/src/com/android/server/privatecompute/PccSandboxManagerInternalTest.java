@@ -32,9 +32,11 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -135,6 +137,8 @@ public class PccSandboxManagerInternalTest {
     @Mock
     private android.app.ActivityManagerInternal mMockActivityManagerInternal;
     @Mock
+    private android.app.IActivityManager mMockActivityManager;
+    @Mock
     private RoleManager mMockRoleManager;
     @Mock
     private UserManager mMockUserManager;
@@ -165,7 +169,12 @@ public class PccSandboxManagerInternalTest {
                 Arrays.asList(UserHandle.of(USER_ID_1), UserHandle.of(USER_ID_2)));
 
         PccSandboxManagerInternal realInstance = new PccSandboxManagerInternal(
-                context, mMockPccSandboxManagerService);
+                context, mMockPccSandboxManagerService) {
+            @Override
+            protected android.app.IActivityManager getActivityManager() {
+                return mMockActivityManager;
+            }
+        };
         mPccSandboxManagerInternal = spy(realInstance);
         mRealBinder = new IPccService.Stub() {
             @Override
@@ -858,7 +867,8 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    public void testOnRoleHoldersChanged_updatesAllowedPackages() {
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testOnRoleHoldersChanged_updatesAllowedPackages_flagEnabled() throws Exception {
         // Setup initial state
         String rolePackage = "com.example.role";
         String testRole = "android.app.role.ASSISTANT";
@@ -869,6 +879,11 @@ public class PccSandboxManagerInternalTest {
                 eq(android.Manifest.permission.MANAGE_HOTWORD_DETECTION),
                 anyString(),
                 anyInt())).thenReturn(android.content.pm.PackageManager.PERMISSION_GRANTED);
+
+        int mockPccUid = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID);
+        when(mPackageManagerInternal.getPccUidForPackage(
+                eq(rolePackage), anyLong(), eq(USER_ID_1)))
+                .thenReturn(mockPccUid);
 
         // Initial populate
         mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_1);
@@ -887,6 +902,116 @@ public class PccSandboxManagerInternalTest {
         // Verify update
         assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(newRolePackage, USER_ID_1));
         assertFalse(mPccSandboxManagerInternal.isPccAllowedPackage(rolePackage, USER_ID_1));
+
+        // Verify killUid
+        verify(mMockActivityManager, times(1)).killUid(
+                eq(UserHandle.getAppId(mockPccUid)),
+                eq(UserHandle.getUserId(mockPccUid)),
+                eq(PccSandboxManagerInternal.REASON_PCC_ROLE_REVOKED));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testOnRoleHoldersChanged_updatesAllowedPackages_flagDisabled() throws Exception {
+        // Setup initial state
+        String rolePackage = "com.example.role";
+        String testRole = "android.app.role.ASSISTANT";
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(rolePackage));
+
+        when(mPccSandboxManagerInternal.checkPermission(
+                eq(android.Manifest.permission.MANAGE_HOTWORD_DETECTION),
+                anyString(),
+                anyInt())).thenReturn(android.content.pm.PackageManager.PERMISSION_GRANTED);
+
+        int mockPccUid = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID);
+        when(mPackageManagerInternal.getPccUidForPackage(
+                eq(rolePackage), anyLong(), eq(USER_ID_1)))
+                .thenReturn(mockPccUid);
+
+        // Initial populate
+        mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_1);
+        assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(rolePackage, USER_ID_1));
+
+        // Change role holder
+        String newRolePackage = "com.example.newrole";
+        // Resetting mock to ensure no interference
+        reset(mMockRoleManager);
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(newRolePackage));
+
+        // Trigger change
+        mPccSandboxManagerInternal.onRoleHoldersChanged(testRole, UserHandle.of(USER_ID_1));
+
+        // Verify update
+        assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(newRolePackage, USER_ID_1));
+        assertFalse(mPccSandboxManagerInternal.isPccAllowedPackage(rolePackage, USER_ID_1));
+
+        // Verify killUid is NOT called because flag is disabled
+        verify(mMockActivityManager, never()).killUid(anyInt(), anyInt(), anyString());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testOnRoleHoldersChanged_differentUser_doesNotAffectCurrentUser() throws Exception {
+        // Setup initial state for USER_ID_1
+        String rolePackage = "com.example.role";
+        String testRole = "android.app.role.ASSISTANT";
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(rolePackage));
+
+        // Setup initial state for USER_ID_2
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_2))))
+                .thenReturn(Collections.singletonList(rolePackage));
+
+        when(mPccSandboxManagerInternal.checkPermission(
+                eq(android.Manifest.permission.MANAGE_HOTWORD_DETECTION),
+                anyString(),
+                anyInt())).thenReturn(android.content.pm.PackageManager.PERMISSION_GRANTED);
+
+        int mockPccUid1 = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID);
+        when(mPackageManagerInternal.getPccUidForPackage(
+                eq(rolePackage), anyLong(), eq(USER_ID_1)))
+                .thenReturn(mockPccUid1);
+
+        int mockPccUid2 = UserHandle.getUid(USER_ID_2, Process.FIRST_PCC_UID);
+        when(mPackageManagerInternal.getPccUidForPackage(
+                eq(rolePackage), anyLong(), eq(USER_ID_2)))
+                .thenReturn(mockPccUid2);
+
+        // Initial populate for both users
+        mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_1);
+        mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_2);
+        assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(rolePackage, USER_ID_1));
+        assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(rolePackage, USER_ID_2));
+
+        // Change role holder for USER_ID_2 only
+        String newRolePackage = "com.example.newrole";
+        reset(mMockRoleManager);
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(rolePackage));
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_2))))
+                .thenReturn(Collections.singletonList(newRolePackage));
+
+        // Trigger change for USER_ID_2
+        mPccSandboxManagerInternal.onRoleHoldersChanged(testRole, UserHandle.of(USER_ID_2));
+
+        // Verify update: USER_ID_2 changed, USER_ID_1 did NOT change
+        assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(newRolePackage, USER_ID_2));
+        assertFalse(mPccSandboxManagerInternal.isPccAllowedPackage(rolePackage, USER_ID_2));
+
+        assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(rolePackage, USER_ID_1));
+        assertFalse(mPccSandboxManagerInternal.isPccAllowedPackage(newRolePackage, USER_ID_1));
+
+        // Verify killUid is called for USER_ID_2's pccUid, but NOT USER_ID_1's
+        verify(mMockActivityManager, times(1)).killUid(
+                eq(UserHandle.getAppId(mockPccUid2)),
+                eq(UserHandle.getUserId(mockPccUid2)),
+                eq(PccSandboxManagerInternal.REASON_PCC_ROLE_REVOKED));
+        verify(mMockActivityManager, never()).killUid(
+                eq(UserHandle.getAppId(mockPccUid1)),
+                eq(UserHandle.getUserId(mockPccUid1)),
+                anyString());
     }
 
     @Test
@@ -993,7 +1118,6 @@ public class PccSandboxManagerInternalTest {
         when(mMockRoleManager.getRoleHoldersAsUser(
                 eq(android.app.role.RoleManager.ROLE_ASSISTANT), any(UserHandle.class)))
                 .thenReturn(Collections.singletonList(assistantPackage));
-
 
         when(mPccSandboxManagerInternal.checkPermission(
                 eq(android.Manifest.permission.MANAGE_HOTWORD_DETECTION),
