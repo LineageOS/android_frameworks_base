@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.Expandable
@@ -108,6 +109,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.toIconProvider
 import com.android.systemui.qs.panels.ui.viewmodel.toUiState
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tileimpl.QSTileImpl
+import com.android.systemui.qs.tunable.qsTileRevealTunableAsState
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.res.R
 import kotlinx.coroutines.CoroutineScope
@@ -196,15 +198,20 @@ fun ContentScope.Tile(
 
             val animatedCornerRadius by animateDpAsState(TileDefaults.tileRadius(uiState))
 
-            val inactiveCornerRadius = InactiveIconCornerRadius
+            val tunable by qsTileRevealTunableAsState()
             surfaceRevealModifier =
                 Modifier.verticalTactileSurfaceReveal(
                     deltaY = marginBottom,
                     effectSpec =
-                        remember(inactiveCornerRadius) {
+                        remember(tunable) {
                             VerticalTactileSurfaceRevealEffect(
                                 maxCornerSize = { animatedCornerRadius },
-                                phase1MarginX = inactiveCornerRadius,
+                                guaranteeDistance = tunable.guaranteeDistanceDp.dp,
+                                phase1HeightMin = tunable.phase1HeightMinDp.dp,
+                                phase1MarginX = tunable.phase1MarginXDp.dp,
+                                phase1FractionalInput = tunable.phase1FractionalInput,
+                                phase2HeightPercentStart = tunable.phase2HeightPercentStart,
+                                phase2FractionalInput = tunable.phase2FractionalInput,
                             )
                         },
                     label = tile.traceName,
@@ -517,7 +524,7 @@ fun Modifier.tileCombinedClickable(
                         if (currentEnabled) {
                             currentOnLongClick?.invoke()
                         }
-                    }
+                    },
                 )
             }
         } else {

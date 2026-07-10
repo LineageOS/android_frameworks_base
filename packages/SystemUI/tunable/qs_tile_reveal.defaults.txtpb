@@ -1,0 +1,9 @@
+# proto-file: qs_tile_reveal.proto
+# proto-message: com.android.systemui.qs.tunable.QsTileRevealTunable
+
+guarantee_distance_dp: 8.0
+phase1_height_min_dp: 8.0
+phase1_margin_x_dp: 32.0
+phase1_fractional_input: 0.5
+phase2_height_percent_start: 0.5
+phase2_fractional_input: 1.0
