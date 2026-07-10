@@ -18,7 +18,6 @@ package android.os;
 
 import static android.app.PropertyInvalidatedCache.MODULE_SYSTEM;
 
-import static com.android.server.power.feature.flags.Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS;
 import static com.android.server.power.feature.flags.Flags.pmAsmIsDeviceIdleMode;
 
 import android.Manifest.permission;
@@ -1504,13 +1503,8 @@ public final class PowerManager {
             case DOZE_WAKE_LOCK:
             case DRAW_WAKE_LOCK:
             case SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK:
-                break;
             case PARTIAL_SLEEP_WAKE_LOCK:
-                if (com.android.server.power.feature.flags.Flags.partialSleepWakelocks()) {
-                    break;
-                }
-                throw new IllegalArgumentException(
-                        "Partial sleep wake lock flag not rolled out yet");
+                break;
             default:
                 throw new IllegalArgumentException("Must specify a valid wake lock level.");
         }
@@ -1650,7 +1644,6 @@ public final class PowerManager {
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
-    @FlaggedApi(FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @UnsupportedAppUsage
     public void goToSleep(long time, int reason, int flags) {
         try {
@@ -2091,7 +2084,6 @@ public final class PowerManager {
      * @see SleepLock
      * @see #PARTIAL_SLEEP_WAKE_LOCK
      */
-    @FlaggedApi(FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @TestApi
     @NonNull
     @RequiresPermission(permission.ACQUIRE_SLEEP_LOCK)
@@ -2121,7 +2113,6 @@ public final class PowerManager {
      *
      * @see #newSleepLock(int, String)
      */
-    @FlaggedApi(FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @TestApi
     @SuppressLint("NotCloseable")
     public final class SleepLock {

@@ -2207,6 +2207,7 @@ public final class PowerManagerService extends SystemService
                 case PowerManager.FULL_WAKE_LOCK:
                 case PowerManager.DOZE_WAKE_LOCK:
                 case PowerManager.DRAW_WAKE_LOCK:
+                case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
                     return true;
 
                 case PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK:
@@ -2214,8 +2215,6 @@ public final class PowerManagerService extends SystemService
                             && mDisplayManagerInternal.isProximitySensorAvailable(displayId);
                 case PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK:
                     return mSystemReady && mScreenTimeoutOverridePolicy != null;
-                case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
-                    return mFeatureFlags.isPartialSleepWakelocksFeatureEnabled();
                 default:
                     return false;
             }
@@ -6386,10 +6385,6 @@ public final class PowerManagerService extends SystemService
             }
 
             if ((flags & PowerManager.PARTIAL_SLEEP_WAKE_LOCK) != 0) {
-                if (!mFeatureFlags.isPartialSleepWakelocksFeatureEnabled()) {
-                    throw new IllegalArgumentException("Acquiring an unsupported wake lock:"
-                            + " flags=" + flags + ", tag=" + tag);
-                }
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.ACQUIRE_SLEEP_LOCK, null);
 
@@ -6448,10 +6443,6 @@ public final class PowerManagerService extends SystemService
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WAKE_LOCK, null);
 
             if ((flags & PowerManager.PARTIAL_SLEEP_WAKE_LOCK) != 0) {
-                if (!mFeatureFlags.isPartialSleepWakelocksFeatureEnabled()) {
-                    throw new IllegalArgumentException("Releasing an unsupported wake lock:"
-                            + " flags=" + flags);
-                }
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.ACQUIRE_SLEEP_LOCK, null);
             }

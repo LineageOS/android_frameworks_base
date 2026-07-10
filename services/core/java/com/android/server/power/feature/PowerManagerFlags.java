@@ -35,18 +35,6 @@ public class PowerManagerFlags {
     private static final boolean DEBUG = false;
     private static final String TAG = "PowerManagerFlags";
 
-    private final FlagState mPartialSleepWakelocks = new FlagState(
-            Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS,
-            Flags::partialSleepWakelocks
-    );
-
-    /**
-     * @return Whether new wakelock to keep device asleep - for the user, but ensures the CPU
-     * remains awake - is enabled.
-     */
-    public boolean isPartialSleepWakelocksFeatureEnabled() {
-        return mPartialSleepWakelocks.isEnabled();
-    }
 
     /**
      * dumps all flagstates
@@ -54,7 +42,6 @@ public class PowerManagerFlags {
      */
     public void dump(PrintWriter pw) {
         pw.println("PowerManagerFlags:");
-        pw.println(" " + mPartialSleepWakelocks);
     }
 
     private static class FlagState {
