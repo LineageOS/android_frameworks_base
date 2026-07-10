@@ -1890,9 +1890,9 @@ package android {
     field public static final int useLevel = 16843167; // 0x101019f
     field @FlaggedApi("com.android.text.flags.fix_line_height_for_locale") public static final int useLocalePreferredLineHeightForMinimum = 16844445; // 0x101069d
     field public static final int userVisible = 16843409; // 0x1010291
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int usesAssistData = 16844465; // 0x10106b1
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int usesAssistScreenshots = 16844466; // 0x10106b2
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int usesAssistStructureScreenContent = 16844467; // 0x10106b3
+    field public static final int usesAssistData = 16844465; // 0x10106b1
+    field public static final int usesAssistScreenshots = 16844466; // 0x10106b2
+    field public static final int usesAssistStructureScreenContent = 16844467; // 0x10106b3
     field @Deprecated public static final int usesCleartextTraffic = 16844012; // 0x10104ec
     field public static final int usesPermissionFlags = 16844356; // 0x1010644
     field public static final int value = 16842788; // 0x1010024
@@ -45642,7 +45642,7 @@ package android.service.voice {
     field public static final int SHOW_SOURCE_NOTIFICATION = 64; // 0x40
     field public static final int SHOW_SOURCE_PUSH_TO_TALK = 32; // 0x20
     field public static final int SHOW_WITH_ASSIST = 1; // 0x1
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT = 256; // 0x100
+    field public static final int SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT = 256; // 0x100
     field public static final int SHOW_WITH_SCREENSHOT = 2; // 0x2
   }
 

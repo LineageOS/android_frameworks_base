@@ -28,7 +28,6 @@ import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.os.RemoteException;
-import android.service.voice.flags.Flags;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.Xml;
@@ -147,28 +146,21 @@ public class VoiceInteractionServiceInfo {
                     .VoiceInteractionService_visualQueryDetectionService);
 
             // Assistants declare their usage of AssistData via manifest attributes
-            if (Flags.enableAssistResourceAttributes()) {
-                mUsesAssistData =
-                        array.getBoolean(
-                                com.android.internal.R.styleable
-                                        .VoiceInteractionService_usesAssistData,
-                                false);
-                mUsesAssistScreenshots =
-                        array.getBoolean(
-                                com.android.internal.R.styleable
-                                        .VoiceInteractionService_usesAssistScreenshots,
-                                false);
-                mUsesAssistStructureScreenContent =
-                        array.getBoolean(
-                                com.android.internal.R.styleable
-                                        .VoiceInteractionService_usesAssistStructureScreenContent,
-                                false);
-            } else {
-                // The implicit, pre CINNAMON_BUN defaults
-                mUsesAssistData = true;
-                mUsesAssistScreenshots = true;
-                mUsesAssistStructureScreenContent = true;
-            }
+            mUsesAssistData =
+                    array.getBoolean(
+                            com.android.internal.R.styleable
+                                    .VoiceInteractionService_usesAssistData,
+                            false);
+            mUsesAssistScreenshots =
+                    array.getBoolean(
+                            com.android.internal.R.styleable
+                                    .VoiceInteractionService_usesAssistScreenshots,
+                            false);
+            mUsesAssistStructureScreenContent =
+                    array.getBoolean(
+                            com.android.internal.R.styleable
+                                    .VoiceInteractionService_usesAssistStructureScreenContent,
+                            false);
 
             array.recycle();
             if (mSessionService == null) {
