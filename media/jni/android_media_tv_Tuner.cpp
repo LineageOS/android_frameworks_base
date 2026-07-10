@@ -473,7 +473,8 @@ MediaEvent::MediaEvent(sp<FilterClient> filterClient, native_handle_t *avHandle,
         mBuffer(nullptr),
         mDataIdRefCnt(0),
         mAvHandleRefCnt(0),
-        mIonHandle(nullptr) {
+        mIonHandle(nullptr),
+        mIsGrallocHandle(false) {
     JNIEnv *env = AndroidRuntime::getJNIEnv();
     mMediaEventObj = env->NewWeakGlobalRef(obj);
     mAvHandle = avHandle;
@@ -487,7 +488,15 @@ MediaEvent::~MediaEvent() {
     mMediaEventObj = nullptr;
     native_handle_delete(mAvHandle);
     if (mIonHandle != nullptr) {
-        delete mIonHandle;
+        if (mIsGrallocHandle) {
+            native_handle_close(const_cast<native_handle_t *>(
+                    reinterpret_cast<const native_handle_t *>(mIonHandle)));
+            native_handle_delete(const_cast<native_handle_t *>(
+                    reinterpret_cast<const native_handle_t *>(mIonHandle)));
+        } else {
+            delete static_cast<C2HandleIon*>(mIonHandle);
+        }
+        mIonHandle = nullptr;
     }
     std::shared_ptr<C2Buffer> pC2Buffer = mC2Buffer.lock();
     if (pC2Buffer != nullptr) {
@@ -529,6 +538,7 @@ jobject MediaEvent::getLinearBlock() {
     native_handle_t* avSharedHandle = info.sharedHandle;
     uint64_t avSharedMemSize = info.size;
 
+    native_handle_t* handleToWrap = nullptr;
     if (mAvHandle->numFds == 0) {
         if (avSharedHandle == nullptr) {
             ALOGE("Shared AV memory handle is not initialized.");
@@ -538,6 +548,7 @@ jobject MediaEvent::getLinearBlock() {
             ALOGE("Shared AV memory handle is empty.");
             return nullptr;
         }
+        handleToWrap = avSharedHandle;
         fd = avSharedHandle->data[0];
         dataSize = avSharedMemSize;
         numInts = avSharedHandle->numInts;
@@ -546,6 +557,7 @@ jobject MediaEvent::getLinearBlock() {
             memIndex = avSharedHandle->data[avSharedHandle->numFds];
         }
     } else {
+        handleToWrap = mAvHandle;
         fd = mAvHandle->data[0];
         dataSize = mDataSize;
         numInts = mAvHandle->numInts;
@@ -564,7 +576,24 @@ jobject MediaEvent::getLinearBlock() {
         }
     }
 
-    mIonHandle = new C2HandleIon(dup(fd), dataSize);
+    C2PlatformAllocatorStore::id_t preferredLinearAllocatorId =
+            GetPreferredLinearAllocatorId(GetCodec2PoolMask());
+
+    if (preferredLinearAllocatorId == C2PlatformAllocatorStore::BLOB) {
+        mIonHandle = WrapNativeCodec2GrallocHandle(
+                handleToWrap,
+                dataSize,
+                1, // height = 1
+                0x21, // format = HAL_PIXEL_FORMAT_BLOB
+                C2MemoryUsage::CPU_READ, // usage
+                dataSize // stride = dataSize
+        );
+        mIsGrallocHandle = true;
+    } else {
+        mIonHandle = new C2HandleIon(dup(fd), dataSize);
+        mIsGrallocHandle = false;
+    }
+
     std::shared_ptr<C2LinearBlock> block = _C2BlockFactory::CreateLinearBlock(mIonHandle);
     if (block != nullptr) {
         // CreateLinearBlock delete mIonHandle after it create block successfully.
