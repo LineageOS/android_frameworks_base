@@ -29,7 +29,6 @@ private const val MODES_DETAILS_VIEW_TEST_TAG = "modes_details_view"
 
 @Composable
 fun ModesDetailsContent(viewModel: ModesDetailsViewModel) {
-    // TODO(b/378513940): Finish implementing this function.
     ModeTileGrid(
         viewModel = viewModel.viewModel,
         modifier =
