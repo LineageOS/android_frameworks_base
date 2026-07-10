@@ -111,7 +111,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             // in Pass 1), we can apply the staircase approximation algorithm across the entire
             // continuous curve, ensuring perfectly smoothed durations and accurate JND tracking
             // across segment seams.
-            if (!info.areEnvelopeEffectsSupported()) {
+            if (!VibrationAdapterUtil.isPWLESupported(info)) {
                 int i = 0;
                 boolean pwleToWaveformConverted = false;
                 while (i < segments.size()) {
@@ -182,8 +182,9 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                 }
                 if (pwleToWaveformConverted) {
                     tracker.addReason(
-                            "device lacks envelope support (requires CAP_COMPOSE_PWLE_EFFECTS_V2, "
-                                    + "CAP_FREQUENCY_CONTROL, and CAP_GET_RESONANT_FREQUENCY; "
+                            "device lacks envelope support or frequency profile (requires "
+                                    + "CAP_COMPOSE_PWLE_EFFECTS_V2, CAP_FREQUENCY_CONTROL, "
+                                    + "CAP_GET_RESONANT_FREQUENCY, and non-empty profile; "
                                     + "converted BasicPWLE to StepSegments)");
                 }
             }
@@ -246,7 +247,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                     mSettings.getPrimitiveWaveformFallbackEffects().get(primitive.getPrimitiveId());
 
             VibrationEffect chosenFallback = null;
-            if (pwleFallback != null && info.areEnvelopeEffectsSupported()) {
+            if (pwleFallback != null && VibrationAdapterUtil.isPWLESupported(info)) {
                 chosenFallback = pwleFallback;
             } else if (waveformFallback != null) {
                 chosenFallback = waveformFallback;
