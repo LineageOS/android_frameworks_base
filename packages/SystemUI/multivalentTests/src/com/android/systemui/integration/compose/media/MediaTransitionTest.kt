@@ -29,7 +29,6 @@ import androidx.test.filters.SmallTest
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.InstanceId
-import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
 import com.android.systemui.Flags
 import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
@@ -38,7 +37,6 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.keyguard.ui.composable.lockscreenScene
-import com.android.systemui.keyguard.ui.lockscreen.elementproviders.keyguardStatusBarViewComponentFactory
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
@@ -66,14 +64,10 @@ import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
-import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 import org.robolectric.annotation.LooperMode
 
 @SmallTest
@@ -85,19 +79,8 @@ import org.robolectric.annotation.LooperMode
 @SystemUiIntegrationTest
 class MediaTransitionTest : IntegrationTestBase() {
 
-    private val keyguardStatusBarViewComponentFactory: KeyguardStatusBarViewComponent.Factory =
-        kosmos.keyguardStatusBarViewComponentFactory
-    private val keyguardStatusBarViewComponent: KeyguardStatusBarViewComponent =
-        mock<KeyguardStatusBarViewComponent>()
-    private val keyguardStatusBarViewController: KeyguardStatusBarViewController =
-        mock<KeyguardStatusBarViewController>()
-
     @Before
     fun setup() {
-        whenever(keyguardStatusBarViewComponentFactory.build(any(), any()))
-            .thenReturn(keyguardStatusBarViewComponent)
-        whenever(keyguardStatusBarViewComponent.keyguardStatusBarViewController)
-            .thenReturn(keyguardStatusBarViewController)
         // Set device unlock to ensure swipe down from shade show gone scene
         kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
             DeviceUnlockStatus(isUnlocked = true, deviceUnlockSource = null)
