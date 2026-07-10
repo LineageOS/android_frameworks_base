@@ -752,6 +752,9 @@ class Task extends TaskFragment {
         mDeferTaskAppear = deferTaskAppear;
         mRemoveWithTaskOrganizer = removeWithTaskOrganizer;
         mIsVisibilityBarrier = isVisibilityBarrier;
+        if (Flags.perContainerVisibilityBarrier() && mIsVisibilityBarrier) {
+            setFocusable(false);
+        }
         mIsTrimmableFromRecents = true;
         mIsForceOpaque = isForceOpaque;
         mShouldIgnoreInsets = shouldIgnoreInsets;
@@ -3217,6 +3220,12 @@ class Task extends TaskFragment {
     }
 
     boolean showForAllUsers() {
+        // Visibility barrier tasks do not host child activities, but must remain attached
+        // and active in WindowManager for all users to serve as the structural
+        // occlusion boundary.
+        if (Flags.perContainerVisibilityBarrier() && isVisibilityBarrier()) {
+            return true;
+        }
         if (mChildren.isEmpty()) return false;
         final ActivityRecord r = getTopNonFinishingActivity();
         return r != null && r.mShowForAllUsers;
@@ -3255,8 +3264,64 @@ class Task extends TaskFragment {
         return activity != null ? activity.findMainWindow() : null;
     }
 
+    @Override
+    ActivityRecord topRunningActivity(boolean focusableOnly) {
+        return topRunningActivity(null /* notTop */, focusableOnly);
+    }
+
+    /**
+     * Returns the top running activity in this task container.
+     * <p>
+     * Note: Returns {@code null} immediately if this Task {@link #isVisibilityBarrier()}.
+     * Top-to-bottom iteration halts if a {@link #isVisibilityBarrier()} child task is
+     * encountered, treating the barrier as a structural occlusion boundary and returning
+     * {@code null} to prevent activities below the barrier from being resumed or brought to top.
+     */
     ActivityRecord topRunningActivity(ActivityRecord notTop) {
-        return getActivity(r -> r != notTop && r.canBeTopRunning());
+        return topRunningActivity(notTop, false /* focusableOnly */);
+    }
+
+    ActivityRecord topRunningActivity(ActivityRecord notTop, boolean focusableOnly) {
+        final Predicate<ActivityRecord> predicate = r2 -> r2 != notTop && r2.canBeTopRunning()
+                && (!focusableOnly || r2.isFocusable());
+        return getActivity(predicate, true /* traverseTopToBottom */,
+                Flags.perContainerVisibilityBarrier() /* ignoreSiblingsAfterVisibilityBarrier */);
+    }
+
+    /**
+     * Finds the first activity that matches the given predicate, optionally halting the
+     * top-to-bottom traversal if a visibility barrier is encountered.
+     */
+    ActivityRecord getActivity(Predicate<ActivityRecord> callback, boolean traverseTopToBottom,
+            boolean ignoreSiblingsAfterVisibilityBarrier) {
+        if (!ignoreSiblingsAfterVisibilityBarrier) {
+            return super.getActivity(callback, traverseTopToBottom);
+        }
+        if (traverseTopToBottom) {
+            if (isVisibilityBarrier()) {
+                return null;
+            }
+            for (int i = mChildren.size() - 1; i >= 0; --i) {
+                final WindowContainer<?> child = mChildren.get(i);
+                if (child.asTask() != null) {
+                    if (child.asTask().isVisibilityBarrier()) {
+                        return null; // Halt traversal for siblings below
+                    }
+                    final ActivityRecord r = child.asTask().getActivity(callback,
+                            true /* traverseTopToBottom */, ignoreSiblingsAfterVisibilityBarrier);
+                    if (r != null) {
+                        return r;
+                    }
+                } else {
+                    final ActivityRecord r = child.getActivity(callback, traverseTopToBottom);
+                    if (r != null) {
+                        return r;
+                    }
+                }
+            }
+            return null;
+        }
+        return super.getActivity(callback, traverseTopToBottom);
     }
 
     /**
@@ -3269,7 +3334,9 @@ class Task extends TaskFragment {
      * @return Returns the HistoryRecord of the next activity on the root task.
      */
     ActivityRecord topRunningActivity(IBinder token, int taskId) {
-        return getActivity(r -> isTopRunning(r, taskId, token));
+        final Predicate<ActivityRecord> predicate = r2 -> isTopRunning(r2, taskId, token);
+        return getActivity(predicate, true /* traverseTopToBottom */,
+                Flags.perContainerVisibilityBarrier() /* ignoreSiblingsAfterVisibilityBarrier */);
     }
 
     private static boolean isTopRunning(ActivityRecord r, int taskId, IBinder notTop) {
@@ -5417,7 +5484,7 @@ class Task extends TaskFragment {
      *       Use {@link RootWindowContainer#resumeFocusedTasksTopActivities} to resume the
      *       right activity for the current system state.
      */
-    @GuardedBy("mService")
+    @GuardedBy("mAtmService.mGlobalLock")
     boolean resumeTopActivityUncheckedLocked(ActivityRecord prev, ActivityOptions options,
             boolean deferPause) {
         if (mInResumeTopActivity) {
@@ -5439,6 +5506,10 @@ class Task extends TaskFragment {
                 final List<Task> tasksToResumeTopToBottom = new ArrayList<>();
                 for (int i = mChildren.size() - 1; i >= 0; i--) {
                     final Task child = (Task) getChildAt(i);
+                    if (Flags.perContainerVisibilityBarrier()
+                            && child.isVisibilityBarrier()) {
+                        break;
+                    }
                     if (!child.isTopActivityFocusable()) {
                         continue;
                     }
@@ -5487,13 +5558,13 @@ class Task extends TaskFragment {
         return someActivityResumed;
     }
 
-    @GuardedBy("mService")
+    @GuardedBy("mAtmService.mGlobalLock")
     boolean resumeTopActivityUncheckedLocked() {
         return resumeTopActivityUncheckedLocked(null /* prev */, null /* options */,
                 false /* skipPause */);
     }
 
-    @GuardedBy("mService")
+    @GuardedBy("mAtmService.mGlobalLock")
     private boolean resumeTopActivityInnerLocked(ActivityRecord prev, ActivityOptions options,
             boolean deferPause) {
         if (!mAtmService.isBooting() && !mAtmService.isBooted()) {
@@ -6826,6 +6897,7 @@ class Task extends TaskFragment {
     boolean isVisibilityBarrier() {
         return mIsVisibilityBarrier;
     }
+
 
     /**
      * Indicates whether this task should be force opaque when it contains any running activities.

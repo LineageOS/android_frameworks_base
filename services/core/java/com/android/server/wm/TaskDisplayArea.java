@@ -56,6 +56,7 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.ArrayUtils;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.LaunchParamsController.LaunchParams;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -1532,6 +1533,11 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
                     continue;
                 }
                 final Task rootTask = mChildren.get(i).asTask();
+                if (rootTask != null
+                        && Flags.perContainerVisibilityBarrier()
+                        && rootTask.isVisibilityBarrier()) {
+                    break;
+                }
                 // Only consider focusable root tasks other than the current focused one.
                 if (rootTask == focusedRootTask || !rootTask.isTopActivityFocusable()) {
                     continue;

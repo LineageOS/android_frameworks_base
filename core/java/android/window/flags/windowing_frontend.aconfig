@@ -788,3 +788,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "per_container_visibility_barrier"
+    namespace: "windowing_frontend"
+    description: "Support per-container visibility barrier tasks in WindowManager"
+    bug: "408458240"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

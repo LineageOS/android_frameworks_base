@@ -141,6 +141,8 @@ import java.io.Reader;
 @RunWith(WindowTestRunner.class)
 public class TaskTests extends WindowTestsBase {
 
+
+
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
@@ -2753,6 +2755,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
     public void testIsVisibilityBarrier_failAddChild() {
         final Task visibilityBarrier = new Task.Builder(mAtm)
                 .setIsVisibilityBarrier(true)
@@ -2804,6 +2807,152 @@ public class TaskTests extends WindowTestsBase {
 
         leafTask2.setInteractive(false);
         assertFalse(rootTask.isInteractive());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testShowToCurrentUser_visibilityBarrier_returnsTrue() {
+        final Task task = new TaskBuilder(mSupervisor).setUserId(10)
+                .setIsVisibilityBarrier(true).build();
+
+        assertTrue(task.showToCurrentUser());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testShowToCurrentUser_visibilityBarrier_flagDisabled_returnsFalse() {
+        final Task task = new TaskBuilder(mSupervisor).setUserId(10)
+                .setIsVisibilityBarrier(true).build();
+
+        assertFalse(task.showToCurrentUser());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTopRunningActivity_stopsAtVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setCreateActivity(true).build();
+        final Task barrierTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setIsVisibilityBarrier(true).build();
+        rootTask.positionChildAtTop(barrierTask);
+
+        final ActivityRecord activity = bottomTask.getTopMostActivity();
+        doReturn(true).when(activity).canBeTopRunning();
+
+        // topRunningActivity must return null at the barrier boundary.
+        ActivityRecord found = rootTask.topRunningActivity(null);
+        assertNull(found);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTopRunningActivity_flagDisabled_ignoresVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setCreateActivity(true).build();
+        final Task barrierTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setIsVisibilityBarrier(true).build();
+        rootTask.positionChildAtTop(barrierTask);
+
+        final ActivityRecord activity = bottomTask.getTopMostActivity();
+        doReturn(true).when(activity).canBeTopRunning();
+
+        // When flag is disabled, the barrier does not occlude, so the activity below is returned.
+        ActivityRecord found = rootTask.topRunningActivity(null);
+        assertEquals(activity, found);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTopRunningActivity_scopedToTaskBranchWithVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        // Middle Task A (on top) with a Visibility Barrier
+        final Task middleTaskA = new TaskBuilder(mSupervisor).setParentTask(rootTask).build();
+        new TaskBuilder(mSupervisor).setParentTask(middleTaskA)
+                .setIsVisibilityBarrier(true).build();
+
+        // Middle Task B (below Middle Task A) with a Leaf Task containing Activity R
+        final Task middleTaskB = new TaskBuilder(mSupervisor).setParentTask(rootTask).build();
+        final Task leafTaskB = new TaskBuilder(mSupervisor).setParentTask(middleTaskB)
+                .setCreateActivity(true).build();
+
+        rootTask.positionChildAtTop(middleTaskA);
+
+        // Searching rootTask should find Activity R in middleTaskB since the barrier is scoped
+        // to middleTaskA.
+        ActivityRecord found = rootTask.topRunningActivity(null);
+        assertEquals(leafTaskB.getTopMostActivity(), found);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testGetActivity_unblockedByVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setCreateActivity(true).build();
+        final Task barrierTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setIsVisibilityBarrier(true).build();
+        rootTask.positionChildAtTop(barrierTask);
+
+        // Generic getActivity remains unblocked so low-level system queries still inspect
+        // the full hierarchy.
+        ActivityRecord found = rootTask.getActivity(r -> true, true /* topToBottom */, null);
+        assertEquals(bottomTask.getTopMostActivity(), found);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testResumeTopActivityUncheckedLocked_stopsAtVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setCreateActivity(true).build();
+        new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setIsVisibilityBarrier(true).setOnTop(true).build();
+
+        spyOn(bottomTask);
+        final ActivityRecord activity = bottomTask.getTopMostActivity();
+        doReturn(true).when(activity).canBeTopRunning();
+        doReturn(true).when(activity).isFocusable();
+        doReturn(TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBLE)
+                .when(bottomTask).getVisibility(any());
+
+        doReturn(false).when(bottomTask).isFocusableAndVisible();
+
+        org.mockito.Mockito.clearInvocations(bottomTask);
+        org.mockito.Mockito.clearInvocations(activity);
+
+        synchronized (rootTask.mAtmService.mGlobalLock) {
+            rootTask.resumeTopActivityUncheckedLocked();
+            verify(bottomTask, never()).isFocusableAndVisible();
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testResumeTopActivityUncheckedLocked_flagDisabled_ignoresVisibilityBarrier() {
+        final Task rootTask = createTask(mDisplayContent);
+        final Task bottomTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setCreateActivity(true).build();
+        new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setIsVisibilityBarrier(true).setOnTop(true).build();
+
+        spyOn(bottomTask);
+        final ActivityRecord activity = bottomTask.getTopMostActivity();
+        doReturn(true).when(activity).canBeTopRunning();
+        doReturn(true).when(activity).isFocusable();
+        doReturn(TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBLE)
+                .when(bottomTask).getVisibility(any());
+
+        doReturn(false).when(bottomTask).isFocusableAndVisible();
+
+        org.mockito.Mockito.clearInvocations(bottomTask);
+        org.mockito.Mockito.clearInvocations(activity);
+
+        synchronized (rootTask.mAtmService.mGlobalLock) {
+            rootTask.resumeTopActivityUncheckedLocked();
+            verify(bottomTask).isFocusableAndVisible();
+        }
     }
 
     private Task getTestTask() {

@@ -69,6 +69,7 @@ import android.os.ConditionVariable;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
@@ -680,6 +681,53 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         // If there's no cookie, the list should be empty.
         assertThat(taskInfo.launchCookies).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTaskInfoHelper_barrierOnTop_skipsTopRunning() {
+        final Task rootTask = new TaskBuilder(mSupervisor).build();
+        final Task childTask = createLeafTaskWithActivity(rootTask,
+                WINDOWING_MODE_UNDEFINED, /* opaque */ true, /* filling */ true);
+
+
+        // Add Visibility Barrier on top
+        new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setIsVisibilityBarrier(true).setOnTop(true).build();
+
+        final ActivityTaskSupervisor.TaskInfoHelper helper =
+                new ActivityTaskSupervisor.TaskInfoHelper();
+        final TaskInfo taskInfo = new TaskBuilder(mSupervisor).build().getTaskInfo();
+
+        ActivityRecord top = helper.fillAndReturnTop(rootTask, taskInfo);
+
+        // Should NOT return the activity because it is below the barrier
+        assertThat(top).isNull();
+        // But should STILL count the activity
+        assertThat(taskInfo.numActivities).isEqualTo(1);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTaskInfoHelper_barrierOnTop_flagDisabled_returnsTopRunning() {
+        final Task rootTask = new TaskBuilder(mSupervisor).build();
+        final Task childTask = createLeafTaskWithActivity(rootTask,
+                WINDOWING_MODE_UNDEFINED, /* opaque */ true, /* filling */ true);
+        final ActivityRecord activity = childTask.getTopMostActivity();
+
+        // Add Visibility Barrier on top
+        new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setIsVisibilityBarrier(true).setOnTop(true).build();
+
+        final ActivityTaskSupervisor.TaskInfoHelper helper =
+                new ActivityTaskSupervisor.TaskInfoHelper();
+        final TaskInfo taskInfo = new TaskBuilder(mSupervisor).build().getTaskInfo();
+
+        ActivityRecord top = helper.fillAndReturnTop(rootTask, taskInfo);
+
+        // Should return the activity because flag is disabled
+        assertThat(top).isEqualTo(activity);
+        assertThat(taskInfo.numActivities).isEqualTo(1);
     }
 
     @Test

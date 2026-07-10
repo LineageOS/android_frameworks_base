@@ -167,6 +167,7 @@ import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.pm.SaferIntentUtils;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.ActivityMetricsLogger.LaunchingState;
+import com.android.window.flags.Flags;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -3090,15 +3091,39 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             info.capturedLinkTimestamp = 0;
             mInfo = info;
             mCreatedByOrganizer = task.mCreatedByOrganizer;
-            task.forAllActivities(this);
+            if (Flags.perContainerVisibilityBarrier()) {
+                traverseActivitiesWithBarrierTracking(task,
+                        false /* hasSiblingVisibilityBarrier */);
+            } else {
+                task.forAllActivities(this);
+            }
             final ActivityRecord top = mTopRunning;
             mTopRunning = null;
             mInfo = null;
             return top;
         }
 
+        private void traverseActivitiesWithBarrierTracking(WindowContainer<?> parent,
+                boolean hasSiblingVisibilityBarrier) {
+            for (int i = parent.getChildCount() - 1; i >= 0; --i) {
+                final WindowContainer<?> child = parent.getChildAt(i);
+                if (child.asTask() != null && child.asTask().isVisibilityBarrier()) {
+                    hasSiblingVisibilityBarrier = true;
+                    continue;
+                } else if (child.asActivityRecord() != null) {
+                    accept(child.asActivityRecord(), hasSiblingVisibilityBarrier);
+                    continue;
+                }
+                traverseActivitiesWithBarrierTracking(child, hasSiblingVisibilityBarrier);
+            }
+        }
+
         @Override
         public void accept(ActivityRecord r) {
+            accept(r, false /* hasSiblingVisibilityBarrier */);
+        }
+
+        private void accept(ActivityRecord r, boolean hasSiblingVisibilityBarrier) {
             if (r.mLaunchCookie != null && !mCreatedByOrganizer) {
                 mInfo.addLaunchCookie(r.mLaunchCookie);
             }
@@ -3110,7 +3135,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             }
             mInfo.numActivities++;
             mInfo.baseActivity = r.mActivityComponent;
-            if (mTopRunning == null) {
+            if (!hasSiblingVisibilityBarrier && mTopRunning == null) {
                 mTopRunning = r;
             }
         }
