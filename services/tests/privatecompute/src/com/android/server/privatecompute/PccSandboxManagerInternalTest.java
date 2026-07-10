@@ -99,6 +99,7 @@ import java.util.concurrent.Executors;
  * Tests for {@link PccSandboxManagerServiceInternal}.
  */
 @RunWith(AndroidJUnit4.class)
+@SuppressWarnings("GuardedBy")
 public class PccSandboxManagerInternalTest {
 
     private static final int USER_ID_1 = 1;
@@ -115,11 +116,12 @@ public class PccSandboxManagerInternalTest {
     private static final int PCS_UID = 10199;
     private static final int PCS_UID_2 = 10201;
     private static final int REGULAR_UID = 10200;
-
     private static final String PCC_PACKAGE_1 = "com.pcc.package1";
     private static final String PCC_PACKAGE_2 = "com.pcc.package2";
     private static final String PCS_PACKAGE = "com.pcs.package";
     private static final String REGULAR_PACKAGE = "com.regular.package";
+    private static final int RESTRICTED_PCC_UID = Process.FIRST_PCC_UID + 10;
+    private static final String RESTRICTED_PCC_PACKAGE = "com.pcc.restricted.package";
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -842,6 +844,322 @@ public class PccSandboxManagerInternalTest {
                     PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
             verify(mMockPccSandboxManagerService, times(0)).isPrivateComputeServicesUid(PCC_UID_1);
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_restrictedPccToNonTrusted_disallowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, REGULAR_UID, REGULAR_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
+        assertFalse("Association from restricted PCC to non-trusted should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, REGULAR_UID, REGULAR_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertFalse("Association from restricted PCC to non-trusted should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_restrictedPccToTrusted_allowed() {
+        mPccSandboxManagerInternal.mPccTrustedPackages.add(TRUSTED_PACKAGE);
+        when(mPackageManagerInternal.isSameApp(TRUSTED_PACKAGE, TRUSTED_PACKAGE_UID,
+                UserHandle.getUserId(TRUSTED_PACKAGE_UID))).thenReturn(true);
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, TRUSTED_PACKAGE_UID, TRUSTED_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
+        assertTrue("Association from restricted PCC to trusted should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, TRUSTED_PACKAGE_UID, TRUSTED_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertTrue("Association from restricted PCC to trusted should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_nonTrustedToRestrictedPcc_disallowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                REGULAR_UID, REGULAR_PACKAGE, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
+        assertFalse("Association from non-trusted to restricted PCC should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                REGULAR_UID, REGULAR_PACKAGE, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertFalse("Association from non-trusted to restricted PCC should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_trustedToRestrictedPcc_allowed() {
+        mPccSandboxManagerInternal.mPccTrustedPackages.add(TRUSTED_PACKAGE);
+        when(mPackageManagerInternal.isSameApp(TRUSTED_PACKAGE, TRUSTED_PACKAGE_UID,
+                UserHandle.getUserId(TRUSTED_PACKAGE_UID))).thenReturn(true);
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                TRUSTED_PACKAGE_UID, TRUSTED_PACKAGE, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
+        assertTrue("Association from trusted to restricted PCC should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                TRUSTED_PACKAGE_UID, TRUSTED_PACKAGE, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertTrue("Association from trusted to restricted PCC should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_restrictedPccToRestrictedPcc_disallowed() {
+        int restrictedUid2 = RESTRICTED_PCC_UID + 1;
+        String restrictedPackage2 = RESTRICTED_PCC_PACKAGE + "2";
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(restrictedUid2), eq(restrictedPackage2)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, restrictedUid2, restrictedPackage2,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
+        assertFalse("Association between two restricted PCCs should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, restrictedUid2, restrictedPackage2,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertFalse("Association between two restricted PCCs should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_restrictedPccSelf_service_allowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertTrue("Self-association for restricted PCC (SERVICE) should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_restrictedPccSelf_receiver_allowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_RECEIVER, new Bundle());
+        assertTrue("Self-association for restricted PCC (RECEIVER) should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_nonTrustedToRestrictedPcc_receiver_allowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                REGULAR_UID, REGULAR_PACKAGE, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_RECEIVER, new Bundle());
+        assertTrue("Association from non-trusted to restricted PCC (RECEIVER) should be allowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS,
+            android.permission.flags.Flags.FLAG_CONTENT_RESTRICTION_ROLE_ENABLED})
+    public void testValidateAssociationAllowed_nonTrustedToRestrictedPcc_service_flagOff_allowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                REGULAR_UID, REGULAR_PACKAGE, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertTrue(
+                "Association from non-trusted to restricted PCC (SERVICE) "
+                        + "should be allowed when flags are disabled",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+        assertEquals(
+                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                PrivateComputeStatsLogUtil.getAssociationDecisionReason(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_restrictedPccToNormalPcc_disallowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
+        assertFalse("Association from restricted PCC to normal PCC should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE, PCC_UID_1, PCC_PACKAGE_1,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertFalse("Association from restricted PCC to normal PCC should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testValidateAssociationAllowed_normalPccToRestrictedPcc_disallowed() {
+        when(mPccSandboxManagerInternal.isRestrictedPccUid(
+                eq(RESTRICTED_PCC_UID), eq(RESTRICTED_PCC_PACKAGE)))
+                .thenReturn(true);
+
+        int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                PCC_UID_1, PCC_PACKAGE_1, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_PROVIDER, new Bundle());
+        assertFalse("Association from normal PCC to restricted PCC should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+
+        decision = mPccSandboxManagerInternal.validateAssociationAllowed(
+                PCC_UID_1, PCC_PACKAGE_1, RESTRICTED_PCC_UID, RESTRICTED_PCC_PACKAGE,
+                ActivityManagerService.ASSOCIATION_TYPE_SERVICE, new Bundle());
+        assertFalse("Association from normal PCC to restricted PCC should be disallowed",
+                PrivateComputeStatsLogUtil.isAssociationAllowed(decision));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testIsRestrictedPccUid_flagDisabled_returnsFalse() {
+        String testPackage = "com.example.pcc";
+        int testUid = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID + 10);
+        when(mMockRoleManager.getRoleHoldersAsUser(
+                eq(RoleManager.ROLE_ASSISTANT), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(testPackage));
+        mPccSandboxManagerInternal.populatePccAllowedPackages();
+
+        assertFalse(mPccSandboxManagerInternal.isRestrictedPccUid(testUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testIsRestrictedPccUid_notPccUid_returnsFalse() {
+        String testPackage = "com.example.pcc";
+        int nonPccUid = UserHandle.getUid(USER_ID_1, 12345);
+        when(mMockRoleManager.getRoleHoldersAsUser(
+                eq(RoleManager.ROLE_ASSISTANT), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(testPackage));
+        mPccSandboxManagerInternal.populatePccAllowedPackages();
+
+        assertFalse(mPccSandboxManagerInternal.isRestrictedPccUid(nonPccUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testIsRestrictedPccUid_assistantRole_returnsTrue() {
+        String testPackage = "com.example.pcc";
+        int testUid = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID + 10);
+        when(mMockRoleManager.getRoleHoldersAsUser(
+                eq(RoleManager.ROLE_ASSISTANT), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(testPackage));
+        mPccSandboxManagerInternal.populatePccAllowedPackages();
+
+        assertTrue(mPccSandboxManagerInternal.isRestrictedPccUid(testUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_CONTENT_RESTRICTION_ROLE_ENABLED)
+    public void testIsRestrictedPccUid_contentSafetyRole_returnsTrue() {
+        String testPackage = "com.example.pcc";
+        int testUid = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID + 10);
+        when(mMockRoleManager.getRoleHoldersAsUser(
+                eq(RoleManager.ROLE_CONTENT_SAFETY), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(testPackage));
+        mPccSandboxManagerInternal.populatePccAllowedPackages();
+
+        assertTrue(mPccSandboxManagerInternal.isRestrictedPccUid(testUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testIsRestrictedPccUid_nonRestrictedRole_returnsFalse() {
+        String testPackage = "com.example.pcc";
+        int testUid = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID + 10);
+        String nonRestrictedRole = "android.app.role.SYSTEM_TEXT_INTELLIGENCE";
+        when(mMockRoleManager.getRoleHoldersAsUser(
+                eq(nonRestrictedRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(testPackage));
+        mPccSandboxManagerInternal.populatePccAllowedPackages();
+
+        assertFalse(mPccSandboxManagerInternal.isRestrictedPccUid(testUid, testPackage));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testIsRestrictedPccUid_nullPackageName_resolvesPackageName() {
+        String testPackage = "com.example.pcc";
+        int testUid = UserHandle.getUid(USER_ID_1, Process.FIRST_PCC_UID + 10);
+        when(mPackageManagerInternal.getNameForUid(testUid)).thenReturn(testPackage);
+        when(mMockRoleManager.getRoleHoldersAsUser(
+                eq(RoleManager.ROLE_ASSISTANT), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList(testPackage));
+        mPccSandboxManagerInternal.populatePccAllowedPackages();
+
+        assertTrue(mPccSandboxManagerInternal.isRestrictedPccUid(testUid, null));
     }
 
     @Test
