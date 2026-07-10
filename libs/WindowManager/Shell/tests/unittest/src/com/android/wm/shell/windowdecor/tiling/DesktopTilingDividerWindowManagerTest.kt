@@ -32,6 +32,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -85,7 +86,7 @@ class DesktopTilingDividerWindowManagerTest : ShellTestCase() {
     @Test
     @UiThreadTest
     fun testWindowManager_isInitialisedAndReleased() {
-        desktopTilingWindowManager.generateViewHost(surfaceControl)
+        desktopTilingWindowManager.generateViewHost(surfaceControl, showDivider = true)
 
         // Ensure a surfaceControl transaction runs to show the divider.
         verify(transactionSupplierMock, times(1)).get()
@@ -97,6 +98,17 @@ class DesktopTilingDividerWindowManagerTest : ShellTestCase() {
 
     @Test
     @UiThreadTest
+    fun testWindowManager_isInitialisedAndButNotShown() {
+        desktopTilingWindowManager.generateViewHost(surfaceControl, showDivider = false)
+
+        // Ensure a surfaceControl transaction runs to show the divider.
+        verify(transactionSupplierMock, times(1)).get()
+
+        verify(transaction, never()).show(any())
+    }
+
+    @Test
+    @UiThreadTest
     fun testWindowManager_releasesPreviousViewHost() {
         val mockViewHost = mock<android.view.SurfaceControlViewHost>()
         val viewHostField =
@@ -104,7 +116,7 @@ class DesktopTilingDividerWindowManagerTest : ShellTestCase() {
         viewHostField.isAccessible = true
         viewHostField.set(desktopTilingWindowManager, mockViewHost)
 
-        desktopTilingWindowManager.generateViewHost(surfaceControl)
+        desktopTilingWindowManager.generateViewHost(surfaceControl, showDivider = true)
 
         verify(mockViewHost).release()
     }
@@ -112,7 +124,7 @@ class DesktopTilingDividerWindowManagerTest : ShellTestCase() {
     @Test
     @UiThreadTest
     fun dividerMove_beginsAndEndsJankMonitoring() {
-        desktopTilingWindowManager.generateViewHost(surfaceControl)
+        desktopTilingWindowManager.generateViewHost(surfaceControl, showDivider = true)
         desktopTilingWindowManager.onDividerMoveStart(-1, mock())
 
         verify(jankMonitor, times(1)).begin(any())
@@ -125,7 +137,7 @@ class DesktopTilingDividerWindowManagerTest : ShellTestCase() {
     @Test
     @UiThreadTest
     fun testWindowManager_accountsForRoundedCornerDimensions() {
-        desktopTilingWindowManager.generateViewHost(surfaceControl)
+        desktopTilingWindowManager.generateViewHost(surfaceControl, showDivider = true)
         val cornerRadius =
             mContext.resources.getDimensionPixelSize(
                 com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius
