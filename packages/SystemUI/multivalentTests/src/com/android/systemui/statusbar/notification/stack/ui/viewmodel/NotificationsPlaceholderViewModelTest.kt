@@ -20,6 +20,7 @@ import android.platform.test.annotations.EnableFlags
 import androidx.compose.ui.geometry.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
@@ -28,9 +29,13 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
+import com.android.systemui.media.controls.shared.model.MediaData
+import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableDualShade
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
@@ -57,7 +62,6 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     @Before
     fun setUp() {
         vmFactory = kosmos.notificationsPlaceholderViewModelFactory
-        underTest.activateIn(kosmos.testScope)
     }
 
     @Test
@@ -217,47 +221,87 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun shouldShowEmptyShadeView_trueWhenNoNotifs() =
         kosmos.runTest {
+            val shouldShowEmptyShadeView by collectLastValue(underTest.isEmptyShadeVisible)
+
             // WHEN has no notifs
             activeNotificationListRepository.setActiveNotifs(count = 0)
             runCurrent()
 
             // THEN empty shade is visible
-            assertThat(underTest.shouldShowEmptyShade()).isTrue()
+            assertThat(shouldShowEmptyShadeView).isTrue()
         }
 
     @Test
     @EnableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun shouldShowEmptyShadeView_falseWhenNotifs() =
         kosmos.runTest {
+            val shouldShowEmptyShadeView by collectLastValue(underTest.isEmptyShadeVisible)
+
             // WHEN has notifs
             activeNotificationListRepository.setActiveNotifs(count = 2)
             runCurrent()
 
             // THEN empty shade is not visible
-            assertThat(underTest.shouldShowEmptyShade()).isFalse()
+            assertThat(shouldShowEmptyShadeView).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE, FLAG_DUAL_SHADE)
+    fun shouldShowEmptyShadeView_dualShade_falseWhenNoNotifsWithMedia() =
+        kosmos.runTest {
+            enableDualShade()
+            runCurrent()
+
+            val hasActiveMedia by collectLastValue(mediaCarouselInteractor.hasActiveMedia)
+            val shouldShowEmptyShadeView by collectLastValue(underTest.isEmptyShadeVisible)
+
+            // WHEN has no notifs but has media
+            activeNotificationListRepository.setActiveNotifs(count = 0)
+
+            val userMedia = MediaData(active = true)
+            mediaPipelineRepository.addCurrentUserMediaEntry(userMedia)
+            runCurrent()
+
+            // THEN empty shade is not visible
+            assertThat(hasActiveMedia).isTrue()
+            assertThat(shouldShowEmptyShadeView).isFalse()
+
+            // WHEN media is dismissed
+            mediaPipelineRepository.addCurrentUserMediaEntry(userMedia.copy(active = false))
+            runCurrent()
+
+            // THEN empty shade is visible
+            assertThat(hasActiveMedia).isFalse()
+            assertThat(shouldShowEmptyShadeView).isTrue()
         }
 
     @Test
     @EnableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
-    fun shouldShowEmptyShade_falseWhenMediaIsShownInShade() =
+    fun shouldShowEmptyShadeView_singleShade_trueWhenNoNotifsWithMedia() =
         kosmos.runTest {
-            // WHEN has no notifs
-            activeNotificationListRepository.setActiveNotifs(count = 0)
+            enableSingleShade()
             runCurrent()
 
-            // THEN empty shade is not visible because media is explicitly shown
-            assertThat(underTest.shouldShowEmptyShade(isMediaShownInShade = true)).isFalse()
-        }
+            val hasActiveMedia by collectLastValue(mediaCarouselInteractor.hasActiveMedia)
+            val shouldShowEmptyShadeView by collectLastValue(underTest.isEmptyShadeVisible)
 
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
-    fun shouldShowEmptyShade_trueWhenNoNotifsAndDefaultMedia() =
-        kosmos.runTest {
-            // WHEN has no notifs
+            // WHEN has no notifs but has media
             activeNotificationListRepository.setActiveNotifs(count = 0)
+
+            val userMedia = MediaData(active = true)
+            mediaPipelineRepository.addCurrentUserMediaEntry(userMedia)
             runCurrent()
 
-            // THEN empty shade is visible (default isMediaShownInShade = false)
-            assertThat(underTest.shouldShowEmptyShade()).isTrue()
+            // THEN empty shade is visible
+            assertThat(hasActiveMedia).isTrue()
+            assertThat(shouldShowEmptyShadeView).isTrue()
+
+            // WHEN media is dismissed
+            mediaPipelineRepository.addCurrentUserMediaEntry(userMedia.copy(active = false))
+            runCurrent()
+
+            // THEN empty shade is still visible
+            assertThat(hasActiveMedia).isFalse()
+            assertThat(shouldShowEmptyShadeView).isTrue()
         }
 }
