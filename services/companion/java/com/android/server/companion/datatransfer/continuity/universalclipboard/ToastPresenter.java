@@ -21,7 +21,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
+import com.android.internal.R;
 import com.android.server.UiThread;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipAccessedMessage;
 
 import java.util.Objects;
 
@@ -37,5 +39,28 @@ public class ToastPresenter {
     public void showToast(@NonNull CharSequence message) {
         UiThread.getHandler()
                 .post(() -> Toast.makeText(mContext, message, Toast.LENGTH_LONG).show());
+    }
+
+    /** Shows a toast when a clip is accessed. */
+    public void showClipAccessedToast(
+            @NonNull UniversalClipboardClipAccessedMessage message) {
+        String deviceName = message.deviceName();
+        String appName = message.appName();
+
+        CharSequence toastMessage;
+        if (message.accessType()
+                == android.companion.UniversalClipboardClipAccessedMessage.USER) {
+            toastMessage =
+                    mContext.getString(
+                            R.string.universal_clipboard_clip_accessed_by_user_from_remote_devices,
+                            deviceName);
+        } else {
+            toastMessage =
+                    mContext.getString(
+                            R.string.universal_clipboard_clip_accessed_by_app_from_remote_devices,
+                            appName,
+                            deviceName);
+        }
+        showToast(toastMessage);
     }
 }

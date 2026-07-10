@@ -20,7 +20,7 @@ import android.annotation.NonNull;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
-import android.content.IClipboard;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipboardWrapper;
 import android.os.Binder;
 import android.util.Slog;
 
@@ -41,7 +41,7 @@ public class IncomingClipDataTransferManager {
     private static final String TAG = IncomingClipDataTransferManager.class.getSimpleName();
 
     private final Context mContext;
-    private final IClipboard mClipboard;
+    private final ClipboardWrapper mClipboardWrapper;
     private final int mUserId;
     private final ClipDataEncoder mClipDataEncoder;
     private final TaskContinuityMessenger mTaskContinuityMessenger;
@@ -51,12 +51,12 @@ public class IncomingClipDataTransferManager {
 
     public IncomingClipDataTransferManager(
             @NonNull Context context,
-            IClipboard clipboard,
+            ClipboardWrapper clipboardWrapper,
             int userId,
             @NonNull ClipDataEncoder clipDataEncoder,
             @NonNull TaskContinuityMessenger taskContinuityMessenger) {
         mContext = Objects.requireNonNull(context);
-        mClipboard = clipboard;
+        mClipboardWrapper = Objects.requireNonNull(clipboardWrapper);
         mUserId = userId;
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
@@ -143,28 +143,7 @@ public class IncomingClipDataTransferManager {
                 if (newClipToSet != null) {
                     final long ident = Binder.clearCallingIdentity();
                     try {
-                        ClipDescription localClipDescription =
-                                mClipboard.getPrimaryClipDescription(
-                                        mContext.getOpPackageName(),
-                                        mContext.getAttributionTag(),
-                                        mUserId,
-                                        mContext.getDeviceId());
-                        if (localClipDescription != null
-                                && localClipDescription.getTimestamp()
-                                        >= newClipToSet.getDescription().getTimestamp()) {
-                            Slog.i(
-                                    TAG,
-                                    "Received clip is copied later than local clip, ignore the new"
-                                            + " clip and keep local clip");
-                        } else {
-                            mClipboard.setPrimaryClip(
-                                    newClipToSet,
-                                    mContext.getOpPackageName(),
-                                    mContext.getAttributionTag(),
-                                    mUserId,
-                                    mContext.getDeviceId());
-                            Slog.i(TAG, "Successfully set new remote clip");
-                        }
+                        mClipboardWrapper.setPrimaryClip(newClipToSet, associationId);
                     } catch (Exception e) {
                         Slog.e(TAG, "Error when trying to set primary clip", e);
                     } finally {
