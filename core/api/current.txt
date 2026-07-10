@@ -11407,6 +11407,7 @@ package android.companion {
     field public static final int RESULT_OK = -1; // 0xffffffff
     field public static final int RESULT_SECURITY_ERROR = 4; // 0x4
     field public static final int RESULT_USER_REJECTED = 1; // 0x1
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_CROSS_DEVICE_AUTHENTICATION = 2; // 0x2
     field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_PROACTIVE_ASSISTANCE = 1; // 0x1
     field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_SCREEN_AUTOMATION = 0; // 0x0
   }

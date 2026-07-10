@@ -141,6 +141,8 @@ final class CompanionDeviceResources {
                 R.string.trust_type_screen_automation_title);
         map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_PROACTIVE_ASSISTANCE,
                 R.string.trust_type_proactive_assistance_title);
+        map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_CROSS_DEVICE_AUTHENTICATION,
+                R.string.trust_type_cross_device_authentication_title);
         TRUST_TYPE_TITLES = unmodifiableMap(map);
     }
 
@@ -151,6 +153,8 @@ final class CompanionDeviceResources {
                 R.string.trust_type_screen_automation_summary);
         map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_PROACTIVE_ASSISTANCE,
                 R.string.trust_type_proactive_assistance_summary);
+        map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_CROSS_DEVICE_AUTHENTICATION,
+                R.string.trust_type_cross_device_authentication_summary);
         TRUST_TYPE_SUMMARIES = unmodifiableMap(map);
     }
 

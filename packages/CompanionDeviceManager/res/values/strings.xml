@@ -332,4 +332,10 @@
     <!-- Summary for proactive assistance trust feature [CHAR LIMIT=NONE] -->
     <string name="trust_type_proactive_assistance_summary">Uses an app\u2019s screen content so you can see suggestions.</string>
 
+    <!-- Title for cross-device authentication trust feature [CHAR LIMIT=30] -->
+    <string name="trust_type_cross_device_authentication_title">Cross-device authentication</string>
+
+    <!-- Summary for cross-device authentication trust feature [CHAR LIMIT=NONE] -->
+    <string name="trust_type_cross_device_authentication_summary">Allow a trusted device to authenticate and unlock this device.</string>
+
 </resources>
