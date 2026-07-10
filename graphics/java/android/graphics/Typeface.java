@@ -47,6 +47,7 @@ import android.ravenwood.annotation.RavenwoodReplace;
 import android.system.ErrnoException;
 import android.system.OsConstants;
 import android.text.FontConfig;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Base64;
 import android.util.Log;
@@ -191,6 +192,48 @@ public class Typeface {
     @GuardedBy("SYSTEM_FONT_MAP_LOCK")
     static Typeface sDefaultTypeface;
 
+    private static final String SANS_SERIF_FAMILY_KEY = "sans-serif";
+
+    /**
+     * Override the default font configuration.
+     *
+     * @param fallbackName a fallback name, e.g. roboto
+     */
+    @Hide
+    public static void overrideDefaultFontForApp(@NonNull String fallbackName) {
+        if (!com.android.text.flags.Flags.defaultFontCustomization()) {
+            return;
+        }
+
+        if (TextUtils.isEmpty(fallbackName)) {
+            Log.e(TAG, "Ignoring empty default font.");
+            return;
+        }
+
+        if (fallbackName.equals(SANS_SERIF_FAMILY_KEY)) {
+            Log.e(TAG, SANS_SERIF_FAMILY_KEY + " cannot be used for the default font fallback");
+            return;
+        }
+
+        synchronized (SYSTEM_FONT_MAP_LOCK) {
+            Typeface newDefault = sSystemFontMap.get(fallbackName);
+            if (newDefault == null) {
+                Log.w(TAG, "android.graphics.text.default_font specifies " + fallbackName + " but "
+                        + "not found in the preloaded system font map");
+                return;
+            }
+
+            sSystemFontMap.put(SANS_SERIF_FAMILY_KEY, newDefault);
+            initializePendingTypefaceLocked(SANS_SERIF, fallbackName, sSystemFontMap);
+
+            if (DEFAULT_FAMILY.equals(SANS_SERIF_FAMILY_KEY)) {
+                setDefault(newDefault);
+            }
+
+            Log.i(TAG, "The default font is overridden to " + fallbackName);
+        }
+    }
+
     /**
      * sSystemFontMap is read only and unmodifiable.
      * Use public API {@link #create(String, int)} to get the typeface for given familyName.
@@ -274,10 +317,7 @@ public class Typeface {
             throw new IllegalStateException(
                     "Do not call this method other than placeholder Typeface.");
         }
-        if (!mPendingTypeface.compareAndSet(null, initializedTypeface)) {
-            Log.w(TAG, "The initialized pending Typeface (" + mSystemFontFamilyName
-                    + ") is replaced with another Typeface.");
-        }
+        mPendingTypeface.set(initializedTypeface);
     }
 
     @Hide
