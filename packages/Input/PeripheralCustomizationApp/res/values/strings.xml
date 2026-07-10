@@ -57,6 +57,10 @@
     <string name="action_contextual_search">Circle to Search</string>
     <string name="action_contextual_query">Magic Cursor</string>
     <string name="action_voice_assist">Voice Assist</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_cut">Cut</string>
+    <string name="action_switch_input_language">Switch Input Language</string>
     <string name="back">Back</string>
     <string name="next">Next</string>
     <string name="remove_button">Remove</string>
