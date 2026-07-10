@@ -3,6 +3,9 @@ rule com.android.server.LocalServices @0
 rule com.android.server.pm.pkg.AndroidPackage @0
 rule com.android.server.pm.pkg.AndroidPackageSplit @0
 
+# JDK classes imported from libcore
+rule sun.util.locale.provider.* com.android.ravenwood.jdkpatch.@1
+
 # We reference some of the classes in services.core from the Ravenwood core code
 # (e.g. RavenwoodSystemServer.java). However, we rename all classes in services.jar
 # using hoststubgen (check ravenwood-services-rename-policies.txt), so we need to
