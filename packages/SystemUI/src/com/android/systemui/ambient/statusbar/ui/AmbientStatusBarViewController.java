@@ -30,7 +30,6 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 import androidx.compose.ui.platform.ComposeView;
 
 import com.android.app.displaylib.PerDisplayRepository;
@@ -242,11 +241,13 @@ public class AmbientStatusBarViewController extends ViewController<AmbientStatus
                     mPerDisplayDisplaySubcomponentRepo);
         }
 
-        mFlows.add(collectFlow(
-                mView,
-                mWifiInteractor.getWifiNetwork(),
-                network -> updateWifiUnavailableStatusIcon(
-                        network instanceof WifiNetworkModel.Active)));
+        if (mResources.getBoolean(R.bool.config_showDreamOverlayWifiStatus)) {
+            mFlows.add(collectFlow(
+                    mView,
+                    mWifiInteractor.getWifiNetwork(),
+                    network -> updateWifiUnavailableStatusIcon(
+                            network instanceof WifiNetworkModel.Active)));
+        }
 
         mFlows.add(collectFlow(
                 mView,
@@ -338,8 +339,7 @@ public class AmbientStatusBarViewController extends ViewController<AmbientStatus
                 || mCommunalVisible;
     }
 
-    @VisibleForTesting
-    void updateWifiUnavailableStatusIcon(boolean available) {
+    private void updateWifiUnavailableStatusIcon(boolean available) {
         showIcon(AmbientStatusBarView.STATUS_ICON_WIFI_UNAVAILABLE, !available,
                 R.string.wifi_unavailable_dream_overlay_content_description);
     }
