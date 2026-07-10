@@ -17,7 +17,7 @@
 package android.app.admin;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.app.admin.flags.Flags;
 
 /**
@@ -32,8 +32,7 @@ public final class UnsupportedHardwareException extends IllegalStateException {
      *
      * @param message the detail message.
      */
-    @Hide
-    public UnsupportedHardwareException(String message) {
+    public UnsupportedHardwareException(@NonNull String message) {
         super(message);
     }
 }

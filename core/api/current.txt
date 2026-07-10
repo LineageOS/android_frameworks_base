@@ -9432,6 +9432,7 @@ package android.app.admin {
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public final class UnsupportedHardwareException extends IllegalStateException {
+    ctor public UnsupportedHardwareException(@NonNull String);
   }
 
   public final class WifiSsidPolicy implements android.os.Parcelable {
