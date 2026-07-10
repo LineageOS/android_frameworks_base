@@ -21,6 +21,7 @@ import static android.service.autofill.augmented.Helper.logResponse;
 import static android.service.personalcontext.Flags.allowNullAutofillValueInHint;
 import static android.service.personalcontext.Flags.enableAugmentedAutofillDestination;
 import static android.service.personalcontext.Flags.enablePersonalContextService;
+import static android.service.personalcontext.Flags.surfaceBasedWorkflows;
 
 import static com.android.server.autofill.Helper.sDebug;
 import static com.android.server.autofill.Helper.sVerbose;
@@ -638,7 +639,7 @@ final class RemoteAugmentedAutofillService {
                         augmentedAutofillClient)
                         .build();
         mAutofillHint = hint;
-        if (enableAugmentedAutofillDestination()) {
+        if (surfaceBasedWorkflows() && enableAugmentedAutofillDestination()) {
             InlineAutofillData inlineAutofillData = new InlineAutofillData(
                     inlineSuggestionsRequest, sessionId, focusedId);
             mPersonalContextManagerInternal.publishAugmentedAutofillHint(
