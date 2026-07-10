@@ -605,29 +605,24 @@ final class CapabilityController {
     private final Tracer mTracer = new Tracer();
 
     /**
-     * Performs a partial update from a list of edges.
+     * Performs a partial update in the process graph.
      *
-     * @param edges          The list of edges that have triggered the update.
-     * @param reachableNodes The list of nodes that are reachable from {@code edges} and may have
-     *                       their capabilities changed in the update.
+     * @param reachableNodes The list of nodes that are reachable from the target nodes and thus may
+     *                       have their capabilities changed in the update.
      * @param oomAdjReason   The reason for the OOM adjustment.
      */
     @GuardedBy({"mServiceLock", "mProcLock"})
-    void partialUpdate(@NonNull ArrayList<GraphEdge> edges,
-            @NonNull ArrayList<ProcessNode> reachableNodes, @OomAdjReason int oomAdjReason) {
+    void partialUpdate(@NonNull ArrayList<ProcessNode> reachableNodes,
+            @OomAdjReason int oomAdjReason) {
         if (!mPropagationQueue.isEmpty()) {
             Slog.w(TAG, "mPropagationQueue is not empty before partial update");
             mPropagationQueue.clear();
         }
 
-        // Update the filter for all target edges.
-        for (int i = 0, size = edges.size(); i < size; i++) {
-            edges.get(i).updateCachedCapabilityFilter();
-        }
-
-        // Clear the capabilities for all reachable nodes.
+        // Update all incoming edges' filters, and clear capabilities for all reachable nodes.
         for (int i = 0, size = reachableNodes.size(); i < size; i++) {
             final ProcessNode node = reachableNodes.get(i);
+            node.forEachIncomingEdge(sUpdateCachedCapabilityFilterConsumer);
             node.clearCapability();
             node.clearCpuTimeReasons();
             node.clearImplicitCpuTimeReasons();
