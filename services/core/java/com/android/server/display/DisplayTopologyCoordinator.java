@@ -16,6 +16,8 @@
 
 package com.android.server.display;
 
+import static com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY;
+
 import android.annotation.Nullable;
 import android.hardware.display.DisplayTopology;
 import android.hardware.display.DisplayTopologyGraph;
@@ -98,6 +100,7 @@ class DisplayTopologyCoordinator {
     private final Runnable mTopologySavedCallback;
     private final DisplayManagerFlags mFlags;
     private final DisplayManagerService.DisplayInfoProvider mDisplayInfoProvider;
+    private final DisplayManagerService.DisplayDeviceInfoProvider mDisplayDeviceInfoProvider;
 
     DisplayTopologyCoordinator(BooleanSupplier isExtendedDisplayAllowed,
             IntSupplier defaultPositionProvider,
@@ -105,11 +108,12 @@ class DisplayTopologyCoordinator {
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
-            DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+            DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+            DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
         this(new Injector(), isExtendedDisplayAllowed, defaultPositionProvider,
                 shouldIncludeDefaultDisplayInTopology,
                 onTopologyChangedCallback, topologyChangeExecutor, syncRoot, topologySavedCallback,
-                flags, displayInfoProvider);
+                flags, displayInfoProvider, displayDeviceInfoProvider);
     }
 
     @VisibleForTesting
@@ -119,7 +123,8 @@ class DisplayTopologyCoordinator {
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
-            DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+            DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+            DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
         mDefaultPositionProvider = defaultPositionProvider;
         mTopology = injector.getTopology();
         mTopology.setDefaultPosition(mDefaultPositionProvider.getAsInt());
@@ -133,6 +138,7 @@ class DisplayTopologyCoordinator {
         mTopologySavedCallback = topologySavedCallback;
         mFlags = flags;
         mDisplayInfoProvider = displayInfoProvider;
+        mDisplayDeviceInfoProvider = displayDeviceInfoProvider;
     }
 
     /**
@@ -376,8 +382,8 @@ class DisplayTopologyCoordinator {
     }
 
     /**
-     * Get the unique ID of the display that would become the default display, if the topology was
-     * restored after the given display events.
+     * Get the unique ID of the display that will become the default display after the given display
+     * events.
      * The topology preserves the information which display is the default (it is always the root).
      */
     @Nullable
@@ -395,10 +401,27 @@ class DisplayTopologyCoordinator {
                 topology.removeDisplay(info.displayId);
             }
             DisplayTopology restoredTopology = mTopologyStore.restoreTopology(topology);
-            if (restoredTopology == null || restoredTopology.getRoot() == null) {
-                return null;
+            if (restoredTopology != null && restoredTopology.getRoot() != null) {
+                String uniqueId = mDisplayIdToUniqueIdMapping.get(
+                        restoredTopology.getRoot().getDisplayId());
+                Slog.i(TAG, "Default secondary display from restored topology: " + uniqueId);
+                return uniqueId;
+            } else if (topology.getRoot() != null) {
+                DisplayDeviceInfo deviceInfo = mDisplayDeviceInfoProvider.get(
+                        topology.getRoot().getDisplayId());
+                if (deviceInfo != null
+                        && (deviceInfo.flags & FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY) != 0) {
+                    String uniqueId = mDisplayIdToUniqueIdMapping.get(
+                            topology.getRoot().getDisplayId());
+                    Slog.i(TAG, "Default secondary display from computed topology: " + uniqueId);
+                    // Save this topology for use after the given display events. Skip
+                    // mTopologySavedCallback for now, because this method is called with the
+                    // lock held.
+                    mTopologyStore.saveTopology(topology);
+                    return uniqueId;
+                }
             }
-            return mDisplayIdToUniqueIdMapping.get(restoredTopology.getRoot().getDisplayId());
+            return null;
         }
     }
 
