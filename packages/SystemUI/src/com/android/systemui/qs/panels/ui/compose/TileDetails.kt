@@ -100,8 +100,21 @@ fun TileDetails(
     if (!QsDetailedView.isEnabled) {
         throw IllegalStateException("QsDetailedView should be enabled")
     }
-
-    val tileDetailedViewModel = detailsViewModel.activeTileDetails ?: return
+    // Remember the last non-null TileDetailsViewModel so that when activeTileDetails becomes null
+    // upon closing the details view, this composable can still render its contents during the exit
+    // animation (e.g. fadeOut in QuickSettingsShadeOverlay) instead of immediately returning and
+    // causing a flicker.
+    var cachedTileDetailedViewModel by remember {
+        mutableStateOf(detailsViewModel.activeTileDetails)
+    }
+    val currentTileDetailedViewModel = detailsViewModel.activeTileDetails
+    if (
+        currentTileDetailedViewModel != null &&
+            currentTileDetailedViewModel != cachedTileDetailedViewModel
+    ) {
+        cachedTileDetailedViewModel = currentTileDetailedViewModel
+    }
+    val tileDetailedViewModel = cachedTileDetailedViewModel ?: return
 
     LaunchedEffectWithLifecycle(detailsViewModel) { detailsViewModel.activate() }
 
