@@ -17,7 +17,7 @@
 package com.android.wm.shell.splitscreen;
 
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
-import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_UNKNOWN;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_SHELL_COMMAND;
 
 import com.android.wm.shell.sysui.ShellCommandHandler;
 
@@ -88,7 +88,7 @@ public class SplitScreenShellCommandHandler implements
             return false;
         }
         final int taskId = Integer.parseInt(args[1]);
-        mController.exitSplitScreen(taskId, EXIT_REASON_UNKNOWN);
+        mController.exitSplitScreen(taskId, EXIT_REASON_SHELL_COMMAND);
         return true;
     }
 
