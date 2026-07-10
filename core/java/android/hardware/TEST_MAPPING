@@ -11,6 +11,15 @@
           "include-filter": "android.hardware.cts.CameraTest#testMultipleCameras"
         }
       ]
+    },
+    {
+      "name": "CtsHardwareTestCases",
+      "file_patterns": ["(/|^)GeomagneticField\\.java"],
+      "options": [
+        {
+          "include-filter": "android.hardware.cts.GeomagneticFieldTest"
+        }
+      ]
     }
   ]
 }

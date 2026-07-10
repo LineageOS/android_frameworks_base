@@ -110,6 +110,72 @@ public class GeomagneticField {
             {0.0f, 0.0f, 0.1f, 0.0f, 0.2f, 0.0f, 0.0f, 0.1f, 0.0f, -0.1f, 0.0f, 0.0f},
             {0.0f, 0.0f, 0.0f, -0.1f, 0.1f, 0.0f, 0.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, -0.1f}};
 
+    static private final float[][] G_COEFF_2025 = new float[][]{
+            {0.0f},
+            {-29351.8f, -1410.8f},
+            {-2556.6f, 2951.1f, 1649.3f},
+            {1361.0f, -2404.1f, 1243.8f, 453.6f},
+            {895.0f, 799.5f, 55.7f, -281.1f, 12.1f},
+            {-233.2f, 368.9f, 187.2f, -138.7f, -142.0f, 20.9f},
+            {64.4f, 63.8f, 76.9f, -115.7f, -40.9f, 14.9f, -60.7f},
+            {79.5f, -77.0f, -8.8f, 59.3f, 15.8f, 2.5f, -11.1f, 14.2f},
+            {23.2f, 10.8f, -17.5f, 2.0f, -21.7f, 16.9f, 15.0f, -16.8f, 0.9f},
+            {4.6f, 7.8f, 3.0f, -0.2f, -2.5f, -13.1f, 2.4f, 8.6f, -8.7f, -12.9f},
+            {-1.3f, -6.4f, 0.2f, 2.0f, -1.0f, -0.6f, -0.9f, 1.5f, 0.9f, -2.7f, -3.9f},
+            {2.9f, -1.5f, -2.5f, 2.4f, -0.6f, -0.1f, -0.6f, -0.1f, 1.1f, -1.0f, -0.2f, 2.6f},
+            {-2.0f, -0.2f, 0.3f, 1.2f, -1.3f, 0.6f, 0.6f, 0.5f, -0.1f, -0.4f, -0.2f, -1.3f, -0.7f}};
+
+    static private final float[][] H_COEFF_2025 = new float[][]{
+            {0.0f},
+            {0.0f, 4545.4f},
+            {0.0f, -3133.6f, -815.1f},
+            {0.0f, -56.6f, 237.5f, -549.5f},
+            {0.0f, 278.6f, -133.9f, 212.0f, -375.6f},
+            {0.0f, 45.4f, 220.2f, -122.9f, 43.0f, 106.1f},
+            {0.0f, -18.4f, 16.8f, 48.8f, -59.8f, 10.9f, 72.7f},
+            {0.0f, -48.9f, -14.4f, -1.0f, 23.4f, -7.4f, -25.1f, -2.3f},
+            {0.0f, 7.1f, -12.6f, 11.4f, -9.7f, 12.7f, 0.7f, -5.2f, 3.9f},
+            {0.0f, -24.8f, 12.2f, 8.3f, -3.3f, -5.2f, 7.2f, -0.6f, 0.8f, 10.0f},
+            {0.0f, 3.3f, 0.0f, 2.4f, 5.3f, -9.1f, 0.4f, -4.2f, -3.8f, 0.9f, -9.1f},
+            {0.0f, 0.0f, 2.9f, -0.6f, 0.2f, 0.5f, -0.3f, -1.2f, -1.7f, -2.9f, -1.8f, -2.3f},
+            {0.0f, -1.3f, 0.7f, 1.0f, -1.4f, 0.0f, 0.6f, -0.1f, 0.8f, 0.1f, -1.0f, 0.1f, 0.2f}};
+
+    static private final float[][] DELTA_G_2025 = new float[][]{
+            {0.0f},
+            {12.0f, 9.7f},
+            {-11.6f, -5.2f, -8.0f},
+            {-1.3f, -4.2f, 0.4f, -15.6f},
+            {-1.6f, -2.4f, -6.0f, 5.6f, -7.0f},
+            {0.6f, 1.4f, 0.0f, 0.6f, 2.2f, 0.9f},
+            {-0.2f, -0.4f, 0.9f, 1.2f, -0.9f, 0.3f, 0.9f},
+            {0.0f, -0.1f, -0.1f, 0.5f, -0.1f, -0.8f, -0.8f, 0.8f},
+            {-0.1f, 0.2f, 0.0f, 0.5f, -0.1f, 0.3f, 0.2f, 0.0f, 0.2f},
+            {0.0f, -0.1f, 0.1f, 0.3f, -0.3f, 0.0f, 0.3f, -0.1f, 0.1f, -0.1f},
+            {0.1f, 0.0f, 0.1f, 0.1f, 0.0f, -0.3f, 0.0f, -0.1f, -0.1f, 0.0f, 0.0f},
+            {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -0.1f, 0.0f, 0.0f, -0.1f, -0.1f, -0.1f, -0.1f},
+            {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, -0.1f, 0.0f, -0.1f}};
+
+    static private final float[][] DELTA_H_2025 = new float[][]{
+            {0.0f},
+            {0.0f, -21.5f},
+            {0.0f, -27.7f, -12.1f},
+            {0.0f, 4.0f, -0.3f, -4.1f},
+            {0.0f, -1.1f, 4.1f, 1.6f, -4.4f},
+            {0.0f, -0.5f, 2.2f, 0.4f, 1.7f, 1.9f},
+            {0.0f, 0.3f, -1.6f, -0.4f, 0.9f, 0.7f, 0.9f},
+            {0.0f, 0.6f, 0.5f, -0.8f, 0.0f, -1.0f, 0.6f, -0.2f},
+            {0.0f, -0.2f, 0.5f, -0.4f, 0.4f, -0.5f, -0.6f, 0.3f, 0.2f},
+            {0.0f, -0.3f, 0.3f, -0.3f, 0.3f, 0.2f, -0.1f, -0.2f, 0.4f, 0.1f},
+            {0.0f, 0.0f, 0.0f, -0.2f, 0.1f, -0.1f, 0.1f, 0.0f, -0.1f, 0.2f, 0.0f},
+            {0.0f, 0.0f, 0.1f, 0.0f, 0.1f, 0.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f},
+            {0.0f, 0.0f, 0.0f, -0.1f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -0.1f}};
+
+    static private final long BASE_TIME_2025 = new Calendar.Builder()
+            .setTimeZone(TimeZone.getTimeZone("UTC"))
+            .setDate(2025, Calendar.JANUARY, 1)
+            .build()
+            .getTimeInMillis();
+
     static private final long BASE_TIME = new Calendar.Builder()
             .setTimeZone(TimeZone.getTimeZone("UTC"))
             .setDate(2020, Calendar.JANUARY, 1)
@@ -140,17 +206,36 @@ public class GeomagneticField {
                             float gdLongitudeDeg,
                             float altitudeMeters,
                             long timeMillis) {
-        final int MAX_N = G_COEFF.length; // Maximum degree of the coefficients.
+
+        float[][] gCoeff;
+        float[][] hCoeff;
+        float[][] deltaG;
+        float[][] deltaH;
+        long baseTime;
+        if (android.hardware.flags.Flags.updateWmm2025()) {
+            gCoeff = G_COEFF_2025;
+            hCoeff = H_COEFF_2025;
+            deltaG = DELTA_G_2025;
+            deltaH = DELTA_H_2025;
+            baseTime = BASE_TIME_2025;
+        } else {
+            gCoeff = G_COEFF;
+            hCoeff = H_COEFF;
+            deltaG = DELTA_G;
+            deltaH = DELTA_H;
+            baseTime = BASE_TIME;
+        }
 
         // We don't handle the north and south poles correctly -- pretend that
         // we're not quite at them to avoid crashing.
         gdLatitudeDeg = Math.min(90.0f - 1e-5f,
                                  Math.max(-90.0f + 1e-5f, gdLatitudeDeg));
         computeGeocentricCoordinates(gdLatitudeDeg,
-                                     gdLongitudeDeg,
-                                     altitudeMeters);
+                                   gdLongitudeDeg,
+                                   altitudeMeters);
 
-        assert G_COEFF.length == H_COEFF.length;
+        final int MAX_N = gCoeff.length; // Maximum degree of the coefficients.
+        assert gCoeff.length == hCoeff.length;
 
         // Note: LegendreTable computes associated Legendre functions for
         // cos(theta).  We want the associated Legendre functions for
@@ -189,7 +274,7 @@ public class GeomagneticField {
 
         float inverseCosLatitude = 1.0f / (float) Math.cos(mGcLatitudeRad);
         float yearsSinceBase =
-            (timeMillis - BASE_TIME) / (365f * 24f * 60f * 60f * 1000f);
+            (timeMillis - baseTime) / (365f * 24f * 60f * 60f * 1000f);
 
         // We now compute the magnetic field strength given the geocentric
         // location. The magnetic field is the derivative of the potential
@@ -202,8 +287,8 @@ public class GeomagneticField {
         for (int n = 1; n < MAX_N; n++) {
             for (int m = 0; m <= n; m++) {
                 // Adjust the coefficients for the current date.
-                float g = G_COEFF[n][m] + yearsSinceBase * DELTA_G[n][m];
-                float h = H_COEFF[n][m] + yearsSinceBase * DELTA_H[n][m];
+                float g = gCoeff[n][m] + yearsSinceBase * deltaG[n][m];
+                float h = hCoeff[n][m] + yearsSinceBase * deltaH[n][m];
 
                 // Negative derivative with respect to latitude, divided by
                 // radius.  This looks like the negation of the version in the
