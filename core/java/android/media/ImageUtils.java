@@ -114,6 +114,8 @@ class ImageUtils {
             case HardwareBuffer.DS_FP32UI8:
             case HardwareBuffer.S_UI8:
                 return 1;
+           case HardwareBuffer.IMPLEMENTATION_DEFINED:
+                return 0;
             default:
                 throw new UnsupportedOperationException(
                     String.format("Invalid hardwareBuffer format specified %d",
