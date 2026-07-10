@@ -16,14 +16,10 @@
 
 package com.android.systemui.selectiontoolbar.dagger
 
-import android.app.Service
-import com.android.systemui.selectiontoolbar.app.service.SysUiSelectionToolbarRenderService
 import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflater
 import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflaterImpl
 import dagger.Binds
 import dagger.Module
-import dagger.multibindings.ClassKey
-import dagger.multibindings.IntoMap
 
 @Module
 interface SelectionToolbarModule {
@@ -31,10 +27,4 @@ interface SelectionToolbarModule {
     fun bindSelectionToolbarActionInflater(
         impl: SelectionToolbarActionInflaterImpl
     ): SelectionToolbarActionInflater
-
-    /** Inject into SysUiSelectionToolbarRenderService */
-    @Binds
-    @IntoMap
-    @ClassKey(SysUiSelectionToolbarRenderService::class)
-    fun bindSysUiSelectionToolbarRenderService(service: SysUiSelectionToolbarRenderService): Service
 }
