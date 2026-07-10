@@ -295,7 +295,7 @@ private fun Modifier.lockHeightUntilLoaded(targetHeight: Int, isLoaded: Boolean)
         layout(placeable.width, lockedHeight) { placeable.place(0, 0) }
     }
 
-private object TileDetailsDefaults {
+object TileDetailsDefaults {
     val TitleRowButtonSize: Dp
         @Composable
         @ReadOnlyComposable

@@ -38,6 +38,7 @@ import com.android.systemui.common.ui.compose.PagerDots
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.flags.DesktopSizing
+import com.android.systemui.qs.panels.ui.compose.TileDetailsDefaults
 import com.android.systemui.statusbar.policy.ui.dialog.viewmodel.ModesDialogViewModel
 
 @Composable
@@ -96,12 +97,14 @@ fun ModeTileGrid(
             )
         }
     } else {
+        val maxHeight = if (inDetailsView) TileDetailsDefaults.DetailsMaxHeight else 280.dp
+
         LazyVerticalGrid(
             columns = GridCells.Fixed(1),
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .heightIn(max = 280.dp)
+                    .heightIn(max = maxHeight)
                     .sysUiResTagContainer()
                     .sysuiResTag("scroll_view"),
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
