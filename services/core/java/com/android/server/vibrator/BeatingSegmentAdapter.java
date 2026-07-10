@@ -190,13 +190,14 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
                         beatsPerSec,
                         VibrationAdapterUtil.getOverallFallbackDurationLimitMs(info));
 
-        if (info.areEnvelopeEffectsSupported() && !info.getFrequencyProfile().isEmpty()) {
+        if (VibrationAdapterUtil.isPWLESupported(info)) {
             tracker.addReason("converted Beating to advanced PWLE segments");
             return convertToAdvancedPwle(rdpPoints, info, beatsPerSec, sharpness, startTimeMillis);
         } else if (info.hasAmplitudeControl()) {
             tracker.addReason(
-                    "device lacks envelope support (requires CAP_COMPOSE_PWLE_EFFECTS_V2, "
-                            + "CAP_FREQUENCY_CONTROL, and CAP_GET_RESONANT_FREQUENCY; "
+                    "device lacks envelope support or frequency profile (requires "
+                            + "CAP_COMPOSE_PWLE_EFFECTS_V2, CAP_FREQUENCY_CONTROL, "
+                            + "CAP_GET_RESONANT_FREQUENCY, and non-empty profile; "
                             + "converted Beating to StepSegments)");
             List<BasicPwleSegment> basicPwleSegments =
                     convertToBasicPwle(rdpPoints, sharpness, startTimeMillis);
