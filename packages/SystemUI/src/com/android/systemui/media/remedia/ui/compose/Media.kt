@@ -135,6 +135,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -199,6 +200,7 @@ import com.android.systemui.surfaceeffects.core.ripple.RippleShader
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private val LocalCardRippleEffect = staticCompositionLocalOf<(Offset) -> Unit> { {} }
@@ -457,6 +459,7 @@ private fun CardCarouselContent(
                                     MediaPresentationStyle.Thumbnail
                                 }
 
+                            val scope = rememberCoroutineScope()
                             Card(
                                 mediaViewModel = viewModel,
                                 cardIndex = pageIndex,
@@ -465,10 +468,19 @@ private fun CardCarouselContent(
                                 mediaSquishiness = mediaSquishiness,
                                 expansion = expansion,
                                 modifier =
-                                    Modifier.maskClip(cornerShape)
-                                        .fillMaxWidth()
+                                    Modifier.fillMaxWidth()
+                                        .maskClip(cornerShape)
+                                        .semantics {
+                                            onClick {
+                                                scope.launch {
+                                                    carouselState.animateScrollToItem(pageIndex)
+                                                }
+                                                true
+                                            }
+                                        }
                                         .sysuiResTag(MediaRes.MEDIA_CONTROLS),
                                 cornerShape = cornerShape,
+                                scope = scope,
                             )
                         }
                     }
@@ -532,6 +544,7 @@ private fun Card(
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
     cornerShape: RoundedCornerShape,
+    scope: CoroutineScope,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
     val initialScene = remember {
@@ -561,7 +574,6 @@ private fun Card(
     val activeRipples = remember { mutableStateListOf<RippleEffect>() }
     var cardCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
     val cardCoordinatesProvider = remember { { cardCoordinates } }
-    val scope = rememberCoroutineScope()
 
     val rippleEffect: (Offset) -> Unit = remember {
         { offset ->
