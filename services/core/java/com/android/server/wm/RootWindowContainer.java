@@ -149,6 +149,7 @@ import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.policy.PermissionPolicyInternal;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.utils.RegionUtils;
+import com.android.window.flags.Flags;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -1408,9 +1409,25 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         final DisplayContent display = getDisplayContentOrCreate(displayId);
-        return display.reduceOnAllTaskDisplayAreas((taskDisplayArea, result) ->
-                        result | startHomeOnTaskDisplayArea(userId, reason, taskDisplayArea,
-                                allowInstrumenting, fromHomeKey, true /* onTop */),
+        final boolean onTop;
+        if (Flags.keyguardDefaultDisplayOnTop()) {
+            // If keyguard is showing on the default display, don't try to start on top - the
+            // primary
+            // display keyguard should remain on top to retain keyboard focus.
+            onTop = !mTaskSupervisor.getKeyguardController().isKeyguardShowing(DEFAULT_DISPLAY);
+        } else {
+            onTop = true;
+        }
+        return display.reduceOnAllTaskDisplayAreas(
+                (taskDisplayArea, result) ->
+                        result
+                                | startHomeOnTaskDisplayArea(
+                                        userId,
+                                        reason,
+                                        taskDisplayArea,
+                                        allowInstrumenting,
+                                        fromHomeKey,
+                                        onTop),
                 false /* initValue */);
     }
 
