@@ -33,6 +33,7 @@ import com.android.systemui.shade.domain.interactor.displayAwareShadeElementTogg
 import com.android.systemui.shade.domain.interactor.notificationElement
 import com.android.systemui.shade.domain.interactor.qsElement
 import com.android.systemui.shade.domain.interactor.shadeInteractor
+import com.android.systemui.shared.notifications.domain.interactor.notificationSettingsInteractor
 import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.shareToAppChipViewModel
 import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsViewModel
 import com.android.systemui.statusbar.chips.uievents.statusBarChipsUiEventLogger
@@ -122,6 +123,7 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by
                 scrollToTopInteractor = scrollToTopInteractor,
                 windowDecorations = windowDecorations,
                 launcherProxyService = launcherProxyService,
+                notificationSettingsInteractor = notificationSettingsInteractor,
             )
         }
     }
