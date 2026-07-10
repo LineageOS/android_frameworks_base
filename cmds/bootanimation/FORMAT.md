@@ -182,3 +182,13 @@ transition.
 
 Prepare your PNG images so that the R, G, B, A channels indicates the areas to draw color1,
 color2, color3 and color4 respectively.
+
+### Device SKU Colors (LUT)
+
+To support different hardware colors on first-boot/OOBE, you can define quad-color palettes mapped to device SKUs using the `device_colors` directive in `desc.txt`:
+
+    device_colors <sku_name> #color1 #color2 #color3 #color4
+
+*   **sku_name**: The value of the device's `ro.boot.hardware.color` property.
+*   **color1..4**: Hex color codes (e.g., `#FF0000`) representing the 4 dynamic colors.
+
