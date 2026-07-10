@@ -192,9 +192,16 @@ public class ClockManager {
                 return;
             }
 
-            for (Map.Entry<String, ParcelFileDescriptor> entry : assetPipes.entrySet()) {
-                String assetName = entry.getKey();
-                ParcelFileDescriptor writePipe = entry.getValue();
+            List<String> assetNames = description.getAssetNames();
+            if (assetNames == null) {
+                return;
+            }
+
+            // Iterate over description.getAssetNames() to ensure writing order matches
+            // the system server's sequential reading order, preventing IPC pipe deadlock.
+            for (String assetName : assetNames) {
+                ParcelFileDescriptor writePipe = assetPipes.get(assetName);
+                if (writePipe == null) continue;
                 Bitmap bitmap = assets.get(assetName);
 
                 if (bitmap == null) {
