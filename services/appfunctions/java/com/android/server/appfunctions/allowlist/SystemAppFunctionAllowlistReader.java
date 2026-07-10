@@ -66,7 +66,6 @@ import java.util.function.Consumer;
 public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistReader {
     private static final String TAG = "AppFunctionAllowlistReader";
     private static final boolean DEBUG = Build.TYPE.equals("eng");
-    private static final String WILDCARD_PACKAGE_NAME = "*";
 
     private static SystemAppFunctionAllowlistReader sInstance = null;
 
@@ -161,6 +160,23 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             return AndroidFuture.completedFuture(true);
         }
 
+        return getAllowlistedTargetPackages(agentPackageName, userId)
+                .thenApply(
+                        (allowlistTargets) ->
+                                allowlistTargets != null && (
+                                allowlistTargets.contains(WILDCARD_PACKAGE_NAME)
+                                        || allowlistTargets.contains(targetPackageName)));
+    }
+
+    @Override
+    @NonNull
+    @RequiresPermission(
+            allOf = {
+                android.Manifest.permission.QUERY_ALLOWLIST,
+                android.Manifest.permission.INTERACT_ACROSS_USERS
+            })
+    public CompletableFuture<Set<String>> getAllowlistedTargetPackages(
+            @NonNull String agentPackageName, int userId) {
         if (android.permission.flags.Flags.allowlistV2ChangesEnabled()) {
             Objects.requireNonNull(mPackageUtils);
             // TODO(524158227): Only check isPrivilegedOrKnownSigner when the allowlist metadata
@@ -168,18 +184,18 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             boolean isPrivOrKnownSigner = mPackageUtils.isPrivilegedOrKnownSigner(agentPackageName);
             boolean isAllowedTestCaller = agentPackageName.equals(mAllowedTestCaller);
             if (!isPrivOrKnownSigner && !isAllowedTestCaller) {
-                return AndroidFuture.completedFuture(false);
+                return AndroidFuture.completedFuture(null);
             }
         }
 
         PackageInfo agentPackageInfo = getPackageInfo(agentPackageName, userId);
         if (agentPackageInfo == null) {
-            return AndroidFuture.completedFuture(false);
+            return AndroidFuture.completedFuture(null);
         }
 
         byte[] agentLatestCertificate = getLatestCertificateDigest(agentPackageInfo);
         if (agentLatestCertificate == null) {
-            return AndroidFuture.completedFuture(false);
+            return AndroidFuture.completedFuture(null);
         }
         SignedPackage agentSignedPackage =
                 new SignedPackage(
@@ -187,32 +203,19 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                         android.util.PackageUtils.computeSha256DigestBytes(agentLatestCertificate));
 
         maybeStartAlowlistListener();
-        return getValidTargetPackages(agentSignedPackage)
-                .thenApply(
-                        (allowlistTargets) -> {
-                            if (DEBUG) {
-                                Slog.d(
-                                        TAG,
-                                        "Allowlist targets for "
-                                                + agentPackageName
-                                                + " in user "
-                                                + userId
-                                                + " are: "
-                                                + allowlistTargets.toString());
-                            }
-                            if (allowlistTargets.contains(WILDCARD_PACKAGE_NAME)) {
-                                return true;
-                            }
-                            return allowlistTargets.contains(targetPackageName);
-                        })
+        return fetchTargetsFromAllowlistManager(agentSignedPackage)
+                .thenApply((allowlistTargets) -> {
+                    if (allowlistTargets == null) {
+                        return null;
+                    }
+                    return (Set<String>) allowlistTargets;
+                })
                 .exceptionally(
                         (exception) -> {
                             Slog.w(
                                     TAG,
-                                    "Fail to validate allowlist for "
+                                    "Fail to get allowlist targets for "
                                             + agentPackageName
-                                            + " to "
-                                            + targetPackageName
                                             + " in user "
                                             + userId,
                                     exception);
@@ -221,11 +224,26 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                 if (status == RESPONSE_STATUS_ERROR_PROVIDER
                                         || status == RESPONSE_STATUS_ERROR_INVALID_REQUEST
                                         || status == RESPONSE_STATUS_ERROR_NETWORK) {
-                                    return true;
+                                    return Set.of(WILDCARD_PACKAGE_NAME);
                                 }
                             }
-                            return false;
+                            return null;
                         });
+    }
+
+    @Override
+    @NonNull
+    @RequiresPermission(
+            allOf = {
+                android.Manifest.permission.QUERY_ALLOWLIST,
+                android.Manifest.permission.INTERACT_ACROSS_USERS
+            })
+    public CompletableFuture<Boolean> isAllowlistedAgent(
+            @NonNull String agentPackageName, int userId) {
+        return getAllowlistedTargetPackages(agentPackageName, userId)
+                .thenApply(
+                        (allowlistTargets) ->
+                                allowlistTargets != null);
     }
 
     @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
@@ -249,20 +267,22 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
     }
 
     /**
-     * Gets a list of valid targets for {@code agentSignedPackage}.
+     * Gets a list of targets for {@code agentSignedPackage} from AllowlistManager or cache.
      *
      * <p>Lazily retrieve from the remote source if unavailable in local cache. In most cases, the
      * caller of AppFunction is very limited. Therefore, the cache miss for follow up query should
      * be less common. This can reduce the IPC latency for each request.
+     *
+     * @return CompletableFuture completing with the set of allowlisted target package names, or
+     *     with {@code null} if the agent is not in the allowlist.
      */
     @NonNull
     @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
-    private CompletableFuture<ArraySet<String>> getValidTargetPackages(
+    private CompletableFuture<ArraySet<String>> fetchTargetsFromAllowlistManager(
             @NonNull SignedPackage agentSignedPackage) {
         synchronized (mCacheLock) {
-            ArraySet<String> cachedAllowlistTargets = mCache.get(agentSignedPackage);
-            if (cachedAllowlistTargets != null) {
-                return AndroidFuture.completedFuture(cachedAllowlistTargets);
+            if (mCache.containsKey(agentSignedPackage)) {
+                return AndroidFuture.completedFuture(mCache.get(agentSignedPackage));
             }
         }
         ArrayList<SignedPackage> agentSignedPackages = new ArrayList<>();
@@ -282,6 +302,14 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                         });
     }
 
+    /**
+     * Processes the AllowlistResponse and extracts the allowlisted target packages for the agent.
+     *
+     * @param agentSignedPackage The agent package.
+     * @param response The AllowlistResponse.
+     * @return CompletableFuture completing with the set of allowlisted target package names, or
+     *     with {@code null} if the agent is not in the allowlist map.
+     */
     private CompletableFuture<ArraySet<String>> processAllowlistResponse(
             @NonNull SignedPackage agentSignedPackage, @NonNull AllowlistResponse response) {
         Objects.requireNonNull(agentSignedPackage);
@@ -299,10 +327,16 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                         .getParcelable(
                                 AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                                 SignedPackageMultiMap.class);
+        if (allowlistMultiMap == null) {
+            return AndroidFuture.completedFuture(null);
+        }
+        if (!allowlistMultiMap.getMap().containsKey(agentSignedPackage)) {
+            return AndroidFuture.completedFuture(null);
+        }
+        List<SignedPackage> allowlistSignedPackages =
+                allowlistMultiMap.getMap().get(agentSignedPackage);
         ArraySet<String> allowlistTargets = new ArraySet<>();
-        if (allowlistMultiMap != null) {
-            List<SignedPackage> allowlistSignedPackages =
-                    allowlistMultiMap.getMap().getOrDefault(agentSignedPackage, List.of());
+        if (allowlistSignedPackages != null) {
             for (SignedPackage allowlistSignedPackage : allowlistSignedPackages) {
                 allowlistTargets.add(getPackageNameOrWildcard(allowlistSignedPackage));
             }

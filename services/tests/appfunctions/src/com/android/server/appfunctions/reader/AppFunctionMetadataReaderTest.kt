@@ -159,6 +159,34 @@ class AppFunctionMetadataReaderTest {
         assertThat(state2.isEnabled).isFalse()
     }
 
+    @Test
+    fun getTargetAppsWithAppFunctions_returnsTargetPackages() = doBlocking {
+        val result1 =
+            SearchResult.Builder("", "").setGenericDocument(STATIC_METADATA_DOCUMENT).build()
+        val testFutureSearchResults =
+            object : FutureSearchResults {
+                var pageNumber = 0
+
+                override fun getNextPage(): AndroidFuture<List<SearchResult?>?> {
+                    return when (pageNumber++) {
+                        0 -> AndroidFuture.completedFuture(listOf(result1))
+                        else -> AndroidFuture.completedFuture(listOf())
+                    }
+                }
+
+                override fun close() {}
+            }
+        val futureGlobalSearchSession = mock<FutureGlobalSearchSession>()
+        whenever(futureGlobalSearchSession.search(any(), any()))
+            .thenReturn(AndroidFuture.completedFuture(testFutureSearchResults))
+
+        val resultFuture =
+            appFunctionMetadataReader.getTargetAppsWithAppFunctions(futureGlobalSearchSession)
+        val targetApps = resultFuture.get()
+
+        assertThat(targetApps).containsExactly("testPackage")
+    }
+
     private fun doBlocking(block: suspend CoroutineScope.() -> Unit) = runBlocking(block = block)
 
     companion object {
