@@ -16223,6 +16223,10 @@ public class DevicePolicyManager {
      * @see #setAffiliationIds
      * @see #retrieveNetworkLogs
      */
+    @RequiresPermission(
+            value = android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING,
+            conditional = true)
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
     public void setNetworkLoggingEnabled(@Nullable ComponentName admin, boolean enabled) {
         throwIfParentInstance("setNetworkLoggingEnabled");
         try {
@@ -16249,6 +16253,10 @@ public class DevicePolicyManager {
      * @throws SecurityException if {@code admin} is not a device owner or profile owner and
      * caller has no MANAGE_USERS permission
      */
+    @RequiresPermission(
+            value = android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING,
+            conditional = true)
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
     public boolean isNetworkLoggingEnabled(@Nullable ComponentName admin) {
         throwIfParentInstance("isNetworkLoggingEnabled");
         return mIsNetworkLoggingEnabledCache.query(admin);
@@ -16292,6 +16300,10 @@ public class DevicePolicyManager {
      * @see #setAffiliationIds
      * @see DeviceAdminReceiver#onNetworkLogsAvailable
      */
+    @RequiresPermission(
+            value = android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING,
+            conditional = true)
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
     public @Nullable List<NetworkEvent> retrieveNetworkLogs(@Nullable ComponentName admin,
             long batchToken) {
         throwIfParentInstance("retrieveNetworkLogs");

@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.admin.DeviceAdminInfo;
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.os.FileUtils;
 import android.os.PersistableBundle;
@@ -63,6 +64,10 @@ class DevicePolicyData {
     private static final String TAG_LAST_SECURITY_LOG_RETRIEVAL = "last-security-log-retrieval";
     private static final String TAG_LAST_BUG_REPORT_REQUEST = "last-bug-report-request";
     private static final String TAG_LAST_NETWORK_LOG_RETRIEVAL = "last-network-log-retrieval";
+    private static final String TAG_NUM_NETWORK_LOGGING_NOTIFICATIONS =
+            "num-network-logging-notifications";
+    private static final String TAG_LAST_NETWORK_LOGGING_NOTIFICATION =
+            "last-network-logging-notification";
     private static final String TAG_ADMIN_BROADCAST_PENDING = "admin-broadcast-pending";
     private static final String TAG_CURRENT_INPUT_METHOD_SET = "current-ime-set";
     private static final String TAG_OWNER_INSTALLED_CA_CERT = "owner-installed-ca-cert";
@@ -99,6 +104,9 @@ class DevicePolicyData {
     public static final int FACTORY_RESET_FLAG_WIPE_EXTERNAL_STORAGE = 2;
     public static final int FACTORY_RESET_FLAG_WIPE_EUICC = 4;
     public static final int FACTORY_RESET_FLAG_WIPE_FACTORY_RESET_PROTECTION = 8;
+
+    // one notification after enabling + one more after reboots
+    static final int MAX_NETWORK_LOGGING_NOTIFICATIONS_SHOWN = 2;
 
     private static final String TAG = DevicePolicyManagerService.LOG_TAG;
     private static final boolean VERBOSE_LOG = false; // DO NOT SUBMIT WITH TRUE
@@ -159,6 +167,10 @@ class DevicePolicyData {
     long mLastBugReportRequestTime = -1;
 
     long mLastNetworkLogsRetrievalTime = -1;
+
+    int mNumNetworkLoggingNotifications = 0;
+
+    long mLastNetworkLoggingNotificationTimeMs = 0;
 
     boolean mCurrentInputMethodSet = false;
 
@@ -347,6 +359,21 @@ class DevicePolicyData {
                 out.startTag(null, TAG_LAST_NETWORK_LOG_RETRIEVAL);
                 out.attributeLong(null, ATTR_VALUE, policyData.mLastNetworkLogsRetrievalTime);
                 out.endTag(null, TAG_LAST_NETWORK_LOG_RETRIEVAL);
+            }
+
+            if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                if (policyData.mNumNetworkLoggingNotifications >= 0) {
+                    out.startTag(null, TAG_NUM_NETWORK_LOGGING_NOTIFICATIONS);
+                    out.attributeInt(null, ATTR_VALUE, policyData.mNumNetworkLoggingNotifications);
+                    out.endTag(null, TAG_NUM_NETWORK_LOGGING_NOTIFICATIONS);
+                }
+
+                if (policyData.mLastNetworkLoggingNotificationTimeMs >= 0) {
+                    out.startTag(null, TAG_LAST_NETWORK_LOGGING_NOTIFICATION);
+                    out.attributeLong(null, ATTR_VALUE,
+                            policyData.mLastNetworkLoggingNotificationTimeMs);
+                    out.endTag(null, TAG_LAST_NETWORK_LOGGING_NOTIFICATION);
+                }
             }
 
             if (policyData.mAdminBroadcastPending) {
@@ -565,6 +592,16 @@ class DevicePolicyData {
                 } else if (TAG_LAST_NETWORK_LOG_RETRIEVAL.equals(tag)) {
                     policy.mLastNetworkLogsRetrievalTime =
                             parser.getAttributeLong(null, ATTR_VALUE);
+                } else if (TAG_NUM_NETWORK_LOGGING_NOTIFICATIONS.equals(tag)) {
+                    if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                        policy.mNumNetworkLoggingNotifications =
+                                parser.getAttributeInt(null, ATTR_VALUE);
+                    }
+                } else if (TAG_LAST_NETWORK_LOGGING_NOTIFICATION.equals(tag)) {
+                    if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                        policy.mLastNetworkLoggingNotificationTimeMs =
+                                parser.getAttributeLong(null, ATTR_VALUE);
+                    }
                 } else if (TAG_ADMIN_BROADCAST_PENDING.equals(tag)) {
                     String pending = parser.getAttributeValue(null, ATTR_VALUE);
                     policy.mAdminBroadcastPending = Boolean.toString(true).equals(pending);
@@ -724,6 +761,14 @@ class DevicePolicyData {
         pw.println(Long.toHexString(mPasswordTokenHandle));
         pw.print("mAppsSuspended=");
         pw.println(mAppsSuspended);
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            if (mLastNetworkLoggingNotificationTimeMs > 0) {
+                pw.print("mNumNetworkLoggingNotifications=");
+                pw.println(mNumNetworkLoggingNotifications);
+                pw.print("mLastNetworkLoggingNotificationTimeMs=");
+                pw.println(mLastNetworkLoggingNotificationTimeMs);
+            }
+        }
         pw.print("mUserSetupComplete=");
         pw.println(mUserSetupComplete);
         pw.print("mAffiliationIds=");

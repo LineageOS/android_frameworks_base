@@ -229,7 +229,9 @@ public final class PolicyEnforcerCallbacks {
             @NonNull PolicyKey policyKey) {
         final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
         dpmi.enforceNetworkLoggingPolicy(
-                userId, value != null && value == Reporting.NETWORK_LOGGING_ENABLED);
+                userId,
+                value != null
+                        && value == Reporting.NETWORK_LOGGING_ENABLED);
         return AndroidFuture.completedFuture(true);
     }
 

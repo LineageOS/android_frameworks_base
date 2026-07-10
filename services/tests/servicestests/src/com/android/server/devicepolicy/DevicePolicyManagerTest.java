@@ -5528,6 +5528,75 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
+    public void testGetLastNetworkLogRetrievalTime_dpeEnabled() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.packageName = admin1.getPackageName();
+        mContext.applicationInfo = new ApplicationInfo();
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
+
+        // setUp() adds a secondary user for CALLER_USER_HANDLE. Remove it as otherwise the
+        // feature is disabled because there are non-affiliated secondary users.
+        getServices().removeUser(CALLER_USER_HANDLE);
+        when(getServices().iipConnectivityMetrics.addNetdEventCallback(anyInt(), any()))
+                .thenReturn(true);
+
+        // No logs were retrieved so far.
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(-1);
+
+        // Attempting to retrieve logs without enabling logging should not change the timestamp.
+        dpm.retrieveNetworkLogs(admin1, 0 /* batchToken */);
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(-1);
+
+        // Enabling logging should not change the timestamp.
+        dpm.setNetworkLoggingEnabled(admin1, true);
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(-1);
+
+        final long time = 1234567890L;
+        dpms.mMockInjector.setSystemCurrentTimeMillis(time);
+
+        // Retrieving the logs should update the timestamp.
+        dpm.retrieveNetworkLogs(admin1, 0 /* batchToken */);
+        final long firstNetworkLogRetrievalTime = dpm.getLastNetworkLogRetrievalTime();
+        assertThat(firstNetworkLogRetrievalTime).isEqualTo(time);
+
+        // Checking the timestamp again should not change it.
+        dpms.mMockInjector.setSystemCurrentTimeMillis(time + 1000);
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(firstNetworkLogRetrievalTime);
+
+        // Retrieving the logs again should update the timestamp.
+        dpm.retrieveNetworkLogs(admin1, 0 /* batchToken */);
+        final long secondNetworkLogRetrievalTime = dpm.getLastNetworkLogRetrievalTime();
+        assertThat(secondNetworkLogRetrievalTime).isEqualTo(time + 1000);
+
+        // Disabling logging should not change the timestamp.
+        dpms.mMockInjector.setSystemCurrentTimeMillis(time + 2000);
+        dpm.setNetworkLoggingEnabled(admin1, false);
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(secondNetworkLogRetrievalTime);
+
+        // Restarting the DPMS should not lose the timestamp.
+        initializeDpms();
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(secondNetworkLogRetrievalTime);
+
+        // Any uid holding MANAGE_USERS permission on the system user (User 0)
+        // can retrieve the timestamp.
+        mContext.binder.callingUid = UserHandle.getUid(UserHandle.USER_SYSTEM, 12345);
+        mContext.callerPermissions.add(permission.MANAGE_USERS);
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(secondNetworkLogRetrievalTime);
+        mContext.callerPermissions.remove(permission.MANAGE_USERS);
+
+        // System can retrieve the timestamp.
+        mContext.binder.clearCallingIdentity();
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(secondNetworkLogRetrievalTime);
+
+        // Removing the device owner should clear the timestamp.
+        clearDeviceOwner();
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
+        assertThat(dpm.getLastNetworkLogRetrievalTime()).isEqualTo(-1);
+    }
+
+    @Test
     public void testSetNetworkLoggingEnabled_asPo() throws Exception {
         final int managedProfileUserId = CALLER_USER_HANDLE;
         final int managedProfileAdminUid =
@@ -5537,6 +5606,8 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mContext.packageName = admin1.getPackageName();
         addManagedProfile(admin1, managedProfileAdminUid, admin1, VERSION_CODES.S);
         when(getServices().userManager.isManagedProfile(managedProfileUserId)).thenReturn(true);
+        when(getServices().userManagerInternal.getUserIds())
+                .thenReturn(new int[]{UserHandle.USER_SYSTEM, managedProfileUserId});
         when(getServices().iipConnectivityMetrics.addNetdEventCallback(anyInt(), any()))
                 .thenReturn(true);
 
@@ -5566,6 +5637,8 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         addManagedProfile(admin1, MANAGED_PROFILE_ADMIN_UID, admin1);
         when(getServices().userManager.isManagedProfile(CALLER_USER_HANDLE)).thenReturn(true);
         configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
+        when(getServices().userManagerInternal.getUserIds())
+                .thenReturn(new int[]{UserHandle.USER_SYSTEM, CALLER_USER_HANDLE});
 
         mContext.binder.callingUid = MANAGED_PROFILE_ADMIN_UID;
         mContext.packageName = admin1.getPackageName();
@@ -11012,5 +11085,46 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         } finally {
             LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
         }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
+    public void testSetNetworkLoggingEnabled_dpeEnabled() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        mContext.applicationInfo = new ApplicationInfo();
+        setupDeviceOwner();
+
+        // Enable
+        dpm.setNetworkLoggingEnabled(admin1, true);
+
+        // Verify it is enabled via DPE (legacy remains false)
+        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isTrue();
+        assertThat(dpms.getDeviceOwnerAdminLocked().isNetworkLoggingEnabled).isFalse();
+
+        // Disable
+        dpm.setNetworkLoggingEnabled(admin1, false);
+
+        // Verify it is disabled
+        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
+    public void testIsNetworkLoggingEnabled_legacyFallback() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+
+        // 1. DPE is empty, migration has NOT completed
+        // Simulate legacy DO has it enabled in ActiveAdmin
+        dpms.getDeviceOwnerAdminLocked().isNetworkLoggingEnabled = true;
+
+        // Verify read falls back to legacy ActiveAdmin and returns true
+        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isTrue();
+
+        // 2. DPE is empty, migration HAS completed
+        dpms.mDeviceAdmins.getOwners().markNetworkLoggingMigrated();
+
+        // Verify read returns false (does not fall back to legacy)
+        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
     }
 }

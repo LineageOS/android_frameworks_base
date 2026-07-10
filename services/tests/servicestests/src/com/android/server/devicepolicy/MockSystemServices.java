@@ -34,6 +34,7 @@ import android.app.IActivityManager;
 import android.app.IActivityTaskManager;
 import android.app.NotificationManager;
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.DevicePolicyResourcesManager;
 import android.app.backup.IBackupManager;
 import android.app.role.RoleManager;
 import android.app.supervision.SupervisionManagerInternal;
@@ -214,6 +215,8 @@ public class MockSystemServices {
         usbManager = mock(UsbManager.class);
         vpnManager = mock(VpnManager.class);
         devicePolicyManager = mock(DevicePolicyManager.class);
+        DevicePolicyResourcesManager resourcesManager = mock(DevicePolicyResourcesManager.class);
+        when(devicePolicyManager.getResources()).thenReturn(resourcesManager);
         locationManager = mock(LocationManager.class);
         roleManager = realContext.getSystemService(RoleManager.class);
         roleManagerForMock = mock(RoleManagerForMock.class);

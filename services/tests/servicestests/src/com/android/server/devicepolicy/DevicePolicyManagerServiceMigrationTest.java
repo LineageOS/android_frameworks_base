@@ -31,14 +31,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.flags.Flags;
+import android.app.admin.policy.Reporting;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.IpcDataCache;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 
 import androidx.test.filters.SmallTest;
@@ -49,6 +53,7 @@ import com.android.server.SystemService;
 
 import org.junit.Before;
 import org.junit.Ignore;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -64,6 +69,9 @@ public class DevicePolicyManagerServiceMigrationTest extends DpmTestBase {
     private static final int COPE_PROFILE_USER_ID = 11;
 
     private DpmMockContext mContext;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -276,6 +284,60 @@ public class DevicePolicyManagerServiceMigrationTest extends DpmTestBase {
         });
     }
 
+    @SmallTest
+    @Test
+    public void testMigration_networkLogging() throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED);
+        mContext.applicationInfo = new ApplicationInfo();
+        // Prepare legacy DO settings
+        setUpPackageManagerForAdmin(
+                admin1, UserHandle.getUid(USER_SYSTEM, COPE_ADMIN1_APP_ID));
+        File dataSystemDirectory = getServices().pathProvider.getDataSystemDirectory();
+
+        final String adminComponent = admin1.flattenToString();
+        final long lastNotificationTime = System.currentTimeMillis();
+        final String policiesXml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+                + "<policies>\n"
+                + "  <admin name=\"" + adminComponent + "\">\n"
+                + "    <policies flags=\"9\" />\n"
+                + "    <is_network_logging_enabled value=\"true\" num-notifications=\"1\" "
+                + "last-notification=\"" + lastNotificationTime + "\" />\n"
+                + "  </admin>\n"
+                + "</policies>\n";
+
+        final String deviceOwnerXml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+                + "<root>\n"
+                + "    <device-owner package=\"" + admin1.getPackageName() + "\"\n"
+                + "        name=\"\"\n"
+                + "        component=\"" + adminComponent + "\"\n"
+                + "        userRestrictionsMigrated=\"true\" />\n"
+                + "    <device-owner-context userId=\"0\" />\n"
+                + "</root>\n";
+
+        DpmTestUtils.writeToFile(
+                new File(dataSystemDirectory, "device_policies.xml"), policiesXml);
+        DpmTestUtils.writeToFile(
+                new File(dataSystemDirectory, "device_owner_2.xml"), deviceOwnerXml);
+
+        // Boot DPMS to trigger migration
+        final DevicePolicyManagerServiceTestable dpms = bootDpmsUp();
+
+        // Verify that Owners data marked network logging migrated
+        assertThat(dpms.mDeviceAdmins.getOwners().isNetworkLoggingMigrated()).isTrue();
+
+        EnforcingAdmin enforcingAdmin =
+                EnforcingAdmin.createEnterpriseEnforcingAdmin(admin1, USER_SYSTEM);
+        assertThat(dpms.getLocalPolicySetByAdminLocked(
+                Reporting.NETWORK_LOGGING, enforcingAdmin, USER_SYSTEM))
+                .isEqualTo(Reporting.NETWORK_LOGGING_ENABLED);
+
+        // Verify notification counters are migrated to DevicePolicyData
+        DevicePolicyData policyData = dpms.mDeviceAdmins.getUserData(USER_SYSTEM);
+        assertThat(policyData.mNumNetworkLoggingNotifications).isEqualTo(1);
+        assertThat(policyData.mLastNetworkLoggingNotificationTimeMs)
+                .isEqualTo(lastNotificationTime);
+    }
+
     private DevicePolicyManagerServiceTestable bootDpmsUp() {
         DevicePolicyManagerServiceTestable dpms;
         final long ident = mContext.binder.clearCallingIdentity();
@@ -323,5 +385,4 @@ public class DevicePolicyManagerServiceMigrationTest extends DpmTestBase {
         writeInputStreamToFile(getRawStream(profileOwnerXmlResId),
                 (new File(profileDir, "profile_owner.xml")).getAbsoluteFile());
     }
-
 }
