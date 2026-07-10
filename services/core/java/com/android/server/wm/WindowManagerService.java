@@ -206,7 +206,6 @@ import android.os.Debug;
 import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.IBinder;
-import android.os.IRemoteCallback;
 import android.os.InputConfig;
 import android.os.Looper;
 import android.os.Message;
@@ -256,7 +255,6 @@ import android.view.ContentRecordingSession;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.Gravity;
-import android.view.IAppTransitionAnimationSpecsFuture;
 import android.view.ICrossWindowBlurEnabledListener;
 import android.view.IDecorViewGestureListener;
 import android.view.IDisplayChangeWindowController;
@@ -285,7 +283,6 @@ import android.view.InsetsState;
 import android.view.KeyEvent;
 import android.view.KeyboardShortcutGroup;
 import android.view.MagnificationSpec;
-import android.view.RemoteAnimationAdapter;
 import android.view.ScrollCaptureResponse;
 import android.view.Surface;
 import android.view.SurfaceControl;
@@ -9901,8 +9898,18 @@ public class WindowManagerService extends IWindowManager.Stub
         final boolean shouldDelayTouchForFreeform =
                 task != null && task.getWindowingMode() == WINDOWING_MODE_FREEFORM;
 
-        // If non of the above cases are true, handle the touch-outside event directly.
-        return shouldDelayTouchForEmbeddedActivity || shouldDelayTouchForFreeform;
+        // Delay handling the touch-outside event if we are touching Home while an app window
+        // is focused, to prevent shifting focus to Home during back gesture.
+        final ActivityRecord focusedActivity = mFocusedInputTarget.getActivityRecord();
+        final Task focusedTask = focusedActivity != null ? focusedActivity.getTask() : null;
+        final boolean shouldDelayTouchForHome =
+                com.android.window.flags.Flags.focusLauncherBehind()
+                && task != null && task.isActivityTypeHome()
+                && focusedTask != null;
+
+        // If none of the above cases are true, handle the touch-outside event directly.
+        return shouldDelayTouchForEmbeddedActivity || shouldDelayTouchForFreeform
+                || shouldDelayTouchForHome;
     }
 
     private void handlePointerDownOutsideFocus(InputTarget t, InputTarget focusedInputTarget) {
