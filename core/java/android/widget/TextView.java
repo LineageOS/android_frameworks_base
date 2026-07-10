@@ -15611,6 +15611,14 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     }
 
     /**
+     * Returns true if this TextView uses a custom TextClassifier set via
+     * {@link #setTextClassifier}.
+     */
+    boolean usesCustomLocalTextClassifier() {
+        return mTextClassifier != null && !usesNoOpTextClassifier();
+    }
+
+    /**
      * Starts an ActionMode for the specified TextLinkSpan.
      *
      * @return Whether or not we're attempting to start the action mode.

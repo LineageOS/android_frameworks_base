@@ -93,6 +93,7 @@ public class SelectionActionModeHelper {
         mEditor = Objects.requireNonNull(editor);
         mTextView = mEditor.getTextView();
         mTextClassificationHelper = new TextClassificationHelper(
+                mTextView,
                 mTextView.getContext(),
                 mTextView::getTextClassificationSession,
                 getText(mTextView),
@@ -269,9 +270,14 @@ public class SelectionActionModeHelper {
         mTextClassification = null;
     }
 
-    private static boolean shouldForwardTextSelectionToRemote() {
+    private boolean shouldForwardTextSelectionToRemote() {
+        return shouldForwardTextSelectionToRemote(mTextView);
+    }
+
+    static boolean shouldForwardTextSelectionToRemote(@NonNull TextView textView) {
         return SelectionToolbarManager.isRemoteSelectionToolbarSessionEnabled()
-                && android.view.flags.Flags.forwardTextSelectionToSystemui();
+                && android.view.flags.Flags.forwardTextSelectionToSystemui()
+                && !textView.usesCustomLocalTextClassifier();
     }
 
     private boolean skipTextClassification() {
@@ -1112,14 +1118,21 @@ public class SelectionActionModeHelper {
         private LocaleList mLastClassificationLocales;
         private SelectionResult mLastClassificationResult;
 
+        private final TextView mTextView;
         /** Whether the TextClassifier has been initialized. */
         private boolean mInitialized;
 
-        TextClassificationHelper(Context context, Supplier<TextClassifier> textClassifier,
+        TextClassificationHelper(TextView textView, Context context,
+                Supplier<TextClassifier> textClassifier,
                 CharSequence text, int selectionStart, int selectionEnd, LocaleList locales) {
+            mTextView = Objects.requireNonNull(textView);
             init(textClassifier, text, selectionStart, selectionEnd, locales);
             mContext = Objects.requireNonNull(context);
             mViewConfiguration = ViewConfiguration.get(mContext);
+        }
+
+        private boolean shouldForwardTextSelectionToRemote() {
+            return SelectionActionModeHelper.shouldForwardTextSelectionToRemote(mTextView);
         }
 
         @UiThread
