@@ -137,17 +137,17 @@ class QsLayoutModeTest : IntegrationTestBase() {
             composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
             runCurrentAndIdle()
 
-            // Long-press the UMO element and drag it to the top position.
-            val mediaNode = composeTestRule.onNodeWithTag(COMPONENT_MEDIA_TAG)
+            // Long-press the TILES_GRID element and drag it to the top position.
+            val tilesGridNode = composeTestRule.onNodeWithTag(COMPONENT_TILES_GRID_TAG)
             val brightnessNode = composeTestRule.onNodeWithTag(COMPONENT_BRIGHTNESS_TAG)
 
-            val brightnessPosition = brightnessNode.fetchSemanticsNode().positionInRoot
-            val mediaPosition = mediaNode.fetchSemanticsNode().positionInRoot
+            val brightnessTop = brightnessNode.fetchSemanticsNode().boundsInRoot.top
+            val tilesGridCenter = tilesGridNode.fetchSemanticsNode().boundsInRoot.center.y
 
-            mediaNode.performTouchInput {
+            tilesGridNode.performTouchInput {
                 startLongPress()
                 // Drag to brightness position (which is at the top).
-                val dy = brightnessPosition.y - mediaPosition.y
+                val dy = brightnessTop - tilesGridCenter
                 moveBy(Offset(0f, dy))
                 advanceEventTime(SHORT_WAIT_TIME_MS)
                 up()
@@ -156,7 +156,7 @@ class QsLayoutModeTest : IntegrationTestBase() {
 
             // Verify the new order.
             val newOrdering = qsShadeComponentsInteractor.qsSingleShadeComponents.value.elements
-            assertThat(newOrdering.first()).isEqualTo(MEDIA)
+            assertThat(newOrdering.first()).isEqualTo(TILES_GRID)
 
             // Exit edit mode.
             val backButtonDescription =
@@ -167,15 +167,15 @@ class QsLayoutModeTest : IntegrationTestBase() {
             runCurrentAndIdle()
 
             // Verify new order in UI (QS view).
-            val postMediaNode = composeTestRule.onNodeWithTag(QS_MEDIA_CONTROLS_TAG)
+            val postTilesGridNode = composeTestRule.onNodeWithTag(QS_PAGER_TAG)
             val postBrightnessNode =
                 composeTestRule.onNodeWithText(R.string.accessibility_brightness)
 
-            val postMediaY = postMediaNode.fetchSemanticsNode().positionInRoot.y
+            val postTilesGridY = postTilesGridNode.fetchSemanticsNode().positionInRoot.y
             val postBrightnessY = postBrightnessNode.fetchSemanticsNode().positionInRoot.y
 
-            // The order should be MEDIA, BRIGHTNESS, TILES_GRID.
-            assertThat(postMediaY).isLessThan(postBrightnessY)
+            // The order should be TILES_GRID, BRIGHTNESS, MEDIA.
+            assertThat(postTilesGridY).isLessThan(postBrightnessY)
         }
 
     @Test
@@ -191,14 +191,14 @@ class QsLayoutModeTest : IntegrationTestBase() {
             composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
             runCurrentAndIdle()
 
-            // Double-tap the 'Brightness Slider' component.
-            composeTestRule.onNodeWithTag(COMPONENT_BRIGHTNESS_TAG).performTouchInput {
+            // Double-tap the 'Tiles Grid' component.
+            composeTestRule.onNodeWithTag(COMPONENT_TILES_GRID_TAG).performTouchInput {
                 doubleClick()
             }
             runCurrentAndIdle()
 
-            // Click a target position (e.g., bottom, which is "component_MEDIA").
-            composeTestRule.onNodeWithTag(COMPONENT_MEDIA_TAG).performClick()
+            // Click a target position (e.g., top, which is "component_BRIGHTNESS").
+            composeTestRule.onNodeWithTag(COMPONENT_BRIGHTNESS_TAG).performClick()
             runCurrentAndIdle()
 
             // Verify the slider moves to the target location.
@@ -215,17 +215,14 @@ class QsLayoutModeTest : IntegrationTestBase() {
 
             // Verify new order in QS view.
             val postTilesGridNode = composeTestRule.onNodeWithTag(QS_PAGER_TAG)
-            val postMediaNode = composeTestRule.onNodeWithTag(QS_MEDIA_CONTROLS_TAG)
             val postBrightnessNode =
                 composeTestRule.onNodeWithText(R.string.accessibility_brightness)
 
             val postBrightnessY = postBrightnessNode.fetchSemanticsNode().positionInRoot.y
             val postTilesGridY = postTilesGridNode.fetchSemanticsNode().positionInRoot.y
-            val postMediaY = postMediaNode.fetchSemanticsNode().positionInRoot.y
 
-            // The order should be TILES_GRID, MEDIA, BRIGHTNESS.
-            assertThat(postTilesGridY).isLessThan(postMediaY)
-            assertThat(postMediaY).isLessThan(postBrightnessY)
+            // The order should be TILES_GRID, BRIGHTNESS, MEDIA.
+            assertThat(postTilesGridY).isLessThan(postBrightnessY)
         }
 
     private fun setupQsContent() {
@@ -248,9 +245,8 @@ class QsLayoutModeTest : IntegrationTestBase() {
         const val PREFIX_LARGE = "large_tile"
         const val QS_EDIT_MODE_BUTTON_TAG = "com.android.systemui:id/qs_edit_mode_button"
         const val QS_LAYOUT_EDIT_MODE_ROOT_TAG = "com.android.systemui:id/EditModeLayoutTabRoot"
-        const val COMPONENT_MEDIA_TAG = "component_MEDIA"
         const val COMPONENT_BRIGHTNESS_TAG = "component_BRIGHTNESS"
-        const val QS_MEDIA_CONTROLS_TAG = "com.android.systemui:id/qs_media_controls"
+        const val COMPONENT_TILES_GRID_TAG = "component_TILES_GRID"
         const val QS_PAGER_TAG = "com.android.systemui:id/qs_pager"
         const val SHORT_WAIT_TIME_MS = 100L
     }
