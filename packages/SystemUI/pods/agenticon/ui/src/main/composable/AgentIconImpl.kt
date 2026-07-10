@@ -136,7 +136,7 @@ private fun AgentUi(
         scene(AgentIconStl.Scenes.Gone) {
             // The gone scene needs to have the same height as the other scenes otherwise the STL
             // size itself is animating which interferes with the defined scene transitions
-            Spacer(modifier = Modifier.height(AgentIconDimensions.IconHeight))
+            Spacer(modifier = Modifier.height(AgentIconDimensions.IconSize))
         }
 
         scene(AgentIconStl.Scenes.Icon) {
@@ -168,7 +168,7 @@ private fun AgentUi(
 }
 
 object AgentIconDimensions {
-    val IconHeight = 24.dp
+    val IconSize = 24.dp
     val WhisperHeight = 36.dp
-    val IconInWhisperHeight = 20.dp
+    val IconInWhisperSize = 20.dp
 }

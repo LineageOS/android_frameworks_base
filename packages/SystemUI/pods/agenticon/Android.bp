@@ -28,6 +28,11 @@ java_library {
         "kotlinx_coroutines",
         // go/keep-sorted end
     ],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.graphics_api",
+        // go/keep-sorted end
+    ],
 }
 
 android_library {

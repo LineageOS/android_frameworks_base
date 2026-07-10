@@ -33,9 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -69,7 +71,7 @@ fun AgentIconContent(
                 painter = rememberIconDrawablePainter(viewModel = viewModel),
                 contentDescription = icon.contentDescription,
                 colorFilter = ColorFilter.tint(iconColor),
-                modifier = Modifier.size(AgentIconDimensions.IconHeight),
+                modifier = Modifier.size(AgentIconDimensions.IconSize),
             )
         }
     }
@@ -80,9 +82,14 @@ fun AgentIconContent(
 private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Icons are square-shaped and have the same height and width, as used in ImageLoaderDimensions
+    // below.
+    val sizePx = (AgentIconDimensions.IconSize.value * LocalDensity.current.density).toInt()
+
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.icon, context) {
-            value = viewModel.loadIconDrawable(context)
+            value = viewModel.loadIconDrawable(context,
+                ImageLoaderDimensions.createSquareDimensions(sizePx))
         }
     val painter = rememberDrawablePainter(drawable)
     val shouldLoopAnimation = viewModel.shouldLoopAnimation

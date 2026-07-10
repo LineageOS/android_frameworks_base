@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.realAgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.whisperSceneInteractor
+import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.plugins.activityStarter
@@ -28,6 +29,7 @@ val Kosmos.iconSceneViewModelImpl by
         IconSceneViewModelImpl(
             interactor = iconSceneInteractor,
             activityStarter = activityStarter,
+            imageLoader = imageLoader,
             uiBackgroundCoroutineContext = backgroundCoroutineContext,
         )
     }
@@ -46,6 +48,7 @@ val Kosmos.whisperSceneViewModelImpl by
         WhisperSceneViewModelImpl(
             interactor = whisperSceneInteractor,
             activityStarter = activityStarter,
+            imageLoader = imageLoader,
             uiBackgroundCoroutineContext = backgroundCoroutineContext,
         )
     }

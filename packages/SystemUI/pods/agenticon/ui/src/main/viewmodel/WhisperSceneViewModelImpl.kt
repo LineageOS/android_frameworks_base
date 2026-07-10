@@ -19,8 +19,10 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.content.Context
 import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractor
+import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.qualifiers.UiBackground
+import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.plugins.ActivityStarter
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -30,6 +32,7 @@ class WhisperSceneViewModelImpl
 constructor(
     private val interactor: WhisperSceneInteractor,
     private val activityStarter: ActivityStarter,
+    private val imageLoader: ImageLoader,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
 ) : WhisperSceneViewModel {
     override val text: String?
@@ -51,11 +54,23 @@ constructor(
         interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
     }
 
-    override suspend fun loadBackgroundDrawable(context: Context): Drawable? {
-        return interactor.background?.loadDrawable(context, uiBackgroundCoroutineContext)
+    override suspend fun loadBackgroundDrawable(
+        context: Context,
+        dimensions: ImageLoaderDimensions,
+    ): Drawable? {
+        return interactor.background?.loadDrawable(
+            context,
+            imageLoader,
+            uiBackgroundCoroutineContext,
+            dimensions,
+        )
     }
 
-    override suspend fun loadIconDrawable(context: Context, icon: UntrustedIconModel): Drawable? {
-        return icon.loadDrawable(context, uiBackgroundCoroutineContext)
+    override suspend fun loadIconDrawable(
+        context: Context,
+        icon: UntrustedIconModel,
+        dimensions: ImageLoaderDimensions,
+    ): Drawable? {
+        return icon.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
     }
 }
