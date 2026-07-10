@@ -67,7 +67,7 @@ public class AppFunctionsLoggerWrapper {
         mLoggerClock = loggerClock;
     }
 
-    public void logAppFunctionSuccess(
+    void logAppFunctionSuccess(
             ExecuteAppFunctionAidlRequest request,
             ExecuteAppFunctionResponse response,
             int callingUid,
@@ -82,7 +82,7 @@ public class AppFunctionsLoggerWrapper {
                 appFunctionType);
     }
 
-    public void logAppFunctionError(
+    void logAppFunctionError(
             ExecuteAppFunctionAidlRequest request,
             int errorCode,
             int callingUid,
