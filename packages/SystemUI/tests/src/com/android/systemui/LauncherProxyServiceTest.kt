@@ -31,6 +31,7 @@ import android.view.MotionEvent
 import android.view.ViewGroup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.internal.app.AssistUtils
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.LauncherProxyService.ACTION_QUICKSTEP
@@ -52,6 +53,8 @@ import com.android.systemui.navigationbar.views.NavigationBar
 import com.android.systemui.process.ProcessWrapper
 import com.android.systemui.recents.ScreenPinningRequest
 import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.FakeDisplayTracker
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeViewController
@@ -62,6 +65,7 @@ import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shared.recents.ILauncherProxy
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_MASK
 import com.android.systemui.shared.system.QuickStepContract.WAKEFULNESS_ASLEEP
 import com.android.systemui.shared.system.QuickStepContract.WAKEFULNESS_AWAKE
@@ -357,6 +361,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun onStatusBarStateChanged_sceneContainerEnabled_notifiesWithPanelExpandedFlag() {
         val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
+        whenever(sceneInteractor.transitionState).thenReturn(TransitionState.Idle(Scenes.Shade))
         verify(statusBarWinController).registerCallback(captor.capture())
 
         clearInvocations(launcherProxy)
@@ -375,6 +380,121 @@ class LauncherProxyServiceTest : SysuiTestCase() {
         verify(launcherProxy)
             .onSystemUiStateChanged(
                 longThat { (it and SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED) != 0L },
+                eq(Display.DEFAULT_DISPLAY),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
+    fun onStatusBarStateChanged_sceneContainerEnabled_idleOnQs_notifiesWithQsExpandedFlag() {
+        val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
+        verify(statusBarWinController).registerCallback(captor.capture())
+        whenever(sceneInteractor.transitionState)
+            .thenReturn(TransitionState.Idle(Scenes.QuickSettings))
+
+        clearInvocations(launcherProxy)
+
+        captor.value.onStateChanged(
+            /* keyguardShowing = */ false,
+            /* keyguardOccluded = */ false,
+            /* keyguardGoingAway = */ false,
+            /* bouncerShowing = */ false,
+            /* isDozing = */ false,
+            /* panelExpanded = */ true,
+            /* isDreaming = */ false,
+            /* communalShowing = */ false,
+        )
+
+        verify(launcherProxy)
+            .onSystemUiStateChanged(
+                longThat { (it and SYSUI_STATE_QUICK_SETTINGS_EXPANDED) != 0L },
+                eq(Display.DEFAULT_DISPLAY),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
+    fun onStatusBarStateChanged_sceneContainerEnabled_idleOnQsOverlay_notifiesWithQsExpandedFlag() {
+        val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
+        verify(statusBarWinController).registerCallback(captor.capture())
+        whenever(sceneInteractor.transitionState)
+            .thenReturn(TransitionState.Idle(Scenes.Gone, setOf(Overlays.QuickSettingsShade)))
+
+        clearInvocations(launcherProxy)
+
+        captor.value.onStateChanged(
+            /* keyguardShowing = */ false,
+            /* keyguardOccluded = */ false,
+            /* keyguardGoingAway = */ false,
+            /* bouncerShowing = */ false,
+            /* isDozing = */ false,
+            /* panelExpanded = */ true,
+            /* isDreaming = */ false,
+            /* communalShowing = */ false,
+        )
+
+        verify(launcherProxy)
+            .onSystemUiStateChanged(
+                longThat { (it and SYSUI_STATE_QUICK_SETTINGS_EXPANDED) != 0L },
+                eq(Display.DEFAULT_DISPLAY),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
+    fun onStatusBarStateChanged_sceneContainerEnabled_transitioningToQs_notifiesWithQsExpandedFlag() {
+        val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
+        verify(statusBarWinController).registerCallback(captor.capture())
+        val transitionState = mock<TransitionState>()
+        whenever(transitionState.isTransitioning(null, Scenes.QuickSettings)).thenReturn(true)
+        whenever(sceneInteractor.transitionState).thenReturn(transitionState)
+
+        clearInvocations(launcherProxy)
+
+        captor.value.onStateChanged(
+            /* keyguardShowing = */ false,
+            /* keyguardOccluded = */ false,
+            /* keyguardGoingAway = */ false,
+            /* bouncerShowing = */ false,
+            /* isDozing = */ false,
+            /* panelExpanded = */ true,
+            /* isDreaming = */ false,
+            /* communalShowing = */ false,
+        )
+
+        verify(launcherProxy)
+            .onSystemUiStateChanged(
+                longThat { (it and SYSUI_STATE_QUICK_SETTINGS_EXPANDED) != 0L },
+                eq(Display.DEFAULT_DISPLAY),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
+    fun onStatusBarStateChanged_sceneContainerEnabled_transitioningToQsShade_notifiesWithQsExpandedFlag() {
+        val captor = ArgumentCaptor.forClass(StatusBarWindowCallback::class.java)
+        verify(statusBarWinController).registerCallback(captor.capture())
+        val transitionState = mock<TransitionState>()
+        whenever(transitionState.isTransitioning(null, Overlays.QuickSettingsShade))
+            .thenReturn(true)
+        whenever(sceneInteractor.transitionState).thenReturn(transitionState)
+
+        clearInvocations(launcherProxy)
+
+        captor.value.onStateChanged(
+            /* keyguardShowing = */ false,
+            /* keyguardOccluded = */ false,
+            /* keyguardGoingAway = */ false,
+            /* bouncerShowing = */ false,
+            /* isDozing = */ false,
+            /* panelExpanded = */ true,
+            /* isDreaming = */ false,
+            /* communalShowing = */ false,
+        )
+
+        verify(launcherProxy)
+            .onSystemUiStateChanged(
+                longThat { (it and SYSUI_STATE_QUICK_SETTINGS_EXPANDED) != 0L },
                 eq(Display.DEFAULT_DISPLAY),
             )
     }

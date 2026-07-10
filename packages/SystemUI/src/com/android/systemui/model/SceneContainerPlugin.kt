@@ -127,6 +127,12 @@ constructor(
             // as soon at the notification shade (note: does not include QS) starts expanding
             return transitionState.toContent == Overlays.NotificationsShade ||
                 transitionState.toContent == Scenes.Shade
+        } else if (
+            flag == SYSUI_STATE_QUICK_SETTINGS_EXPANDED &&
+                transitionState is ObservableTransitionState.Transition
+        ) {
+            return transitionState.toContent == Overlays.QuickSettingsShade ||
+                transitionState.toContent == Scenes.QuickSettings
         }
         return null
     }
