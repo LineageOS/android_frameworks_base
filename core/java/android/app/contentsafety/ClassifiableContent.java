@@ -111,9 +111,9 @@ public final class ClassifiableContent implements Parcelable {
     }
 
     /**
-     * Returns the {@link Uri} that can be used to refer to this content.
+     * Returns the {@link Uri} associated with this content.
      *
-     * @return the content {@link Uri}, or {@code null} if this content is not referred to by a Uri
+     * @return the content {@link Uri}, or {@code null} if this content is not associated with a Uri
      */
     @Nullable
     public Uri getUri() {
