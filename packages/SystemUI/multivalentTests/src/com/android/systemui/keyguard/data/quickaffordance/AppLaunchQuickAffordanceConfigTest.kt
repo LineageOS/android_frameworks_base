@@ -132,7 +132,7 @@ class AppLaunchQuickAffordanceConfigTest : SysuiTestCase() {
         val result = underTest.pickerIconResourceId
 
         // Then
-        assertThat(result).isEqualTo(R.drawable.ic_add)
+        assertThat(result).isEqualTo(12345)
     }
 
     @Test
@@ -158,7 +158,7 @@ class AppLaunchQuickAffordanceConfigTest : SysuiTestCase() {
         val result = underTest.pickerIconPackageName()
 
         // Then
-        assertThat(result).isNull()
+        assertThat(result).isEqualTo("com.example.app")
     }
 
     @Test
@@ -190,8 +190,7 @@ class AppLaunchQuickAffordanceConfigTest : SysuiTestCase() {
         val result = underTest.pickerName()
 
         // Then
-        assertThat(result)
-            .isEqualTo(mContext.getString(R.string.app_launch_quick_affordance_default_name, 0))
+        assertThat(result).isEqualTo("Example Label")
     }
 
     @Test
@@ -252,7 +251,9 @@ class AppLaunchQuickAffordanceConfigTest : SysuiTestCase() {
 
         // Then
         assertThat(result)
-            .isEqualTo(KeyguardQuickAffordanceConfig.PickerScreenState.UnavailableOnDevice)
+            .isEqualTo(
+                KeyguardQuickAffordanceConfig.PickerScreenState.Default(configureIntent = null)
+            )
     }
 
     @Test

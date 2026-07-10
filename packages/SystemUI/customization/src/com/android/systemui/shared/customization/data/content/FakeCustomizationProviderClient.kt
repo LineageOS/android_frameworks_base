@@ -146,7 +146,23 @@ class FakeCustomizationProviderClient(
         selections.value = selections.value.toMutableMap().apply { this[slotId] = emptyList() }
     }
 
-    override suspend fun getAffordanceIcon(iconResourceId: Int, tintColor: Int): Drawable {
+    override suspend fun applyAppLaunchShortcutChanges() {}
+
+    override suspend fun resetAppLaunchShortcutChanges() {}
+
+    override suspend fun hasStagedShortcutChanges(): Boolean {
+        return false
+    }
+
+    override fun observeHasStagedShortcutChanges(): Flow<Boolean> {
+        return kotlinx.coroutines.flow.flowOf(false)
+    }
+
+    override suspend fun getAffordanceIcon(
+        iconResourceId: Int,
+        iconPackageName: String?,
+        tintColor: Int,
+    ): Drawable {
         return when (iconResourceId) {
             1 -> ICON_1
             2 -> ICON_2

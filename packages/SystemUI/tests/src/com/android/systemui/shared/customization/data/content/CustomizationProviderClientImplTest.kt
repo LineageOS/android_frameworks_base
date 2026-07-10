@@ -27,7 +27,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.shared.Flags.FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION
-import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -42,6 +41,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -94,6 +94,7 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                         .ENABLEMENT_ACTION_CANCEL_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON_PACKAGE_NAME,
                 )
             )
         cursor.addRow(
@@ -108,6 +109,7 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                 "intent:#Intent;action=cancel;end",
                 null,
                 "Title",
+                "iconPackageName",
             )
         )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
@@ -121,6 +123,7 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                     id = "id",
                     name = "name",
                     iconResourceId = 1,
+                    iconPackageName = null,
                     isEnabled = false,
                     enablementTitle = null, // customization
                     enablementExplanation = "Explanation",
@@ -152,6 +155,7 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                         .ENABLEMENT_ACTION_CANCEL_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON_PACKAGE_NAME,
                 )
             )
         cursor.addRow(
@@ -166,6 +170,7 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                 "intent:#Intent;action=cancel;end",
                 null,
                 "Title",
+                "iconPackageName",
             )
         )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
