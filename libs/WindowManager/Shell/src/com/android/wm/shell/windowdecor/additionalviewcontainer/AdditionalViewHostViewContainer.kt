@@ -40,6 +40,7 @@ class AdditionalViewHostViewContainer(
         get() = windowViewHost.view
 
     override fun releaseView() {
+        windowViewHost.requestInputFocus(false)
         windowViewHost.release()
         val t = transactionSupplier.get()
         t.remove(windowSurface)
@@ -71,6 +72,11 @@ class AdditionalViewHostViewContainer(
         val surfaceHeight = height + lp.surfaceInsets.top + lp.surfaceInsets.bottom
         t.setWindowCrop(windowSurface, surfaceWidth, surfaceHeight)
         t.setPosition(windowSurface, surfaceX, surfaceY)
+    }
+
+    override fun requestWindowFocus(): Boolean {
+        windowViewHost.requestInputFocus(true)
+        return true
     }
 
     companion object {

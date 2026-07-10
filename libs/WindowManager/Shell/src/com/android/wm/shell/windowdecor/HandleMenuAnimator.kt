@@ -134,7 +134,7 @@ class HandleMenuAnimator(
      * Animates the App Header from resting state to the menu, giving an illusion they are the same
      * surface.
      */
-    fun animateCaptionHeaderExpandToOpen(headerView: View) {
+    fun animateCaptionHeaderExpandToOpen(headerView: View, onEnd: (() -> Unit)? = null) {
         if (DesktopExperienceFlags.ENABLE_DRAWING_APP_HANDLE.isTrue) {
             setupHeaderAnimator(headerView, true /* expand */)
         } else {
@@ -149,6 +149,7 @@ class HandleMenuAnimator(
             appInfoPill.post {
                 appInfoPill.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
             }
+            onEnd?.invoke()
         }
         if (!handleMenu.isAttachedToWindow) {
             handleMenu.addOnAttachStateChangeListener(
@@ -167,8 +168,8 @@ class HandleMenuAnimator(
     }
 
     /** Animates the header menu to open below the caption. */
-    fun animateOpenMenuBelowCaption() {
-        animateOpenMenu()
+    fun animateOpenMenuBelowCaption(onEnd: (() -> Unit)? = null) {
+        animateOpenMenu(onEnd)
     }
 
     /** Animates the header menu to close below the caption. */
@@ -181,7 +182,7 @@ class HandleMenuAnimator(
      * will expand until it assumes the shape of the app info pill. Then, the other two pills will
      * appear.
      */
-    fun animateCaptionHandleExpandToOpen(handleView: View) {
+    fun animateCaptionHandleExpandToOpen(handleView: View, onEnd: (() -> Unit)? = null) {
         if (DesktopExperienceFlags.ENABLE_DRAWING_APP_HANDLE.isTrue) {
 
             setupHandleAnimator(handleView, true /* expand */)
@@ -197,6 +198,7 @@ class HandleMenuAnimator(
             appInfoPill.post {
                 appInfoPill.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
             }
+            onEnd?.invoke()
         }
         if (!handleMenu.isAttachedToWindow) {
             handleMenu.addOnAttachStateChangeListener(
