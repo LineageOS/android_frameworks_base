@@ -25,7 +25,6 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.app.ondeviceintelligence.flags.Flags;
-import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.PersistableBundle;
@@ -200,17 +199,6 @@ public interface OnDeviceModel {
             @NonNull Executor executor,
             @NonNull OutcomeReceiver<Long, OnDeviceIntelligenceException> callback);
 
-    @Hide
-    void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager);
-
-    @Hide
-    @Nullable
-    OnDeviceIntelligenceManager getManager();
-
-    @Hide
-    @Nullable
-    Feature getFeature();
-
     /**
      * Asynchronously prewarms the model, to reduce cold start latency.
      *
@@ -225,32 +213,12 @@ public interface OnDeviceModel {
             @Nullable CancellationSignal signal,
             @NonNull Executor executor,
             @NonNull OutcomeReceiver<PersistableBundle, OnDeviceIntelligenceException> callback) {
-        OnDeviceIntelligenceManager manager = getManager();
-        Feature feature = getFeature();
-        if (manager == null || feature == null) {
+        if (this instanceof BaseOnDeviceModel baseModel) {
+            baseModel.prewarm(signal, executor, callback);
+        } else {
             callback.onError(
                     new OnDeviceIntelligenceException(
                             OnDeviceIntelligenceException.PROCESSING_ERROR_SERVICE_UNAVAILABLE));
-            return;
         }
-
-        manager.processRequest(
-                feature,
-                new Bundle(),
-                OnDeviceIntelligenceManager.REQUEST_TYPE_PREPARE,
-                signal,
-                null,
-                executor,
-                new ProcessingCallback() {
-                    @Override
-                    public void onResult(Bundle result) {
-                        callback.onResult(PersistableBundle.EMPTY);
-                    }
-
-                    @Override
-                    public void onError(OnDeviceIntelligenceException error) {
-                        callback.onError(error);
-                    }
-                });
     }
 }
