@@ -16,6 +16,7 @@
 
 package com.android.systemui.apps.apppicker.quickaffordances.ui.activity
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -26,6 +27,7 @@ import com.android.compose.theme.PlatformTheme
 import com.android.systemui.apps.apppicker.ui.compose.AppPickerScreen
 import com.android.systemui.apps.apppicker.ui.viewmodel.AppPickerViewModel
 import com.android.systemui.apps.apppicker.ui.viewmodel.AppShortcutListViewModel
+import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.shared.Flags
 import javax.inject.Inject
 
@@ -33,6 +35,7 @@ import javax.inject.Inject
 class AppLaunchQuickAffordancePickerActivity
 @Inject
 constructor(
+    private val appLaunchQuickAffordanceInteractor: AppLaunchQuickAffordanceInteractor,
     private val appPickerViewModelFactory: AppPickerViewModel.Factory,
     private val appShortcutListViewModelFactory: AppShortcutListViewModel.Factory,
 ) : ComponentActivity() {
@@ -51,13 +54,22 @@ constructor(
                 AppPickerScreen(
                     modifier = Modifier.fillMaxSize(),
                     onAppOrShortcutSelected = { packageName, className, shortcutId ->
-                        // TODO (b/524972389): Stage an app launch quick affordance change
+                        val stagedKey =
+                            appLaunchQuickAffordanceInteractor.stageShortcutChange(
+                                packageName = packageName,
+                                className = className,
+                                shortcutId = shortcutId,
+                                targetKey = key,
+                            )
                         Log.d(
                             TAG,
-                            "onSelected packageName=$packageName," +
-                                " className=$className, shortcutId=$shortcutId, key=$key",
+                            "stageShortcut packageName=$packageName," +
+                                " className=$className, shortcutId=$shortcutId, key=$stagedKey",
                         )
-                        setResult(RESULT_OK)
+                        setResult(
+                            RESULT_OK,
+                            Intent().apply { putExtra(EXTRA_STAGED_KEY, stagedKey) },
+                        )
                         finish()
                     },
                     onCloseActivity = {
@@ -79,5 +91,8 @@ constructor(
         // an app launch quick from one app shortcut to another. This should be unset when adding
         // a new app launch quick affordance option.
         private const val EXTRA_KEY = "extra_key"
+
+        // key for a newly staged app launch shortcut
+        private const val EXTRA_STAGED_KEY = "extra_staged_key"
     }
 }

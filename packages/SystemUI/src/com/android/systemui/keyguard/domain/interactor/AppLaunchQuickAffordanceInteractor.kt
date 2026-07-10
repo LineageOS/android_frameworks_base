@@ -423,13 +423,14 @@ constructor(
         className: String?,
         shortcutId: String?,
         targetKey: String? = null,
-    ) {
+    ): String? {
         val userId = selectedUserInteractor.getSelectedUserId()
-        val key = targetKey ?: repository.getFirstAvailableStagedKey(userId) ?: return
+        val key = targetKey ?: repository.getFirstAvailableStagedKey(userId) ?: return null
         val info = AppLaunchShortcutInfo(key, packageName, className, shortcutId)
         repository.stagedAppLaunchShortcutInfos.value =
             repository.stagedAppLaunchShortcutInfos.value.toMutableMap().apply { put(key, info) }
         notifyLockscreenQuickAffordanceChanges()
+        return key
     }
 
     fun stageShortcutDeletion(key: String) {

@@ -76,7 +76,9 @@ constructor(
 
     // Configs for all keyguard quick affordances, mapped by the quick affordance ID as key
     private val configsByAffordanceId: Map<String, KeyguardQuickAffordanceConfig> =
-        configs.associateBy { it.key }
+        configs.associateBy {
+            it.key
+        }
     private val userId: Flow<Int> = conflatedCallbackFlow {
         val callback =
             object : UserTracker.Callback {
@@ -184,25 +186,37 @@ constructor(
                     enablementActionText = disabledPickerState?.enablementActionText,
                     enablementActionIntent =
                         disabledPickerState?.enablementActionIntent?.apply {
-                            addFlags(
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-                            )
+                            if (!ACTIVITIES_WITH_RESULT.contains(action)) {
+                                addFlags(
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                                )
+                            }
                         },
                     enablementCancelIntent =
                         if (isCustomizationEnabled) {
                             disabledPickerState?.enablementCancelIntent?.apply {
-                                addFlags(
-                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-                                )
+                                if (!ACTIVITIES_WITH_RESULT.contains(action)) {
+                                    addFlags(
+                                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                            Intent.FLAG_ACTIVITY_NEW_TASK
+                                    )
+                                }
                             }
                         } else {
                             null
                         },
                     configureIntent =
-                        defaultPickerState?.configureIntent?.apply {
-                            addFlags(
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-                            )
+                        defaultPickerState?.configureIntent?.let { intent ->
+                            if (ACTIVITIES_WITH_RESULT.contains(intent.action)) {
+                                intent
+                            } else {
+                                intent.apply {
+                                    addFlags(
+                                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                            Intent.FLAG_ACTIVITY_NEW_TASK
+                                    )
+                                }
+                            }
                         },
                 )
             }
@@ -272,5 +286,11 @@ constructor(
     companion object {
         private const val TAG = "KeyguardQuickAffordanceRepository"
         private const val SLOT_CONFIG_DELIMITER = ":"
+        const val ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER =
+            "com.android.systemui.action.LAUNCH_QUICK_AFFORDANCE_APP_PICKER"
+
+        // Activities that return results shouldn't have flag FLAG_ACTIVITY_NEW_TASK or
+        // FLAG_ACTIVITY_CLEAR_TOP or the result won't get delivered
+        private val ACTIVITIES_WITH_RESULT = setOf(ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER)
     }
 }
