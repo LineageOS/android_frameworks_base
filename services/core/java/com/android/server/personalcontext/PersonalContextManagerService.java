@@ -1947,6 +1947,26 @@ public class PersonalContextManagerService extends SystemService {
                             metadata.getPackageName())
             );
         }
+        @SuppressWarnings("MissingEnforcePermissionHelper")
+        @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
+        @Override
+        public void requestUnderstanderEnabled(
+                PersonalContextManagerMetadata metadata,
+                ComponentName componentName,
+                @PersonalContextManager.UnderstanderType int understanderType) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException("requestUnderstanderEnabled is disabled");
+            }
+            verifyMetadata(metadata);
+            if (enforcePermissions(metadata.getUserId())) {
+                requestUnderstanderEnabled_enforcePermission();
+            }
+            Binder.withCleanCallingIdentity(
+                    () ->
+                            getService()
+                                    .requestUnderstanderEnabled(
+                                            componentName, understanderType, metadata.getUserId()));
+        }
         @RequiresNoPermission
         @Override
         public int getPersonalContextModeEnabledDefault(
