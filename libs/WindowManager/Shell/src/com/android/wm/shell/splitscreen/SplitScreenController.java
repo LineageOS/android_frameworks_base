@@ -1168,24 +1168,6 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         return fillInIntent2;
     }
 
-    private SurfaceControl reparentSplitTasksForAnimation(RemoteAnimationTarget[] apps,
-            SurfaceControl.Transaction t, String callsite) {
-        final SurfaceControl.Builder builder = new SurfaceControl.Builder()
-                .setContainerLayer()
-                .setName("RecentsAnimationSplitTasks")
-                .setHidden(false)
-                .setCallsite(callsite);
-        mRootTDAOrganizer.attachToDisplayArea(DEFAULT_DISPLAY, builder);
-        final SurfaceControl splitTasksLayer = builder.build();
-
-        for (int i = 0; i < apps.length; ++i) {
-            final RemoteAnimationTarget appTarget = apps[i];
-            t.reparent(appTarget.leash, splitTasksLayer);
-            t.setPosition(appTarget.leash, appTarget.screenSpaceBounds.left,
-                    appTarget.screenSpaceBounds.top);
-        }
-        return splitTasksLayer;
-    }
     /**
      * Drop callback when splitscreen is entered.
      */
