@@ -51,6 +51,7 @@ import static android.view.WindowManager.TRANSIT_START_LOCK_TASK_MODE;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
+import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_FOCUS;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
@@ -1187,7 +1188,14 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         // ATMS.focusTopTask.
         if (com.android.window.flags.Flags.fixFocusedAppDesync() && isTop
                 && !r.mTransitionController.isTransientCollect(r)) {
-            r.mDisplayContent.setFocusedApp(r);
+            final boolean focusedAppChanged = r.mDisplayContent.setFocusedApp(r);
+            if (focusedAppChanged) {
+                ProtoLog.d(WM_DEBUG_FOCUS, "startSpecificActivity: focusedApp changed to %s. "
+                        + "Force focus update.", r);
+                mService.mWindowManager.updateFocusedWindowLocked(
+                        WindowManagerService.UPDATE_FOCUS_NORMAL,
+                        true /*updateInputWindows*/);
+            }
         }
         mService.startProcessAsync(r, knownToBeDead, isTop,
                 isTop ? HostingRecord.HOSTING_TYPE_TOP_ACTIVITY
