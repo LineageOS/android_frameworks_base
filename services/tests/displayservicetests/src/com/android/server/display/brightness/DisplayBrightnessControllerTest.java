@@ -486,7 +486,7 @@ public final class DisplayBrightnessControllerTest {
     }
 
     @Test
-    public void testDoesNotSetBrightnessNits_settingMaxBrightnessAndStoredValueGreater() {
+    public void testDoesNotSetBrightnessNits_storedValueGreater_maxCase() {
         float brightnessValue = 0.65f;
         float maxBrightness = 0.65f;
         float nits = 200f;
@@ -505,7 +505,7 @@ public final class DisplayBrightnessControllerTest {
     }
 
     @Test
-    public void testSetsBrightnessNits_storedValueLower() {
+    public void testSetsBrightnessNits_storedValueLower_maxCase() {
         float brightnessValue = 0.65f;
         float maxBrightness = 0.65f;
         float nits = 200f;
@@ -536,6 +536,69 @@ public final class DisplayBrightnessControllerTest {
         when(automaticBrightnessController.convertToNits(brightnessValue)).thenReturn(nits);
         mDisplayBrightnessController.mAutomaticBrightnessController = automaticBrightnessController;
         mDisplayBrightnessController.updateScreenBrightnessSetting(Float.NaN, 0f, maxBrightness);
+
+        mDisplayBrightnessController.setBrightness(brightnessValue);
+
+        verify(mBrightnessSetting).setBrightnessNitsForDefaultDisplay(nits);
+    }
+
+  @Test
+    public void testSetsBrightnessNits_storedValueGreater_minCase() {
+        float brightnessValue = 0.05f;
+        float minBrightness = 0.05f;
+        float maxBrightness = 0.65f;
+        float nits = 10f;
+        float storedNits = 20f;
+
+        when(mBrightnessSetting.getBrightnessNitsForDefaultDisplay()).thenReturn(storedNits);
+        AutomaticBrightnessController automaticBrightnessController = mock(
+                AutomaticBrightnessController.class);
+        when(automaticBrightnessController.convertToNits(brightnessValue)).thenReturn(nits);
+        mDisplayBrightnessController.mAutomaticBrightnessController = automaticBrightnessController;
+        mDisplayBrightnessController.updateScreenBrightnessSetting(
+                Float.NaN, minBrightness, maxBrightness);
+
+        mDisplayBrightnessController.setBrightness(brightnessValue);
+
+        verify(mBrightnessSetting).setBrightnessNitsForDefaultDisplay(nits);
+    }
+
+    @Test
+    public void testSetsBrightnessNits_storedValueLower_minCase() {
+        float brightnessValue = 0.05f;
+        float minBrightness = 0.05f;
+        float maxBrightness = 0.65f;
+        float nits = 10f;
+        float storedNits = 2f;
+
+        when(mBrightnessSetting.getBrightnessNitsForDefaultDisplay()).thenReturn(storedNits);
+        AutomaticBrightnessController automaticBrightnessController = mock(
+                AutomaticBrightnessController.class);
+        when(automaticBrightnessController.convertToNits(brightnessValue)).thenReturn(nits);
+        mDisplayBrightnessController.mAutomaticBrightnessController = automaticBrightnessController;
+        mDisplayBrightnessController.updateScreenBrightnessSetting(
+                Float.NaN, minBrightness, maxBrightness);
+
+        mDisplayBrightnessController.setBrightness(brightnessValue);
+
+        verify(mBrightnessSetting, never()).setBrightnessNitsForDefaultDisplay(anyFloat());
+    }
+
+    @Test
+    public void testSetsBrightnessNits_higherThanMin() {
+        float brightnessValue = 0.10f;
+        float minBrightness = 0.05f;
+        float maxBrightness = 0.65f;
+        float nits = 10f;
+        float storedNits = 2f;
+
+        when(mBrightnessSetting.getBrightnessNitsForDefaultDisplay()).thenReturn(storedNits);
+        AutomaticBrightnessController automaticBrightnessController = mock(
+                AutomaticBrightnessController.class);
+        when(automaticBrightnessController.convertToNits(brightnessValue)).thenReturn(nits);
+        mDisplayBrightnessController.mAutomaticBrightnessController = automaticBrightnessController;
+        mDisplayBrightnessController.updateScreenBrightnessSetting(
+                Float.NaN, minBrightness, maxBrightness);
 
         mDisplayBrightnessController.setBrightness(brightnessValue);
 
