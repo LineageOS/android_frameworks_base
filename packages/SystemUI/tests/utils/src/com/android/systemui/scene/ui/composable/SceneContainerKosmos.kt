@@ -18,12 +18,19 @@ package com.android.systemui.scene.ui.composable
 
 import android.annotation.SuppressLint
 import android.view.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.hasTestTag
 import com.android.compose.animation.scene.OverlayKey
@@ -51,24 +58,24 @@ import kotlinx.coroutines.CoroutineScope
 
 var Kosmos.windowInsets by Kosmos.Fixture<WindowInsets?> { null }
 
-var Kosmos.sceneContainerSetup by
-    Kosmos.Fixture {
-        SceneContainerSetup(
-            sceneContainerViewModelFactory.create {},
-            scenesByKey,
-            fakeOverlaysByKeys,
-            initialSceneKey,
-            sceneTransitionsBuilder,
-            sceneDataSourceDelegator,
-            sceneJankMonitorFactory,
-            sceneTransitionLatencyMonitor,
-            windowInsets,
-            tunableRegistry,
-            tintedIconManagerFactory,
-        )
-    }
+/** SceneContainerSetup based on [Kosmos] fixtures. */
+var Kosmos.sceneContainerSetup by Kosmos.Fixture {
+    SceneContainerSetup(
+        sceneContainerViewModelFactory.create {},
+        scenesByKey,
+        fakeOverlaysByKeys,
+        initialSceneKey,
+        sceneTransitionsBuilder,
+        sceneDataSourceDelegator,
+        sceneJankMonitorFactory,
+        sceneTransitionLatencyMonitor,
+        windowInsets,
+        tunableRegistry,
+        tintedIconManagerFactory,
+    )
+}
 
-/**/
+/** Full SceneContainer setup for integration tests. */
 class SceneContainerSetup(
     val viewModel: SceneContainerViewModel,
     val sceneByKey: Map<SceneKey, Scene>,
@@ -94,11 +101,12 @@ class SceneContainerSetup(
     @SuppressLint("VisibleForTests")
     @Composable
     fun Content(modifier: Modifier) {
+
         SceneContainerContainer(
-            windowInsets,
-            tintedIconManagerFactory,
-            tunableRegistry,
-            modifier,
+            windowInsets = windowInsets,
+            tintedIconManagerFactory = tintedIconManagerFactory,
+            tunableRegistry = tunableRegistry,
+            modifier = modifier.fillMaxSize().fakeLauncherVisualization(),
         ) { modifier ->
             LaunchedEffect(viewModel) { viewModel.activate() }
 
@@ -121,5 +129,70 @@ class SceneContainerSetup(
 
     companion object {
         val SceneContainerMatcher = hasTestTag("SceneContainerRoot")
+    }
+}
+
+/**
+ * Fake launcher visualization to be shown behind the SceneContainer.
+ *
+ * Makes it more obvious what is happening while debugging.
+ */
+private fun Modifier.fakeLauncherVisualization() = drawBehind {
+    val color = Color(0xFF888888).copy(alpha = 0.6f)
+
+    val strokeWidth = (size.width * 0.008f).coerceAtLeast(3f)
+    val outlineStyle = Stroke(width = strokeWidth)
+    val padding = size.width * 0.05f
+
+    val columns = 4
+    val availableWidth = size.width - (padding * 2) - (padding * (columns - 1))
+    val iconSize = availableWidth / columns
+
+    // QSB
+    val searchHeight = iconSize * 0.8f
+    val searchY = size.height - padding - searchHeight
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(padding, searchY),
+        size = Size(size.width - padding * 2, searchHeight),
+        cornerRadius = CornerRadius(searchHeight / 2),
+        style = outlineStyle,
+    )
+    // Abstract "G" logo circle on the left
+    drawCircle(
+        color = color,
+        radius = searchHeight * 0.25f,
+        center = Offset(padding + searchHeight * 0.8f, searchY + searchHeight / 2),
+        style = outlineStyle,
+    )
+    // Abstract "Mic" pill on the right
+    val micW = searchHeight * 0.2f
+    val micH = searchHeight * 0.45f
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(size.width - padding - searchHeight, searchY + (searchHeight - micH) / 2),
+        size = Size(micW, micH),
+        cornerRadius = CornerRadius(micW / 2),
+        style = outlineStyle,
+    )
+
+    // App Grid
+    val rows = 4
+    val cornerRad = iconSize * 0.3f
+    val gridBottom = searchY - padding * 3
+    val gridTop = gridBottom - (rows * iconSize) - ((rows - 1) * padding)
+
+    for (row in 0 until rows) {
+        for (col in 0 until columns) {
+            val x = padding + col * (iconSize + padding)
+            val y = gridTop + row * (iconSize + padding)
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(x, y),
+                size = Size(iconSize, iconSize),
+                cornerRadius = CornerRadius(cornerRad),
+                style = outlineStyle,
+            )
+        }
     }
 }
