@@ -16,6 +16,7 @@
 
 package com.android.systemui.animation
 
+import android.graphics.PointF
 import android.graphics.Rect
 import android.util.Log
 import android.view.View
@@ -55,6 +56,16 @@ constructor(
             ActivityTransitionAnimator.INTERPOLATORS.copy(
                 positionXInterpolator =
                     ActivityTransitionAnimator.INTERPOLATORS.positionInterpolator
+            )
+
+        private val SPRING_PARAMS =
+            TransitionAnimator.SpringParams(
+                centerXStiffness = 250f,
+                centerXDampingRatio = 0.7f,
+                centerYStiffness = 250f,
+                centerYDampingRatio = 0.7f,
+                scaleStiffness = 250f,
+                scaleDampingRatio = 0.7f,
             )
 
         fun assertEnabled() {
@@ -390,8 +401,12 @@ constructor(
 
         transitionAnimator.startAnimation(
             controller,
-            { endController.createAnimatorState() },
-            targetController.backgroundColor,
+            calculateEndState = { endController.createAnimatorState() },
+            windowBackgroundColor = targetController.backgroundColor,
+            startVelocity = PointF(0f, 0f),
+            springParams = SPRING_PARAMS,
+            useDynamicPivot = true,
+            useWobblyLanding = TransitionAnimator.wobblyLandingEnabled(),
         )
     }
 }

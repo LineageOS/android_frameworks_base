@@ -23,11 +23,13 @@ import android.animation.recordMotion
 import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.drawable.GradientDrawable
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.MotionTest
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.activity.EmptyTestActivity
 import com.android.systemui.concurrency.fakeExecutor
@@ -35,6 +37,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.runOnMainThreadAndWaitForIdleSync
 import com.android.systemui.testKosmos
 import kotlin.test.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,18 +59,37 @@ class TransitionAnimatorTest(
     private val drawHole: Boolean,
     private val isLaunching: Boolean,
     private val useSpring: Boolean,
+    private val useDynamicPivot: Boolean,
+    private val useWobblyLanding: Boolean,
 ) : SysuiTestCase() {
     companion object {
         private const val GOLDENS_PATH = "frameworks/base/packages/SystemUI/tests/goldens"
 
-        @get:Parameters(name = "fadeBackground={0}, drawHole={1}, isLaunching={2}, useSpring={3}")
+        @get:Parameters(
+            name =
+                "fadeBackground={0}, drawHole={1}, isLaunching={2}, useSpring={3}, " +
+                    "useDynamicPivot={4}, useWobblyLanding={5}"
+        )
         @JvmStatic
         val parameterValues = buildList {
             booleanArrayOf(true, false).forEach { fadeBackground ->
                 booleanArrayOf(true, false).forEach { drawHole ->
                     booleanArrayOf(true, false).forEach { isLaunching ->
                         booleanArrayOf(true, false).forEach { useSpring ->
-                            add(arrayOf(fadeBackground, drawHole, isLaunching, useSpring))
+                            booleanArrayOf(true, false).forEach { useDynamicPivot ->
+                                booleanArrayOf(true, false).forEach { useWobblyLanding ->
+                                    add(
+                                        arrayOf(
+                                            fadeBackground,
+                                            drawHole,
+                                            isLaunching,
+                                            useSpring,
+                                            useDynamicPivot,
+                                            useWobblyLanding,
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -80,38 +102,7 @@ class TransitionAnimatorTest(
         GoldenPathManager(
             context,
             GOLDENS_PATH,
-            pathConfig =
-                PathConfig(
-                    PathElementNoContext("base", isDir = true) { "animations" },
-                    PathElementNoContext("fade", isDir = false) {
-                        if (fadeWindowBackgroundLayer) {
-                            "withFade"
-                        } else {
-                            "withoutFade"
-                        }
-                    },
-                    PathElementNoContext("hole", isDir = false) {
-                        if (drawHole) {
-                            "withHole"
-                        } else {
-                            "withoutHole"
-                        }
-                    },
-                    PathElementNoContext("direction", isDir = false) {
-                        if (isLaunching) {
-                            "whenLaunching"
-                        } else {
-                            "whenReturning"
-                        }
-                    },
-                    PathElementNoContext("mode", isDir = false) {
-                        if (useSpring) {
-                            "withSpring"
-                        } else {
-                            "withAnimator"
-                        }
-                    },
-                ),
+            pathConfig = PathConfig(PathElementNoContext("base", isDir = true) { "animations" }),
         )
 
     private val transitionAnimator =
@@ -133,16 +124,72 @@ class TransitionAnimatorTest(
         )
 
     @Test
-    fun backgroundAnimationTimeSeries_drawHoleAfterFadeout() {
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_SPRING_WOBBLE)
+    fun backgroundAnimationTimeSeries() {
+        assumeTrue(
+            "Skipping redundant parameter combination",
+            (!useSpring && !useDynamicPivot && !useWobblyLanding) ||
+                (useSpring && !useDynamicPivot && !useWobblyLanding) ||
+                (useSpring && useDynamicPivot),
+        )
+
+        val goldenName = buildString {
+            append("backgroundAnimationTimeSeries")
+            append(
+                if (fadeWindowBackgroundLayer) {
+                    "_withFade"
+                } else {
+                    "_withoutFade"
+                }
+            )
+            append(
+                if (drawHole) {
+                    "_withHole"
+                } else {
+                    "_withoutHole"
+                }
+            )
+            append(
+                if (isLaunching) {
+                    "_whenLaunching"
+                } else {
+                    "_whenReturning"
+                }
+            )
+            append(
+                if (useSpring) {
+                    "_withSpring"
+                } else {
+                    "_withAnimator"
+                }
+            )
+            append(
+                if (!useSpring) {
+                    ""
+                } else if (useDynamicPivot) {
+                    "_withDynamicPivot"
+                } else {
+                    "_withDefaultPivot"
+                }
+            )
+            append(
+                if (!useSpring || !useDynamicPivot) {
+                    ""
+                } else if (useWobblyLanding) {
+                    "_withWobblyLanding"
+                } else {
+                    "_withDefaultLanding"
+                }
+            )
+        }
+
         val transitionContainer = createScene()
         val backgroundLayer = createBackgroundLayer()
         val animation = createAnimation(transitionContainer, backgroundLayer)
 
         val recordedMotion = record(backgroundLayer, animation)
 
-        motionRule
-            .assertThat(recordedMotion)
-            .timeSeriesMatchesGolden("backgroundAnimationTimeSeries_drawHoleAfterFadeout")
+        motionRule.assertThat(recordedMotion).timeSeriesMatchesGolden(goldenName)
     }
 
     private fun createScene(): ViewGroup {
@@ -195,6 +242,8 @@ class TransitionAnimatorTest(
                 { fadeWindowBackgroundLayer },
                 drawHole,
                 startVelocity = startVelocity,
+                useDynamicPivot = useDynamicPivot,
+                useWobblyLanding = useWobblyLanding,
             )
             .apply { runOnMainThreadAndWaitForIdleSync { start() } }
     }
