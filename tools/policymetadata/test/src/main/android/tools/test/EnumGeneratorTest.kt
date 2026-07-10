@@ -75,7 +75,40 @@ class EnumGeneratorTest {
                           1,
                           5,
                           7
-                      )
+                      ),
+                      /* defaultValue= */ 0
+                  )
+                """,
+        )
+    }
+
+    @Test
+    fun test_withDefault_outputMatches() {
+        val javaFile =
+            Generator.generate(
+                enumTestPolicy("test.package.PolicyContainer.MY_TEST_ENUM_POLICY", setOf(1, 5, 7))
+                    .apply { typeSpecificMetadataBuilder.enumMetadataBuilder.setDefaultValue(5) }
+            )
+
+        javaFile.assertContainsPolicy(
+            staticImports = listOf("test.package.PolicyContainer.MY_TEST_ENUM_POLICY"),
+            code =
+                """
+                  new EnumPolicyMetadata(
+                      /* id= */ MY_TEST_ENUM_POLICY,
+                      /* allowedScopes= */ Set.of(),
+                      /* affectedResource= */ 0,
+                      /* requiredPermission= */ null,
+                      /* requiredCrossUserPermission= */ null,
+                      /* allowedDpcTypes= */ Set.of(),
+                      /* featureFlag= */ null,
+                      /* resolutionMechanism= */ null,
+                      /* allowedValues= */ Set.of(
+                          1,
+                          5,
+                          7
+                      ),
+                      /* defaultValue= */ 5
                   )
                 """,
         )
@@ -127,7 +160,8 @@ class EnumGeneratorTest {
                           1,
                           5,
                           7
-                      )
+                      ),
+                      /* defaultValue= */ 0
                   )
                 """,
         )

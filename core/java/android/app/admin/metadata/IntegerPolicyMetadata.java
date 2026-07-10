@@ -23,9 +23,7 @@ import android.app.admin.PolicyIdentifier;
 
 import java.util.Set;
 
-/**
- * Class that contains static information about an integer policy.
- */
+/** Class that contains static information about an integer policy. */
 @Hide
 public class IntegerPolicyMetadata extends PolicyMetadata<Integer> {
     private final int mMinValue;
@@ -50,7 +48,8 @@ public class IntegerPolicyMetadata extends PolicyMetadata<Integer> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
-                resolutionMechanism);
+                resolutionMechanism,
+                null);
         mMinValue = minValue;
         mMaxValue = maxValue;
     }

@@ -219,7 +219,8 @@ class GeneratorTest {
                             1,
                             9,
                             17
-                          )
+                          ),
+                          /* defaultValue= */ 0
                       ),
                       /* resolutionMechanism= */ null,
                       /* emptyListAllowed= */ false,

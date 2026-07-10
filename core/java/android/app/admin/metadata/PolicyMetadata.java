@@ -38,6 +38,7 @@ public abstract class PolicyMetadata<T> {
     @NonNull private final Set<Integer> mAllowedDpcTypes;
     @Nullable private final ResolutionMechanismMetadata<T> mResolutionMechanism;
     @Nullable private final String mFeatureFlag;
+    @Nullable private final T mDefaultValue;
 
     public PolicyMetadata(
             @NonNull PolicyIdentifier<T> id,
@@ -47,7 +48,8 @@ public abstract class PolicyMetadata<T> {
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
             @Nullable String featureFlag,
-            @Nullable ResolutionMechanismMetadata<T> resolutionMechanism) {
+            @Nullable ResolutionMechanismMetadata<T> resolutionMechanism,
+            @Nullable T defaultValue) {
         this.mId = id;
         this.mAllowedScopes = allowedScopes;
         this.mAffectedResource = affectedResource;
@@ -56,6 +58,7 @@ public abstract class PolicyMetadata<T> {
         this.mAllowedDpcTypes = allowedDpcTypes;
         this.mFeatureFlag = featureFlag;
         this.mResolutionMechanism = resolutionMechanism;
+        this.mDefaultValue = defaultValue;
     }
 
     @NonNull
@@ -97,6 +100,11 @@ public abstract class PolicyMetadata<T> {
         return mFeatureFlag;
     }
 
+    @Nullable
+    public T getDefaultValue() {
+        return mDefaultValue;
+    }
+
     protected String toAttributes() {
         return "mId="
                 + mId
@@ -115,7 +123,9 @@ public abstract class PolicyMetadata<T> {
                 + ", mResolutionMechanism="
                 + mResolutionMechanism
                 + ", mFeatureFlag="
-                + mFeatureFlag;
+                + mFeatureFlag
+                + ", mDefaultValue="
+                + mDefaultValue;
     }
 
     @Override

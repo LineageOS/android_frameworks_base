@@ -50,7 +50,8 @@ public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
                 elementMetadata.getRequiredCrossUserPermission(),
                 elementMetadata.getAllowedDpcTypes(),
                 featureFlag,
-                resolutionMechanism);
+                resolutionMechanism,
+                null);
 
         mElementMetadata = elementMetadata;
         mEmptyListAllowed = emptyListAllowed;

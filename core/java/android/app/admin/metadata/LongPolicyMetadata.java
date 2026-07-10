@@ -23,9 +23,7 @@ import android.app.admin.PolicyIdentifier;
 
 import java.util.Set;
 
-/**
- * Class that contains static information about a long policy.
- */
+/** Class that contains static information about a long policy. */
 @Hide
 public class LongPolicyMetadata extends PolicyMetadata<Long> {
     private final long mMinValue;
@@ -50,7 +48,8 @@ public class LongPolicyMetadata extends PolicyMetadata<Long> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
-                resolutionMechanism);
+                resolutionMechanism,
+                null);
         mMinValue = minValue;
         mMaxValue = maxValue;
     }

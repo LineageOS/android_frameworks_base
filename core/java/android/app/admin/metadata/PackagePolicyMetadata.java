@@ -24,9 +24,7 @@ import android.app.admin.PolicyIdentifier;
 
 import java.util.Set;
 
-/**
- * Class that contains static information about a package policy.
- */
+/** Class that contains static information about a package policy. */
 @Hide
 public class PackagePolicyMetadata extends PolicyMetadata<PackageIdentifier> {
 
@@ -47,6 +45,7 @@ public class PackagePolicyMetadata extends PolicyMetadata<PackageIdentifier> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
-                resolutionMechanism);
+                resolutionMechanism,
+                null);
     }
 }
