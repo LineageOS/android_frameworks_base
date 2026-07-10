@@ -127,7 +127,7 @@ class PipMode(
             createOverlayButton(context, "SplitMode", Color.argb(200, 0, 0, 255)) {
                 val child = activeContainer
                 if (child != null) {
-                    val display = HierarchyUtils.getAncestorDisplay(child)
+                    val display = child.findParent(Container::isDisplay)
                     val displayId = display!!.displayProps().displayId
                     createSplitRequest?.invoke(displayId, child)?.let { wct ->
                         hierarchyUpdateRequester.wm("PIP back to split", TRANSIT_CHANGE, wct)

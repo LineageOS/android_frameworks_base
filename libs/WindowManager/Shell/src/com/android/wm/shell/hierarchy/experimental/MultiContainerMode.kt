@@ -37,7 +37,6 @@ import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import java.io.PrintWriter
 
 /**
@@ -239,7 +238,7 @@ class MultiContainerMode(
                     pw.println("No task with id=$taskId")
                     return
                 }
-                if (HierarchyUtils.getMode(task) == this) {
+                if (task.associatedModeOrNull() == this) {
                     pw.println("Task id=$taskId is already associated with ${getId()}")
                     return
                 }

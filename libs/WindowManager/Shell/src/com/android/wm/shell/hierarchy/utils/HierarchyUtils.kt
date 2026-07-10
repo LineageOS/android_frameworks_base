@@ -18,7 +18,6 @@ package com.android.wm.shell.hierarchy.utils
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.window.WindowContainerToken
 import com.android.wm.shell.hierarchy.containers.Container
-import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
@@ -27,18 +26,6 @@ import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 /** Utility functions to support querying/manipulating the hierarchy. */
 class HierarchyUtils {
     companion object {
-
-        /** Returns the ancestor display container for this container. */
-        fun getAncestorDisplay(container: Container): Container? {
-            var ancestor: Container? = container
-            while (ancestor != null) {
-                if (ancestor.isDisplay()) {
-                    return ancestor
-                }
-                ancestor = ancestor.parent
-            }
-            return null
-        }
 
         /**
          * Returns a display area container that is a descendant of root with the given display id.
@@ -52,7 +39,7 @@ class HierarchyUtils {
                     if (!c.isDisplayArea()) {
                         return@forEachContainer false
                     }
-                    val display = getAncestorDisplay(c)!!
+                    val display = c.findParent(Container::isDisplay)!!
                     return@forEachContainer display.displayProps().displayId == displayId
                 },
                 displayAreas,
@@ -65,33 +52,6 @@ class HierarchyUtils {
             val tasks = mutableListOf<Container>()
             forEachContainer(root, {}, { it.isTask() && it.taskProps().taskId == taskId }, tasks)
             return tasks.firstOrNull()
-        }
-
-        /** Returns the mode that is directly or indirectly associated with this container. */
-        fun getMode(container: Container): Mode? {
-            var c: Container? = container
-            while (c != null) {
-                if (c.mode != null) {
-                    return c.mode
-                }
-                c = c.parent
-            }
-            return null
-        }
-
-        /**
-         * Returns the ancestor of the container that has a set mode, or null if no such ancestor
-         * exists.
-         */
-        fun getModeContainer(container: Container): Container? {
-            var c: Container? = container
-            while (c != null) {
-                if (c.mode != null) {
-                    return c
-                }
-                c = c.parent
-            }
-            return null
         }
 
         /**
