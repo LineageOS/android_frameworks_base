@@ -26,6 +26,9 @@ interface IconSceneViewModel {
     /** The icon to display */
     val icon: UntrustedIconModel?
 
+    /** True if the icon animation should loop (for both finite & infinite animations). */
+    val shouldLoopAnimation: Boolean
+
     /**
      * Launches the intent for the icon, which should show the agent UI.
      *

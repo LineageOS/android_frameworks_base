@@ -4123,6 +4123,7 @@ package android.agenticon {
     method @NonNull public CharSequence getContentDescription();
     method @NonNull public android.graphics.drawable.Icon getIcon();
     method public boolean shouldInterruptPreviousAnimation();
+    method public boolean shouldLoopAnimation();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskState> CREATOR;
   }
@@ -4134,6 +4135,7 @@ package android.agenticon {
     method @NonNull public android.agenticon.AgentTaskState.Builder setClickAction(@Nullable android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskState.Builder setIconAndContentDescription(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence);
     method @NonNull public android.agenticon.AgentTaskState.Builder setShouldInterruptPreviousAnimation(boolean);
+    method @NonNull public android.agenticon.AgentTaskState.Builder setShouldLoopAnimation(boolean);
   }
 
   @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskUpdate implements android.os.Parcelable {

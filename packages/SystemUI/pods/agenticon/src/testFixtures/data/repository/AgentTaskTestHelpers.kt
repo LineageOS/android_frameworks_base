@@ -37,8 +37,12 @@ fun createAgentTaskState(
     icon: Icon = createIcon(context),
     contentDescription: CharSequence = "default desc",
     clickAction: PendingIntent = createPendingIntent(context),
+    shouldLoopAnimation: Boolean = false,
 ): AgentTaskState {
-    return AgentTaskState.Builder(icon, contentDescription).setClickAction(clickAction).build()
+    return AgentTaskState.Builder(icon, contentDescription)
+        .setClickAction(clickAction)
+        .setShouldLoopAnimation(shouldLoopAnimation)
+        .build()
 }
 
 fun createAgentTaskEvent(

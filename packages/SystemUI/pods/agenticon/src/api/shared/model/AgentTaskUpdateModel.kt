@@ -21,7 +21,15 @@ import android.app.PendingIntent
 data class AgentTaskUpdateModel(val state: AgentTaskStateModel?, val event: AgentTaskEventModel?)
 
 /** Represents an agent state. See [android.agenticon.AgentTaskState]. */
-data class AgentTaskStateModel(val icon: UntrustedIconModel, val clickAction: PendingIntent?)
+data class AgentTaskStateModel(
+    val icon: UntrustedIconModel,
+    val clickAction: PendingIntent?,
+    /**
+     * True if the icon animation should loop (for both finite & infinite animations). See
+     * [android.agenticon.AgentTaskState.shouldLoopAnimation].
+     */
+    val shouldLoopAnimation: Boolean = false,
+)
 
 /**
  * Represents an agent event. See [android.agenticon.AgentTaskEvent].

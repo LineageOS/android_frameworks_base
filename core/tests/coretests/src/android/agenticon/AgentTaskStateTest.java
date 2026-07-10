@@ -19,6 +19,7 @@ package android.agenticon;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -80,6 +81,7 @@ public class AgentTaskStateTest {
     public void testParcelable() {
         AgentTaskState state = new AgentTaskState.Builder(mIcon, "test")
                 .setClickAction(mActivityPendingIntent)
+                .setShouldLoopAnimation(false)
                 .setShouldInterruptPreviousAnimation(true)
                 .build();
 
@@ -90,6 +92,7 @@ public class AgentTaskStateTest {
         AgentTaskState fromParcel = AgentTaskState.CREATOR.createFromParcel(parcel);
 
         assertEquals("test", fromParcel.getContentDescription().toString());
+        assertFalse(fromParcel.shouldLoopAnimation());
         assertTrue(fromParcel.shouldInterruptPreviousAnimation());
         assertEquals(mActivityPendingIntent, fromParcel.getClickAction());
         parcel.recycle();

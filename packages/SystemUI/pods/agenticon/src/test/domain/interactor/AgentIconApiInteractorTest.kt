@@ -202,6 +202,25 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_propagatesShouldLoopAnimation() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            val state = createAgentTaskState(context, shouldLoopAnimation = true)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = createAgentTaskUpdate(state = state, event = null),
+                callback = FakeAgentTaskCallback(),
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(iconSceneRepository.shouldLoopAnimation).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_nullBackground() =
         kosmos.runTest {
             enableAgentIconSetting()
