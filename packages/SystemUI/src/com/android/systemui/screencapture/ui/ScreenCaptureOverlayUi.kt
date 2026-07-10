@@ -104,6 +104,7 @@ fun ScreenCaptureOverlayUi(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Camera(
     outTouchableRegion: Region,
