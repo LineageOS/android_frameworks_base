@@ -283,11 +283,12 @@ final class NetworkLoggingHandler extends Handler {
             Slog.wtfStack(TAG, "Shouldn't be called with NetworkLoggingHandler lock held");
             return;
         }
+
         Slog.d(TAG, "Sending network logging batch broadcast to device owner or profile owner, "
                 + "batchToken: "
                 + extras.getLong(DeviceAdminReceiver.EXTRA_NETWORK_LOGS_TOKEN, -1));
-        mDpm.sendDeviceOwnerOrProfileOwnerCommand(DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE,
-                extras, mTargetUserId);
+        mDpm.sendDeviceOwnerOrProfileOwnerCommand(
+                DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE, extras, mTargetUserId);
     }
 
     synchronized List<NetworkEvent> retrieveFullLogBatch(final long batchToken) {

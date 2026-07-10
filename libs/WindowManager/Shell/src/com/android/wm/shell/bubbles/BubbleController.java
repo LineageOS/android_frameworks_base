@@ -603,9 +603,9 @@ public class BubbleController implements ConfigurationChangeListener,
                             // Layout listener set on stackView will update the positioner
                             // once the rotation or screen change is applied
                             mStackView.onOrientationChanged();
-                            if (rotated) {
-                                updateExpandedBubbleBoundsForRotation(displayId, t);
-                            }
+                        }
+                        if (rotated) {
+                            updateExpandedBubbleBoundsForRotation(displayId, t);
                         }
                     }
                 });
@@ -653,7 +653,9 @@ public class BubbleController implements ConfigurationChangeListener,
 
     private void updateExpandedBubbleBoundsForRotation(int displayId,
             WindowContainerTransaction wct) {
-        if (mStackView == null || !mStackView.isExpanded()) {
+        final boolean isStackExpanded = mStackView != null && mStackView.isExpanded();
+        final boolean isLayerExpanded = mLayerView != null && mLayerView.isExpanded();
+        if (!isStackExpanded && !isLayerExpanded) {
             return;
         }
         WindowContainerToken token =
@@ -678,7 +680,11 @@ public class BubbleController implements ConfigurationChangeListener,
         mBubblePositioner.getTaskViewRestBounds(bounds);
         wct.setBounds(token, bounds);
         // update the expanded view as well to make sure that the surface position is correct
-        mStackView.updateExpandedView(/* forceUpdateBounds= */ true);
+        if (isStackExpanded) {
+            mStackView.updateExpandedView(/* forceUpdateBounds= */ true);
+        } else if (isLayerExpanded) {
+            mLayerView.updateExpandedView();
+        }
     }
 
     private ExternalInterfaceBinder createExternalInterface() {

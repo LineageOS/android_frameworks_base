@@ -93,7 +93,6 @@ import android.service.voice.VoiceInteractionManagerInternal;
 import android.service.voice.VoiceInteractionService;
 import android.service.voice.VoiceInteractionServiceInfo;
 import android.service.voice.VoiceInteractionSession;
-import android.service.voice.flags.Flags;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -2355,9 +2354,6 @@ public class VoiceInteractionManagerService extends SystemService {
          * VoiceInteractionSession#SHOW_WITH_SCREENSHOT}, and {@link
          * VoiceInteractionSession#SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT}.
          *
-         * <p>This behavior is controlled by the {@link Flags#enableAssistResourceAttributes()}
-         * feature flag.
-         *
          * @return The default session flags for the active assistant.
          */
         private int getDefaultAssistantFlagsFromInfo() {
@@ -2378,7 +2374,7 @@ public class VoiceInteractionManagerService extends SystemService {
             } catch (RemoteException e) {
                 Slog.w(TAG, "RemoteException while calling isChangeEnabled", e);
             }
-            if (Flags.enableAssistResourceAttributes() && changeEnabled) {
+            if (changeEnabled) {
                 if (mImpl.mInfo.getUsesAssistData()) {
                     sessionFlags |= VoiceInteractionSession.SHOW_WITH_ASSIST;
                 }

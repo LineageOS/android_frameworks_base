@@ -209,8 +209,7 @@ public class BeatingSegmentAdapterTest {
             for (int bps = 1; bps <= 30; bps++) {
                 String key =
                         String.format(
-                                "pwle_advanced_envelope%d_sharpness0.7_bps%d",
-                                envIndex + 1, bps);
+                                "pwle_advanced_envelope%d_sharpness0.7_bps%d", envIndex + 1, bps);
                 JSONObject json = mPwleGoldens.getJSONObject(key);
                 JSONArray elements =
                         json.getJSONObject("hapticObjectDTO").getJSONArray("elementArray");
@@ -256,9 +255,7 @@ public class BeatingSegmentAdapterTest {
                     String key =
                             String.format(
                                     "waveform_with_amplitude_envelope%d_bps%d_sharpness%s",
-                                    envIndex + 1,
-                                    bps,
-                                    String.valueOf(sharpness));
+                                    envIndex + 1, bps, String.valueOf(sharpness));
                     JSONArray elements = mFallbackGoldens.getJSONArray(key);
 
                     List<VibrationEffectSegment> segments =
@@ -283,10 +280,8 @@ public class BeatingSegmentAdapterTest {
                 for (float sharpness : sharpnesses) {
                     String key =
                             String.format(
-                                "waveform_without_amplitude_envelope%d_bps%d_sharpness%s",
-                                envIndex + 1,
-                                bps,
-                                String.valueOf(sharpness));
+                                    "waveform_without_amplitude_envelope%d_bps%d_sharpness%s",
+                                    envIndex + 1, bps, String.valueOf(sharpness));
                     JSONArray elements = mFallbackGoldens.getJSONArray(key);
 
                     List<VibrationEffectSegment> segments =
@@ -325,6 +320,269 @@ public class BeatingSegmentAdapterTest {
         float[] arr = new float[size];
         for (int i = 0; i < size; i++) arr[i] = start + i;
         return arr;
+    }
+
+    // --- Edge case tests for bug fixes ---
+
+    /**
+     * When beatsPerSec is zero, the adapter should return an empty list from adaptBeatingGroup, and
+     * the segment should be removed.
+     */
+    @Test
+    public void testZeroBeatsPerSec_removesSegment() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        // Create a beating segment with 0 beats/sec and non-zero duration.
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 200, 0f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+        // Should remove the segment.
+        assertEquals(0, segments.size());
+    }
+
+    /**
+     * When beatsPerSec is negative, the adapter should also return an empty list and the segment
+     * should be removed.
+     */
+    @Test
+    public void testNegativeBeatsPerSec_removesSegment() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 500, -10f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+        // Should remove the segment.
+        assertEquals(0, segments.size());
+    }
+
+    /**
+     * Zero-duration beating segments should not cause division-by-zero or NaN propagation in
+     * getTargetIntensity during RDP sampling.
+     */
+    @Test
+    public void testZeroDurationSegment_doesNotCrash() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(
+                                        F_RES,
+                                        createDummyFrequencies((int) (F_MAX - F_MIN) + 1, F_MIN),
+                                        createDummyMaxAmplitudes((int) (F_MAX - F_MIN) + 1)))
+                        .build();
+
+        // Include a zero-duration segment followed by a normal segment.
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 0, 10f, 0.7f, 0));
+        segments.add(new BeatingSegment(1f, 0f, 200, 10f, 0.7f, -1));
+
+        // Should not throw or produce NaN values.
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+        assertTrue(segments.size() > 0);
+    }
+
+    /**
+     * On/Off fallback path (device with no amplitude control) should work correctly and not invoke
+     * RDP, even with edge-case parameters.
+     */
+    @Test
+    public void testOnOffFallback_withLowBeatsPerSec() {
+        // Device with no amplitude control - triggers On/Off fallback.
+        VibratorInfo info = new VibratorInfo.Builder(1).build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 1000, 2f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+        // On/Off fallback should produce some StepSegments.
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof StepSegment);
+            StepSegment step = (StepSegment) seg;
+            // Amplitude should be either 0 or 1 (binary on/off).
+            assertTrue(step.getAmplitude() == 0f || step.getAmplitude() == 1f);
+        }
+    }
+
+    /**
+     * Multiple beating groups with one invalid (zero bps) and one valid should process
+     * independently: the invalid one falls back, the valid one adapts.
+     */
+    @Test
+    public void testMixedValidAndInvalidBeatsPerSec() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        // First group: invalid (0 bps)
+        segments.add(new BeatingSegment(0f, 1f, 300, 0f, 0.7f, 0));
+        // Second group: valid (10 bps)
+        segments.add(new BeatingSegment(0f, 1f, 200, 10f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+        // The invalid group should have been removed,
+        // and the valid group should have been adapted to StepSegments.
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof StepSegment);
+        }
+    }
+
+    /**
+     * Extremely low beatsPerSec (0.00001) should not cause division-by-zero or infinite loops in
+     * the RDP algorithm. The minPointDuration and safetyLimit should remain finite.
+     */
+    @Test
+    public void testExtremelyLowBeatsPerSec_doesNotCrash() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(
+                                        F_RES,
+                                        createDummyFrequencies((int) (F_MAX - F_MIN) + 1, F_MIN),
+                                        createDummyMaxAmplitudes((int) (F_MAX - F_MIN) + 1)))
+                        .build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 1000, 0.00001f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+        assertTrue(segments.size() > 0);
+    }
+
+    /**
+     * BeatsPerSec at the MAX_BEATS_PER_SEC cap (500, equal to SAMPLE_RATE / 2) should work
+     * correctly and produce valid output without aliasing artifacts.
+     */
+    @Test
+    public void testMaxBeatsPerSec_producesValidOutput() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(
+                                        F_RES,
+                                        createDummyFrequencies((int) (F_MAX - F_MIN) + 1, F_MIN),
+                                        createDummyMaxAmplitudes((int) (F_MAX - F_MIN) + 1)))
+                        .build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 500, 500f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof PwleSegment);
+        }
+    }
+
+    /**
+     * BeatsPerSec above the MAX_BEATS_PER_SEC cap should be clamped to 500 and still produce valid
+     * output without crashing.
+     */
+    @Test
+    public void testBeatsPerSecAboveCap_isClamped() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(
+                                        F_RES,
+                                        createDummyFrequencies((int) (F_MAX - F_MIN) + 1, F_MIN),
+                                        createDummyMaxAmplitudes((int) (F_MAX - F_MIN) + 1)))
+                        .build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 500, 999f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+        assertTrue(segments.size() > 0);
+    }
+
+    /**
+     * Extremely low beatsPerSec with On/Off fallback should not cause division-by-zero in the phase
+     * calculation.
+     */
+    @Test
+    public void testExtremelyLowBeatsPerSec_onOffFallback() {
+        VibratorInfo info = new VibratorInfo.Builder(1).build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 1000, 0.00001f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof StepSegment);
+        }
+    }
+
+    /**
+     * Max beatsPerSec (500) with amplitude-controlled fallback should produce valid StepSegments
+     * without crashing.
+     */
+    @Test
+    public void testMaxBeatsPerSec_amplitudeFallback() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 500, 500f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof StepSegment);
+        }
+    }
+
+    /**
+     * Max beatsPerSec (500) with On/Off fallback should produce valid binary segments without
+     * crashing.
+     */
+    @Test
+    public void testMaxBeatsPerSec_onOffFallback() {
+        VibratorInfo info = new VibratorInfo.Builder(1).build();
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        segments.add(new BeatingSegment(0f, 1f, 500, 500f, 0.7f, 0));
+
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof StepSegment);
+            StepSegment step = (StepSegment) seg;
+            assertTrue(step.getAmplitude() == 0f || step.getAmplitude() == 1f);
+        }
     }
 
     @Test

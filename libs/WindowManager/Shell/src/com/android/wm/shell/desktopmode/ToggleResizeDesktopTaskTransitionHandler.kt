@@ -222,15 +222,16 @@ class ToggleResizeDesktopTaskTransitionHandler(
                                 .show(leash)
                             veilLessHelper?.cleanUp(finishTransaction)
 
+                            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_MAXIMIZE_WINDOW)
+                            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_UNMAXIMIZE_WINDOW)
+                            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_SNAP_RESIZE)
+
                             onTaskResizeAnimationListener.onAnimationEnd(taskId)
                             finishCallback.onTransitionFinished(null)
                             val isLatestAnimator = boundsAnimators[taskId] === this
                             if (isLatestAnimator) {
                                 boundsAnimators.remove(taskId)
                             }
-                            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_MAXIMIZE_WINDOW)
-                            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_UNMAXIMIZE_WINDOW)
-                            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_SNAP_RESIZE)
                             if (isLatestAnimator) {
                                 transitionCallback?.invoke()
                             }

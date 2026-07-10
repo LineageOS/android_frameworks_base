@@ -16,6 +16,7 @@
 
 package android.app.ondeviceintelligence.contentprotection;
 
+import com.android.internal.annotations.VisibleForTesting;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -29,6 +30,7 @@ import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.FeatureDetails;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
+import android.app.ondeviceintelligence.BaseOnDeviceModel;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.OnDeviceModel;
 import android.app.ondeviceintelligence.TokenInfo;
@@ -47,7 +49,7 @@ import java.util.concurrent.Executor;
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)
-public final class ContentProtectionModel implements OnDeviceModel, Parcelable {
+public final class ContentProtectionModel extends BaseOnDeviceModel implements Parcelable {
 
     private final Feature mFeature;
     private final String mModelSignature;
@@ -96,8 +98,24 @@ public final class ContentProtectionModel implements OnDeviceModel, Parcelable {
      * Sets the manager for this model.
      */
     @Hide
+    @Override
+    @VisibleForTesting
     public void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager) {
         mManager = manager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public OnDeviceIntelligenceManager getManager() {
+        return mManager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public Feature getFeature() {
+        return mFeature;
     }
 
     /**

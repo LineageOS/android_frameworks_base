@@ -36,6 +36,7 @@ import com.android.hoststubgen.visitors.ImplGeneratingAdapter
 import com.android.hoststubgen.visitors.JdkPatchVisitor
 import com.android.hoststubgen.visitors.MethodLoggingWrapperClassVisitor
 import com.android.hoststubgen.visitors.PackageRedirectRemapper
+import com.android.hoststubgen.visitors.jdkPatchClassRemap
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
@@ -43,6 +44,7 @@ import org.objectweb.asm.commons.ClassRemapper
 import org.objectweb.asm.util.CheckClassAdapter
 import org.objectweb.asm.util.TraceClassVisitor
 import java.io.PrintWriter
+import org.objectweb.asm.commons.Remapper
 
 /**
  * This class implements bytecode transformation of HostStubGen.
@@ -69,6 +71,11 @@ open class HostStubGenClassProcessor(
 
         if (!options.disableJdkPatch.get) {
             outVisitor = JdkPatchVisitor(outVisitor)
+            outVisitor = ClassRemapper(outVisitor, object : Remapper() {
+                override fun map(internalName: String): String {
+                    return jdkPatchClassRemap.getOrDefault(internalName, internalName)
+                }
+            })
         }
 
         // Remapping should happen at the end.
@@ -161,6 +168,13 @@ open class HostStubGenClassProcessor(
         if (classPolicy.policy == FilterPolicy.Remove) {
             log.d("Removing class: %s %s", classInternalName, classPolicy)
             return null
+        }
+        // If we're applying JDK patch, remove the remapped classes
+        if (!options.disableJdkPatch.get) {
+            if (jdkPatchClassRemap.containsKey(classInternalName)) {
+                log.d("Removing class: %s (JDK patch)", classInternalName)
+                return null
+            }
         }
         // If we're applying a remapper, we need to rename the file too.
         var newName = zipEntry.name

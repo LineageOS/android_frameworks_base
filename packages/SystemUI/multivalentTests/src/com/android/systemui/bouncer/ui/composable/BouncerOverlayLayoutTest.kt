@@ -107,11 +107,24 @@ class BouncerOverlayLayoutTest : SysuiTestCase() {
             naturallyHeld = Horizontally,
         )
 
+    data object CompactHeightDevice :
+        Device(
+            name = "compact height device",
+            width = Dimensions.COMPACT_WIDTH_COMPACT_HEIGHT,
+            height = Dimensions.COMPACT_WIDTH_COMPACT_HEIGHT,
+            naturallyHeld = Vertically,
+        )
+
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
         fun testCases() =
             listOf(
+                    CompactHeightDevice to
+                        Expected(
+                            whenNaturallyHeld = SPLIT_BOUNCER,
+                            whenUnnaturallyHeld = SPLIT_BOUNCER,
+                        ),
                     Phone to
                         Expected(
                             whenNaturallyHeld = STANDARD_BOUNCER,

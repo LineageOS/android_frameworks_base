@@ -140,7 +140,8 @@ public final class FakeLatencyTracker extends LatencyTracker {
                 boolean result = shouldClosePropertiesUpdated.call();
                 Log.i(TAG, "shouldClosePropertiesUpdatedCallable callable result=" + result);
                 if (result) {
-                    mShouldClosePropertiesUpdatedCallable.set(null);
+                    mShouldClosePropertiesUpdatedCallable.compareAndSet(
+                            shouldClosePropertiesUpdated, null);
                     mDeviceConfigPropertiesUpdated.open();
                 }
             } catch (Exception e) {
@@ -180,11 +181,12 @@ public final class FakeLatencyTracker extends LatencyTracker {
             Log.i(TAG, "verifying if last properties update has all properties enable="
                     + enabledState);
             SparseArray<ActionProperties> newProperties = mLastPropertiesUpdate.get();
-            if (newProperties != null) {
-                for (int i = 0; i < newProperties.size(); i++) {
-                    if (newProperties.get(i).isEnabled() != enabledState) {
-                        return false;
-                    }
+            if (newProperties == null || newProperties.size() == 0) {
+                return false;
+            }
+            for (int i = 0; i < newProperties.size(); i++) {
+                if (newProperties.get(i).isEnabled() != enabledState) {
+                    return false;
                 }
             }
             return true;
@@ -201,11 +203,9 @@ public final class FakeLatencyTracker extends LatencyTracker {
             Log.i(TAG, "verifying if last properties update contains matching property ="
                     + actionProperties);
             SparseArray<ActionProperties> newProperties = mLastPropertiesUpdate.get();
-            if (newProperties != null) {
-                if (newProperties.size() > 0) {
-                    return newProperties.get(actionProperties.getAction()).equals(
-                            actionProperties);
-                }
+            if (newProperties != null && newProperties.size() > 0) {
+                ActionProperties prop = newProperties.get(actionProperties.getAction());
+                return prop != null && prop.equals(actionProperties);
             }
             return false;
         });
@@ -221,10 +221,9 @@ public final class FakeLatencyTracker extends LatencyTracker {
             Log.i(TAG, "verifying if last properties update contains action=" + action
                     + ", enabledState=" + enabledState);
             SparseArray<ActionProperties> newProperties = mLastPropertiesUpdate.get();
-            if (newProperties != null) {
-                if (newProperties.size() > 0) {
-                    return newProperties.get(action).isEnabled() == enabledState;
-                }
+            if (newProperties != null && newProperties.size() > 0) {
+                ActionProperties prop = newProperties.get(action);
+                return prop != null && prop.isEnabled() == enabledState;
             }
             return false;
         });
@@ -243,12 +242,19 @@ public final class FakeLatencyTracker extends LatencyTracker {
 
     public void waitForPropertiesCondition(Callable<Boolean> shouldClosePropertiesUpdatedCallable)
             throws Exception {
-        mShouldClosePropertiesUpdatedCallable.set(shouldClosePropertiesUpdatedCallable);
-        mDeviceConfigPropertiesUpdated.close();
-        if (!shouldClosePropertiesUpdatedCallable.call()) {
-            Log.i(TAG, "waiting for mDeviceConfigPropertiesUpdated condition");
-            mDeviceConfigPropertiesUpdated.block();
+        try {
+            while (!shouldClosePropertiesUpdatedCallable.call()) {
+                mDeviceConfigPropertiesUpdated.close();
+                mShouldClosePropertiesUpdatedCallable.set(shouldClosePropertiesUpdatedCallable);
+                if (!shouldClosePropertiesUpdatedCallable.call()) {
+                    Log.i(TAG, "waiting for mDeviceConfigPropertiesUpdated condition");
+                    mDeviceConfigPropertiesUpdated.block();
+                }
+            }
+            Log.i(TAG, "waitForPropertiesCondition: returning");
+        } finally {
+            mShouldClosePropertiesUpdatedCallable.compareAndSet(
+                    shouldClosePropertiesUpdatedCallable, null);
         }
-        Log.i(TAG, "waitForPropertiesCondition: returning");
     }
 }

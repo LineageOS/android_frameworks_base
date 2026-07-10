@@ -27,6 +27,7 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.icons.IconProvider
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.split.SplitDecorManager
+import com.google.common.truth.Truth.assertThat
 import java.util.function.Consumer
 import org.junit.Before
 import org.junit.Rule
@@ -82,5 +83,58 @@ class SplitDecorManagerTest : ShellTestCase() {
         animatorTestRule.advanceTimeBy(5000)
 
         verify(callback).accept(true)
+    }
+
+    /**
+     * Verifies that calling fadeOut with a delay, followed by onResizing, will cancel the previous
+     * (initial) animator, without affecting the new one.
+     */
+    @Test
+    fun testFadeOutWithDelay_thenOnResizing_cancelsPreviousAnimator() {
+        val taskInfo =
+            ActivityManager.RunningTaskInfo().apply {
+                taskDescription = ActivityManager.TaskDescription.Builder().build()
+            }
+        val displayBounds = Rect(0, 0, 1024, 768)
+        val bounds = Rect(0, 0, 512, 768)
+
+        // Show the veil
+        mSplitDecorManager.onResizing(
+            taskInfo,
+            bounds,
+            Rect(),
+            displayBounds,
+            SurfaceControl.Transaction(),
+            0,
+            0,
+            /* immediately = */ false,
+        )
+
+        animatorTestRule.advanceTimeBy(1000)
+        assertThat(mSplitDecorManager.animators).isEmpty()
+
+        // Start a fade out with delay
+        mSplitDecorManager.fadeOutDecor({}, /* addDelay= */ true)
+
+        assertThat(mSplitDecorManager.animators).hasSize(1)
+        val anim1 = mSplitDecorManager.animators[0]
+
+        // Start resizing immediately after
+        mSplitDecorManager.onResizing(
+            taskInfo,
+            bounds,
+            Rect(),
+            displayBounds,
+            SurfaceControl.Transaction(),
+            0,
+            0,
+            /* immediately = */ false,
+        )
+
+        // This should cancel the delayed fade out, and keep only one animator.
+        assertThat(mSplitDecorManager.animators).hasSize(1)
+        val anim2 = mSplitDecorManager.animators[0]
+
+        assertThat(anim1).isNotEqualTo(anim2)
     }
 }

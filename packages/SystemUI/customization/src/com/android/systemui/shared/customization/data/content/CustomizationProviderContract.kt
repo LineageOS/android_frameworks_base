@@ -93,6 +93,11 @@ object CustomizationProviderContract {
                  * resource ID from the system UI package.
                  */
                 const val ICON = "icon"
+                /**
+                 * String. Optional package name where [ICON] is hosted. If null, the SystemUI
+                 * package is assumed.
+                 */
+                const val ICON_PACKAGE_NAME = "icon_package_name"
                 /** Integer. `1` if the affordance is enabled or `0` if it disabled. */
                 const val IS_ENABLED = "is_enabled"
                 /**

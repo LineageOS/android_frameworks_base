@@ -1,0 +1,101 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+android_library {
+    name: "com.android.systemui.apps.apppicker_main",
+    defaults: ["sysui_main"],
+    use_resource_processor: true,
+    manifest: "AndroidManifest.xml",
+    visibility: [
+        "//frameworks/base/packages/SystemUI",
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
+        "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
+        "SystemUI-res",
+        "SystemUILogLib",
+        "SystemUISharedLib",
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.material_material-icons-extended",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigation_navigation-common",
+        "androidx.navigation_navigation-compose",
+        "androidx.navigation_navigation-runtime",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
+        "com.android.systemui.apps.data_api",
+        "com.android.systemui.apps_api",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+}
+
+android_library {
+    name: "com.android.systemui.apps.apppicker_dagger",
+    defaults: ["sysui_dagger"],
+    manifest: "AndroidManifest.xml",
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.activity_activity",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
+        "com.android.systemui.apps.apppicker_main",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.apps.apppicker_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.apps.apppicker_main",
+        "com.android.systemui.apps.data_api",
+        "com.android.systemui.apps_api",
+        "com.android.systemui.lifecycle_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+}
+
+filegroup {
+    name: "com.android.systemui.apps.apppicker_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}

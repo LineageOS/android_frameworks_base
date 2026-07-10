@@ -278,7 +278,6 @@ public final class DocumentsContract {
      * </pre>
      */
     @SdkConstant(SdkConstantType.INTENT_CATEGORY)
-    @FlaggedApi(Flags.FLAG_CATEGORY_APPROVED_DOCUMENT_HANDLER)
     public static final String CATEGORY_APPROVED_DOCUMENT_HANDLER =
             "android.provider.category.APPROVED_DOCUMENT_HANDLER";
 

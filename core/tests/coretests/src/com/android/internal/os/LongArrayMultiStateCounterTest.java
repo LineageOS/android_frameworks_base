@@ -33,7 +33,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void setStateAndUpdateValue() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
 
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.setState(0, 1000);
@@ -50,7 +51,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void increment() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
 
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.setState(0, 1000);
@@ -62,13 +64,98 @@ public class LongArrayMultiStateCounterTest {
     }
 
     @Test
+    public void increment_badArrayLength() {
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
+        assertThrows(IllegalArgumentException.class,
+                () -> counter.incrementValues(new long[]{1, 2, 3}, 2000));
+        assertThrows(IllegalArgumentException.class,
+                () -> counter.incrementValues(new long[]{1, 2, 3, 4, 5}, 2000));
+    }
+
+    @Test
+    public void validation_errorMessages() {
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
+
+        IllegalArgumentException exState = assertThrows(IllegalArgumentException.class,
+                () -> counter.setValues(2, new long[]{1, 2, 3, 4}));
+        assertThat(exState.getMessage()).contains("State: 2, outside the range: [0-1]");
+
+        IllegalArgumentException exGetState = assertThrows(IllegalArgumentException.class,
+                () -> counter.getCounts(new long[]{1, 2, 3, 4}, 2));
+        assertThat(exGetState.getMessage()).contains("State: 2, outside the range: [0-1]");
+
+        IllegalArgumentException exLen = assertThrows(IllegalArgumentException.class,
+                () -> counter.updateValues(new long[]{1, 2, 3}, 1000));
+        assertThat(exLen.getMessage()).contains("Invalid array length: 3, expected: 4");
+
+        NullPointerException exNullUpdate = assertThrows(NullPointerException.class,
+                () -> counter.updateValues(null, 1000));
+        assertThat(exNullUpdate.getMessage()).contains("array cannot be null");
+
+        NullPointerException exNullSet = assertThrows(NullPointerException.class,
+                () -> counter.setValues(0, null));
+        assertThat(exNullSet.getMessage()).contains("array cannot be null");
+
+        NullPointerException exNullAdd = assertThrows(NullPointerException.class,
+                () -> counter.addCounts(null));
+        assertThat(exNullAdd.getMessage()).contains("array cannot be null");
+
+        NullPointerException exNullGet = assertThrows(NullPointerException.class,
+                () -> counter.getCounts(null, 0));
+        assertThat(exNullGet.getMessage()).contains("array cannot be null");
+    }
+
+    @Test
+    public void increment_nullValues() {
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
+        counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
+        counter.setState(0, 1000);
+        // Should not throw and should be interpreted as zeros
+        counter.incrementValues(null, 2000);
+        assertCounts(counter, 0, new long[]{0, 0, 0, 0});
+        assertThat(counter.toString()).contains("updated: 2000");
+    }
+
+    @Test
+    public void increment_nullValues_accumulatesTimeInState() {
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
+        counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
+        counter.setState(0, 1000);
+
+        // Advance timestamp to 2000ms with null values.
+        // This closes the 1000->2000ms window with 0 count increment and sets
+        // lastUpdateTimestamp=2000.
+        counter.incrementValues(null, 2000);
+
+        // Switch to state 1 at 2000ms
+        counter.setState(1, 2000);
+
+        // Update values at 3000ms. Since lastUpdateTimestamp is 2000,
+        // the time window is 2000->3000 (1000ms).
+        // 100% of this window (1000ms) was spent in state 1.
+        // Therefore, 100% of the delta {100, 200, 300, 400} should be attributed to state 1.
+        // (If incrementValues(null, 2000) had been skipped/ignored, the window would have
+        // been 1000->3000, and 50% would have incorrectly leaked into state 0).
+        counter.updateValues(new long[]{100, 200, 300, 400}, 3000);
+
+        assertCounts(counter, 0, new long[]{0, 0, 0, 0});
+        assertCounts(counter, 1, new long[]{100, 200, 300, 400});
+    }
+
+    @Test
     public void copyStatesFrom() {
-        LongArrayMultiStateCounter source = new LongArrayMultiStateCounter(2, 1);
+        LongArrayMultiStateCounter source = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 1);
         source.updateValues(new long[]{0}, 1000);
         source.setState(0, 1000);
         source.setState(1, 2000);
 
-        LongArrayMultiStateCounter target = new LongArrayMultiStateCounter(2, 1);
+        LongArrayMultiStateCounter target = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 1);
         target.copyStatesFrom(source);
         target.updateValues(new long[]{1000}, 5000);
 
@@ -78,7 +165,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void setValue() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
 
         counter.setValues(0, new long[]{1, 2, 3, 4});
         counter.setValues(1, new long[]{5, 6, 7, 8});
@@ -88,7 +176,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void setEnabled() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
         counter.setState(0, 1000);
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.updateValues(new long[]{100, 200, 300, 400}, 2000);
@@ -116,7 +205,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void reset() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
         counter.setState(0, 1000);
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.updateValues(new long[]{100, 200, 300, 400}, 2000);
@@ -135,7 +225,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void parceling() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.setState(0, 1000);
         counter.updateValues(new long[]{100, 200, 300, 400}, 2000);

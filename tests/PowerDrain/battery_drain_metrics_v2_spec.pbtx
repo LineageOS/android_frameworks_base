@@ -29,15 +29,23 @@ metric_template_spec {
           JOIN counter_track t ON c.track_id = t.id
           WHERE t.name = 'PlugType'
         ),
-        discharge_start AS (
-          SELECT MIN(ts) AS ts_start
+        /* Find the first unplug event */
+        unplug_event AS (
+          SELECT MIN(ts) AS ts_unplug
           FROM plug_type_events
           WHERE val = 0
         ),
+        /* Start analysis when unplugged AND raw battery current is negative (discharging) */
+        discharge_start AS (
+          SELECT MIN(s.ts) AS ts_start
+          FROM all_samples s, unplug_event u
+          WHERE s.ts >= u.ts_unplug AND s.current_ua < 0
+        ),
+        /* Stop analysis at the first plug-in event AFTER the unplug event */
         discharge_end AS (
-          SELECT MIN(ts) AS ts_end
-          FROM plug_type_events, discharge_start
-          WHERE ts > ts_start AND val > 0
+          SELECT MIN(p.ts) AS ts_end
+          FROM plug_type_events p, unplug_event u
+          WHERE p.ts > u.ts_unplug AND p.val > 0
         ),
         filtered_intervals AS (
           SELECT

@@ -70,6 +70,7 @@ object Bouncer {
     object Elements {
         val Root = ElementKey("BouncerRoot")
         val Background = ElementKey("BouncerBackground")
+        val ContainerBackground = ElementKey("BouncerContainerBackground")
         val BottomButtons = ElementKey("BouncerBottomButtons")
         val Content = ElementKey("BouncerContent")
         val FaceAuthRetryButton = ElementKey("BouncerFaceAuthRetryButton")
@@ -154,8 +155,7 @@ private fun ContentScope.BouncerOverlay(
             // Background is defined in a separate Composable from BouncerContent to be able to
             // animate it differently.
             Background(
-                Modifier.element(Bouncer.Elements.Background)
-                    .testTag(Bouncer.Elements.Background.testTag),
+                Modifier.testTag(Bouncer.Elements.Background.testTag),
                 color = backgroundColor,
                 isContainerized = isContainerized,
                 addShadow = viewModel.addShadow,
@@ -190,15 +190,18 @@ private fun ContentScope.BouncerOverlay(
 }
 
 @Composable
-private fun Background(
+private fun ContentScope.Background(
     modifier: Modifier,
     color: Color,
     isContainerized: Boolean,
     addShadow: Boolean,
 ) {
     val shape = if (isContainerized) MaterialTheme.shapes.extraLarge else RectangleShape
+    val elementKey =
+        if (isContainerized) Bouncer.Elements.ContainerBackground else Bouncer.Elements.Background
     Box(
         modifier
+            .element(elementKey)
             .fillMaxSize()
             .thenIf(addShadow) { Modifier.shadow(elevation = 6.dp, shape = shape) }
             .background(color = color, shape = shape)

@@ -57,7 +57,7 @@ import java.lang.annotation.RetentionPolicy;
  * Advanced security settings. These policies could make a managed device less secure, so DPCs might
  * want to consider always setting these policies.
  */
-@FlaggedApi(Flags.FLAG_POLICY_STREAMLINING)
+@FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION)
 public class AdvancedSecurityOverrides {
 
     private AdvancedSecurityOverrides() {}
@@ -251,7 +251,7 @@ public class AdvancedSecurityOverrides {
 
     /** Memory Tagging Extension is enforced to be enabled. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
-    public static final int MEMORY_TAGGING_EXTENSION_ENFORCED = DevicePolicyManager.MTE_ENABLED;
+    public static final int MEMORY_TAGGING_EXTENSION_ENABLED = DevicePolicyManager.MTE_ENABLED;
 
     /** Memory Tagging Extension is enforced to be disabled. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
@@ -264,7 +264,7 @@ public class AdvancedSecurityOverrides {
             prefix = {"MEMORY_TAGGING_EXTENSION_"},
             value = {
                 MEMORY_TAGGING_EXTENSION_USER_CHOICE,
-                MEMORY_TAGGING_EXTENSION_ENFORCED,
+                MEMORY_TAGGING_EXTENSION_ENABLED,
                 MEMORY_TAGGING_EXTENSION_DISABLED,
             })
     @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)

@@ -24,6 +24,7 @@ import com.android.systemui.log.dagger.ScreenRecordingLog
 import com.android.systemui.screencapture.record.camera.data.model.StreamConfiguration
 import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.camera.shared.model.CameraState
+import com.android.systemui.screencapture.record.control.shared.model.Status
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
 import javax.inject.Inject
 import kotlin.time.Duration
@@ -187,6 +188,15 @@ constructor(@param:ScreenRecordingLog private val logBuffer: LogBuffer) {
             LogLevel.DEBUG,
             { str1 = cameraTooltip.logName },
             { "cameraTooltipRequested [tooltip=$str1]" },
+        )
+    }
+
+    fun apiCallbackStatusSent(status: Status) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { str1 = status::class.simpleName },
+            { "apiCallbackStatusSent [status=$str1]" },
         )
     }
 }

@@ -73,28 +73,25 @@ object ChangeLoggingTool {
         uastEnv: UastEnvironment,
     ) {
         // Find tracked fields/types
-        val internalFinder = InternalTrackedElementFinder()
-        val externalFinder = ExternalTrackedElementFinder(uastEnv.ideaProject)
+        val internalFinder = InternalRawTypeFinder()
+        val externalFinder = ExternalRawTypeFinder(uastEnv.ideaProject)
 
-        val internalFields = mutableListOf<TrackedField>()
-        val internalTypes = mutableListOf<TrackedType>()
+        val internalTypes = mutableListOf<RawType>()
         reader.files
             .asSequence()
             .filter { file -> file.path.name.endsWith(".java") }
             .map { javaFile -> PsiUtils.getPsiFile(uastEnv, javaFile.fileOnDisk) }
             .forEach { psiFile ->
-                val (fields, types) = internalFinder.find(psiFile)
-                internalFields.addAll(fields)
+                val types = internalFinder.find(psiFile)
                 internalTypes.addAll(types)
             }
 
-        val (externalTypes, externalFields) = externalFinder.find(internalTypes, internalFields)
+        val externalTypes = externalFinder.find(internalTypes)
 
         val allTypes = internalTypes + externalTypes
-        val allFields = internalFields + externalFields
 
         // Build graph
-        val graph = TrackedGraph(allTypes, allFields, NON_INSTRUMENTABLE_CLASSES)
+        val graph = TrackedGraph(allTypes, Config.NON_INSTRUMENTABLE_TYPES)
         PolymorphismAnalyzer().analyze(graph)
         validateFieldProtos(graph)
         ImmutabilityAnalyzer().analyze(graph)
@@ -102,7 +99,7 @@ object ChangeLoggingTool {
 
         // Process java files: inject declarations, instrument tracked field mutations
         val declarationsInjector = DeclarationsInjector(graph)
-        val fieldMutationInstrumentor = FieldMutationInstrumentor(graph)
+        val mutationInstrumentor = MutationInstrumentor(graph)
         val companionClassGenerator = CompanionClassGenerator(graph)
         reader.files
             .asSequence()
@@ -113,8 +110,7 @@ object ChangeLoggingTool {
                 // Process instrumentable types: inject declarations, instrument tracked field
                 // mutations
                 val codeChanges =
-                    declarationsInjector.inject(psiFile) +
-                        fieldMutationInstrumentor.instrument(psiFile)
+                    declarationsInjector.inject(psiFile) + mutationInstrumentor.instrument(psiFile)
                 val originalCode = javaFile.fileOnDisk.readText()
                 val transformedCode = CodeTransformer().transform(originalCode, codeChanges)
                 writer.write(javaFile.path, transformedCode)

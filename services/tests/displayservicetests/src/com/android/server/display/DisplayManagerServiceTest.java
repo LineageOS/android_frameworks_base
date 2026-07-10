@@ -5712,7 +5712,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5740,7 +5741,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5765,7 +5767,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5793,7 +5796,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5823,7 +5827,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5850,7 +5855,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5880,7 +5886,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5913,7 +5920,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5943,7 +5951,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });
@@ -5976,7 +5985,8 @@ public class DisplayManagerServiceTest {
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
                     Runnable topologySavedCallback, DisplayManagerFlags flags,
-                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider,
+                    DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
             }
         });

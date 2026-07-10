@@ -84,6 +84,7 @@ public class ITvInputSessionWrapper extends ITvInputSession.Stub implements Hand
     private static final int DO_SET_VIDEO_FROZEN = 35;
     private static final int DO_NOTIFY_AD_SESSION_DATA = 36;
     private static final int DO_TIME_SHIFT_STOP = 37;
+    private static final int DO_SET_VIDEO_BOUNDS = 38;
 
     private final boolean mIsRecordingSession;
     private final HandlerCaller mCaller;
@@ -314,6 +315,12 @@ public class ITvInputSessionWrapper extends ITvInputSession.Stub implements Hand
                 args.recycle();
                 break;
             }
+            case DO_SET_VIDEO_BOUNDS: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mTvInputSessionImpl.setVideoBounds((Rect) args.arg1, (Rect) args.arg2);
+                args.recycle();
+                break;
+            }
             default: {
                 Log.w(TAG, "Unhandled message code: " + msg.what);
                 break;
@@ -514,6 +521,12 @@ public class ITvInputSessionWrapper extends ITvInputSession.Stub implements Hand
     @Override
     public void setVideoFrozen(boolean isFrozen) {
         mCaller.executeOrSendMessage(mCaller.obtainMessageO(DO_SET_VIDEO_FROZEN, isFrozen));
+    }
+
+    @Override
+    public void setVideoBounds(Rect sourceBound, Rect displayBound) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageOO(DO_SET_VIDEO_BOUNDS, sourceBound,
+                displayBound));
     }
 
     @Override

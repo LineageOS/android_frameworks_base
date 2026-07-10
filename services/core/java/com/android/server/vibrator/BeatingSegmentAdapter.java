@@ -41,9 +41,9 @@ import java.util.List;
  * sharpness shifting, and mechanical Q-factor adjustments.
  *
  * <p>Note that we choose to ask users to input amplitude scale and generate advanced PWLE segments,
- * in order to avoid intensity space. This is because in intensity space, when sharpness is
- * small (e.g. 0.3), the intensity range will be too limited and users could not feel a clear
- * beating vibration.
+ * in order to avoid intensity space. This is because in intensity space, when sharpness is small
+ * (e.g. 0.3), the intensity range will be too limited and users could not feel a clear beating
+ * vibration.
  */
 final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
 
@@ -62,6 +62,9 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
     private static final int MIN_POINTS_SAFETY_LIMIT = 1000;
     // Default resonant frequency fallback if device does not expose it
     private static final float DEFAULT_RESONANT_FREQUENCY = 150f;
+    // Maximum number of samples for RDP to prevent OOM in system_server.
+    // At SAMPLE_RATE=1000, this corresponds to ~16.7 minutes of beating effect.
+    private static final int MAX_NUM_SAMPLES = 1_000_000;
     // Noise floor for dB calculation
     private static final double DB_NOISE_FLOOR = 1e-3;
     // Tolerance for floating point inaccuracies
@@ -119,21 +122,6 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
                 List<? extends VibrationEffectSegment> adaptedSegments =
                         adaptBeatingGroup(info, beatingSegments, tracker);
 
-                if (adaptedSegments.isEmpty()) {
-                    long totalDur = 0;
-                    for (BeatingSegment seg : beatingSegments) {
-                        totalDur += seg.getDuration();
-                    }
-                    if (totalDur > 0) {
-                        adaptedSegments =
-                                List.of(
-                                        new StepSegment(
-                                                0f,
-                                                (int) Math.min(totalDur, Integer.MAX_VALUE),
-                                                beatingSegments.get(0).getStartTimeMillis()));
-                    }
-                }
-
                 repeatIndex =
                         updateRepeatIndex(
                                 repeatIndex,
@@ -179,25 +167,31 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             List<BeatingSegment> beatingSegments,
             VibrationFallbackTracker tracker) {
         float beatsPerSec = beatingSegments.get(0).getBeatsPerSecond();
-        // Capped to nyquist frequency (half the sample rate) to avoid generating aliased envelopes
         beatsPerSec = Math.min(beatsPerSec, MAX_BEATS_PER_SEC);
+        // Validate beatsPerSec to prevent division-by-zero and NaN propagation downstream
+        // (e.g. in RDP sampling, On/Off phase calculation, and minPointDuration computation).
+        if (beatsPerSec <= 0f) {
+            Slog.w(TAG, "Invalid beatsPerSec=" + beatsPerSec + ", skipping beating adaptation");
+            return List.of();
+        }
         float sharpness = beatingSegments.get(0).getSharpness();
         long startTimeMillis = beatingSegments.get(0).getStartTimeMillis();
+        long maxDurationMs = VibrationAdapterUtil.getOverallFallbackDurationLimitMs(info);
 
-        List<ControlPoint> rdpPoints =
-                runRdp(
-                        beatingSegments,
-                        beatsPerSec,
-                        VibrationAdapterUtil.getOverallFallbackDurationLimitMs(info));
-
-        if (info.areEnvelopeEffectsSupported() && !info.getFrequencyProfile().isEmpty()) {
+        // RDP is only needed for PWLE and amplitude-controlled fallbacks; the On/Off
+        // fallback operates directly on the raw BeatingSegments, so we defer the
+        // (potentially expensive) RDP call to only the branches that need it.
+        if (VibrationAdapterUtil.isPWLESupported(info)) {
+            List<ControlPoint> rdpPoints = runRdp(beatingSegments, beatsPerSec, maxDurationMs);
             tracker.addReason("converted Beating to advanced PWLE segments");
             return convertToAdvancedPwle(rdpPoints, info, beatsPerSec, sharpness, startTimeMillis);
         } else if (info.hasAmplitudeControl()) {
             tracker.addReason(
-                    "device lacks envelope support (requires CAP_COMPOSE_PWLE_EFFECTS_V2, "
-                            + "CAP_FREQUENCY_CONTROL, and CAP_GET_RESONANT_FREQUENCY; "
+                    "device lacks envelope support or frequency profile (requires "
+                            + "CAP_COMPOSE_PWLE_EFFECTS_V2, CAP_FREQUENCY_CONTROL, "
+                            + "CAP_GET_RESONANT_FREQUENCY, and non-empty profile; "
                             + "converted Beating to StepSegments)");
+            List<ControlPoint> rdpPoints = runRdp(beatingSegments, beatsPerSec, maxDurationMs);
             List<BasicPwleSegment> basicPwleSegments =
                     convertToBasicPwle(rdpPoints, sharpness, startTimeMillis);
             return convertToWaveformWithAmplitude(
@@ -206,10 +200,7 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             tracker.addReason(
                     "device lacks amplitude control (applied On/Off fallback for Beating)");
             return convertToWaveformOnOff(
-                    beatingSegments,
-                    beatsPerSec,
-                    startTimeMillis,
-                    VibrationAdapterUtil.getOverallFallbackDurationLimitMs(info));
+                    beatingSegments, beatsPerSec, startTimeMillis, maxDurationMs);
         }
     }
 
@@ -467,6 +458,10 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
         for (BeatingSegment seg : segments) {
             double segmentDuration = seg.getDuration();
             if (timeMillis <= accumulatedTime + segmentDuration) {
+                // Guard against zero-duration segments to prevent division by zero.
+                if (segmentDuration == 0) {
+                    return seg.getStartAmplitudeScale();
+                }
                 double timeInSegment = timeMillis - accumulatedTime;
                 return seg.getStartAmplitudeScale()
                         + (seg.getEndAmplitudeScale() - seg.getStartAmplitudeScale())
@@ -497,7 +492,9 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
         // We add +1 because discrete sampling requires inclusively framing both boundary points
         // (t=0 and t=end)
         // to prevent dropping the final millisecond evaluate from the envelope mapping.
-        int numSamples = (int) (maxBeatingDurationMs * SAMPLE_RATE / 1000.0) + 1;
+        // Cap to prevent OOM in system_server.
+        int numSamples =
+                (int) Math.min(maxBeatingDurationMs * SAMPLE_RATE / 1000.0 + 1, MAX_NUM_SAMPLES);
         double[] t = new double[numSamples];
         double[] y = new double[numSamples];
 
@@ -601,7 +598,9 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
         double yj = y[j];
 
         double maxErr = -1.0;
-        int localIdx = 0;
+        // Initialize to iNarrowed but note it should always be updated in the following part of
+        // this function.
+        int localIdx = iNarrowed;
 
         if (tj == ti) {
             for (int k = iNarrowed; k <= jNarrowed; k++) {

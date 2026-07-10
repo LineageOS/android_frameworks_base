@@ -45,6 +45,8 @@ public final class ComputerControlSessionParams implements Parcelable {
     private final PendingIntent mPreviewIntent;
     private final AppInteractionAttribution mAppInteractionAttribution;
     @Nullable
+    private final byte[] mRemoteDeviceAuthToken;
+    @Nullable
     private final NotificationParams mNotificationParams;
 
     private ComputerControlSessionParams(
@@ -53,12 +55,14 @@ public final class ComputerControlSessionParams implements Parcelable {
             @NonNull List<String> targetPackageNames,
             @Nullable PendingIntent previewIntent,
             @Nullable AppInteractionAttribution appInteractionAttribution,
+            @Nullable byte[] remoteDeviceAuthToken,
             @Nullable NotificationParams notificationParams) {
         mName = name;
         mTargetComputerControlVersion = targetComputerControlVersion;
         mTargetPackageNames = targetPackageNames;
         mPreviewIntent = previewIntent;
         mAppInteractionAttribution = appInteractionAttribution;
+        mRemoteDeviceAuthToken = remoteDeviceAuthToken;
         mNotificationParams = notificationParams;
     }
 
@@ -69,6 +73,7 @@ public final class ComputerControlSessionParams implements Parcelable {
         mPreviewIntent = parcel.readTypedObject(PendingIntent.CREATOR);
         mAppInteractionAttribution = parcel.readTypedObject(AppInteractionAttribution.CREATOR);
         mTargetComputerControlVersion = parcel.readInt();
+        mRemoteDeviceAuthToken = parcel.createByteArray();
         mNotificationParams = parcel.readTypedObject(NotificationParams.CREATOR);
     }
 
@@ -106,6 +111,16 @@ public final class ComputerControlSessionParams implements Parcelable {
         return mAppInteractionAttribution;
     }
 
+    /**
+     * Returns the remote device authentication token, or null if none is set.
+     *
+     * @see Builder#setRemoteDeviceAuthToken(byte[])
+     */
+    @Nullable
+    public byte[] getRemoteDeviceAuthToken() {
+        return mRemoteDeviceAuthToken == null ? null : mRemoteDeviceAuthToken.clone();
+    }
+
     /** Returns the notification parameters for this session. */
     @Nullable
     public NotificationParams getNotificationParams() {
@@ -120,6 +135,7 @@ public final class ComputerControlSessionParams implements Parcelable {
                 + ", targetPackageNames=" + mTargetPackageNames
                 + ", appInteractionAttribution=" + mAppInteractionAttribution
                 + ", hasPreviewIntent=" + (mPreviewIntent != null)
+                + ", hasRemoteDeviceAuthToken=" + (mRemoteDeviceAuthToken != null)
                 + ", hasNotificationParams=" + (mNotificationParams != null)
                 + '}';
     }
@@ -136,6 +152,7 @@ public final class ComputerControlSessionParams implements Parcelable {
         dest.writeTypedObject(mPreviewIntent, flags);
         dest.writeTypedObject(mAppInteractionAttribution, flags);
         dest.writeInt(mTargetComputerControlVersion);
+        dest.writeByteArray(mRemoteDeviceAuthToken);
         dest.writeTypedObject(mNotificationParams, flags);
     }
 
@@ -162,6 +179,7 @@ public final class ComputerControlSessionParams implements Parcelable {
         private List<String> mTargetPackageNames;
         private PendingIntent mPreviewIntent;
         private AppInteractionAttribution mAppInteractionAttribution;
+        private byte[] mRemoteDeviceAuthToken = null;
         private NotificationParams mNotificationParams = null;
 
         /**
@@ -236,6 +254,21 @@ public final class ComputerControlSessionParams implements Parcelable {
         }
 
         /**
+         * Sets the remote device authentication token, obtained via
+         * {@link android.security.authenticationpolicy.AuthenticationPolicyManager#createCrossDeviceAuthenticationRequest}
+         * on a remote device.
+         *
+         * @param remoteDeviceAuthToken The remote device authentication token.
+         * @return This builder.
+         */
+        @NonNull
+        public Builder setRemoteDeviceAuthToken(@Nullable byte[] remoteDeviceAuthToken) {
+            mRemoteDeviceAuthToken =
+                    remoteDeviceAuthToken == null ? null : remoteDeviceAuthToken.clone();
+            return this;
+        }
+
+        /**
          * Sets the notification parameters for this session.
          *
          * <p>The notification gets posted when the session is created, and canceled when the
@@ -292,12 +325,24 @@ public final class ComputerControlSessionParams implements Parcelable {
                 }
             }
 
+            if (mRemoteDeviceAuthToken != null) {
+                if (mTargetComputerControlVersion < 6) {
+                    throw new IllegalArgumentException(
+                            "Cross-device authentication is only supported for version 6 or above");
+                }
+                if (!android.companion.virtualdevice.flags.Flags
+                        .computerControlCrossDeviceAuthentication()) {
+                    throw new IllegalArgumentException(
+                            "Cross-device authentication is not enabled");
+                }
+            }
             return new ComputerControlSessionParams(
                     mName,
                     mTargetComputerControlVersion,
                     mTargetPackageNames,
                     mPreviewIntent,
                     mAppInteractionAttribution,
+                    mRemoteDeviceAuthToken,
                     mNotificationParams);
         }
     }

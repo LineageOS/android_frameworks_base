@@ -953,6 +953,9 @@
     <!-- Flag to enable location indicator, true by default -->
     <bool name="config_isLocationIndicatorEnabled">true</bool>
 
+    <!-- Whether to show the wifi status (no wifi icon) in the dream overlay status bar. -->
+    <bool name="config_showDreamOverlayWifiStatus">false</bool>
+
     <!-- How often in milliseconds to jitter the dream overlay in order to avoid burn-in. -->
     <integer name="config_dreamOverlayBurnInProtectionUpdateIntervalMillis">1000</integer>
 

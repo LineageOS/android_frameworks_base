@@ -913,6 +913,7 @@ private fun CarrierTextWithSubscriptionId(
     subId: Int,
     textColor: Color,
     inverseTextColor: Color,
+    modifier: Modifier = Modifier,
 ) {
     val config = LocalConfiguration.current
     val density = LocalDensity.current
@@ -934,6 +935,7 @@ private fun CarrierTextWithSubscriptionId(
                     }
                 }
         },
+        modifier = modifier,
         update = { view ->
             val newConfig = config
             val newDensity = density
@@ -983,7 +985,13 @@ private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifie
         } else {
             for (subId in mobileSubIds) {
                 key(subId) {
-                    CarrierTextWithSubscriptionId(viewModel, subId, textColor, inverseTextColor)
+                    CarrierTextWithSubscriptionId(
+                        viewModel,
+                        subId,
+                        textColor,
+                        inverseTextColor,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                 }
             }
         }
@@ -1015,6 +1023,7 @@ private fun ShadeCarrierGroupKairos(
                             iconsViewModel.logger,
                             textColor,
                             inverseTextColor,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     }
                 }
@@ -1079,6 +1088,7 @@ private fun CarrierTextWithSubscriptionIdKairos(
     logger: MobileViewLogger,
     textColor: Color,
     inverseTextColor: Color,
+    modifier: Modifier = Modifier,
 ) {
     val config = LocalConfiguration.current
     val density = LocalDensity.current
@@ -1104,6 +1114,7 @@ private fun CarrierTextWithSubscriptionIdKairos(
                     }
                 }
         },
+        modifier = modifier,
         update = { view ->
             val newConfig = config
             val newDensity = density

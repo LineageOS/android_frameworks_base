@@ -58,10 +58,12 @@ fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewMode
                 (BOUNCER_CONTENTS_ALPHA_IN_ANIMATION_DURATION +
                     viewModel.delayForPassiveAuth.inWholeMilliseconds)
 
+        fadeInDelayed(Bouncer.Elements.ContainerBackground, awaitDelay, delayFractionOfTransition)
         translateUpDelayed(Bouncer.Elements.Content, awaitDelay, delayFractionOfTransition)
         fadeInDelayed(Bouncer.Elements.Content, awaitDelay, delayFractionOfTransition)
         fadeInDelayed(Bouncer.Elements.BottomButtons, awaitDelay, delayFractionOfTransition)
     } else {
+        fade(Bouncer.Elements.ContainerBackground)
         translate(Bouncer.Elements.Content, y = BOUNCER_INITIAL_TRANSLATION)
         fade(Bouncer.Elements.Content)
         fade(Bouncer.Elements.BottomButtons)

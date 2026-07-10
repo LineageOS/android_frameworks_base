@@ -566,6 +566,73 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    public void testGetPersonalContextModeEnabledDefault() {
+        // Set default to disabled.
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                0,
+                USER_ID_1);
+        assertThat(mBinderService.getPersonalContextModeEnabledDefault(mMetadataUser1))
+                .isEqualTo(0);
+
+        // Set default to enabled.
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                1,
+                USER_ID_1);
+        assertThat(mBinderService.getPersonalContextModeEnabledDefault(mMetadataUser1))
+                .isEqualTo(1);
+
+        // Set default to unset.
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                -1,
+                USER_ID_1);
+        assertThat(mBinderService.getPersonalContextModeEnabledDefault(mMetadataUser1))
+                .isEqualTo(-1);
+    }
+
+    @Test
+    public void testSetPersonalContextModeEnabledDefault() {
+        // Set default to disabled (0).
+        mBinderService.setPersonalContextModeEnabledDefault(mMetadataUser1, 0);
+        assertThat(Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                -2,
+                USER_ID_1)).isEqualTo(0);
+
+        // Set default to enabled (1).
+        mBinderService.setPersonalContextModeEnabledDefault(mMetadataUser1, 1);
+        assertThat(Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                -2,
+                USER_ID_1)).isEqualTo(1);
+
+        // Set default to unset (-1).
+        mBinderService.setPersonalContextModeEnabledDefault(mMetadataUser1, -1);
+        assertThat(Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                -2,
+                USER_ID_1)).isEqualTo(-2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
+    public void testSetPersonalContextModeEnabledDefault_noPermission_throwsSecurityException() {
+        mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+
+        assertThrows(
+                SecurityException.class,
+                () -> mBinderService.setPersonalContextModeEnabledDefault(mMetadataUser1, 1));
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testPublishTriggeringHint_permissionDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);

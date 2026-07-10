@@ -53,6 +53,8 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +92,8 @@ constructor(
     @Main private val sharedPreferences: SharedPreferences,
     private val bluetoothDialogDelegateFactory: BluetoothTileDialogDelegate.Factory,
     private val bluetoothDetailsContentManagerFactory: BluetoothDetailsContentManager.Factory,
+    private val headlessSystemUserMode: HeadlessSystemUserMode,
+    private val selectedUserInteractor: SelectedUserInteractor,
 ) {
 
     var title by mutableStateOf("")
@@ -223,12 +227,15 @@ constructor(
             combine(deviceItemInteractor.deviceItemUpdate, deviceItemInteractor.showSeeAllUpdate) {
                     deviceItem,
                     showSeeAll ->
+                    val isHeadlessSystemUser = isHeadlessSystemUser()
                     detailsUIState.shouldAnimateProgressBar.value = false
                     detailsUIState.deviceItem.value =
                         DeviceItem(
-                            deviceItem,
-                            showSeeAll,
-                            showPairNewDevice = bluetoothStateInteractor.isBluetoothEnabled(),
+                            if (isHeadlessSystemUser) emptyList() else deviceItem,
+                            showSeeAll = showSeeAll && !isHeadlessSystemUser,
+                            showPairNewDevice =
+                                bluetoothStateInteractor.isBluetoothEnabled() &&
+                                    !isHeadlessSystemUser,
                         )
                 }
                 .launchIn(this)
@@ -271,11 +278,15 @@ constructor(
                             when (it) {
                                 is AudioSharingButtonState.Visible -> {
                                     detailsUIState.audioSharingButton.value =
-                                        AudioSharingButton(
-                                            VISIBLE,
-                                            context.getString(it.resId),
-                                            it.isActive,
-                                        )
+                                        if (isHeadlessSystemUser()) {
+                                            AudioSharingButton(GONE, label = null, isActive = false)
+                                        } else {
+                                            AudioSharingButton(
+                                                VISIBLE,
+                                                context.getString(it.resId),
+                                                it.isActive,
+                                            )
+                                        }
                                 }
                                 is AudioSharingButtonState.Gone -> {
                                     detailsUIState.audioSharingButton.value =
@@ -406,6 +417,18 @@ constructor(
     private fun cancelJob() {
         job?.cancel()
         job = null
+    }
+
+    /**
+     * Returns `true` only when the device is in Headless System User Mode (HSUM) and the current
+     * foreground user is `USER_SYSTEM` (i.e., when on the Sign In / Headless System User screen
+     * where no user is logged in). Once a regular user or guest signs in (`userId > 0`), this
+     * returns `false`.
+     */
+    private suspend fun isHeadlessSystemUser(): Boolean {
+        return headlessSystemUserMode.isHeadlessSystemUser(
+            selectedUserInteractor.getSelectedUserId()
+        )
     }
 
     companion object {

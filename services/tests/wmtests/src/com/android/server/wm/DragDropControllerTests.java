@@ -42,12 +42,14 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -85,6 +87,7 @@ import androidx.test.filters.SmallTest;
 import com.android.server.LocalServices;
 import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.pm.UserManagerInternal;
+import com.android.testing.wm.util.StubTransaction;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -99,6 +102,7 @@ import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Tests for the {@link DragDropController} class.
@@ -259,6 +263,21 @@ public class DragDropControllerTests extends WindowTestsBase {
     @Test
     public void testDragFlow() {
         doDragAndDrop(0, ClipData.newPlainText("label", "Test"), 0, 0);
+    }
+
+    @Test
+    public void testShowInputSurface_noTrustedOverlay() {
+        final Supplier<SurfaceControl.Transaction> orgFactory = mWm.mTransactionFactory;
+        try {
+            final SurfaceControl.Transaction dragInputTx = spy(new StubTransaction());
+            mWm.mTransactionFactory = () -> dragInputTx;
+            startDrag(0, 0, View.DRAG_FLAG_GLOBAL, ClipData.newPlainText("label", "text"), (s) -> {
+                verify(dragInputTx, never()).setTrustedOverlay(any(), anyBoolean());
+                verify(dragInputTx, never()).setTrustedOverlay(any(), anyInt());
+            });
+        } finally {
+            mWm.mTransactionFactory = orgFactory;
+        }
     }
 
     @Test

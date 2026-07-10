@@ -171,7 +171,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -4867,83 +4866,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
     }
 
     int runMemoryLimiter(PrintWriter pw) {
-        try {
-            String cmd = getNextArgRequired();
-            MemoryLimiter limiter = mInternal.getMemoryLimiter();
-            switch (cmd) {
-                case "ignore" -> {
-                    String uidString = getNextArgRequired();
-                    if (Objects.equals(uidString, "none")) {
-                        limiter.ignoreUid(MemoryLimiter.ALL_UIDS, false);
-                    } else if (Objects.equals(uidString, "all")) {
-                        limiter.ignoreUid(MemoryLimiter.ALL_UIDS, true);
-                    } else {
-                        try {
-                            limiter.ignoreUid(Integer.valueOf(uidString), true);
-                        } catch (NumberFormatException e) {
-                            getErrPrintWriter().println("Invalid UID: \"" + uidString + "\"");
-                            return -1;
-                        }
-                    }
-                }
-
-                case "manual" -> {
-                    String pidStr = getNextArgRequired();
-                    String limitStr = getNextArgRequired();
-                    int pid;
-                    try {
-                        pid = Integer.parseInt(pidStr);
-                    } catch (NumberFormatException e) {
-                        getErrPrintWriter().println("Invalid PID: \"" + pidStr + "\"");
-                        return -1;
-                    }
-                    long limitMb;
-                    if ("none".equals(limitStr)) {
-                        limitMb = MemoryLimiter.LIMIT_IS_IGNORED;
-                    } else if ("max".equals(limitStr)) {
-                        limitMb = MemoryLimiter.LIMIT_IS_DISABLED;
-                    } else {
-                        try {
-                            limitMb = Long.parseLong(limitStr);
-                        } catch (NumberFormatException e) {
-                            getErrPrintWriter().println("Invalid limit: \"" + limitStr + "\"");
-                            return -1;
-                        }
-                    }
-
-                    synchronized (mInternal.mPidsSelfLocked) {
-                        ProcessRecord app = mInternal.mPidsSelfLocked.get(pid);
-                        if (app != null) {
-                            try {
-                                app.mMemoryLimiter.setManualLimit(limitMb);
-                            } catch (IllegalArgumentException e) {
-                                getErrPrintWriter().println("Error: invalid limit: " + e);
-                            }
-                        } else {
-                            getErrPrintWriter().println("Process not found for pid " + pid);
-                            return -1;
-                        }
-                    }
-                }
-
-                case "status" -> {
-                    limiter.dump(pw);
-                }
-
-                case "help" -> {
-                    showMemoryLimiterHelp(pw);
-                }
-
-                default -> {
-                    getErrPrintWriter().println("Error: unknown sub-command \"" + cmd + "\"");
-                    return -1;
-                }
-            }
-        } catch (IllegalArgumentException e) {
-            getErrPrintWriter().println("Error: " + e.getMessage());
-            return -1;
-        }
-        return 0;
+        return mInternal.getMemoryLimiter().shellCommand(this);
     }
 
     @NeverCompile
@@ -4964,16 +4887,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
     }
 
     private static void showMemoryLimiterHelp(PrintWriter pw) {
-        pw.println("  memory-limiter <SUBCOMMAND>");
-        pw.println("      status: report the status of the limiter.");
-        pw.println("      ignore <UID|none|all>: do not configure limits for the UID.");
-        pw.println("          none: resume normal operation for all UIDs.");
-        pw.println("          all: ignore all processes (disable limiting globally).");
-        pw.println("      manual <PID> <MB|max|none>: set a manual memory limit"
-                + " for a process.");
-        pw.println("          MB: absolute memory limit in megabytes.");
-        pw.println("          max: set the limit to \"unlimited\".");
-        pw.println("          none: remove the manual limit override.");
+        MemoryLimiter.showHelp(pw);
     }
 
     private static void showSecureLayerNotificationHelp(PrintWriter pw) {

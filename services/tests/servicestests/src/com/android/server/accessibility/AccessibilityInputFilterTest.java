@@ -60,6 +60,8 @@ import android.hardware.input.InputManagerGlobal;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.os.test.TestLooper;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -698,5 +700,65 @@ public class AccessibilityInputFilterTest {
             next = next.getNext();
         }
         return null;
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_ORPHANED_EVENTS_BYPASSING_FILTER)
+    public void testStrippedFlagPassToUser_withActiveTouch_doesNotBypassFilter() {
+        AccessibilityInputFilter spyFilter = spy(mA11yInputFilter);
+        doNothing().when(spyFilter).sendInputEvent(any(), anyInt());
+        spyFilter.onInstalled();
+        spyFilter.setUserAndEnabledFeatures(0, FLAG_FEATURE_TOUCH_EXPLORATION);
+
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent downEvent = MotionEvent.obtain(downTime, downTime,
+                MotionEvent.ACTION_DOWN, 100, 100, 0);
+        downEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        downEvent.setDisplayId(DEFAULT_DISPLAY);
+        spyFilter.onInputEvent(downEvent, FLAG_PASS_TO_USER);
+
+        // Verify that down event was consumed by TouchExplorer (not sent to user)
+        verify(spyFilter, never()).sendInputEvent(downEvent, FLAG_PASS_TO_USER);
+
+        // Send ACTION_MOVE with policyFlags = 0 (FLAG_PASS_TO_USER stripped)
+        MotionEvent moveEvent = MotionEvent.obtain(downTime, downTime + 10,
+                MotionEvent.ACTION_MOVE, 100, 100, 0);
+        moveEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        moveEvent.setDisplayId(DEFAULT_DISPLAY);
+        spyFilter.onInputEvent(moveEvent, 0);
+
+        // Verify that move event did NOT bypass the filter
+        verify(spyFilter, never()).sendInputEvent(moveEvent, 0);
+
+        downEvent.recycle();
+        moveEvent.recycle();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_ORPHANED_EVENTS_BYPASSING_FILTER)
+    public void testStrippedFlagPassToUser_withActiveTouch_bypassesFilter_whenFlagDisabled() {
+        AccessibilityInputFilter spyFilter = spy(mA11yInputFilter);
+        doNothing().when(spyFilter).sendInputEvent(any(), anyInt());
+        spyFilter.onInstalled();
+        spyFilter.setUserAndEnabledFeatures(0, FLAG_FEATURE_TOUCH_EXPLORATION);
+
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent downEvent = MotionEvent.obtain(downTime, downTime,
+                MotionEvent.ACTION_DOWN, 100, 100, 0);
+        downEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        downEvent.setDisplayId(DEFAULT_DISPLAY);
+        spyFilter.onInputEvent(downEvent, FLAG_PASS_TO_USER);
+
+        MotionEvent moveEvent = MotionEvent.obtain(downTime, downTime + 10,
+                MotionEvent.ACTION_MOVE, 100, 100, 0);
+        moveEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        moveEvent.setDisplayId(DEFAULT_DISPLAY);
+        spyFilter.onInputEvent(moveEvent, 0);
+
+        // Verify that move event BYPASSED the filter
+        verify(spyFilter).sendInputEvent(moveEvent, 0);
+
+        downEvent.recycle();
+        moveEvent.recycle();
     }
 }

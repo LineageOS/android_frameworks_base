@@ -39,16 +39,14 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 
 val NULL_SURFACE = SurfaceControl()
 
-/**
- * A container in the ContainerHierarchy.
- */
+/** A container in the ContainerHierarchy. */
 open class Container(
     // A stable, unique identifier for this container in the hierarchy
     val token: WindowContainerToken = WindowContainerToken.createProxy(":container"),
     // Properties associated with this container (can be overridden for specific container types)
     val props: ContainerProperties = ContainerProperties(),
     // Overridden debug name for this container
-    name: String? = null
+    name: String? = null,
 ) {
     // A debug name for this container
     var name = "${name ?: props.getTypeName()} ${tokenToString(token)}"
@@ -123,8 +121,8 @@ open class Container(
     var isTemporaryAnimatingContainer = false
 
     /**
-     * Reorders a child of the container to the top or bottom of the list, accounting for whether
-     * it is always-on-top or not. This also reorders ancestors accordingly as well.
+     * Reorders a child of the container to the top or bottom of the list, accounting for whether it
+     * is always-on-top or not. This also reorders ancestors accordingly as well.
      */
     fun reorderChild(child: Container, toTop: Boolean) {
         if (child.parent != this) {
@@ -166,7 +164,7 @@ open class Container(
                 "Moving %s (alwaysOnTop=%b) to index %d",
                 child.name,
                 child.props.alwaysOnTop,
-                curChildIndex
+                curChildIndex,
             )
         }
         // Reorder ancestors
@@ -181,10 +179,7 @@ open class Container(
      * This is always called from top-down hierarchical order (ie. for a transition including
      * changes for both parents and children, the parents will be updated before the children).
      */
-    fun updateFromWindowChange(
-        root: Container,
-        change: TransitionInfo.Change,
-    ) {
+    fun updateFromWindowChange(root: Container, change: TransitionInfo.Change) {
         val wasAlwaysOnTop = props.alwaysOnTop
         props.updateFromWindowChange(change)
 
@@ -194,10 +189,12 @@ open class Container(
             HierarchyUtils.resolveParentForContainer(root, this, change.parent, change.endDisplayId)
 
         // Update the position of the child in the parent given the change
-        val moveToFront = (change.mode == WindowManager.TRANSIT_TO_FRONT)
-                || (change.flags and TransitionInfo.FLAG_MOVED_TO_TOP) != 0
+        val moveToFront =
+            (change.mode == WindowManager.TRANSIT_TO_FRONT) ||
+                (change.flags and TransitionInfo.FLAG_MOVED_TO_TOP) != 0
                 // The transitions that affect always-on-top are not always OPEN or TO_TOP/FRONT
-                || (!wasAlwaysOnTop && props.alwaysOnTop)
+                ||
+                (!wasAlwaysOnTop && props.alwaysOnTop)
         val moveToBack = (change.mode == WindowManager.TRANSIT_TO_BACK)
         if (parent != null && (moveToFront || moveToBack)) {
             // Only reorder the child in the parent if necessary
@@ -237,6 +234,23 @@ open class Container(
         // No-op
     }
 
+    /**
+     * Returns the first [Container] that passes the predicate using a BFS search, `null` otherwise.
+     */
+    fun findContainer(predicate: (Container) -> Boolean): Container? {
+        var index = 0
+        val containers = mutableListOf(this)
+        while (index < containers.size) {
+            val candidate = containers[index]
+            if (predicate(candidate)) {
+                return candidate
+            }
+            containers.addAll(candidate.children)
+            index++
+        }
+        return null
+    }
+
     override fun toString(): String {
         return name
     }
@@ -245,37 +259,59 @@ open class Container(
     // Convenience methods
     //
 
-    /**
-     * Convenience method to return a typed subclass of the container's properties.
-     */
+    /** Convenience method to return a typed subclass of the container's properties. */
     inline fun <reified T : ContainerProperties> props(): T {
         return props as T
     }
 
     /** Returns whether this is a root container. */
     fun isRoot() = props is RootContainerProperties
+
     /** Returns root props. */
     fun rootProps() = props as RootContainerProperties
+
     /** Returns whether this is a display container. */
     fun isDisplay() = props is DisplayContainerProperties
+
     /** Returns display props. */
     fun displayProps() = props as DisplayContainerProperties
+
     /** Returns whether this is a display area container. */
     fun isDisplayArea() = props is DisplayAreaContainerProperties
+
     /** Returns display area props. */
     fun displayAreaProps() = props as DisplayAreaContainerProperties
+
     /** Returns whether this is a task container. */
     fun isTask() = props is TaskContainerProperties
+
     /** Returns task props. */
     fun taskProps() = props as TaskContainerProperties
+
     /** Returns whether this is an activity container. */
     fun isActivity() = props is ActivityContainerProperties
+
     /** Returns activity props. */
     fun activityProps() = props as ActivityContainerProperties
+
     /** Returns whether this is a wallpaper container. */
     fun isWallpaper() = props is WallpaperContainerProperties
+
     /** Returns wallpaper props. */
     fun wallpaperProps() = props as WallpaperContainerProperties
+
     /** Returns whether this is a view overlay container. */
     fun isViewOverlay() = this is ViewOverlayContainer
+
+    companion object {
+        fun byToken(token: WindowContainerToken): (Container) -> Boolean {
+            return { container -> container.token == token }
+        }
+
+        fun byDisplayId(displayId: Int): (Container) -> Boolean {
+            return { container ->
+                container.isDisplay() && container.displayProps().displayId == displayId
+            }
+        }
+    }
 }

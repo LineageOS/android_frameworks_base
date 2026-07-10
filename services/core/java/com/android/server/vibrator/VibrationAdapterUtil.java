@@ -21,6 +21,7 @@ import android.os.VibrationEffect;
 import android.os.vibrator.BasicPwleSegment;
 import android.os.vibrator.Flags;
 import android.os.vibrator.StepSegment;
+import android.os.VibratorInfo;
 import android.util.MathUtils;
 
 import java.util.ArrayList;
@@ -322,5 +323,9 @@ final class VibrationAdapterUtil {
             maxControlPointDuration = FALLBACK_MAX_ENVELOPE_CONTROL_POINT_DURATION_MILLIS;
         }
         return (long) maxEnvelopeSize * maxControlPointDuration;
+    }
+
+    static boolean isPWLESupported(VibratorInfo info) {
+        return info.areEnvelopeEffectsSupported() && !info.getFrequencyProfile().isEmpty();
     }
 }

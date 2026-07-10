@@ -82,6 +82,7 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.Pair;
@@ -1996,5 +1997,110 @@ public class RootWindowContainerTests extends WindowTestsBase {
                 captor.getValue();
         assertNotNull(overrides);
         assertEquals(0, overrides.size());
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testStartHomeOnDisplay_keyguardShowing_flagEnabled_secondaryNotOnTop() {
+        final TestDisplayContent secondDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500).setSystemDecorations(true).build();
+
+        // Keyguard is showing on default display.
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(true).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        // Home activity starts on secondary display
+        final ActivityInfo aInfoSecondary = getFakeHomeActivityInfo(false /* primaryHome*/);
+        doReturn(aInfoSecondary).when(mRootWindowContainer).resolveHomeActivity(anyInt(), any());
+
+        doReturn(true)
+                .when(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        anyInt(), anyString(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+
+        mRootWindowContainer.startHomeOnDisplay(0 /* userId */, "test", secondDisplay.mDisplayId);
+
+        // Verify that onTop == false was passed to startHomeOnTaskDisplayArea because it should not
+        // be on top of the display showing keyguard.
+        final TaskDisplayArea expectedTda = secondDisplay.getDefaultTaskDisplayArea();
+        verify(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        eq(0),
+                        anyString(),
+                        eq(expectedTda),
+                        anyBoolean(),
+                        anyBoolean(),
+                        eq(false) /* onTop */);
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testStartHomeOnDisplay_keyguardNotShowing_flagEnabled_secondaryOnTop() {
+        final TestDisplayContent secondDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500).setSystemDecorations(true).build();
+
+        // Keyguard is NOT showing on default display.
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(false).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        // Home activity starts on secondary display
+        final ActivityInfo aInfoSecondary = getFakeHomeActivityInfo(false /* primaryHome*/);
+        doReturn(aInfoSecondary).when(mRootWindowContainer).resolveHomeActivity(anyInt(), any());
+
+        doReturn(true)
+                .when(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        anyInt(), anyString(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+
+        mRootWindowContainer.startHomeOnDisplay(0 /* userId */, "test", secondDisplay.mDisplayId);
+
+        // Verify that onTop == true was passed to startHomeOnTaskDisplayArea because it is the
+        // newest home activity launch.
+        final TaskDisplayArea expectedTda = secondDisplay.getDefaultTaskDisplayArea();
+        verify(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        eq(0),
+                        anyString(),
+                        eq(expectedTda),
+                        anyBoolean(),
+                        anyBoolean(),
+                        eq(true) /* onTop */);
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP)
+    public void testStartHomeOnDisplay_keyguardShowing_flagDisabled_secondaryOnTop() {
+        final TestDisplayContent secondDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500).setSystemDecorations(true).build();
+
+        // Keyguard is showing on default display.
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(true).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        // Home activity starts on secondary display
+        final ActivityInfo aInfoSecondary = getFakeHomeActivityInfo(false /* primaryHome*/);
+        doReturn(aInfoSecondary).when(mRootWindowContainer).resolveHomeActivity(anyInt(), any());
+
+        doReturn(true)
+                .when(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        anyInt(), anyString(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+
+        mRootWindowContainer.startHomeOnDisplay(0 /* userId */, "test", secondDisplay.mDisplayId);
+
+        // Verify that onTop == true was passed to startHomeOnTaskDisplayArea even though keyguard
+        // is being shown - this is legacy behavior without FLAG_KEYGUARD_DEFAULT_DISPLAY_ON_TOP.
+        final TaskDisplayArea expectedTda = secondDisplay.getDefaultTaskDisplayArea();
+        verify(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        eq(0),
+                        anyString(),
+                        eq(expectedTda),
+                        anyBoolean(),
+                        anyBoolean(),
+                        eq(true) /* onTop */);
     }
 }

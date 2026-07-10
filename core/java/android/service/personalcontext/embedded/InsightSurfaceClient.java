@@ -207,26 +207,29 @@ public class InsightSurfaceClient implements AutoCloseable {
                         Log.d(TAG, "onSurfaceReleased [" + surfacePackage + "]");
                     }
                     executeWithCallbacks(clientCallback -> {
-                        if (mSession != null) {
-                            final SurfaceControl activeSurface =
-                                    mSession.getSurfacePackage().getSurfaceControl();
-                            final SurfaceControl releasedSurface =
-                                    surfacePackage.getSurfaceControl();
-                            if (activeSurface != null && releasedSurface != null) {
-                                Preconditions.checkState(
-                                        activeSurface.isSameSurface(releasedSurface));
-                            } else {
-                                if (DEBUG) {
-                                    Log.d(TAG, "onSurfaceReleased: skipping surface check "
-                                            + "due to null SurfaceControl (active: "
-                                            + activeSurface + ", released: "
-                                            + releasedSurface + ")");
-                                }
-                            }
-                            clientCallback.onSessionDestroyed(mSession);
-                            mSession.close();
-                            mSession = null;
+                        if (mSession == null) {
+                            Log.w(TAG, "onSurfaceReleased: mSession is null");
+                            return;
                         }
+
+                        final SurfaceControlViewHost.SurfacePackage activePackage =
+                                mSession.getSurfacePackage();
+                        final SurfaceControl activeSurface = activePackage != null
+                                ? activePackage.getSurfaceControl() : null;
+                        final SurfaceControl releasedSurface = surfacePackage != null
+                                ? surfacePackage.getSurfaceControl() : null;
+                        if (activeSurface != null && releasedSurface != null) {
+                            Preconditions.checkState(
+                                    activeSurface.isSameSurface(releasedSurface));
+                        } else {
+                            Log.w(TAG, "onSurfaceReleased: skipping surface check "
+                                    + "due to null SurfaceControl (active: "
+                                    + activeSurface + ", released: "
+                                    + releasedSurface + ")");
+                        }
+                        clientCallback.onSessionDestroyed(mSession);
+                        mSession.close();
+                        mSession = null;
                     });
                 }
 
@@ -239,21 +242,25 @@ public class InsightSurfaceClient implements AutoCloseable {
                         if (mSession == null) {
                             // The session was released before the update arrived.
                             // TODO(b/497854105): Root-cause and fix the underlying issue.
-                            Log.e(TAG, "mSession null in onSurfaceUpdated");
+                            Log.e(TAG, "onSurfaceUpdated: mSession is null");
                             return;
                         }
 
-                        final SurfaceControl activeSurface =
-                                mSession.getSurfacePackage().getSurfaceControl();
-                        final SurfaceControl updatedSurface =
-                                surfacePackage.getSurfaceControl();
+                        final SurfaceControlViewHost.SurfacePackage activePackage =
+                                mSession.getSurfacePackage();
+                        if (activePackage == null) {
+                            Log.w(TAG, "onSurfaceUpdated: mSession's SurfacePackage is null");
+                            return;
+                        }
+
+                        final SurfaceControl activeSurface = activePackage.getSurfaceControl();
+                        final SurfaceControl updatedSurface = surfacePackage != null
+                                ? surfacePackage.getSurfaceControl() : null;
                         if (activeSurface == null || updatedSurface == null) {
-                            if (DEBUG) {
-                                Log.d(TAG, "onSurfaceUpdated: skipping update, "
-                                        + "surfaceControl is null (active: "
-                                        + activeSurface + ", updated: "
-                                        + updatedSurface + ")");
-                            }
+                            Log.w(TAG, "onSurfaceUpdated: skipping update, "
+                                    + "surfaceControl is null (active: "
+                                    + activeSurface + ", updated: "
+                                    + updatedSurface + ")");
                             return;
                         }
 

@@ -78,7 +78,7 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.DragEventListener
-import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge
 import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge.NONE
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import java.util.function.Supplier
@@ -166,7 +166,7 @@ class DesktopTilingWindowDecoration(
     private var isResizing = false
     @VisibleForTesting var isLaunchInProgress = false
     private var hiddenByOverviewAnimation = false
-    private var hiddenByMinimize = false
+    @VisibleForTesting var hiddenByMinimize = false
     private lateinit var configuration: Configuration
     private var dividerWidth: Int = 0
 
@@ -335,24 +335,21 @@ class DesktopTilingWindowDecoration(
                     return
                 }
                 isTilingManagerInitialised = true
-                notifyScrimController(isVisible = true)
+                if (allTiledTasksVisible()) {
+                    notifyScrimController(isVisible = true)
+                } else {
+                    if (Flags.restoreTilingOnUnminimize()) hiddenByMinimize = true
+                }
 
                 focusTransitionObserver.setLocalFocusTransitionListener(this, mainExecutor)
             }
             leftTaskResizingHelper?.initIfNeeded()
             rightTaskResizingHelper?.initIfNeeded()
-            leftTaskResizingHelper
-                ?.windowDecoration
-                ?.updateDisabledResizingEdge(
-                    DragResizeWindowGeometry.DisabledEdge.RIGHT,
-                    /* shouldDelayUpdate = */ false,
-                )
-            rightTaskResizingHelper
-                ?.windowDecoration
-                ?.updateDisabledResizingEdge(
-                    DragResizeWindowGeometry.DisabledEdge.LEFT,
-                    /* shouldDelayUpdate = */ false,
-                )
+            if (Flags.restoreTilingOnUnminimize()) {
+                setUpResizingEdges()
+            } else {
+                disableResizingEdges()
+            }
         } else if (firstTiledApp) {
             shellTaskOrganizer.addTaskVanishedListener(this)
             displayController.addDisplayWindowListener(this)
@@ -386,7 +383,7 @@ class DesktopTilingWindowDecoration(
             }
         // a leash to present the divider on top of, without re-parenting.
         val relativeLeash = leftTaskResizingHelper?.windowDecoration?.taskSurface ?: return null
-        tilingManager?.generateViewHost(relativeLeash)
+        tilingManager?.generateViewHost(relativeLeash, showDivider = !hiddenByMinimize)
         return tilingManager
     }
 
@@ -589,9 +586,12 @@ class DesktopTilingWindowDecoration(
                         )
                     isMinimized(change.mode, info.type) -> {
                         if (Flags.restoreTilingOnUnminimize()) {
-                            if (isTilingRefocused(taskInfo.taskId)) {
-                                hiddenByMinimize = true
-                                hideDividerBar()
+                            when (taskInfo.taskId) {
+                                leftTaskResizingHelper?.taskInfo?.taskId ->
+                                    handleMinimize(rightTaskResizingHelper)
+
+                                rightTaskResizingHelper?.taskInfo?.taskId ->
+                                    handleMinimize(leftTaskResizingHelper)
                             }
                         } else {
                             removeTaskIfTiled(
@@ -897,7 +897,7 @@ class DesktopTilingWindowDecoration(
             return
         }
 
-        appResizingHelper.windowDecoration.updateDisabledResizingEdge(NONE, shouldDelayUpdate)
+        appResizingHelper.enableAllResizingEdges(shouldDelayUpdate)
         appResizingHelper.hideVeil()
         if (appResizingHelper.newBounds != appResizingHelper.bounds) {
             val wct = WindowContainerTransaction()
@@ -945,7 +945,7 @@ class DesktopTilingWindowDecoration(
         if (appResizingHelper == null) return
         if (!taskVanished) {
             appResizingHelper.windowDecoration.removeDragResizeListener(this)
-            appResizingHelper.windowDecoration.updateDisabledResizingEdge(NONE, shouldDelayUpdate)
+            appResizingHelper.enableAllResizingEdges(shouldDelayUpdate)
         }
         appResizingHelper.dispose()
     }
@@ -1029,6 +1029,7 @@ class DesktopTilingWindowDecoration(
     }
 
     fun showDividerBar(isTilingVisibleAfterRecents: Boolean) {
+        disableResizingEdges()
         val manager = desktopTilingDividerWindowManager ?: return
         manager.showDividerBar(isTilingVisibleAfterRecents)
         notifyScrimController(isVisible = true)
@@ -1124,25 +1125,30 @@ class DesktopTilingWindowDecoration(
         return when (position) {
             SnapPosition.LEFT -> {
                 val rightBound =
-                    if (rightTiledTask == null) {
-                        stableBounds.left + destinationWidth - dividerWidth / 2
-                    } else {
-                        rightTiledTask.bounds.left - dividerWidth
+                    when {
+                        leftTiledTask?.isVisible() == true -> leftTiledTask.bounds.right
+                        rightTiledTask?.isVisible() == true ->
+                            rightTiledTask.bounds.left - dividerWidth
+                        else -> stableBounds.left + destinationWidth - dividerWidth / 2
                     }
                 Rect(stableBounds.left, stableBounds.top, rightBound, stableBounds.bottom)
             }
 
             SnapPosition.RIGHT -> {
                 val leftBound =
-                    if (leftTiledTask == null) {
-                        stableBounds.right - destinationWidth + dividerWidth / 2
-                    } else {
-                        leftTiledTask.bounds.right + dividerWidth
+                    when {
+                        rightTiledTask?.isVisible() == true -> rightTiledTask.bounds.left
+                        leftTiledTask?.isVisible() == true ->
+                            leftTiledTask.bounds.right + dividerWidth
+                        else -> stableBounds.right - destinationWidth + dividerWidth / 2
                     }
                 Rect(leftBound, stableBounds.top, stableBounds.right, stableBounds.bottom)
             }
         }
     }
+
+    private fun AppResizingHelper?.isVisible(): Boolean =
+        this?.let { desktopUserRepositories.current.isVisibleTask(taskInfo.taskId) } ?: false
 
     private fun inflateDividerBounds(displayLayout: DisplayLayout): Rect {
         val stableBounds = Rect()
@@ -1182,6 +1188,44 @@ class DesktopTilingWindowDecoration(
         leftTaskResizingHelper?.bounds?.set(newStableBounds)
         leftTaskResizingHelper?.bounds?.right = newDividerBounds.left
         rightTaskResizingHelper?.bounds?.left = newDividerBounds.right
+    }
+
+    private fun AppResizingHelper?.enableAllResizingEdges(shouldDelayUpdate: Boolean = false) {
+        this?.windowDecoration?.updateDisabledResizingEdge(NONE, shouldDelayUpdate)
+    }
+
+    private fun handleMinimize(resizingHelper: AppResizingHelper?) {
+        hiddenByMinimize = true
+        hideDividerBar()
+        resizingHelper.enableAllResizingEdges()
+    }
+
+    private fun setUpResizingEdges() {
+        val isLeftTiledTaskVisible =
+            leftTaskResizingHelper?.taskInfo?.let {
+                desktopUserRepositories.current.isVisibleTask(it.taskId)
+            } ?: false
+        val isRightTiledTaskVisible =
+            rightTaskResizingHelper?.taskInfo?.let {
+                desktopUserRepositories.current.isVisibleTask(it.taskId)
+            } ?: false
+
+        when {
+            isLeftTiledTaskVisible && !isRightTiledTaskVisible ->
+                leftTaskResizingHelper.enableAllResizingEdges()
+            isRightTiledTaskVisible && !isLeftTiledTaskVisible ->
+                rightTaskResizingHelper.enableAllResizingEdges()
+            isLeftTiledTaskVisible && isRightTiledTaskVisible -> disableResizingEdges()
+        }
+    }
+
+    private fun disableResizingEdges() {
+        leftTaskResizingHelper
+            ?.windowDecoration
+            ?.updateDisabledResizingEdge(DisabledEdge.RIGHT, shouldDelayUpdate = false)
+        rightTaskResizingHelper
+            ?.windowDecoration
+            ?.updateDisabledResizingEdge(DisabledEdge.LEFT, shouldDelayUpdate = false)
     }
 
     private fun tearDownTiling() {

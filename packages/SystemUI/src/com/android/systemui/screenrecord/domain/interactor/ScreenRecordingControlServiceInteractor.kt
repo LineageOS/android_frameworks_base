@@ -17,15 +17,31 @@
 package com.android.systemui.screenrecord.domain.interactor
 
 import android.media.projection.StopReason
+import com.android.app.tracing.coroutines.launchInTraced
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiSource
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiState
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
 import com.android.systemui.screencapture.record.control.ICallback
 import com.android.systemui.screencapture.record.control.shared.model.RecordingTarget
 import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
+import com.android.systemui.screencapture.record.control.shared.model.Status
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion
+import com.android.systemui.screencapture.record.shared.ScreenRecordingLogger
 import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
+import com.android.systemui.screenrecord.shared.model.ScreenRecording
+import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
+import com.android.systemui.util.kotlin.pairwiseBy
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withContext
 
 /**
  * This interactor handles communication between screen recording controlling api and the System UI.
@@ -36,11 +52,20 @@ import javax.inject.Inject
 class ScreenRecordingControlServiceInteractor
 @Inject
 constructor(
+    @param:Background private val bgCoroutineContext: CoroutineContext,
     private val screenRecordingServiceRepository: ScreenRecordingServiceRepository,
     private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
+    private val screenRecordingLogger: ScreenRecordingLogger,
 ) {
 
-    fun showScreenRecordingUi(parameters: RecordingUiParameters?, callback: ICallback?) {
+    suspend fun showScreenRecordingUi(
+        parameters: RecordingUiParameters?,
+        callback: ICallback?,
+    ): Unit = coroutineScope {
+        if (screenRecordingServiceRepository.status.value.isRecording) {
+            callback?.notifyStatusChange(Status.Cancelled)
+            return@coroutineScope
+        }
         screenCaptureUiInteractor.show(
             parameters =
                 ScreenCaptureUiParameters.Record(
@@ -53,10 +78,67 @@ constructor(
                 ),
             source = ScreenCaptureUiSource.API,
         )
+        if (callback != null) {
+            observeRecordingStateChanges(this, callback)
+            observingUiStateChanges(this, callback)
+        }
     }
 
     fun stopScreenRecording() {
         screenRecordingServiceRepository.stopRecording(StopReason.STOP_HOST_APP)
+    }
+
+    private fun observeRecordingStateChanges(scope: CoroutineScope, callback: ICallback) {
+        screenRecordingServiceRepository.status
+            .onEach {
+                if (it is ScreenRecordingStatus.Started) {
+                    callback.notifyStatusChange(Status.Started)
+                }
+            }
+            .launchInTraced(
+                spanName = "ScreenRecordingControlServiceInteractor#status",
+                scope = scope,
+            )
+        screenRecordingServiceRepository.screenRecordings
+            .onEach { screenRecording ->
+                callback.notifyStatusChange(screenRecording.apiStatus)
+                if (
+                    screenRecording is ScreenRecording.Saved ||
+                        screenRecording is ScreenRecording.NotSaved
+                ) {
+                    scope.cancel()
+                }
+            }
+            .launchInTraced(
+                spanName = "ScreenRecordingControlServiceInteractor#screenRecordings",
+                scope = scope,
+            )
+    }
+
+    private fun observingUiStateChanges(scope: CoroutineScope, callback: ICallback) {
+        screenCaptureUiInteractor
+            .uiState(ScreenCaptureType.RECORD)
+            .pairwiseBy { old, new ->
+                old is ScreenCaptureUiState.Visible && new is ScreenCaptureUiState.Invisible
+            }
+            .map { changedToInvisible ->
+                val recordingCancelled =
+                    changedToInvisible && !screenRecordingServiceRepository.status.value.isRecording
+                if (recordingCancelled) {
+                    callback.notifyStatusChange(Status.Cancelled)
+                    scope.cancel()
+                }
+                recordingCancelled
+            }
+            .launchInTraced(
+                spanName = "ScreenRecordingControlServiceInteractor#uiState",
+                scope = scope,
+            )
+    }
+
+    private suspend fun ICallback.notifyStatusChange(status: Status) {
+        withContext(bgCoroutineContext) { onStatusChanged(status) }
+        screenRecordingLogger.apiCallbackStatusSent(status)
     }
 }
 

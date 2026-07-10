@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemService;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.media.PlaybackParams;
 import android.media.tv.AdBuffer;
@@ -601,6 +602,19 @@ public final class TvInteractiveAppManager {
             }
 
             @Override
+            public void onSetVideoBoundsSourceDisplay(
+                    Rect sourceBound, Rect displayBound, int seq) {
+                synchronized (mSessionCallbackRecordMap) {
+                    SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
+                    if (record == null) {
+                        Log.e(TAG, "Callback not found for seq " + seq);
+                        return;
+                    }
+                    record.postSetVideoBounds(sourceBound, displayBound);
+                }
+            }
+
+            @Override
             public void onAdRequest(AdRequest request, int seq) {
                 synchronized (mSessionCallbackRecordMap) {
                     SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
@@ -609,6 +623,18 @@ public final class TvInteractiveAppManager {
                         return;
                     }
                     record.postAdRequest(request);
+                }
+            }
+
+            @Override
+            public void onRequestCurrentVideoBoundsWithTarget(int target, int seq) {
+                synchronized (mSessionCallbackRecordMap) {
+                    SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
+                    if (record == null) {
+                        Log.e(TAG, "Callback not found for seq " + seq);
+                        return;
+                    }
+                    record.postRequestCurrentVideoBounds(target);
                 }
             }
 
@@ -1083,12 +1109,22 @@ public final class TvInteractiveAppManager {
             }
 
             @Override
-            public void onOperatorAppPackageStatus(String iAppServiceId,
+            public void onNotifyOperatorAppPackageStatus(String iAppServiceId,
                     OperatorAppServiceInfo opAppInfo, int status, Bundle extra) {
                 synchronized (mLock) {
                     for (TvInteractiveAppCallbackRecord record : mCallbackRecords) {
-                        record.postOperatorAppPackageStatus(iAppServiceId, opAppInfo,
+                        record.postNotifyOperatorAppPackageStatus(iAppServiceId, opAppInfo,
                                 status, extra);
+                    }
+                }
+            }
+
+            @Override
+            public void onSendOperatorAppIcon(String iAppServiceId,
+                    OperatorAppServiceInfo opAppInfo, Bitmap icon) {
+                synchronized (mLock) {
+                    for (TvInteractiveAppCallbackRecord record : mCallbackRecords) {
+                        record.postSendOperatorAppIcon(iAppServiceId, opAppInfo, icon);
                     }
                 }
             }
@@ -1188,10 +1224,22 @@ public final class TvInteractiveAppManager {
          * @param extra         The extra information.
          */
         @Hide
-        public void onOperatorAppPackageStatus(@NonNull String iAppServiceId,
+        public void onNotifyOperatorAppPackageStatus(@NonNull String iAppServiceId,
                 @NonNull OperatorAppServiceInfo opAppInfo,
                 @OperatorAppServiceInfo.OperatorAppPackageStatus int status,
                 @Nullable Bundle extra) {
+        }
+
+        /**
+         * Called when Operator App icon is sent.
+         *
+         * @param iAppServiceId The ID of the TV Interactive App service.
+         * @param opAppInfo     The information of the Operator App service.
+         * @param icon          The icon bitmap.
+         */
+        @Hide
+        public void onSendOperatorAppIcon(@NonNull String iAppServiceId,
+                @NonNull OperatorAppServiceInfo opAppInfo, @NonNull Bitmap icon) {
         }
     }
 
@@ -1255,14 +1303,29 @@ public final class TvInteractiveAppManager {
             });
         }
 
-        public void postOperatorAppPackageStatus(String iAppServiceId,
+        public void postNotifyOperatorAppPackageStatus(String iAppServiceId,
                 OperatorAppServiceInfo opAppInfo, int status, Bundle extra) {
             mExecutor.execute(new Runnable() {
                 @Override
                 public void run() {
                     if (mCallback instanceof OperatorAppCallback) {
-                        ((OperatorAppCallback) mCallback).onOperatorAppPackageStatus(
+                        ((OperatorAppCallback) mCallback).onNotifyOperatorAppPackageStatus(
                                 iAppServiceId, opAppInfo, status, extra);
+                    } else {
+                        Log.e(TAG, "mCallback is not instance of OperatorAppCallback");
+                    }
+                }
+            });
+        }
+
+        public void postSendOperatorAppIcon(String iAppServiceId,
+                OperatorAppServiceInfo opAppInfo, Bitmap icon) {
+            mExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    if (mCallback instanceof OperatorAppCallback) {
+                        ((OperatorAppCallback) mCallback).onSendOperatorAppIcon(
+                                iAppServiceId, opAppInfo, icon);
                     } else {
                         Log.e(TAG, "mCallback is not instance of OperatorAppCallback");
                     }
@@ -1492,6 +1555,23 @@ public final class TvInteractiveAppManager {
             @NonNull OperatorAppServiceInfo opAppInfo) {
         try {
             mService.requestOperatorAppPackageStatus(iAppServiceId, opAppInfo, mUserId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Requests Operator App icon.
+     *
+     * @param iAppServiceId The ID of the TV interactive app service.
+     * @param opAppInfo     The information of the Operator App service.
+     * @param extra         The extra bundle.
+     */
+    @Hide
+    public void requestOperatorAppIcon(@NonNull String iAppServiceId,
+            @NonNull OperatorAppServiceInfo opAppInfo, @Nullable Bundle extra) {
+        try {
+            mService.requestOperatorAppIcon(iAppServiceId, opAppInfo, extra, mUserId);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3035,6 +3115,24 @@ public final class TvInteractiveAppManager {
             });
         }
 
+        void postSetVideoBounds(Rect sourceBound, Rect displayBound) {
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    mSessionCallback.onSetVideoBounds(mSession, sourceBound, displayBound);
+                }
+            });
+        }
+
+        void postRequestCurrentVideoBounds(int target) {
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    mSessionCallback.onRequestCurrentVideoBounds(mSession, target);
+                }
+            });
+        }
+
         void postRequestCurrentVideoBounds() {
             mHandler.post(new Runnable() {
                 @Override
@@ -3488,11 +3586,42 @@ public final class TvInteractiveAppManager {
         }
 
         /**
-         * This is called when {@link TvInteractiveAppService.Session#setVideoBounds} is called.
+         * This is called when
+         * {@link TvInteractiveAppService.Session#setVideoBounds(Rect)} is
+         * called.
+         *
+         * @param session A {@link TvInteractiveAppManager.Session} associated with this
+         *                callback.
+         * @param rect    the video bounds.
+         */
+        public void onSetVideoBounds(@NonNull Session session, @NonNull Rect rect) {
+        }
+
+        /**
+         * This is called when
+         * {@link TvInteractiveAppService.Session#setVideoBounds(Rect, Rect)} is
+         * called.
+         *
+         * @param session A {@link TvInteractiveAppManager.Session} associated with this
+         *                callback.
+         * @param sourceBound the source bound of the video.
+         * @param displayBound the display bound of the video.
+         */
+        @Hide
+        public void onSetVideoBounds(@NonNull Session session, @NonNull Rect sourceBound,
+                @NonNull Rect displayBound) {
+        }
+
+        /**
+         * This is called when
+         * {@link TvInteractiveAppService.Session#requestCurrentVideoBounds(int)} is called.
          *
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
+         * @param target the target video bounds.
          */
-        public void onSetVideoBounds(Session session, Rect rect) {
+        @Hide
+        public void onRequestCurrentVideoBounds(
+                @NonNull Session session, @TvInteractiveAppService.VideoBoundTarget int target) {
         }
 
         /**

@@ -27,12 +27,17 @@ import static org.junit.Assert.assertThrows;
 import android.app.AppInteractionAttribution;
 import android.app.Notification;
 import android.app.PendingIntent;
+import android.companion.virtualdevice.flags.Flags;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Parcel;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -40,6 +45,9 @@ import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 public class ComputerControlSessionParamsTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final String SESSION_NAME = "ComputerControlSessionName";
     private static final String TARGET_PACKAGE_1 = "com.android.foo";
@@ -302,5 +310,65 @@ public class ComputerControlSessionParamsTest {
                 () ->
                         new ComputerControlSessionParams.NotificationParams.Builder(null,
                                 NOTIFICATION_ID));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_AUTHENTICATION)
+    public void build_withRemoteDeviceAuthToken_flagEnabled_version6_succeeds() {
+        byte[] payload = new byte[]{1, 2, 3};
+        ComputerControlSessionParams params =
+                new ComputerControlSessionParams.Builder()
+                        .setName(SESSION_NAME)
+                        .setTargetComputerControlVersion(6)
+                        .setTargetPackageNames(TARGET_PACKAGE_NAMES)
+                        .setPreviewIntent(PREVIEW_INTENT)
+                        .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
+                        .setNotificationParams(NOTIFICATION_PARAMS)
+                        .setRemoteDeviceAuthToken(payload)
+                        .build();
+
+        assertThat(params.getRemoteDeviceAuthToken()).isEqualTo(payload);
+
+        Parcel parcel = Parcel.obtain();
+        params.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        ComputerControlSessionParams recreatedParams =
+                ComputerControlSessionParams.CREATOR.createFromParcel(parcel);
+        assertThat(recreatedParams.getRemoteDeviceAuthToken()).isEqualTo(payload);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_AUTHENTICATION)
+    public void build_withRemoteDeviceAuthToken_flagEnabled_version5_throwsException() {
+        byte[] payload = new byte[]{1, 2, 3};
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ComputerControlSessionParams.Builder()
+                        .setName(SESSION_NAME)
+                        .setTargetComputerControlVersion(5)
+                        .setTargetPackageNames(TARGET_PACKAGE_NAMES)
+                        .setPreviewIntent(PREVIEW_INTENT)
+                        .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
+                        .setNotificationParams(NOTIFICATION_PARAMS)
+                        .setRemoteDeviceAuthToken(payload)
+                        .build());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_AUTHENTICATION)
+    public void build_withRemoteDeviceAuthToken_flagDisabled_version6_throwsException() {
+        byte[] payload = new byte[]{1, 2, 3};
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ComputerControlSessionParams.Builder()
+                        .setName(SESSION_NAME)
+                        .setTargetComputerControlVersion(6)
+                        .setTargetPackageNames(TARGET_PACKAGE_NAMES)
+                        .setPreviewIntent(PREVIEW_INTENT)
+                        .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
+                        .setNotificationParams(NOTIFICATION_PARAMS)
+                        .setRemoteDeviceAuthToken(payload)
+                        .build());
     }
 }

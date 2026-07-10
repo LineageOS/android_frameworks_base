@@ -17,6 +17,7 @@
 package com.android.server.display
 
 import android.hardware.display.DisplayTopology
+import android.hardware.display.DisplayTopology.POSITION_LEFT
 import android.hardware.display.DisplayTopology.POSITION_RIGHT
 import android.hardware.display.DisplayTopologyGraph
 import android.platform.test.annotations.DisableFlags
@@ -25,6 +26,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.util.SparseArray
 import android.view.Display
 import android.view.DisplayInfo
+import com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY
 import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.feature.flags.Flags
 import com.google.common.truth.Truth.assertThat
@@ -45,6 +47,7 @@ import org.mockito.kotlin.whenever
 class DisplayTopologyCoordinatorTest {
     private lateinit var coordinator: DisplayTopologyCoordinator
     private lateinit var displayInfos: List<DisplayInfo>
+    private lateinit var displayDeviceInfos: MutableList<DisplayDeviceInfo?>
     private val topologyChangeExecutor = Runnable::run
 
     private lateinit var uniqueIdToDisplayIdMapping: Map<String, Int>
@@ -78,6 +81,12 @@ class DisplayTopologyCoordinatorTest {
             info.type = Display.TYPE_EXTERNAL
             return@map info
         }
+        displayDeviceInfos = displayInfos.mapTo(mutableListOf()) {
+            val info = DisplayDeviceInfo()
+            info.uniqueId = it.uniqueId
+            info.type = it.type
+            return@mapTo info
+        }
 
         val injector = object : DisplayTopologyCoordinator.Injector() {
             override fun getTopology() = mockTopology
@@ -98,7 +107,7 @@ class DisplayTopologyCoordinatorTest {
             { defaultPosition },
             mockShouldIncludeDefaultDisplayInTopology, mockTopologyChangedCallback,
             topologyChangeExecutor, DisplayManagerService.SyncRoot(), mockTopologySavedCallback,
-            mockFlags, displayInfos::get)
+            mockFlags, displayInfos::get, displayDeviceInfos::get)
     }
 
     @Test
@@ -767,114 +776,32 @@ class DisplayTopologyCoordinatorTest {
     }
 
     @Test
-    fun lookUpUniqueIdOfDefaultSecondaryDisplay_restoredTopologyNull() {
-        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(null)
-
-        // Case 1: empty lists
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
-            emptyList(), emptyList())).isNull()
-
-        // Case 2: add displays
-        val displaysToAdd = listOf(displayInfos[0], displayInfos[1])
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
-            displaysToAdd, emptyList())).isNull()
-        verify(mockTopologyCopy).addDisplay(
-            displayInfos[0].displayId, displayInfos[0].logicalWidth,
-            displayInfos[0].logicalHeight, displayInfos[0].logicalDensityDpi
-        )
-        verify(mockTopologyCopy).addDisplay(
-            displayInfos[1].displayId, displayInfos[1].logicalWidth,
-            displayInfos[1].logicalHeight, displayInfos[1].logicalDensityDpi
-        )
-
-        // Case 3: remove displays
-        val defaultDisplayInfo = DisplayInfo().apply { displayId = Display.DEFAULT_DISPLAY }
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
-            emptyList(), listOf(defaultDisplayInfo))).isNull()
-        verify(mockTopologyCopy).removeDisplay(Display.DEFAULT_DISPLAY)
-
-        verify(mockTopologyStore, times(3)).restoreTopology(mockTopologyCopy)
-    }
-
-    @Test
-    fun lookUpUniqueIdOfDefaultSecondaryDisplay_restoredTopologyHasNoRoot() {
-        val restoredTopology = mock<DisplayTopology>()
-        whenever(restoredTopology.root).thenReturn(null)
-        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(restoredTopology)
-
-        // Case 1: empty lists
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
-            emptyList(), emptyList())).isNull()
-
-        // Case 2: add displays
-        val displaysToAdd = listOf(displayInfos[0], displayInfos[1])
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
-            displaysToAdd, emptyList())).isNull()
-        verify(mockTopologyCopy).addDisplay(
-            displayInfos[0].displayId, displayInfos[0].logicalWidth,
-            displayInfos[0].logicalHeight, displayInfos[0].logicalDensityDpi
-        )
-        verify(mockTopologyCopy).addDisplay(
-            displayInfos[1].displayId, displayInfos[1].logicalWidth,
-            displayInfos[1].logicalHeight, displayInfos[1].logicalDensityDpi
-        )
-
-        // Case 3: remove displays
-        val defaultDisplayInfo = DisplayInfo().apply { displayId = Display.DEFAULT_DISPLAY }
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
-            emptyList(), listOf(defaultDisplayInfo))).isNull()
-        verify(mockTopologyCopy).removeDisplay(Display.DEFAULT_DISPLAY)
-
-        verify(mockTopologyStore, times(3)).restoreTopology(mockTopologyCopy)
-    }
-
-    @Test
-    fun lookUpUniqueIdOfDefaultSecondaryDisplay_returnsRootUniqueId() {
-        // Populate mDisplayIdToUniqueIdMapping
-        coordinator.onDisplayAdded(displayInfos[1])
-        clearInvocations(mockTopologyCopy, mockTopologyStore)
-
-        val restoredTopology = mock<DisplayTopology>()
-        val rootNode = DisplayTopology.TreeNode(
-            /* displayId= */ 2,
-            /* logicalWidth= */ 100,
-            /* logicalHeight= */ 100,
-            /* logicalDensity= */ 100,
-            /* position= */ POSITION_RIGHT,
-            /* offset= */ 0f
-        )
-        whenever(restoredTopology.root).thenReturn(rootNode)
-        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(restoredTopology)
-
-        val defaultDisplayInfo = DisplayInfo().apply { displayId = Display.DEFAULT_DISPLAY }
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
-            emptyList(), listOf(defaultDisplayInfo))).isEqualTo("uniqueId2")
-        verify(mockTopologyCopy).removeDisplay(Display.DEFAULT_DISPLAY)
-    }
-
-    @Test
-    fun lookUpUniqueIdOfDefaultSecondaryDisplay_addsAndRemovesDisplays() {
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_usingRestoredTopology() {
         val displaysToAdd = listOf(displayInfos[0], displayInfos[1])
         val displaysToRemove = listOf(displayInfos[2], displayInfos[3])
 
         val restoredTopology = mock<DisplayTopology>()
         val rootNode = DisplayTopology.TreeNode(
-            /* displayId= */ 2,
-            /* logicalWidth= */ 600,
-            /* logicalHeight= */ 400,
-            /* logicalDensity= */ 200,
-            /* position= */ POSITION_RIGHT,
+            displayInfos[1].displayId,
+            displayInfos[1].logicalWidth,
+            displayInfos[1].logicalHeight,
+            displayInfos[1].logicalDensityDpi,
+            POSITION_RIGHT,
             /* offset= */ 0f
         )
         whenever(restoredTopology.root).thenReturn(rootNode)
         whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(restoredTopology)
 
-        // Populate mDisplayIdToUniqueIdMapping for displayId 2 -> uniqueId2
+        // Populate unique ID mapping
         coordinator.onDisplayAdded(displayInfos[1])
         clearInvocations(mockTopologyCopy, mockTopologyStore)
 
-        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(displaysToAdd, displaysToRemove))
-            .isEqualTo("uniqueId2")
+        assertThat(
+            coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
+                displaysToAdd,
+                displaysToRemove
+            )
+        ).isEqualTo(displayInfos[1].uniqueId)
 
         verify(mockTopologyCopy).addDisplay(
             displayInfos[0].displayId, displayInfos[0].logicalWidth,
@@ -887,6 +814,154 @@ class DisplayTopologyCoordinatorTest {
         verify(mockTopologyCopy).removeDisplay(displayInfos[2].displayId)
         verify(mockTopologyCopy).removeDisplay(displayInfos[3].displayId)
         verify(mockTopologyStore).restoreTopology(mockTopologyCopy)
+    }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_restoredTopologyNull() {
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(null)
+        lookUpUniqueIdOfDefaultSecondaryDisplay_usingComputedTopology_helper()
+    }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_restoredTopologyHasNoRoot() {
+        val restoredTopology = mock<DisplayTopology>()
+        whenever(restoredTopology.root).thenReturn(null)
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(restoredTopology)
+        lookUpUniqueIdOfDefaultSecondaryDisplay_usingComputedTopology_helper()
+    }
+
+    private fun lookUpUniqueIdOfDefaultSecondaryDisplay_usingComputedTopology_helper() {
+        displayInfos[0].displayId = Display.DEFAULT_DISPLAY
+        displayDeviceInfos[0]!!.flags =
+            displayDeviceInfos[0]!!.flags or FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY
+        whenever(mockTopologyCopy.root).thenReturn(
+            DisplayTopology.TreeNode(
+                Display.DEFAULT_DISPLAY,
+                displayInfos[0].logicalWidth,
+                displayInfos[0].logicalHeight,
+                displayInfos[0].logicalDensityDpi,
+                POSITION_LEFT,
+                /* offset= */ 0f
+            )
+        )
+
+        // Populate unique ID mapping
+        coordinator.onDisplayAdded(displayInfos[0])
+        clearInvocations(mockTopologyCopy, mockTopologyStore)
+
+        // Case 1: empty lists
+        assertThat(
+            coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
+                emptyList(),
+                emptyList()
+            )
+        ).isEqualTo(displayInfos[0].uniqueId)
+
+        // Case 2: add displays
+        val displaysToAdd = listOf(displayInfos[1], displayInfos[2])
+        assertThat(
+            coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
+                displaysToAdd,
+                emptyList()
+            )
+        ).isEqualTo(displayInfos[0].uniqueId)
+        verify(mockTopologyCopy).addDisplay(
+            displayInfos[1].displayId, displayInfos[1].logicalWidth,
+            displayInfos[1].logicalHeight, displayInfos[1].logicalDensityDpi
+        )
+        verify(mockTopologyCopy).addDisplay(
+            displayInfos[2].displayId, displayInfos[2].logicalWidth,
+            displayInfos[2].logicalHeight, displayInfos[2].logicalDensityDpi
+        )
+
+        // Case 3: remove displays
+        whenever(mockTopology.root).thenReturn(
+            DisplayTopology.TreeNode(
+                displayInfos[1].displayId,
+                displayInfos[1].logicalWidth,
+                displayInfos[1].logicalHeight,
+                displayInfos[1].logicalDensityDpi,
+                POSITION_LEFT,
+                /* offset= */ 0f
+            )
+        )
+        assertThat(
+            coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
+                emptyList(),
+                listOf(displayInfos[0])
+            )
+        ).isEqualTo(displayInfos[0].uniqueId)
+        verify(mockTopologyCopy).removeDisplay(Display.DEFAULT_DISPLAY)
+
+        verify(mockTopologyStore, times(3)).restoreTopology(mockTopologyCopy)
+        verify(mockTopologyStore, times(3)).saveTopology(mockTopologyCopy)
+    }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_computedTopologyNoRoot() {
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(null)
+        assertThat(
+            coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
+                emptyList(),
+                emptyList()
+            )
+        ).isNull()
+        verify(mockTopologyStore, never()).saveTopology(mockTopologyCopy)
+    }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_computedTopologyDeviceInfoNull() {
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(null)
+        displayInfos[0].displayId = Display.DEFAULT_DISPLAY
+        displayDeviceInfos[0] = null
+        whenever(mockTopologyCopy.root).thenReturn(
+            DisplayTopology.TreeNode(
+                Display.DEFAULT_DISPLAY,
+                displayInfos[0].logicalWidth,
+                displayInfos[0].logicalHeight,
+                displayInfos[0].logicalDensityDpi,
+                POSITION_LEFT,
+                /* offset= */ 0f
+            )
+        )
+
+        // Populate unique ID mapping
+        coordinator.onDisplayAdded(displayInfos[0])
+
+        assertThat(
+            coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
+                emptyList(),
+                emptyList()
+            )
+        ).isNull()
+        verify(mockTopologyStore, never()).saveTopology(mockTopologyCopy)
+    }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_computedTopologyRootNotAllowedToBeDefault() {
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(null)
+        displayInfos[0].displayId = Display.DEFAULT_DISPLAY
+        whenever(mockTopologyCopy.root).thenReturn(
+            DisplayTopology.TreeNode(
+                Display.DEFAULT_DISPLAY,
+                displayInfos[0].logicalWidth,
+                displayInfos[0].logicalHeight,
+                displayInfos[0].logicalDensityDpi,
+                POSITION_LEFT,
+                /* offset= */ 0f
+            )
+        )
+
+        // Populate unique ID mapping
+        coordinator.onDisplayAdded(displayInfos[0])
+
+        assertThat(
+            coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay(
+                emptyList(),
+                emptyList()
+            )
+        ).isNull()
+        verify(mockTopologyStore, never()).saveTopology(mockTopologyCopy)
     }
 
     @Test

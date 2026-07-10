@@ -83,6 +83,8 @@ public class PolicyMigrator {
         @NonNull
         <T> PolicyDefinition<T> getPolicyDefinitionForIdentifier(
                 @NonNull PolicyIdentifier<T> policyIdentifier);
+
+        void saveSettingsLocked(int userId);
     }
 
     private final Injector mInjector;
@@ -173,6 +175,7 @@ public class PolicyMigrator {
     void migratePoliciesToPolicyEngineLocked() {
         maybeMigrateSecurityLoggingPolicyLocked();
         maybeMigrateSecurityLoggingPerUserPolicyLocked();
+        maybeMigrateNetworkLoggingPolicyLocked();
         // ID format: <sdk-int>.<auto_increment_id>.<descriptions>'
         String unmanagedBackupId = "35.1.unmanaged-mode";
         boolean unmanagedMigrated = maybeMigrateRequiredPasswordComplexityLocked(unmanagedBackupId);
@@ -651,6 +654,55 @@ public class PolicyMigrator {
         mDeviceAdmins.getOwners().markLockScreenInfoMigrated();
 
         return true;
+    }
+
+    private void maybeMigrateNetworkLoggingPolicyLocked() {
+        if (!Flags.policyStreamliningNetworkLoggingEnabled()) {
+            return;
+        }
+        if (mDeviceAdmins.getOwners().isNetworkLoggingMigrated()) {
+            return;
+        }
+
+        try {
+            migrateNetworkLoggingPolicyInternalLocked();
+        } catch (Exception e) {
+            Slog.e(LOG_TAG, "Failed to properly migrate network logging to policy engine", e);
+        } finally {
+            Slog.i(LOG_TAG, "Marking network logging policy migration complete");
+            mDeviceAdmins.getOwners().markNetworkLoggingMigrated();
+        }
+    }
+
+    private void migrateNetworkLoggingPolicyInternalLocked() {
+        Slog.i(LOG_TAG, "Migrating network logging policy to policy engine");
+
+        Binder.withCleanCallingIdentity(() -> {
+            List<UserInfo> users = mUserManager.getUsers();
+            for (UserInfo userInfo : users) {
+                ActiveAdmin admin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userInfo.id);
+                if (admin == null || !admin.isNetworkLoggingEnabled) {
+                    continue;
+                }
+
+                int userId = admin.getUserHandle().getIdentifier();
+                DevicePolicyData policyData = mDeviceAdmins.getUserData(userId);
+                policyData.mNumNetworkLoggingNotifications = admin.numNetworkLoggingNotifications;
+                policyData.mLastNetworkLoggingNotificationTimeMs =
+                        admin.lastNetworkLoggingNotificationTimeMs;
+                mDelegate.saveSettingsLocked(userId);
+
+                EnforcingAdmin enforcingAdmin =
+                        EnforcingAdmin.createEnterpriseEnforcingAdmin(
+                                admin.info.getComponent(), userId);
+                var unused = mDevicePolicyEngine.setLocalPolicy(
+                        mDelegate.getPolicyDefinitionForIdentifier(
+                                Reporting.NETWORK_LOGGING),
+                        enforcingAdmin,
+                        new IntegerPolicyValue(Reporting.NETWORK_LOGGING_ENABLED),
+                        userId);
+            }
+        });
     }
 
     private void maybeMigrateSecurityLoggingPolicyLocked() {

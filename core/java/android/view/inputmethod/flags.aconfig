@@ -280,6 +280,13 @@ flag {
 }
 
 flag {
+    name: "restart_display_ime_animation_on_leash_change"
+    namespace: "input_method"
+    description: "When DisplayImeController receives a control change which implies a leash change, restart the ongoing animation, if any."
+    bug: "514491852"
+}
+
+flag {
   name: "set_self_visibility_only_once"
   namespace: "input_method"
   description: "Fix setMyImeVisibilityLocked calling setImeVisibility on the client twice instead of just once"

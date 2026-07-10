@@ -24,6 +24,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
+import android.app.ApplicationExitInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Context.BindServiceFlags;
@@ -31,6 +32,7 @@ import android.content.Context.BindServiceFlagsBits;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.IBinder;
+import android.os.Process;
 import android.os.RemoteException;
 
 /**
@@ -219,4 +221,37 @@ public interface ActivityManagerLocal {
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     void stopForegroundServiceDelegate(
             @NonNull ForegroundServiceDelegationParams params);
+
+    /**
+     * Asynchronously crash an application process.
+     *
+     * @param uid The UID of the application to crash.
+     * @param pid The PID of the specific process to crash, or 0 (or
+     *            {@link Process#INVALID_PID}) to target the process by package name.
+     * @param packageName The package name of the process to crash. Optional if
+     *            {@code pid} is provided; required if {@code pid} is 0 (or less).
+     * @param message A descriptive message about the reason for the crash.
+     * @param reason The specific reason code for the crash, e.g.,
+     *            {@link ApplicationExitInfo#REASON_ANOMALY}.
+     */
+    @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+    @FlaggedApi(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    void crashApplication(int uid, int pid, @Nullable String packageName,
+            @NonNull String message, @ApplicationExitInfo.Reason int reason);
+
+    /**
+     * Instantly force-kill the application.
+     *
+     * @param uid The UID of the application to kill.
+     * @param pid The PID of the specific process to kill, or 0 (or
+     *            {@link Process#INVALID_PID}) to force-kill all processes belonging to the given
+     *            {@code uid}.
+     * @param message A descriptive message about the reason for the kill.
+     * @param reason The specific reason code for the kill, e.g.,
+     *            {@link ApplicationExitInfo#REASON_ANOMALY}.
+     */
+    @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+    @FlaggedApi(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    void killApplication(int uid, int pid, @NonNull String message,
+            @ApplicationExitInfo.Reason int reason);
 }

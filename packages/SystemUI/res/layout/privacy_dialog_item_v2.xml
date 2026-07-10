@@ -78,6 +78,7 @@
         <LinearLayout
             android:id="@+id/privacy_dialog_item_header_expanded_layout"
             android:importantForAccessibility="no"
+            android:focusable="false"
             android:orientation="vertical"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -19,7 +19,9 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -38,6 +40,7 @@ import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor.MediaChipInteractor
+import com.android.systemui.statusbar.chips.ui.model.ColorsModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active as ActiveChipModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
@@ -134,11 +137,10 @@ private fun mediaChip(
     clickBehavior: ClickBehavior,
 ): HeadlineChipItemViewModel {
     val startContent =
-        interactor.background?.let { artwork ->
-            HeadlineItemContent.ClippedIconItem(icon = artwork)
-        } ?: HeadlineItemContent.IconItem(interactor.appIconModel.appIcon)
+        interactor.background?.let { artwork -> IconBasedContent.ClippedIconItem(icon = artwork) }
+            ?: IconBasedContent.IconItem(interactor.appIconModel.appIcon)
     val endContent =
-        HeadlineItemContent.AnimatedIconItem(
+        IconBasedContent.AnimatedIconItem(
             playingRes = R.raw.audio_bars_playing_small,
             inRes = R.raw.audio_bars_in_small,
             outRes = R.raw.audio_bars_out_small,
@@ -172,20 +174,30 @@ private fun ActiveChipModel.longClickBehavior(
 }
 
 private fun ActiveChipModel.startContents(): List<HeadlineItemContent> =
-    icon?.toHeadlineIcon()?.let { listOf(it) } ?: emptyList()
+    icon?.toHeadlineIcon(toHeadlineIconBackgroundModel())?.let { listOf(it) } ?: emptyList()
 
+// TODO(b/525401712): Add decorative icon for the combo chip
 private fun ActiveChipModel.endContents(): List<HeadlineItemContent> =
     content.toHeadlineContent()?.let { listOf(it) } ?: emptyList()
 
-private fun ChipIcon.toHeadlineIcon(): HeadlineItemContent =
+private fun ChipIcon.toHeadlineIcon(colors: HeadlineIconBackgroundModel): IconBasedContent =
     when (this) {
-        is ChipIcon.SingleColorIcon -> HeadlineItemContent.IconItem(impl)
+        is ChipIcon.SingleColorIcon -> IconBasedContent.IconItem(impl, colors)
 
         is ChipIcon.StatusBarNotificationIcon ->
-            HeadlineItemContent.ImageViewItem(notificationKey, contentDescription)
+            IconBasedContent.ImageViewItem(notificationKey, contentDescription, colors)
 
-        is ChipIcon.AppIcon -> HeadlineItemContent.DrawableItem(drawable, contentDescription)
+        is ChipIcon.AppIcon -> IconBasedContent.DrawableItem(drawable, contentDescription, colors)
     }
+
+private fun ActiveChipModel.toHeadlineIconBackgroundModel(): HeadlineIconBackgroundModel {
+    return when (val colorsModel = colors) {
+        is ColorsModel.Custom ->
+            HeadlineIconBackgroundModel.Custom(backgroundColorInt = colorsModel.backgroundColorInt)
+        ColorsModel.Red -> HeadlineIconBackgroundModel.Red
+        else -> HeadlineIconBackgroundModel.Default
+    }
+}
 
 private fun Content.toHeadlineContent(): HeadlineItemContent? =
     when (this) {

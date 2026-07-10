@@ -126,14 +126,6 @@ flag {
 
 
 flag {
-    name: "category_approved_document_handler"
-    is_exported: true
-    namespace: "documentsui"
-    description: "This flag enables the new intent category CATEGORY_APPROVED_DOCUMENT_HANDLER."
-    bug: "440464827"
-}
-
-flag {
     name: "enable_on_volume_record_changed_listener"
     is_exported: false
     namespace: "documentsui"

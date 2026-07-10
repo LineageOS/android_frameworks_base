@@ -112,6 +112,7 @@ import android.app.ForegroundServiceDelegationOptions;
 import android.app.IUidObserver;
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.app.RemoteServiceException;
 import android.app.SyncNotedAppOp;
 import android.app.backup.BackupAnnotations;
 import android.app.usage.UsageStatsManagerInternal;
@@ -3297,6 +3298,252 @@ public class ActivityManagerServiceTest {
                 anyBoolean(),
                 anyBoolean(), eq(ApplicationExitInfo.REASON_OTHER),
                 eq(ApplicationExitInfo.SUBREASON_KILL_UID), anyString());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsDisabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_doesNothingWhenFlagIsOff() {
+        ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                TEST_UID, TEST_PID, TEST_PACKAGE_NAME, "Custom Message",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(mAms.mAppErrors, never()).scheduleAppCrashLocked(
+                anyInt(), anyInt(), anyString(), anyInt(), anyString(), anyBoolean(),
+                anyInt(), any(), anyInt(), anyInt());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_delegatesToAppErrors() {
+        ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                TEST_UID, TEST_PID, TEST_PACKAGE_NAME, "Custom Message",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(mAms.mAppErrors).scheduleAppCrashLocked(
+                eq(TEST_UID),
+                eq(TEST_PID),
+                eq(TEST_PACKAGE_NAME),
+                eq(UserHandle.getUserId(TEST_UID)),
+                eq("Custom Message"),
+                /* force= */ eq(true),
+                eq(RemoteServiceException.AnomalyDetectedException.TYPE_ID),
+                /* extras= */ eq(null),
+                eq(ApplicationExitInfo.REASON_ANOMALY),
+                eq(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_throwsNpeForNullMessage() {
+        assertThrows(NullPointerException.class, () ->
+                ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                        TEST_UID, TEST_PID, TEST_PACKAGE_NAME, null,
+                        ApplicationExitInfo.REASON_ANOMALY));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_throwsNpeForNullPackageNameWhenPidIsZeroOrLess() {
+        assertThrows(NullPointerException.class, () ->
+                ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                        TEST_UID, 0, null, "Test Message",
+                        ApplicationExitInfo.REASON_ANOMALY));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_allowsNullPackageNameWhenPidIsPositive() {
+        ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                TEST_UID, TEST_PID, null, "Test Message",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(mAms.mAppErrors).scheduleAppCrashLocked(
+                eq(TEST_UID),
+                eq(TEST_PID),
+                eq(null),
+                eq(UserHandle.getUserId(TEST_UID)),
+                eq("Test Message"),
+                /* force= */ eq(true),
+                eq(RemoteServiceException.AnomalyDetectedException.TYPE_ID),
+                /* extras= */ eq(null),
+                eq(ApplicationExitInfo.REASON_ANOMALY),
+                eq(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_mapsNonAnomalyReasonToSubreasonUnknown() {
+        ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                TEST_UID, TEST_PID, TEST_PACKAGE_NAME, "Test Message",
+                ApplicationExitInfo.REASON_USER_REQUESTED);
+
+        verify(mAms.mAppErrors).scheduleAppCrashLocked(
+                eq(TEST_UID),
+                eq(TEST_PID),
+                eq(TEST_PACKAGE_NAME),
+                eq(UserHandle.getUserId(TEST_UID)),
+                eq("Test Message"),
+                /* force= */ eq(true),
+                eq(RemoteServiceException.AnomalyDetectedException.TYPE_ID),
+                /* extras= */ eq(null),
+                eq(ApplicationExitInfo.REASON_USER_REQUESTED),
+                eq(ApplicationExitInfo.SUBREASON_UNKNOWN));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsDisabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_doesNothingWhenFlagIsOff() {
+        ProcessRecord app = spy(new ProcessRecord(mAms, mContext.getApplicationInfo(),
+                TEST_PACKAGE_NAME, TEST_UID));
+        app.mPid = TEST_PID;
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(TEST_PID, app);
+        }
+
+        spyOn(mAms.mProcessList);
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID, TEST_PID, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID, 0, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(app, never()).killLocked(anyString(), anyInt(), anyInt(), anyBoolean());
+        verify(mAms.mProcessList, never()).killPackageProcessesLSP(
+                any(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt(),
+                anyInt(), anyString());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_killsTargetedProcess() {
+        ProcessRecord app = spy(new ProcessRecord(mAms, mContext.getApplicationInfo(),
+                TEST_PACKAGE_NAME, TEST_UID));
+        app.mPid = TEST_PID;
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(TEST_PID, app);
+        }
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID, TEST_PID, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(app).killLocked(
+                eq("Custom Kill Reason"),
+                eq(ApplicationExitInfo.REASON_ANOMALY),
+                eq(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC),
+                eq(true));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_doesNothingWhenPidIsNotFound() {
+        ProcessRecord app = spy(new ProcessRecord(mAms, mContext.getApplicationInfo(),
+                TEST_PACKAGE_NAME, TEST_UID));
+        app.mPid = TEST_PID;
+
+        // Do not add the process to mPidsSelfLocked.
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID, TEST_PID, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(app, never()).killLocked(anyString(), anyInt(), anyInt(), anyBoolean());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_doesNothingWhenUidDoesNotMatch() {
+        ProcessRecord app = spy(new ProcessRecord(mAms, mContext.getApplicationInfo(),
+                TEST_PACKAGE_NAME, TEST_UID));
+        app.mPid = TEST_PID;
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(TEST_PID, app);
+        }
+
+        // Call with a mismatched UID
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID + 1, TEST_PID, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(app, never()).killLocked(anyString(), anyInt(), anyInt(), anyBoolean());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_killsAllProcessesWithSameUid() {
+        spyOn(mAms.mProcessList);
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID, 0, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        final int appId = UserHandle.getAppId(TEST_UID);
+        final int userId = UserHandle.getUserId(TEST_UID);
+
+        verify(mAms.mProcessList).killPackageProcessesLSP(
+                eq(null),
+                eq(appId),
+                eq(userId),
+                eq(com.android.server.am.psc.Constants.PERSISTENT_PROC_ADJ),
+                eq(false),
+                eq(true),
+                eq(true),
+                eq(true),
+                eq(false),
+                eq(false),
+                eq(ApplicationExitInfo.REASON_ANOMALY),
+                eq(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC),
+                eq("Custom Kill Reason"));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_throwsNpeForNullMessage() {
+        assertThrows(NullPointerException.class, () ->
+                ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                        TEST_UID, TEST_PID, null,
+                        ApplicationExitInfo.REASON_ANOMALY));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_mapsNonAnomalyReasonToSubreasonUnknown() {
+        ProcessRecord app = spy(new ProcessRecord(mAms, mContext.getApplicationInfo(),
+                TEST_PACKAGE_NAME, TEST_UID));
+        app.mPid = TEST_PID;
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(TEST_PID, app);
+        }
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID, TEST_PID, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_USER_REQUESTED);
+
+        verify(app).killLocked(
+                eq("Custom Kill Reason"),
+                eq(ApplicationExitInfo.REASON_USER_REQUESTED),
+                eq(ApplicationExitInfo.SUBREASON_UNKNOWN),
+                eq(true));
     }
 
     private static class TestHandler extends Handler {

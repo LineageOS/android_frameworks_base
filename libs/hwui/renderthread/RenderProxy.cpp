@@ -340,8 +340,8 @@ void RenderProxy::notifyFramePending() {
     mRenderThread.queue().post([this]() { mContext->notifyFramePending(); });
 }
 
-void RenderProxy::notifyCallbackPending() {
-    mRenderThread.queue().post([this]() { mContext->sendCpuLoadResetHint(); });
+void RenderProxy::notifyCallbackPending(HintSessionWrapper::CpuLoadResetReason reason) {
+    mRenderThread.queue().post([this, reason]() { mContext->sendCpuLoadResetHint(reason); });
 }
 
 void RenderProxy::notifyExpensiveFrame() {

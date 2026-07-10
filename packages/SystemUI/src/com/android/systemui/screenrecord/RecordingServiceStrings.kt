@@ -21,36 +21,24 @@ import android.os.Parcelable
 import androidx.annotation.StringRes
 import com.android.systemui.res.R
 
-open class RecordingServiceStrings(
-    @param:StringRes val titleResId: Int,
-    @param:StringRes val notificationChannelDescriptionResId: Int,
-    @param:StringRes val startErrorResId: Int,
-    @param:StringRes val saveErrorResId: Int,
-    @param:StringRes val ongoingRecordingResId: Int,
-    @param:StringRes val ongoingRecordingWithAudioResId: Int,
-    @param:StringRes val backgroundProcessingLabelResId: Int,
-    @param:StringRes val saveTitleResId: Int,
-    @param:StringRes val saveTextResId: Int,
-    @param:StringRes val stopLabelResId: Int,
-    @param:StringRes val shareLabelResId: Int,
+data class RecordingServiceStrings(
+    @param:StringRes val titleResId: Int = R.string.screenrecord_title,
+    @param:StringRes
+    val notificationChannelDescriptionResId: Int = R.string.screenrecord_channel_description,
+    @param:StringRes val startErrorResId: Int = R.string.screenrecord_start_error,
+    @param:StringRes val saveErrorResId: Int = R.string.screenrecord_save_error,
+    @param:StringRes val ongoingRecordingResId: Int = R.string.screenrecord_ongoing_screen_only,
+    @param:StringRes
+    val ongoingRecordingWithAudioResId: Int = R.string.screenrecord_ongoing_screen_and_audio,
+    @param:StringRes
+    val backgroundProcessingLabelResId: Int = R.string.screenrecord_background_processing_label,
+    @param:StringRes val saveTitleResId: Int = R.string.screenrecord_save_title,
+    @param:StringRes val saveTextResId: Int = R.string.screenrecord_save_text,
+    @param:StringRes val stopLabelResId: Int = R.string.screenrecord_stop_label,
+    @param:StringRes val shareLabelResId: Int = R.string.screenrecord_share_label,
 ) : Parcelable {
 
-    constructor() :
-        this(
-            titleResId = R.string.screenrecord_title,
-            notificationChannelDescriptionResId = R.string.screenrecord_channel_description,
-            startErrorResId = R.string.screenrecord_start_error,
-            saveErrorResId = R.string.screenrecord_save_error,
-            ongoingRecordingResId = R.string.screenrecord_ongoing_screen_only,
-            ongoingRecordingWithAudioResId = R.string.screenrecord_ongoing_screen_and_audio,
-            backgroundProcessingLabelResId = R.string.screenrecord_background_processing_label,
-            saveTitleResId = R.string.screenrecord_save_title,
-            saveTextResId = R.string.screenrecord_save_text,
-            stopLabelResId = R.string.screenrecord_stop_label,
-            shareLabelResId = R.string.screenrecord_share_label,
-        )
-
-    protected constructor(
+    private constructor(
         parcel: Parcel
     ) : this(
         titleResId = parcel.readInt(),

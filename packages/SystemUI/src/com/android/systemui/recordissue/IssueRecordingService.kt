@@ -27,8 +27,6 @@ import android.graphics.drawable.Icon
 import android.media.projection.StopReason
 import android.net.Uri
 import android.os.IBinder
-import android.os.Parcel
-import android.os.Parcelable
 import android.util.Log
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.dagger.qualifiers.Application
@@ -276,31 +274,16 @@ constructor(
                 .putExtra(EXTRA_SCREEN_RECORD, screenRecord)
                 .putExtra(EXTRA_BUG_REPORT, bugReport)
                 .putExtra(EXTRA_SHOW_SECONDS, true)
-    }
-}
 
-class IrsStrings : RecordingServiceStrings {
-    constructor() :
-        super(
-            titleResId = R.string.issuerecord_title,
-            notificationChannelDescriptionResId = R.string.issuerecord_channel_description,
-            startErrorResId = R.string.issuerecord_start_error,
-            saveErrorResId = R.string.issuerecord_save_error,
-            ongoingRecordingResId = R.string.issuerecord_ongoing_screen_only,
-            ongoingRecordingWithAudioResId =
-                R.string.screenrecord_ongoing_screen_and_audio, // Inherits default
-            backgroundProcessingLabelResId = R.string.issuerecord_background_processing_label,
-            saveTitleResId = R.string.issuerecord_save_title,
-            saveTextResId = R.string.screenrecord_save_text, // Inherits default
-            stopLabelResId = R.string.screenrecord_stop_label, // Inherits default
-            shareLabelResId = R.string.screenrecord_share_label, // Inherits default
-        )
-
-    private constructor(parcel: Parcel) : super(parcel)
-
-    companion object CREATOR : Parcelable.Creator<IrsStrings> {
-        override fun createFromParcel(parcel: Parcel): IrsStrings = IrsStrings(parcel)
-
-        override fun newArray(size: Int): Array<IrsStrings?> = arrayOfNulls(size)
+        val recordingServiceStrings =
+            RecordingServiceStrings(
+                titleResId = R.string.issuerecord_title,
+                notificationChannelDescriptionResId = R.string.issuerecord_channel_description,
+                startErrorResId = R.string.issuerecord_start_error,
+                saveErrorResId = R.string.issuerecord_save_error,
+                ongoingRecordingResId = R.string.issuerecord_ongoing_screen_only,
+                backgroundProcessingLabelResId = R.string.issuerecord_background_processing_label,
+                saveTitleResId = R.string.issuerecord_save_title,
+            )
     }
 }

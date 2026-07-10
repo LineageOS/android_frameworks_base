@@ -23,14 +23,14 @@ class TrackedGraphTest {
 
     @Test
     fun emptyInput() {
-        val graph = TrackedGraph(emptyList(), emptyList())
+        val graph = TrackedGraph(emptyList())
         assertThat(graph.types).isEmpty()
     }
 
     @Test
     fun emptyType() {
-        val rawType = TrackedType(classFqn = "com.example.MyClass")
-        val graph = TrackedGraph(listOf(rawType), emptyList())
+        val rawType = RawType(classFqn = "com.example.MyClass")
+        val graph = TrackedGraph(listOf(rawType))
 
         assertThat(graph.types).hasSize(1)
         val type = requireNotNull(graph.getType("com.example.MyClass"))
@@ -49,32 +49,17 @@ class TrackedGraphTest {
         //     │
         //     └── (fieldInt)───►int
 
-        val rawTypeA = TrackedType(classFqn = "com.example.TypeA")
         val rawFieldB =
-            TrackedField(
-                containingClassFqn = "com.example.TypeA",
-                fieldTypeFqn = "com.example.TypeB",
-                fieldName = "fieldB",
-                isNested = true,
-            )
-        val rawFieldInt =
-            TrackedField(
-                containingClassFqn = "com.example.TypeA",
-                fieldTypeFqn = "int",
-                fieldName = "fieldInt",
-            )
+            RawType.Field(fieldTypeFqn = "com.example.TypeB", fieldName = "fieldB", isNested = true)
+        val rawFieldInt = RawType.Field(fieldTypeFqn = "int", fieldName = "fieldInt")
+        val rawTypeA =
+            RawType(classFqn = "com.example.TypeA", fields = listOf(rawFieldB, rawFieldInt))
 
-        val rawTypeB = TrackedType(classFqn = "com.example.TypeB")
         val rawFieldA =
-            TrackedField(
-                containingClassFqn = "com.example.TypeB",
-                fieldTypeFqn = "com.example.TypeA",
-                fieldName = "fieldA",
-                isNested = true,
-            )
+            RawType.Field(fieldTypeFqn = "com.example.TypeA", fieldName = "fieldA", isNested = true)
+        val rawTypeB = RawType(classFqn = "com.example.TypeB", fields = listOf(rawFieldA))
 
-        val graph =
-            TrackedGraph(listOf(rawTypeA, rawTypeB), listOf(rawFieldB, rawFieldInt, rawFieldA))
+        val graph = TrackedGraph(listOf(rawTypeA, rawTypeB))
 
         val typeA = requireNotNull(graph.getType("com.example.TypeA"))
         val typeB = requireNotNull(graph.getType("com.example.TypeB"))
@@ -96,15 +81,15 @@ class TrackedGraphTest {
 
     @Test
     fun setTrackedParentEdge() {
-        val rawParent = TrackedType(classFqn = "com.example.Parent")
+        val rawParent = RawType(classFqn = "com.example.Parent")
         val rawChild =
-            TrackedType(
+            RawType(
                 classFqn = "com.example.Child",
                 parentClassFqn = "com.example.Parent",
-                trackedParent = TrackedParent.Inlined,
+                parent = RawType.Parent.Inlined,
             )
 
-        val graph = TrackedGraph(listOf(rawParent, rawChild), emptyList())
+        val graph = TrackedGraph(listOf(rawParent, rawChild))
 
         val parent = requireNotNull(graph.getType("com.example.Parent"))
         val child = requireNotNull(graph.getType("com.example.Child"))
@@ -114,16 +99,8 @@ class TrackedGraphTest {
 
     @Test
     fun copyRawElementProperties() {
-        val rawType =
-            TrackedType(
-                classFqn = "com.example.MyClass",
-                entryPointProto = listOf("com.protos.MyClass.ENTRY"),
-                isPolymorphic = true,
-            )
-
         val rawField =
-            TrackedField(
-                containingClassFqn = "com.example.MyClass",
+            RawType.Field(
                 fieldName = "mField",
                 fieldTypeFqn = "int",
                 isNested = false,
@@ -134,7 +111,15 @@ class TrackedGraphTest {
                 isProtoInlined = true,
             )
 
-        val graph = TrackedGraph(listOf(rawType), listOf(rawField))
+        val rawType =
+            RawType(
+                classFqn = "com.example.MyClass",
+                entryPointProto = listOf("com.protos.MyClass.ENTRY"),
+                isPolymorphic = true,
+                fields = listOf(rawField),
+            )
+
+        val graph = TrackedGraph(listOf(rawType))
 
         val type = requireNotNull(graph.getType("com.example.MyClass"))
         assertThat(type.fqn).isEqualTo(rawType.classFqn)

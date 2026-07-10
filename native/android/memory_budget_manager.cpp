@@ -77,7 +77,7 @@ int64_t AMemoryBudgetManager_getPackageCurrentUsageBytes(void) {
     int fd = openat(dirFd, "memory.current", O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         LOG(ERROR) << __func__ << " openat fails with " << strerror(errno);
-        return -errno;
+        return errno == ENOENT ? -ENOTSUP : -errno;
     }
 
     int64_t ret = readBudgetValue(fd);
@@ -95,7 +95,7 @@ int64_t AMemoryBudgetManager_getProcessCurrentUsageBytes(void) {
     int fd = openat(dirFd, memcurrent_pid_path.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         LOG(ERROR) << __func__ << " openat fails with " << strerror(errno);
-        return -errno;
+        return errno == ENOENT ? -ENOTSUP : -errno;
     }
 
     int64_t ret = readBudgetValue(fd);
@@ -112,7 +112,7 @@ int AMemoryBudgetManager_getPackageMemoryEventsFd(void) {
     int fd = openat(dirFd, "memory.events", O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         LOG(ERROR) << __func__ << " openat fails with " << strerror(errno);
-        return -errno;
+        return errno == ENOENT ? -ENOTSUP : -errno;
     }
     return fd;
 }
@@ -127,7 +127,7 @@ int AMemoryBudgetManager_getProcessMemoryEventsFd(void) {
     int fd = openat(dirFd, memevents_pid_path.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         LOG(ERROR) << __func__ << " openat fails with " << strerror(errno);
-        return -errno;
+        return errno == ENOENT ? -ENOTSUP : -errno;
     }
 
     return fd;

@@ -103,6 +103,7 @@ public class AccessibilityServiceConnectionTest {
     static final ComponentName COMPONENT_NAME = new ComponentName(
             "com.android.server.accessibility", "AccessibilityServiceConnectionTest");
     static final int SERVICE_ID = 42;
+    private static final int USER_ID = 123;
 
     // Mock package-private AccessibilityUserState class
     @Rule
@@ -181,7 +182,8 @@ public class AccessibilityServiceConnectionTest {
                         COMPONENT_NAME, mServiceInfo, SERVICE_ID, mHandler, new Object(),
                         mMockSecurityPolicy, mMockSystemSupport, mMockA11yTrace,
                         mMockWindowManagerInternal, mMockSystemActionPerformer,
-                        mMockA11yWindowManager, mMockActivityTaskManagerInternal);
+                        mMockA11yWindowManager, mMockActivityTaskManagerInternal,
+                        USER_ID);
         when(mMockSecurityPolicy.canPerformGestures(mConnection)).thenReturn(true);
         when(mMockSecurityPolicy.checkAccessibilityAccess(mConnection)).thenReturn(true);
         when(mMockContext.bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true);

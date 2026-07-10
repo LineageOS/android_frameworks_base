@@ -399,7 +399,9 @@ private fun EndSide(
         // TODO(b/489444201): Remove this wrapper and `spacedBy` above once all the elements in
         //  this row have expanded touch targets.
         Row {
-            NotificationsChip(viewModel = viewModel)
+            if (viewModel.isNotificationsChipVisible) {
+                NotificationsChip(viewModel = viewModel)
+            }
 
             QuickSettingsChip(
                 viewModel = viewModel,

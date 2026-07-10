@@ -67,6 +67,12 @@ import com.android.wm.shell.windowdecor.WindowDecorationWrapper
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge.NONE
+import com.android.wm.shell.windowdecor.tiling.DesktopTilingWindowDecoration.AppResizingHelper
+import com.android.wm.shell.windowdecor.tiling.DesktopTilingWindowDecorationTest.TaskState.MINIMIZED
+import com.android.wm.shell.windowdecor.tiling.DesktopTilingWindowDecorationTest.TaskState.REMOVED
+import com.android.wm.shell.windowdecor.tiling.DesktopTilingWindowDecorationTest.TaskState.VISIBLE
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -76,6 +82,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.Captor
+import org.mockito.Mockito.reset
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.capture
@@ -116,7 +123,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     private val resources: Resources = mock()
     private val taskSurface: SurfaceControl = mock()
     private val transaction: SurfaceControl.Transaction = mock()
-    private val tiledTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+    private val tiledTaskHelper: AppResizingHelper = mock()
     private val transition: IBinder = mock()
     private val info: TransitionInfo = mock()
     private val finishCallback: Transitions.TransitionFinishCallback = mock()
@@ -235,7 +242,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             .startTransition(capture(wctCaptor), any(), any(), any(), eq(true), anyOrNull())
         for (change in wctCaptor.value.changes) {
             val bounds = change.value.configuration.windowConfiguration.bounds
-            val leftBounds = getLeftTaskBounds()
+            val leftBounds = getDefaultLeftTaskBounds()
             assertRectEqual(bounds, leftBounds)
         }
     }
@@ -307,7 +314,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             .startTransition(capture(wctCaptor), any(), any(), any(), eq(true), anyOrNull())
         for (change in wctCaptor.value.changes) {
             val bounds = change.value.configuration.windowConfiguration.bounds
-            val leftBounds = getRightTaskBounds()
+            val leftBounds = getDefaultRightTaskBounds()
             assertRectEqual(bounds, leftBounds)
         }
     }
@@ -332,7 +339,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             BOUNDS,
             destinationBoundsOverride = null,
         )
-        task1.configuration.windowConfiguration.setBounds(getLeftTaskBounds())
+        task1.configuration.windowConfiguration.setBounds(getDefaultLeftTaskBounds())
         tilingDecoration.onAppTiled(
             task1,
             windowDecoration,
@@ -346,7 +353,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         verify(returnToDragStartAnimator, times(1)).start(any(), any(), any(), any(), any())
         for (change in wctCaptor.value.changes) {
             val bounds = change.value.configuration.windowConfiguration.bounds
-            val leftBounds = getLeftTaskBounds()
+            val leftBounds = getDefaultLeftTaskBounds()
             assertRectEqual(bounds, leftBounds)
         }
     }
@@ -696,8 +703,8 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         // return early.
         val leftTask = createVisibleTask()
         val rightTask = createVisibleTask()
-        val leftTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
-        val rightTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val leftTaskHelper: AppResizingHelper = mock()
+        val rightTaskHelper: AppResizingHelper = mock()
         whenever(leftTaskHelper.taskInfo).thenReturn(leftTask)
         whenever(rightTaskHelper.taskInfo).thenReturn(rightTask)
         tilingDecoration.leftTaskResizingHelper = leftTaskHelper
@@ -912,7 +919,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     fun tilingDivider_shouldBeShown_whenTiledTasksBecomeVisible() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalTaskHelper: AppResizingHelper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
         whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
@@ -1013,7 +1020,6 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     @Test
     fun tilingDividerDestroyed_whenDpiChanges() {
         val task1 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
         whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         val stableBounds = STABLE_BOUNDS_MOCK
@@ -1045,7 +1051,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     fun showDividerWithFadeIn_afterRecentsTransition() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalTaskHelper: AppResizingHelper = mock()
         val manager = desktopTilingDividerWindowManager
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
         whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
@@ -1266,7 +1272,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
 
-        val rightTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val rightTaskHelper: AppResizingHelper = mock()
         whenever(rightTaskHelper.taskInfo).thenReturn(task2)
         whenever(rightTaskHelper.windowDecoration).thenReturn(windowDecoration)
         tilingDecoration.rightTaskResizingHelper = rightTaskHelper
@@ -1296,14 +1302,14 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         return
     }
 
-    private fun getRightTaskBounds(): Rect {
+    private fun getDefaultRightTaskBounds(): Rect {
         val stableBounds = STABLE_BOUNDS_MOCK
         val destinationWidth = stableBounds.width() / 2
         val leftBound = stableBounds.right - destinationWidth + split_divider_width / 2
         return Rect(leftBound, stableBounds.top, stableBounds.right, stableBounds.bottom)
     }
 
-    private fun getLeftTaskBounds(): Rect {
+    private fun getDefaultLeftTaskBounds(): Rect {
         val stableBounds = STABLE_BOUNDS_MOCK
         val destinationWidth = stableBounds.width() / 2
         val rightBound = stableBounds.left + destinationWidth - split_divider_width / 2
@@ -1360,7 +1366,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     fun onRecentsAnimationEndedToSameDesk_notPeeking_dividerIsShown() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalTaskHelper: AppResizingHelper = mock()
         val manager = desktopTilingDividerWindowManager
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
         whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
@@ -1566,9 +1572,12 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     fun onTransitionReady_minimizeTiledTask_hidesDividerButKeepsHelpers() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalTaskHelper: AppResizingHelper = mock()
+        val additionalWindowDecoration: WindowDecorationWrapper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+        whenever(additionalTaskHelper.windowDecoration).thenReturn(additionalWindowDecoration)
 
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
         tilingDecoration.rightTaskResizingHelper = additionalTaskHelper
@@ -1592,6 +1601,9 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         // Verify helpers are NOT cleared
         assertThat(tilingDecoration.leftTaskResizingHelper).isNotNull()
         assertThat(tilingDecoration.rightTaskResizingHelper).isNotNull()
+
+        // Verify resizing edges are made fully resizable (NONE disabled)
+        verify(additionalWindowDecoration).updateDisabledResizingEdge(eq(NONE), eq(false))
     }
 
     @Test
@@ -1599,9 +1611,12 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     fun onTransitionReady_restoreMinimizedTiledTask_showsDividerWhenPartnerLastFocused() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalTaskHelper: AppResizingHelper = mock()
+        val additionalWindowDecoration: WindowDecorationWrapper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
         whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+        whenever(additionalTaskHelper.windowDecoration).thenReturn(additionalWindowDecoration)
 
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
         tilingDecoration.rightTaskResizingHelper = additionalTaskHelper
@@ -1638,6 +1653,11 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
 
         // Verify divider shown
         verify(desktopTilingDividerWindowManager).showDividerBar(eq(false))
+
+        // Verify resizing edges are restored (left is RIGHT, right is LEFT)
+        verify(windowDecoration).updateDisabledResizingEdge(eq(DisabledEdge.RIGHT), eq(false))
+        verify(additionalWindowDecoration)
+            .updateDisabledResizingEdge(eq(DisabledEdge.LEFT), eq(false))
     }
 
     @Test
@@ -1646,7 +1666,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
         val task3 = createVisibleTask()
-        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val additionalTaskHelper: AppResizingHelper = mock()
         whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
         whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
 
@@ -1685,5 +1705,309 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
 
         // Verify divider NOT shown again
         verify(desktopTilingDividerWindowManager, never()).showDividerBar(any())
+    }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags(
+        com.android.window.flags.Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL,
+    )
+    fun onAppTiled_visibleAppSnappedWhenPartnerMinimized_scrimAndDividerStayHidden() {
+        whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+        val stableBounds = STABLE_BOUNDS_MOCK
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(stableBounds)
+        }
+        whenever(context.resources).thenReturn(resources)
+        whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
+
+        // 1. First app (left)
+        tilingDecoration.onAppTiled(
+            task1,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.LEFT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+
+        // 2. Second app (right)
+        tilingDecoration.onAppTiled(
+            task2,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.RIGHT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+
+        // Capture and execute transition callback
+        verify(toggleResizeDesktopTaskTransitionHandler, times(2))
+            .startTransition(any(), any(), any(), capture(callbackCaptor), any(), anyOrNull())
+        (callbackCaptor.value).invoke()
+
+        // Verify scrim was initially shown
+        verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = true)
+
+        // Mock the divider window manager
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+
+        // 3. Minimize task1 (left task)
+        val minimizeInfo =
+            TransitionInfo(TRANSIT_MINIMIZE, 0).apply {
+                addChange(
+                    Change(mock(), mock()).apply {
+                        mode = TRANSIT_TO_BACK
+                        taskInfo = task1
+                    }
+                )
+            }
+        tilingDecoration.onTransitionReady(mock(), minimizeInfo, mock(), mock())
+
+        // Verify divider was hidden upon minimization
+        verify(desktopTilingDividerWindowManager).hideDividerBar()
+        assertThat(tilingDecoration.hiddenByMinimize).isTrue()
+        // And notifyScrimController was called with false
+        verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = false)
+
+        // Mock that task1 is no longer a visible task (minimized) but task2 is visible
+        whenever(userRepositories.current.isVisibleTask(task1.taskId)).thenReturn(false)
+        whenever(userRepositories.current.isVisibleTask(task2.taskId)).thenReturn(true)
+
+        // Reset the mock to verify subsequent interactions
+        reset(desktopScrimController)
+
+        // 4. Snap task2 (right task) again to the RIGHT position
+        tilingDecoration.onAppTiled(
+            task2,
+            windowDecoration,
+            DesktopTasksController.SnapPosition.RIGHT,
+            BOUNDS,
+            destinationBoundsOverride = null,
+        )
+
+        // Invoke callback of the new transition for task2
+        verify(toggleResizeDesktopTaskTransitionHandler, times(3))
+            .startTransition(any(), any(), any(), capture(callbackCaptor), any(), anyOrNull())
+        (callbackCaptor.value).invoke()
+
+        // Verify that the scrim controller was NOT notified as visible (remained hidden)
+        verify(desktopScrimController, never())
+            .onTilingDividerBarStateChanged(displayId, isVisible = true)
+        // Verify that the divider manager hiddenByMinimize state is maintained
+        assertThat(tilingDecoration.hiddenByMinimize).isTrue()
+    }
+
+    private fun setupTasksAndMockVisibility(
+        leftState: TaskState,
+        rightState: TaskState,
+        customLeftBounds: Rect,
+        customRightBounds: Rect,
+    ) {
+        val stableBounds = STABLE_BOUNDS_MOCK
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(stableBounds)
+        }
+        whenever(context.resources).thenReturn(resources)
+        whenever(displayController.getDisplayContext(any())).thenReturn(context)
+        whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
+
+        // Set left helper based on state
+        val leftTask = createVisibleTask()
+        val rightTask = createVisibleTask()
+
+        when (leftState) {
+            VISIBLE -> {
+                tilingDecoration.leftTaskResizingHelper =
+                    mock<AppResizingHelper> {
+                        on { taskInfo } doReturn leftTask
+                        on { bounds } doReturn customLeftBounds
+                    }
+                whenever(desktopRepository.isVisibleTask(leftTask.taskId)).thenReturn(true)
+            }
+            MINIMIZED -> {
+                tilingDecoration.leftTaskResizingHelper =
+                    mock<AppResizingHelper> {
+                        on { taskInfo } doReturn leftTask
+                        on { bounds } doReturn customLeftBounds
+                    }
+                whenever(desktopRepository.isVisibleTask(leftTask.taskId)).thenReturn(false)
+            }
+            REMOVED -> tilingDecoration.leftTaskResizingHelper = null
+        }
+
+        // Set right helper based on state
+        when (rightState) {
+            VISIBLE -> {
+                tilingDecoration.rightTaskResizingHelper =
+                    mock<AppResizingHelper> {
+                        on { taskInfo } doReturn rightTask
+                        on { bounds } doReturn customRightBounds
+                    }
+                whenever(desktopRepository.isVisibleTask(rightTask.taskId)).thenReturn(true)
+            }
+            MINIMIZED -> {
+                tilingDecoration.rightTaskResizingHelper =
+                    mock<AppResizingHelper> {
+                        on { taskInfo } doReturn rightTask
+                        on { bounds } doReturn customRightBounds
+                    }
+                whenever(desktopRepository.isVisibleTask(rightTask.taskId)).thenReturn(false)
+            }
+            REMOVED -> tilingDecoration.rightTaskResizingHelper = null
+        }
+    }
+
+    private enum class TaskState {
+        VISIBLE,
+        MINIMIZED,
+        REMOVED,
+    }
+
+    @Test
+    fun getSnapBounds_leftVisible_rightVisible() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = VISIBLE,
+            rightState = VISIBLE,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled()).isEqualTo(customLeft)
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled()).isEqualTo(customRight)
+    }
+
+    @Test
+    fun getSnapBounds_leftVisible_rightMinimized() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = VISIBLE,
+            rightState = MINIMIZED,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled()).isEqualTo(customLeft)
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled()).isEqualTo(customRight)
+    }
+
+    @Test
+    fun getSnapBounds_leftVisible_rightRemoved() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = VISIBLE,
+            rightState = REMOVED,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled()).isEqualTo(customLeft)
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled()).isEqualTo(customRight)
+    }
+
+    @Test
+    fun getSnapBounds_leftMinimized_rightVisible() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = MINIMIZED,
+            rightState = VISIBLE,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled()).isEqualTo(customLeft)
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled()).isEqualTo(customRight)
+    }
+
+    @Test
+    fun getSnapBounds_leftMinimized_rightMinimized() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = MINIMIZED,
+            rightState = MINIMIZED,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled())
+            .isEqualTo(getDefaultLeftTaskBounds())
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled())
+            .isEqualTo(getDefaultRightTaskBounds())
+    }
+
+    @Test
+    fun getSnapBounds_leftMinimized_rightRemoved() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = MINIMIZED,
+            rightState = REMOVED,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled())
+            .isEqualTo(getDefaultLeftTaskBounds())
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled())
+            .isEqualTo(getDefaultRightTaskBounds())
+    }
+
+    @Test
+    fun getSnapBounds_leftRemoved_rightVisible() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = REMOVED,
+            rightState = VISIBLE,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled()).isEqualTo(customLeft)
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled()).isEqualTo(customRight)
+    }
+
+    @Test
+    fun getSnapBounds_leftRemoved_rightMinimized() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = REMOVED,
+            rightState = MINIMIZED,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled())
+            .isEqualTo(getDefaultLeftTaskBounds())
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled())
+            .isEqualTo(getDefaultRightTaskBounds())
+    }
+
+    @Test
+    fun getSnapBounds_leftRemoved_rightRemoved() {
+        val customLeft = Rect(0, 0, 30, 100)
+        val customRight = Rect(40, 0, 100, 100)
+        setupTasksAndMockVisibility(
+            leftState = REMOVED,
+            rightState = REMOVED,
+            customLeft,
+            customRight,
+        )
+
+        assertThat(tilingDecoration.getLeftSnapBoundsIfTiled())
+            .isEqualTo(getDefaultLeftTaskBounds())
+        assertThat(tilingDecoration.getRightSnapBoundsIfTiled())
+            .isEqualTo(getDefaultRightTaskBounds())
     }
 }

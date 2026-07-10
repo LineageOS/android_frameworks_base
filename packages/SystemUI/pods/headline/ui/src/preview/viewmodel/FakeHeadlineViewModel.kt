@@ -21,12 +21,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.core.graphics.toColorInt
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.preview.R
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 
@@ -61,10 +64,20 @@ class FakeHeadlineViewModel(
 
 fun fakeHeadlineItems(): List<HeadlineChipItemViewModel> {
     return listOf(
-        createHeadlineChipItem("timer", R.drawable.timer, "4:42"),
+        createHeadlineChipItem(
+            "timer",
+            R.drawable.timer,
+            "4:42",
+            HeadlineIconBackgroundModel.Custom("#1B5E20".toColorInt()),
+        ),
         createHeadlineChipItem("spotify", R.drawable.music_note, "Espresso"),
         createHeadlineChipItem("car", R.drawable.directions_car, "3 min"),
-        createHeadlineChipItem("phone", R.drawable.phone, "incoming call"),
+        createHeadlineChipItem(
+            "phone",
+            R.drawable.phone,
+            "incoming call",
+            HeadlineIconBackgroundModel.Red,
+        ),
     )
 }
 
@@ -72,12 +85,16 @@ fun createHeadlineChipItem(
     key: Any = "spotify",
     icon: Int = R.drawable.music_note,
     text: String = "Espresso",
+    colors: HeadlineIconBackgroundModel = HeadlineIconBackgroundModel.Default,
 ): HeadlineChipItemViewModel {
     return HeadlineChipItemViewModel(
         key = HeadlineItemKey.HeadlineChipItemKey(key),
         startContents =
             listOf(
-                HeadlineItemContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))
+                IconBasedContent.IconItem(
+                    Icon.Resource(icon, ContentDescription.Loaded(null)),
+                    colors,
+                )
             ),
         endContents = listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded(text))),
         expandable = Expandable.empty(),
@@ -92,9 +109,7 @@ fun createHeadlineBriefItem(
     return HeadlineBriefItemViewModel(
         key = HeadlineItemKey.HeadlineBriefItemKey(key),
         startContents =
-            listOf(
-                HeadlineItemContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))
-            ),
+            listOf(IconBasedContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))),
         endContents = listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded(text))),
         expandable = Expandable.empty(),
     )

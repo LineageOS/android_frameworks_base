@@ -40,8 +40,21 @@ class FakeAppLaunchQuickAffordanceRepository : AppLaunchQuickAffordanceRepositor
 
     fun setStoredAppLaunchShortcutInfos(userId: Int, infos: Map<String, AppLaunchShortcutInfo>) {
         _storedAppLaunchShortcutInfos.value =
-            _storedAppLaunchShortcutInfos.value.toMutableMap().apply {
-                put(userId, infos)
+            _storedAppLaunchShortcutInfos.value.toMutableMap().apply { put(userId, infos) }
+    }
+
+    override fun applyChanges(userId: Int) {
+        setStoredAppLaunchShortcutInfos(userId, stagedAppLaunchShortcutInfos.value)
+    }
+
+    override fun getFirstAvailableStagedKey(userId: Int): String? {
+        val currentKeys = stagedAppLaunchShortcutInfos.value.keys
+        for (i in 0 until AppLaunchQuickAffordanceRepository.MAX_APP_LAUNCH_SHORTCUTS) {
+            val key = "${AppLaunchQuickAffordanceRepository.KEY_PREFIX}$i"
+            if (!currentKeys.contains(key)) {
+                return key
             }
+        }
+        return null
     }
 }

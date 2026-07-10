@@ -392,6 +392,18 @@ public class SafeActivityOptions {
             throw new SecurityException(msg);
         }
 
+        // setLaunchIntoPip is only allowed for the same app
+        if (options.isLaunchIntoPip()
+                && aInfo != null
+                && !UserHandle.isSameApp(aInfo.applicationInfo.uid, callingUid)) {
+            final String msg = "Permission Denial: starting " + getIntentString(intent)
+                    + " from " + callerApp + " (pid=" + callingPid
+                    + ", uid=" + callingUid + ") with"
+                    + " makeLaunchIntoPip";
+            Slog.w(TAG, msg);
+            throw new SecurityException(msg);
+        }
+
         if (protectSetLaunchWindowingModeApi()) {
             checkPermissionForLaunchWindowingMode(intent, callerApp, options, callingPid,
                     callingUid);

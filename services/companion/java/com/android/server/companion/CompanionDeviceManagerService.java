@@ -122,7 +122,7 @@ import com.android.server.companion.datasync.LocalMetadataStore;
 import com.android.server.companion.datatransfer.SystemDataTransferProcessor;
 import com.android.server.companion.datatransfer.SystemDataTransferRequestStore;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceCall;
-import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncController;
+// import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncController;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncControllerCallback;
 import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncService;
 import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceImpl;
@@ -173,10 +173,10 @@ public class CompanionDeviceManagerService extends SystemService {
     private final CompanionTransportManager mTransportManager;
     private final DisassociationProcessor mDisassociationProcessor;
     private final TrustResumptionProcessor mTrustResumptionProcessor;
-    private final CrossDeviceSyncController mCrossDeviceSyncController;
+    // private final CrossDeviceSyncController mCrossDeviceSyncController;
     private final LocalMetadataStore mLocalMetadataStore;
     private final DataSyncProcessor mDataSyncProcessor;
-    private final TrustedDeviceProcessor mTrustedDeviceProcessor;
+    // private final TrustedDeviceProcessor mTrustedDeviceProcessor;
     private final TrustPairingInitiatorProcessor mTrustPairingInitiatorProcessor;
     private final TrustPairingResponderProcessor mTrustPairingResponderProcessor;
     private final ActionRequestProcessor mActionRequestProcessor;
@@ -250,10 +250,11 @@ public class CompanionDeviceManagerService extends SystemService {
         mDataSyncProcessor = new DataSyncProcessor(mAssociationStore, mLocalMetadataStore,
                 mTransportManager);
 
-        mTrustedDeviceProcessor = new TrustedDeviceProcessor(context, mAssociationStore,
-                mTrustedDeviceStore, mTransportManager);
-        mTrustedDeviceProcessor.addPskProvider(
-                new BluetoothPasskeyProvider(context, mAssociationStore));
+        // TODO: Turn off the legacy trust logic for now. To be removed.
+        // mTrustedDeviceProcessor = new TrustedDeviceProcessor(context, mAssociationStore,
+        //         mTrustedDeviceStore, mTransportManager);
+        // mTrustedDeviceProcessor.addPskProvider(
+        //         new BluetoothPasskeyProvider(context, mAssociationStore));
 
         mTrustPairingInitiatorProcessor = new TrustPairingInitiatorProcessor(context,
                 mAssociationStore, mTransportManager, packageManagerInternal,
@@ -265,7 +266,8 @@ public class CompanionDeviceManagerService extends SystemService {
                 mAssociationStore, mTransportManager, mTrustKeyStore, mCompanionAppBinder);
 
         // TODO(b/279663946): move context sync to a dedicated system service
-        mCrossDeviceSyncController = new CrossDeviceSyncController(getContext(), mTransportManager);
+        // mCrossDeviceSyncController = new CrossDeviceSyncController(
+                // getContext(), mTransportManager);
 
         mCrossDeviceSyncService = new CrossDeviceSyncServiceImpl(getContext());
 
@@ -311,7 +313,8 @@ public class CompanionDeviceManagerService extends SystemService {
             mDevicePresenceProcessor.init(context);
             // Run the Inactive Association Removal job service daily.
             InactiveAssociationsRemovalService.schedule(getContext());
-            mCrossDeviceSyncController.onBootCompleted();
+            // TODO(b/279663946): move context sync to a dedicated system service
+            // mCrossDeviceSyncController.onBootCompleted();
             if (Flags.startCdmSyncService()) {
                 mCrossDeviceSyncService.onCreate();
                 LocalServices.addService(CrossDeviceSyncService.class, mCrossDeviceSyncService);
@@ -347,7 +350,7 @@ public class CompanionDeviceManagerService extends SystemService {
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
         executor.execute(() -> {
-            mTrustedDeviceProcessor.loadKeysForUser(userId);
+            // mTrustedDeviceProcessor.loadKeysForUser(userId);
             mTrustKeyStore.readSessionUniqueForUser(userId);
             mCompanionExemptionProcessor.updateAutoRevokeExemptions(userId);
         });
@@ -788,11 +791,11 @@ public class CompanionDeviceManagerService extends SystemService {
             mTransportManager.overrideTransportType(typeOverride);
 
             // When using raw channel, enable a random key provider for testing
-            if (typeOverride == 1) {
-                mTrustedDeviceProcessor.addPskProvider(new RandomKeyProvider());
-            } else {
-                mTrustedDeviceProcessor.removePskProvider(RandomKeyProvider.NAME);
-            }
+            // if (typeOverride == 1) {
+            //     mTrustedDeviceProcessor.addPskProvider(new RandomKeyProvider());
+            // } else {
+            //     mTrustedDeviceProcessor.removePskProvider(RandomKeyProvider.NAME);
+            // }
         }
 
         @Override
@@ -969,6 +972,14 @@ public class CompanionDeviceManagerService extends SystemService {
                             .build());
 
             return newDeviceId;
+        }
+
+        @Override
+        public void updateAssociation(AssociationInfo association) {
+            enforceCallerIsSystem();
+
+            requireNonNull(association, "association cannot be null");
+            mAssociationStore.updateAssociation(association.getId(), current -> association);
         }
 
         @Override
@@ -1211,7 +1222,7 @@ public class CompanionDeviceManagerService extends SystemService {
                 @CrossDeviceSyncControllerCallback.Type int type) {
             if (CompanionDeviceConfig.isEnabled(
                     CompanionDeviceConfig.ENABLE_CONTEXT_SYNC_TELECOM)) {
-                mCrossDeviceSyncController.registerCallMetadataSyncCallback(callback, type);
+                // mCrossDeviceSyncController.registerCallMetadataSyncCallback(callback, type);
             }
         }
 
@@ -1219,7 +1230,7 @@ public class CompanionDeviceManagerService extends SystemService {
         public void crossDeviceSync(int userId, Collection<CrossDeviceCall> calls) {
             if (CompanionDeviceConfig.isEnabled(
                     CompanionDeviceConfig.ENABLE_CONTEXT_SYNC_TELECOM)) {
-                mCrossDeviceSyncController.syncToAllDevicesForUserId(userId, calls);
+                // mCrossDeviceSyncController.syncToAllDevicesForUserId(userId, calls);
             }
         }
 
@@ -1228,7 +1239,7 @@ public class CompanionDeviceManagerService extends SystemService {
                 Collection<CrossDeviceCall> calls) {
             if (CompanionDeviceConfig.isEnabled(
                     CompanionDeviceConfig.ENABLE_CONTEXT_SYNC_TELECOM)) {
-                mCrossDeviceSyncController.syncToSingleDevice(associationInfo, calls);
+                // mCrossDeviceSyncController.syncToSingleDevice(associationInfo, calls);
             }
         }
 
@@ -1236,7 +1247,7 @@ public class CompanionDeviceManagerService extends SystemService {
         public void sendCrossDeviceSyncMessage(int associationId, byte[] message) {
             if (CompanionDeviceConfig.isEnabled(
                     CompanionDeviceConfig.ENABLE_CONTEXT_SYNC_TELECOM)) {
-                mCrossDeviceSyncController.syncMessageToDevice(associationId, message);
+                // mCrossDeviceSyncController.syncMessageToDevice(associationId, message);
             }
         }
 
@@ -1244,7 +1255,7 @@ public class CompanionDeviceManagerService extends SystemService {
         public void sendCrossDeviceSyncMessageToAllDevices(int userId, byte[] message) {
             if (CompanionDeviceConfig.isEnabled(
                     CompanionDeviceConfig.ENABLE_CONTEXT_SYNC_TELECOM)) {
-                mCrossDeviceSyncController.syncMessageToAllDevicesForUserId(userId, message);
+                // mCrossDeviceSyncController.syncMessageToAllDevicesForUserId(userId, message);
             }
         }
 
@@ -1252,7 +1263,7 @@ public class CompanionDeviceManagerService extends SystemService {
         public void addSelfOwnedCallId(String callId) {
             if (CompanionDeviceConfig.isEnabled(
                     CompanionDeviceConfig.ENABLE_CONTEXT_SYNC_TELECOM)) {
-                mCrossDeviceSyncController.addSelfOwnedCallId(callId);
+                // mCrossDeviceSyncController.addSelfOwnedCallId(callId);
             }
         }
 
@@ -1260,7 +1271,7 @@ public class CompanionDeviceManagerService extends SystemService {
         public void removeSelfOwnedCallId(String callId) {
             if (CompanionDeviceConfig.isEnabled(
                     CompanionDeviceConfig.ENABLE_CONTEXT_SYNC_TELECOM)) {
-                mCrossDeviceSyncController.removeSelfOwnedCallId(callId);
+                // mCrossDeviceSyncController.removeSelfOwnedCallId(callId);
             }
         }
 

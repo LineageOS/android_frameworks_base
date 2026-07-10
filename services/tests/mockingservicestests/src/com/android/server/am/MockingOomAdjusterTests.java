@@ -115,7 +115,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
@@ -246,7 +248,8 @@ public class MockingOomAdjusterTests {
     private final Handler mUpdateHandler = mock(Handler.class);
     // A limiter that does nothing, because it is created without an Injector, outside
     // system_server.
-    private final MemoryLimiter mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext);
+    private final MemoryLimiter mMemoryLimiter =
+            MemoryLimiter.getDefaultMemoryLimiter(mContext, null);
 
     private HandlerThread mActivityStateHandlerThread;
     private Handler mActivityStateHandler;
@@ -395,8 +398,8 @@ public class MockingOomAdjusterTests {
                 mActivityStateHandlerThread.getLooper());
         mService.mAtmInternal = spy(mService.mActivityTaskManager.getAtmInternal());
         // Ensure clients can get a valid memory limiter.  The limiter will do nothing.
-        when(mService.newMemoryLimiter(any())).thenReturn(
-                mMemoryLimiter.newLimiter(new ManifestMemoryBudgets(new ApplicationInfo(), null)));
+        when(mService.newMemoryLimiter(anyInt(), anyString(), any())).thenReturn(
+                mMemoryLimiter.newLimiter(-1, null, null));
     }
 
     @SuppressWarnings("GuardedBy")

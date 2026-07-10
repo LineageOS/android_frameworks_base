@@ -23,9 +23,7 @@ import android.app.admin.PolicyIdentifier;
 
 import java.util.Set;
 
-/**
- * Class that contains static information about an enum policy.
- */
+/** Class that contains static information about an enum policy. */
 @Hide
 public class EnumPolicyMetadata extends PolicyMetadata<Integer> {
     @NonNull private final Set<Integer> mAllowedValues;
@@ -39,7 +37,8 @@ public class EnumPolicyMetadata extends PolicyMetadata<Integer> {
             @NonNull Set<Integer> allowedDpcTypes,
             @Nullable String featureFlag,
             @Nullable ResolutionMechanismMetadata resolutionMechanism,
-            @NonNull Set<Integer> allowedValues) {
+            @NonNull Set<Integer> allowedValues,
+            int defaultValue) {
         super(
                 id,
                 allowedScopes,
@@ -48,7 +47,8 @@ public class EnumPolicyMetadata extends PolicyMetadata<Integer> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
-                resolutionMechanism);
+                resolutionMechanism,
+                defaultValue);
         mAllowedValues = allowedValues;
     }
 

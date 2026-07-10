@@ -220,4 +220,7 @@ interface ICompanionDeviceManager {
     void requestDeviceTrustPairing(int associationId,
         in OutOfBandPairingRequest requestOobPairing, in int[] trustTypes,
         in ITrustPairingCallback callback);
+
+    @PermissionManuallyEnforced
+    void updateAssociation(in AssociationInfo association);
 }

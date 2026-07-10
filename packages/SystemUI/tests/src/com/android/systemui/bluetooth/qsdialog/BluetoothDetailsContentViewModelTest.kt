@@ -38,6 +38,8 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.testKosmos
+import com.android.systemui.user.domain.interactor.HeadlessSystemUserModeFake
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.util.FakeSharedPreferences
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.kotlin.getMutableStateFlow
@@ -62,7 +64,9 @@ import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -83,6 +87,7 @@ class BluetoothDetailsContentViewModelTest(flags: FlagsParameterization) : Sysui
     private val kosmos = testKosmos()
     private val fakeSystemClock = FakeSystemClock()
     private val backgroundExecutor = FakeExecutor(fakeSystemClock)
+    private val fakeHeadlessSystemUserMode = HeadlessSystemUserModeFake()
 
     private lateinit var bluetoothDetailsContentViewModel: BluetoothDetailsContentViewModel
 
@@ -158,6 +163,8 @@ class BluetoothDetailsContentViewModelTest(flags: FlagsParameterization) : Sysui
                 sharedPreferences,
                 mBluetoothTileDialogDelegateFactory,
                 bluetoothDetailsContentManagerFactory,
+                fakeHeadlessSystemUserMode,
+                kosmos.selectedUserInteractor,
             )
         whenever(deviceItemInteractor.deviceItemUpdate).thenReturn(MutableSharedFlow())
         whenever(deviceItemInteractor.deviceItemUpdateRequest)
@@ -375,6 +382,47 @@ class BluetoothDetailsContentViewModelTest(flags: FlagsParameterization) : Sysui
 
             assertThat(bluetoothDetailsContentViewModel.title).isEqualTo("Bluetooth")
             assertThat(bluetoothDetailsContentViewModel.subTitle).isEqualTo("Bluetooth is off")
+        }
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_QS_TILE_DETAILED_VIEW)
+    fun testHeadlessSystemUser_hidesSeeAllAndPairNewDevice() {
+        testScope.runTest {
+            fakeHeadlessSystemUserMode.setIsHeadlessSystemUser(true)
+            val deviceItemFlow = MutableSharedFlow<List<DeviceItem>>()
+            whenever(deviceItemInteractor.deviceItemUpdate).thenReturn(deviceItemFlow)
+            whenever(deviceItemInteractor.showSeeAllUpdate).thenReturn(getMutableStateFlow(true))
+
+            bluetoothDetailsContentViewModel.bindDetailsView(mockView)
+            runCurrent()
+
+            val captor = argumentCaptor<BluetoothDetailsContentViewModel.DetailsUIState>()
+            verify(bluetoothDetailsContentManager)
+                .bind(eq(mockView), eq(null), any(), captor.capture())
+
+            deviceItemFlow.emit(
+                listOf(
+                    DeviceItem(
+                        type = DeviceItemType.CONNECTED_BLUETOOTH_DEVICE,
+                        cachedBluetoothDevice = mock(),
+                        deviceName = "Test Device",
+                        connectionSummary = "Connected",
+                        background = 0,
+                        isEnabled = true,
+                        actionAccessibilityLabel = "",
+                        isActive = false,
+                    )
+                )
+            )
+            runCurrent()
+
+            val deviceItem = captor.firstValue.deviceItem.value
+            assertThat(deviceItem).isNotNull()
+            assertThat(deviceItem?.showSeeAll).isFalse()
+            assertThat(deviceItem?.showPairNewDevice).isFalse()
+            assertThat(deviceItem?.deviceItem).isEmpty()
         }
     }
 

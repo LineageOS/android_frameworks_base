@@ -409,7 +409,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     final SparseArray<AccessibilityUserState> mUserStates = new SparseArray<>();
 
     private final UiAutomationManager mUiAutomationManager =
-            Flags.enableConcurrentUiAutomation()
+            enableConcurrentUiAutomation()
                     ? null
                     : new UiAutomationManager(mLock, UserHandle.USER_ALL);
     private final ProxyManager mProxyManager;
@@ -789,6 +789,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     @Override
+    @GuardedBy("mLock")
     public int getCurrentUserIdLocked() {
         return mCurrentUserId;
     }
@@ -1726,19 +1727,36 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     event.getPackageName(), UserHandle.getCallingAppId(), resolvedUserId,
                     getCallingPid()));
 
-            // This method does nothing for a background user.
-            if (resolvedUserId == mCurrentUserId) {
-                if (mSecurityPolicy.canDispatchAccessibilityEventLocked(mCurrentUserId, event)) {
+            // Dispatch events for the foreground user, or for a background user if concurrent
+            // UiAutomation is enabled and active for that user.
+            boolean shouldDispatch = (resolvedUserId == mCurrentUserId);
+            if (!shouldDispatch && enableConcurrentUiAutomation()) {
+                shouldDispatch = getUiAutomationManagerLocked(resolvedUserId)
+                        .isUiAutomationRunningLocked();
+                if (shouldDispatch && DEBUG) {
+                    Slogf.d(LOG_TAG,
+                            "sendAccessibilityEvent: dispatching for background user %d"
+                                    + " with active UiAutomation",
+                            resolvedUserId);
+                }
+            }
+
+            if (shouldDispatch) {
+                final boolean canDispatch =
+                        mSecurityPolicy.canDispatchAccessibilityEventLocked(resolvedUserId, event);
+                if (canDispatch) {
                     mA11yWindowManager.updateActiveAndAccessibilityFocusedWindowLocked(
-                            mCurrentUserId, event.getRealWindowId(), event.getSourceNodeId(),
+                            resolvedUserId, event.getRealWindowId(), event.getSourceNodeId(),
                             event.getEventType(), event.getAction());
                     mSecurityPolicy.updateEventSourceLocked(event);
                     dispatchEvent = true;
                 }
-                if (mHasInputFilter && mInputFilter != null) {
-                    mMainHandler.sendMessage(obtainMessage(
-                            AccessibilityManagerService::sendAccessibilityEventToInputFilter,
-                            this, AccessibilityEvent.obtain(event)));
+                if (resolvedUserId == mCurrentUserId) {
+                    if (mHasInputFilter && mInputFilter != null) {
+                        mMainHandler.sendMessage(obtainMessage(
+                                AccessibilityManagerService::sendAccessibilityEventToInputFilter,
+                                this, AccessibilityEvent.obtain(event)));
+                    }
                 }
             }
         }
@@ -2028,7 +2046,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mTraceManager.logTrace(LOG_TAG + ".setPictureInPictureActionReplacingConnection",
                     FLAGS_ACCESSIBILITY_MANAGER, "connection=" + connection);
         }
-        mA11yWindowManager.setPictureInPictureActionReplacingConnection(connection);
+        final int userId;
+        synchronized (mLock) {
+            userId = mCurrentUserId;
+        }
+        mA11yWindowManager.setPictureInPictureActionReplacingConnection(userId, connection);
     }
 
     @Override
@@ -2150,7 +2172,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 return null;
             }
             final AccessibilityWindowInfo accessibilityWindowInfo = mA11yWindowManager
-                    .findA11yWindowInfoByIdLocked(windowId);
+                    .findA11yWindowInfoByIdLocked(resolvedUserId, windowId);
             if (accessibilityWindowInfo == null) {
                 return null;
             }
@@ -3565,7 +3587,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                             installedService, sIdCounter++, mMainHandler, mLock, mSecurityPolicy,
                             this, getTraceManager(), mWindowManagerService,
                             getSystemActionPerformer(), mA11yWindowManager,
-                            mActivityTaskManagerService);
+                            mActivityTaskManagerService, userState.mUserId);
                 } else if (userState.mBoundServices.contains(service)) {
                     continue;
                 }
@@ -6028,7 +6050,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
     @GuardedBy("mLock")
     private UiAutomationManager getUiAutomationManagerLocked(@UserIdInt int userId) {
-        if (Flags.enableConcurrentUiAutomation()) {
+        if (enableConcurrentUiAutomation()) {
             return getUserStateLocked(userId).getUiAutomationManager();
         } else {
             return mUiAutomationManager;
@@ -6085,7 +6107,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     COMPONENT_NAME, info, sIdCounter++, mMainHandler, mLock, mSecurityPolicy,
                     AccessibilityManagerService.this,
                     AccessibilityManagerService.this.getTraceManager(), mWindowManagerService,
-                    getSystemActionPerformer(), mA11yWindowManager, mActivityTaskManagerService) {
+                    getSystemActionPerformer(), mA11yWindowManager,
+                    mActivityTaskManagerService, userState.mUserId) {
                 @Override
                 public boolean supportsFlagForNotImportantViews(AccessibilityServiceInfo info) {
                     return true;
@@ -6165,7 +6188,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 //Clip to the window bounds.
                 Rect windowBounds = mTempRect1;
                 AccessibilityWindowInfo window =
-                        mA11yWindowManager.findA11yWindowInfoByIdLocked(focus.getRealWindowId());
+                        mA11yWindowManager.findA11yWindowInfoByIdLocked(
+                                mCurrentUserId, focus.getRealWindowId());
                 if (window != null) {
                     window.getBoundsInScreen(windowBounds);
                 }
@@ -7351,7 +7375,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         @GuardedBy("mLock")
         private void sendPendingEventLocked() {
             mSendWindowStateChangedEventRunnables.remove(this);
-            int userId = Flags.enableConcurrentUiAutomation() ? mUserId : mCurrentUserId;
+            int userId = enableConcurrentUiAutomation() ? mUserId : mCurrentUserId;
             dispatchAccessibilityEventLocked(mPendingEvent, userId);
         }
 

@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 public class RemoteOnDeviceSandboxedInferenceService
         extends ServiceConnector.Impl<IOnDeviceSandboxedInferenceService> {
     private static final long LONG_TIMEOUT = TimeUnit.HOURS.toMillis(1);
+    private final ComponentName mComponentName;
 
     /**
      * Creates an instance of {@link ServiceConnector}
@@ -46,12 +47,16 @@ public class RemoteOnDeviceSandboxedInferenceService
      * @param context to be used for {@link Context#bindServiceAsUser binding} and {@link
      *     Context#unbindService unbinding}
      * @param userId to be used for {@link Context#bindServiceAsUser binding}
+     * @param handler to be used for {@link Context#bindServiceAsUser binding} and {@link
+     *     Context#unbindService unbinding}
+     * @param bindingFlags the flags to be used for {@link Context#bindServiceAsUser binding}
+     * @param componentName the component name of the service to bind to
      */
     RemoteOnDeviceSandboxedInferenceService(
-            Context context, ComponentName serviceName, int userId, Handler handler) {
+            Context context, ComponentName componentName, int userId, Handler handler) {
         this(
                 context,
-                serviceName,
+                componentName,
                 userId,
                 BIND_FOREGROUND_SERVICE | BIND_INCLUDE_CAPABILITIES,
                 handler);
@@ -59,19 +64,19 @@ public class RemoteOnDeviceSandboxedInferenceService
 
     RemoteOnDeviceSandboxedInferenceService(
             Context context,
-            ComponentName serviceName,
+            ComponentName componentName,
             int userId,
             int bindingFlags,
             Handler handler) {
         super(
                 context,
                 new Intent(OnDeviceSandboxedInferenceService.SERVICE_INTERFACE)
-                        .setComponent(serviceName),
+                        .setComponent(componentName),
                 bindingFlags,
                 userId,
                 IOnDeviceSandboxedInferenceService.Stub::asInterface,
                 handler);
-
+        mComponentName = componentName;
         // Bind right away
         connect();
     }
@@ -88,5 +93,9 @@ public class RemoteOnDeviceSandboxedInferenceService
                 Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
                 TimeUnit.SECONDS.toMillis(30),
                 mContext.getUserId());
+    }
+
+    protected ComponentName getComponentName() {
+        return mComponentName;
     }
 }

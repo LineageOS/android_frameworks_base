@@ -854,4 +854,62 @@ public class VibrationFallbackAdapterTest {
         assertEquals(0, newRepeatIndex);
         assertTrue(segments.get(0) instanceof StepSegment);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_envelopeSupportedButEmptyFrequencyProfile_convertsToSteps() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(0)
+                        .setCapabilities(
+                                IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_AMPLITUDE_CONTROL
+                                        | IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setQFactor(TEST_Q_FACTOR)
+                        .build();
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(Arrays.asList(new BasicPwleSegment(0.5f, 1f, 0f, 1f, 100, -1)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(info, segments, -1));
+
+        for (VibrationEffectSegment s : segments) {
+            assertTrue(s instanceof StepSegment);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPrimitiveFallback_envelopeSupportedButEmptyFrequencyProfile_prefersWaveform() {
+        VibratorInfo info =
+                new VibratorInfo.Builder(0)
+                        .setCapabilities(
+                                IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_AMPLITUDE_CONTROL
+                                        | IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setQFactor(TEST_Q_FACTOR)
+                        .build();
+
+        BasicPwleSegment pwleSegment = new BasicPwleSegment(0f, 1f, 0.5f, 1.0f, 50);
+        VibrationEffect pwleFallback =
+                new VibrationEffect.Composed(new ArrayList<>(Arrays.asList(pwleSegment)), -1);
+
+        StepSegment stepSegment = new StepSegment(0.5f, 20, -1);
+        VibrationEffect waveformFallback =
+                new VibrationEffect.Composed(new ArrayList<>(Arrays.asList(stepSegment)), -1);
+
+        mPrimitivePwleFallbackEffects.put(PRIMITIVE_CLICK, pwleFallback);
+        mPrimitiveWaveformFallbackEffects.put(PRIMITIVE_CLICK, waveformFallback);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new PrimitiveSegment(PRIMITIVE_CLICK, 1f, 0, DELAY_TYPE_PAUSE)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(info, segments, -1));
+
+        assertThat(segments).hasSize(1);
+        assertThat(segments.get(0)).isEqualTo(stepSegment);
+    }
 }

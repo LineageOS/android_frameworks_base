@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+edition = "2024";
+
+package com.android.systemui.qs.tunable;
+
+import "tunables.proto";
+
+message QsTileRevealTunable {
+  option (com.android.tunable.tunable_unit) = {
+    name: "qsTileRevealTunable"
+  };
+
+  float guarantee_distance_dp = 1 [
+    (com.android.tunable.tunable_field) = {
+      label: "Guarantee Distance"
+      description: "Buffer distance (in Dp) allocated for spring displacement to complete smoothly when crossing phase boundaries."
+    },
+    (com.android.tunable.tunable_number) = {
+      min_value: 0.0
+      max_value: 32.0
+      step: 1.0
+      unit: "Dp"
+    }
+  ];
+
+  float phase1_height_min_dp = 2 [
+    (com.android.tunable.tunable_field) = {
+      label: "Phase 1 Height Min"
+      description: "Drag input distance threshold (in Dp) before Phase 1 starts. Below this, the tile remains hidden."
+    },
+    (com.android.tunable.tunable_number) = {
+      min_value: 0.0
+      max_value: 50.0
+      step: 1.0
+      unit: "Dp"
+    }
+  ];
+
+  float phase1_margin_x_dp = 3 [
+    (com.android.tunable.tunable_field) = {
+      label: "Phase 1 Margin X"
+      description: "Initial horizontal margin inset (in Dp) applied to tiles during Phase 1 horizontal expansion."
+    },
+    (com.android.tunable.tunable_number) = {
+      min_value: 0.0
+      max_value: 100.0
+      step: 1.0
+      unit: "Dp"
+    }
+  ];
+
+  float phase1_fractional_input = 4 [
+    (com.android.tunable.tunable_field) = {
+      label: "Phase 1 Input Fraction"
+      description: "Input-to-output progress ratio during Phase 1. Lower values (e.g., 0.5) add tactile drag resistance."
+    },
+    (com.android.tunable.tunable_number) = {
+      min_value: 0.0
+      max_value: 1.0
+      step: 0.05
+    }
+  ];
+
+  float phase2_height_percent_start = 5 [
+    (com.android.tunable.tunable_field) = {
+      label: "Phase 2 Height Percent Start"
+      description: "Fraction (0.0 to 1.0) of maximum height at which Phase 1 ends and Phase 2 vertical expansion begins."
+    },
+    (com.android.tunable.tunable_number) = {
+      min_value: 0.0
+      max_value: 1.0
+      step: 0.05
+    }
+  ];
+
+  float phase2_fractional_input = 6 [
+    (com.android.tunable.tunable_field) = {
+      label: "Phase 2 Input Fraction"
+      description: "Input-to-output progress ratio during Phase 2. 1.0 provides direct 1:1 finger tracking."
+    },
+    (com.android.tunable.tunable_number) = {
+      min_value: 0.0
+      max_value: 2.0
+      step: 0.05
+    }
+  ];
+}

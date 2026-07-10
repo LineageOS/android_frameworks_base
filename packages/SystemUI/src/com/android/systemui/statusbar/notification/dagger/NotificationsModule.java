@@ -96,10 +96,10 @@ import com.android.systemui.statusbar.notification.stack.NotificationTargetsHelp
 import com.android.systemui.statusbar.notification.stack.NotificationTargetsHelperImpl;
 import com.android.systemui.statusbar.notification.stack.OnboardingAffordanceCommands;
 import com.android.systemui.statusbar.notification.stack.StackScrollAlgorithm;
+import com.android.systemui.statusbar.notification.stack.dagger.NotificationStackModule;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
 import com.android.systemui.statusbar.phone.StatusBarNotificationActivityStarter;
 import com.android.systemui.statusbar.policy.ZenModesCleanupStartable;
-import com.android.systemui.util.concurrency.DelayableExecutor;
 
 import dagger.Binds;
 import dagger.Module;
@@ -109,28 +109,28 @@ import dagger.multibindings.IntoMap;
 
 import kotlin.coroutines.CoroutineContext;
 
-import javax.inject.Provider;
-
 import kotlinx.coroutines.CoroutineScope;
+
+import javax.inject.Provider;
 
 /**
  * Dagger Module for classes found within the com.android.systemui.statusbar.notification package.
  */
 @Module(
         includes = {
-                ActivatableNotificationViewModelModule.class,
-                KeyguardNotificationVisibilityProviderModule.class,
-                NotificationDataLayerModule.class,
-                NotificationDomainLayerModule.class,
-                NotificationMemoryModule.class,
-                NotificationOnboardingAffordanceManagerModule.class,
-                NotificationRebindingTrackerModule.class,
-                NotificationSectionHeadersModule.class,
-                NotificationStatsLoggerModule.class,
-                NotificationsLogModule.class,
-                OnboardingAffordanceCommands.Module.class,
-        }
-)
+            ActivatableNotificationViewModelModule.class,
+            KeyguardNotificationVisibilityProviderModule.class,
+            NotificationDataLayerModule.class,
+            NotificationDomainLayerModule.class,
+            NotificationMemoryModule.class,
+            NotificationOnboardingAffordanceManagerModule.class,
+            NotificationRebindingTrackerModule.class,
+            NotificationSectionHeadersModule.class,
+            NotificationStatsLoggerModule.class,
+            NotificationsLogModule.class,
+            OnboardingAffordanceCommands.Module.class,
+            NotificationStackModule.class,
+        })
 public interface NotificationsModule {
     @Binds
     StackScrollAlgorithm.SectionProvider bindSectionProvider(NotificationSectionsManager impl);

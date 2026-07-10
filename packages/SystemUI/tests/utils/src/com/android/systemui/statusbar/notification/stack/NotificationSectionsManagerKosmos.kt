@@ -38,5 +38,6 @@ val Kosmos.notificationSectionsManager by
             alertingHeaderController = alertingHeaderController,
             silentHeaderController = silentHeaderController,
             highlightsHeaderController = highlightsHeaderController,
+            sectionOverlayProvider = optionalSectionOverlayProvider,
         )
     }

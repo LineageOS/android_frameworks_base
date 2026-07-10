@@ -148,14 +148,6 @@ flag {
 }
 
 flag {
-    name: "talisman_service_api"
-    namespace: "cross_device_authentication"
-    description: "Enable the Talisman service API."
-    bug: "433283951"
-    is_exported: true
-}
-
-flag {
     name: "enable_service_side_credential_type_cache"
     namespace: "security"
     description: "Enable credential type cache in LockSettingsService"
@@ -207,7 +199,10 @@ flag {
     name: "enable_auto_sim_pin_ui"
     namespace: "security"
     description: "Enables the user interface for automatic management of SIM PIN"
-    bug: "510005434"
+    bug: "481248675"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

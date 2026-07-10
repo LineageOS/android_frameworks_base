@@ -23,6 +23,7 @@ import android.os.IBinder
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
@@ -491,16 +492,14 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     private fun createMixedTestDataWithRotation(): SplitMixedTestData {
         val transition = Binder()
         val info = TransitionInfo(TRANSIT_OPEN, 0)
-        val openChange = TransitionInfo.Change(mock<WindowContainerToken>(),
-            mock<SurfaceControl>())
+        val openChange = TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>())
         openChange.mode = TRANSIT_OPEN
         val taskInfo = createRunningTask(1)
         taskInfo.configuration.densityDpi = mContext.resources.configuration.densityDpi
         openChange.taskInfo = taskInfo
         info.addChange(openChange)
         val displayChange =
-            TransitionInfo.Change(mock<WindowContainerToken>(),
-                mock<SurfaceControl>())
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>())
         displayChange.mode = TRANSIT_CHANGE
         displayChange.flags = TransitionInfo.FLAG_IS_DISPLAY
         displayChange.setRotation(0, 3)
@@ -519,22 +518,26 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     fun test_animatePendingSplitWithDisplayChange_enterSplitWithRotation_FlagEnabled() {
         val enterSplitWithRotationData = createMixedTestDataWithRotation()
         enterSplitWithRotationData.stageCoordinator.stub {
-            on {
-                startPendingAnimation(any(), any(), any(), any(), any())
-            } doReturn true
+            on { startPendingAnimation(any(), any(), any(), any(), any()) } doReturn true
         }
         val handled =
             mixedHandler.animatePendingSplitWithDisplayChange(
-                enterSplitWithRotationData.transition, enterSplitWithRotationData.info,
-                enterSplitWithRotationData.startT, enterSplitWithRotationData.finishT,
-                enterSplitWithRotationData.finishCB)
+                enterSplitWithRotationData.transition,
+                enterSplitWithRotationData.info,
+                enterSplitWithRotationData.startT,
+                enterSplitWithRotationData.finishT,
+                enterSplitWithRotationData.finishCB,
+            )
         assertThat(handled).isTrue()
         verify(enterSplitWithRotationData.stageCoordinator)
-            .startPendingAnimation(eq(enterSplitWithRotationData.transition),
-                any(), eq(enterSplitWithRotationData.startT),
-                eq(enterSplitWithRotationData.finishT), any())
-        verify(transitions, never()).dispatchTransition(any(), any(),
-            any(), any(), any(), any())
+            .startPendingAnimation(
+                eq(enterSplitWithRotationData.transition),
+                any(),
+                eq(enterSplitWithRotationData.startT),
+                eq(enterSplitWithRotationData.finishT),
+                any(),
+            )
+        verify(transitions, never()).dispatchTransition(any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -542,26 +545,46 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     fun test_animatePendingSplitWithDisplayChange_enterSplitWithRotation_FlagDisabled() {
         val enterSplitWithRotationData = createMixedTestDataWithRotation()
         enterSplitWithRotationData.stageCoordinator.stub {
-            on {
-                startPendingAnimation(any(), any(), any(), any(), any())
-            } doReturn true
+            on { startPendingAnimation(any(), any(), any(), any(), any()) } doReturn true
         }
         val handled =
             mixedHandler.animatePendingSplitWithDisplayChange(
-                enterSplitWithRotationData.transition, enterSplitWithRotationData.info,
-                enterSplitWithRotationData.startT, enterSplitWithRotationData.finishT,
+                enterSplitWithRotationData.transition,
+                enterSplitWithRotationData.info,
+                enterSplitWithRotationData.startT,
+                enterSplitWithRotationData.finishT,
                 enterSplitWithRotationData.finishCB,
             )
         assertThat(handled).isTrue()
         verify(transitions)
-            .dispatchTransition(eq(enterSplitWithRotationData.transition), any(),
+            .dispatchTransition(
+                eq(enterSplitWithRotationData.transition),
+                any(),
                 eq(enterSplitWithRotationData.startT),
-                eq(enterSplitWithRotationData.finishT), any(),
-                eq(enterSplitWithRotationData.stageCoordinator))
+                eq(enterSplitWithRotationData.finishT),
+                any(),
+                eq(enterSplitWithRotationData.stageCoordinator),
+            )
         verify(enterSplitWithRotationData.stageCoordinator)
-            .startPendingAnimation(eq(enterSplitWithRotationData.transition),
-                any(), eq(enterSplitWithRotationData.startT),
-                eq(enterSplitWithRotationData.finishT), any())
+            .startPendingAnimation(
+                eq(enterSplitWithRotationData.transition),
+                any(),
+                eq(enterSplitWithRotationData.startT),
+                eq(enterSplitWithRotationData.finishT),
+                any(),
+            )
+    }
+
+    @Test
+    fun test_handleRecentsRequest_scopesToDisplay() {
+        val stageCoordinator = splitScreenController.transitionHandler as StageCoordinator
+        stageCoordinator.stub {
+            on { isSplitScreenVisibleOnDisplay(DEFAULT_DISPLAY) } doReturn true
+            on { isSplitScreenVisibleOnDisplay(1) } doReturn false
+        }
+
+        assertThat(mixedHandler.handleRecentsRequest(DEFAULT_DISPLAY)).isNotNull()
+        assertThat(mixedHandler.handleRecentsRequest(1)).isNull()
     }
 
     private fun createTransitionRequestInfo(

@@ -22,7 +22,7 @@ import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
-import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent.IconItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineBriefItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel

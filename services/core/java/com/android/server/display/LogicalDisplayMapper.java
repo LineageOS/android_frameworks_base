@@ -198,8 +198,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private final Context mContext;
     private final DisplayGroupAllocator mDisplayGroupAllocator;
     private final Predicate<DisplayInfo> mIsDisplayAllowedInTopology;
-    // Returns the unique ID of the display that was marked as the default display in the
-    // topology that will be restored after the given display events.
+    // Returns the unique ID of the display that should become the default display in the docked
+    // state after the given display events.
     // 1st argument: list of displays to add
     // 2nd argument: list of displays to remove
     private final BiFunction<List<DisplayInfo>, List<DisplayInfo>, String>
@@ -1661,8 +1661,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     }
 
     /**
-     * Get the display that will be marked as the default display in the restored topology after
-     * the given display events.
+     * Get the display that will be marked as the default display in the topology after the
+     * given display events.
      */
     @Nullable
     private LogicalDisplay getNewDefaultDisplayFromTopology(List<DisplayInfo> displaysToAdd,
@@ -1693,8 +1693,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         LogicalDisplay defaultDisplay = null;
         if (newDefaultDisplayFromTopology != null) {
             defaultDisplay = newDefaultDisplayFromTopology;
-            Slog.i(TAG, "Restoring the default secondary display from the topology: "
-                    + newDefaultDisplayFromTopology.getDisplayInfoLocked().uniqueId);
         } else {
             for (int i = 0; i < mLogicalDisplays.size(); i++) {
                 LogicalDisplay display = mLogicalDisplays.valueAt(i);

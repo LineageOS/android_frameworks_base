@@ -387,4 +387,48 @@ public class InsightSurfaceClientTest {
         mClient.getClientInfo().onVisualizationError(ERROR_FAILED_TO_CREATE_SESSION);
         verify(mClientCallbacks).onError(any());
     }
+
+    @Test
+    public void testSurfaceReleased_afterSessionClosed() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+        final ArgumentCaptor<InsightSurfaceClientInfo> clientInfoCaptor =
+                ArgumentCaptor.forClass(InsightSurfaceClientInfo.class);
+        verify(mPersonalContextManager).registerInsightSurfaceClient(clientInfoCaptor.capture());
+
+        final IInsightSurfaceClient client = clientInfoCaptor.getValue().getClient();
+        client.onSurfaceCreated(mSurfacePackage, mSession);
+
+        final ArgumentCaptor<InsightSurfaceSession> sessionCaptor =
+                ArgumentCaptor.forClass(InsightSurfaceSession.class);
+        verify(mClientCallbacks).onSessionCreated(sessionCaptor.capture());
+        final InsightSurfaceSession session = sessionCaptor.getValue();
+
+        // Close the session package manually
+        session.close();
+
+        client.onSurfaceReleased(mSurfacePackage);
+        verify(mClientCallbacks).onSessionDestroyed(session);
+    }
+
+    @Test
+    public void testSurfaceUpdated_afterSessionClosed() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+        final ArgumentCaptor<InsightSurfaceClientInfo> clientInfoCaptor =
+                ArgumentCaptor.forClass(InsightSurfaceClientInfo.class);
+        verify(mPersonalContextManager).registerInsightSurfaceClient(clientInfoCaptor.capture());
+
+        final IInsightSurfaceClient client = clientInfoCaptor.getValue().getClient();
+        client.onSurfaceCreated(mSurfacePackage, mSession);
+
+        final ArgumentCaptor<InsightSurfaceSession> sessionCaptor =
+                ArgumentCaptor.forClass(InsightSurfaceSession.class);
+        verify(mClientCallbacks).onSessionCreated(sessionCaptor.capture());
+        final InsightSurfaceSession session = sessionCaptor.getValue();
+
+        // Close the session package manually
+        session.close();
+
+        client.onSurfaceUpdated(mSurfacePackage);
+        verify(mClientCallbacks, never()).onSessionUpdated(any(InsightSurfaceSession.class));
+    }
 }

@@ -35,9 +35,9 @@ graph TD
     SourceFiles(Source Files) --> AnnotationFinder[AnnotationFinder]
     AnnotationFinder --> Annotations(Tracked Fields & Types)
     Annotations --> DeclarationsInjector[DeclarationsInjector]
-    Annotations --> FieldMutationsInstrumentor[FieldMutationInstrumentor]
+    Annotations --> MutationInstrumentor[MutationInstrumentor]
     DeclarationsInjector --> CodeChanges(Code Changes)
-    FieldMutationsInstrumentor --> CodeChanges
+    MutationInstrumentor --> CodeChanges
     CodeChanges --> CodeTransformer[CodeTransformer]
     SourceFiles --> CodeTransformer
     CodeTransformer --> TransformedFiles(Transformed Source Files)
@@ -53,5 +53,5 @@ graph TD
 
 *   **AnnotationFinder**: Parses the AST of input files to identify `@TrackedType` and `@TrackedField` annotations, producing metadata about what needs to be tracked.
 *   **DeclarationsInjector**: Generates code changes to inject tracking infrastructure into classes: a bitset to track dirty fields (one bit per field) and helper methods.
-*   **FieldMutationInstrumentor**: Analyzes code for assignments or modifications to tracked fields and generates code changes to wrap these operations with tracking logic.
+*   **MutationInstrumentor**: Analyzes code for assignments or modifications to tracked fields and generates code changes to wrap these operations with tracking logic.
 *   **CodeTransformer**: Applies the collection of generated `CodeChanges` to the original source code, ensuring original line numbers are preserved.

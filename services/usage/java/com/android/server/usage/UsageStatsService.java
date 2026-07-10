@@ -748,6 +748,18 @@ public class UsageStatsService extends SystemService implements
         mAppStandby.initializeDefaultsForSystemApps(userId);
     }
 
+    @Override
+    public void onSupervisionChanged(int userId, boolean enabled) {
+        mHandler.post(() -> {
+            synchronized (mLock) {
+                final UserUsageStatsService userService = mUserState.get(userId);
+                if (userService != null) {
+                    userService.onSupervisionChanged(enabled);
+                }
+            }
+        });
+    }
+
     private boolean isInstantApp(String packageName, int userId) {
         return mPackageManagerInternal.isPackageEphemeral(userId, packageName);
     }

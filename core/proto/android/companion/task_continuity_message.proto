@@ -31,6 +31,8 @@ message TaskContinuityMessage {
     UniversalClipboardClipTransferChunkMessage
         universal_clipboard_clip_transfer_chunk = 5;
     UniversalClipboardClipChangedMessage universal_clipboard_clip_changed = 6;
+    UniversalClipboardClipItemRequestResponseMessage
+        universal_clipboard_clip_item_request_response = 7;
   }
 }
 
@@ -101,4 +103,20 @@ message EncodedClipDataItem {
 message EncodedClipData {
   EncodedClipDescription description = 1;
   repeated EncodedClipDataItem items = 2;
+}
+
+message UniversalClipboardClipItemRequestResponseMessage {
+  EncodedClipDescription description = 1;
+  int32 item_id = 2;
+
+  enum FailureCode {
+    FAILURE_CODE_UNSPECIFIED = 0;
+    CURRENT_CLIP_DOES_NOT_MATCH = 1;
+    ITEM_ID_NOT_FOUND = 2;
+  }
+
+  oneof result {
+    EncodedClipDataItem item = 3;
+    FailureCode failure_code = 4;
+  }
 }

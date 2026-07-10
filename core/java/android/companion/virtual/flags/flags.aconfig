@@ -346,3 +346,13 @@ flag {
     description: "Enable startShortcut API in ComputerControl"
     bug: "518627748"
 }
+
+flag {
+    name: "computer_control_cross_device_authentication"
+    namespace: "virtualdevice"
+    description: "Guard ComputerControl cross-device authentication"
+    bug: "519544290"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

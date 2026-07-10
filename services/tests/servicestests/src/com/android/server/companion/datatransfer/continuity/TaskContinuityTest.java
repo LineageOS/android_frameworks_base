@@ -33,20 +33,17 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.testing.AndroidTestingRunner;
-
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
-
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import java.util.List;
 
 @RunWith(AndroidTestingRunner.class)
 public abstract class TaskContinuityTest {
@@ -117,8 +114,23 @@ public abstract class TaskContinuityTest {
         return messageCaptor.getAllValues();
     }
 
+    public List<TaskContinuityMessage> verifyMessageSent(int associationId, int times) {
+        ArgumentCaptor<TaskContinuityMessage> messageCaptor =
+                ArgumentCaptor.forClass(TaskContinuityMessage.class);
+        verify(mMockTaskContinuityMessenger, times(times))
+                .sendMessage(eq(associationId), messageCaptor.capture());
+        return messageCaptor.getAllValues();
+    }
+
     public void setSendMessageResult(TaskContinuityMessenger.SendMessageResult result) {
         when(mMockTaskContinuityMessenger.sendMessage(any(TaskContinuityMessage.class)))
+                .thenReturn(result);
+    }
+
+    public void setSendMessageResult(
+            int associationId, TaskContinuityMessenger.SendMessageResult result) {
+        when(mMockTaskContinuityMessenger.sendMessage(
+                        eq(associationId), any(TaskContinuityMessage.class)))
                 .thenReturn(result);
     }
 }

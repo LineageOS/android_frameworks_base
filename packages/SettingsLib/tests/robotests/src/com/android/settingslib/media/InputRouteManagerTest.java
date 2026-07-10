@@ -31,7 +31,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.content.Intent;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -49,6 +52,9 @@ import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowBluetoothDevice;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -76,6 +82,9 @@ public class InputRouteManagerTest {
     private static final String PRODUCT_NAME_USB_DEVICE_2 = "USB Device 2";
     private static final String PRODUCT_NAME_USB_ACCESSORY = "My USB Accessory";
     private static final String PRODUCT_NAME_HDMI_DEVICE = "HDMI device";
+    private static final int INPUT_BLUETOOTH_SCO_ID = 8;
+    private static final String BT_DEVICE_ADDRESS = "11:22:33:44:55:66";
+    private static final String PRODUCT_NAME_BT_SCO = "BT SCO Headset";
 
     @Mock InfoMediaManager mInfoMediaManager;
     @Mock AudioManager mAudioManager;
@@ -155,6 +164,17 @@ public class InputRouteManagerTest {
         when(info.getId()).thenReturn(HDMI_ID);
         when(info.getAddress()).thenReturn("");
         when(info.getProductName()).thenReturn(PRODUCT_NAME_HDMI_DEVICE);
+        when(info.isSource()).thenReturn(true);
+        when(info.isSink()).thenReturn(false);
+        return info;
+    }
+
+    private AudioDeviceInfo mockBluetoothScoInfo() {
+        final AudioDeviceInfo info = mock(AudioDeviceInfo.class);
+        when(info.getType()).thenReturn(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
+        when(info.getId()).thenReturn(INPUT_BLUETOOTH_SCO_ID);
+        when(info.getAddress()).thenReturn(BT_DEVICE_ADDRESS);
+        when(info.getProductName()).thenReturn(PRODUCT_NAME_BT_SCO);
         when(info.isSource()).thenReturn(true);
         when(info.isSink()).thenReturn(false);
         return info;
@@ -593,6 +613,54 @@ public class InputRouteManagerTest {
         verify(mAudioManager)
                 .unregisterAudioDeviceCallback(mInputRouteManager.mAudioDeviceCallback);
         verify(mAudioManager).removeOnPreferredDevicesForCapturePresetChangedListener(any());
+    }
+
+    @Test
+    public void onAudioDevicesAdded_bluetoothDevice_shouldUseAliasAsName() {
+        BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+        assertThat(bluetoothAdapter).isNotNull();
+
+        BluetoothDevice bluetoothDevice = bluetoothAdapter.getRemoteDevice(BT_DEVICE_ADDRESS);
+        ShadowBluetoothDevice shadowDevice = Shadow.extract(bluetoothDevice);
+        shadowDevice.setAlias("Bluetooth_Alias_A");
+
+        AudioDeviceInfo[] devices = {mockBluetoothScoInfo()};
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)).thenReturn(devices);
+
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(devices);
+        onPreferredDevicesForCapturePresetChanged();
+
+        assertThat(mInputRouteManager.mInputMediaDevices).hasSize(1);
+        assertThat(mInputRouteManager.mInputMediaDevices.get(0).getName())
+                .isEqualTo("Bluetooth_Alias_A");
+    }
+
+    @Test
+    public void onBluetoothAliasChanged_shouldUpdateDeviceName() {
+        BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+        BluetoothDevice bluetoothDevice = bluetoothAdapter.getRemoteDevice(BT_DEVICE_ADDRESS);
+        ShadowBluetoothDevice shadowDevice = Shadow.extract(bluetoothDevice);
+        shadowDevice.setAlias("Bluetooth_Alias_A");
+
+        AudioDeviceInfo[] devices = {mockBluetoothScoInfo()};
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)).thenReturn(devices);
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(devices);
+        onPreferredDevicesForCapturePresetChanged();
+
+        assertThat(mInputRouteManager.mInputMediaDevices.get(0).getName())
+                .isEqualTo("Bluetooth_Alias_A");
+
+        shadowDevice.setAlias("Bluetooth_Alias_B");
+
+        Intent intent = new Intent(BluetoothDevice.ACTION_ALIAS_CHANGED);
+        intent.putExtra(BluetoothDevice.EXTRA_DEVICE, bluetoothDevice);
+        mContext.sendBroadcast(intent);
+
+        // Idle the main looper to process the broadcast
+        ShadowLooper.idleMainLooper();
+
+        assertThat(mInputRouteManager.mInputMediaDevices.get(0).getName())
+                .isEqualTo("Bluetooth_Alias_B");
     }
 
     @Test

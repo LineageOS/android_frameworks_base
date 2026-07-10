@@ -41,20 +41,16 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun simpleAssignment() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField3",
-                    "String",
-                    isNested = false,
-                ),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field("mTrackedField1", "int", isNested = false),
+                            RawType.Field("mTrackedField3", "String", isNested = false),
+                        ),
+                )
             )
 
         val code =
@@ -71,7 +67,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -92,21 +88,24 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentInConstructor() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mList",
-                    "Integer",
-                    isNested = false,
-                    collectionType = CollectionType.LIST,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field("mTrackedField", "int", isNested = false),
+                            RawType.Field(
+                                "mList",
+                                "Integer",
+                                isNested = false,
+                                collectionType = CollectionType.LIST,
+                            ),
+                        ),
                 ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields = listOf(RawType.Field("mTrackedField1", "int", isNested = false)),
                 ),
             )
 
@@ -132,7 +131,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -161,20 +160,16 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun multipleAssignmentsOnTheSameLine() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField2",
-                    "int",
-                    isNested = false,
-                ),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field("mTrackedField1", "int", isNested = false),
+                            RawType.Field("mTrackedField2", "int", isNested = false),
+                        ),
+                )
             )
 
         val code =
@@ -191,7 +186,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -212,20 +207,19 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun chainedAssignments() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
                 ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField2",
-                    "int",
-                    isNested = false,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field("mTrackedField1", "int", isNested = false),
+                            RawType.Field("mTrackedField2", "int", isNested = false),
+                        ),
                 ),
             )
 
@@ -260,7 +254,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -298,25 +292,19 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentsInDifferentClassHierarchyScopes() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowContainer",
-                    "mTrackedField0",
-                    "int",
-                    isNested = false,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowContainer",
+                    fields =
+                        listOf(
+                            RawType.Field("mTrackedField0", "int", isNested = false),
+                            RawType.Field("mTrackedField1", "int", isNested = false),
+                        ),
                 ),
-                TrackedField(
-                    "com.android.server.wm.WindowContainer",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields = listOf(RawType.Field("mTrackedField1", "int", isNested = false)),
                 ),
             )
 
@@ -335,7 +323,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -357,13 +345,11 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentsWithUnimportedCast() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowContainer",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowContainer",
+                    fields = listOf(RawType.Field("mTrackedField1", "int", isNested = false)),
                 )
             )
 
@@ -379,7 +365,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -398,8 +384,13 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentUsingThis() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "value", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("value", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -415,7 +406,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -436,8 +427,13 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentWithExpression() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "bitset", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("bitset", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -458,7 +454,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -484,8 +480,13 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentWithRhsSideEffects() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -505,7 +506,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -530,34 +531,28 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun mutationsRequiringScopeExtraction() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField1",
-                    "int",
-                    isNested = false,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField2",
-                    "int",
-                    isNested = false,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mList1",
-                    "Integer",
-                    isNested = false,
-                    collectionType = CollectionType.LIST,
-                ),
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mList2",
-                    "Integer",
-                    isNested = false,
-                    collectionType = CollectionType.LIST,
-                ),
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields =
+                        listOf(
+                            RawType.Field("mTrackedField1", "int", isNested = false),
+                            RawType.Field("mTrackedField2", "int", isNested = false),
+                            RawType.Field(
+                                "mList1",
+                                "Integer",
+                                isNested = false,
+                                collectionType = CollectionType.LIST,
+                            ),
+                            RawType.Field(
+                                "mList2",
+                                "Integer",
+                                isNested = false,
+                                collectionType = CollectionType.LIST,
+                            ),
+                        ),
+                )
             )
 
         val code =
@@ -592,7 +587,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -631,8 +626,13 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun compoundAssignment() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -648,7 +648,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -669,8 +669,13 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentInUnaryOperator() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -687,7 +692,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -709,8 +714,13 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentInBlockWithoutParenthesis() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -730,7 +740,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -755,13 +765,11 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentSpanningMultipleLines() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField(
-                    "android.content.res.Configuration",
-                    "screenLayout",
-                    "int",
-                    isNested = false,
+                RawType(
+                    classFqn = "android.content.res.Configuration",
+                    fields = listOf(RawType.Field("screenLayout", "int", isNested = false)),
                 )
             )
 
@@ -778,7 +786,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -798,11 +806,17 @@ class FieldMutationInstrumentorTest : TestBase() {
 
     @Test
     fun assignmentWithComment() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField("com.example.MyClass", "value0", "int", isNested = false),
-                TrackedField("com.example.MyClass", "value1", "int", isNested = false),
-                TrackedField("com.example.MyClass", "value2", "int", isNested = false),
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field("value0", "int", isNested = false),
+                            RawType.Field("value1", "int", isNested = false),
+                            RawType.Field("value2", "int", isNested = false),
+                        ),
+                )
             )
 
         val code =
@@ -824,7 +838,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        val instrumentedCode = instrument(code, trackedFields)
+        val instrumentedCode = instrument(code, types)
 
         assertThat(instrumentedCode)
             .isEqualTo(
@@ -848,234 +862,13 @@ class FieldMutationInstrumentorTest : TestBase() {
             )
     }
 
-    @Test
-    fun mutationOfDifferentCollectionTypes() {
-        val trackedFields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mArray",
-                    "int",
-                    isNested = false,
-                    collectionType = CollectionType.ARRAY,
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mList",
-                    "Integer",
-                    isNested = false,
-                    collectionType = CollectionType.LIST,
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mSparseArray",
-                    "Integer",
-                    isNested = false,
-                    collectionType = CollectionType.SPARSE_ARRAY,
-                ),
-            )
-
-        val code =
-            """
-            package com.example;
-
-            class MyClass {
-                int[] mArray;
-                List<Integer> mList;
-                SparseArray<Integer> mSparseArray;
-
-                void mutateArray() {
-                    mArray[0] = 1;
-                    mArray[0]++;
-                    ++mArray[0];
-                }
-
-                void mutateList() {
-                    mList.add();
-                    mList.addAll();
-                    mList.addFirst();
-                    mList.addLast();
-                    mList.addAll();
-                    mList.clear();
-                    mList.iterator();
-                    mList.listIterator();
-                    mList.remove();
-                    mList.removeFirst();
-                    mList.removeIf();
-                    mList.removeLast();
-                    mList.removeAll();
-                    mList.replaceAll();
-                    mList.retainAll();
-                    mList.set();
-                    mList.sort();
-                }
-
-                void mutateSparseArray() {
-                    mSparseArray.append();
-                    mSparseArray.clear();
-                    mSparseArray.delete();
-                    mSparseArray.put();
-                    mSparseArray.remove();
-                    mSparseArray.removeAt();
-                    mSparseArray.removeAtRange();
-                    mSparseArray.removeReturnOld();
-                    mSparseArray.set();
-                    mSparseArray.setValueAt();
-                }
-            }
-            """
-                .trimIndent()
-
-        val instrumentedCode = instrument(code, trackedFields)
-
-        assertThat(instrumentedCode)
-            .isEqualTo(
-                """
-                package com.example;
-
-                class MyClass {
-                    int[] mArray;
-                    List<Integer> mList;
-                    SparseArray<Integer> mSparseArray;
-
-                    void mutateArray() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mArray[0] = 1;
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); mArray[0]++;
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ++mArray[0];
-                    }
-
-                    void mutateList() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.add();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addFirst();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addLast();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.addAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.clear();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.iterator();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.listIterator();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.remove();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeFirst();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeIf();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeLast();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.removeAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.replaceAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.retainAll();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.set();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); mList.sort();
-                    }
-
-                    void mutateSparseArray() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.append();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.clear();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.delete();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.put();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.remove();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.removeAt();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.removeAtRange();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.removeReturnOld();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.set();
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(2); mSparseArray.setValueAt();
-                    }
-                }
-                """
-                    .trimIndent()
-            )
-    }
-
-    @Test
-    fun mutationOfCollectionSpecialCases() {
-        val trackedFields =
-            listOf(
-                TrackedField(
-                    "com.example.MyClass",
-                    "mList1",
-                    "Integer",
-                    isNested = false,
-                    collectionType = CollectionType.LIST,
-                ),
-                TrackedField(
-                    "com.example.MyClass",
-                    "mList2",
-                    "Integer",
-                    isNested = false,
-                    collectionType = CollectionType.LIST,
-                ),
-            )
-
-        val code =
-            """
-            package com.example;
-
-            class MyClass {
-                List<Integer> mList1;
-                List<Integer> mList2;
-
-                boolean mutateAndUseReturnValue() {
-                    boolean removed = mList1.remove(0);
-                    if (removed) {
-                        // do something
-                    }
-                }
-
-                boolean mutateAndReturnResult() {
-                    return mList1.remove(0);
-                }
-
-                void multipleMutationsInSameStatement1() {
-                    boolean removed = mList1.remove(mList2.remove(10));
-                }
-
-                void multipleMutationsInSameStatement2() {
-                    boolean removed = mList1.remove(10) || mList2.remove(11);
-                }
-            }
-            """
-                .trimIndent()
-
-        val instrumentedCode = instrument(code, trackedFields)
-
-        assertThat(instrumentedCode)
-            .isEqualTo(
-                """
-                package com.example;
-
-                class MyClass {
-                    List<Integer> mList1;
-                    List<Integer> mList2;
-
-                    boolean mutateAndUseReturnValue() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); boolean removed = mList1.remove(0);
-                        if (removed) {
-                            // do something
-                        }
-                    }
-
-                    boolean mutateAndReturnResult() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); return mList1.remove(0);
-                    }
-
-                    void multipleMutationsInSameStatement1() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); boolean removed = mList1.remove(mList2.remove(10));
-                    }
-
-                    void multipleMutationsInSameStatement2() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); boolean removed = mList1.remove(10) || mList2.remove(11);
-                    }
-                }
-                """
-                    .trimIndent()
-            )
-    }
-
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInReturnIsNotSupported() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField(
-                    "com.android.server.wm.WindowState",
-                    "mTrackedField3",
-                    "String",
-                    isNested = false,
+                RawType(
+                    classFqn = "com.android.server.wm.WindowState",
+                    fields = listOf(RawType.Field("mTrackedField3", "String", isNested = false)),
                 )
             )
 
@@ -1091,13 +884,18 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, trackedFields)
+        instrument(code, types)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInMethodCallIsNotSupported() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -1115,14 +913,17 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, trackedFields)
+        instrument(code, types)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInIfConditionIsNotSupported() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", "boolean", isNested = false)
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "boolean", isNested = false)),
+                )
             )
 
         val code =
@@ -1141,14 +942,17 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, trackedFields)
+        instrument(code, types)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInWhileConditionIsNotSupported() {
-        val trackedFields =
+        val types =
             listOf(
-                TrackedField("com.example.MyClass", "mTrackedField", "boolean", isNested = false)
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "boolean", isNested = false)),
+                )
             )
 
         val code =
@@ -1169,13 +973,18 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, trackedFields)
+        instrument(code, types)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInForControlBlockIsNotSupported1() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -1193,13 +1002,18 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, trackedFields)
+        instrument(code, types)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun assignmentInForControlBlockIsNotSupported2() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -1217,13 +1031,20 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, trackedFields)
+        instrument(code, types)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun mutationWithinNonInstrumentableClassIsNotSupported() {
-        val trackedFields =
-            listOf(TrackedField("com.example.MyClass", "mTrackedField", "int", isNested = false))
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.MyClass", ChangeTracking.DirtySet())
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
 
         val code =
             """
@@ -1239,25 +1060,20 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, trackedFields, listOf("com.example.MyClass"))
+        instrument(code, types, listOf(nonInstrumentableType))
     }
 
     private fun instrument(
         originalCode: String,
-        trackedFields: List<TrackedField>,
-        nonInstrumentableClasses: List<String> = emptyList(),
+        types: List<RawType> = emptyList(),
+        nonInstrumentableTypes: List<NonInstrumentableType> = emptyList(),
     ): String {
         try {
             val psiFile = setUpTestEnvironment(originalCode)
-            val inferredTypes =
-                trackedFields
-                    .map { it.containingClassFqn }
-                    .distinct()
-                    .map { TrackedType(classFqn = it) }
-            val graph = TrackedGraph(inferredTypes, trackedFields, nonInstrumentableClasses)
+            val graph = TrackedGraph(types, nonInstrumentableTypes)
             ImmutabilityAnalyzer().analyze(graph)
             DirtyBitAssigner().assign(graph)
-            val instrumentor = FieldMutationInstrumentor(graph)
+            val instrumentor = MutationInstrumentor(graph)
             val changes = instrumentor.instrument(psiFile)
             return CodeTransformer().transform(originalCode, changes).trim()
         } finally {

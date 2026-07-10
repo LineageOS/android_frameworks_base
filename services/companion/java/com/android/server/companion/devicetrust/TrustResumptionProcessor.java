@@ -153,11 +153,15 @@ public class TrustResumptionProcessor {
     private void handleResumptionMessage(int associationId, byte[] data) {
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
         Transport transport = mTransportManager.getTransport(associationId);
-        if (association == null || !association.isTrusted() || transport == null) {
+        byte[] oldSessionUnique = association == null ? null
+                : mTrustKeyStore.getSessionUnique(association.getUserId(), associationId);
+        if (association == null || transport == null
+                || (!association.isTrusted() && oldSessionUnique == null)) {
             Slog.e(TAG, "Cannot resume trust on associationId=[" + associationId
-                    + "]: association=" + association + ", isTrusted="
+                    + "]: association=" + association.getId() + ", isTrusted="
                     + (association != null && association.isTrusted())
-                    + ", transport=" + transport);
+                    + ", transport=" + transport
+                    + ", hasOldSessionUnique=" + (oldSessionUnique != null));
             handleResumptionFailure(associationId);
             return;
         }

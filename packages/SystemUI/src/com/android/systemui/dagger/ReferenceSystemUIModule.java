@@ -77,6 +77,7 @@ import com.android.systemui.rotationlock.RotationLockNewModule;
 import com.android.systemui.scene.SceneContainerFrameworkModule;
 import com.android.systemui.screencapture.common.ScreenCaptureModule;
 import com.android.systemui.screenshot.ReferenceScreenshotModule;
+import com.android.systemui.selectiontoolbar.dagger.SelectionToolbarModule;
 import com.android.systemui.settings.MultiUserUtilsModule;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.NotificationShadeWindowControllerImpl;
@@ -179,6 +180,7 @@ import javax.inject.Provider;
         RotationLockNewModule.class,
         ScreenCaptureModule.class,
         ScreenDecorationsModule.class,
+        SelectionToolbarModule.class,
         StatusBarPhoneModule.class,
         SystemActionsModule.class,
         ShadeModule.class,

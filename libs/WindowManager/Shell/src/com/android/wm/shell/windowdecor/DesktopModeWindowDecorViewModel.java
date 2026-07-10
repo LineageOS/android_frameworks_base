@@ -2239,7 +2239,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         @Override
         public void onBoundsChange(int taskId, Transaction t, Rect bounds) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
-            if (decoration == null || !decoration.isShowingVeil()) return;
+            if (decoration == null) return;
+            // Safe to call even if the veil is not showing, as it will no-op.
             decoration.updateResizeVeil(t, bounds);
         }
 
@@ -2258,9 +2259,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                         decoration.getHasGlobalFocus(),
                         decoration.getExclusionRegion());
             }
-            if (decoration.isShowingVeil()) {
-                decoration.hideResizeVeil();
-            }
+            // Safe to call even if the veil is not showing, as it will no-op.
+            decoration.hideResizeVeil();
             decoration.setAnimatingTaskResizeOrReposition(false);
             decoration.requestFocusMaximizeButton();
         }

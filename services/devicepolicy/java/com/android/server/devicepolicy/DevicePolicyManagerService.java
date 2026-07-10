@@ -46,6 +46,8 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STATUS_BAR;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STORAGE_LIMIT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
@@ -1040,11 +1042,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @GuardedBy("getLockObject()")
     private @UserIdInt int mLogoutUserId = UserHandle.USER_NULL;
 
-    /**
-     * User the network logging notification was sent to.
-     */
-    // Guarded by mHandler
-    private @UserIdInt int mNetworkLoggingNotificationUserId = UserHandle.USER_NULL;
+    @GuardedBy("getLockObject()")
+    private final Set<Integer> mNetworkLoggingActiveUsers = new ArraySet<>();
 
     private final DeviceManagementResourcesProvider mDeviceManagementResourcesProvider;
     private final DevicePolicyManagementRoleObserver mDevicePolicyManagementRoleObserver;
@@ -1197,10 +1196,16 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
              * however it's too early in the boot process to register with IIpConnectivityMetrics
              * to listen for events.
              */
-            if (Intent.ACTION_USER_STARTED.equals(action) && userHandle == UserHandle.USER_SYSTEM) {
+            if (Intent.ACTION_USER_STARTED.equals(action)) {
                 synchronized (getLockObject()) {
-                    if (isNetworkLoggingEnabledInternalLocked()) {
-                        setNetworkLoggingActiveInternal(true);
+                    if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                        if (isNetworkLoggingEnabledForUserLocked(userHandle)) {
+                            setNetworkLoggingActiveInternal(userHandle, true);
+                        }
+                    } else if (userHandle == UserHandle.USER_SYSTEM) {
+                        if (isNetworkLoggingEnabledInternalLocked()) {
+                            setNetworkLoggingActiveInternal(getNetworkLoggingAffectedUser(), true);
+                        }
                     }
                 }
             }
@@ -1245,7 +1250,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     if (!isRemovedUserAffiliated) {
                         // We discard the logs when unaffiliated users are deleted (so that the
                         // device owner cannot retrieve data about that user after it's gone).
-                        discardDeviceWideLogsLocked();
+                        discardDeviceWideLogsLocked(userHandle);
                         // Resume logging if all remaining users are affiliated.
                         maybeResumeDeviceWideLoggingLocked();
                     }
@@ -2013,12 +2018,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mDeviceAdmins.removeUserData(userHandle);
 
             if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-                // TODO(b/491048428): Update to per user buffer when SecurityLogMonitor
+                // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
                 // changes are landed.
                 mSecurityLogMonitor.setLoggingParams(
                         userHandle,
                         /* legacyLogEnabled= */ false,
                         /* auditLogEnabled= */ false);
+            }
+            if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                setNetworkLoggingActiveInternal(userHandle, false);
             }
 
             File policyFile =
@@ -2560,8 +2568,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         });
     }
 
-    @Override
     @NonNull
+    @Override
     public <T> PolicyDefinition<T> getPolicyDefinitionForIdentifier(
             @NonNull PolicyIdentifier<T> policyIdentifier) {
         // This cast is safe since the type of the PolicyIdentifier is checked when creating the
@@ -2771,7 +2779,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
     }
 
-    private void saveSettingsLocked(int userHandle) {
+    /**
+     * Saves the policy settings to disk for the given user.
+     */
+    @Override
+    public void saveSettingsLocked(int userHandle) {
         if (DevicePolicyData.store(
                 mDeviceAdmins.getUserData(userHandle), makeJournaledFile(userHandle))) {
             sendChangedNotification(userHandle);
@@ -2871,7 +2883,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private PolicyMigrator getPolicyMigrator() {
-        return new PolicyMigrator(mInjector, mDevicePolicyEngine, mDeviceAdmins, this);
+        return new PolicyMigrator(
+                mInjector, mDevicePolicyEngine, mDeviceAdmins, this);
     }
 
     @VisibleForTesting
@@ -7406,7 +7419,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mInjector.securityLogSetLoggingEnabledProperty(false);
         }
         // Network logging
-        setNetworkLoggingActiveInternal(false);
+        if (!Flags.policyStreamliningNetworkLoggingEnabled()) {
+            setNetworkLoggingActiveInternal(getNetworkLoggingAffectedUser(), false);
+        }
 
         // System update policy.
         final boolean hasSystemUpdatePolicy;
@@ -9846,7 +9861,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         clearDeviceOwnerUserRestriction(UserHandle.of(userId));
         mInjector.securityLogSetLoggingEnabledProperty(false);
         mSecurityLogMonitor.stop();
-        setNetworkLoggingActiveInternal(false);
+        int loggingEnabledUserId = Flags.policyStreamliningNetworkLoggingEnabled()
+                ? userId : getNetworkLoggingAffectedUser();
+        setNetworkLoggingActiveInternal(loggingEnabledUserId, false);
         deleteTransferOwnershipBundleLocked(userId);
         toggleBackupServiceActive(UserHandle.USER_SYSTEM, true);
         setGlobalSettingDeviceOwnerType(DEVICE_OWNER_TYPE_DEFAULT);
@@ -10018,7 +10035,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         deleteTransferOwnershipBundleLocked(userId);
         toggleBackupServiceActive(userId, true);
         applyProfileRestrictionsIfDeviceOwnerLocked();
-        setNetworkLoggingActiveInternal(false);
+        int loggingEnabledUserId = Flags.policyStreamliningNetworkLoggingEnabled()
+                ? userId : getNetworkLoggingAffectedUser();
+        setNetworkLoggingActiveInternal(loggingEnabledUserId, false);
 
         mDevicePolicyEngine.removePoliciesForAdmin(
                 EnforcingAdmin.createEnterpriseEnforcingAdmin(admin.info.getComponent(), userId));
@@ -11029,8 +11048,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     // Dump state that is guarded by the handler
     private void handleDump(IndentingPrintWriter pw) {
-        if (mNetworkLoggingNotificationUserId != UserHandle.USER_NULL) {
-            pw.println("mNetworkLoggingNotificationUserId:  " + mNetworkLoggingNotificationUserId);
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            synchronized (getLockObject()) {
+                pw.println("mNetworkLoggingActiveUsers: " + mNetworkLoggingActiveUsers);
+            }
         }
     }
 
@@ -15852,7 +15873,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         private void maybeEnableLoggingAndPauseDeviceWide(
                 boolean securityLoggingEnabled, boolean auditLoggingEnabled) {
             if (securityLoggingEnabled || auditLoggingEnabled) {
-                // TODO(b/491048428): Remove when SecurityLogMonitor handles this.
+                // TODO(b/515300275): Remove when SecurityLogMonitor handles this.
                 mInjector.securityLogSetLoggingEnabledProperty(true);
                 synchronized (getLockObject()) {
                     maybePauseDeviceWideLoggingLocked();
@@ -15864,7 +15885,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         public void enforceUserSecurityLoggingPolicy(int userId, boolean enabled) {
             Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                     PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
-            // TODO(b/491048428): Update to per user buffer when SecurityLogMonitor
+            // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
             // changes are landed.
             mSecurityLogMonitor.setLoggingParams(
                     userId,
@@ -15877,7 +15898,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         public void enforceDeviceSecurityLoggingPolicy(boolean enabled) {
             Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                     PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
-            // TODO(b/491048428): Update to per user buffer when SecurityLogMonitor
+            // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
             // changes are landed.
             mSecurityLogMonitor.setLoggingParams(
                     UserHandle.USER_SYSTEM,
@@ -15888,7 +15909,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         @Override
         public void enforceNetworkLoggingPolicy(int userId, boolean enabled) {
-            //TODO: Implement in the following cl with DPE migration.
+            setNetworkLoggingActiveInternal(userId, enabled);
+            DevicePolicyManagerService.invalidateBinderCaches();
         }
 
         @Override
@@ -18278,7 +18300,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return mInjector.securityLogGetLoggingEnabledProperty();
         }
 
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            mPermissions.enforce(new String[] {
+                    MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING
+            }, caller);
+        } else {
+            mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        }
         final EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
         return isSecurityLoggingEnabledInternal(enforcingAdmin, caller);
     }
@@ -18302,6 +18332,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            mPermissions.enforce(new String[] {
+                    MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING
+            }, caller);
+        }
         if (admin != null) {
             Preconditions.checkCallAuthorization(
                     mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller)
@@ -18351,7 +18388,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
 
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            mPermissions.enforce(new String[] {
+                    MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING
+            }, caller);
+        } else {
+            mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        }
         EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
 
         synchronized (getLockObject()) {
@@ -18369,7 +18414,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         List<SecurityEvent> logs;
         if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-            // TODO(b/491048428): Use mSecurityLogMonitor.retrieveLogs(caller.getUserId()) once
+            // TODO(b/515300275): Use mSecurityLogMonitor.retrieveLogs(caller.getUserId()) once
             // the isolated monitor is ready.
             logs = mSecurityLogMonitor.retrieveLogs();
         } else {
@@ -18947,24 +18992,45 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
         final boolean isManagedProfileOwner = mDeviceAdmins.isProfileOwner(caller)
                 && isManagedProfile(caller.getUserId());
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isDefaultDeviceOwner(caller) || isManagedProfileOwner))
-                || (caller.hasPackage() && isCallerDelegate(caller, DELEGATION_NETWORK_LOGGING)));
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            Preconditions.checkCallAuthorization(mPermissions.hasPermission(
+                    permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, caller));
+        } else {
+            Preconditions.checkCallAuthorization((caller.hasAdminComponent()
+                    && (mDeviceAdmins.isDefaultDeviceOwner(caller)
+                            || isManagedProfileOwner))
+                    || (caller.hasPackage()
+                            && isCallerDelegate(caller, DELEGATION_NETWORK_LOGGING)));
+        }
 
         synchronized (getLockObject()) {
-            if (enabled == isNetworkLoggingEnabledInternalLocked()) {
+            boolean currentEnabled = Flags.policyStreamliningNetworkLoggingEnabled()
+                    ? isNetworkLoggingEnabledForUserLocked(caller.getUserId())
+                    : isNetworkLoggingEnabledInternalLocked();
+            if (enabled == currentEnabled) {
                 // already in the requested state
                 return;
             }
-            final ActiveAdmin activeAdmin =
-                        mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
-            activeAdmin.isNetworkLoggingEnabled = enabled;
-            if (!enabled) {
-                activeAdmin.numNetworkLoggingNotifications = 0;
-                activeAdmin.lastNetworkLoggingNotificationTimeMs = 0;
+
+            if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                PolicyDefinition<Integer> policyDef =
+                        getPolicyDefinitionForIdentifier(Reporting.NETWORK_LOGGING);
+                var unused = mDevicePolicyEngine.setOrRemoveLocalPolicy(
+                        policyDef,
+                        getEnforcingAdmin(caller),
+                        caller.getUserId(),
+                        enabled ? new IntegerPolicyValue(Reporting.NETWORK_LOGGING_ENABLED) : null);
+            } else {
+                final ActiveAdmin activeAdmin =
+                            mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
+                activeAdmin.isNetworkLoggingEnabled = enabled;
+                if (!enabled) {
+                    activeAdmin.numNetworkLoggingNotifications = 0;
+                    activeAdmin.lastNetworkLoggingNotificationTimeMs = 0;
+                }
+                saveSettingsLocked(caller.getUserId());
+                setNetworkLoggingActiveInternal(getNetworkLoggingAffectedUser(), enabled);
             }
-            saveSettingsLocked(caller.getUserId());
-            setNetworkLoggingActiveInternal(enabled);
 
             DevicePolicyEventLogger
                     .createEvent(DevicePolicyEnums.SET_NETWORK_LOGGING_ENABLED)
@@ -18977,41 +19043,90 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
     }
 
-    private void setNetworkLoggingActiveInternal(boolean active) {
+    /**
+     * Set network logging active or inactive for a user.
+     *
+     * @param loggingEnabledUserId The userId of the DPC who is enabling/disabling network logging.
+     * @param active Whether network logging should be started or stopped.
+     */
+    private void setNetworkLoggingActiveInternal(int loggingEnabledUserId, boolean active) {
         mInjector.binderWithCleanCallingIdentity(() -> {
             boolean shouldSendNotification = false;
             synchronized (getLockObject()) {
                 if (active) {
+                    // TODO(b/515300275): Update constructor when NetworkLogger is per-user
                     if (mNetworkLogger == null) {
-                        final int affectedUserId = getNetworkLoggingAffectedUser();
                         mNetworkLogger = new NetworkLogger(this,
                                 mInjector.getPackageManagerInternal(),
-                                affectedUserId == UserHandle.USER_SYSTEM
-                                        ? UserHandle.USER_ALL : affectedUserId);
+                                getNetworkLoggingEnabledUser(loggingEnabledUserId));
                     }
+                    // TODO(b/515300275): Update startNetworkLogging to be per-user
                     if (!mNetworkLogger.startNetworkLogging()) {
                         mNetworkLogger = null;
-                        Slogf.wtf(LOG_TAG, "Network logging could not be started due to the logging"
-                                + " service not being available yet.");
+                        Slogf.wtf(LOG_TAG, "Network logging could not be started.");
+                        return;
                     }
                     maybePauseDeviceWideLoggingLocked();
-                    shouldSendNotification = shouldSendNetworkLoggingNotificationLocked();
-                } else {
-                    if (mNetworkLogger != null && !mNetworkLogger.stopNetworkLogging()) {
-                        Slogf.wtf(LOG_TAG, "Network logging could not be stopped due to the logging"
-                                + " service not being available yet.");
+                    if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                        if (!mNetworkLoggingActiveUsers.contains(loggingEnabledUserId)) {
+                            shouldSendNotification =
+                                    shouldSendNetworkLoggingNotificationLocked(
+                                            loggingEnabledUserId);
+                            mNetworkLoggingActiveUsers.add(loggingEnabledUserId);
+                        }
+                    } else {
+                        shouldSendNotification =
+                                shouldSendNetworkLoggingNotificationLocked(loggingEnabledUserId);
                     }
-                    mNetworkLogger = null;
+                } else {
+                    if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                        mNetworkLoggingActiveUsers.remove(loggingEnabledUserId);
+                        DevicePolicyData policyData =
+                                mDeviceAdmins.getUserData(loggingEnabledUserId);
+                        policyData.mNumNetworkLoggingNotifications = 0;
+                        policyData.mLastNetworkLoggingNotificationTimeMs = 0;
+                        saveSettingsLocked(loggingEnabledUserId);
+
+                        if (mNetworkLoggingActiveUsers.isEmpty()) {
+                            if (mNetworkLogger != null && !mNetworkLogger.stopNetworkLogging()) {
+                                Slogf.wtf(LOG_TAG, "Network logging could not be stopped.");
+                            }
+                            mNetworkLogger = null;
+                        }
+                    } else {
+                        if (mNetworkLogger != null && !mNetworkLogger.stopNetworkLogging()) {
+                            Slogf.wtf(LOG_TAG, "Network logging could not be stopped.");
+                        }
+                        mNetworkLogger = null;
+                    }
                 }
             }
             if (active) {
                 if (shouldSendNotification) {
-                    mHandler.post(() -> handleSendNetworkLoggingNotification());
+                    mHandler.post(() -> handleSendNetworkLoggingNotification(loggingEnabledUserId));
                 }
             } else {
-                mHandler.post(() -> handleCancelNetworkLoggingNotification());
+                mHandler.post(() -> handleCancelNetworkLoggingNotification(loggingEnabledUserId));
             }
         });
+    }
+
+    /**
+     * Returns the target user ID for the network logging policy enabled on the given
+     * {@code loggingEnabledUserId}.
+     * <ul>
+     *     <li>If a Device Owner is set and its user ID matches {@code loggingEnabledUserId},
+     *         this returns {@link UserHandle#USER_ALL} (device-wide logs).</li>
+     *     <li>Otherwise, it returns {@code loggingEnabledUserId} itself (local/per-user logs).</li>
+     * </ul>
+     *
+     * @param loggingEnabledUserId The user ID where network logging is enabled.
+     */
+    private @UserIdInt int getNetworkLoggingEnabledUser(@UserIdInt int loggingEnabledUserId) {
+        if (mDeviceAdmins.hasDeviceOwner() && getDeviceOwnerUserId() == loggingEnabledUserId) {
+            return UserHandle.USER_ALL;
+        }
+        return loggingEnabledUserId;
     }
 
     private @UserIdInt int getNetworkLoggingAffectedUser() {
@@ -19046,14 +19161,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 "Caller must be shell or hold FORCE_DEVICE_POLICY_MANAGER_LOGS to call "
                         + "forceNetworkLogs");
         synchronized (getLockObject()) {
-            if (!isNetworkLoggingEnabledInternalLocked()) {
-                throw new IllegalStateException("logging is not available");
-            }
-            if (mNetworkLogger != null) {
+            NetworkLogger networkLogger = mNetworkLogger;
+            if (networkLogger != null) {
                 return mInjector.binderWithCleanCallingIdentity(
-                        () -> mNetworkLogger.forceBatchFinalization());
+                        () -> networkLogger.forceBatchFinalization());
             }
-            return 0;
+            throw new IllegalStateException("logging is not available");
         }
     }
 
@@ -19083,6 +19196,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void maybeResumeDeviceWideLoggingLocked() {
         boolean allUsersAffiliated = mDeviceAdmins.areAllUsersAffiliatedWithDevice();
         boolean orgOwnedProfileDevice = isOrganizationOwnedDeviceWithManagedProfile();
+        NetworkLogger networkLogger = mNetworkLogger;
         mInjector.binderWithCleanCallingIdentity(() -> {
             if (allUsersAffiliated || orgOwnedProfileDevice) {
                 mSecurityLogMonitor.resume();
@@ -19090,8 +19204,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             // If there is no device owner, then per-user network logging may be enabled for the
             // managed profile. In which case, all users do not need to be affiliated.
             if (allUsersAffiliated || !mDeviceAdmins.hasDeviceOwner()) {
-                if (mNetworkLogger != null) {
-                    mNetworkLogger.resume();
+                if (networkLogger != null) {
+                    networkLogger.resume();
                 }
             }
         });
@@ -19099,10 +19213,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     /** Deletes any security and network logs that might have been collected so far */
     @GuardedBy("getLockObject()")
-    private void discardDeviceWideLogsLocked() {
+    private void discardDeviceWideLogsLocked(int userId) {
+        // TODO(b/515300275): Pass targetUserId when SecurityLogMonitor supports MUM
         mSecurityLogMonitor.discardLogs();
-        if (mNetworkLogger != null) {
-            mNetworkLogger.discardLogs();
+        int targetUserId = getNetworkLoggingEnabledUser(userId);
+        // Only discard logs if the target logger resolves to USER_ALL (DO device-wide logs which
+        // contain traffic from the deleted user) or matches the deleted user's isolated logs.
+        // Prevents incorrectly discarding COPE PO logs when unaffiliated secondary users
+        // are deleted.
+        if (targetUserId == UserHandle.USER_ALL || targetUserId == userId) {
+            if (mNetworkLogger != null) {
+                // TODO(b/515300275): Pass targetUserId when NetworkLogger supports MUM
+                mNetworkLogger.discardLogs();
+            }
         }
         // TODO: We should discard pre-boot security logs here too, as otherwise those
         // logs (which might contain data from the user just removed) will be
@@ -19119,16 +19242,52 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return false;
         }
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                &&  (mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || (mDeviceAdmins.isProfileOwner(caller) && isManagedProfile(caller.getUserId()))))
-                || (caller.hasPackage() && isCallerDelegate(caller, DELEGATION_NETWORK_LOGGING))
-                || hasCallingOrSelfPermission(permission.MANAGE_USERS));
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            Preconditions.checkCallAuthorization(
+                    mPermissions.hasPermission(
+                            permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, caller)
+                    || hasCallingOrSelfPermission(permission.MANAGE_USERS));
+        } else {
+            Preconditions.checkCallAuthorization((caller.hasAdminComponent()
+                    && (mDeviceAdmins.isDefaultDeviceOwner(caller)
+                    || (mDeviceAdmins.isProfileOwner(caller)
+                            && isManagedProfile(caller.getUserId()))))
+                    || (caller.hasPackage()
+                            && isCallerDelegate(caller, DELEGATION_NETWORK_LOGGING))
+                    || hasCallingOrSelfPermission(permission.MANAGE_USERS));
+        }
 
         synchronized (getLockObject()) {
-            return isNetworkLoggingEnabledInternalLocked();
+            if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                return isNetworkLoggingEnabledForUserLocked(caller.getUserId());
+            } else {
+                return isNetworkLoggingEnabledInternalLocked();
+            }
         }
     }
+
+    private boolean isNetworkLoggingEnabledForUserLocked(int userId) {
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            Integer policy = mDevicePolicyEngine.getResolvedPolicy(
+                    getPolicyDefinitionForIdentifier(Reporting.NETWORK_LOGGING), userId);
+            return policy != null && policy == Reporting.NETWORK_LOGGING_ENABLED;
+        } else {
+            ActiveAdmin admin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
+            return admin != null && admin.isNetworkLoggingEnabled;
+        }
+    }
+
+
+    @VisibleForTesting
+    @Nullable
+    <T> T getLocalPolicySetByAdminLocked(
+            @NonNull PolicyIdentifier<T> policyIdentifier,
+            @NonNull EnforcingAdmin admin,
+            int userId) {
+        return mDevicePolicyEngine.getLocalPolicySetByAdmin(
+                getPolicyDefinitionForIdentifier(policyIdentifier), admin, userId);
+    }
+
 
     private boolean isNetworkLoggingEnabledInternalLocked() {
         ActiveAdmin activeAdmin = getNetworkLoggingControllingAdminLocked();
@@ -19151,15 +19310,25 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
         final boolean isManagedProfileOwner = mDeviceAdmins.isProfileOwner(caller)
                 && isManagedProfile(caller.getUserId());
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                &&  (mDeviceAdmins.isDefaultDeviceOwner(caller) || isManagedProfileOwner))
-                || (caller.hasPackage() && isCallerDelegate(caller, DELEGATION_NETWORK_LOGGING)));
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            Preconditions.checkCallAuthorization(mPermissions.hasPermission(
+                    permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, caller));
+        } else {
+            Preconditions.checkCallAuthorization((caller.hasAdminComponent()
+                    && (mDeviceAdmins.isDefaultDeviceOwner(caller)
+                            || isManagedProfileOwner))
+                    || (caller.hasPackage()
+                            && isCallerDelegate(caller, DELEGATION_NETWORK_LOGGING)));
+        }
         if (mDeviceAdmins.hasDeviceOwner()) {
             checkAllUsersAreAffiliatedWithDevice();
         }
 
         synchronized (getLockObject()) {
-            if (mNetworkLogger == null || !isNetworkLoggingEnabledInternalLocked()) {
+            boolean enabled = Flags.policyStreamliningNetworkLoggingEnabled()
+                    ? isNetworkLoggingEnabledForUserLocked(caller.getUserId())
+                    : isNetworkLoggingEnabledInternalLocked();
+            if (mNetworkLogger == null || !enabled) {
                 return null;
             }
             DevicePolicyEventLogger
@@ -19170,12 +19339,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                             ? LOG_TAG_PROFILE_OWNER : LOG_TAG_DEVICE_OWNER)
                     .write();
 
-            final long currentTime = System.currentTimeMillis();
+            final long currentTime = mInjector.systemCurrentTimeMillis();
             DevicePolicyData policyData = mDeviceAdmins.getUserData(caller.getUserId());
             if (currentTime > policyData.mLastNetworkLogsRetrievalTime) {
                 policyData.mLastNetworkLogsRetrievalTime = currentTime;
                 saveSettingsLocked(caller.getUserId());
             }
+            // TODO(b/515300275): Pass targetUserId to retrieveLogs when NetworkLogger supports MUM
             return mNetworkLogger.retrieveLogs(batchToken);
         }
     }
@@ -19185,40 +19355,68 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * this method has the side-effect of updating the recorded last network logging notification
      * time to now.
      */
-    private boolean shouldSendNetworkLoggingNotificationLocked() {
+    private boolean shouldSendNetworkLoggingNotificationLocked(int userId) {
         ensureLocked();
-        // Send a network logging notification if the admin is a device owner, not profile owner.
-        final ActiveAdmin deviceOwner = mDeviceAdmins.getDeviceOwnerAdmin();
-        if (deviceOwner == null || !deviceOwner.isNetworkLoggingEnabled) {
-            return false;
-        }
-        if (deviceOwner.numNetworkLoggingNotifications
-                >= ActiveAdmin.DEF_MAXIMUM_NETWORK_LOGGING_NOTIFICATIONS_SHOWN) {
-            return false;
-        }
-        final long now = System.currentTimeMillis();
-        if (now - deviceOwner.lastNetworkLoggingNotificationTimeMs < MS_PER_DAY) {
-            return false;
-        }
-        deviceOwner.numNetworkLoggingNotifications++;
-        if (deviceOwner.numNetworkLoggingNotifications
-                >= ActiveAdmin.DEF_MAXIMUM_NETWORK_LOGGING_NOTIFICATIONS_SHOWN) {
-            deviceOwner.lastNetworkLoggingNotificationTimeMs = 0;
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            if (!isNetworkLoggingEnabledForUserLocked(userId)) {
+                return false;
+            }
+            if (isManagedProfile(userId)) {
+                // TODO(b/515300275): Confirm with PWG on expected behaviour w.r.t PO/DC/UC.
+                return false;
+            }
+            DevicePolicyData policyData = mDeviceAdmins.getUserData(userId);
+            if (policyData.mNumNetworkLoggingNotifications
+                    >= DevicePolicyData.MAX_NETWORK_LOGGING_NOTIFICATIONS_SHOWN) {
+                return false;
+            }
+            final long now = System.currentTimeMillis();
+            if (policyData.mLastNetworkLoggingNotificationTimeMs > 0
+                    && now - policyData.mLastNetworkLoggingNotificationTimeMs < MS_PER_DAY) {
+                return false;
+            }
+            policyData.mNumNetworkLoggingNotifications++;
+            if (policyData.mNumNetworkLoggingNotifications
+                    >= DevicePolicyData.MAX_NETWORK_LOGGING_NOTIFICATIONS_SHOWN) {
+                policyData.mLastNetworkLoggingNotificationTimeMs = 0;
+            } else {
+                policyData.mLastNetworkLoggingNotificationTimeMs = now;
+            }
+            saveSettingsLocked(userId);
+            return true;
         } else {
-            deviceOwner.lastNetworkLoggingNotificationTimeMs = now;
+            // Legacy path: Check Device Owner
+            final ActiveAdmin deviceOwner = mDeviceAdmins.getDeviceOwnerAdmin();
+            if (deviceOwner == null || !deviceOwner.isNetworkLoggingEnabled) {
+                return false;
+            }
+            if (deviceOwner.numNetworkLoggingNotifications
+                    >= ActiveAdmin.DEF_MAXIMUM_NETWORK_LOGGING_NOTIFICATIONS_SHOWN) {
+                return false;
+            }
+            final long now = System.currentTimeMillis();
+            if (now - deviceOwner.lastNetworkLoggingNotificationTimeMs < MS_PER_DAY) {
+                return false;
+            }
+            deviceOwner.numNetworkLoggingNotifications++;
+            if (deviceOwner.numNetworkLoggingNotifications
+                    >= ActiveAdmin.DEF_MAXIMUM_NETWORK_LOGGING_NOTIFICATIONS_SHOWN) {
+                deviceOwner.lastNetworkLoggingNotificationTimeMs = 0;
+            } else {
+                deviceOwner.lastNetworkLoggingNotificationTimeMs = now;
+            }
+            saveSettingsLocked(deviceOwner.getUserHandle().getIdentifier());
+            return true;
         }
-        saveSettingsLocked(deviceOwner.getUserHandle().getIdentifier());
-        return true;
     }
 
-    private void handleSendNetworkLoggingNotification() {
+    private void handleSendNetworkLoggingNotification(int userId) {
         final PackageManagerInternal pm = mInjector.getPackageManagerInternal();
         final Intent intent = new Intent(DevicePolicyManager.ACTION_SHOW_DEVICE_MONITORING_DIALOG);
         intent.setPackage(pm.getSystemUiServiceComponent().getPackageName());
-        mNetworkLoggingNotificationUserId = getCurrentForegroundUserId();
-        // Simple notification clicks are immutable
+
         final PendingIntent pendingIntent = PendingIntent.getBroadcastAsUser(mContext, 0, intent,
-                PendingIntent.FLAG_IMMUTABLE, UserHandle.CURRENT);
+                PendingIntent.FLAG_IMMUTABLE, UserHandle.of(userId));
 
         final String title = getNetworkLoggingTitle();
         final String text = getNetworkLoggingText();
@@ -19232,11 +19430,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 .setContentIntent(pendingIntent)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .build();
-        Slogf.i(LOG_TAG, "Sending network logging notification to user %d",
-                mNetworkLoggingNotificationUserId);
+        Slogf.i(LOG_TAG, "Sending network logging notification to user %d", userId);
         mInjector.getNotificationManager().notifyAsUser(/* tag= */ null,
                 SystemMessage.NOTE_NETWORK_LOGGING, notification,
-                UserHandle.of(mNetworkLoggingNotificationUserId));
+                UserHandle.of(userId));
     }
 
     private String getNetworkLoggingTitle() {
@@ -19249,19 +19446,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 NETWORK_LOGGING_MESSAGE, R.string.network_logging_notification_text);
     }
 
-    private void handleCancelNetworkLoggingNotification() {
-        if (mNetworkLoggingNotificationUserId == UserHandle.USER_NULL) {
-            // Happens when setNetworkLoggingActive(false) is called before called with true
-            Slogf.d(LOG_TAG, "Not cancelling network logging notification for USER_NULL");
-            return;
-        }
-
-        Slogf.i(LOG_TAG, "Cancelling network logging notification for user %d",
-                mNetworkLoggingNotificationUserId);
+    private void handleCancelNetworkLoggingNotification(int userId) {
+        Slogf.i(LOG_TAG, "Cancelling network logging notification for user %d", userId);
         mInjector.getNotificationManager().cancelAsUser(/* tag= */ null,
                 SystemMessage.NOTE_NETWORK_LOGGING,
-                UserHandle.of(mNetworkLoggingNotificationUserId));
-        mNetworkLoggingNotificationUserId = UserHandle.USER_NULL;
+                UserHandle.of(userId));
     }
 
     /**
@@ -19319,12 +19508,28 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public long getLastNetworkLogRetrievalTime() {
         final CallerIdentity caller = getCallerIdentity();
 
-        Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || (mDeviceAdmins.isProfileOwner(caller) && isManagedProfile(caller.getUserId()))
-                || canManageUsers(caller));
-        final int affectedUserId = getNetworkLoggingAffectedUser();
-        return affectedUserId >= 0 ?
-                mDeviceAdmins.getUserData(affectedUserId).mLastNetworkLogsRetrievalTime : -1;
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            Preconditions.checkCallAuthorization(
+                    mPermissions.hasPermission(
+                            permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, caller)
+                    || hasCallingOrSelfPermission(permission.MANAGE_USERS));
+        } else {
+            Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
+                    || (mDeviceAdmins.isProfileOwner(caller)
+                            && isManagedProfile(caller.getUserId()))
+                    || canManageUsers(caller));
+        }
+
+        int affectedUserId;
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            affectedUserId = caller.getUserId();
+        } else {
+            affectedUserId = getNetworkLoggingAffectedUser();
+        }
+
+        return affectedUserId >= 0
+                ? mDeviceAdmins.getUserData(affectedUserId).mLastNetworkLogsRetrievalTime
+                : -1;
     }
 
     @Override

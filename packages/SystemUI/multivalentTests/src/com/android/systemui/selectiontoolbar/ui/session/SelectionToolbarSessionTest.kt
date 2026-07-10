@@ -31,6 +31,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbar
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbarLegacy
+import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflaterImpl
 import com.android.systemui.selectiontoolbar.domain.interactor.SelectionToolbarInteractor
 import com.android.systemui.selectiontoolbar.ui.viewmodel.SelectionToolbarViewModel
 import com.google.common.truth.Truth.assertThat
@@ -54,6 +55,7 @@ class SelectionToolbarSessionTest : SysuiTestCase() {
     @Mock private lateinit var viewModelFactory: SelectionToolbarViewModel.Factory
     @Mock private lateinit var viewModel: SelectionToolbarViewModel
     @Mock private lateinit var callbackWrapper: SelectionToolbarRenderCallback
+    private val selectionToolbarActionInflater = SelectionToolbarActionInflaterImpl()
 
     private lateinit var uiHandler: Handler
 
@@ -91,6 +93,7 @@ class SelectionToolbarSessionTest : SysuiTestCase() {
                     showInfo = createShowInfo(),
                     callbackWrapper = callbackWrapper,
                     onPasteAction = {},
+                    selectionToolbarActionInflater = selectionToolbarActionInflater,
                     interactor = interactor,
                     viewModelFactory = viewModelFactory,
                 )
@@ -112,6 +115,7 @@ class SelectionToolbarSessionTest : SysuiTestCase() {
                     showInfo = createShowInfo(),
                     callbackWrapper = callbackWrapper,
                     onPasteAction = {},
+                    selectionToolbarActionInflater = selectionToolbarActionInflater,
                     interactor = interactor,
                     viewModelFactory = viewModelFactory,
                 )

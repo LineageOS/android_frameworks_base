@@ -23,9 +23,7 @@ import android.app.admin.PolicyIdentifier;
 
 import java.util.Set;
 
-/**
- * Class that contains static information about a boolean policy.
- */
+/** Class that contains static information about a boolean policy. */
 @Hide
 public class BooleanPolicyMetadata extends PolicyMetadata<Boolean> {
     public BooleanPolicyMetadata(
@@ -44,6 +42,7 @@ public class BooleanPolicyMetadata extends PolicyMetadata<Boolean> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
+                null,
                 null);
     }
 }

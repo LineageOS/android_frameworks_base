@@ -62,6 +62,7 @@ import com.android.systemui.shade.domain.interactor.DisplayAwareShadeElementTogg
 import com.android.systemui.shade.domain.interactor.NotificationShadeElement
 import com.android.systemui.shade.domain.interactor.QSShadeElement
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shared.notifications.domain.interactor.NotificationSettingsInteractor
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
 import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.ShareToAppChipViewModel
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
@@ -284,6 +285,9 @@ interface HomeStatusBarViewModel : Activatable {
     /** True if the user can click on the notifications chip. */
     val isNotificationsChipClickable: Boolean
 
+    /** True if the notifications chip should be visible. */
+    val isNotificationsChipVisible: Boolean
+
     /** True if the user can click on the quick settings chip. */
     val isQuickSettingsChipClickable: Boolean
 
@@ -349,6 +353,7 @@ constructor(
     private val scrollToTopInteractor: ScrollToTopInteractor,
     private val windowDecorations: Optional<WindowDecorations>,
     private val launcherProxyService: LauncherProxyService,
+    private val notificationSettingsInteractor: NotificationSettingsInteractor,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -452,6 +457,23 @@ constructor(
         statusBarNotificationIconsInteractor.hasStatusBarNotifications.hydratedStateOf(
             initialValue = false
         )
+
+    override val isNotificationsChipVisible: Boolean by
+        if (SceneContainerFlag.isEnabled) {
+            combine(
+                desktopInteractor.useDesktopStatusBar,
+                keyguardTransitionInteractor.isCurrentlyIn(Scenes.Lockscreen, LOCKSCREEN),
+                notificationSettingsInteractor.isShowNotificationsOnLockScreenEnabled(),
+            ) { useDesktop, isKeyguardShowing, isShowNotificationsOnLockScreenEnabled ->
+                if (useDesktop) {
+                    !isKeyguardShowing || isShowNotificationsOnLockScreenEnabled
+                } else {
+                    true
+                }
+            }
+        } else {
+            flowOf(true)
+        }.hydratedStateOf(initialValue = true)
 
     override val isNotificationsChipClickable: Boolean by
         deviceProvisioningInteractor.isDeviceProvisioned.hydratedStateOf(initialValue = false)

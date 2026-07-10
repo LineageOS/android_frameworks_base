@@ -23,12 +23,16 @@ class DirtyBitAssignerTest {
 
     @Test
     fun assignIndicesLexicographically() {
-        val rawType = TrackedType(classFqn = "com.example.MyClass")
-        val rawFieldA = TrackedField("com.example.MyClass", "aField", "int", isFinal = false)
-        val rawFieldB = TrackedField("com.example.MyClass", "bField", "int", isFinal = false)
-        val rawFieldC = TrackedField("com.example.MyClass", "cField", "int", isFinal = false)
+        val rawFieldA = RawType.Field("aField", "int", isFinal = false)
+        val rawFieldB = RawType.Field("bField", "int", isFinal = false)
+        val rawFieldC = RawType.Field("cField", "int", isFinal = false)
+        val rawType =
+            RawType(
+                classFqn = "com.example.MyClass",
+                fields = listOf(rawFieldB, rawFieldA, rawFieldC),
+            )
 
-        val graph = runAssigner(listOf(rawType), listOf(rawFieldB, rawFieldA, rawFieldC))
+        val graph = runAssigner(listOf(rawType))
 
         val fieldA = requireNotNull(graph.getField("com.example.MyClass", "aField"))
         val fieldB = requireNotNull(graph.getField("com.example.MyClass", "bField"))
@@ -41,19 +45,19 @@ class DirtyBitAssignerTest {
 
     @Test
     fun assignIndexZeroToParentIfMutable() {
-        val rawParent = TrackedType(classFqn = "com.example.ParentClass")
-        val rawParentField =
-            TrackedField("com.example.ParentClass", "parentField", "int", isFinal = false)
+        val rawParentField = RawType.Field("parentField", "int", isFinal = false)
+        val rawParent =
+            RawType(classFqn = "com.example.ParentClass", fields = listOf(rawParentField))
+        val rawChildField = RawType.Field("childField", "int", isFinal = false)
         val rawChild =
-            TrackedType(
+            RawType(
                 classFqn = "com.example.ChildClass",
                 parentClassFqn = "com.example.ParentClass",
-                trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PARENT")),
+                parent = RawType.Parent.Proto(listOf("com.protos.ChildClass.PARENT")),
+                fields = listOf(rawChildField),
             )
-        val rawChildField =
-            TrackedField("com.example.ChildClass", "childField", "int", isFinal = false)
 
-        val graph = runAssigner(listOf(rawParent, rawChild), listOf(rawParentField, rawChildField))
+        val graph = runAssigner(listOf(rawParent, rawChild))
 
         val child = requireNotNull(graph.getType("com.example.ChildClass"))
         val childField = requireNotNull(graph.getField("com.example.ChildClass", "childField"))
@@ -64,13 +68,15 @@ class DirtyBitAssignerTest {
 
     @Test
     fun doNotAssignIndicesToImmutableFields() {
-        val rawClass = TrackedType(classFqn = "com.example.MyClass")
-        val rawFieldMutable =
-            TrackedField("com.example.MyClass", "mMutable", "int", isFinal = false)
-        val rawFieldImmutable =
-            TrackedField("com.example.MyClass", "mImmutable", "int", isFinal = true)
+        val rawFieldMutable = RawType.Field("mMutable", "int", isFinal = false)
+        val rawFieldImmutable = RawType.Field("mImmutable", "int", isFinal = true)
+        val rawClass =
+            RawType(
+                classFqn = "com.example.MyClass",
+                fields = listOf(rawFieldMutable, rawFieldImmutable),
+            )
 
-        val graph = runAssigner(listOf(rawClass), listOf(rawFieldMutable, rawFieldImmutable))
+        val graph = runAssigner(listOf(rawClass))
 
         val fieldMutable = requireNotNull(graph.getField("com.example.MyClass", "mMutable"))
         val fieldImmutable = requireNotNull(graph.getField("com.example.MyClass", "mImmutable"))
@@ -82,17 +88,17 @@ class DirtyBitAssignerTest {
     @Test
     fun doNotAssignIndicesToImmutableParent() {
         // Parent is immutable because it has no tracked fields
-        val rawParent = TrackedType(classFqn = "com.example.ParentClass")
+        val rawParent = RawType(classFqn = "com.example.ParentClass")
+        val rawChildField = RawType.Field("childField", "int", isFinal = false)
         val rawChild =
-            TrackedType(
+            RawType(
                 classFqn = "com.example.ChildClass",
                 parentClassFqn = "com.example.ParentClass",
-                trackedParent = TrackedParent.Proto(listOf("com.protos.ChildClass.PARENT")),
+                parent = RawType.Parent.Proto(listOf("com.protos.ChildClass.PARENT")),
+                fields = listOf(rawChildField),
             )
-        val rawChildField =
-            TrackedField("com.example.ChildClass", "childField", "int", isFinal = false)
 
-        val graph = runAssigner(listOf(rawParent, rawChild), listOf(rawChildField))
+        val graph = runAssigner(listOf(rawParent, rawChild))
 
         val childClass = requireNotNull(graph.getType("com.example.ChildClass"))
         val childField = requireNotNull(graph.getField("com.example.ChildClass", "childField"))
@@ -101,8 +107,8 @@ class DirtyBitAssignerTest {
         assertThat(childField.dirtyBitIndex).isEqualTo(0)
     }
 
-    private fun runAssigner(types: List<TrackedType>, fields: List<TrackedField>): TrackedGraph {
-        val graph = TrackedGraph(types, fields)
+    private fun runAssigner(types: List<RawType>): TrackedGraph {
+        val graph = TrackedGraph(types)
         PolymorphismAnalyzer().analyze(graph)
         ImmutabilityAnalyzer().analyze(graph)
         DirtyBitAssigner().assign(graph)

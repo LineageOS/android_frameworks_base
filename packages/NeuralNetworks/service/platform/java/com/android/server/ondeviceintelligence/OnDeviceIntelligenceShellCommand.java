@@ -113,9 +113,9 @@ final class OnDeviceIntelligenceShellCommand extends ShellCommand {
 
     private int getConfiguredServices() {
         final PrintWriter out = getOutPrintWriter();
-        String[] services = mService.getServiceNames();
-        out.println("OnDeviceIntelligenceService set to :  " + services[0]
-                + " \n and \n OnDeviceTrustedInferenceService set to : " + services[1]);
+        String[] configs = mService.getConfigurations();
+        out.println("OnDeviceIntelligenceService set to :  " + configs[0]
+                + " \n and \n OnDeviceTrustedInferenceService set to : " + configs[1]);
         return 0;
     }
 

@@ -18,15 +18,20 @@ package com.android.systemui.screenrecord.shared.model
 
 import android.graphics.drawable.Icon
 import android.net.Uri
+import com.android.systemui.screencapture.record.control.shared.model.Status
 
 /** Models the screen recording */
 sealed interface ScreenRecording {
 
     val uri: Uri?
     val notificationId: Int
+    val apiStatus: Status
 
     /** Screen recording is being saved and will be available with the [uri]. */
-    data class Saving(override val uri: Uri, override val notificationId: Int) : ScreenRecording
+    data class Saving(override val uri: Uri, override val notificationId: Int) : ScreenRecording {
+
+        override val apiStatus: Status = Status.Stopped
+    }
 
     /**
      * Screen recording is saved and is available with the [uri]. You can[thumbnail] when it's
@@ -36,8 +41,15 @@ sealed interface ScreenRecording {
         override val uri: Uri,
         val thumbnail: Icon?,
         override val notificationId: Int,
-    ) : ScreenRecording
+    ) : ScreenRecording {
+
+        override val apiStatus: Status = Status.Saved(uri)
+    }
 
     /** Couldn't save the screen recording with the [uri]. */
-    data class NotSaved(override val uri: Uri?, override val notificationId: Int) : ScreenRecording
+    data class NotSaved(override val uri: Uri?, override val notificationId: Int) :
+        ScreenRecording {
+
+        override val apiStatus: Status = Status.NotSaved
+    }
 }

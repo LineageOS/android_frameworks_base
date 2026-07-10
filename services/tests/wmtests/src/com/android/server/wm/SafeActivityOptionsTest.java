@@ -41,7 +41,9 @@ import static org.mockito.Mockito.mock;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.app.PictureInPictureParams;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.os.Binder;
 import android.os.Looper;
 import android.platform.test.annotations.EnableFlags;
@@ -244,6 +246,35 @@ public class SafeActivityOptionsTest {
                 Binder.getCallingUid());
 
         assertThrows(SecurityException.class, () -> safeOptions.getOptions(mTaskSupervisor));
+    }
+
+    @Test
+    public void launchIntoPip_differentUid_securityExceptionThrown() {
+        final ActivityOptions opts = ActivityOptions.makeLaunchIntoPip(
+                new PictureInPictureParams.Builder().build());
+        final SafeActivityOptions safeOptions = new SafeActivityOptions(opts,
+                Binder.getCallingPid(), Binder.getCallingUid());
+
+        final ActivityInfo aInfo = new ActivityInfo();
+        aInfo.applicationInfo = new ApplicationInfo();
+        aInfo.applicationInfo.uid = Binder.getCallingUid() + 1;
+
+        assertThrows(SecurityException.class,
+                () -> safeOptions.getOptions(null, aInfo, null, mTaskSupervisor));
+    }
+
+    @Test
+    public void launchIntoPip_sameUid_activityOptionsPass() {
+        final ActivityOptions opts = ActivityOptions.makeLaunchIntoPip(
+                new PictureInPictureParams.Builder().build());
+        final SafeActivityOptions safeOptions = new SafeActivityOptions(opts,
+                Binder.getCallingPid(), Binder.getCallingUid());
+
+        final ActivityInfo aInfo = new ActivityInfo();
+        aInfo.applicationInfo = new ApplicationInfo();
+        aInfo.applicationInfo.uid = Binder.getCallingUid();
+
+        safeOptions.getOptions(null, aInfo, null, mTaskSupervisor);
     }
 
     private void verifySecureExceptionThrown(ActivityOptions activityOptions,

@@ -51,6 +51,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.IntPair;
 import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
+import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.FileDescriptor;
@@ -197,11 +198,13 @@ public class ProxyManager {
         final String componentClassDisplayName = PROXY_COMPONENT_CLASS_NAME + displayId;
         info.setComponentName(new ComponentName(PROXY_COMPONENT_PACKAGE_NAME,
                 componentClassDisplayName));
+        UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        int userId = umi.getUserAssignedToDisplay(displayId);
         ProxyAccessibilityServiceConnection connection =
                 new ProxyAccessibilityServiceConnection(mContext, info.getComponentName(), info,
                         id, mMainHandler, mLock, securityPolicy, systemSupport, trace,
                         windowManagerInternal,
-                        mA11yWindowManager, displayId, deviceId);
+                        mA11yWindowManager, displayId, deviceId, userId);
 
         synchronized (mLock) {
             mProxyA11yServiceConnections.put(displayId, connection);
@@ -375,6 +378,19 @@ public class ProxyManager {
             }
             return tracked;
         }
+    }
+
+    /**
+     * Returns the user ID assigned to the proxy for the specified display ID.
+     */
+    public int getDisplayProxyUserId(int displayId) {
+        synchronized (mLock) {
+            ProxyAccessibilityServiceConnection proxy = mProxyA11yServiceConnections.get(displayId);
+            if (proxy != null) {
+                return proxy.getAssignedUserId();
+            }
+        }
+        return UserHandle.USER_NULL;
     }
 
     /**

@@ -204,7 +204,7 @@ public final class AssociationDiskStore {
     private static final String XML_ATTR_NOTIFY_DEVICE_NEARBY = "notify_device_nearby";
     private static final String XML_ATTR_REVOKED = "revoked";
     private static final String XML_ATTR_PENDING = "pending";
-    private static final String XML_ATTR_TRUSTED = "trusted";
+    private static final String XML_ATTR_TRUSTED = "device_trusted";
     private static final String XML_ATTR_TIME_APPROVED = "time_approved";
     private static final String XML_ATTR_LAST_TIME_CONNECTED = "last_time_connected";
     private static final String XML_ATTR_SYSTEM_DATA_SYNC_FLAGS = "system_data_sync_flags";

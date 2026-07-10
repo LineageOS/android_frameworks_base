@@ -1046,7 +1046,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 // window that matches the focused app. If no match is found, the current window
                 // will be focused.
                 mTmpWindow = w;
-                if (Flags.focusLauncherBehind()) {
+                if (Flags.focusLauncherBehind()
+                        && w.getActivityRecord() != null
+                        && !mTransitionController.inTransition(w)) {
                     ProtoLog.v(WM_DEBUG_FOCUS_LIGHT,
                             "findFocusedWindow: Found candidate for new focus @ %s", w);
                     return false;
@@ -7755,6 +7757,14 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 @NonNull ImeTracker.Token statsToken) {
             // TODO(b/353463205) we won't have the statsToken in all cases, but should still log
             try {
+                if (android.view.inputmethod.Flags
+                        .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                    mWmService.updateDisplayWindowRequestedVisibleTypesInternal(
+                            mDisplayId,
+                            visible ? WindowInsets.Type.ime() : 0,
+                            WindowInsets.Type.ime(),
+                            statsToken);
+                }
                 mRemoteInsetsController.setImeInputTargetRequestedVisibility(visible,
                         statsToken);
             } catch (RemoteException e) {

@@ -154,6 +154,22 @@ public class HardwareRenderer {
     @Retention(RetentionPolicy.SOURCE)
     public @interface DumpFlags {}
 
+    @Hide
+    public static final int CPU_LOAD_RESET_REASON_OTHER = 0;
+
+    @Hide
+    public static final int CPU_LOAD_RESET_REASON_POINTER_MOVE = 1;
+
+    @Hide
+    @IntDef(
+            prefix = {"CPU_LOAD_RESET_REASON_"},
+            value = {
+                CPU_LOAD_RESET_REASON_OTHER,
+                CPU_LOAD_RESET_REASON_POINTER_MOVE
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface CpuLoadResetReason {}
+
     /**
      * Enables Out of Process Rendering for the application.
      */
@@ -1165,8 +1181,8 @@ public class HardwareRenderer {
      * Notifies the hardware renderer about pending choreographer callbacks.
      */
     @Hide
-    public void notifyCallbackPending() {
-        nNotifyCallbackPending(mNativeProxy);
+    public void notifyCallbackPending(@CpuLoadResetReason int reason) {
+        nNotifyCallbackPending(mNativeProxy, reason);
     }
 
     /**
@@ -1920,7 +1936,7 @@ public class HardwareRenderer {
     private static native void nSetRtAnimationsEnabledForContext(long nativeProxy,
             boolean rtAnimationsEnabled);
 
-    private static native void nNotifyCallbackPending(long nativeProxy);
+    private static native void nNotifyCallbackPending(long nativeProxy, int reason);
 
     private static native void nNotifyExpensiveFrame(long nativeProxy);
 

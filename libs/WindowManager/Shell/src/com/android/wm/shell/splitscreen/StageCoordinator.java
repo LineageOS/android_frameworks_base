@@ -597,8 +597,14 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mSplitTransitions = splitScreenTransitions;
     }
 
+    @Override
     public boolean isSplitScreenVisible() {
-        return mSideStage.mVisible && mMainStage.mVisible;
+        return isSplitScreenVisibleOnDisplay(mDisplayId);
+    }
+
+    @Override
+    public boolean isSplitScreenVisibleOnDisplay(int displayId) {
+        return mDisplayId == displayId && mSideStage.mVisible && mMainStage.mVisible;
     }
 
     /** Returns true if any of the stages in the split screen are focused, false otherwise */

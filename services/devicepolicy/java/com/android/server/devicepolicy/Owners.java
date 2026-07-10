@@ -720,6 +720,13 @@ class Owners {
         }
     }
 
+    void markNetworkLoggingMigrated() {
+        synchronized (mData) {
+            mData.mNetworkLoggingMigrated = true;
+            mData.writeDeviceOwner();
+        }
+    }
+
     void markPostUpgradeMigration() {
         synchronized (mData) {
             mData.mPoliciesMigratedPostUpdate = true;
@@ -730,6 +737,12 @@ class Owners {
     boolean isSecurityLoggingMigrated() {
         synchronized (mData) {
             return mData.mSecurityLoggingMigrated;
+        }
+    }
+
+    boolean isNetworkLoggingMigrated() {
+        synchronized (mData) {
+            return mData.mNetworkLoggingMigrated;
         }
     }
 

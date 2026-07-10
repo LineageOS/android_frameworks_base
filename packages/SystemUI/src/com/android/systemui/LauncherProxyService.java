@@ -35,6 +35,7 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_D
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_GOING_AWAY;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING_OCCLUDED;
@@ -42,6 +43,8 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_V
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_TRANSITION;
 import static com.android.systemui.shared.system.QuickStepContract.addInterface;
 import static com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition;
+
+import com.android.compose.animation.scene.content.state.TransitionState;
 
 import android.annotation.FloatRange;
 import android.annotation.Nullable;
@@ -110,6 +113,8 @@ import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.recents.ScreenPinningRequest;
 import com.android.systemui.scene.domain.interactor.SceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
+import com.android.systemui.scene.shared.model.Overlays;
+import com.android.systemui.scene.shared.model.Scenes;
 import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeViewController;
@@ -960,6 +965,17 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         if (SceneContainerFlag.isEnabled()) {
             mDefaultDisplaySysUIState.setFlag(SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED,
                     panelExpanded);
+            // TODO(b/532183422) consolidate all of this logic in one place
+            // for the purposes of the Quick Step Contract, we want to treat QS
+            // as expanded (i.e. home gesture is disabled) when we are idle on
+            // or transitioning to QS.
+            TransitionState transitionState = mSceneInteractor.get().getTransitionState();
+            boolean isQsExpanded = transitionState.isIdle(Scenes.QuickSettings)
+                    || transitionState.isIdle(Overlays.QuickSettingsShade)
+                    || transitionState.isTransitioning(null, Scenes.QuickSettings)
+                    || transitionState.isTransitioning(null, Overlays.QuickSettingsShade);
+            mDefaultDisplaySysUIState.setFlag(SYSUI_STATE_QUICK_SETTINGS_EXPANDED,
+                    isQsExpanded);
         }
         mDefaultDisplaySysUIState.commitUpdate(mContext.getDisplayId());
     }

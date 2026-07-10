@@ -364,36 +364,33 @@ public class ApkSignatureVerifier {
             // We need to always run v2/v3 verifier to figure out which block they use so we can
             // return the past signers as well as the current one - the rotation chain is important
             // for many callers who verify the signature origin as well as the apk integrity.
-            if (android.content.pm.Flags.alwaysLoadPastCertsV4()
-                    || verifyFull || signingInfos.signingInfoBlocks.length > 0) {
+            try {
+                // v4 is an add-on and requires v2 or v3 signature to validate against its
+                // certificate and digest
+                ApkSignatureSchemeV3Verifier.VerifiedSigner v3Signer =
+                        ApkSignatureSchemeV3Verifier.unsafeGetCertsWithoutVerification(apkPath);
+                nonstreamingDigests = v3Signer.contentDigests;
+                nonstreamingCerts = new Certificate[][]{v3Signer.certs};
+                if (v3Signer.por != null) {
+                    // populate proof-of-rotation information
+                    pastSignerSigs = new Signature[v3Signer.por.certs.size()];
+                    for (int i = 0; i < pastSignerSigs.length; i++) {
+                        pastSignerSigs[i] = new Signature(
+                                v3Signer.por.certs.get(i).getEncoded());
+                        pastSignerSigs[i].setFlags(v3Signer.por.flagsList.get(i));
+                    }
+                }
+                v3BlockId = v3Signer.blockId;
+            } catch (SignatureNotFoundException e) {
                 try {
-                    // v4 is an add-on and requires v2 or v3 signature to validate against its
-                    // certificate and digest
-                    ApkSignatureSchemeV3Verifier.VerifiedSigner v3Signer =
-                            ApkSignatureSchemeV3Verifier.unsafeGetCertsWithoutVerification(apkPath);
-                    nonstreamingDigests = v3Signer.contentDigests;
-                    nonstreamingCerts = new Certificate[][]{v3Signer.certs};
-                    if (v3Signer.por != null) {
-                        // populate proof-of-rotation information
-                        pastSignerSigs = new Signature[v3Signer.por.certs.size()];
-                        for (int i = 0; i < pastSignerSigs.length; i++) {
-                            pastSignerSigs[i] = new Signature(
-                                    v3Signer.por.certs.get(i).getEncoded());
-                            pastSignerSigs[i].setFlags(v3Signer.por.flagsList.get(i));
-                        }
-                    }
-                    v3BlockId = v3Signer.blockId;
-                } catch (SignatureNotFoundException e) {
-                    try {
-                        ApkSignatureSchemeV2Verifier.VerifiedSigner v2Signer =
-                                ApkSignatureSchemeV2Verifier.verify(apkPath, false);
-                        nonstreamingDigests = v2Signer.contentDigests;
-                        nonstreamingCerts = v2Signer.certs;
-                    } catch (SignatureNotFoundException ee) {
-                        throw new SecurityException(
-                                "V4 verification failed to collect V2/V3 certificates from : "
-                                        + apkPath, ee);
-                    }
+                    ApkSignatureSchemeV2Verifier.VerifiedSigner v2Signer =
+                            ApkSignatureSchemeV2Verifier.verify(apkPath, false);
+                    nonstreamingDigests = v2Signer.contentDigests;
+                    nonstreamingCerts = v2Signer.certs;
+                } catch (SignatureNotFoundException ee) {
+                    throw new SecurityException(
+                            "V4 verification failed to collect V2/V3 certificates from : "
+                                    + apkPath, ee);
                 }
             }
 

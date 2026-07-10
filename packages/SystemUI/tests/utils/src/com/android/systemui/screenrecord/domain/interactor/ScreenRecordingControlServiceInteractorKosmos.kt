@@ -17,13 +17,17 @@
 package com.android.systemui.screenrecord.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
+import com.android.systemui.screencapture.record.shared.screenRecordingLogger
 import com.android.systemui.screenrecord.data.repository.screenRecordingServiceRepository
 
 var Kosmos.screenRecordingControlServiceInteractor: ScreenRecordingControlServiceInteractor by
     Kosmos.Fixture {
         ScreenRecordingControlServiceInteractor(
+            bgCoroutineContext = backgroundCoroutineContext,
             screenRecordingServiceRepository = screenRecordingServiceRepository,
             screenCaptureUiInteractor = screenCaptureUiInteractor,
+            screenRecordingLogger = screenRecordingLogger,
         )
     }

@@ -1112,3 +1112,11 @@ flag {
   description: "Redirect set/isSecurityLoggingEnabled to the generic set/getPolicy APIs."
   bug: "491048428"
 }
+
+flag {
+  name: "policy_streamlining_wifi_local_only_hotspot"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the WIFI_LOCAL_ONLY_HOTSPOT API."
+  bug: "519901795"
+}

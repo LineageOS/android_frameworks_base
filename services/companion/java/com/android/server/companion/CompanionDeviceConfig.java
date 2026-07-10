@@ -35,6 +35,9 @@ public class CompanionDeviceConfig {
      * Returns whether the given flag is currently enabled, with a default value of {@code false}.
      */
     public static boolean isEnabled(String flag) {
+        if (ENABLE_CONTEXT_SYNC_TELECOM.equals(flag)) {
+            return false;
+        }
         final long token = Binder.clearCallingIdentity();
         try {
             return DeviceConfig.getBoolean(NAMESPACE_COMPANION, flag, /* defaultValue= */ false);
@@ -47,6 +50,9 @@ public class CompanionDeviceConfig {
      * Returns whether the given flag is currently enabled.
      */
     public static boolean isEnabled(String flag, boolean defaultValue) {
+        if (ENABLE_CONTEXT_SYNC_TELECOM.equals(flag)) {
+            return false;
+        }
         return DeviceConfig.getBoolean(NAMESPACE_COMPANION, flag, defaultValue);
     }
 }

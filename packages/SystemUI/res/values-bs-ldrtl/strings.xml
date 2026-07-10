@@ -20,6 +20,4 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="recents_quick_scrub_onboarding" msgid="2452671841151577157">"Prevucite ulijevo za brzo prebacivanje između aplikacija"</string>
-    <string name="dual_shade_educational_tooltip_notifs" msgid="6543179539438220549">"Prevucite s gornjeg desnog ugla da otvorite obavještenja"</string>
-    <string name="dual_shade_educational_tooltip_qs" msgid="5760503283520058116">"Prevucite s gornjeg lijevog ugla da otvorite Brze postavke"</string>
 </resources>

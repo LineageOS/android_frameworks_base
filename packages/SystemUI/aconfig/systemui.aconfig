@@ -68,6 +68,20 @@ flag {
 }
 
 flag {
+    name: "animation_library_spring_wobble"
+    namespace: "systemui"
+    description: "Add wobbly landing functionality to spring-based animations."
+    bug: "449677047"
+}
+
+flag {
+    name: "aod_notif_icon_outline"
+    namespace: "systemui"
+    description: "Adds a hairline circle around the app icon for promoted notifications on AOD."
+    bug: "475234641"
+}
+
+flag {
     name: "async_notification_launch_ipc"
     namespace: "systemui"
     description: "Makes StatusBarNotificationActivityStarter do binder transactions on background"
@@ -963,6 +977,13 @@ flag {
 }
 
 flag {
+    name: "headline_umo_animation"
+    namespace: "systemui"
+    description: "Animate the headline media chip indefinitely while playing"
+    bug: "532558839"
+}
+
+flag {
    name: "hide_ringer_button_in_single_volume_mode"
    namespace: "systemui"
    description: "When the device is in single volume mode, hide the ringer button because it doesn't work"
@@ -1214,6 +1235,16 @@ flag {
     namespace: "systemui"
     description: "Use display context for media output dialog to support secondary screens."
     bug: "506252880"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "media_output_dialog_volume_lockup_fix"
+    namespace: "systemui"
+    description: "Fix volume slider UI lock up by adding a timeout for volume updates"
+    bug: "529596952"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -2164,16 +2195,6 @@ flag {
 }
 
 flag {
-    name: "synchronous_can_wake_directly_to_gone"
-    namespace: "systemui"
-    description: "Directly check deviceUnlockedInteractor.isDeviceLocked"
-    bug: "507511606"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "sysui_teamfood"
     namespace: "systemui"
     description: "Enables all the sysui classic flags that are marked as being in teamfood"
@@ -2308,5 +2329,6 @@ flag {
     description: "Feature to use wireless displays as desktop mode extensions."
     bug: "481985012"
 }
+
 
 # go/keep-sorted end

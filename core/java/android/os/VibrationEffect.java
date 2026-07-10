@@ -1522,9 +1522,7 @@ public abstract class VibrationEffect implements Parcelable {
      * to the composition.
      *
      * <p><b>Fallback Support:</b> Vibrations created by this builder will provide fallback support
-     * by default if the device does not support the requested haptic elements. If the {@link
-     * VibrationAttributes#FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION} flag is set in the attributes
-     * when playing the vibration, no fallback will be provided.
+     * if the device does not support the requested haptic elements.
      *
      * <p>Note that fallback support is <b>not</b> provided for envelope effects created by
      * {@link WaveformEnvelopeBuilder}, even when they are added to this builder. For such effects,

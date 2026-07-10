@@ -38,4 +38,7 @@ abstract class AdditionalViewContainer internal constructor() {
         width: Int,
         height: Int,
     )
+
+    /** Request focus on the window containing these views. */
+    open fun requestWindowFocus(): Boolean = false
 }

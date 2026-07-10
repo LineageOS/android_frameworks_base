@@ -170,6 +170,8 @@ class KosmosJavaAdapter() {
         kosmos.testCase = testCase
     }
 
+    fun useUnconfinedTestDispatcher() = kosmos.useUnconfinedTestDispatcher()
+
     private val kosmos = Kosmos()
 
     val testDispatcher by lazy { kosmos.testDispatcher }

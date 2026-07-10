@@ -197,6 +197,7 @@ public class BinderStatsConsumerServiceTest {
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testReportSingleSecondGranularityStats_noHistogram() throws Exception {
+        // 1. Setup inputs and expected values
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
@@ -213,13 +214,6 @@ public class BinderStatsConsumerServiceTest {
 
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 10;
-        mService.reportSecondGranularityStats(stats, droppedStats);
-
-        flushStats();
-
-        // Expect that there is no regular stat reported because durationBinIndices
-        // doesn't have durationCount number of entries. Instead, it reports a dropped stat atom.
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
 
         StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(STATS_METADATA_ATOM_ID);
         builder.writeInt(10); // totalSeen
@@ -234,8 +228,16 @@ public class BinderStatsConsumerServiceTest {
         builder.writeInt(0); // jvmErr
         builder.writeInt(0); // reportFail
         StatsEvent expectedEvent = builder.usePooledBuffer().build();
-
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(stats, droppedStats);
+        flushStats();
+
+        // 3. Verify results
+        // Expect that there is no regular stat reported because durationBinIndices
+        // doesn't have durationCount number of entries. Instead, it reports a dropped stat atom.
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
         AtomsProto.Atom actualAtom =
                 StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
         assertEquals(expectedAtom, actualAtom);
@@ -244,6 +246,7 @@ public class BinderStatsConsumerServiceTest {
     @Test
     @RequiresFlagsDisabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testReportSingleSecondGranularityStats_noHistogram_flagDisabled() throws Exception {
+        // 1. Setup inputs and expected values
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
@@ -260,20 +263,22 @@ public class BinderStatsConsumerServiceTest {
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 10;
 
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-
-        flushStats();
-
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
-
-        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
         StatsEvent expectedEvent = buildSingleSecondBinderCallsStats(stats[0], 1, new int[0]);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        flushStats();
+
+        // 3. Verify results
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
+        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
         assertTrue(convertToAtoms(actualEvents).contains(expectedAtom));
     }
 
     @Test
     public void testReportSingleSecondGranularityStats_parcelAggregation() throws Exception {
+        // 1. Setup inputs and expected values
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
@@ -295,13 +300,6 @@ public class BinderStatsConsumerServiceTest {
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 10;
 
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-
-        flushStats();
-
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
-
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
             expectedHistogram = new int[100];
@@ -314,11 +312,20 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats[0], 2, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        flushStats();
+
+        // 3. Verify results
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
         assertTrue(convertToAtoms(mStatsEventCaptor.getAllValues()).contains(expectedAtom));
     }
 
     @Test
     public void testReportSingleSecondGranularityStats_aggregation() throws Exception {
+        // 1. Setup inputs and expected values
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
@@ -338,14 +345,6 @@ public class BinderStatsConsumerServiceTest {
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 10;
 
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-
-        flushStats();
-
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
-
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
             expectedHistogram = new int[100];
@@ -358,11 +357,21 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent =
                 buildSingleSecondBinderCallsStats(stats[0], 3, expectedHistogram);
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        flushStats();
+
+        // 3. Verify results
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
         assertTrue(convertToAtoms(mStatsEventCaptor.getAllValues()).contains(expectedAtom));
     }
 
     @Test
     public void testReportSingleSecondGranularityStats_multipleDifferentStats() throws Exception {
+        // 1. Setup inputs and expected values
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[2];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
@@ -401,12 +410,6 @@ public class BinderStatsConsumerServiceTest {
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 30;
 
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-
-        flushStats();
-
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
-
         int[] expectedHistogram1;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
             expectedHistogram1 = new int[100];
@@ -431,6 +434,13 @@ public class BinderStatsConsumerServiceTest {
                 buildSingleSecondBinderCallsStats(stats[0], 1, expectedHistogram1);
         StatsEvent expectedEvent2 =
                 buildSingleSecondBinderCallsStats(stats[1], 1, expectedHistogram2);
+
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        flushStats();
+
+        // 3. Verify results
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
         assertTrue("Missing expected atoms",
                 convertToAtoms(mStatsEventCaptor.getAllValues())
                         .containsAll(convertToAtoms(expectedEvent1, expectedEvent2)));
@@ -438,6 +448,7 @@ public class BinderStatsConsumerServiceTest {
 
     @Test
     public void testReportSingleSecondGranularityStats_spam() throws Exception {
+        // 1. Setup inputs and expected values
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[1];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
@@ -458,13 +469,6 @@ public class BinderStatsConsumerServiceTest {
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 150;
 
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-
-        flushStats();
-
-        // Expecting 4 atoms: call stats, spam stats, and 2 metadata atoms
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
-
         int[] expectedHistogram;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
             expectedHistogram = new int[100];
@@ -482,6 +486,13 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedSpamEvent = buildSingleSecondBinderSpamStats(stats[0], 1);
         AtomsProto.Atom expectedSpamAtom = StatsEventTestUtils.convertToAtom(expectedSpamEvent);
 
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        flushStats();
+
+        // 3. Verify results
+        // Expecting 4 atoms: call stats, spam stats, and 2 metadata atoms
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
         List<AtomsProto.Atom> actualAtoms = convertToAtoms(mStatsEventCaptor.getAllValues());
         assertTrue(actualAtoms.contains(expectedCallStatsAtom));
         assertTrue(actualAtoms.contains(expectedSpamAtom));
@@ -489,6 +500,7 @@ public class BinderStatsConsumerServiceTest {
 
     @Test
     public void testReportSingleSecondGranularityStats_timeBasedFlush() throws Exception {
+        // 1. Setup inputs and expected values
         long startTime = android.os.SystemClock.elapsedRealtime();
         SingleSecondBinderStats[] stats1 = new SingleSecondBinderStats[1];
         stats1[0] = new SingleSecondBinderStats();
@@ -512,22 +524,6 @@ public class BinderStatsConsumerServiceTest {
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 10;
 
-        // First report: creates the bucket at startTime
-        mService.reportSecondGranularityStats(stats1, droppedStats, startTime);
-
-        // Verify only metadata reporting.
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
-
-        StatsEvent expectedMetadataEvent =
-                buildStatsMetadataEvent(droppedStats.totalSeenCount, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        AtomsProto.Atom expectedMetadataAtom =
-                StatsEventTestUtils.convertToAtom(expectedMetadataEvent);
-        AtomsProto.Atom actualMetadataAtom =
-                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getAllValues().get(0));
-        assertEquals(expectedMetadataAtom, actualMetadataAtom);
-
-        // Second report (different client) at startTime + 61s: should trigger flush of the
-        // first bucket
         SingleSecondBinderStats[] stats2 = new SingleSecondBinderStats[1];
         stats2[0] = new SingleSecondBinderStats();
         stats2[0].clientUid = 1001;
@@ -536,21 +532,6 @@ public class BinderStatsConsumerServiceTest {
         stats2[0].aidlMethod = "foo";
         stats2[0].callCount = 5;
         stats2[0].durationBinIndices = new byte[0];
-        droppedStats.totalSeenCount = 5;
-
-        mService.reportSecondGranularityStats(stats2, droppedStats, startTime + 61_000);
-
-        // Verify that the everything was reported (plus metadata)
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
-
-        int[] expectedHistogram2;
-        if (android.os.binder.flags.Flags.binderStatsV3()) {
-            expectedHistogram2 = new int[100];
-            expectedHistogram2[40] = 1;
-            expectedHistogram2[50] = 1;
-        } else {
-            expectedHistogram2 = new int[0];
-        }
 
         int[] expectedHistogram1;
         if (android.os.binder.flags.Flags.binderStatsV3()) {
@@ -563,10 +544,30 @@ public class BinderStatsConsumerServiceTest {
 
         StatsEvent expectedEvent1 =
                 buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram1);
+        StatsEvent expectedMetadataEvent = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        AtomsProto.Atom expectedMetadataAtom =
+                StatsEventTestUtils.convertToAtom(expectedMetadataEvent);
         StatsEvent expectedMetadataEvent1 = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        StatsEvent expectedMetadataEvent2 =
-                buildStatsMetadataEvent(droppedStats.totalSeenCount, 10, 0, 0, 0, 0, 0, 0, 0, 0);
+        StatsEvent expectedMetadataEvent2 = buildStatsMetadataEvent(5, 10, 0, 0, 0, 0, 0, 0, 0, 0);
 
+        // 2. Execute CUJ
+        // First report: creates the bucket at startTime
+        mService.reportSecondGranularityStats(stats1, droppedStats, startTime);
+
+        // Verify only metadata reporting.
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
+        AtomsProto.Atom actualMetadataAtom =
+                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getAllValues().get(0));
+        assertEquals(expectedMetadataAtom, actualMetadataAtom);
+
+        // Second report (different client) at startTime + 61s: should trigger flush of the
+        // first bucket
+        droppedStats.totalSeenCount = 5;
+        mService.reportSecondGranularityStats(stats2, droppedStats, startTime + 61_000);
+
+        // 3. Verify results
+        // Verify that the everything was reported (plus metadata)
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
         assertTrue("Missing expected atoms",
                 convertToAtoms(mStatsEventCaptor.getAllValues())
                         .containsAll(convertToAtoms(
@@ -575,6 +576,7 @@ public class BinderStatsConsumerServiceTest {
 
     @Test
     public void testReportSingleSecondGranularityStats_differentProcessState() throws Exception {
+        // 1. Setup inputs and expected values
         SingleSecondBinderStats[] stats = new SingleSecondBinderStats[2];
         stats[0] = new SingleSecondBinderStats();
         stats[0].clientUid = 1000;
@@ -609,13 +611,6 @@ public class BinderStatsConsumerServiceTest {
         DroppedBinderStats droppedStats = new DroppedBinderStats();
         droppedStats.totalSeenCount = 11;
 
-        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
-
-        flushStats();
-
-        // Expecting 2 atoms because process states are different, plus 2 metadata atoms.
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
-
         int[] expectedHistogram = new int[0];
         if (android.os.binder.flags.Flags.binderStatsV3()) {
             expectedHistogram = new int[100];
@@ -627,6 +622,13 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent2 =
                 buildSingleSecondBinderCallsStats(stats[1], 1, expectedHistogram);
 
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(stats, droppedStats, TEST_START_TIME);
+        flushStats();
+
+        // 3. Verify results
+        // Expecting 2 atoms because process states are different, plus 2 metadata atoms.
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(4));
         assertTrue("Missing expected atoms",
                 convertToAtoms(mStatsEventCaptor.getAllValues())
                         .containsAll(convertToAtoms(expectedEvent1, expectedEvent2)));
@@ -634,6 +636,7 @@ public class BinderStatsConsumerServiceTest {
 
     @Test
     public void testReportCallStats() throws InvalidProtocolBufferException {
+        // 1. Setup inputs and expected values
         BinderCallsStats[] stats = new BinderCallsStats[1];
         stats[0] = new BinderCallsStats();
         stats[0].clientUid = 1000;
@@ -648,21 +651,22 @@ public class BinderStatsConsumerServiceTest {
         stats[0].cpuTimeSumMicros = 50;
         stats[0].cpuTimeSumSquaredMicros = 250;
         StatsEvent expectedEvent = buildBinderCallsStats(stats[0]);
+        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
 
+        // 2. Execute CUJ
         mService.reportCallStats(stats);
 
+        // 3. Verify results
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
-
-        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
         AtomsProto.Atom actualAtom =
                 StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
         assertEquals(expectedAtom, actualAtom);
-
         verify(mSignalCollectorManagerInternal).reportBinderStats(stats);
     }
 
     @Test
     public void testReportSpamStats() throws Exception, InvalidProtocolBufferException {
+        // 1. Setup inputs and expected values
         BinderSpamStats[] stats = new BinderSpamStats[1];
         stats[0] = new BinderSpamStats();
         stats[0].clientUid = 1000;
@@ -671,14 +675,14 @@ public class BinderStatsConsumerServiceTest {
         stats[0].secondsWithAtLeast125Calls = 5;
         stats[0].secondsWithAtLeast250Calls = 2;
         StatsEvent expectedEvent = buildBinderSpamStats(stats[0]);
+        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
 
+        // 2. Execute CUJ
         mService.reportSpamStats(stats);
-
         flushStats();
 
+        // 3. Verify results
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
-
-        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
         AtomsProto.Atom actualAtom =
                 StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
         assertEquals(expectedAtom, actualAtom);
@@ -686,6 +690,7 @@ public class BinderStatsConsumerServiceTest {
 
     @Test
     public void testReportMultipleCallStatsAtoms() throws InvalidProtocolBufferException {
+        // 1. Setup inputs and expected values
         BinderCallsStats[] stats = new BinderCallsStats[2];
         stats[0] = new BinderCallsStats();
         stats[0].clientUid = 1000;
@@ -716,18 +721,19 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent1 = buildBinderCallsStats(stats[0]);
         StatsEvent expectedEvent2 = buildBinderCallsStats(stats[1]);
 
+        // 2. Execute CUJ
         mService.reportCallStats(stats);
 
+        // 3. Verify results
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
-
         assertEquals(convertToAtoms(expectedEvent1, expectedEvent2),
                 convertToAtoms(mStatsEventCaptor.getAllValues()));
-
         verify(mSignalCollectorManagerInternal).reportBinderStats(stats);
     }
 
     @Test
     public void testReportMultipleSpamStatsAtoms() throws InvalidProtocolBufferException {
+        // 1. Setup inputs and expected values
         BinderSpamStats[] stats = new BinderSpamStats[2];
         stats[0] = new BinderSpamStats();
         stats[0].clientUid = 1000;
@@ -745,10 +751,11 @@ public class BinderStatsConsumerServiceTest {
         StatsEvent expectedEvent1 = buildBinderSpamStats(stats[0]);
         StatsEvent expectedEvent2 = buildBinderSpamStats(stats[1]);
 
+        // 2. Execute CUJ
         mService.reportSpamStats(stats);
 
+        // 3. Verify results
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
-
         assertEquals(convertToAtoms(expectedEvent1, expectedEvent2),
                 convertToAtoms(mStatsEventCaptor.getAllValues()));
     }
@@ -758,6 +765,7 @@ public class BinderStatsConsumerServiceTest {
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_emptyHistogram() {
+        // 1. Setup inputs and expected values
         byte[] input = new byte[0];
         int[] expected = new int[HISTOGRAM_SIZE];
         BinderStatsConsumerService.AidlTargetStats stats =
@@ -765,13 +773,18 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
         binderStats.durationCount = 0;
         binderStats.durationBinIndices = input;
+
+        // 2. Execute CUJ
         stats.add(binderStats);
+
+        // 3. Verify results
         assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_manyBins() {
+        // 1. Setup inputs and expected values
         // Since MAX_SAMPLES is 16, adding HISTOGRAM_SIZE (100) will definitely trigger conversion
         // to full.
         byte[] input = new byte[HISTOGRAM_SIZE];
@@ -785,13 +798,18 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
         binderStats.durationCount = HISTOGRAM_SIZE;
         binderStats.durationBinIndices = input;
+
+        // 2. Execute CUJ
         stats.add(binderStats);
+
+        // 3. Verify results
         assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_repeatedIndices() {
+        // 1. Setup inputs and expected values
         byte[] input = new byte[] {5, 5, 5, 10, 10, 20};
         int[] expected = new int[HISTOGRAM_SIZE];
         expected[5] = 3;
@@ -802,23 +820,31 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
         binderStats.durationCount = input.length;
         binderStats.durationBinIndices = input;
+
+        // 2. Execute CUJ
         stats.add(binderStats);
+
+        // 3. Verify results
         assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_nullInput() {
+        // 1. Setup inputs and expected values
         BinderStatsConsumerService.AidlTargetStats stats =
                 new BinderStatsConsumerService.AidlTargetStats(0);
         SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
         binderStats.durationBinIndices = null;
+
+        // 2. Execute CUJ & 3. Verify results
         assertThrows(NullPointerException.class, () -> stats.add(binderStats));
     }
 
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testOptimizedHistogram_conversionToFull() {
+        // 1. Setup inputs and expected values
         BinderStatsConsumerService.AidlTargetStats stats =
                 new BinderStatsConsumerService.AidlTargetStats(0);
         // Add 16 samples
@@ -827,33 +853,41 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
         binderStats.durationCount = 16;
         binderStats.durationBinIndices = input16;
-        stats.add(binderStats);
 
-        // Should still be compact internally
         int[] expectedFull = new int[HISTOGRAM_SIZE];
         for (int i = 0; i < 16; i++) expectedFull[i] = 1;
-        assertArrayEquals(expectedFull, stats.getLatencyHistogram());
 
         // Add 17th sample
         SingleSecondBinderStats binderStats2 = new SingleSecondBinderStats();
         binderStats2.durationCount = 1;
         binderStats2.durationBinIndices = new byte[] {50};
-        stats.add(binderStats2);
-        expectedFull[50] = 1;
-        assertArrayEquals(expectedFull, stats.getLatencyHistogram());
 
         // Add more samples after conversion to verify data preservation (no wiping)
         SingleSecondBinderStats binderStats3 = new SingleSecondBinderStats();
         binderStats3.durationCount = 2;
         binderStats3.durationBinIndices = new byte[] {60, 60};
+
+        // 2. Execute CUJ
+        stats.add(binderStats);
+        // Should still be compact internally, verifying step 1
+        assertArrayEquals(expectedFull, stats.getLatencyHistogram());
+
+        stats.add(binderStats2);
+        expectedFull[50] = 1;
+        // Verifying step 2 after conversion
+        assertArrayEquals(expectedFull, stats.getLatencyHistogram());
+
         stats.add(binderStats3);
         expectedFull[60] = 2;
+
+        // 3. Verify results
         assertArrayEquals(expectedFull, stats.getLatencyHistogram());
     }
 
     @Test
     @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_BINDER_STATS_V3)
     public void testAddSamplesToHistogram_largeSingleAppend() {
+        // 1. Setup inputs and expected values
         // Adding 20 samples in one go should trigger immediate conversion to full.
         byte[] input = new byte[20];
         int[] expected = new int[HISTOGRAM_SIZE];
@@ -866,12 +900,17 @@ public class BinderStatsConsumerServiceTest {
         SingleSecondBinderStats binderStats = new SingleSecondBinderStats();
         binderStats.durationCount = 20;
         binderStats.durationBinIndices = input;
+
+        // 2. Execute CUJ
         stats.add(binderStats);
+
+        // 3. Verify results
         assertArrayEquals(expected, stats.getLatencyHistogram());
     }
 
     @Test
     public void testReportDroppedStats() throws Exception {
+        // 1. Setup inputs and expected values
         DroppedBinderStats stats = new DroppedBinderStats();
         stats.totalSeenCount = 28;
         stats.queueFullCount = 1;
@@ -881,12 +920,6 @@ public class BinderStatsConsumerServiceTest {
         stats.serviceNotFoundCount = 5;
         stats.jvmErrorCount = 6;
         stats.reportingFailedCount = 7;
-
-        mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats);
-
-        flushStats();
-
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
 
         StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(STATS_METADATA_ATOM_ID);
         builder.writeInt(28); // totalSeen
@@ -901,8 +934,14 @@ public class BinderStatsConsumerServiceTest {
         builder.writeInt(6); // jvmErr
         builder.writeInt(7); // reportFail
         StatsEvent expectedEvent = builder.usePooledBuffer().build();
-
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+
+        // 2. Execute CUJ
+        mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats);
+        flushStats();
+
+        // 3. Verify results
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
         AtomsProto.Atom actualAtom =
                 StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
         assertEquals(expectedAtom, actualAtom);
@@ -910,12 +949,13 @@ public class BinderStatsConsumerServiceTest {
 
     @Test
     public void testReportDroppedStats_rateLimited() throws Exception {
+        // 1. Setup inputs and expected values
         DroppedBinderStats stats = new DroppedBinderStats();
         stats.totalSeenCount = 1;
         stats.queueFullCount = 1;
-
         long baseTime = android.os.SystemClock.elapsedRealtime();
 
+        // 2. Execute CUJ
         mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats);
         // Reports because baseTime + 60_001s > 60s from 0 (or from the time inside
         // reportSecondGranularityStats)
@@ -925,6 +965,7 @@ public class BinderStatsConsumerServiceTest {
         // diff is 30s < 60s. Should NOT report.
         mService.maybeFlushOldValues(baseTime + 90_001L);
 
+        // 3. Verify results
         // Total writes should be 1!
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
 

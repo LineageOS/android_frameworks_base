@@ -156,10 +156,10 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
             Object lock, AccessibilitySecurityPolicy securityPolicy, SystemSupport systemSupport,
             AccessibilityTrace trace, WindowManagerInternal windowManagerInternal,
             SystemActionPerformer systemActionPerfomer, AccessibilityWindowManager awm,
-            ActivityTaskManagerInternal activityTaskManagerService) {
+            ActivityTaskManagerInternal activityTaskManagerService, @UserIdInt int userId) {
         super(context, componentName, accessibilityServiceInfo, id, mainHandler, lock,
                 securityPolicy, systemSupport, trace, windowManagerInternal, systemActionPerfomer,
-                awm);
+                awm, userId);
         mUserStateWeakReference = new WeakReference<AccessibilityUserState>(userState);
         // the user ID doesn't matter when userState is null, because it is null only when this is a
         // ProxyAccessibilityServiceConnection, for which it never creates an IME session and uses

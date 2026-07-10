@@ -38,10 +38,11 @@ class ContainerHierarchy {
 
     /** Returns a container with the given token. */
     fun getContainer(token: WindowContainerToken): Container? =
-        HierarchyUtils.getContainer(root, token)
+        root.findContainer(Container.byToken(token))
 
     /** Returns the display container with the given displayId. */
-    fun getDisplay(displayId: Int): Container? = HierarchyUtils.getDisplay(root, displayId)
+    fun getDisplay(displayId: Int): Container? =
+        root.findContainer(Container.byDisplayId(displayId))
 
     /** Returns the display area container with the given displayId. */
     fun getTaskDisplayArea(displayId: Int): Container? =

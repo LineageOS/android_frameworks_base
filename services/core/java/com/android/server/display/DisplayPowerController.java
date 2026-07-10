@@ -981,7 +981,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
 
     private void initialize(int displayState) {
         mPowerState = mInjector.getDisplayPowerState(mBlanker,
-                mColorFadeEnabled ? new ColorFade(mDisplayId) : null, mDisplayId, displayState);
+                mColorFadeEnabled ? new ColorFade(mDisplayId, mContext) : null,
+                mDisplayId, displayState);
 
         if (mColorFadeEnabled) {
             mColorFadeOffAnimator = ObjectAnimator.ofFloat(

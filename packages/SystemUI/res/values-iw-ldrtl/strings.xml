@@ -20,6 +20,4 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="recents_quick_scrub_onboarding" msgid="2452671841151577157">"יש לגרור שמאלה כדי לעבור במהירות בין אפליקציות"</string>
-    <string name="dual_shade_educational_tooltip_notifs" msgid="6543179539438220549">"כדי לפתוח את ההתראות, מחליקים מהפינה השמאלית העליונה"</string>
-    <string name="dual_shade_educational_tooltip_qs" msgid="5760503283520058116">"כדי לפתוח את ההגדרות המהירות, מחליקים מהפינה הימנית העליונה"</string>
 </resources>

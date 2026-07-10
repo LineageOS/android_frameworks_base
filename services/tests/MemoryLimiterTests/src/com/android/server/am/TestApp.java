@@ -34,6 +34,8 @@ import androidx.test.core.app.ApplicationProvider;
 import com.android.memorylimitertests.apps.memorylimitertestapp.TestActivity;
 import com.android.memorylimitertests.apps.memorylimitertestapp.TestService;
 
+import java.util.HashMap;
+
 /**
  * A class that wraps the helper application, used by the various MemoryLimiter tests.
  */
@@ -46,6 +48,10 @@ public class TestApp extends LimiterTarget {
 
     // The test application package.
     static final String HELPER = TestActivity.class.getPackageName();
+
+    // A global list of test apps.  This is used by the TestInjector to find the limiter for a
+    // pid.
+    static HashMap<Integer, TestApp> sApps = new HashMap<>();
 
     // The group to which this application belongs.
     final TestGroup mGroup;
@@ -65,6 +71,7 @@ public class TestApp extends LimiterTarget {
         mGroup = TestGroup.getTestGroup(mUid);
         mGroup.add(this);
         mProcessName = name;
+        sApps.put(pid, this);
     }
 
     // Create a new test app process.
@@ -119,6 +126,12 @@ public class TestApp extends LimiterTarget {
         return new TestApp(uid, pid, name);
     }
 
+    // Return the limiter for a pid.
+    static MemoryLimiter.Limiter limiterForPid(int pid) {
+        TestApp app = sApps.get(pid);
+        return (app != null) ? app.mLimiter : null;
+    }
+
     int getPid() {
         return mPid;
     }
@@ -132,9 +145,17 @@ public class TestApp extends LimiterTarget {
     }
 
     // Attach to the MemoryLimiter.
-    MemoryLimiter.Limiter attach(MemoryLimiter.ControllerEnabled controller) {
-        mLimiter = controller.newLimiter(new ManifestMemoryBudgets(new ApplicationInfo(), null));
-        mLimiter.setUid(mUid, HELPER);
+    MemoryLimiter.Limiter attach(MemoryLimiter.Controller controller) {
+        mLimiter = controller.newLimiter(mUid, HELPER,
+                new ManifestMemoryBudgets(new ApplicationInfo(), null));
+        mLimiter.setPid(mPid);
+        return mLimiter;
+    }
+
+    // Attach to the MemoryLimiter.
+    MemoryLimiter.Limiter attach(MemoryLimiter controller) {
+        mLimiter = controller.newLimiter(mUid, HELPER,
+                new ManifestMemoryBudgets(new ApplicationInfo(), null));
         mLimiter.setPid(mPid);
         return mLimiter;
     }
@@ -187,12 +208,17 @@ public class TestApp extends LimiterTarget {
         sContext.sendBroadcast(intent);
     }
 
+    // Configure a manual limit on the in-process limiter.  This is a simple redirect to the local
+    // limiter.  The limit is in units of bytes.
+    void setManualLimit(long limit) {
+        mLimiter.setManualLimit(limit);
+    }
+
     // Configure a manual limit in the system_server limiter.  This is not to be confused with
     // setting a manual limit in the in-process limiter, which uses a direct API call.  The limit
-    // that is passed in is in bytes.  This is converted to MB for the shell command.
+    // is in units of bytes.
     void setSystemManualLimit(long limit) {
-        long limitMb = limit / (1024L * 1024);
-        shellCommand(String.format("am memory-limiter manual %d %d", getPid(), limitMb));
+        shellCommand(String.format("am memory-limiter manual %d %d", getPid(), limit));
     }
 
     // Force-stop the test app package.

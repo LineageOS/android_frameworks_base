@@ -143,3 +143,10 @@ flag {
     description: "Gates the client rounded corner graphite opaque hint optimization in ViewRootImpl"
     bug: "458059842"
 }
+
+flag {
+    name: "scvh_private_display_support"
+    namespace: "window_surfaces"
+    description: "Enables SurfaceControlViewHost creation and instance getters without explicit Display parameter for private virtual display binding."
+    bug: "533002256"
+}

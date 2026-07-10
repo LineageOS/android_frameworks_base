@@ -16,6 +16,7 @@
 
 package android.app.ondeviceintelligence.imagedescription;
 
+import com.android.internal.annotations.VisibleForTesting;
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -28,6 +29,7 @@ import android.app.ondeviceintelligence.DownloadCallback;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
+import android.app.ondeviceintelligence.BaseOnDeviceModel;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.OnDeviceModel;
 import android.app.ondeviceintelligence.FeatureDetails;
@@ -55,7 +57,7 @@ import java.util.concurrent.Executor;
 // <p> TODO(b/492256294): Add release date to the model metadata.
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
-public final class ImageDescriptionModel implements OnDeviceModel, Parcelable {
+public final class ImageDescriptionModel extends BaseOnDeviceModel implements Parcelable {
     private OnDeviceIntelligenceManager mManager;
     private final Feature mFeature;
     private final String mModelSignature;
@@ -85,8 +87,24 @@ public final class ImageDescriptionModel implements OnDeviceModel, Parcelable {
      * Sets the manager for this model.
      */
     @Hide
+    @Override
+    @VisibleForTesting
     public void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager) {
         mManager = manager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public OnDeviceIntelligenceManager getManager() {
+        return mManager;
+    }
+
+    @Hide
+    @Override
+    @Nullable
+    public Feature getFeature() {
+        return mFeature;
     }
 
     /** Returns the unique signature of the model. */

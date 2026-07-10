@@ -776,7 +776,7 @@ public final class AppFunctionManager {
                             executor.execute(
                                     () ->
                                             callback.onSessionCreated(
-                                                    new AppFunctionSession(mContext, session)));
+                                                    new AppFunctionSession(session)));
                         }
 
                         @Override

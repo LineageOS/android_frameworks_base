@@ -1890,9 +1890,9 @@ package android {
     field public static final int useLevel = 16843167; // 0x101019f
     field @FlaggedApi("com.android.text.flags.fix_line_height_for_locale") public static final int useLocalePreferredLineHeightForMinimum = 16844445; // 0x101069d
     field public static final int userVisible = 16843409; // 0x1010291
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int usesAssistData = 16844465; // 0x10106b1
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int usesAssistScreenshots = 16844466; // 0x10106b2
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int usesAssistStructureScreenContent = 16844467; // 0x10106b3
+    field public static final int usesAssistData = 16844465; // 0x10106b1
+    field public static final int usesAssistScreenshots = 16844466; // 0x10106b2
+    field public static final int usesAssistStructureScreenContent = 16844467; // 0x10106b3
     field @Deprecated public static final int usesCleartextTraffic = 16844012; // 0x10104ec
     field public static final int usesPermissionFlags = 16844356; // 0x1010644
     field public static final int value = 16842788; // 0x1010024
@@ -8786,7 +8786,7 @@ package android.app.admin {
     method public boolean isManagedProfile(@NonNull android.content.ComponentName);
     method public boolean isMasterVolumeMuted(@NonNull android.content.ComponentName);
     method public static boolean isMtePolicyEnforced();
-    method public boolean isNetworkLoggingEnabled(@Nullable android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, conditional=true) public boolean isNetworkLoggingEnabled(@Nullable android.content.ComponentName);
     method public boolean isOrganizationOwnedDeviceWithManagedProfile();
     method @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS, "android.permission.WRITE_EMBEDDED_SUBSCRIPTIONS"}, conditional=true) public boolean isOutgoingEsimTransferAllowed(int);
     method public boolean isOverrideApnEnabled(@NonNull android.content.ComponentName);
@@ -8796,7 +8796,7 @@ package android.app.admin {
     method public boolean isProvisioningAllowed(@NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD, conditional=true) public boolean isResetPasswordTokenActive(@Nullable android.content.ComponentName);
     method public boolean isSafeOperation(int);
-    method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public boolean isSecurityLoggingEnabled(@Nullable android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING", "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"}, conditional=true) public boolean isSecurityLoggingEnabled(@Nullable android.content.ComponentName);
     method public boolean isStatusBarDisabled();
     method public boolean isUninstallBlocked(@Nullable android.content.ComponentName, String);
     method public boolean isUniqueDeviceAttestationSupported();
@@ -8817,9 +8817,9 @@ package android.app.admin {
     method public boolean requestBugreport(@NonNull android.content.ComponentName);
     method @Deprecated public boolean resetPassword(String, int);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD, conditional=true) public boolean resetPasswordWithToken(@Nullable android.content.ComponentName, String, byte[], int);
-    method @Nullable public java.util.List<android.app.admin.NetworkEvent> retrieveNetworkLogs(@Nullable android.content.ComponentName, long);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, conditional=true) public java.util.List<android.app.admin.NetworkEvent> retrieveNetworkLogs(@Nullable android.content.ComponentName, long);
     method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrievePreRebootSecurityLogs(@Nullable android.content.ComponentName);
-    method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrieveSecurityLogs(@Nullable android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING", "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"}, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrieveSecurityLogs(@Nullable android.content.ComponentName);
     method public boolean revokeKeyPairFromApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
     method public boolean revokeKeyPairFromWifiAuth(@NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT, conditional=true) public void setAccountManagementDisabled(@Nullable android.content.ComponentName, String, boolean);
@@ -8879,7 +8879,7 @@ package android.app.admin {
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE, conditional=true) public void setMtePolicy(int);
     method public void setNearbyAppStreamingPolicy(int);
     method public void setNearbyNotificationStreamingPolicy(int);
-    method public void setNetworkLoggingEnabled(@Nullable android.content.ComponentName, boolean);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, conditional=true) public void setNetworkLoggingEnabled(@Nullable android.content.ComponentName, boolean);
     method @Deprecated public void setOrganizationColor(@NonNull android.content.ComponentName, int);
     method public void setOrganizationId(@NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY, conditional=true) public void setOrganizationName(@Nullable android.content.ComponentName, @Nullable CharSequence);
@@ -9449,7 +9449,7 @@ package android.app.admin {
 
 package android.app.admin.policy {
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public class AdvancedSecurityOverrides {
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public class AdvancedSecurityOverrides {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CONTENT_PROTECTION;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_DISABLED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_content_protection") public static final int CONTENT_PROTECTION_ENABLED = 2; // 0x2
@@ -9459,7 +9459,7 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_DISALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> MEMORY_TAGGING_EXTENSION;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_DISABLED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_ENFORCED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_ENABLED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_USER_CHOICE = 0; // 0x0
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SAFE_BOOT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_ALLOWED = 2; // 0x2
@@ -9534,6 +9534,9 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_local_only_hotspot") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_LOCAL_ONLY_HOTSPOT;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_local_only_hotspot") public static final int WIFI_LOCAL_ONLY_HOTSPOT_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_local_only_hotspot") public static final int WIFI_LOCAL_ONLY_HOTSPOT_ENABLED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL = 2; // 0x2
@@ -9578,7 +9581,7 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") public final class Reporting {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVICE_SECURITY_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_DISABLED = 2; // 0x2
@@ -40469,7 +40472,7 @@ package android.provider {
     method @FlaggedApi("android.provider.enable_documents_trash_api") @Nullable public static android.net.Uri restoreDocumentFromTrash(@NonNull android.content.ContentResolver, @NonNull android.net.Uri, @Nullable android.net.Uri) throws java.io.FileNotFoundException;
     method @FlaggedApi("android.provider.enable_documents_trash_api") @Nullable public static android.net.Uri trashDocument(@NonNull android.content.ContentResolver, @NonNull android.net.Uri) throws java.io.FileNotFoundException;
     field public static final String ACTION_DOCUMENT_SETTINGS = "android.provider.action.DOCUMENT_SETTINGS";
-    field @FlaggedApi("android.provider.category_approved_document_handler") public static final String CATEGORY_APPROVED_DOCUMENT_HANDLER = "android.provider.category.APPROVED_DOCUMENT_HANDLER";
+    field public static final String CATEGORY_APPROVED_DOCUMENT_HANDLER = "android.provider.category.APPROVED_DOCUMENT_HANDLER";
     field public static final String EXTRA_ERROR = "error";
     field public static final String EXTRA_EXCLUDE_SELF = "android.provider.extra.EXCLUDE_SELF";
     field public static final String EXTRA_INFO = "info";
@@ -45639,7 +45642,7 @@ package android.service.voice {
     field public static final int SHOW_SOURCE_NOTIFICATION = 64; // 0x40
     field public static final int SHOW_SOURCE_PUSH_TO_TALK = 32; // 0x20
     field public static final int SHOW_WITH_ASSIST = 1; // 0x1
-    field @FlaggedApi("android.service.voice.flags.enable_assist_resource_attributes") public static final int SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT = 256; // 0x100
+    field public static final int SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT = 256; // 0x100
     field public static final int SHOW_WITH_SCREENSHOT = 2; // 0x2
   }
 

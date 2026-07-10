@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -71,6 +72,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.DualShadeEducationalTooltip.Dimensions.DefaultPadding
 import com.android.systemui.scene.ui.viewmodel.DualShadeEducationalTooltipsViewModel
+import com.android.systemui.util.ui.compose.LottieColorUtils
 
 @Composable
 fun DualShadeEducationalTooltips(
@@ -95,6 +97,11 @@ fun DualShadeEducationalTooltips(
         visibleTooltip = tooltipToShow
     }
 
+    val isSettingAvailable =
+        booleanResource(com.android.settingslib.R.bool.config_useDualShadeSetting)
+    val actionButtonText =
+        if (isSettingAvailable) stringResource(id = R.string.qs_edit_settings) else null
+
     Layout(
         content = {
             AnchoredTooltip(
@@ -113,6 +120,7 @@ fun DualShadeEducationalTooltips(
                     },
                 onShown = visibleTooltip?.onShown,
                 onDismissed = visibleTooltip?.onDismissed,
+                actionButtonText = actionButtonText,
                 onActionButtonClick = visibleTooltip?.onActionButtonClick,
             )
         },
@@ -142,6 +150,7 @@ private fun AnchoredTooltip(
     @RawRes illustrationId: Int?,
     onShown: (() -> Unit)?,
     onDismissed: (() -> Unit)?,
+    actionButtonText: String?,
     onActionButtonClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -200,13 +209,13 @@ private fun AnchoredTooltip(
                 shape = RoundedCornerShape(size = DefaultPadding),
                 shadowElevation = 2.dp,
                 action = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(all = DefaultPadding),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        OutlinedButton(onClick = { onActionButtonClick?.invoke() }) {
-                            Text(text = stringResource(id = R.string.qs_edit_settings))
+                    Row(modifier = Modifier.fillMaxWidth().padding(all = DefaultPadding)) {
+                        if (actionButtonText != null) {
+                            OutlinedButton(onClick = { onActionButtonClick?.invoke() }) {
+                                Text(text = actionButtonText)
+                            }
                         }
+                        Spacer(modifier = Modifier.weight(1f))
                         Button(onClick = { onDismissed?.invoke() }) {
                             Text(text = stringResource(id = R.string.close_dialog_button))
                         }
@@ -227,6 +236,10 @@ private fun AnchoredTooltip(
                         LottieAnimation(
                             composition = lottieComposition.value,
                             iterations = LottieConstants.IterateForever,
+                            dynamicProperties =
+                                LottieColorUtils.getDynamicProperties(
+                                    includeMaterialColorProperties = true
+                                ),
                             modifier = Modifier.fillMaxWidth().aspectRatio(2f),
                         )
                     }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App launch lockscreen shortcut picker activity title -->
+    <string name="app_launch_quick_affordance_picker_title">Lock screen shortcuts</string>
+    <!-- App launch lockscreen shortcut picker activity instructions user -->
+    <string name="app_launch_quick_affordance_picker_app_instructions">Add an app as shortcut</string>
+    <!-- App launch lockscreen shortcut picker activity shortcut instructions -->
+    <string name="app_launch_quick_affordance_picker_shortcut_instructions">Choose what this shortcut does</string>
+    <!-- App launch lockscreen shortcut picker activity label for the "Open app" action in the app shortcut list. The placeholder is the name of the app. -->
+    <string name="app_launch_quick_affordance_picker_open_app_label">Open <xliff:g id="app_name" example="Calendar">%s</xliff:g></string>
+    <!-- Accessibility text for the click action on a left arrow on the app launch quick affordance picker activity. When clicked, it will go to the previous screen -->
+    <string name="accessibility_app_launch_quick_affordance_picker_back">Back</string>
+    <!-- Accessibility text for the click action on a X icon on the app launch quick affordance picker activity. When clicked, it will close the activity -->
+    <string name="accessibility_app_launch_quick_affordance_picker_close">Close</string>
+    <!-- Accessibility text for the show shortcuts action for an app in the app launch quick affordance picker activity. When clicked, it will display a list of app shortcuts published by the given application -->
+    <string name="accessibility_app_launch_quick_affordance_picker_show_shortcuts">More app actionss</string>
+</resources>

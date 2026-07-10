@@ -41,7 +41,7 @@ void HintSessionWrapper::updateTargetWorkDuration(int64_t targetWorkDurationNano
 
 void HintSessionWrapper::reportActualWorkDuration(int64_t actualDurationNanos) {}
 
-void HintSessionWrapper::sendCpuLoadResetHint() {}
+void HintSessionWrapper::sendCpuLoadResetHint(CpuLoadResetReason reason) {}
 
 void HintSessionWrapper::sendCpuLoadIncreaseHint() {}
 
