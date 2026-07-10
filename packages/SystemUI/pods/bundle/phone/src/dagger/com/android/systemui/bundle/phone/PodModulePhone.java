@@ -16,7 +16,7 @@
 
 package com.android.systemui.bundle.phone;
 
-import com.android.systemui.apps.apppicker.AppPickerModule;
+import com.android.systemui.apps.apppicker.quickaffordances.AppPickerQuickAffordancesModule;
 import com.android.systemui.apps.data.dagger.AppDataModule;
 
 import dagger.Module;
@@ -28,7 +28,7 @@ import dagger.Module;
         includes = {
             // go/keep-sorted start
             AppDataModule.class,
-            AppPickerModule.class,
+            AppPickerQuickAffordancesModule.class,
             // go/keep-sorted end
         })
 public interface PodModulePhone {

@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.systemui.apps.apppicker
+package com.android.systemui.apps.apppicker.quickaffordances
 
 import android.app.Activity
-import com.android.systemui.apps.apppicker.ui.activity.AppLaunchQuickAffordancePickerActivity
+import com.android.systemui.apps.apppicker.quickaffordances.ui.activity.AppLaunchQuickAffordancePickerActivity
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
 
 @Module
-interface AppPickerModule {
+interface AppPickerQuickAffordancesModule {
     @Binds
     @IntoMap
     @ClassKey(AppLaunchQuickAffordancePickerActivity::class)
