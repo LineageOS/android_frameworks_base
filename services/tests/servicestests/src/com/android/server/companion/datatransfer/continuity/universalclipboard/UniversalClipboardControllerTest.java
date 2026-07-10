@@ -157,9 +157,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 .thenReturn(List.of(association));
 
         ClipData clipData = ClipData.newPlainText("label", "text content");
-        PersistableBundle extras = new PersistableBundle();
-        extras.putBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, true);
-        clipData.getDescription().setExtras(extras);
+        clipData.getDescription().setIsRemoteClipboard(true);
 
         mUniversalClipboardController.sendClip(clipData);
 

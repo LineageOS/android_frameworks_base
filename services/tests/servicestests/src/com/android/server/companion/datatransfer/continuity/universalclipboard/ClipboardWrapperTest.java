@@ -35,6 +35,8 @@ import android.platform.test.annotations.Presubmit;
 import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 
+import com.android.server.LocalServices;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
@@ -45,6 +47,7 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
     private TestClipboardWrapper mClipboardWrapper;
 
     @Mock private IClipboard mMockIClipboard;
+    @Mock private ClipboardManagerInternal mMockClipboardManagerInternal;
     @Mock private ClipData mClipData;
     @Mock private ClipDescription mClipDescription;
     @Mock private ClipDescription mLocalClipDescription;
@@ -68,12 +71,19 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
     @Before
     public void setUp() throws Exception {
+        LocalServices.addService(ClipboardManagerInternal.class, mMockClipboardManagerInternal);
         mClipboardWrapper = new TestClipboardWrapper(mMockContext, mMockIClipboard, USER_ID);
         when(mClipData.getDescription()).thenReturn(mClipDescription);
 
         ClipData.Item mockItem = new ClipData.Item("text");
         when(mClipData.getItemCount()).thenReturn(1);
         when(mClipData.getItemAt(0)).thenReturn(mockItem);
+    }
+
+    @After
+    public void tearDown() {
+        super.tearDown();
+        LocalServices.removeServiceForTest(ClipboardManagerInternal.class);
     }
 
     @Test
@@ -85,7 +95,8 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
         mClipboardWrapper.setPrimaryClip(mClipData, 1);
 
-        verify(mMockIClipboard).setPrimaryClip(any(), any(), any(), eq(USER_ID), anyInt());
+        verify(mMockClipboardManagerInternal)
+                .setPrimaryClipFromRemoteClipboard(any(), any(), eq(USER_ID), anyInt());
         RemoteClipState state = mClipboardWrapper.getRemoteClipStateToNotify("pkg", 0);
         assertThat(state).isNotNull();
         assertThat(state.getAssociationId()).isEqualTo(1);
@@ -100,7 +111,8 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
         mClipboardWrapper.setPrimaryClip(mClipData, 1);
 
-        verify(mMockIClipboard, never()).setPrimaryClip(any(), any(), any(), anyInt(), anyInt());
+        verify(mMockClipboardManagerInternal, never())
+                .setPrimaryClipFromRemoteClipboard(any(), any(), anyInt(), anyInt());
         assertThat(mClipboardWrapper.getRemoteClipStateToNotify("pkg", 0)).isNull();
     }
 

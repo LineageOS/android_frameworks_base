@@ -71,7 +71,7 @@ public class UniversalClipboardController extends FeatureController {
         if (!isEnabled()) {
             return;
         }
-        if (clipData != null && isClipRemote(clipData)) {
+        if (clipData != null && (isClipRemote(clipData) || isClipOptedOut(clipData))) {
             return;
         }
 
@@ -222,10 +222,16 @@ public class UniversalClipboardController extends FeatureController {
     }
 
     private boolean isClipRemote(ClipData clipData) {
-        return clipData.getDescription() != null
-                && clipData.getDescription().getExtras() != null
-                && clipData.getDescription()
-                        .getExtras()
-                        .getBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, false);
+        if (clipData.getDescription() == null) {
+            return false;
+        }
+        return clipData.getDescription().isRemoteClipboard();
+    }
+
+    private boolean isClipOptedOut(ClipData clipData) {
+        if (clipData.getDescription() == null) {
+            return false;
+        }
+        return clipData.getDescription().isExcludedFromRemoteClipboard();
     }
 }
