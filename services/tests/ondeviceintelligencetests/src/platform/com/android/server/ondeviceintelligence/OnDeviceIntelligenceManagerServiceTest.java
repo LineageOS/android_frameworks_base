@@ -24,49 +24,43 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import android.annotation.SuppressLint;
-import android.app.ondeviceintelligence.IGatewaySessionCallback;
-import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
-import android.os.IBinder;
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.ondeviceintelligence.Feature;
+import android.app.ondeviceintelligence.GatewaySessionCallback;
+import android.app.ondeviceintelligence.IGatewaySession;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
 import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.os.PersistableBundle;
-import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
-import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.PersistableBundle;
 import android.os.UserHandle;
-import android.os.RemoteException;
-import android.app.ondeviceintelligence.IGatewaySession;
-import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
-import android.app.ondeviceintelligence.GatewaySessionCallback;
-import static org.mockito.Mockito.doThrow;
+import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
+import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
 
-import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
@@ -82,8 +76,6 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -832,7 +824,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         Feature feature = new Feature.Builder(1).build();
         android.app.ondeviceintelligence.Content content =
                 new android.app.ondeviceintelligence.Content(java.util.List.of());
-        ProtectionRequest request = new ProtectionRequest(content);
+        ContentProtectionRequest request = new ContentProtectionRequest(content);
         AndroidFuture<Void> cancellationSignalFuture = new AndroidFuture<>();
 
         service.scanContent(

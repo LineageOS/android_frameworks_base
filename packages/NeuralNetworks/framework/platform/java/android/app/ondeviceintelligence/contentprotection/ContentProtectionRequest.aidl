@@ -16,4 +16,4 @@
 
 package android.app.ondeviceintelligence.contentprotection;
 
-parcelable ProtectionRequest;
+parcelable ContentProtectionRequest;

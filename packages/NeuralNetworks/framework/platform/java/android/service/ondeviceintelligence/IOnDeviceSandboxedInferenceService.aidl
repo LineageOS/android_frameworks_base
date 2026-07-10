@@ -34,7 +34,7 @@ import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallback;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 
 /**
@@ -64,7 +64,7 @@ oneway interface IOnDeviceSandboxedInferenceService {
     void requestTokenInfoWithContent(int callerUid, in Feature feature, in Content request,
                             in AndroidFuture cancellationSignal,
                             in ITokenInfoCallback tokenInfoCallback) = 8;
-    void scanContent(int callerUid, in Feature feature, in ProtectionRequest request,
+    void scanContent(int callerUid, in Feature feature, in ContentProtectionRequest request,
                             in AndroidFuture cancellationSignal,
                             in IContentProtectionCallback callback) = 9;
 }

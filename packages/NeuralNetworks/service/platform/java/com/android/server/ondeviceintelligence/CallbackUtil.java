@@ -17,9 +17,9 @@
 package com.android.server.ondeviceintelligence;
 
 import android.app.ondeviceintelligence.contentprotection.ContentProtectionModel;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionResponse;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
 import android.app.ondeviceintelligence.embedding.EmbeddingModel;
 import android.app.ondeviceintelligence.embedding.EmbeddingResponse;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
@@ -206,7 +206,7 @@ public class CallbackUtil {
             IContentProtectionCallback callback, AndroidFuture<Void> future) {
         return new IContentProtectionCallback.Stub() {
             @Override
-            public void onSuccess(ProtectionResponse result) throws RemoteException {
+            public void onSuccess(ContentProtectionResponse result) throws RemoteException {
                 completeFuture(future, () -> callback.onSuccess(result));
             }
 

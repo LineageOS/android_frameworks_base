@@ -50,9 +50,9 @@ import android.app.ondeviceintelligence.ProcessingCallback;
 import android.app.ondeviceintelligence.ProcessingSignal;
 import android.app.ondeviceintelligence.StreamingProcessingCallback;
 import android.app.ondeviceintelligence.TokenInfo;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionResponse;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
-import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.EmbeddingResponse;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
@@ -448,7 +448,7 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
                 public void scanContent(
                         int callerUid,
                         Feature feature,
-                        ProtectionRequest request,
+                        ContentProtectionRequest request,
                         AndroidFuture cancellationSignalFuture,
                         IContentProtectionCallback callback) {
                     Objects.requireNonNull(feature);
@@ -682,9 +682,11 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
     public void onScanContent(
             int callerUid,
             @NonNull Feature feature,
-            @NonNull ProtectionRequest request,
+            @NonNull ContentProtectionRequest request,
             @Nullable CancellationSignal cancellationSignal,
-            @NonNull OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException> callback) {
+            @NonNull
+                    OutcomeReceiver<ContentProtectionResponse, OnDeviceIntelligenceException>
+                            callback) {
         callback.onError(new OnDeviceIntelligenceException(
                 OnDeviceIntelligenceException.PROCESSING_ERROR_SERVICE_UNAVAILABLE,
                 "onScanContent is not implemented."));
@@ -751,11 +753,11 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
         };
     }
 
-    private OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException>
+    private OutcomeReceiver<ContentProtectionResponse, OnDeviceIntelligenceException>
             wrapContentProtectionCallback(IContentProtectionCallback callback) {
         return new OutcomeReceiver<>() {
             @Override
-            public void onResult(ProtectionResponse result) {
+            public void onResult(ContentProtectionResponse result) {
                 try {
                     callback.onSuccess(result);
                 } catch (RemoteException e) {

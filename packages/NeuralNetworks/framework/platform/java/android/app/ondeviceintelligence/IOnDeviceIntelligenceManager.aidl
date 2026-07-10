@@ -48,7 +48,7 @@ import android.app.ondeviceintelligence.IGatewaySessionCallback;
 import android.content.ComponentName;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 
 
 /**
@@ -149,6 +149,6 @@ interface IOnDeviceIntelligenceManager {
 
       @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
       @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)")
-      void scanContent(in Feature feature, in ProtectionRequest request, in AndroidFuture cancellationSignalFuture, in IContentProtectionCallback callback) = 22;
+      void scanContent(in Feature feature, in ContentProtectionRequest request, in AndroidFuture cancellationSignalFuture, in IContentProtectionCallback callback) = 22;
  }
 
