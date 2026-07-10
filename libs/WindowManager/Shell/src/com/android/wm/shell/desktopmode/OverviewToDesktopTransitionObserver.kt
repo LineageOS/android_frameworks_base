@@ -71,9 +71,7 @@ class OverviewToDesktopTransitionObserver(
             transitionToMoveToDesk[transition]?.forEach { pendingMove ->
                 val result =
                     MoveToDeskResult().apply {
-                        type =
-                            if (aborted) MoveToDeskResultType.FAILURE
-                            else MoveToDeskResultType.SUCCESS
+                        type = MoveToDeskResultType.SUCCESS
                         minimizedTaskIds = pendingMove.minimizedTaskIds
                     }
                 pendingMove.callback.onMoveToDeskResult(result)
