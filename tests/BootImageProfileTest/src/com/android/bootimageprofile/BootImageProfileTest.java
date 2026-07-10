@@ -45,12 +45,30 @@ public class BootImageProfileTest implements IDeviceTest {
     }
 
     private String getProperty(String property) throws Exception {
-        return mTestDevice.executeShellCommand("getprop dalvik.vm." + property).trim();
+        return getShellProperty("dalvik.vm." + property);
+    }
+
+    private String getShellProperty(String property) throws Exception {
+        return mTestDevice.executeShellCommand("getprop " + property).trim();
     }
 
     private String setProperty(String property, String value) throws Exception {
-        return mTestDevice.executeShellCommand(
-                String.format("setprop dalvik.vm.%s '%s'", property, value));
+        return setAndVerifyProperty("dalvik.vm." + property, value);
+    }
+
+    private String setAndVerifyProperty(String property, String value) throws Exception {
+        String res = mTestDevice.executeShellCommand(
+                String.format("setprop %s '%s'", property, value));
+        int numIterations = 60;
+        for (int i = 0; i < numIterations; i++) {
+            if (value.equals(getShellProperty(property))) {
+                return res;
+            }
+            RunUtil.getDefault().sleep(200);
+        }
+        assertTrue("Timed out waiting for property " + property + " to be " + value,
+                value.equals(getShellProperty(property)));
+        return res;
     }
 
     /** Validates that the boot image profile properties are set. */
@@ -88,7 +106,7 @@ public class BootImageProfileTest implements IDeviceTest {
         setProperty("profilesystemserver", "true");
         setProperty("extra-opts", DALVIK_VM_EXTRA_OPTS);
         // Reset dev.bootcomplete since waitForDeviceAvailable() checks that property.
-        mTestDevice.executeShellCommand("setprop dev.bootcomplete 0");
+        setAndVerifyProperty("dev.bootcomplete", "0");
         res = mTestDevice.executeShellCommand("start");
         assertTrue("start shell: " + res, res.length() == 0);
         mTestDevice.waitForDeviceAvailable();
