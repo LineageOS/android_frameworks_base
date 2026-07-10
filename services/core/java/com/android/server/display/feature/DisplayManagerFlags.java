@@ -60,11 +60,6 @@ public class DisplayManagerFlags {
             Flags::framerateOverrideTriggersRrCallbacks
     );
 
-    private final FlagState mRefreshRateEventForForegroundApps = new FlagState(
-            Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS,
-            Flags::refreshRateEventForForegroundApps
-    );
-
     private final FlagState mCommittedStateSeparateEvent = new FlagState(
             Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT,
             Flags::committedStateSeparateEvent
@@ -107,14 +102,6 @@ public class DisplayManagerFlags {
      */
     public boolean isFramerateOverrideTriggersRrCallbacksEnabled() {
         return mFramerateOverrideTriggersRrCallbacks.isEnabled();
-    }
-
-    /**
-     * @return {@code true} if the flag for sending refresh rate events only for the apps in
-     * foreground is enabled
-     */
-    public boolean isRefreshRateEventForForegroundAppsEnabled() {
-        return mRefreshRateEventForForegroundApps.isEnabled();
     }
 
     /**
@@ -161,7 +148,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mSyncedResolutionSwitch);
         pw.println(" " + mEnableDisplayContentModeManagementFlagState);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
-        pw.println(" " + mRefreshRateEventForForegroundApps);
         pw.println(" " + mCommittedStateSeparateEvent);
         pw.println(" " + mSeparateTimeouts);
         pw.println(" " + mDelayImplicitRrRegistrationUntilRrAccessed);

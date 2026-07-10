@@ -137,17 +137,6 @@ flag {
 }
 
 flag {
-    name: "refresh_rate_event_for_foreground_apps"
-    namespace: "display_manager"
-    description: "Send Refresh Rate events only for the apps in foreground."
-    bug: "390107600"
-    is_fixed_read_only: true
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "display_category_built_in"
     namespace: "windowing_sdk"
     description: "Add a new category to get the built in displays."
