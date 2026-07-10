@@ -179,6 +179,7 @@ import android.view.DisplayInfo;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.window.DisplayWindowPolicyController;
+import android.window.InputTransferToken;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.FlakyTest;
@@ -8446,4 +8447,71 @@ public class DisplayManagerServiceTest {
                     .build());
         });
     }
+
+    @Test
+    public void getDisplayIdForHostToken_nullToken_returnsInvalidDisplay() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerService.BinderService binderService = mDisplayManager.new BinderService();
+        assertEquals(Display.INVALID_DISPLAY, binderService.getDisplayIdForHostToken(null));
+    }
+
+
+    @Test
+    public void getDisplayIdForHostToken_validToken_returnsDisplayIdAndAuthorizesUid() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        mDisplayManager.windowManagerAndInputReady();
+        DisplayManagerService.BinderService binderService = mDisplayManager.new BinderService();
+        registerDefaultDisplays(mDisplayManager);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        final VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(
+                VIRTUAL_DISPLAY_NAME, 600, 800, 320);
+        builder.setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
+
+        int displayId = binderService.createVirtualDisplay(builder.build(),
+                mMockAppToken /* callback */, null /* projection */, PACKAGE_NAME);
+
+        InputTransferToken mockToken = mock(InputTransferToken.class);
+        IBinder mockTokenBinder = mock(IBinder.class);
+        when(mockToken.getToken()).thenReturn(mockTokenBinder);
+        when(mMockWindowManagerInternal.getDisplayIdForInputToken(mockTokenBinder))
+                .thenReturn(displayId);
+
+        assertFalse(binderService.isUidPresentOnDisplay(Binder.getCallingUid(), displayId));
+
+        int res = binderService.getDisplayIdForHostToken(mockToken);
+        assertEquals(displayId, res);
+        assertTrue(binderService.isUidPresentOnDisplay(Binder.getCallingUid(), displayId));
+
+        binderService.releaseVirtualDisplay(mMockAppToken);
+        assertFalse(binderService.isUidPresentOnDisplay(Binder.getCallingUid(), displayId));
+    }
+
+    @Test
+    public void getDisplayIdForHostToken_publicDisplay_returnsDisplayId() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        mDisplayManager.windowManagerAndInputReady();
+        DisplayManagerService.BinderService binderService = mDisplayManager.new BinderService();
+        registerDefaultDisplays(mDisplayManager);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        final VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(
+                VIRTUAL_DISPLAY_NAME, 600, 800, 320);
+        // Do NOT set VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY, creating a public display.
+
+        int displayId = binderService.createVirtualDisplay(builder.build(),
+                mMockAppToken /* callback */, null /* projection */, PACKAGE_NAME);
+
+        InputTransferToken mockToken = mock(InputTransferToken.class);
+        IBinder mockTokenBinder = mock(IBinder.class);
+        when(mockToken.getToken()).thenReturn(mockTokenBinder);
+        when(mMockWindowManagerInternal.getDisplayIdForInputToken(mockTokenBinder))
+                .thenReturn(displayId);
+
+        int res = binderService.getDisplayIdForHostToken(mockToken);
+        assertEquals(displayId, res);
+
+        binderService.releaseVirtualDisplay(mMockAppToken);
+    }
 }
+

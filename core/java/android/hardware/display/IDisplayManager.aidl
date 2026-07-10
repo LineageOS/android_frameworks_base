@@ -35,6 +35,7 @@ import android.media.projection.IMediaProjection;
 import android.view.Display.Mode;
 import android.view.DisplayInfo;
 import android.view.Surface;
+import android.window.InputTransferToken;
 
 /** @hide */
 interface IDisplayManager {
@@ -44,6 +45,7 @@ interface IDisplayManager {
 
     boolean isUidPresentOnDisplay(int uid, int displayId);
     boolean canAccessPrivateDisplays(int uid);
+    int getDisplayIdForHostToken(in InputTransferToken inputTransferToken);
 
     void registerCallback(in IDisplayManagerCallback callback);
     void registerCallbackWithEventMask(in IDisplayManagerCallback callback, long eventsMask);

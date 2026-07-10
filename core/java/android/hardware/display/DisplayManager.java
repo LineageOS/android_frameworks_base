@@ -60,6 +60,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.Surface;
+import android.window.InputTransferToken;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
@@ -870,6 +871,33 @@ public final class DisplayManager {
      */
     public Display getDisplay(int displayId) {
         return getOrCreateDisplay(displayId, false /*assumeValid*/);
+    }
+
+    /**
+     * Resolves the logical {@link Display} associated with the given host
+     * {@link InputTransferToken}, granting access to the calling UID if the
+     * display is private.
+     * <p>Intended usage: The host process hosting the display hierarchy obtains
+     * its host {@link InputTransferToken} (via
+     * {@link android.view.AttachedSurfaceControl#getInputTransferToken()}, accessible from
+     * {@link android.view.View#getRootSurfaceControl()} or
+     * {@link android.view.Window#getRootSurfaceControl()}) and passes it to a
+     * remote process. That remote process uses this API with the host token to
+     * gain access to the private display and attach a
+     * {@link android.view.SurfaceControlViewHost}.
+     *
+     * @param inputTransferToken The host input transfer token.
+     * @return The Display, or null if invalid or inaccessible.
+     */
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_SCVH_PRIVATE_DISPLAY_SUPPORT)
+    @Nullable
+    public Display getDisplayForHostToken(@NonNull InputTransferToken inputTransferToken) {
+        Objects.requireNonNull(inputTransferToken, "inputTransferToken must not be null");
+        int displayId = mGlobal.getDisplayIdForHostToken(inputTransferToken);
+        if (displayId != Display.INVALID_DISPLAY) {
+            return getOrCreateDisplay(displayId, false /*assumeValid*/);
+        }
+        return null;
     }
 
     /**

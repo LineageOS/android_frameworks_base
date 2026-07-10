@@ -46,6 +46,7 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.window.InputTransferToken;
 
 import androidx.annotation.Nullable;
 import androidx.test.InstrumentationRegistry;
@@ -661,6 +662,28 @@ public class DisplayManagerGlobalTest {
         // no additional binder calls to getDisplayInfo
         verify(mDisplayManager, times(1)).getDisplayInfo(testDisplayId);
     }
+
+    @Test(expected = NullPointerException.class)
+    public void getDisplayIdForHostToken_nullToken_throwsException() {
+        mDisplayManagerGlobal.getDisplayIdForHostToken(null);
+    }
+
+    @Test
+    public void getDisplayIdForHostToken_invalidToken_returnsInvalidDisplay() throws Exception {
+        InputTransferToken token = new InputTransferToken();
+        doReturn(Display.INVALID_DISPLAY).when(mDisplayManager).getDisplayIdForHostToken(token);
+        assertEquals(
+                Display.INVALID_DISPLAY, mDisplayManagerGlobal.getDisplayIdForHostToken(token));
+    }
+
+    @Test
+    public void getDisplayIdForHostToken_validToken_returnsDisplayId() throws Exception {
+        InputTransferToken token = new InputTransferToken();
+        int testDisplayId = 123;
+        doReturn(testDisplayId).when(mDisplayManager).getDisplayIdForHostToken(token);
+        assertEquals(testDisplayId, mDisplayManagerGlobal.getDisplayIdForHostToken(token));
+    }
+
 
     private void assertExpectedCache(DisplayIdsCache cache, @Nullable int[] connectedIds,
             @Nullable int[] addedIds) {

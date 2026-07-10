@@ -9130,6 +9130,17 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         @Override
+        public int getDisplayIdForInputToken(IBinder inputToken) {
+            synchronized (mGlobalLock) {
+                final InputTarget target = getInputTargetFromToken(inputToken);
+                if (target != null && target.getDisplayContent() != null) {
+                    return target.getDisplayContent().getDisplayId();
+                }
+                return Display.INVALID_DISPLAY;
+            }
+        }
+
+        @Override
         public int getTopFocusedDisplayId() {
             synchronized (mGlobalLock) {
                 return mRoot.getTopFocusedDisplayContent().getDisplayId();

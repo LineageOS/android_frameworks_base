@@ -64,6 +64,7 @@ import android.view.Display;
 import android.view.DisplayAdjustments;
 import android.view.DisplayInfo;
 import android.view.Surface;
+import android.window.InputTransferToken;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
@@ -406,6 +407,19 @@ public final class DisplayManagerGlobal {
     public boolean canAccessPrivateDisplays(int uid) {
         try {
             return mDm.canAccessPrivateDisplays(uid);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Resolves the logical display ID for the given host InputTransferToken
+     * and authorizes calling UID.
+     */
+    public int getDisplayIdForHostToken(@NonNull InputTransferToken inputTransferToken) {
+        Objects.requireNonNull(inputTransferToken, "inputTransferToken must not be null");
+        try {
+            return mDm.getDisplayIdForHostToken(inputTransferToken);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }

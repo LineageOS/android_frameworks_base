@@ -157,6 +157,7 @@ flag {
 flag {
     name: "scvh_private_display_support"
     namespace: "window_surfaces"
-    description: "Enables SurfaceControlViewHost creation and instance getters without explicit Display parameter for private virtual display binding."
+    description: "Enables resolving a private display associated with an InputTransferToken to attach a SurfaceControlViewHost."
     bug: "533002256"
+    is_exported: true
 }
