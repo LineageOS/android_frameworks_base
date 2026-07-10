@@ -16,6 +16,8 @@
 
 package com.android.server.usage;
 
+import static android.Manifest.permission.MANAGE_USERS;
+import static android.Manifest.permission.QUERY_USERS;
 import static android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis;
 import static android.app.usage.UsageEvents.Event.DEVICE_SHUTDOWN;
 import static android.app.usage.UsageEvents.Event.DEVICE_STARTUP;
@@ -33,6 +35,8 @@ import static android.app.usage.UsageStatsManager.MAX_QUERY_AGE_DAYS;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
+import android.app.supervision.SupervisionManager;
 import android.app.usage.AppUsageDuration;
 import android.app.usage.AppUsageDurationQuery;
 import android.app.usage.ConfigurationStats;
@@ -106,6 +110,43 @@ class UserUsageStatsService {
     private long mRealTimeSnapshot;
     private long mSystemTimeSnapshot;
 
+    private final SupervisionManager.SupervisionListener mSupervisionListener =
+            new SupervisionManager.SupervisionListener() {
+                @Override
+                public void onSupervisionEnabled(int userId) {
+                    if (userId == mUserId) {
+                        UserUsageStatsService.this.mListener.onSupervisionChanged(mUserId, true);
+                    } else {
+                        Slog.wtf(
+                                TAG, "Received onSupervisionEnabled for unexpected user " + userId);
+                    }
+                }
+
+                @Override
+                public void onSupervisionDisabled(int userId) {
+                    if (userId == mUserId) {
+                        UserUsageStatsService.this.mListener.onSupervisionChanged(mUserId, false);
+                    } else {
+                        Slog.wtf(
+                                TAG,
+                                "Received onSupervisionDisabled for unexpected user " + userId);
+                    }
+                }
+            };
+
+    void onSupervisionChanged(boolean enabled) {
+        if (enabled) {
+            mDatabase.setDailyRetentionDays(SUPERVISED_DAILY_STAT_RETENTION_DAYS);
+        } else {
+            mDatabase.setDailyRetentionDays(
+                    UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS);
+            // Immediately prune the database to respect the new, shorter retention
+            // period for the unsupervised user and clear the cache of early events.
+            mCachedEarlyEvents.clear();
+            mDatabase.prune(checkAndGetTimeLocked());
+        }
+    }
+
     private static final long[] INTERVAL_LENGTH = new long[] {
             UnixCalendar.DAY_IN_MILLIS, UnixCalendar.WEEK_IN_MILLIS,
             UnixCalendar.MONTH_IN_MILLIS, UnixCalendar.YEAR_IN_MILLIS
@@ -119,6 +160,12 @@ class UserUsageStatsService {
          * @param mUserId user that needs to be initialized
          */
         void onNewUpdate(int mUserId);
+        /**
+         * Callback that indicates supervision status changed for a user.
+         * @param userId user whose supervision status changed
+         * @param enabled whether the user is now supervised or unsupervised
+         */
+        void onSupervisionChanged(int userId, boolean enabled);
     }
 
     private static final class CachedEarlyEvents {
@@ -151,13 +198,22 @@ class UserUsageStatsService {
         mSystemTimeSnapshot = System.currentTimeMillis();
     }
 
+    @RequiresPermission(anyOf = {MANAGE_USERS, QUERY_USERS})
     void init(final long currentTimeMillis, HashMap<String, Long> installedPackages,
             boolean deleteObsoleteData) {
         readPackageMappingsLocked(installedPackages, deleteObsoleteData);
 
-        // TODO: b/517130875 - Handle user retention period changes when supervision state changes.
+        boolean isSupervised = false;
+        if (enableSupervisionPackageUsageApis()) {
+            final SupervisionManager sm = mContext.getSystemService(SupervisionManager.class);
+            if (sm != null) {
+                isSupervised = sm.isSupervisionEnabledForUser(mUserId);
+                sm.registerSupervisionListenerForUser(mUserId, mSupervisionListener);
+            }
+        }
+
         mDatabase.setDailyRetentionDays(
-                enableSupervisionPackageUsageApis() && !deleteObsoleteData
+                isSupervised
                         ? SUPERVISED_DAILY_STAT_RETENTION_DAYS
                         : UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS);
 
@@ -216,6 +272,12 @@ class UserUsageStatsService {
     }
 
     void userStopped() {
+        if (enableSupervisionPackageUsageApis()) {
+            final SupervisionManager sm = mContext.getSystemService(SupervisionManager.class);
+            if (sm != null) {
+                sm.unregisterSupervisionListener(mSupervisionListener);
+            }
+        }
         // Flush events to disk immediately to guarantee persistence.
         persistActiveStats();
         mCachedEarlyEvents.clear();
