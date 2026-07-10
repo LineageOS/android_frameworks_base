@@ -37,7 +37,7 @@
     <string name="summary_glasses" msgid="5469208629679579157">"Sovellus saa käyttää näitä lupia: <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="profile_name_medical" msgid="2430189417021222794">"lääkinnällinen laite"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"lääkinnällinen laite"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"Saako &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; striimata sovelluksia ja järjestelmän ominaisuuksia laitteiden <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ja &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; välillä?"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"Saako &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; striimata sovelluksia ja järjestelmän ominaisuuksia laitteissa <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ja &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> saa luvan tehdä seuraavia asioita:"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> pyytää laitteen (<xliff:g id="DEVICE_NAME">%2$s</xliff:g>) puolesta lupaa striimata sovelluksia ja järjestelmän ominaisuuksia laitteiden välillä."</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>

@@ -47,7 +47,7 @@
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Leyfa &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; að streyma forritum og kerfiseiginleikum á milli <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> og &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> fær eftirfarandi heimildir:"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> biður um heimild fyrir hönd <xliff:g id="DEVICE_NAME">%2$s</xliff:g> til að streyma forritum úr <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
-    <string name="title_virtual_device" msgid="6556338763070329395">"Leyfa &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; að streyma hljóði og kerfiseiginleikum á milli <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> og &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="title_virtual_device" msgid="6556338763070329395">"Leyfa „&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;“ að streyma hljóði og kerfiseiginleikum í <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> til &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> fær eftirfarandi heimildir:"</string>
     <string name="profile_name_generic" msgid="9037971213437655561">"tæki"</string>
     <string name="profile_name_generic_possessive" msgid="2842026347988759159">"tækið þitt"</string>
@@ -106,8 +106,8 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"tæki"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"Para við &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"Staðfestu að PIN-númerið hér fyrir neðan samsvari PIN-númerinu sem birtist í &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Staðfestu PIN-númer til að para forritið &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; við &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Forritið mun geta séð og notað tækin þín til að nota eiginleika á borð við að hjálpa þér að ljúka verkefnum, jafnvel þegar tækið er læst. Þú getur kveikt eða slökkt á eiginleikum í Android-stillingunum."</string>
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Staðfesta PIN-númer til að para forritið &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; við &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Forritið mun geta séð og notað tækin þín til að nota eiginleika á borð við að hjálpa þér að ljúka verkefnum, jafnvel þegar tækið er læst. Þú getur kveikt eða slökkt á eiginleikum í stillingum Android."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Staðfesta PIN-númer til að para við &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Sjálfvirkni á skjá"</string>
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Sjá og nota skjáefni forrita sem þú hefur heimilað til að hjálpa þér að ljúka verkefnum, jafnvel þótt skjárinn sé læstur."</string>

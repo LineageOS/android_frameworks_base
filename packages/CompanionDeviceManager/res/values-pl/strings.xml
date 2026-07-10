@@ -38,17 +38,17 @@
     <string name="profile_name_medical" msgid="2430189417021222794">"urządzenie medyczne"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"Twoje urządzenie medyczne"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Zezwolić aplikacji &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na strumieniowanie aplikacji i funkcji systemowych między urządzeniami (<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> i &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;)?"</string>
-    <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> otrzyma te uprawnienia:"</string>
+    <string name="summary_app_streaming" msgid="8346968726357732862">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> otrzyma te uprawnienia:"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> prosi w imieniu urządzenia <xliff:g id="DEVICE_NAME">%2$s</xliff:g> o uprawnienie do strumieniowania aplikacji i funkcji systemowych między Twoimi urządzeniami"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"Zezwalaj urządzeniu &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; na dostęp do tych informacji z Twojego urządzenia (<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>)"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> prosi w imieniu urządzenia <xliff:g id="DEVICE_NAME">%2$s</xliff:g> o uprawnienia dotyczące dostępu do zdjęć, multimediów i powiadomień na <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Zezwolić aplikacji &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na strumieniowanie aplikacji i funkcji systemowych między urządzeniami (<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> i &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;)?"</string>
-    <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> otrzyma te uprawnienia:"</string>
+    <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> otrzyma te uprawnienia:"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> prosi w imieniu urządzenia <xliff:g id="DEVICE_NAME">%2$s</xliff:g> o pozwolenie na strumieniowanie aplikacji z urządzenia <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Zezwolić aplikacji &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na strumieniowanie dźwięku i funkcji systemowych między urządzeniami <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> i &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> otrzyma te uprawnienia:"</string>
+    <string name="summary_virtual_device" msgid="1062189396947962635">"Aplikacja <xliff:g id="APP_NAME">%2$s</xliff:g> otrzyma te uprawnienia:"</string>
     <string name="profile_name_generic" msgid="9037971213437655561">"urządzenie"</string>
     <string name="profile_name_generic_possessive" msgid="2842026347988759159">"Twoje urządzenie"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Ta aplikacja może synchronizować informacje (takie jak imię i nazwisko osoby dzwoniącej) między Twoim telefonem i wybranym urządzeniem"</string>

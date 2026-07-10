@@ -74,7 +74,7 @@
     <string name="permission_call_logs" msgid="5546761417694586041">"Oproeprekords"</string>
     <string name="permission_nearby_devices" msgid="7530973297737123481">"Toestelle in die omtrek"</string>
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Verander media-uitset"</string>
-    <string name="permission_storage" msgid="6831099350839392343">"Foto\'s en media"</string>
+    <string name="permission_storage" msgid="6831099350839392343">"Foto’s en media"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Kennisgewings"</string>
     <string name="permission_app_streaming" msgid="4488910074894929222">"Weerspieël skerm en stroom apps"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Stroom data na jou <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> toe"</string>
