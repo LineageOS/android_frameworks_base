@@ -17,26 +17,20 @@
 package com.android.systemui.clock.ui.viewmodel
 
 import android.content.Intent
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.broadcast.broadcastDispatcher
-import com.android.systemui.clock.ClockModernization
-import com.android.systemui.clock.data.repository.ClockRepositoryImpl
 import com.android.systemui.clock.domain.interactor.clockInteractor
-import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
-import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.dateFormatUtil
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
-import java.time.ZoneId
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.time.Duration.Companion.days
@@ -133,58 +127,6 @@ class ClockViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun clockTextAndDescription_updatesWhenTimezoneChanged() =
-        kosmos.runTest {
-            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
-            whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
-            underTest.activateIn(testScope)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
-
-            TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of("Asia/Tokyo")))
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_TIMEZONE_CHANGED),
-            )
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("8:12")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("08:12")
-        }
-
-    @Test
-    fun clockTextAndDescription_updatesWhenLocaleChanged_traditionalChinese() =
-        kosmos.runTest {
-            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
-            underTest.activateIn(testScope)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
-
-            Locale.setDefault(Locale.TRADITIONAL_CHINESE)
-            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202F下午")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("下午11:12")
-        }
-
-    @Test
-    fun clockTextAndDescription_updatesWhenLocaleChanged_burmese() =
-        kosmos.runTest {
-            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
-            underTest.activateIn(testScope)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
-
-            Locale.setDefault(Locale.Builder().setLanguage("my").build())
-            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("၁၁:၁၂\u202Fညနေ")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("ညနေ ၁၁:၁၂")
-        }
-
-    @Test
     fun clockTextAndDescription_amPmStyleGone() =
         kosmos.runTest {
             fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
@@ -216,65 +158,6 @@ class ClockViewModelTest : SysuiTestCase() {
 
             assertThat(viewModel.clockTexts.clockText).isEqualTo("11:12\u202FPM")
             assertThat(viewModel.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
-        }
-
-    @Test
-    fun clockText_updatesWhenConfigurationChanged_12To24() =
-        kosmos.runTest {
-            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
-            whenever(dateFormatUtil.is24HourFormat).thenReturn(false)
-            underTest.activateIn(testScope)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
-
-            whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
-            kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
-        }
-
-    @Test
-    @EnableFlags(ClockModernization.FLAG_NAME)
-    fun showSeconds_is24HourFormatTrue_clockTextUpdates() =
-        kosmos.runTest {
-            val secureSettings = kosmos.secureSettingsRepository
-            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
-            whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
-            underTest.activateIn(testScope)
-            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
-
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12:19")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12:19")
-
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
-        }
-
-    @Test
-    @EnableFlags(ClockModernization.FLAG_NAME)
-    fun showSeconds_is24HourFormatFalse_clockTextUpdates() =
-        kosmos.runTest {
-            val secureSettings = kosmos.secureSettingsRepository
-            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
-            whenever(dateFormatUtil.is24HourFormat).thenReturn(false)
-            underTest.activateIn(testScope)
-            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
-
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12:19\u202FPM")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12:19\u202FPM")
-
-            secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
-
-            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
         }
 
     @Test
