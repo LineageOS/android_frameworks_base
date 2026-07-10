@@ -10,3 +10,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "update_wmm_2025"
+  namespace: "sensors"
+  description: "Update GeomagneticField World Magnetic Model coefficients to WMM-2025"
+  bug: "532615747"
+}
