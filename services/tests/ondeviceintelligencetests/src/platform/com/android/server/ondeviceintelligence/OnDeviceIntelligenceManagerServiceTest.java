@@ -17,6 +17,8 @@
 package com.android.server.ondeviceintelligence;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -32,6 +34,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 
 import android.annotation.SuppressLint;
 import android.app.ondeviceintelligence.IGatewaySessionCallback;
@@ -140,10 +143,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .thenReturn(TEST_SERVICE_NAME);
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
+        mMockServiceInfo = createSandboxServiceInfo(true);
         when(mMockPackageManager.getServiceInfo(any(), anyInt())).thenReturn(mMockServiceInfo);
-        mMockServiceInfo.permission =
-                Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE;
-        mMockServiceInfo.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
 
         ResolveInfo resolveInfo = new ResolveInfo();
         resolveInfo.serviceInfo = new ServiceInfo();
@@ -157,15 +158,9 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         when(mMockContext.bindService(any(), anyInt(), any(), any())).thenReturn(true);
-        mService = new OnDeviceIntelligenceManagerService(mMockContext);
 
+        mService = createTestManagerService();
         mService.ensureRemoteInferenceServiceInitialized(true);
-
-        mService.mIsServiceEnabled = true;
-        mService.mActivityManager = mMockActivityManager;
-
-        mService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_SYSTEM_SERVICES_READY);
-        mService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
 
         ArgumentCaptor<ActivityManager.OnUidImportanceListener> listenerCaptor =
                 ArgumentCaptor.forClass(ActivityManager.OnUidImportanceListener.class);
@@ -455,11 +450,11 @@ public class OnDeviceIntelligenceManagerServiceTest {
         ArgumentCaptor<ServiceConnection> serviceConnectionCaptor =
                 ArgumentCaptor.forClass(ServiceConnection.class);
 
-        clearInvocations(mMockContext);
-
         IOnDeviceIntelligenceManager service =
                 IOnDeviceIntelligenceManager.Stub.asInterface(
                         mService.getOnDeviceIntelligenceManagerService());
+
+        clearInvocations(mMockContext);
         service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback);
 
         waitForServiceThread();
@@ -715,17 +710,13 @@ public class OnDeviceIntelligenceManagerServiceTest {
                         com.android.internal.R.string.config_defaultGatewayInferenceService))
                 .thenReturn(testService2);
 
+        ServiceInfo gatewayServiceInfo = createGatewayServiceInfo(true);
+
         // Return a valid ServiceInfo to indicate the gateway service is present and enabled
         when(mMockPackageManager.getServiceInfo(eq(testComponent2), anyInt()))
-                .thenReturn(mMockServiceInfo);
+                .thenReturn(gatewayServiceInfo);
 
-        OnDeviceIntelligenceManagerService service =
-                new OnDeviceIntelligenceManagerService(mMockContext);
-        service.mIsServiceEnabled = true;
-        // Simulate system services ready and boot completed to initialize the service.
-        // This will set the default gateway component name.
-        service.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_SYSTEM_SERVICES_READY);
-        service.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
+        OnDeviceIntelligenceManagerService service = createTestManagerService();
 
         clearInvocations(mMockContext);
 
@@ -762,8 +753,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         // After gateway package is modified, recomputeShouldUseIsolatedProcess is called
         // which calls computeShouldUseIsolatedProcessLocked, invoking getServiceInfo.
-        verify(mMockPackageManager, times(1))
-                .getServiceInfo(any(ComponentName.class), eq(PackageManager.MATCH_DEFAULT_ONLY));
+        verify(mMockPackageManager, atLeastOnce())
+                .getServiceInfo(any(ComponentName.class), eq(0));
     }
 
     @Test
@@ -771,8 +762,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
     public void testComputeShouldUseIsolatedProcess_servicePresent_returnsFalse() throws Exception {
         // service present
         when(mMockPackageManager.getServiceInfo(
-                        any(ComponentName.class), eq(PackageManager.MATCH_DEFAULT_ONLY)))
-                .thenReturn(new ServiceInfo());
+                        any(ComponentName.class), eq(0)))
+                .thenReturn(createGatewayServiceInfo(true));
 
         // Reset mShouldUseIsolatedProcess to null directly
         mService.mShouldUseIsolatedProcess = null;
@@ -788,7 +779,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
             throws Exception {
         // service not present
         when(mMockPackageManager.getServiceInfo(
-                        any(ComponentName.class), eq(PackageManager.MATCH_DEFAULT_ONLY)))
+                        any(ComponentName.class), eq(0)))
                 .thenThrow(new PackageManager.NameNotFoundException());
 
         // Reset mShouldUseIsolatedProcess to null directly
@@ -854,5 +845,193 @@ public class OnDeviceIntelligenceManagerServiceTest {
                     (int) mService.mJobCountsByUid.getOrDefault(callingUid, 0));
             mService.mJobCountsByUid.clear();
         }
+    }
+
+    @Test
+    public void testEnsureRemoteInferenceServiceInitialized_sameComponent_reusesService() {
+        RemoteOnDeviceSandboxedInferenceService initialService =
+                mService.getRemoteInferenceService();
+        assertNotNull(initialService);
+
+        boolean result = mService.ensureRemoteInferenceServiceInitialized(true);
+
+        assertTrue(result);
+        assertEquals(initialService, mService.getRemoteInferenceService());
+    }
+
+    @Test
+    public void
+            testEnsureRemoteInferenceServiceInitialized_serviceDisableStateChange_rebindsService()
+                    throws Exception {
+        // Setup different component names for gateway and sandbox
+        String gatewayServiceName = "com.test.package/.GatewayService";
+        ComponentName gatewayComponent = ComponentName.unflattenFromString(gatewayServiceName);
+        String sandboxServiceName = "com.test.package/.SandboxService";
+        ComponentName sandboxComponent = ComponentName.unflattenFromString(sandboxServiceName);
+
+        when(mMockResources.getString(
+                        com.android.internal.R.string.config_defaultGatewayInferenceService))
+                .thenReturn(gatewayServiceName);
+        when(mMockResources.getString(
+                        com.android.internal.R.string
+                                .config_defaultOnDeviceSandboxedInferenceService))
+                .thenReturn(sandboxServiceName);
+
+        ServiceInfo gatewayServiceInfo = createGatewayServiceInfo(false);
+        ServiceInfo sandboxServiceInfo = createSandboxServiceInfo(true);
+
+        when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
+                .thenReturn(gatewayServiceInfo);
+        when(mMockPackageManager.getServiceInfo(eq(sandboxComponent), anyInt()))
+                .thenReturn(sandboxServiceInfo);
+
+        OnDeviceIntelligenceManagerService testService = createTestManagerService();
+
+        // 1. Initial State: Gateway disabled -> Should use Sandbox
+        boolean result = testService.ensureRemoteInferenceServiceInitialized(true);
+        assertTrue(result);
+        RemoteOnDeviceSandboxedInferenceService initialService =
+                testService.getRemoteInferenceService();
+        assertNotNull(initialService);
+        assertEquals(sandboxComponent, initialService.getComponentName());
+
+        // 2. Gateway becomes enabled
+        gatewayServiceInfo.enabled = true;
+        gatewayServiceInfo.applicationInfo.enabled = true;
+
+        // Notify package monitor of the change
+        testService.mPackageMonitor.onPackageChanged(
+                gatewayComponent.getPackageName(),
+                0,
+                new String[] {gatewayComponent.getClassName()});
+
+        // 3. Ensure again -> Should rebind to Gateway
+        result = testService.ensureRemoteInferenceServiceInitialized(true);
+        assertTrue(result);
+        RemoteOnDeviceSandboxedInferenceService rebindService =
+                testService.getRemoteInferenceService();
+        assertNotNull(rebindService);
+        assertEquals(gatewayComponent, rebindService.getComponentName());
+        assertNotEquals(initialService, rebindService);
+    }
+
+    @Test
+    public void testEnsureRemoteInferenceServiceInitialized_nullComponent_returnsFalse()
+            throws Exception {
+        when(mMockResources.getString(
+                        com.android.internal.R.string
+                                .config_defaultOnDeviceSandboxedInferenceService))
+                .thenReturn(null);
+        when(mMockResources.getString(
+                        com.android.internal.R.string.config_defaultGatewayInferenceService))
+                .thenReturn(null);
+        OnDeviceIntelligenceManagerService testService = createTestManagerService();
+
+        boolean result = testService.ensureRemoteInferenceServiceInitialized(false);
+
+        assertFalse(result);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testEnsureHighPriorityBinding_sameComponent_reusesBinding() throws Exception {
+        when(mMockActivityManager.getUidImportance(TEST_UID_1))
+                .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+        mService.trackJobElevated(TEST_UID_1);
+
+        RemoteOnDeviceSandboxedInferenceService initialConn = mService.mHighPriorityConnection;
+        assertNotNull(initialConn);
+
+        mService.trackJobElevated(TEST_UID_1);
+
+        RemoteOnDeviceSandboxedInferenceService secondConn = mService.mHighPriorityConnection;
+        assertEquals(initialConn, secondConn);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testEnsureHighPriorityBinding_serviceDisableStateChange_rebinds() throws Exception {
+        // Setup different component names for gateway and sandbox
+        String gatewayServiceName = "com.test.package/.GatewayService";
+        ComponentName gatewayComponent = ComponentName.unflattenFromString(gatewayServiceName);
+        String sandboxServiceName = "com.test.package/.SandboxService";
+        ComponentName sandboxComponent = ComponentName.unflattenFromString(sandboxServiceName);
+
+        when(mMockResources.getString(
+                        com.android.internal.R.string.config_defaultGatewayInferenceService))
+                .thenReturn(gatewayServiceName);
+        when(mMockResources.getString(
+                        com.android.internal.R.string
+                                .config_defaultOnDeviceSandboxedInferenceService))
+                .thenReturn(sandboxServiceName);
+
+        ServiceInfo gatewayServiceInfo = createGatewayServiceInfo(false);
+        ServiceInfo sandboxServiceInfo = createSandboxServiceInfo(true);
+
+        when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
+                .thenReturn(gatewayServiceInfo);
+        when(mMockPackageManager.getServiceInfo(eq(sandboxComponent), anyInt()))
+                .thenReturn(sandboxServiceInfo);
+
+        OnDeviceIntelligenceManagerService testService = createTestManagerService();
+
+        testService.ensureRemoteInferenceServiceInitialized(true);
+
+        when(mMockActivityManager.getUidImportance(TEST_UID_1))
+                .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+
+        // 1. Trigger high priority binding -> should use Sandbox
+        testService.trackJobElevated(TEST_UID_1);
+        RemoteOnDeviceSandboxedInferenceService initialConn = testService.mHighPriorityConnection;
+        assertNotNull(initialConn);
+        assertEquals(sandboxComponent, initialConn.getComponentName());
+
+        // 2. Gateway becomes enabled
+        gatewayServiceInfo.enabled = true;
+        gatewayServiceInfo.applicationInfo.enabled = true;
+
+        // Notify package monitor of the change
+        testService.mPackageMonitor.onPackageChanged(
+                gatewayComponent.getPackageName(),
+                0,
+                new String[] {gatewayComponent.getClassName()});
+
+        // 3. Trigger tracking again -> should rebind to Gateway
+        testService.trackJobElevated(TEST_UID_1);
+
+        RemoteOnDeviceSandboxedInferenceService newConn = testService.mHighPriorityConnection;
+        assertNotNull(newConn);
+        assertNotEquals(initialConn, newConn);
+        assertEquals(gatewayComponent, newConn.getComponentName());
+    }
+
+    private OnDeviceIntelligenceManagerService createTestManagerService() {
+        OnDeviceIntelligenceManagerService testService =
+                new OnDeviceIntelligenceManagerService(mMockContext);
+        testService.mIsServiceEnabled = true;
+        testService.mActivityManager = mMockActivityManager;
+        testService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_SYSTEM_SERVICES_READY);
+        testService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
+        return testService;
+    }
+
+    private ServiceInfo createGatewayServiceInfo(boolean enabled) {
+        ServiceInfo info = new ServiceInfo();
+        info.permission = Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE;
+        info.flags = 0;
+        info.enabled = enabled;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.enabled = true;
+        return info;
+    }
+
+    private ServiceInfo createSandboxServiceInfo(boolean enabled) {
+        ServiceInfo info = new ServiceInfo();
+        info.permission = Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE;
+        info.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
+        info.enabled = enabled;
+        info.applicationInfo = new android.content.pm.ApplicationInfo();
+        info.applicationInfo.enabled = true;
+        return info;
     }
 }

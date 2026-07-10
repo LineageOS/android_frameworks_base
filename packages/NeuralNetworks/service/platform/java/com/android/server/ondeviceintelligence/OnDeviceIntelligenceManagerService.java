@@ -246,6 +246,12 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             checkAndUpdate(packageName);
         }
 
+        @Override
+        public boolean onPackageChanged(String packageName, int uid, String[] components) {
+            checkAndUpdate(packageName);
+            return true;
+        }
+
         private void checkAndUpdate(String packageName) {
             boolean isGatewayService = mDefaultGatewayComponentName != null
                     && mDefaultGatewayComponentName.getPackageName().equals(packageName);
@@ -1551,7 +1557,9 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             try {
                 String serviceName = getOnDeviceIntelligenceServiceName();
                 Binder.withCleanCallingIdentity(
-                        () -> validateServiceElevated(serviceName, false));
+                        () -> validateServiceElevated(serviceName,
+                                Manifest.permission.BIND_ON_DEVICE_INTELLIGENCE_SERVICE,
+                                false));
                 mRemoteOnDeviceIntelligenceService = new RemoteOnDeviceIntelligenceService(
                         mContext,
                         ComponentName.unflattenFromString(serviceName),
@@ -1644,21 +1652,35 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
      */
     public boolean ensureRemoteInferenceServiceInitialized(boolean shouldThrow) {
         synchronized (mLock) {
-            if (mRemoteInferenceService != null) {
-                return true;
-            }
             try {
-                ComponentName componentName = getInferenceServiceComponentName();
-                if (componentName == null) {
+                ComponentName expectedComponentName = getInferenceServiceComponentName();
+                if (expectedComponentName == null) {
                     Slog.w(TAG, "Inference service component name is null");
                     return false;
                 }
-                String serviceName = componentName.flattenToString();
+
+                if (mRemoteInferenceService != null) {
+                    // Check if the current underlying service matches the expected component
+                    if (expectedComponentName.equals(mRemoteInferenceService.getComponentName())) {
+                        return true;
+                    }
+                    Slog.d(TAG,
+                            "Inference service component changed. Unbinding the current service.");
+                    mRemoteInferenceService.unbind();
+                    mRemoteInferenceService = null;
+                }
+                String serviceName = expectedComponentName.flattenToString();
+                boolean useIsolated;
+                synchronized (mIsolatedProcessLock) {
+                    useIsolated = computeShouldUseIsolatedProcessLocked();
+                }
                 Binder.withCleanCallingIdentity(
-                        () -> validateServiceElevated(serviceName, true));
+                        () -> validateServiceElevated(serviceName,
+                                Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE,
+                                useIsolated));
                 mRemoteInferenceService = new RemoteOnDeviceSandboxedInferenceService(
                         mContext,
-                        componentName,
+                        expectedComponentName,
                         UserHandle.SYSTEM.getIdentifier(),
                         mServiceThread.getThreadHandler());
                 mRemoteInferenceService.setServiceLifecycleCallbacks(
@@ -1865,7 +1887,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 resourceClosingExecutor);
     }
 
-    private void validateServiceElevated(String serviceName, boolean checkIsolated) {
+    private void validateServiceElevated(String serviceName, String requiredPermission,
+            boolean checkIsolated) {
         try {
             if (TextUtils.isEmpty(serviceName)) {
                 throw new IllegalStateException(
@@ -1886,16 +1909,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 throw new IllegalStateException(
                         "Remote service is not configured to complete the request.");
             }
-            if (!checkIsolated) {
-                checkServiceRequiresPermission(
-                        serviceInfo,
-                        Manifest.permission.BIND_ON_DEVICE_INTELLIGENCE_SERVICE);
-                return;
-            }
-            checkServiceRequiresPermission(
-                    serviceInfo,
-                    Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE);
-            if (!isIsolatedService(serviceInfo)) {
+            checkServiceRequiresPermission(serviceInfo, requiredPermission);
+            if (checkIsolated && !isIsolatedService(serviceInfo)) {
                 throw new SecurityException(
                         "Call required an isolated service, but the configured service: "
                                 + serviceName + ", is not isolated");
@@ -2261,19 +2276,35 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 return;
             }
             mHighPriorityUids.add(uid);
-            if (mHighPriorityConnection == null && getRemoteInferenceService() != null) {
+            if (getRemoteInferenceService() != null) {
+                if (mHighPriorityConnection != null
+                        && mHighPriorityConnection
+                                .getComponentName()
+                                .equals(getInferenceServiceComponentName())) {
+                    // Already have a high priority connection to the correct service.
+                    return;
+                }
+                if (mHighPriorityConnection != null) {
+                    // Unbind from the previous service if it exists.
+                    Slog.i(TAG, "Unbinding from previous high priority connection.");
+                    mHighPriorityConnection.unbind();
+                    mHighPriorityConnection = null;
+                }
                 Slog.d(TAG, "Adding shared high priority binding for UID " + uid);
                 ComponentName componentName = getInferenceServiceComponentName();
                 if (componentName == null) {
                     return;
                 }
                 mHighPriorityConnection =
+
                         new RemoteOnDeviceSandboxedInferenceService(
+
                                 mContext,
-                                componentName,
+                                        componentName,
+
                                 UserHandle.SYSTEM.getIdentifier(),
-                                Context.BIND_SCHEDULE_LIKE_TOP_APP,
-                                mServiceThread.getThreadHandler());
+                                        Context.BIND_SCHEDULE_LIKE_TOP_APP,
+                                        mServiceThread.getThreadHandler());
             }
         }
     }
@@ -2311,8 +2342,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         }
         try {
             ServiceInfo serviceInfo = mContext.getPackageManager().getServiceInfo(
-                    mDefaultGatewayComponentName, PackageManager.MATCH_DEFAULT_ONLY);
-            mShouldUseIsolatedProcess = (serviceInfo == null);
+                    mDefaultGatewayComponentName, /* flags= */ 0);
+            mShouldUseIsolatedProcess = (serviceInfo == null || !serviceInfo.isEnabled());
         } catch (PackageManager.NameNotFoundException | SecurityException e) {
             Slog.w(TAG, "Failed to get service info for " + mDefaultGatewayComponentName, e);
             mShouldUseIsolatedProcess = true;
