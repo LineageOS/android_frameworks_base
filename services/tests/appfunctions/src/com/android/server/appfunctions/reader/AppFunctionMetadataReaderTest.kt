@@ -74,8 +74,6 @@ class AppFunctionMetadataReaderTest {
                     override fun getAppFunctionEnabledStateChangeDebounceMilliseconds(): Long = 0
 
                     override fun getAppFunctionEnabledStateChangeMaxDebounceMilliseconds(): Long = 0
-
-                    override fun getSessionTimeoutMillis(): Long = 0
                 },
             )
     }
