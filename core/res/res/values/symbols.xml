@@ -98,6 +98,9 @@
   <java-symbol type="id" name="headers" />
   <java-symbol type="id" name="hour" />
   <java-symbol type="id" name="icon" />
+  <java-symbol type="id" name="avatar_container" />
+  <java-symbol type="id" name="mask_view" />
+  <java-symbol type="id" name="avatar_view" />
   <java-symbol type="id" name="image" />
   <java-symbol type="id" name="increment" />
   <java-symbol type="id" name="indicator" />
@@ -1770,6 +1773,7 @@
   <java-symbol type="layout" name="immersive_mode_cling" />
   <java-symbol type="id" name="immersive_cling_icon" />
   <java-symbol type="layout" name="user_switching_dialog" />
+  <java-symbol type="layout" name="desktop_user_switching_dialog" />
   <java-symbol type="layout" name="common_tab_settings" />
   <java-symbol type="layout" name="resolver_list_per_profile" />
   <java-symbol type="layout" name="chooser_list_per_profile" />

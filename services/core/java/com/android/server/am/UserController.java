@@ -4463,7 +4463,7 @@ class UserController implements Handler.Callback {
         private Handler mHandler;
         private final Object mUserSwitchingDialogLock = new Object();
         @GuardedBy("mUserSwitchingDialogLock")
-        private UserSwitchingDialog mUserSwitchingDialog;
+        private BaseUserSwitchingDialog mUserSwitchingDialog;
         private LockPatternUtils mLockPatternUtils;
 
         Injector(ActivityManagerService service) {
@@ -4698,8 +4698,17 @@ class UserController implements Handler.Callback {
                     return;
                 }
 
-                mUserSwitchingDialog = new UserSwitchingDialog(mService.mContext, fromUser, toUser,
-                        mHandler, switchingFromUserMessage, switchingToUserMessage);
+                if (android.multiuser.Flags.desktopUserSwitchingDialog()
+                        && getContext().getResources().getBoolean(
+                                R.bool.config_userSwitchingMustGoThroughLoginScreen)) {
+                    mUserSwitchingDialog = new DesktopUserSwitchingDialog(
+                            mService.mContext, fromUser, toUser, mHandler,
+                            switchingFromUserMessage, switchingToUserMessage);
+                } else {
+                    mUserSwitchingDialog = new UserSwitchingDialog(
+                            mService.mContext, fromUser, toUser, mHandler,
+                            switchingFromUserMessage, switchingToUserMessage);
+                }
                 mUserSwitchingDialog.show(onShown);
             }
         }
