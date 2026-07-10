@@ -20,6 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.app.Flags;
 import android.app.PendingIntent;
 import android.app.StatusBarManager;
@@ -192,10 +193,11 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @throws IllegalArgumentException if {@code action} does not target an
          * {@link android.app.Activity}.
          *
-         * @deprecated use {@link Builder(CharSequence)} and {@link #setClickAction} as the
+         * @deprecated  use {@link Builder(CharSequence)} and {@link #setClickAction} as the
          *             action is optional
          */
         // STOPSHIP: Remove once all usages have been removed (b/531687675)
+        @RemovedFromApi
         @Deprecated(forRemoval = true)
         public Builder(@NonNull CharSequence text, @NonNull PendingIntent action) {
             mText = Objects.requireNonNull(text);
@@ -204,6 +206,8 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
                 throw new IllegalArgumentException("PendingIntent must target an Activity");
             }
         }
+
+
 
         /**
          * Creates a new Builder.

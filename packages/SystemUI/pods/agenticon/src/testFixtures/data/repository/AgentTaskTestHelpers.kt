@@ -38,7 +38,7 @@ fun createAgentTaskState(
     contentDescription: CharSequence = "default desc",
     clickAction: PendingIntent = createPendingIntent(context),
 ): AgentTaskState {
-    return AgentTaskState.Builder(icon, contentDescription, clickAction).build()
+    return AgentTaskState.Builder(icon, contentDescription).setClickAction(clickAction).build()
 }
 
 fun createAgentTaskEvent(
@@ -48,7 +48,8 @@ fun createAgentTaskEvent(
     textBackground: Icon? = null,
     startIcon: Icon? = null,
 ): AgentTaskEvent {
-    return AgentTaskEvent.Builder(text, clickAction)
+    return AgentTaskEvent.Builder(text)
+        .setClickAction(clickAction)
         .setTextBackground(textBackground)
         .setIcon(startIcon)
         .build()
