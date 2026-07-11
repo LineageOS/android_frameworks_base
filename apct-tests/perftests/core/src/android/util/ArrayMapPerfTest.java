@@ -22,6 +22,9 @@ import android.perftests.utils.PerfStatusReporter;
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -35,15 +38,15 @@ public class ArrayMapPerfTest {
     private static final int NUM_ITERATIONS = 100;
     private static final int SET_SIZE_SMALL = 10;
     private static final int SET_SIZE_LARGE = 50;
+    private static final int SET_SIZE_XLARGE = 100;
+    private static final int SET_SIZE_XXLARGE = 1000;
 
-    @Rule
-    public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    @Rule public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
 
     @Test
     public void testForEach_Small() {
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
-        BiConsumer<String, Integer> consumer = (s, i) -> {
-        };
+        BiConsumer<String, Integer> consumer = (s, i) -> {};
         while (state.keepRunning()) {
             for (int i = 0; i < NUM_ITERATIONS; ++i) {
                 ArrayMap<String, Integer> map = new ArrayMap<>();
@@ -58,8 +61,7 @@ public class ArrayMapPerfTest {
     @Test
     public void testForEach_Large() {
         BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
-        BiConsumer<String, Integer> consumer = (s, i) -> {
-        };
+        BiConsumer<String, Integer> consumer = (s, i) -> {};
         while (state.keepRunning()) {
             for (int i = 0; i < NUM_ITERATIONS; ++i) {
                 ArrayMap<String, Integer> map = new ArrayMap<>();
@@ -97,6 +99,48 @@ public class ArrayMapPerfTest {
                     map.put(j, j);
                 }
                 map.replaceAll(function);
+            }
+        }
+    }
+
+    @Test
+    public void testCompute_small() {
+        runComputeTest(NUM_ITERATIONS, SET_SIZE_SMALL);
+    }
+
+    @Test
+    public void testCompute_large() {
+        runComputeTest(NUM_ITERATIONS, SET_SIZE_LARGE);
+    }
+
+    @Test
+    public void testCompute_xlarge() {
+        runComputeTest(NUM_ITERATIONS, SET_SIZE_XLARGE);
+    }
+
+    @Test
+    public void testCompute_xxlarge() {
+        runComputeTest(NUM_ITERATIONS, SET_SIZE_XXLARGE);
+    }
+
+    private void runComputeTest(int numIterations, int numElements) {
+        List<ArrayMap<Integer, Integer>> maps = new ArrayList<>(numIterations);
+        for (int i = 0; i < numIterations; i++) {
+            maps.add(new ArrayMap<>(numElements));
+        }
+
+        List<Integer> keys = new ArrayList<>(numElements);
+        Random rand = new Random(System.currentTimeMillis());
+        for (int i = 0; i < numElements; i++) {
+            keys.add(rand.nextInt());
+        }
+
+        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        while (state.keepRunning()) {
+            for (ArrayMap<Integer, Integer> map : maps) {
+                for (int key : keys) {
+                    map.compute(key, (k, v) -> 1);
+                }
             }
         }
     }
