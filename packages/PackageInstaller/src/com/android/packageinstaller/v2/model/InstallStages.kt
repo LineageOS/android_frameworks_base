@@ -24,6 +24,7 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_INTERNAL_ERROR
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_POLICY
+import java.net.URL
 
 sealed class InstallStage(val stageCode: Int) {
 
@@ -53,6 +54,7 @@ data class InstallUserActionRequired(
     val requestedUpdateOwnerPackageName: CharSequence? = null,
     val unknownSourcePackageName: String? = null,
     val verificationInfo: PackageInstaller.DeveloperVerificationUserConfirmationInfo? = null,
+    val registeredAppStoreInfo: PackageInstaller.RegisteredAppStoreInfo? = null,
 ) : InstallStage(STAGE_USER_ACTION_REQUIRED) {
 
     val appIcon: Drawable?
@@ -60,6 +62,12 @@ data class InstallUserActionRequired(
 
     val appLabel: String?
         get() = appSnippet?.let { appSnippet.label as String? }
+
+    val developerName: String?
+        get() = registeredAppStoreInfo?.developerName
+
+    val link: URL?
+        get() = registeredAppStoreInfo?.developerUri?.let { URL(it.toString()) }
 
     fun getExistingUpdateOwnerLabel(context: Context): String? {
         return existingUpdateOwnerPackageName?.let {

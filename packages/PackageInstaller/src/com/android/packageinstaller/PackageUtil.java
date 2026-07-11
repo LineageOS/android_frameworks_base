@@ -420,7 +420,7 @@ public class PackageUtil {
             return false;
         }
 
-        // Only enable PIA V2 on the version that is newer than BAKLAVA
+        // Only enable PIA V2 on the version that is newer than ANDROID_V
         if (Build.VERSION.SDK_INT_FULL <= Build.VERSION_CODES_FULL.BAKLAVA) {
             Log.d(LOG_TAG, "The OS version doesn't support PIA version 2");
             return false;
@@ -428,6 +428,21 @@ public class PackageUtil {
 
         Log.d(LOG_TAG, "Use PIA V2");
         return true;
+    }
+
+    /**
+     * Check if the registered app store UI is enabled.
+     */
+    public static boolean isRegisteredAppStoreUIEnabled(@NonNull Context context) {
+        if (!isVersionTwoEnabled(context)) {
+            return false;
+        }
+        // Only enable registered app store UI on the version that is greater than Cinnamon Bun 1
+        if (Build.VERSION.SDK_INT_FULL <= Build.VERSION_CODES_FULL.CINNAMON_BUN_1) {
+            Log.d(LOG_TAG, "The OS version doesn't support registered app store");
+            return false;
+        }
+        return android.permission.flags.Flags.registeredAppStore();
     }
 
     private static boolean hasSystemFeature(@NonNull Context context, @NonNull String featureName) {
