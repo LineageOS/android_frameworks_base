@@ -54,6 +54,7 @@ import android.util.Slog;
  *             <action android:name="android.app.action.CONTENT_SAFETY_SERVICE" />
  *         </intent-filter>
  *      </service>}
+ * </pre>
  */
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
 public abstract class ContentSafetyAppService extends Service {
