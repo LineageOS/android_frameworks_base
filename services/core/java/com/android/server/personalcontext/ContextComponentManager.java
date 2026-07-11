@@ -17,6 +17,7 @@
 package com.android.server.personalcontext;
 
 import android.annotation.Hide;
+import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -26,6 +27,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.renderer.InsightRendererService;
 import android.service.personalcontext.understander.ContextUnderstanderService;
@@ -160,11 +162,28 @@ public class ContextComponentManager
     }
 
     private void registerAdditionalUnderstandersFromSetting() {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
         final List<UnderstanderSettings.EnabledUnderstander> enabledComponents =
                 mUnderstanderSettings.getEnabledUnderstanders();
         for (UnderstanderSettings.EnabledUnderstander enabled : enabledComponents) {
             final ComponentName componentName = enabled.getComponentName();
             try {
+                if (enabled.getType() == PersonalContextManager.UNDERSTANDER_TYPE_AGENT) {
+                    final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+                    if (roleManager != null) {
+                        final List<String> assistants = roleManager.getRoleHoldersAsUser(
+                                RoleManager.ROLE_ASSISTANT, mUserHandle);
+                        if (!assistants.contains(componentName.getPackageName())) {
+                            Slog.w(TAG, "Understander " + componentName
+                                    + " is of agent type but package is not assistant. "
+                                    + "Skipping registration.");
+                            continue;
+                        }
+                    }
+                }
+
                 ServiceInfo serviceInfo = mContext.getPackageManager().getServiceInfo(
                         componentName, PackageManager.GET_META_DATA);
 

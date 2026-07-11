@@ -337,6 +337,30 @@ public class PersonalContextManagerService extends SystemService {
         publishLocalService(PersonalContextManagerInternal.class, mInternalService);
         Slog.i(TAG, "Personal Context Service started");
         mPackageMonitorProxy.addProvider(mPackageMonitorProxyProvider);
+        registerRoleHolderListener();
+    }
+
+    private void registerRoleHolderListener() {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        if (mRoleManager != null) {
+            mRoleManager.addOnRoleHoldersChangedListenerAsUser(
+                    mExecutor,
+                    (roleName, user) -> {
+                        if (RoleManager.ROLE_ASSISTANT.equals(roleName)) {
+                            final int userId = user.getIdentifier();
+                            if (getUserStateSynchronized(userId) != null
+                                    && isEnabledForUser(userId)) {
+                                unregisterComponentsForCurrentUser(
+                                        userId, "assistant role changed");
+                                registerComponentsForCurrentUser(
+                                        userId, "assistant role changed");
+                            }
+                        }
+                    },
+                    UserHandle.ALL);
+        }
     }
 
     @Override
