@@ -34,4 +34,10 @@ parcelable SelfBroadcastData {
     Bundle resultExtras;
     IIntentReceiver resultTo;
     int userId;
+    /**
+     * Unique cookie used to correlate server-side redirection and client-side execution
+     * in traces. Populated with the hash code of the BroadcastRecord on the server side
+     * and used as the Atrace cookie on the client side.
+     */
+    int traceCookie;
 }

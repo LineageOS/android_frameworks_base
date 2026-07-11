@@ -42,6 +42,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBro
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBroadcastEvent.SENDER_PROCESS_STATE;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBroadcastEvent.SENDER_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.BROADCAST_EVENT;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.SELF_BROADCAST_EVENT;
 import static com.android.internal.util.FrameworkStatsLog.BOOT_COMPLETED_BROADCAST_COMPLETION_LATENCY_REPORTED;
 import static com.android.internal.util.FrameworkStatsLog.BOOT_COMPLETED_BROADCAST_COMPLETION_LATENCY_REPORTED__EVENT__BOOT_COMPLETED;
 import static com.android.internal.util.FrameworkStatsLog.BOOT_COMPLETED_BROADCAST_COMPLETION_LATENCY_REPORTED__EVENT__LOCKED_BOOT_COMPLETED;
@@ -115,6 +116,7 @@ import android.util.SparseBooleanArray;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidSelfBroadcastEvent;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
@@ -171,6 +173,15 @@ import java.util.function.Predicate;
  * </ol>
  */
 class BroadcastQueueImpl extends BroadcastQueue {
+    /**
+     * Name of the trace event emitted when a standard broadcast is delivered to a receiver.
+     */
+    private static final String TRACE_EVENT_BROADCAST_DELIVERED = "broadcast_delivered";
+    /**
+     * Name of the trace event emitted when a self-broadcast is redirected to the client.
+     */
+    private static final String TRACE_EVENT_SELF_BROADCAST_DELIVERED = "self_broadcast_delivered";
+
     /**
      * Enforce a limit on the number of enqueued broadcasts per UID and terminate the
      * sender if this limit is exceeded.
@@ -840,13 +851,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
         final SparseArray<String> skipReasons = evaluateSkipPolicyAtEnqueueLocked(r);
 
         if (r.isSelfBroadcast(skipReasons)) {
-            // TODO: b/507484536 - Update this to use Perfetto sdk tracing.
-            traceInstant("Self-Broadcast: uid=" + r.callingUid
-                    + ",processName=" + r.callerApp.processName
-                    + ",procState=" + r.callerProcState
-                    + ",type=0x" + Integer.toHexString(r.calculateTypeForLogging())
-                    + ",intent=" + BroadcastRecord.intentToString(r.intent));
-
             if (Flags.downgradeSelfBroadcasts()) {
                 redirectSelfBroadcastLocked(r, skipReasons);
                 return;
@@ -2493,7 +2497,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     queue.getActiveFirstLaunch(), 0L /* TODO: stoppedDuration */,
                     receiverProcessName, senderProcessName, isSelfBroadcast);
             PerfettoTrackEventBuilder builder =
-                    PerfettoTrace.instant(BROADCAST_CATEGORY, "broadcast_delivered")
+                    PerfettoTrace.instant(BROADCAST_CATEGORY, TRACE_EVENT_BROADCAST_DELIVERED)
                             .usingProcessNamedTrack(
                                     BROADCAST_TRACK_NAME.hashCode(), BROADCAST_TRACK_NAME)
                             .beginProto()
@@ -2867,6 +2871,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
     @GuardedBy("mService")
     private @NonNull SelfBroadcastData createSelfBroadcastDataLocked(@NonNull BroadcastRecord r,
             @Nullable SparseArray<String> skipReasons, @NonNull String[] receiverSkipReasonsOut) {
+        final int traceCookie = System.identityHashCode(r);
         final SelfBroadcastData data = new SelfBroadcastData();
         data.intent = r.intent;
         data.ordered = r.ordered;
@@ -2875,6 +2880,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
         data.resultExtras = r.resultExtras;
         data.resultTo = r.resultTo;
         data.userId = r.userId;
+        data.traceCookie = traceCookie;
 
         final ArrayList<ReceiverInfo> receiverInfos = new ArrayList<>();
         for (int i = 0; i < r.receivers.size(); i++) {
@@ -2974,5 +2980,23 @@ class BroadcastQueueImpl extends BroadcastQueue {
         FrameworkStatsLog.write(SELF_BROADCAST_REDIRECTED,
                 uid, actionName, broadcastType, deliveryGroupPolicy,
                 intentFlags, procState, processName, numManifest, numRegistered);
+
+        PerfettoTrace.instant(BROADCAST_CATEGORY, TRACE_EVENT_SELF_BROADCAST_DELIVERED)
+                .usingProcessNamedTrack(BROADCAST_TRACK_NAME.hashCode(), BROADCAST_TRACK_NAME)
+                .beginProto()
+                .beginNested(SELF_BROADCAST_EVENT)
+                .addField(AndroidSelfBroadcastEvent.PID, r.callingPid)
+                .addField(AndroidSelfBroadcastEvent.UID, uid)
+                .addField(AndroidSelfBroadcastEvent.ACTION_NAME, actionName)
+                .addField(AndroidSelfBroadcastEvent.PROCESS_STATE, procState)
+                .addField(AndroidSelfBroadcastEvent.BROADCAST_TYPE, broadcastType)
+                .addField(AndroidSelfBroadcastEvent.INTENT_FLAGS, intentFlags)
+                .addField(AndroidSelfBroadcastEvent.REGISTERED_RECEIVER_COUNT, numRegistered)
+                .addField(AndroidSelfBroadcastEvent.MANIFEST_RECEIVER_COUNT, numManifest)
+                .addField(AndroidSelfBroadcastEvent.DELIVERY_GROUP_POLICY, deliveryGroupPolicy)
+                .addField(AndroidSelfBroadcastEvent.TRACE_COOKIE, data.traceCookie)
+                .endNested()
+                .endProto()
+                .emit();
     }
 }

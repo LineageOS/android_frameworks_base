@@ -919,9 +919,41 @@ message AndroidProcStateUpdateEvent {
   optional int32 known_inconsistent_behavior = 8;
 }
 
+message AndroidSelfBroadcastEvent {
+  // Sender/Receiver PID (since it's self-broadcast, they are the same)
+  optional int32 pid = 1;
+
+  // Sender/Receiver UID
+  optional int32 uid = 2;
+
+  // The action name of the broadcast.
+  optional string action_name = 3;
+
+  // The procstate of the process.
+  optional ProcessStateEnum process_state = 4;
+
+  // The type of the broadcast. It's a mask of BroadcastType.
+  optional int32 broadcast_type = 5;
+
+  // Flags set in the broadcast intent.
+  optional int32 intent_flags = 6;
+
+  // Number of registered receivers for this broadcast.
+  optional int32 registered_receiver_count = 7;
+
+  // Number of manifest receivers for this broadcast.
+  optional int32 manifest_receiver_count = 8;
+
+  // Delivery group policy set for the broadcast.
+  optional int32 delivery_group_policy = 9;
+
+  // Unique cookie for this broadcast, used to correlate server and client traces.
+  optional int64 trace_cookie = 10;
+}
+
 message FrameworksBaseTrackEvent {
   // Usable range: [2004, 2006], [2008, 2099]
-  // Next id: 2021
+  // Next id: 2022
   extend perfetto.protos.TrackEvent {
     optional AndroidMessageQueue message_queue = 2004;
     optional AndroidBitmap bitmap = 2005;
@@ -939,5 +971,6 @@ message FrameworksBaseTrackEvent {
     optional AndroidCapabilityUpdateEvent capability_update_event = 2018;
     optional AndroidProcStateSummaryEvent proc_state_summary_event = 2019;
     optional AndroidProcStateUpdateEvent proc_state_update_event = 2020;
+    optional AndroidSelfBroadcastEvent self_broadcast_event = 2021;
   }
 }
