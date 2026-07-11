@@ -25,6 +25,7 @@ import android.view.ViewTreeObserver
 import android.widget.Button
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.button.AnimatableActionBackground
 
 /**
  * Custom Button for Animated Action Button, which includes the custom background and foreground.

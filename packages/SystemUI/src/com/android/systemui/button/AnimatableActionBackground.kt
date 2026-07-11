@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row
+package com.android.systemui.button
 
 /** Interface for a background drawable that can be animated. */
 interface AnimatableActionBackground {
