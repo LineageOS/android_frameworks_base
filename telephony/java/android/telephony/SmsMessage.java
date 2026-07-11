@@ -34,7 +34,6 @@ import android.os.Binder;
 import android.os.Build;
 import android.text.TextUtils;
 
-import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.GsmAlphabet;
 import com.android.internal.telephony.GsmAlphabet.TextEncodingDetails;
 import com.android.internal.telephony.Sms7BitEncodingTranslator;
@@ -43,6 +42,7 @@ import com.android.internal.telephony.SmsHeader;
 import com.android.internal.telephony.SmsMessageBase;
 import com.android.internal.telephony.SmsMessageBase.SubmitPduBase;
 import com.android.internal.telephony.cdma.sms.UserData;
+import com.android.internal.telephony.flags.Flags;
 import com.android.telephony.Rlog;
 
 import java.lang.annotation.Retention;
@@ -221,11 +221,31 @@ public class SmsMessage {
      * {@link android.provider.Telephony.Sms.Intents#SMS_RECEIVED_ACTION} intent
      */
     public static SmsMessage createFromPdu(byte[] pdu, String format) {
-        return createFromPdu(pdu, format, true);
+        return createFromPdu(pdu, format, true, null);
+    }
+
+    /**
+     * Create an SmsMessage from a raw PDU with the specified message format and network security
+     * event.
+     *
+     * @param pdu the message PDU from the
+     * {@link android.provider.Telephony.Sms.Intents#SMS_RECEIVED_ACTION} intent
+     * @param format the format extra from the
+     * {@link android.provider.Telephony.Sms.Intents#SMS_RECEIVED_ACTION} intent
+     * @param event The associated network security event. May be null.
+     * @return an SmsMessage object.
+     */
+    @Nullable
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SMS_NETWORK_SECURITY_EVENTS)
+    @RequiresPermission(android.Manifest.permission.RECEIVE_RADIO_NETWORK_SECURITY_EVENT)
+    public static SmsMessage createFromPdu(
+            @NonNull byte[] pdu, @NonNull String format, @Nullable NetworkSecurityEvent event) {
+        return createFromPdu(pdu, format, true, event);
     }
 
     private static SmsMessage createFromPdu(byte[] pdu, String format,
-            boolean fallbackToOtherFormat) {
+            boolean fallbackToOtherFormat, @Nullable NetworkSecurityEvent event) {
         if (pdu == null) {
             Rlog.i(LOG_TAG, "createFromPdu(): pdu is null");
             return null;
@@ -236,7 +256,8 @@ public class SmsMessage {
         if (SmsConstants.FORMAT_3GPP2.equals(format)) {
             wrappedMessage = com.android.internal.telephony.cdma.SmsMessage.createFromPdu(pdu);
         } else if (SmsConstants.FORMAT_3GPP.equals(format)) {
-            wrappedMessage = com.android.internal.telephony.gsm.SmsMessage.createFromPdu(pdu);
+            wrappedMessage = com.android.internal.telephony.gsm.SmsMessage.createFromPdu(pdu,
+                    event);
         } else {
             Rlog.e(LOG_TAG, "createFromPdu(): unsupported message format " + format);
             return null;
@@ -246,7 +267,7 @@ public class SmsMessage {
             return new SmsMessage(wrappedMessage);
         } else {
             if (fallbackToOtherFormat) {
-                return createFromPdu(pdu, otherFormat, false);
+                return createFromPdu(pdu, otherFormat, false, event);
             } else {
                 Rlog.e(LOG_TAG, "createFromPdu(): wrappedMessage is null");
                 return null;
@@ -1203,5 +1224,17 @@ public class SmsMessage {
     @FlaggedApi(Flags.FLAG_SUPPORT_SMS_OVER_IMS_APIS)
     public String getRecipientAddress() {
         return mWrappedSmsMessage.getRecipientAddress();
+    }
+
+    /**
+     * Returns the network security event associated with this SMS message.
+     *
+     * @return The {@link NetworkSecurityEvent}, or null if not present.
+     */
+    @SystemApi
+    @Nullable
+    @FlaggedApi(Flags.FLAG_SMS_NETWORK_SECURITY_EVENTS)
+    public NetworkSecurityEvent getNetworkSecurityEvent() {
+        return mWrappedSmsMessage.getNetworkSecurityEvent();
     }
 }
