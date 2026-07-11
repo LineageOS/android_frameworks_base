@@ -27,6 +27,7 @@
     <uses-permission android:name="android.permission.RESOLVE_COMPONENT_FOR_UID" />
     <uses-permission android:name="com.google.android.permission.INSTALL_WEARABLE_PACKAGES" />
     <uses-permission android:name="android.permission.SET_DEVELOPER_VERIFICATION_USER_RESPONSE" />
+    <uses-permission android:name="android.permission.GET_REGISTERED_APP_STORE_INFO" />
 
     <application android:name=".PackageInstallerApplication"
             android:label="@string/app_name"

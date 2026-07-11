@@ -239,12 +239,15 @@ $ adb shell am memory-limiter ignore none
 
 #### `manual`
 
-Applies new limits for a specific process (by PID) with a custom absolute
+Applies new limits for a specific process (by PID) or package (by UID) with a custom absolute
 value.  The value may include the "MB" or "GB" suffix.
 
 ```bash
 # Set a 1GB limit for PID 1234
 $ adb shell am memory-limiter manual 1234 1073741824
+
+# Set a 1GB limit for PID 1234 using the -p flag
+$ adb shell am memory-limiter manual -p 1234 1073741824
 
 # Set a 1GB limit for PID 1234
 $ adb shell am memory-limiter manual 1234 1024MB
@@ -252,20 +255,29 @@ $ adb shell am memory-limiter manual 1234 1024MB
 # Set a 1GB limit for PID 1234
 $ adb shell am memory-limiter manual 1234 1GB
 
+# Set a 1GB limit for UID 10087
+$ adb shell am memory-limiter manual -u 10087 1GB
+
 # Set the memory limit to "unlimited" for PID 1234.
 $ adb shell am memory-limiter manual 1234 max
 
 # Remove the manual override for PID 1234
 $ adb shell am memory-limiter manual 1234 none
+
+# Remove the manual override for PID 1234 using the -p flag
+$ adb shell am memory-limiter manual -p 1234 none
+
+# Remove the manual override for UID 10087
+$ adb shell am memory-limiter manual -u 10087 none
 ```
 
-Manual limits may be applied to system processes and user processes.  However,
+Manual limits may be applied to system processes, user processes, or UIDs.  However,
 the manual limits may not exceed system limits, if any.  This command is
 intended for testing the MemoryLimiter feature and not for removing existing
-limits on the target process.
+limits on the target process or UID.
 
-Manual overrides are sticky until removed.  Manual limits for a process may not
-exceed the system limits for that process.  In general, this means that the
+Manual overrides are sticky until removed.  Manual limits for a process or UID may not
+exceed the system limits for that target.  In general, this means that the
 "max" option can only be applied to system processes.
 
 Note: for backward-compatibility, a limit that is less than 20 bytes is assumed

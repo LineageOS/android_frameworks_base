@@ -82,6 +82,15 @@ class AgentIconRepositoryTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun agentIconSetting_notSet_repositorySettingValueTrue() =
+        kosmos.runTest {
+            agentIconRepository.start()
+
+            assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun agentIconSetting_enabled_repositorySettingValueTrue() =
         kosmos.runTest {
             enableAgentIconSetting()

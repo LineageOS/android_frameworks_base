@@ -626,8 +626,8 @@ class DesktopRepository(
     ) {
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
-            "(%d): addTaskToDesk for displayId=%d, deskId=%d, taskId=%d, isVisible=%b, "
-                + "taskBounds=%s",
+            "(%d): addTaskToDesk for displayId=%d, deskId=%d, taskId=%d, isVisible=%b, " +
+                "taskBounds=%s",
             userId,
             displayId,
             deskId,
@@ -1018,8 +1018,8 @@ class DesktopRepository(
         check(displayId != INVALID_DISPLAY) { "Display must be valid" }
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
-            "(%d): updateTaskInDesk taskId=%d, deskId=%d, displayId=%d, isVisible=%b, "
-                + "taskBounds=%s",
+            "(%d): updateTaskInDesk taskId=%d, deskId=%d, displayId=%d, isVisible=%b, " +
+                "taskBounds=%s",
             userId,
             taskId,
             deskId,
@@ -1646,7 +1646,7 @@ class DesktopRepository(
                         WM_SHELL_DESKTOP_MODE,
                         "(%d): An exception occurred while updating the persistent repository \n%s",
                         userId,
-                        exception.stackTrace,
+                        exception.stackTraceToString(),
                     )
                 } finally {
                     Trace.endSection()

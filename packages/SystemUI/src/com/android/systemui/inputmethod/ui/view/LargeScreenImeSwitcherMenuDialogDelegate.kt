@@ -157,8 +157,6 @@ constructor(
         return false
     }
 
-    override fun shouldDismissOnShadeCollapse(dialog: SystemUIDialog): Boolean = false
-
     @MainThread
     override fun show() {
         Assert.isMainThread()

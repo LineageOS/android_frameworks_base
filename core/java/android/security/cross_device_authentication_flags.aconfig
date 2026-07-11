@@ -48,3 +48,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_cross_device_unlock"
+    namespace: "cross_device_authentication"
+    description: "Enable Cross Device Unlock feature."
+    bug: "521418695"
+}

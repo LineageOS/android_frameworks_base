@@ -102,8 +102,7 @@ class DragDropTest {
     @get:Rule val testName = TestName()
     @get:Rule
     val virtualDisplayActivity = VirtualDisplayActivityScenario.Rule<DragDropActivity>(testName)
-    @get:Rule
-    val uinputRule = UinputDeviceRule()
+    @get:Rule val uinputRule = UinputDeviceRule()
 
     /** A View.OnDragListener that stores received DragEvents in a BlockingQueue. */
     class BlockingDragEventListener(private val name: String) : View.OnDragListener {
@@ -133,9 +132,11 @@ class DragDropTest {
                 // The X and Y coordinates are only valid for {@link DragEvent#ACTION_DRAG_STARTED},
                 // {@link DragEvent#ACTION_DRAG_LOCATION}, and {@link DragEvent#ACTION_DROP}
                 // according to the {@link DragEvent} API.
-                if (expectedAction == ACTION_DRAG_STARTED ||
-                    expectedAction == ACTION_DRAG_LOCATION ||
-                    expectedAction == ACTION_DROP) {
+                if (
+                    expectedAction == ACTION_DRAG_STARTED ||
+                        expectedAction == ACTION_DRAG_LOCATION ||
+                        expectedAction == ACTION_DROP
+                ) {
                     assertWithMessage("DragEvent X coordinate mismatch")
                         .that(event.x)
                         .isWithin(tolerance)
@@ -210,142 +211,134 @@ class DragDropTest {
         val mouse = uinputRule.createDevice { UinputAbsoluteMouse(instrumentation, display) }
         uinputRule.register(displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId))
 
-                        val draggableView = activity.findViewById<View>(R.id.draggable_view)
-                        val draggableCenter = getCoords(R.id.draggable_view)
-                        val dropTargetCenter = getCoords(R.id.drop_target_view)
-                        val dropTargetOrigin = getViewLocationOnScreen(R.id.drop_target_view)
+        val draggableView = activity.findViewById<View>(R.id.draggable_view)
+        val draggableCenter = getCoords(R.id.draggable_view)
+        val dropTargetCenter = getCoords(R.id.drop_target_view)
+        val dropTargetOrigin = getViewLocationOnScreen(R.id.drop_target_view)
 
-                        // IMPORTANT: To ensure UinputAbsoluteMouse is treated as a mouse rather
-                        // than a trackpad, we MUST explicitly inject BTN_TOOL_MOUSE. Otherwise,
-                        // the absolute coordinates will be lost and converted into relative ones.
-                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, true)
-                        mouse.sendDown(MT_SLOT, draggableCenter)
-                        mouse.sync()
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
+        // IMPORTANT: To ensure UinputAbsoluteMouse is treated as a mouse rather
+        // than a trackpad, we MUST explicitly inject BTN_TOOL_MOUSE. Otherwise,
+        // the absolute coordinates will be lost and converted into relative ones.
+        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, true)
+        mouse.sendDown(MT_SLOT, draggableCenter)
+        mouse.sync()
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
 
-                        pressKeys(initialMetaState, keyboard)
+        pressKeys(initialMetaState, keyboard)
 
-                        mouse.sendBtn(BTN_LEFT, isDown = true)
-                        mouse.sync()
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_DOWN))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_BUTTON_PRESS))
+        mouse.sendBtn(BTN_LEFT, isDown = true)
+        mouse.sync()
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_DOWN))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_BUTTON_PRESS))
 
-                        startDrag(draggableView)
+        startDrag(draggableView)
 
-                        // After startDragAndDrop is called, the Window Manager creates a new,
-                        // invisible "drag window" to handle the ongoing gesture. The touch pointer
-                        // stream is transferred to this new window, and the original window
-                        // (where the drag originated) receives an ACTION_CANCEL MotionEvent to
-                        // indicate it will no longer receive events for this pointer.
-                        // Subsequent pointer movements generate DragEvents (e.g.,
-                        // ACTION_DRAG_STARTED, ACTION_DRAG_LOCATION, ACTION_DROP), which are
-                        // dispatched to the relevant OnDragListeners rather than being sent as
-                        // MotionEvents to the original window's dispatchTouchEvent.
-                        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_CANCEL))
+        // After startDragAndDrop is called, the Window Manager creates a new,
+        // invisible "drag window" to handle the ongoing gesture. The touch pointer
+        // stream is transferred to this new window, and the original window
+        // (where the drag originated) receives an ACTION_CANCEL MotionEvent to
+        // indicate it will no longer receive events for this pointer.
+        // Subsequent pointer movements generate DragEvents (e.g.,
+        // ACTION_DRAG_STARTED, ACTION_DRAG_LOCATION, ACTION_DROP), which are
+        // dispatched to the relevant OnDragListeners rather than being sent as
+        // MotionEvents to the original window's dispatchTouchEvent.
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_CANCEL))
 
-                        val startXInDraggable = draggableView.width.toFloat() / 2
-                        val startYInDraggable = draggableView.height.toFloat() / 2
-                        val startXInTarget = draggableCenter.x.toFloat() - dropTargetOrigin.x
-                        val startYInTarget = draggableCenter.y.toFloat() - dropTargetOrigin.y
+        val startXInDraggable = draggableView.width.toFloat() / 2
+        val startYInDraggable = draggableView.height.toFloat() / 2
+        val startXInTarget = draggableCenter.x.toFloat() - dropTargetOrigin.x
+        val startYInTarget = draggableCenter.y.toFloat() - dropTargetOrigin.y
 
-                        // Both views get DRAG_STARTED
-                        draggableListener.assertDragEvent(
-                            ACTION_DRAG_STARTED,
-                            startXInDraggable,
-                            startYInDraggable,
-                            expectedResult = false,
-                            source,
-                            initialMetaState,
-                        )
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_STARTED,
-                            startXInTarget,
-                            startYInTarget,
-                            expectedResult = false,
-                            source,
-                            initialMetaState,
-                        )
+        // Both views get DRAG_STARTED
+        draggableListener.assertDragEvent(
+            ACTION_DRAG_STARTED,
+            startXInDraggable,
+            startYInDraggable,
+            expectedResult = false,
+            source,
+            initialMetaState,
+        )
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_STARTED,
+            startXInTarget,
+            startYInTarget,
+            expectedResult = false,
+            source,
+            initialMetaState,
+        )
 
-                        releaseKeys(initialMetaState, keyboard)
-                        pressKeys(moveMetaState, keyboard)
+        releaseKeys(initialMetaState, keyboard)
+        pressKeys(moveMetaState, keyboard)
 
-                        mouse.sendMove(MT_SLOT, dropTargetCenter)
-                        mouse.sync()
+        mouse.sendMove(MT_SLOT, dropTargetCenter)
+        mouse.sync()
 
-                        val expectedX = dropTargetCenter.x.toFloat() - dropTargetOrigin.x
-                        val expectedY = dropTargetCenter.y.toFloat() - dropTargetOrigin.y
+        val expectedX = dropTargetCenter.x.toFloat() - dropTargetOrigin.x
+        val expectedY = dropTargetCenter.y.toFloat() - dropTargetOrigin.y
 
-                        // Check for ENTERED and LOCATION drag actions
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_ENTERED,
-                            expectedX = 0f,
-                            expectedY = 0f,
-                            expectedResult = false,
-                            source,
-                            moveMetaState,
-                        )
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_LOCATION,
-                            expectedX,
-                            expectedY,
-                            expectedResult = false,
-                            source,
-                            moveMetaState,
-                        )
+        // Check for ENTERED and LOCATION drag actions
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_ENTERED,
+            expectedX = 0f,
+            expectedY = 0f,
+            expectedResult = false,
+            source,
+            moveMetaState,
+        )
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_LOCATION,
+            expectedX,
+            expectedY,
+            expectedResult = false,
+            source,
+            moveMetaState,
+        )
 
-                        mouse.sendBtn(BTN_LEFT, isDown = false)
-                        mouse.sync()
+        mouse.sendBtn(BTN_LEFT, isDown = false)
+        mouse.sync()
 
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
 
-                        releaseKeys(moveMetaState, keyboard)
+        releaseKeys(moveMetaState, keyboard)
 
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DROP,
-                            expectedX,
-                            expectedY,
-                            expectedResult = false,
-                            source,
-                            moveMetaState,
-                        )
+        dropTargetListener.assertDragEvent(
+            ACTION_DROP,
+            expectedX,
+            expectedY,
+            expectedResult = false,
+            source,
+            moveMetaState,
+        )
 
-                        draggableListener.assertDragEvent(
-                            ACTION_DRAG_ENDED,
-                            expectedX = 0f,
-                            expectedY = 0f,
-                            expectedResult = true,
-                            source,
-                            moveMetaState,
-                        )
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_ENDED,
-                            expectedX = 0f,
-                            expectedY = 0f,
-                            expectedResult = true,
-                            source,
-                            moveMetaState,
-                        )
+        draggableListener.assertDragEvent(
+            ACTION_DRAG_ENDED,
+            expectedX = 0f,
+            expectedY = 0f,
+            expectedResult = true,
+            source,
+            moveMetaState,
+        )
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_ENDED,
+            expectedX = 0f,
+            expectedY = 0f,
+            expectedResult = true,
+            source,
+            moveMetaState,
+        )
 
-                        draggableListener.assertNoMoreEvents()
-                        dropTargetListener.assertNoMoreEvents()
+        draggableListener.assertNoMoreEvents()
+        dropTargetListener.assertNoMoreEvents()
 
-                        mouse.sendUp(MT_SLOT)
-                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, false)
-                        mouse.sync()
-                        // Consume the final HOVER_EXIT event triggered by the removal of the
-                        // mouse pointer
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
+        mouse.sendUp(MT_SLOT)
+        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, false)
+        mouse.sync()
+        // Consume the final HOVER_EXIT event triggered by the removal of the
+        // mouse pointer
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
     }
 
     @Test
@@ -362,139 +355,130 @@ class DragDropTest {
         val mouse = uinputRule.createDevice { UinputAbsoluteMouse(instrumentation, display) }
         uinputRule.register(displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId))
 
-                        val draggableView = activity.findViewById<View>(R.id.draggable_view)
-                        val draggableCenter = getCoords(R.id.draggable_view)
-                        val dropTargetCenter = getCoords(R.id.drop_target_view)
-                        val dropTargetOrigin = getViewLocationOnScreen(R.id.drop_target_view)
+        val draggableView = activity.findViewById<View>(R.id.draggable_view)
+        val draggableCenter = getCoords(R.id.draggable_view)
+        val dropTargetCenter = getCoords(R.id.drop_target_view)
+        val dropTargetOrigin = getViewLocationOnScreen(R.id.drop_target_view)
 
-                        // IMPORTANT: To ensure UinputAbsoluteMouse is treated as a mouse rather
-                        // than a trackpad, we MUST explicitly inject BTN_TOOL_MOUSE. Otherwise,
-                        // the absolute coordinates will be lost and converted into relative ones.
-                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, true)
-                        mouse.sendDown(MT_SLOT, draggableCenter)
-                        mouse.sync()
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
+        // IMPORTANT: To ensure UinputAbsoluteMouse is treated as a mouse rather
+        // than a trackpad, we MUST explicitly inject BTN_TOOL_MOUSE. Otherwise,
+        // the absolute coordinates will be lost and converted into relative ones.
+        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, true)
+        mouse.sendDown(MT_SLOT, draggableCenter)
+        mouse.sync()
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
 
-                        pressKeys(initialMetaState, keyboard)
+        pressKeys(initialMetaState, keyboard)
 
-                        mouse.sendBtn(BTN_LEFT, isDown = true)
-                        mouse.sync()
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_DOWN))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_BUTTON_PRESS))
+        mouse.sendBtn(BTN_LEFT, isDown = true)
+        mouse.sync()
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_DOWN))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_BUTTON_PRESS))
 
-                        startDrag(draggableView)
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_CANCEL))
+        startDrag(draggableView)
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_CANCEL))
 
-                        val startXInDraggable = draggableView.width.toFloat() / 2
-                        val startYInDraggable = draggableView.height.toFloat() / 2
-                        val startXInTarget = draggableCenter.x.toFloat() - dropTargetOrigin.x
-                        val startYInTarget = draggableCenter.y.toFloat() - dropTargetOrigin.y
+        val startXInDraggable = draggableView.width.toFloat() / 2
+        val startYInDraggable = draggableView.height.toFloat() / 2
+        val startXInTarget = draggableCenter.x.toFloat() - dropTargetOrigin.x
+        val startYInTarget = draggableCenter.y.toFloat() - dropTargetOrigin.y
 
-                        // Both views get DRAG_STARTED
-                        draggableListener.assertDragEvent(
-                            ACTION_DRAG_STARTED,
-                            startXInDraggable,
-                            startYInDraggable,
-                            expectedResult = false,
-                            source,
-                            initialMetaState,
-                        )
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_STARTED,
-                            startXInTarget,
-                            startYInTarget,
-                            expectedResult = false,
-                            source,
-                            initialMetaState,
-                        )
+        // Both views get DRAG_STARTED
+        draggableListener.assertDragEvent(
+            ACTION_DRAG_STARTED,
+            startXInDraggable,
+            startYInDraggable,
+            expectedResult = false,
+            source,
+            initialMetaState,
+        )
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_STARTED,
+            startXInTarget,
+            startYInTarget,
+            expectedResult = false,
+            source,
+            initialMetaState,
+        )
 
-                        releaseKeys(initialMetaState, keyboard)
-                        pressKeys(moveMetaState, keyboard)
+        releaseKeys(initialMetaState, keyboard)
+        pressKeys(moveMetaState, keyboard)
 
-                        mouse.sendMove(MT_SLOT, dropTargetCenter)
-                        mouse.sync()
+        mouse.sendMove(MT_SLOT, dropTargetCenter)
+        mouse.sync()
 
-                        val expectedX = dropTargetCenter.x.toFloat() - dropTargetOrigin.x
-                        val expectedY = dropTargetCenter.y.toFloat() - dropTargetOrigin.y
+        val expectedX = dropTargetCenter.x.toFloat() - dropTargetOrigin.x
+        val expectedY = dropTargetCenter.y.toFloat() - dropTargetOrigin.y
 
-                        // Check for ENTERED and LOCATION drag actions
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_ENTERED,
-                            expectedX = 0f,
-                            expectedY = 0f,
-                            expectedResult = false,
-                            source,
-                            moveMetaState,
-                        )
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_LOCATION,
-                            expectedX,
-                            expectedY,
-                            expectedResult = false,
-                            source,
-                            moveMetaState,
-                        )
+        // Check for ENTERED and LOCATION drag actions
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_ENTERED,
+            expectedX = 0f,
+            expectedY = 0f,
+            expectedResult = false,
+            source,
+            moveMetaState,
+        )
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_LOCATION,
+            expectedX,
+            expectedY,
+            expectedResult = false,
+            source,
+            moveMetaState,
+        )
 
-                        cancelDrag(draggableView)
+        cancelDrag(draggableView)
 
-                        // Passing 0 for X/Y here because assertDragEvent ignores coordinates
-                        // for ACTION_DRAG_ENDED. Per the DragEvent API, coordinates are only
-                        // valid/defined for drag actions STARTED, LOCATION and DROP.
-                        val cancelX = 0f
-                        val cancelY = 0f
+        // Passing 0 for X/Y here because assertDragEvent ignores coordinates
+        // for ACTION_DRAG_ENDED. Per the DragEvent API, coordinates are only
+        // valid/defined for drag actions STARTED, LOCATION and DROP.
+        val cancelX = 0f
+        val cancelY = 0f
 
-                        // Usually for a drag and drop cancellation, we would expect to receive the
-                        // moveMetaState. However, because we are canceling the drag
-                        // programmatically via View.cancelDragAndDrop(), this call bypasses the
-                        // InputDispatcher and therefore does not update the final meta state.
-                        // TODO(b/498965998): Expect moveMetaState once the bug is fixed
-                        draggableListener.assertDragEvent(
-                            ACTION_DRAG_ENDED,
-                            cancelX,
-                            cancelY,
-                            expectedResult = false,
-                            source,
-                            initialMetaState,
-                        )
-                        dropTargetListener.assertDragEvent(
-                            ACTION_DRAG_ENDED,
-                            cancelX,
-                            cancelY,
-                            expectedResult = false,
-                            source,
-                            initialMetaState,
-                        )
+        // Usually for a drag and drop cancellation, we would expect to receive the
+        // moveMetaState. However, because we are canceling the drag
+        // programmatically via View.cancelDragAndDrop(), this call bypasses the
+        // InputDispatcher and therefore does not update the final meta state.
+        // TODO(b/498965998): Expect moveMetaState once the bug is fixed
+        draggableListener.assertDragEvent(
+            ACTION_DRAG_ENDED,
+            cancelX,
+            cancelY,
+            expectedResult = false,
+            source,
+            initialMetaState,
+        )
+        dropTargetListener.assertDragEvent(
+            ACTION_DRAG_ENDED,
+            cancelX,
+            cancelY,
+            expectedResult = false,
+            source,
+            initialMetaState,
+        )
 
-                        draggableListener.assertNoMoreEvents()
-                        dropTargetListener.assertNoMoreEvents()
+        draggableListener.assertNoMoreEvents()
+        dropTargetListener.assertNoMoreEvents()
 
-                        // Release the mouse button while the display association is still active
-                        mouse.sendBtn(BTN_LEFT, isDown = false)
-                        mouse.sync()
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
+        // Release the mouse button while the display association is still active
+        mouse.sendBtn(BTN_LEFT, isDown = false)
+        mouse.sync()
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_ENTER))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_MOVE))
 
-                        mouse.sendUp(MT_SLOT)
-                        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, false)
-                        mouse.sync()
+        mouse.sendUp(MT_SLOT)
+        mouse.sendBtn(EvdevInputEventCodes.BTN_TOOL_MOUSE, false)
+        mouse.sync()
 
-                        verifier.assertReceivedMotion(
-                            withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
+        verifier.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_HOVER_EXIT))
 
-                        // Clean up: Release any held modifier keys to avoid the possibility of
-                        // phantom ACTION_UP events generated by the InputDispatcher when the device
-                        // is closed.
-                        releaseKeys(moveMetaState, keyboard)
+        // Clean up: Release any held modifier keys to avoid the possibility of
+        // phantom ACTION_UP events generated by the InputDispatcher when the device
+        // is closed.
+        releaseKeys(moveMetaState, keyboard)
     }
 
     private fun pressKeys(metaState: Int, keyboard: UinputKeyboard) {
@@ -521,14 +505,16 @@ class DragDropTest {
 
     private fun startDrag(draggableView: View) {
         instrumentation.runOnMainSync {
-            assertWithMessage("Couldn't start drag").that(
-                draggableView.startDragAndDrop(
-                    sClipData,
-                    View.DragShadowBuilder(draggableView),
-                    sLocalState,
-                    0,
+            assertWithMessage("Couldn't start drag")
+                .that(
+                    draggableView.startDragAndDrop(
+                        sClipData,
+                        View.DragShadowBuilder(draggableView),
+                        sLocalState,
+                        0,
+                    )
                 )
-            ).isTrue()
+                .isTrue()
         }
     }
 

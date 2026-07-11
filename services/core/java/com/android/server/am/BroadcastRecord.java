@@ -147,6 +147,7 @@ final class BroadcastRecord extends Binder {
     int nextReceiver;       // next receiver to be executed.
     int state;
     int anrCount;           // has this broadcast record hit any ANRs?
+    volatile int mOriginationAnrId;  // Id used internally track the latest ANR for this record.
     int manifestCount;      // number of manifest receivers dispatched.
     int manifestSkipCount;  // number of manifest receivers skipped.
     int terminalCount;      // number of receivers in terminal state.
@@ -730,6 +731,9 @@ final class BroadcastRecord extends Binder {
                     return false;
                 }
             } else if (receiver instanceof ResolveInfo info) {
+                // For manifest receivers, we must verify both the user ID and the process name.
+                // Since different users can run processes with the same name, checking the user ID
+                // ensures we don't incorrectly classify a cross-user broadcast as a self-broadcast.
                 if (UserHandle.getUserId(info.activityInfo.getUid()) != callerApp.userId) {
                     return false;
                 }

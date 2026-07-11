@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.am;
+package com.android.server.wm;
 
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
@@ -27,6 +27,8 @@ import android.util.MutableLong;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 import android.util.proto.ProtoUtils;
+
+import com.android.server.am.AppTimeTrackerProto;
 
 import java.io.PrintWriter;
 
@@ -47,6 +49,7 @@ public class AppTimeTracker {
         mReceiver = receiver;
     }
 
+    /** Starts tracking time for the given package. */
     public void start(String packageName) {
         long now = SystemClock.elapsedRealtime();
         if (mStartedTime == 0) {
@@ -67,6 +70,7 @@ public class AppTimeTracker {
         }
     }
 
+    /** Stops tracking time for the currently active package. */
     public void stop() {
         if (mStartedTime != 0) {
             long elapsedTime = SystemClock.elapsedRealtime() - mStartedTime;
@@ -79,12 +83,13 @@ public class AppTimeTracker {
         }
     }
 
+    /** Delivers the accumulated usage time report via the pending intent receiver. */
     public void deliverResult(Context context) {
         stop();
         Bundle extras = new Bundle();
         extras.putLong(ActivityOptions.EXTRA_USAGE_TIME_REPORT, mTotalTime);
         Bundle pkgs = new Bundle();
-        for (int i=mPackageTimes.size()-1; i>=0; i--) {
+        for (int i = mPackageTimes.size() - 1; i >= 0; i--) {
             pkgs.putLong(mPackageTimes.keyAt(i), mPackageTimes.valueAt(i).value);
         }
         extras.putBundle(ActivityOptions.EXTRA_USAGE_TIME_REPORT_PACKAGES, pkgs);
@@ -106,6 +111,7 @@ public class AppTimeTracker {
         }
     }
 
+    /** Dumps the tracker state with a header to the given writer. */
     public void dumpWithHeader(PrintWriter pw, String prefix, boolean details) {
         pw.print(prefix); pw.print("AppTimeTracker #");
         pw.print(Integer.toHexString(System.identityHashCode(this)));
@@ -113,6 +119,7 @@ public class AppTimeTracker {
         dump(pw, prefix + "  ", details);
     }
 
+    /** Dumps the tracker state to the given writer. */
     public void dump(PrintWriter pw, String prefix, boolean details) {
         pw.print(prefix); pw.print("mReceiver="); pw.println(mReceiver);
         pw.print(prefix); pw.print("mTotalTime=");
@@ -132,14 +139,16 @@ public class AppTimeTracker {
         }
     }
 
+    /** Dumps the tracker state to proto. */
     public void dumpDebug(ProtoOutputStream proto, long fieldId, boolean details) {
         final long token = proto.start(fieldId);
         proto.write(AppTimeTrackerProto.RECEIVER, mReceiver.toString());
         proto.write(AppTimeTrackerProto.TOTAL_DURATION_MS, mTotalTime);
-        for (int i=0; i<mPackageTimes.size(); i++) {
+        for (int i = 0; i < mPackageTimes.size(); i++) {
             final long ptoken = proto.start(AppTimeTrackerProto.PACKAGE_TIMES);
             proto.write(AppTimeTrackerProto.PackageTime.PACKAGE, mPackageTimes.keyAt(i));
-            proto.write(AppTimeTrackerProto.PackageTime.DURATION_MS, mPackageTimes.valueAt(i).value);
+            proto.write(AppTimeTrackerProto.PackageTime.DURATION_MS,
+                    mPackageTimes.valueAt(i).value);
             proto.end(ptoken);
         }
         if (details && mStartedTime != 0) {

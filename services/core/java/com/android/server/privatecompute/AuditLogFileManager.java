@@ -17,9 +17,11 @@
 package com.android.server.privatecompute;
 
 import android.util.Log;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.privatecompute.AuditModeContext.Injector;
+
 import java.io.File;
 
 /**
@@ -29,7 +31,7 @@ import java.io.File;
  * make sure we don't have more than {@link Injector#auditModeMaxLogFiles} files. This class is
  * thread-safe.
  */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 class AuditLogFileManager {
     private static final String TAG = "PccSandboxManagerServiceAuditMode.AuditLogWriter";
 

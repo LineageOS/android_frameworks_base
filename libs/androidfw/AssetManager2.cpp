@@ -339,14 +339,7 @@ void AssetManager2::DumpToLog() const {
 
   for (const auto& package_group : package_groups_) {
     list = "";
-    for (size_t i = 0; i < package_group.packages_.size(); i++) {
-      const ConfiguredPackage& package = package_group.packages_[i];
-      const ApkAssetsCookie cookie = package_group.cookies_[i];
-      const auto& assets = GetApkAssets(cookie);
-      if (UNLIKELY(!assets)) {
-        base::StringAppendF(&list, "(EXPIRED PACKAGE), ");
-        continue;
-      }
+    for (const auto& package : package_group.packages_) {
       const LoadedPackage* loaded_package = package.loaded_package_;
       base::StringAppendF(&list, "%s(%02x%s), ", loaded_package->GetPackageName().c_str(),
                           loaded_package->GetPackageId(),
@@ -358,13 +351,9 @@ void AssetManager2::DumpToLog() const {
 
     list.clear();
     for (const auto& overlay : package_group.overlays_) {
-      const auto& overlay_assets = GetApkAssets(overlay.cookie);
-      const char* debug_name = overlay_assets
-          ? overlay_assets->GetDebugName().c_str()
-          : "(EXPIRED PACKAGE)";
       base::StringAppendF(&list, "   [%d](%s) -> %s\n", overlay.cookie,
                           overlay.enabled ? "enabled" : "disabled",
-                          debug_name);
+                          GetApkAssets(overlay.cookie)->GetDebugName().c_str());
     }
     LOG(INFO) << base::StringPrintf("  overlays (%d):\n%s", int(package_group.overlays_.size()),
                                     list.c_str());
@@ -413,7 +402,6 @@ std::shared_ptr<const DynamicRefTable> AssetManager2::GetDynamicRefTableForCooki
 
 const std::unordered_map<std::string, std::string>*
   AssetManager2::GetOverlayableMapForPackage(uint32_t package_id) const {
-  auto op = StartOperation();
   if (package_id >= package_ids_.size()) {
     return nullptr;
   }
@@ -425,12 +413,6 @@ const std::unordered_map<std::string, std::string>*
 
   const PackageGroup& package_group = package_groups_[idx];
   if (package_group.packages_.empty()) {
-    return nullptr;
-  }
-
-  const ApkAssetsCookie cookie = package_group.cookies_[0];
-  const auto& assets = GetApkAssets(cookie);
-  if (UNLIKELY(!assets)) {
     return nullptr;
   }
 
@@ -475,14 +457,7 @@ bool AssetManager2::GetOverlayablesToString(android::StringPiece package_name,
   }
 
   std::string output;
-  const auto& package_group = package_groups_[idx];
-  for (size_t i = 0; i < package_group.packages_.size(); i++) {
-    const ConfiguredPackage& package = package_group.packages_[i];
-    const ApkAssetsCookie cookie = package_group.cookies_[i];
-    const auto& assets = GetApkAssets(cookie);
-    if (UNLIKELY(!assets)) {
-      continue;
-    }
+  for (const ConfiguredPackage& package : package_groups_[idx].packages_) {
     const LoadedPackage* loaded_package = package.loaded_package_;
     for (auto it = loaded_package->begin(); it != loaded_package->end(); it++) {
       const OverlayableInfo* info = loaded_package->GetOverlayableInfo(*it);
@@ -554,15 +529,9 @@ void AssetManager2::SetOverlayConstraints(int32_t display_id, int32_t device_id)
     changed = true;
   }
   if (changed) {
-    auto op = StartOperation();
     // Enable/disable overlays based on current constraints
     for (PackageGroup& group : package_groups_) {
       for (auto &overlay: group.overlays_) {
-        const auto& overlay_assets = GetApkAssets(overlay.cookie);
-        if (UNLIKELY(!overlay_assets)) {
-          overlay.enabled = false;
-          continue;
-        }
         overlay.enabled = IsAnyOverlayConstraintSatisfied(
                 overlay.overlay_res_maps_.GetConstraints());
       }
@@ -572,17 +541,10 @@ void AssetManager2::SetOverlayConstraints(int32_t display_id, int32_t device_id)
 }
 
 AssetManager2::AssetsSet AssetManager2::GetNonSystemOverlays() const {
-  auto op = StartOperation();
   AssetManager2::AssetsSet non_system_overlays;
   for (const PackageGroup& package_group : package_groups_) {
     bool found_system_package = false;
-    for (size_t i = 0; i < package_group.packages_.size(); i++) {
-      const ConfiguredPackage& package = package_group.packages_[i];
-      const ApkAssetsCookie cookie = package_group.cookies_[i];
-      const auto& assets = GetApkAssets(cookie);
-      if (UNLIKELY(!assets)) {
-        continue;
-      }
+    for (const ConfiguredPackage& package : package_group.packages_) {
       if (package.loaded_package_->IsSystem()) {
         found_system_package = true;
         break;
@@ -590,6 +552,7 @@ AssetManager2::AssetsSet AssetManager2::GetNonSystemOverlays() const {
     }
 
     if (!found_system_package && !package_group.overlays_.empty()) {
+      auto op = StartOperation();
       // Return all overlays, including the disabled ones as this is used for static info
       // collection only.
       for (const ConfiguredOverlay& overlay : package_group.overlays_) {
@@ -614,10 +577,7 @@ bool AssetManager2::IsSystemPackage(const ConfiguredPackage& package, ApkAssetsC
       return true;  // No non-system overlays: all overlay packages are system-only.
     }
     const auto& apk_assets = GetApkAssets(cookie);
-    if (UNLIKELY(!apk_assets)) {
-      return false;
-    }
-    if (!non_system_overlays.contains(apk_assets)) {
+    if (apk_assets && !non_system_overlays.contains(apk_assets)) {
       return true;
     }
   }
@@ -636,13 +596,8 @@ base::expected<std::set<ResTable_config>, IOError> AssetManager2::GetResourceCon
   for (const PackageGroup& package_group : package_groups_) {
     for (size_t i = 0; i < package_group.packages_.size(); i++) {
       const ConfiguredPackage& package = package_group.packages_[i];
-      const ApkAssetsCookie cookie = package_group.cookies_[i];
-      const auto& assets = GetApkAssets(cookie);
-      if (UNLIKELY(!assets)) {
-        continue;
-      }
       if (exclude_system &&
-          IsSystemPackage(package, cookie, non_system_overlays)) {
+          IsSystemPackage(package, package_group.cookies_[i], non_system_overlays)) {
         continue;
       }
       auto result = package.loaded_package_->CollectConfigurations(exclude_mipmap, &configurations);
@@ -666,13 +621,8 @@ LoadedPackage::Locales AssetManager2::GetResourceLocales(
   for (const PackageGroup& package_group : package_groups_) {
     for (size_t i = 0; i < package_group.packages_.size(); i++) {
       const ConfiguredPackage& package = package_group.packages_[i];
-      const ApkAssetsCookie cookie = package_group.cookies_[i];
-      const auto& assets = GetApkAssets(cookie);
-      if (UNLIKELY(!assets)) {
-        continue;
-      }
       if (exclude_system &&
-          IsSystemPackage(package, cookie, non_system_overlays)) {
+          IsSystemPackage(package, package_group.cookies_[i], non_system_overlays)) {
         continue;
       }
       package.loaded_package_->CollectLocales(merge_equivalent_languages, &locales);
@@ -827,10 +777,6 @@ base::expected<FindEntryResult, NullOrIOError> AssetManager2::FindEntry(
       }
       if (!assets->IsLoader()) {
         for (const auto& id_map : package_group.overlays_) {
-          const auto& overlay_assets = GetApkAssets(id_map.cookie);
-          if (UNLIKELY(!overlay_assets)) {
-            continue;
-          }
           auto overlay_entry = id_map.enabled ?
                   id_map.overlay_res_maps_.Lookup(resid) : IdmapResMap::Result();
           if (!overlay_entry) {
@@ -860,7 +806,7 @@ base::expected<FindEntryResult, NullOrIOError> AssetManager2::FindEntry(
             if (UNLIKELY(logging_enabled)) {
               last_resolution_.steps.push_back(Resolution::Step{
                   Resolution::Step::Type::OVERLAID_INLINE, result->cookie, String8()});
-              if (auto path = overlay_assets->GetPath()) {
+              if (auto path = assets->GetPath()) {
                 const std::string overlay_path = path->data();
                 if (IsFabricatedOverlay(overlay_path)) {
                   // FRRO don't have package name so we use the creating package here.
@@ -980,12 +926,8 @@ base::expected<FindEntryResult, NullOrIOError> AssetManager2::FindEntryInternal(
   const size_t package_count = package_group.packages_.size();
   for (size_t pi = 0; pi < package_count; pi++) {
     const ConfiguredPackage& loaded_package_impl = package_group.packages_[pi];
-    const ApkAssetsCookie cookie = package_group.cookies_[pi];
-    const auto& assets = GetApkAssets(cookie);
-    if (UNLIKELY(!assets)) {
-      continue;
-    }
     const LoadedPackage* loaded_package = loaded_package_impl.loaded_package_;
+    const ApkAssetsCookie cookie = package_group.cookies_[pi];
 
     // If the type IDs are offset in this package, we need to take that into account when searching
     // for a type.
@@ -1187,7 +1129,6 @@ std::string AssetManager2::GetLastResourceResolution() const {
 
 base::expected<uint32_t, NullOrIOError> AssetManager2::GetParentThemeResourceId(uint32_t resid)
 const {
-  auto op = StartOperation();
   auto entry = FindEntry(resid, 0u /* density_override */,
                          false /* stop_at_first_match */,
                          false /* ignore_configuration */);
@@ -1209,7 +1150,6 @@ const {
 
 base::expected<AssetManager2::ResourceName, NullOrIOError> AssetManager2::GetResourceName(
     uint32_t resid) const {
-  auto op = StartOperation();
   auto result = FindEntry(resid, 0u /* density_override */, true /* stop_at_first_match */,
                           true /* ignore_configuration */);
   if (!result.has_value()) {
@@ -1233,7 +1173,6 @@ base::expected<uint32_t, NullOrIOError> AssetManager2::GetResourceTypeSpecFlags(
 
 base::expected<AssetManager2::SelectedValue, NullOrIOError> AssetManager2::GetResource(
     uint32_t resid, bool may_be_bag, uint16_t density_override) const {
-  auto op = StartOperation();
   auto result = FindEntry(resid, density_override, false /* stop_at_first_match */,
                           false /* ignore_configuration */);
   if (!result.has_value()) {
@@ -1262,7 +1201,6 @@ base::expected<AssetManager2::SelectedValue, NullOrIOError> AssetManager2::GetRe
 
 base::expected<std::monostate, NullOrIOError> AssetManager2::ResolveReference(
     AssetManager2::SelectedValue& value, bool cache_value) const {
-  auto op = StartOperation();
   if (value.type != Res_value::TYPE_REFERENCE || value.data == 0U) {
     // Not a reference. Nothing to do.
     return {};
@@ -1356,7 +1294,6 @@ base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(uint32_t
 
 base::expected<const ResolvedBag*, NullOrIOError> AssetManager2::GetBag(
     uint32_t resid, std::vector<uint32_t>& child_resids) const {
-  auto op = StartOperation();
   if (auto cached_iter = cached_bags_.find(resid); cached_iter != cached_bags_.end()) {
     return cached_iter->second.get();
   }
@@ -1606,7 +1543,6 @@ static bool Utf8ToUtf16(StringPiece str, std::u16string* out) {
 base::expected<uint32_t, NullOrIOError> AssetManager2::GetResourceId(
     const std::string& resource_name, const std::string& fallback_type,
     const std::string& fallback_package) const {
-  auto op = StartOperation();
   StringPiece package_name, type, entry;
   if (!ExtractResourceName(resource_name, &package_name, &type, &entry)) {
     return base::unexpected(std::nullopt);
@@ -1636,13 +1572,7 @@ base::expected<uint32_t, NullOrIOError> AssetManager2::GetResourceId(
 
   const StringPiece16 kAttr16 = u"attr";
   for (const PackageGroup& package_group : package_groups_) {
-    for (size_t i = 0; i < package_group.packages_.size(); i++) {
-      const ConfiguredPackage& package_impl = package_group.packages_[i];
-      const ApkAssetsCookie cookie = package_group.cookies_[i];
-      const auto& assets = GetApkAssets(cookie);
-      if (UNLIKELY(!assets)) {
-        continue;
-      }
+    for (const ConfiguredPackage& package_impl : package_group.packages_) {
       const LoadedPackage* package = package_impl.loaded_package_;
       if (package_name != package->GetPackageName()) {
         // All packages in the same group are expected to have the same package name.
@@ -1671,15 +1601,8 @@ base::expected<uint32_t, NullOrIOError> AssetManager2::GetResourceId(
 }
 
 void AssetManager2::RebuildFilterList() {
-  auto op = StartOperation();
   for (PackageGroup& group : package_groups_) {
-    for (size_t i = 0; i < group.packages_.size(); i++) {
-      ConfiguredPackage& package = group.packages_[i];
-      const ApkAssetsCookie cookie = group.cookies_[i];
-      const auto& assets = GetApkAssets(cookie);
-      if (UNLIKELY(!assets)) {
-        continue;
-      }
+    for (ConfiguredPackage& package : group.packages_) {
       package.filtered_configs_.forEachItem([](auto, auto& fcg) { fcg.type_entries.clear(); });
       // Create the filters here.
       package.loaded_package_->ForEachTypeSpec([&](const TypeSpec& type_spec, uint8_t type_id) {
@@ -1761,16 +1684,9 @@ void AssetManager2::InvalidateCaches(uint32_t diff) {
 }
 
 uint8_t AssetManager2::GetAssignedPackageId(const LoadedPackage* package) const {
-  auto op = StartOperation();
   for (auto& package_group : package_groups_) {
-    for (size_t i = 0; i < package_group.packages_.size(); i++) {
-      const ConfiguredPackage& package_impl = package_group.packages_[i];
-      const ApkAssetsCookie cookie = package_group.cookies_[i];
-      const auto& assets = GetApkAssets(cookie);
-      if (UNLIKELY(!assets)) {
-        continue;
-      }
-      if (package_impl.loaded_package_ == package) {
+    for (auto& package2 : package_group.packages_) {
+      if (package2.loaded_package_ == package) {
         return package_group.dynamic_ref_table->mAssignedPackageId;
       }
     }
@@ -1788,16 +1704,7 @@ std::unique_ptr<Theme> AssetManager2::NewTheme() {
 
 void AssetManager2::ForEachPackage(base::function_ref<bool(const std::string&, uint8_t)> func,
                                    package_property_t excluded_property_flags) const {
-  auto op = StartOperation();
   for (const PackageGroup& package_group : package_groups_) {
-    if (package_group.packages_.empty()) {
-      continue;
-    }
-    const ApkAssetsCookie cookie = package_group.cookies_.front();
-    const auto& assets = GetApkAssets(cookie);
-    if (UNLIKELY(!assets)) {
-      continue;
-    }
     const auto loaded_package = package_group.packages_.front().loaded_package_;
     if ((loaded_package->GetPropertyFlags() & excluded_property_flags) == 0U
         && !func(loaded_package->GetPackageName(),

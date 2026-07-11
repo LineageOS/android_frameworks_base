@@ -25,7 +25,6 @@ import android.view.WindowInsetsController
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.compose.animation.scene.DynamicSizeEdgeDetector
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.Flags.FLAG_BACK_BUTTON_ON_BOUNCER_FIX_2
 import com.android.systemui.Flags.FLAG_BLACK_SCREEN_ON_SCENE_CONTAINER_START_FIX
@@ -39,6 +38,7 @@ import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteract
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.currentValue
 import com.android.systemui.kosmos.runCurrent
@@ -86,19 +86,20 @@ class SceneContainerViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-    private lateinit var underTest: SceneContainerViewModel
+    private val Kosmos.underTest: SceneContainerViewModel by
+        Kosmos.Fixture {
+            sceneContainerViewModelFactory.create { motionEventHandler ->
+                this@SceneContainerViewModelTest.motionEventHandler = motionEventHandler
+            }
+        }
 
     private lateinit var activationJob: Job
     private var motionEventHandler: SceneContainerViewModel.MotionEventHandler? = null
 
     @Before
     fun setUp() {
-        underTest =
-            kosmos.sceneContainerViewModelFactory.create { motionEventHandler ->
-                this@SceneContainerViewModelTest.motionEventHandler = motionEventHandler
-            }
         activationJob = Job()
-        underTest.activateIn(kosmos.testScope, activationJob)
+        kosmos.underTest.activateIn(kosmos.testScope, activationJob)
     }
 
     @Test
@@ -229,7 +230,7 @@ class SceneContainerViewModelTest : SysuiTestCase() {
                 }
         }
 
-    private fun sendMotionEventUp() {
+    private fun Kosmos.sendMotionEventUp() {
         val motionEventUp = mock<MotionEvent>()
         whenever(motionEventUp.actionMasked).thenReturn(MotionEvent.ACTION_UP)
         underTest.onMotionEvent(motionEventUp)
@@ -506,46 +507,42 @@ class SceneContainerViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun edgeDetector_singleShade_usesDynamicEdgeDetector() =
+    fun edgeDetector_singleShade_usesFullEdgeDetector() =
         kosmos.runTest {
             enableSingleShade()
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Single)
-            assertThat(underTest.swipeSourceDetector)
-                .isInstanceOf(DynamicSizeEdgeDetector::class.java)
+            assertThat(underTest.useSplitEdgeGestureDetection).isFalse()
         }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun edgeDetector_splitShade_usesDynamicEdgeDetector() =
+    fun edgeDetector_splitShade_usesFullEdgeDetector() =
         kosmos.runTest {
             enableSplitShade()
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Split)
-            assertThat(underTest.swipeSourceDetector)
-                .isInstanceOf(DynamicSizeEdgeDetector::class.java)
+            assertThat(underTest.useSplitEdgeGestureDetection).isFalse()
         }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun edgeDetector_dualShade_narrowScreen_usesSceneContainerSwipeDetector() =
+    fun edgeDetector_dualShade_narrowScreen_usesSplitEdgeDetector() =
         kosmos.runTest {
             enableDualShade(wideLayout = false)
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(underTest.swipeSourceDetector)
-                .isInstanceOf(SceneContainerSwipeDetector::class.java)
+            assertThat(underTest.useSplitEdgeGestureDetection).isTrue()
         }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun edgeDetector_dualShade_wideScreen_usesSceneContainerSwipeDetector() =
+    fun edgeDetector_dualShade_wideScreen_usesSplitEdgeDetector() =
         kosmos.runTest {
             enableDualShade(wideLayout = true)
 
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(underTest.swipeSourceDetector)
-                .isInstanceOf(SceneContainerSwipeDetector::class.java)
+            assertThat(underTest.useSplitEdgeGestureDetection).isTrue()
         }
 
     @Test

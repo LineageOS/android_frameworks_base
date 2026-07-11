@@ -51,6 +51,7 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Binder;
 import android.os.Environment;
 import android.os.Handler;
@@ -65,6 +66,7 @@ import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.sysprop.PccProperties;
+import android.util.IntArray;
 import android.util.Log;
 import android.util.SparseArray;
 
@@ -129,21 +131,25 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     private PccSandboxManagerInternal mInternal;
     private final PccSandboxManagerNativeImpl mNativeImpl = new PccSandboxManagerNativeImpl();
 
+    private final AssistantQueryEgressRateLimiter mRateLimiter;
     private final AlarmManager.OnAlarmListener mAuditLogCleanupListener;
 
-    private final BroadcastReceiver mUserUnlockedReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_USER_UNLOCKED.equals(intent.getAction())) {
-                int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_NULL);
-                if (userId != UserHandle.USER_NULL) {
-                    mExecutorService.execute(() -> {
-                        mInjector.deleteAuditLogFiles(userId);
-                    });
+    private final BroadcastReceiver mUserUnlockedReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (Intent.ACTION_USER_UNLOCKED.equals(intent.getAction())) {
+                        int userId =
+                                intent.getIntExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_NULL);
+                        if (userId != UserHandle.USER_NULL) {
+                            mExecutorService.execute(
+                                    () -> {
+                                        clearAuditLogForUser(userId);
+                                    });
+                        }
+                    }
                 }
-            }
-        }
-    };
+            };
 
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public PccSandboxManagerServiceImpl(Context context) {
@@ -157,6 +163,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
+        mRateLimiter = new AssistantQueryEgressRateLimiter();
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
 
         // Data retention: Delete audit log files when the user is first unlocked, after boot.
@@ -170,7 +177,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     private void runAuditLogCleanupTask() {
         final long token = Binder.clearCallingIdentity();
         try {
-            mInjector.deleteAuditLogFilesAllUsers();
+            clearAuditLogsForAllUsers();
             if (Flags.enablePccAuditabilityUpdates()) {
                 if (mInjector.auditModeEnabled()) {
                     rescheduleAuditLogCleanup();
@@ -201,10 +208,35 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 mInjector.getHandler(mInjector.getBackgroundLooper()));
     }
 
+    private void clearAuditLogForUser(int userId) {
+        if (Flags.enablePccAuditabilityUpdates() && mInjector.auditModeEnabled()) {
+            synchronized (mAuditModeLock) {
+                AuditModeContext context = mAuditModeContexts.get(userId);
+                if (context != null) {
+                    context.clearLogStorage();
+                    return;
+                }
+            }
+        }
+        mInjector.deleteAuditLogFiles(userId);
+        File dir = mInjector.getAuditLogFilesDirectory(userId);
+        SQLiteDatabase.deleteDatabase(new File(dir, SqliteAuditLogSchema.DATABASE_NAME));
+    }
+
+    private void clearAuditLogsForAllUsers() {
+        for (int userId : mInjector.getUnlockedUserIds()) {
+            clearAuditLogForUser(userId);
+        }
+    }
+
     @VisibleForTesting
     static class Injector {
         int getCallingUid() {
             return Binder.getCallingUid();
+        }
+
+        String getNameForUid(Context context, int uid) {
+            return context.getPackageManager().getNameForUid(uid);
         }
 
         Handler getHandler(Looper looper) {
@@ -240,17 +272,17 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             AuditModeContext.deleteAuditLogFiles(getAuditLogFilesDirectory(userId));
         }
 
-        void deleteAuditLogFilesAllUsers() {
+        int[] getUnlockedUserIds() {
+            IntArray userIds = new IntArray();
             UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
             if (umi != null) {
                 for (int userId : umi.getUserIds()) {
-                    // This conditions is to avoid deleting audit log files for a locked user,
-                    // and triggering StrictMode violations.
                     if (umi.isUserUnlockingOrUnlocked(userId)) {
-                        AuditModeContext.deleteAuditLogFiles(getAuditLogFilesDirectory(userId));
+                        userIds.add(userId);
                     }
                 }
             }
+            return userIds.toArray();
         }
     }
 
@@ -424,11 +456,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
                 context =
                         AuditModeContext.create(
-                                userId, mInjector.getAuditLogFilesDirectory(userId));
+                                mContext, userId, mInjector.getAuditLogFilesDirectory(userId));
                 mAuditModeContexts.put(userId, context);
             }
+            // TODO(b/532463723): this is correct for EgressValidationHelper but not other callers.
+            String gatewayPackageName = mInjector.getNameForUid(mContext, callingUid);
             for (PersistableBundle bundle : data) {
-                context.writeToAuditLog(bundle, packageName, logUid);
+                context.writeToAuditLog(bundle, packageName, logUid, gatewayPackageName);
             }
         }
         return true;
@@ -532,6 +566,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     }
                     return 0;
                 }
+                case "clear-egress-rate-limits" -> {
+                    final int callingUid = mInjector.getCallingUid();
+                    if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
+                        pw.println("Error: must be root or shell to use this command");
+                        return -1;
+                    }
+                    mRateLimiter.clear();
+                    pw.println("Cleared all egress rate limits");
+                    return 0;
+                }
                 case "audit-start" -> {
                     synchronized (mAuditModeLock) {
                         setAuditModeEnabled(pw, true);
@@ -580,8 +624,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     }
 
                     final int userId = ActivityManager.getCurrentUser();
-                    List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(
-                            mInjector.getAuditLogFilesDirectory(userId), userId);
+                    List<AuditLogEntry> entries =
+                            AuditModeContext.readAuditLogs(
+                                    mContext, mInjector.getAuditLogFilesDirectory(userId), userId);
                     if (entries.isEmpty()) {
                         pw.println("No audit logs found for user " + userId);
                         return 0;
@@ -919,6 +964,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 throw new IllegalArgumentException(
                         "Egress session ID reuse detected: " + sessionId);
             }
+            // Rate Limit Validation and Logging (Atomic)
+            if (mRateLimiter.getExceededStatusAndMaybeLogAttempt(userId, targetPackage)) {
+                throw new IllegalStateException(
+                        "Rate limit exceeded for package: " + targetPackage);
+            }
             logSessionIdConsumed(userId, sessionId);
         }
     }
@@ -1030,7 +1080,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             int userId) {
         final EgressReceiverServiceConnection connection =
                 EgressReceiverServiceConnection.getOrCreateConnection(
-                        mContext, targetPackage, userId, this);
+                        mContext, targetPackage, userId, this, mRateLimiter);
         connection.enqueueRequest(request, callback);
     }
 

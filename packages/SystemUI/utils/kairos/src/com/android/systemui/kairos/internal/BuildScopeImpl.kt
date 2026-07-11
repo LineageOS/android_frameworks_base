@@ -372,6 +372,7 @@ internal class BuildScopeImpl(
                 },
                 deactivate = {
                     checkNotNull(activeScope) { "[$nameData] already deactivated" }.cancel()
+                    activeScope = null
                 },
             )
         emitterAndScope = constructEvents(inputNode)

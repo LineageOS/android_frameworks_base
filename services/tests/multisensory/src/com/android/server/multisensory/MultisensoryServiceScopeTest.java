@@ -79,12 +79,27 @@ public class MultisensoryServiceScopeTest {
     }
 
     @Test
-    public void registerRemotePlayer_tokensAreLoaded() throws RemoteException {
+    public void registerRemotePlayer_tokensWithAudioAreLoaded() throws RemoteException {
         int token = MultisensoryManager.TOKEN_UNLOCK;
+
+        String audioUri = mRepository.getSoundEffect(token);
+        assertNotNull(audioUri);
 
         mUnderTest.registerRemotePlayer(mRemotePlayer);
 
         assertTrue(mRemotePlayer.isTokenLoaded(token));
+    }
+
+    @Test
+    public void registerRemotePlayer_tokensWithoutAudioAreNotLoaded() throws RemoteException {
+        int token = MultisensoryManager.TOKEN_DRAG_INDICATOR_CONTINUOUS;
+
+        String audioUri = mRepository.getSoundEffect(token);
+        assertNull(audioUri);
+
+        mUnderTest.registerRemotePlayer(mRemotePlayer);
+
+        assertFalse(mRemotePlayer.isTokenLoaded(token));
     }
 
     @Test

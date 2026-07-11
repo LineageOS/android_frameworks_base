@@ -35,6 +35,7 @@ import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.ActivityManagerInternal;
+import android.app.AnrTypes;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.BroadcastReceiver;
@@ -159,6 +160,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 import com.android.internal.policy.IShortcutService;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.protolog.ProtoLogGroup;
@@ -2721,10 +2723,12 @@ public class InputManagerService extends IInputManager.Stub
             int eventId,
             long eventTimeNs,
             long timeoutDurationMs) {
-        TimeoutRecord timeoutRecord =
-                TimeoutRecord.forInputDispatchNoFocusedWindow(
-                        timeoutMessage(
-                                OptionalInt.empty(), "Application does not have a focused window"));
+        TimeoutRecordTracker recordTracker = LocalServices.getService(
+                ActivityManagerInternal.class).getTimeoutRecordTracker();
+        TimeoutRecord timeoutRecord = recordTracker.getOrCreateTimeoutRecord(eventId,
+                AnrTypes.ANR_TYPE_INPUT_DISPATCH_NO_FOCUSED_WINDOW, SystemClock.uptimeMillis());
+        timeoutRecord.setReason(timeoutMessage(OptionalInt.empty(),
+                "Application does not have a focused window"));
 
         if (android.app.Flags.includeAnrInfo()) {
             setAnrInfoInTimeoutRecord(timeoutRecord, eventId, eventTimeNs, timeoutDurationMs);
@@ -2743,9 +2747,12 @@ public class InputManagerService extends IInputManager.Stub
             long eventTimeNs,
             long timeoutDurationMs) {
         OptionalInt optionalPid = isPidValid ? OptionalInt.of(pid) : OptionalInt.empty();
-        TimeoutRecord timeoutRecord =
-                TimeoutRecord.forInputDispatchWindowUnresponsive(
-                        timeoutMessage(optionalPid, reason));
+        TimeoutRecordTracker recordTracker = LocalServices.getService(
+                ActivityManagerInternal.class).getTimeoutRecordTracker();
+        TimeoutRecord timeoutRecord = recordTracker.getOrCreateTimeoutRecord(eventId,
+                AnrTypes.ANR_TYPE_INPUT_DISPATCH, SystemClock.uptimeMillis());
+        timeoutRecord.setRealTimeoutMs(timeoutDurationMs);
+        timeoutRecord.setReason(reason);
 
         if (android.app.Flags.includeAnrInfo()) {
             setAnrInfoInTimeoutRecord(timeoutRecord, eventId, eventTimeNs, timeoutDurationMs);

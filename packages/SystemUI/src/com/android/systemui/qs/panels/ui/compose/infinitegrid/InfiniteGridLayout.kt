@@ -172,15 +172,20 @@ constructor(
             remember(showDualShadeScrollbar, dualShadeHorizontalPadding) {
                 if (showDualShadeScrollbar) {
                     @Composable { scrollState: ScrollState ->
-                        Modifier.scrollbar(
-                                state = scrollState.scrollIndicatorState,
-                                orientation = Orientation.Vertical,
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                                thickness = 4.dp,
-                                isFadeEnabled = false,
-                            )
-                            .padding(horizontal = dualShadeHorizontalPadding)
+                        val scrollIndicatorState = scrollState.scrollIndicatorState
+                        if (scrollIndicatorState != null) {
+                            Modifier.scrollbar(
+                                    state = scrollIndicatorState,
+                                    orientation = Orientation.Vertical,
+                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    thickness = 4.dp,
+                                    isFadeEnabled = false,
+                                )
+                                .padding(horizontal = dualShadeHorizontalPadding)
+                        } else {
+                            Modifier
+                        }
                     }
                 } else {
                     null

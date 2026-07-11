@@ -58,6 +58,7 @@ import android.util.ArraySet;
 import android.util.Pair;
 
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -1478,4 +1479,9 @@ public abstract class ActivityManagerInternal {
      * @param clientUid the UID that has a bound client
      */
     public abstract boolean hasServiceBindingOrProviderUse(int uid, int clientUid);
+
+    /**
+     * @return the tracker for TimeoutRecord objects.
+     */
+    public abstract TimeoutRecordTracker getTimeoutRecordTracker();
 }

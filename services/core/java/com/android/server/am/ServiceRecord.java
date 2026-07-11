@@ -185,6 +185,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
     long destroyTime;       // time at which destory was initiated.
     int pendingConnectionGroup;        // To be filled in to ProcessRecord once it connects
     int pendingConnectionImportance;   // To be filled in to ProcessRecord once it connects
+    volatile int mOriginationAnrId; // ID used to track the last occurred ANR
 
     /**
      * Proof of concept for native-only isolated processes. This should be using a more real

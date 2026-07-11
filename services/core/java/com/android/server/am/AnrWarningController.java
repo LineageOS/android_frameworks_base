@@ -16,6 +16,7 @@
 
 package com.android.server.am;
 
+import android.annotation.NonNull;
 import android.app.AnrWarningResult;
 import android.app.IAnrWarningCallback;
 import android.os.IBinder;
@@ -28,11 +29,11 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.TimeoutRecord;
 import com.android.internal.util.FrameworkStatsLog;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /** Controller for handling ANR warning listeners. */
 final class AnrWarningController {
@@ -100,14 +101,7 @@ final class AnrWarningController {
     }
 
     /** Notifies the app about a potential ANR. */
-    void notifyAnrWarning(
-            int uid,
-            int anrId,
-            UUID errorId,
-            int anrType,
-            long consumedTimeMs,
-            long timeoutMs,
-            String description) {
+    void notifyAnrWarning(int uid, @NonNull TimeoutRecord record) {
         synchronized (mAnrWarningCallbacks) {
             long startTime = SystemClock.elapsedRealtime();
             int resultCode =
@@ -121,19 +115,19 @@ final class AnrWarningController {
                 return;
             }
 
+            int anrId = record.getAnrId();
             com.android.internal.dev.perfetto.sdk.PerfettoTrace
                     .instant(PerfettoCategories.ANR_CATEGORY, "AnrWarningDetected")
                     .addArg("anrId", anrId)
-                    .addArg("errorId", errorId.toString())
-                    .addArg("anrTimeoutMs", timeoutMs)
-                    .addArg("consumedTimeMs", consumedTimeMs)
+                    .addArg("errorId", record.getErrorId().toString())
+                    .addArg("anrTimeoutMs", record.getExpectedTimeoutMs())
+                    .addArg("consumedTimeMs", record.getWarningMs())
                     .emit();
 
             // Iterate through all the listeners registered for the uid and notify the app
             for (IAnrWarningCallback callback : perUidCallbacks) {
-                AnrWarningResult result =
-                        new AnrWarningResult(
-                                anrId, anrType, consumedTimeMs, timeoutMs, description);
+                AnrWarningResult result = new AnrWarningResult(anrId, record.getAnrType(),
+                        record.getWarningMs(), record.getExpectedTimeoutMs(), record.getReason());
 
                 try {
                     Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "onAnrWarning");

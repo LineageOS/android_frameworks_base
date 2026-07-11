@@ -22,6 +22,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import kotlinx.coroutines.delay
 
 @VisibleForTesting const val SHOW_DELAY = 500L
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Tooltip(
     text: String,

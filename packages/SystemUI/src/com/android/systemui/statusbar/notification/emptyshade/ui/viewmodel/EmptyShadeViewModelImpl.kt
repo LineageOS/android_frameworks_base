@@ -34,6 +34,7 @@ import com.android.systemui.statusbar.notification.NotificationActivityStarter
 import com.android.systemui.statusbar.notification.NotificationActivityStarter.SettingsIntent
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
+import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger.Companion.getIdForLogging
 import com.android.systemui.statusbar.policy.domain.interactor.ZenModeInteractor
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.launchAndDispose
@@ -68,8 +69,12 @@ constructor(
     override suspend fun onActivated() {
         coroutineScopeTraced("EmptyShadeViewModel") {
             launchAndDispose {
-                dumpManager.registerNormalDumpable(TAG, this@EmptyShadeViewModelImpl)
-                DisposableHandle { dumpManager.unregisterDumpable(TAG) }
+                // This class could be instantiated in multiple places that render the empty
+                // shade view. Using unique logging tags for each instance of this class, to
+                // avoid a crash when registering this dumpable from different instances.
+                val loggingTag = TAG + getIdForLogging()
+                dumpManager.registerNormalDumpable(loggingTag, this@EmptyShadeViewModelImpl)
+                DisposableHandle { dumpManager.unregisterDumpable(loggingTag) }
             }
         }
     }

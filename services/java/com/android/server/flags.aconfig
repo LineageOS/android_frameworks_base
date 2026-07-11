@@ -36,3 +36,10 @@ flag {
      description: "Remove AdServicesManagerService from Wear"
      bug: "340928611"
 }
+
+flag {
+     name: "immutable_background_data_and_data_saver_toggles"
+     namespace: "package_manager_service"
+     description: "Controls whether background data and data saver toggles are frozen for immutable apps."
+     bug: "482105566"
+}

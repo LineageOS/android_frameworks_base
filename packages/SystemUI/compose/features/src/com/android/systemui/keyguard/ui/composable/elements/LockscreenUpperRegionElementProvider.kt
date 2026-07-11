@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -125,14 +126,24 @@ constructor(
         @Composable
         protected fun LockscreenScope<ContentScope>.MediaCarousel(modifier: Modifier = Modifier) {
             val topPadding =
-                if (viewModel.shadeMode is ShadeMode.Dual && !viewModel.narrowLayout) {
+                if (
+                    !viewModel.useDesktopStatusBar &&
+                        viewModel.shadeMode is ShadeMode.Dual &&
+                        !viewModel.narrowLayout
+                ) {
                     // Push the content down to match its vertical position in the shade.
                     dimensionResource(R.dimen.notification_side_paddings_dual)
                 } else {
                     0.dp
                 }
+
+            val applyBottomPadding = !viewModel.useDesktopStatusBar || viewModel.isMediaVisible
             val bottomPadding =
-                dimensionResource(R.dimen.notification_section_divider_height_lockscreen)
+                if (applyBottomPadding) {
+                    dimensionResource(R.dimen.notification_section_divider_height_lockscreen)
+                } else {
+                    0.dp
+                }
 
             LockscreenElement(
                 MediaCarousel,

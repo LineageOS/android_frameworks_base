@@ -215,9 +215,13 @@ public final class SignedPackage implements Parcelable {
         return mCertificateDigestHistory != null;
     }
 
-    // TODO(b/519283854): Make System API in 26Q4.
-
-    @Hide
+    /**
+     * Check whether this instance was constructed with a wildcard package name {@code *}.
+     *
+     * @return true if this instance was constructed with a wildcard package name {@code *}, false
+     *     otherwise.
+     */
+    @FlaggedApi(FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public boolean isWildcardPackageName() {
         return mWildcardPackageName;
     }

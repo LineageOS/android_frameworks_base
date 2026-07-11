@@ -26,28 +26,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 
-/**
- * Allows listening to package updates. This is recommended over registering broadcasts directly as
- * it avoids the delay imposed by broadcasts, and provides more structured updates.
- */
 @SysUISingleton
-class PackageChangeInteractor
+class PackageChangeInteractorImpl
 @Inject
 constructor(
     private val packageChangeRepository: PackageChangeRepository,
     private val userInteractor: SelectedUserInteractor,
-) {
-    /**
-     * Emits values when packages for the specified user are changed. See supported modifications in
-     * [PackageChangeModel]
-     *
-     * @param user The user to listen to. [UserHandle.USER_ALL] may be used to listen to all users.
-     *   [UserHandle.USER_CURRENT] can be used to listen to the currently active user, and
-     *   automatically handles user switching.
-     * @param packageName An optional package name to filter updates by. If not specified, will
-     *   receive updates for all packages.
-     */
-    fun packageChanged(user: UserHandle, packageName: String? = null): Flow<PackageChangeModel> {
+) : PackageChangeInteractor {
+    override fun packageChanged(user: UserHandle, packageName: String?): Flow<PackageChangeModel> {
         if (user == UserHandle.CURRENT) {
             return userInteractor.selectedUser.flatMapLatest { userId ->
                 packageChangedInternal(UserHandle.of(userId), packageName)

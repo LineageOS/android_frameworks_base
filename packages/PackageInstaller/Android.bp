@@ -48,6 +48,7 @@ java_defaults {
     rename_resources_package: false,
     static_libs: [
         "android.content.pm.flags-aconfig-java",
+        "android.permission.flags-aconfig-java",
         "android.multiuser.flags-aconfig-java",
         "android.os.flags-aconfig-java",
         "androidx.annotation_annotation",

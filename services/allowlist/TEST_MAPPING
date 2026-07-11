@@ -1,4 +1,9 @@
 {
+  "presubmit": [
+    {
+      "name": "FrameworkAllowlistTests_Presubmit"
+    }
+  ],
   "imports": [
     {
       "path": "frameworks/base/core/java/android/os/allowlist/TEST_MAPPING"

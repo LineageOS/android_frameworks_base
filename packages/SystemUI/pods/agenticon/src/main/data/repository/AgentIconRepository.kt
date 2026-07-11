@@ -96,7 +96,7 @@ constructor(
     private suspend fun setAgentIconEnabledSetting() {
         withContext(backgroundDispatcher) {
             isAgentIconSettingEnabled =
-                secureSettings.getInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 0) == 1
+                secureSettings.getInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1) == 1
         }
     }
 }

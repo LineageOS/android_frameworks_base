@@ -302,7 +302,7 @@ public class TrustAgentWrapper {
                 }
                 case MSG_SHOW_KEYGUARD_ERROR_MESSAGE: {
                     CharSequence message = msg.getData().getCharSequence(DATA_MESSAGE);
-                    mTrustManagerService.showKeyguardErrorMessage(message);
+                    mTrustManagerService.showKeyguardErrorMessage(message, mUserId);
                     break;
                 }
                 case MSG_LOCK_USER: {

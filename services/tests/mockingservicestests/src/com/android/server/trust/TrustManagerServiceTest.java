@@ -1051,6 +1051,30 @@ public class TrustManagerServiceTest {
         verifyWeakUnlockDisabled();
     }
 
+    @Test
+    public void testShowKeyguardErrorMessage_forCurrentUser_notifiesTrustListener()
+            throws Exception {
+        bootService();
+        mService.onUserSwitching(null, new SystemService.TargetUser(TEST_USER));
+
+        mService.showKeyguardErrorMessage("test message", TEST_USER_ID);
+        mService.waitForIdle();
+
+        verify(mTrustListener).onTrustError(eq("test message"));
+    }
+
+    @Test
+    public void testShowKeyguardErrorMessage_forOtherUser_doesNotNotifyTrustListener()
+            throws Exception {
+        bootService();
+        mService.onUserSwitching(null, new SystemService.TargetUser(TEST_USER));
+
+        mService.showKeyguardErrorMessage("test message", TEST_USER_ID + 1);
+        mService.waitForIdle();
+
+        verify(mTrustListener, never()).onTrustError(any());
+    }
+
     private void setupStrongAuthTrackerToAllowEverything() throws Exception {
         setupStrongAuthTracker(StrongAuthTracker.STRONG_AUTH_NOT_REQUIRED, true);
     }

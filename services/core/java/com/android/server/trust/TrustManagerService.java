@@ -826,7 +826,15 @@ public class TrustManagerService extends SystemService {
         }
     }
 
-    void showKeyguardErrorMessage(CharSequence message) {
+    void showKeyguardErrorMessage(CharSequence message, int userId) {
+        if (DEBUG) {
+            Slogf.d(TAG, "showKeyguardErrorMessage(message=%s, userId=%d)", message, userId);
+        }
+        if (userId != mCurrentUser) {
+            Slogf.i(TAG, "Not showing keyguard error message for background user %d (current=%d)",
+                    userId, mCurrentUser);
+            return;
+        }
         dispatchOnTrustError(message);
     }
 

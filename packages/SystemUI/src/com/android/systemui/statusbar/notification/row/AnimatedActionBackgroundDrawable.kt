@@ -40,6 +40,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withClip
 import com.android.systemui.blur.RenderEffect
+import com.android.systemui.button.AnimatableActionBackground
 import com.android.systemui.res.R
 import com.android.wm.shell.shared.animation.Interpolators
 

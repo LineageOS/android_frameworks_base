@@ -33,6 +33,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text.Companion.loadText
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -82,7 +83,9 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
     /** Backup of the current locales, to be restored at the end of the test if they are changed. */
     private lateinit var originalLocales: LocaleList
     private lateinit var target: Expandable
-    private lateinit var underTest: EmptyShadeViewModelImpl
+
+    private val Kosmos.underTest: EmptyShadeViewModelImpl by
+        Kosmos.Fixture { emptyShadeViewModelFactory.create() }
 
     companion object {
         const val DND_DRAWABLE_ID = internalR.drawable.ic_zen_mode_type_special_dnd
@@ -95,17 +98,25 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
         originalLocales = context.resources.configuration.locales
         updateLocales(LocaleList(Locale.US))
         target = Expandable.empty()
-        underTest =
-            kosmos.emptyShadeViewModel.apply {
-                // Activate the ViewModel before mutating its state.
-                activateIn(kosmos.testScope)
-            }
+        // Activate the ViewModel before mutating its state.
+        kosmos.underTest.activateIn(kosmos.testScope)
     }
 
     @After
     fun tearDown() {
         updateLocales(originalLocales)
     }
+
+    @Test
+    fun activateAnotherInstance_doesNotCrash() =
+        kosmos.runTest {
+            val anotherInstance = emptyShadeViewModelFactory.create()
+            assertThat(anotherInstance).isNotSameInstanceAs(underTest)
+
+            anotherInstance.activateIn(testScope)
+
+            // No assertion; if no exception was thrown, the test passed.
+        }
 
     @Test
     fun uiState_reflectsFilteredOutSeenNotifications() =

@@ -39,17 +39,22 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
 import com.android.compose.animation.scene.Back
 import com.android.compose.animation.scene.ContentKey
+import com.android.compose.animation.scene.DynamicSizeEdgeDetector
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.PassthroughSwipeDetector
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.SwipeDetector
+import com.android.compose.animation.scene.SwipeSourceDetector
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -70,6 +75,7 @@ import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.view.SceneJankMonitor
 import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
+import com.android.systemui.scene.ui.viewmodel.SceneContainerSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import kotlinx.coroutines.CoroutineScope
 import platform.test.motion.compose.values.isRunningMotionTest
@@ -302,6 +308,12 @@ private fun InternalSceneContainer(
         LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher?.hasEnabledCallbacks() ==
             true
 
+    val swipeSourceDetector =
+        rememberSwipeSourceDetector(
+            statusBarHeightPx = viewModel.statusBarHeightPx,
+            useSplitEdgeGesture = viewModel.useSplitEdgeGestureDetection,
+        )
+
     val aodOrDozing = viewModel.isAodOrDozing
     val isGestureNavigation = viewModel.isGestureNavigation
     LaunchedEffect(
@@ -366,7 +378,7 @@ private fun InternalSceneContainer(
         SceneTransitionLayout(
             state = state,
             modifier = Modifier.fillMaxSize(),
-            swipeSourceDetector = viewModel.swipeSourceDetector,
+            swipeSourceDetector = swipeSourceDetector,
             swipeDetector =
                 remember {
                     object : SwipeDetector {
@@ -448,6 +460,35 @@ private fun InternalSceneContainer(
                     with(overlay) { this@overlay.Content(Modifier) }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Remember and return the [SwipeSourceDetector] to use for defining which areas of the screen can
+ * be defined in the [UserAction]s for this container.
+ */
+@Composable
+private fun rememberSwipeSourceDetector(
+    statusBarHeightPx: Int,
+    useSplitEdgeGesture: Boolean,
+): SwipeSourceDetector {
+    val layoutDirection = LocalLayoutDirection.current
+    val localResources = LocalResources.current
+    val ltrSplitRatio =
+        ResourcesCompat.getFloat(localResources, R.dimen.config_invocationGestureSplitRatio)
+
+    return remember(statusBarHeightPx, useSplitEdgeGesture, layoutDirection, ltrSplitRatio) {
+        val dynamicSizeEdgeDetector = DynamicSizeEdgeDetector { statusBarHeightPx }
+        if (useSplitEdgeGesture) {
+            val resolvedSplitRatio =
+                if (layoutDirection == LayoutDirection.Ltr) ltrSplitRatio else 1 - ltrSplitRatio
+            SceneContainerSwipeDetector(
+                dynamicSizeEdgeDetector = dynamicSizeEdgeDetector,
+                invocationGestureSplitRatio = resolvedSplitRatio,
+            )
+        } else {
+            dynamicSizeEdgeDetector
         }
     }
 }

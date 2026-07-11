@@ -120,6 +120,7 @@ import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.am.BroadcastProcessQueue.BroadcastConsumer;
@@ -1430,7 +1431,8 @@ class BroadcastQueueImpl extends BroadcastQueue {
     private void handleAnrWarning(
             @NonNull BroadcastProcessQueue queue, int anrId, @UptimeMillisLong long elapsedTimeMs) {
         final long softTimeoutMs;
-        Intent logIntent;
+        String description;
+        final BroadcastRecord broadcastRecord;
         synchronized (mService) {
             if (!queue.isActive()) {
                 logw("Ignoring handleAnrWarning; no active broadcast for " + queue);
@@ -1438,25 +1440,57 @@ class BroadcastQueueImpl extends BroadcastQueue {
             }
 
             int index = queue.getActiveIndex();
-            final BroadcastRecord broadcastRecord = queue.getActive();
+            broadcastRecord = queue.getActive();
             final Object receiver = broadcastRecord.receivers.get(index);
 
             softTimeoutMs = calculateBroadcastTimeout(broadcastRecord);
 
-            logIntent =
-                    TimeoutRecord.createLogIntentForBroadcast(
-                            broadcastRecord.intent,
-                            getReceiverPackageName(receiver),
-                            getReceiverClassName(receiver));
+            description = getBroadcastReason(broadcastRecord.intent,
+                    getReceiverPackageName(receiver),
+                    getReceiverClassName(receiver));
         }
-        String description = "Broadcast of " + logIntent.toString();
-        mService.notifyAnrWarning(
+        TimeoutRecord timeoutRecord = mService.notifyAnrWarning(
                 queue.uid,
                 anrId,
                 AnrTypes.ANR_TYPE_BROADCAST_OF_INTENT,
                 elapsedTimeMs,
                 softTimeoutMs,
                 description);
+
+        // New id could be generated if empty or collisions with other ids occurred.
+        broadcastRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
+    }
+
+    private static String getBroadcastReason(@NonNull Intent intent, @Nullable String packageName,
+            @Nullable String className) {
+        Intent logIntent = createLogIntentForBroadcast(
+                intent,
+                packageName,
+                className);
+
+        final StringBuilder reason = new StringBuilder("Broadcast of ");
+        logIntent.toString(reason);
+        return reason.toString();
+    }
+
+    /**
+     * Creates a new {@link Intent} object with the provided {@link Intent} based on the supplied
+     * package and class names.
+     */
+    private static Intent createLogIntentForBroadcast(
+            @NonNull Intent intent, @Nullable String packageName, @Nullable String className) {
+        if (packageName == null) {
+            return intent;
+        }
+
+        final Intent resultIntent = new Intent(intent);
+
+        if (className == null) {
+            resultIntent.setPackage(packageName);
+        } else {
+            resultIntent.setClassName(packageName, className);
+        }
+        return resultIntent;
     }
 
     private void deliveryTimeout(@NonNull BroadcastProcessQueue queue) {
@@ -1608,10 +1642,13 @@ class BroadcastQueueImpl extends BroadcastQueue {
             if (app != null && !app.isDebugging()) {
                 final String packageName = getReceiverPackageName(receiver);
                 final String className = getReceiverClassName(receiver);
-                TimeoutRecord tr = TimeoutRecord.forBroadcastReceiver(r.intent, packageName,
-                        className);
+                TimeoutRecordTracker recordTracker = mService.getTimeoutRecordTracker();
+                TimeoutRecord tr = recordTracker.getOrCreateTimeoutRecord(r.mOriginationAnrId,
+                        AnrTypes.ANR_TYPE_BROADCAST_OF_INTENT, SystemClock.uptimeMillis());
+                tr.setReason(getBroadcastReason(r.intent, packageName, className));
                 mAnrTimer.accept(queue, tr);
                 mService.appNotResponding(queue.app, tr);
+                r.mOriginationAnrId = TimeoutRecord.NO_ORIGINATION_ID;
             } else {
                 mAnrTimer.discard(queue);
             }

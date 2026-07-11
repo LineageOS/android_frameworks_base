@@ -20,5 +20,5 @@ import com.android.systemui.common.data.repository.packageChangeRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 
-var Kosmos.packageChangeInteractor by
-    Kosmos.Fixture { PackageChangeInteractor(packageChangeRepository, selectedUserInteractor) }
+var Kosmos.packageChangeInteractor: PackageChangeInteractor by
+    Kosmos.Fixture { PackageChangeInteractorImpl(packageChangeRepository, selectedUserInteractor) }

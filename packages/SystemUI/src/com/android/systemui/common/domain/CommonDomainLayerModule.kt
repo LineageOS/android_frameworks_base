@@ -14,23 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.row
+package com.android.systemui.common.domain
 
-/** Interface for a background drawable that can be animated. */
-interface AnimatableActionBackground {
-    /**
-     * Starts the animation.
-     *
-     * @param onAnimationStarted callback when the animation starts.
-     * @param onAnimationEnded callback when the animation ends naturally.
-     * @param onAnimationCancelled callback when the animation is cancelled.
-     */
-    fun animate(
-        onAnimationStarted: () -> Unit,
-        onAnimationEnded: () -> Unit,
-        onAnimationCancelled: () -> Unit,
-    )
+import com.android.systemui.common.domain.interactor.PackageChangeInteractor
+import com.android.systemui.common.domain.interactor.PackageChangeInteractorImpl
+import dagger.Binds
+import dagger.Module
 
-    /** Stop all animations */
-    fun stop()
+@Module
+abstract class CommonDomainLayerModule {
+    @Binds
+    abstract fun bindPackageChangeInteractor(
+        impl: PackageChangeInteractorImpl
+    ): PackageChangeInteractor
 }

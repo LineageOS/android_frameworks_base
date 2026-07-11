@@ -33,6 +33,7 @@ import androidx.annotation.StringRes;
 import com.android.packageinstaller.R;
 import com.android.packageinstaller.v2.model.PackageUtil;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -48,11 +49,17 @@ public class UiUtil {
      * If material design is enabled, return the material layout resource id. Otherwise, return the
      * default layout resource id.
      */
-    public static int getInstallationLayoutResId(@NonNull Context context) {
-        if (PackageUtil.isMaterialDesignEnabled(context)) {
-            return R.layout.install_fragment_material_layout;
+    public static int getInstallationLayoutResId(@NonNull Context context,
+            boolean isRegisteredAppStoreUI) {
+        if (!isRegisteredAppStoreUI) {
+            if (PackageUtil.isMaterialDesignEnabled(context)) {
+                return R.layout.install_fragment_material_layout;
+            } else {
+                return R.layout.install_fragment_layout;
+            }
         } else {
-            return R.layout.install_fragment_layout;
+            // TODO(b/452944332): Implement the non-material version of the RAS UI
+            return R.layout.install_fragment_layout_bottom_sheet;
         }
     }
 
@@ -116,6 +123,24 @@ public class UiUtil {
     }
 
     /**
+     * Get the installation dialog (alert dialog or bottom sheet dialog) based on
+     * whether it's installing a regular app or a registered app store app.
+     */
+    public static Dialog getInstallationDialog(@NonNull Context context, @NonNull String title,
+            @NonNull View contentView, @StringRes int positiveBtnTextResId,
+            @StringRes int negativeBtnTextResId,
+            @Nullable DialogInterface.OnClickListener positiveBtnListener,
+            @Nullable DialogInterface.OnClickListener negativeBtnListener,
+            boolean isRegisteredAppStoreUI) {
+        if (!isRegisteredAppStoreUI) {
+            return getAlertDialog(context, title, contentView, positiveBtnTextResId,
+                    negativeBtnTextResId, positiveBtnListener, negativeBtnListener);
+        } else {
+            return getBottomSheetDialog(context, title, contentView);
+        }
+    }
+
+    /**
      * If material design is enabled, return the MaterialAlertDialog. Otherwise, return the
      * system AlertDialog.
      */
@@ -133,7 +158,7 @@ public class UiUtil {
      * If material design is enabled, return the MaterialAlertDialog. Otherwise, return the
      * system AlertDialog.
      */
-    public static Dialog getAlertDialog(@NonNull Context context,
+    private static Dialog getAlertDialog(@NonNull Context context,
             @NonNull String title, @NonNull View contentView, @StringRes int positiveBtnTextResId,
             @StringRes int negativeBtnTextResId,
             @Nullable DialogInterface.OnClickListener positiveBtnListener,
@@ -152,7 +177,7 @@ public class UiUtil {
      * If material design is enabled, return the MaterialAlertDialog. Otherwise, return the
      * system AlertDialog.
      */
-    public static Dialog getAlertDialog(@NonNull Context context,
+    private static Dialog getAlertDialog(@NonNull Context context,
             @NonNull String title, @NonNull View contentView, @Nullable String positiveBtnText,
             @Nullable String negativeBtnText,
             @Nullable DialogInterface.OnClickListener positiveBtnListener,
@@ -204,6 +229,18 @@ public class UiUtil {
                     .setNegativeButton(negativeBtnTextResId, negativeBtnListener)
                     .create();
         }
+    }
+
+    /**
+     * Get a bottom sheet dialog configured with a title and content view.
+     */
+    public static BottomSheetDialog getBottomSheetDialog(@NonNull Context context,
+            @NonNull String title, @NonNull View contentView) {
+        BottomSheetDialog dialog = new BottomSheetDialog(context);
+        dialog.setTitle(title);
+        dialog.setContentView(contentView);
+
+        return dialog;
     }
 
     /**

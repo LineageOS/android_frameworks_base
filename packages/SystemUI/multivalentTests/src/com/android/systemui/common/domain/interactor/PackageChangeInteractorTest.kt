@@ -49,7 +49,7 @@ class PackageChangeInteractorTest : SysuiTestCase() {
     fun setUp() =
         with(kosmos) {
             underTest =
-                PackageChangeInteractor(
+                PackageChangeInteractorImpl(
                     packageChangeRepository = packageChangeRepository,
                     userInteractor = selectedUserInteractor,
                 )
@@ -70,7 +70,7 @@ class PackageChangeInteractorTest : SysuiTestCase() {
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Installed(
                         packageName = "pkg",
-                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId = */ 10),
+                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId= */ 10),
                     )
                 )
 
@@ -90,7 +90,7 @@ class PackageChangeInteractorTest : SysuiTestCase() {
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Installed(
                         packageName = "pkg",
-                        packageUid = UserHandle.getUid(SECONDARY_USER.id, /* appId = */ 10),
+                        packageUid = UserHandle.getUid(SECONDARY_USER.id, /* appId= */ 10),
                     )
                 )
 
@@ -109,20 +109,20 @@ class PackageChangeInteractorTest : SysuiTestCase() {
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Installed(
                         packageName = "first",
-                        packageUid = UserHandle.getUid(SECONDARY_USER.id, /* appId = */ 10),
+                        packageUid = UserHandle.getUid(SECONDARY_USER.id, /* appId= */ 10),
                     )
                 )
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Installed(
                         packageName = "second",
-                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId = */ 10),
+                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId= */ 10),
                     )
                 )
                 setUser(MAIN_USER)
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Installed(
                         packageName = "third",
-                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId = */ 10),
+                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId= */ 10),
                     )
                 )
 
@@ -143,7 +143,7 @@ class PackageChangeInteractorTest : SysuiTestCase() {
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Installed(
                         packageName = "other",
-                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId = */ 10),
+                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId= */ 10),
                     )
                 )
                 assertThat(packageChange).isNull()
@@ -151,7 +151,7 @@ class PackageChangeInteractorTest : SysuiTestCase() {
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Installed(
                         packageName = "mypkg",
-                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId = */ 10),
+                        packageUid = UserHandle.getUid(MAIN_USER.id, /* appId= */ 10),
                     )
                 )
                 assertThat(packageChange).isInstanceOf(PackageChangeModel.Installed::class.java)

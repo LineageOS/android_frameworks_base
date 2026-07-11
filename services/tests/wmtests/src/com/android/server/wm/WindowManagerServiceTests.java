@@ -3176,4 +3176,49 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         // Focus should move back to win0.
         assertEquals(win0, mDisplayContent.mCurrentFocus);
     }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_FOCUS_LAUNCHER_BEHIND)
+    public void testDelayTouchOutside_homeWithWindowFocused() {
+        final DisplayContent display = createNewDisplay();
+        // 1. Create Home task/activity/window
+        final Task homeTask = createTask(display, WINDOWING_MODE_FULLSCREEN,
+                ACTIVITY_TYPE_HOME);
+        final ActivityRecord homeActivity = new ActivityBuilder(mAtm).setTask(homeTask).build();
+        final WindowState homeWin = newWindowBuilder("homeWin", TYPE_BASE_APPLICATION)
+                .setWindowToken(homeActivity)
+                .build();
+        homeActivity.setVisibleRequested(true);
+        homeWin.setVisibleRequested(true);
+
+        // 2. Create a Freeform task/activity/window (focused)
+        final Task freeformTask = createTask(display, WINDOWING_MODE_FREEFORM,
+                ACTIVITY_TYPE_STANDARD);
+        final ActivityRecord freeformActivity = new ActivityBuilder(mAtm).setTask(freeformTask)
+                .build();
+        final WindowState freeformWin = newWindowBuilder("freeformWin", TYPE_BASE_APPLICATION)
+                .setWindowToken(freeformActivity)
+                .build();
+        freeformActivity.setVisibleRequested(true);
+        freeformWin.setVisibleRequested(true);
+
+        // Focus freeform window
+        display.mCurrentFocus = freeformWin;
+        display.setFocusedApp(freeformActivity);
+
+        // Emulate input detecting tap outside of focused window (touches Home)
+        mWm.mInputManagerCallback.onPointerDownOutsideFocus(homeWin.mInputChannelToken);
+
+        // Verify focus did NOT change immediately (because it's delayed)
+        assertEquals(freeformWin, display.mCurrentFocus);
+
+        // Simulate back gesture canceling the focus change
+        mWm.clearPointerDownOutsideFocusRunnable();
+
+        // Idle handlers to ensure any non-delayed messages are processed.
+        waitUntilHandlersIdle();
+
+        // Verify focus remains on freeform window
+        assertEquals(freeformWin, display.mCurrentFocus);
+    }
 }

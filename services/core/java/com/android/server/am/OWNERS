@@ -88,7 +88,6 @@ per-file MemoryUsageStats.java = file:/MEMORY_OWNERS
 
 # ANRs
 per-file *Anr*.java = file:/PERFORMANCE_OWNERS
-per-file TraceErrorLogger.java = file:/PERFORMANCE_OWNERS
 
 # Default
 yamasani@google.com #{LAST_RESORT_SUGGESTION}

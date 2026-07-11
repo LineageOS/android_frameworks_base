@@ -77,6 +77,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
@@ -122,19 +123,19 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
     // companion applications, while at the same be connected via BT, or detected nearby by BLE
     // scanner)
     @NonNull
-    private final Set<Integer> mConnectedBtDevices = new HashSet<>();
+    private final Set<Integer> mConnectedBtDevices = ConcurrentHashMap.newKeySet();
     @NonNull
-    private final Set<Integer> mNearbyBleDevices = new HashSet<>();
+    private final Set<Integer> mNearbyBleDevices = ConcurrentHashMap.newKeySet();
     @NonNull
-    private final Set<Integer> mConnectedSelfManagedDevices = new HashSet<>();
+    private final Set<Integer> mConnectedSelfManagedDevices = ConcurrentHashMap.newKeySet();
     @NonNull
-    private final Set<ParcelUuid> mConnectedUuidDevices = new HashSet<>();
+    private final Set<ParcelUuid> mConnectedUuidDevices = ConcurrentHashMap.newKeySet();
     @NonNull
     @GuardedBy("mBtDisconnectedDevices")
     private final Set<Integer> mBtDisconnectedDevices = new HashSet<>();
 
     @NonNull
-    private final Set<Integer> mSelfManagedNearByDevices = new HashSet<>();
+    private final Set<Integer> mSelfManagedNearByDevices = ConcurrentHashMap.newKeySet();
 
     @NonNull
     // A map of each presence state set to its corresponding event type.
@@ -148,7 +149,7 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
             new SparseBooleanArray();
 
     // Tracking "simulated" presence. Used for debugging and testing only.
-    private final @NonNull Set<Integer> mSimulated = new HashSet<>();
+    private final @NonNull Set<Integer> mSimulated = ConcurrentHashMap.newKeySet();
     private final SimulatedDevicePresenceSchedulerHelper mSchedulerHelper =
             new SimulatedDevicePresenceSchedulerHelper();
 
@@ -430,6 +431,8 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
                     a -> (new AssociationInfo.Builder(a))
                             .setNotifyOnDeviceNearby(false)
                             .build());
+
+            resetPresenceStateOnStopObserving(associationId);
         }
 
         Slog.i(TAG, "Unregistered device presence listener.");
@@ -1564,6 +1567,33 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
         mCompanionExemptionProcessor.exemptPackage(
                 userId, packageName, /* hasPresentDevices */ true);
         notifyDevicePresenceEvent(userId, packageName, associationInfo.getDeviceProfile(), event);
+    }
+
+    private void resetPresenceStateOnStopObserving(int associationId) {
+        if (mConnectedBtDevices.remove(associationId)) {
+            Slog.i(TAG, "Resetting BT presence state for associationId " + associationId);
+            final DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                    .setAssociationId(associationId)
+                    .setEvent(EVENT_BT_DISCONNECTED)
+                    .build();
+            broadcastDevicePresenceEvents(event);
+        }
+
+        if (mNearbyBleDevices.remove(associationId)) {
+            Slog.i(TAG, "Resetting BLE presence state for associationId " + associationId);
+            mBleDeviceDisappearedScheduler.unScheduleDeviceDisappeared(associationId);
+            final DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                    .setAssociationId(associationId)
+                    .setEvent(EVENT_BLE_DISAPPEARED)
+                    .build();
+            broadcastDevicePresenceEvents(event);
+        }
+
+        synchronized (mBtDisconnectedDevices) {
+            mBtDisconnectedDevices.remove(associationId);
+            mBtDisconnectedDevicesBlePresence.delete(associationId);
+        }
+        mSimulated.remove(associationId);
     }
 
     private void unbindAndRemoveExemptionForApp(int userId, String packageName) {

@@ -128,10 +128,15 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         val scrollbarModifierFactory: (@Composable (ScrollState) -> Modifier)? =
             if (showDualShadeScrollbar) {
                 { scrollState ->
-                    Modifier.scrollbar(
-                        state = scrollState.scrollIndicatorState,
-                        orientation = Orientation.Vertical,
-                    )
+                    val scrollIndicatorState = scrollState.scrollIndicatorState
+                    if (scrollIndicatorState != null) {
+                        Modifier.scrollbar(
+                            state = scrollIndicatorState,
+                            orientation = Orientation.Vertical,
+                        )
+                    } else {
+                        Modifier
+                    }
                 }
             } else {
                 null

@@ -19,6 +19,7 @@ package android.graphics;
 import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.hardware.HardwareBuffer;
+import android.os.BadParcelableException;
 import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -279,22 +280,27 @@ public class GraphicBuffer implements Parcelable {
     @UnsupportedAppUsage
     public static final @android.annotation.NonNull Parcelable.Creator<GraphicBuffer> CREATOR =
             new Parcelable.Creator<GraphicBuffer>() {
-        public GraphicBuffer createFromParcel(Parcel in) {
-            int width = in.readInt();
-            int height = in.readInt();
-            int format = in.readInt();
-            int usage = in.readInt();
-            long nativeObject = nReadGraphicBufferFromParcel(in);
-            if (nativeObject != 0) {
-                return new GraphicBuffer(width, height, format, usage, nativeObject);
-            }
-            return null;
-        }
+                @Override
+                public GraphicBuffer createFromParcel(Parcel in) {
+                    if (in == null) {
+                        throw new NullPointerException("null passed to createFromParcel");
+                    }
+                    int width = in.readInt();
+                    int height = in.readInt();
+                    int format = in.readInt();
+                    int usage = in.readInt();
+                    long nativeObject = nReadGraphicBufferFromParcel(in);
+                    if (nativeObject != 0) {
+                        return new GraphicBuffer(width, height, format, usage, nativeObject);
+                    }
+                    throw new BadParcelableException("Failed to read GraphicBuffer");
+                }
 
-        public GraphicBuffer[] newArray(int size) {
-            return new GraphicBuffer[size];
-        }
-    };
+                @Override
+                public GraphicBuffer[] newArray(int size) {
+                    return new GraphicBuffer[size];
+                }
+            };
 
     private static native long nCreateGraphicBuffer(int width, int height, int format, int usage);
     private static native void nDestroyGraphicBuffer(long nativeObject);

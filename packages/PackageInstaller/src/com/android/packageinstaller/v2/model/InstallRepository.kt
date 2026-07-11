@@ -49,6 +49,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import com.android.packageinstaller.PackageUtil.isRegisteredAppStoreUIEnabled
 import com.android.packageinstaller.common.EventResultPersister
 import com.android.packageinstaller.common.EventResultPersister.OutOfIdsException
 import com.android.packageinstaller.common.InstallEventReceiver
@@ -92,6 +93,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
     private var isSessionInstall = false
     private var isTrustedSource = false
     private var isAppUpdating = false
+    private var isInstallingRegisteredAppStore = false
     private val _stagingResult = MutableLiveData<InstallStage>()
     val stagingResult: LiveData<InstallStage>
         get() = _stagingResult
@@ -310,6 +312,17 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             return InstallAborted(
                 ABORT_REASON_POLICY, message = restriction, resultIntent = adminSupportDetailsIntent
             )
+        }
+
+        if (isRegisteredAppStoreUIEnabled(context)) {
+            // Check if we're installing a registered app store, after checking the prerequisites above
+            if (sessionId != SessionInfo.INVALID_ID) {
+                isInstallingRegisteredAppStore =
+                    packageInstaller.isInstallingRegisteredAppStore(sessionId)
+            } else if (stagedSessionId != SessionInfo.INVALID_ID) {
+                // TODO(b/452944332)
+                // Staged session has not been committed yet. We need to first parse the APK.
+            }
         }
 
         maybeRemoveInvalidInstallerPackageName(callerInfo)
@@ -569,6 +582,12 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                 if (localLogv) {
                     Log.i(LOG_TAG, "Install allowed")
                 }
+            } else if (isInstallingRegisteredAppStore) {
+                if (localLogv) {
+                    Log.i(LOG_TAG, "Installing a registered app store. Requesting user confirmation.")
+                    // When installing a registered app store, don't check the appOp of the requester.
+                    // Proceed to the next confirmation dialog.
+                }
             } else {
                 if (!this::appOpRequestInfo.isInitialized) {
                     Log.e(LOG_TAG, "appOpRequestInfo not initialized")
@@ -707,6 +726,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                                 packageName,
                                 PackageManager.GET_PERMISSIONS
                                     or PackageManager.MATCH_UNINSTALLED_PACKAGES
+                                    or PackageManager.GET_SIGNING_CERTIFICATES
                             )
                         }
                     } catch (ignored: PackageManager.NameNotFoundException) {
@@ -735,7 +755,11 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             ContentResolver.SCHEME_FILE -> {
                 val sourceFile = packageUri.path?.let { File(it) }
                 newPackageInfo = sourceFile?.let {
-                    getPackageInfo(context, it, PackageManager.GET_PERMISSIONS)
+                    getPackageInfo(
+                        context,
+                        it,
+                        PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
+                    )
                 }
 
                 // Check for parse errors
@@ -769,8 +793,17 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         val (existingUpdateOwner, requestedUpdateOwner) =
             getUpdateOwners(newPackageInfo, userActionReason, isAppUpdating)
 
+        // TODO(b/452944332): for this installation path, we need to parse the APK first before
+        // committing the session.
+        val registeredAppStoreInfo: PackageInstaller.RegisteredAppStoreInfo? =
+            if (isInstallingRegisteredAppStore) {
+                newPackageInfo?.takeIf { it.signingInfo != null }?.let {
+                    packageInstaller.getRegisteredAppStoreInfo(it) }
+            } else null
+
         return InstallUserActionRequired(USER_ACTION_REASON_INSTALL_CONFIRMATION, appSnippet,
-            isAppUpdating, existingUpdateOwner, requestedUpdateOwner)
+            isAppUpdating, existingUpdateOwner, requestedUpdateOwner,
+            null, null, registeredAppStoreInfo)
     }
 
     /**
@@ -786,8 +819,14 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         val (existingUpdateOwner, requestedUpdateOwner) =
             getUpdateOwners(newPackageInfo, userActionReason, isAppUpdating)
 
+        val registeredAppStoreInfo: PackageInstaller.RegisteredAppStoreInfo? =
+            if (isInstallingRegisteredAppStore) {
+                newPackageInfo?.takeIf { it.signingInfo != null }?.let {
+                    packageInstaller.getRegisteredAppStoreInfo(it) }
+            } else null
         return InstallUserActionRequired(USER_ACTION_REASON_INSTALL_CONFIRMATION, appSnippet,
-            isAppUpdating, existingUpdateOwner, requestedUpdateOwner)
+            isAppUpdating, existingUpdateOwner, requestedUpdateOwner,
+            null, null, registeredAppStoreInfo)
     }
 
     private fun getUpdateOwners(

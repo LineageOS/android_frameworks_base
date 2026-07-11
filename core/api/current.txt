@@ -4095,7 +4095,6 @@ package android.agenticon {
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.Builder {
     ctor public AgentTaskEvent.Builder(@NonNull android.agenticon.AgentTaskEvent.Builder);
     ctor public AgentTaskEvent.Builder(@NonNull CharSequence);
-    ctor @Deprecated public AgentTaskEvent.Builder(@NonNull CharSequence, @NonNull android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskEvent build();
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setClickAction(@Nullable android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
@@ -4131,7 +4130,6 @@ package android.agenticon {
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskState.Builder {
     ctor public AgentTaskState.Builder(@NonNull android.agenticon.AgentTaskState.Builder);
     ctor public AgentTaskState.Builder(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence);
-    ctor @Deprecated public AgentTaskState.Builder(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence, @NonNull android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskState build();
     method @NonNull public android.agenticon.AgentTaskState.Builder setClickAction(@Nullable android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskState.Builder setIconAndContentDescription(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence);
@@ -9432,6 +9430,7 @@ package android.app.admin {
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public final class UnsupportedHardwareException extends IllegalStateException {
+    ctor public UnsupportedHardwareException(@NonNull String);
   }
 
   public final class WifiSsidPolicy implements android.os.Parcelable {
@@ -11408,6 +11407,7 @@ package android.companion {
     field public static final int RESULT_OK = -1; // 0xffffffff
     field public static final int RESULT_SECURITY_ERROR = 4; // 0x4
     field public static final int RESULT_USER_REJECTED = 1; // 0x1
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_CROSS_DEVICE_AUTHENTICATION = 2; // 0x2
     field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_PROACTIVE_ASSISTANCE = 1; // 0x1
     field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_SCREEN_AUTOMATION = 0; // 0x0
   }
