@@ -43,5 +43,7 @@
     <attr name="textAppearanceInstallerKeepDataHeading" format="reference" />
     <!-- Text color, typeface, size, and style for "keep data sub heading" text. -->
     <attr name="textAppearanceInstallerKeepDataSubHeading" format="reference" />
+    <!-- Text color, typeface, size, and style for "app developer name" text. -->
+    <attr name="textAppearanceInstallerAppDevName" format="reference" />
 
 </resources>
