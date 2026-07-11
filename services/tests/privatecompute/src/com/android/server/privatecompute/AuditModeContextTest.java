@@ -35,13 +35,18 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.privatecompute.AuditModeContext.Injector;
@@ -74,10 +79,14 @@ public class AuditModeContextTest {
     private static final int MAX_FILES = 3;
     private static final int MAX_SIZE_KILOBYTES = 1 * 1024; // 1 MB, otherwise the test is slow.
 
+    private Context mContext;
     private AuditModeContext mAuditModeContext;
 
     @Rule(order = 0)
     public MockitoRule mMockitoRule = MockitoJUnit.rule();
+
+    @Rule(order = 1)
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule(order = 1)
     public TemporaryFolder mTemporaryFolder = new TemporaryFolder();
@@ -85,17 +94,17 @@ public class AuditModeContextTest {
     @Rule(order = 2)
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
-    @Rule(order = 3)
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
     @Mock private Injector mInjector;
 
     @Before
     public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
         when(mInjector.auditModeLogFileMaxSizeKb()).thenReturn(MAX_SIZE_KILOBYTES);
         when(mInjector.auditModeMaxLogFiles()).thenReturn(MAX_FILES);
+        when(mInjector.auditModeDatabaseMaxSize()).thenReturn(100 * 1024 * 1024L);
         mAuditModeContext =
                 new AuditModeContext(
+                        mContext,
                         UserHandle.getUserId(TEST_UID),
                         newDirectExecutorService(),
                         newDirectExecutorService(),
@@ -104,6 +113,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_oneBundle_getsWrittenToDiskAndCanBeParsedBack()
             throws Exception {
         // Currently this test's implementation is identical to testStopAuditing_writesPendingData,
@@ -120,6 +130,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_bufferFull_getsWrittenToDisk() throws Exception {
         PersistableBundle testBundle = getTestBundle();
         AuditLogEntry entry = new AuditLogEntry(testBundle, 234L, 234000L, TEST_PACKAGE_NAME, 123);
@@ -138,6 +149,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_whenBufferFull_createsNewFile() throws Exception {
         PersistableBundle testBundle = getTestBundle();
         AuditLogEntry entry = new AuditLogEntry(testBundle, 234L, 234000L, TEST_PACKAGE_NAME, 123);
@@ -156,9 +168,11 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_differentUser_throwsSecurityException() {
         AuditModeContext auditModeContext =
                 new AuditModeContext(
+                        mContext,
                         UserHandle.getUserId(TEST_UID) + 1,
                         newDirectExecutorService(),
                         newDirectExecutorService(),
@@ -172,11 +186,13 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_doesNotCreateMoreThanMaxFiles() throws Exception {
         // Arrange
         File newFolder = mTemporaryFolder.newFolder();
         AuditModeContext auditModeContext =
                 new AuditModeContext(
+                        mContext,
                         UserHandle.getUserId(TEST_UID),
                         newDirectExecutorService(),
                         newDirectExecutorService(),
@@ -216,6 +232,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_overwritesFileDoesNotAppend() throws Exception {
         File file = mAuditModeContext.getCurrentAuditLogFile();
         try (FileOutputStream fileOutputStream = new FileOutputStream(file)) {
@@ -240,6 +257,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_correctlySetsPackageName() throws Exception {
         String packageName = "package_name";
         PersistableBundle testBundle = getTestBundle();
@@ -255,6 +273,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testStopAuditing_writesPendingData() throws Exception {
         mAuditModeContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
 
@@ -267,6 +286,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testStopAuditing_whenStopped_noMoreDataIsWritten() throws Exception {
         PersistableBundle testBundle = getTestBundle();
         mAuditModeContext.writeToAuditLog(testBundle, TEST_PACKAGE_NAME, TEST_UID);
@@ -287,6 +307,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_realExecutors_bundleGetsWrittenToDiskAndCanBeParsedBack()
             throws Exception {
         // Real executors.
@@ -294,6 +315,7 @@ public class AuditModeContextTest {
         ExecutorService writerExecutor = AuditModeContext.getDiskWriterExecutorService();
         mAuditModeContext =
                 new AuditModeContext(
+                        mContext,
                         UserHandle.getUserId(TEST_UID),
                         serializerExecutor,
                         writerExecutor,
@@ -317,12 +339,14 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLog_realExecutors_writeIsAsync() throws Exception {
         // Real executors.
         ExecutorService serializerExecutor = AuditModeContext.getBundleSerializerExecutorService();
         ExecutorService writerExecutor = AuditModeContext.getDiskWriterExecutorService();
         mAuditModeContext =
                 new AuditModeContext(
+                        mContext,
                         UserHandle.getUserId(TEST_UID),
                         serializerExecutor,
                         writerExecutor,
@@ -367,6 +391,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testSerializeAndWrite_invalidBundle_throwsSecurityExceptionAndDoesNotWrite()
             throws Exception {
         PersistableBundle invalidBundle = getDeepNestedBundle101();
@@ -390,6 +415,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testDeleteAuditLogFiles_deletesFilesNotFolder() throws Exception {
         File folder = mTemporaryFolder.newFolder();
         File file1 = new File(folder, "audit_log.0.bin");
@@ -410,6 +436,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testDeleteAuditLogFiles_nonExistentFolder_doesNotThrow() {
         // This test is kept out of abundance of caution. The folder creation is
         // now done by vold. The folder always exists.
@@ -422,15 +449,17 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testReadAuditLogs_noFiles_returnsEmptyList() throws Exception {
         File folder = mTemporaryFolder.newFolder();
 
-        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(folder);
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, folder);
 
         assertThat(entries).isEmpty();
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testReadAuditLogs_oneFile_canReadEntries() throws Exception {
         File folder = mTemporaryFolder.newFolder();
         File file = new File(folder, "audit_log.0.bin");
@@ -448,7 +477,7 @@ public class AuditModeContextTest {
         writer.writeEntries(ImmutableList.of(entry1.toByteArray(), entry2.toByteArray()));
         assertThat(folder.listFiles()).hasLength(1);
 
-        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(folder);
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, folder);
 
         assertThat(entries).hasSize(2);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
@@ -464,6 +493,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testReadAuditLogs_twoFiles_canReadEntries() throws Exception {
         File folder = mTemporaryFolder.newFolder();
         File file1 = new File(folder, "audit_log.0.bin");
@@ -484,7 +514,7 @@ public class AuditModeContextTest {
         writer2.writeEntries(ImmutableList.of(entry2.toByteArray()));
         assertThat(folder.listFiles()).hasLength(2);
 
-        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(folder);
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, folder);
 
         assertThat(entries).hasSize(2);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
@@ -500,16 +530,18 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void readAuditLogs_userIdButNoLogs_returnsEmptyList() throws Exception {
         int userId = 10;
         File folder = mTemporaryFolder.newFolder();
 
-        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(folder, userId);
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, folder, userId);
 
         assertThat(entries).hasSize(0);
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void readAuditLogs_oneLogWrongUserId_returnsEmptyList() throws Exception {
         int userId = 9;
         int logUid = UserHandle.PER_USER_RANGE * 10 + 1;
@@ -525,12 +557,13 @@ public class AuditModeContextTest {
         AuditLogFileWriter writer = new AuditLogFileWriter(folder);
         writer.writeEntries(ImmutableList.of(entry.toByteArray()));
 
-        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(folder, userId);
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, folder, userId);
 
         assertThat(entries).hasSize(0);
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void readAuditLogs_oneLogCorrectUserId_returnsLog() throws Exception {
         int userId = 10;
         int logUid = UserHandle.PER_USER_RANGE * userId + 1;
@@ -547,7 +580,7 @@ public class AuditModeContextTest {
         AuditLogFileWriter writer = new AuditLogFileWriter(file);
         writer.writeEntries(ImmutableList.of(entry.toByteArray()));
 
-        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(folder, userId);
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, folder, userId);
 
         assertThat(entries).hasSize(1);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
@@ -558,6 +591,7 @@ public class AuditModeContextTest {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void readAuditLogs_twoLogs_returnsCorrectUid() throws Exception {
         int userId1 = 0;
         int userId2 = 10;
@@ -580,7 +614,7 @@ public class AuditModeContextTest {
         AuditLogFileWriter writer = new AuditLogFileWriter(file);
         writer.writeEntries(ImmutableList.of(entry1.toByteArray(), entry2.toByteArray()));
 
-        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(folder, userId1);
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, folder, userId1);
 
         assertThat(entries).hasSize(1);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
@@ -604,5 +638,254 @@ public class AuditModeContextTest {
         currentBundle.putPersistableBundle("NESTED_BUNDLE_KEY", new PersistableBundle());
 
         return rootBundle;
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSqlite_writeAndReadBack_success() throws Exception {
+
+        AuditModeContext sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+        sqliteContext.stopAuditing();
+
+        List<AuditLogEntry> entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+        assertThat(entries).hasSize(1);
+        assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
+        assertEquals(entries.get(0).mCallingUid, TEST_UID);
+        assertEqualsToTestBundle(entries.get(0).mData);
+
+        File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
+        assertThat(dbFile.exists()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSqlite_readWhileAuditing_success() throws Exception {
+
+        AuditModeContext sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+
+        // Read logs back WITHOUT calling stopAuditing() first.
+        List<AuditLogEntry> entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+        assertThat(entries).hasSize(1);
+        assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
+        assertEquals(entries.get(0).mCallingUid, TEST_UID);
+        assertEqualsToTestBundle(entries.get(0).mData);
+
+        sqliteContext.stopAuditing();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSqlite_multipleLogsSortedChronologically() throws Exception {
+
+        AuditModeContext sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+
+        PersistableBundle bundle2 = new PersistableBundle();
+        bundle2.putString("key2", "value2");
+        sqliteContext.writeToAuditLog(bundle2, "pkg2", TEST_UID);
+
+        sqliteContext.stopAuditing();
+
+        List<AuditLogEntry> entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+        assertThat(entries).hasSize(2);
+        assertThat(entries.get(0).mCallingPackage).isEqualTo(TEST_PACKAGE_NAME);
+        assertThat(entries.get(1).mCallingPackage).isEqualTo("pkg2");
+        assertThat(entries.get(1).mData.getString("key2")).isEqualTo("value2");
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSqlite_clearLogStorage_emptiesDatabase() throws Exception {
+
+        AuditModeContext sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+
+        sqliteContext.clearLogStorage();
+
+        List<AuditLogEntry> entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+        assertThat(entries).isEmpty();
+
+        File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
+        assertThat(dbFile.exists()).isTrue();
+
+        sqliteContext.stopAuditing();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSqlite_deleteAuditLogFiles_onlyDeletesFlatFiles() throws Exception {
+
+        AuditModeContext sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+        sqliteContext.stopAuditing();
+
+        AuditModeContext.deleteAuditLogFiles(mTemporaryFolder.getRoot());
+
+        List<AuditLogEntry> entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+        assertThat(entries).hasSize(1);
+
+        File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
+        assertThat(dbFile.exists()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSqlite_corruptDatabase_getsDeletedAndRecreated() throws Exception {
+
+        AuditModeContext sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+        sqliteContext.stopAuditing();
+
+        File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
+        assertThat(dbFile.exists()).isTrue();
+        try (FileOutputStream fos = new FileOutputStream(dbFile)) {
+            fos.write("This is garbage corruption content".getBytes());
+        }
+
+        List<AuditLogEntry> entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+        assertThat(entries).isEmpty();
+
+        sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+        sqliteContext.stopAuditing();
+
+        entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+        assertThat(entries).hasSize(1);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSqlite_databaseSizeCap_triggersBatchEviction() throws Exception {
+        // Configure a strict database size cap of 24 KB (6 pages)
+        when(mInjector.auditModeDatabaseMaxSize()).thenReturn(24 * 1024L);
+
+        AuditModeContext sqliteContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID),
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        // 1. Insert 5 large logs (4 KB string payload each)
+        PersistableBundle payload = createPayloadHelper(4 * 1024);
+
+        for (int i = 1; i <= 5; i++) {
+            PersistableBundle copy = new PersistableBundle();
+            copy.putAll(payload);
+            copy.putInt("log_index", i);
+            sqliteContext.writeToAuditLog(copy, TEST_PACKAGE_NAME, TEST_UID);
+            forceCheckpoint();
+        }
+
+        sqliteContext.stopAuditing();
+
+        // 2. Read the final rows remaining in the database
+        List<AuditLogEntry> entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
+
+        // Since each row is ~4.5KB, a 24KB cap forces rolling drops.
+        // With shouldTrim checking current state, only Row 5 remains.
+        assertThat(entries).hasSize(1);
+        assertEquals(entries.get(0).mData.getInt("log_index"), 5);
+
+        File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
+        assertThat(dbFile.exists()).isTrue();
+    }
+
+    private PersistableBundle createPayloadHelper(int sizeInBytes) {
+        PersistableBundle bundle = new PersistableBundle();
+        char[] chars = new char[sizeInBytes];
+        java.util.Arrays.fill(chars, 'a');
+        bundle.putString("large_data", new String(chars));
+        return bundle;
+    }
+
+    private void forceCheckpoint() {
+        File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
+        if (dbFile.exists()) {
+            try (SQLiteDatabase db =
+                    SQLiteDatabase.openDatabase(
+                            dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+                try (Cursor cursor = db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE);", null)) {
+                    if (cursor != null) {
+                        cursor.moveToFirst();
+                    }
+                }
+            }
+        }
     }
 }

@@ -30,7 +30,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /** Data class for an audit log entry. */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 class AuditLogEntry {
     private static final int MAX_PACKAGE_NAME_LENGTH_BYTES = 512;
     private static final int MAX_BUNDLE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB

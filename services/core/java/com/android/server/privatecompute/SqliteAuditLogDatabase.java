@@ -1,0 +1,414 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.privatecompute;
+
+import android.annotation.Nullable;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.database.Cursor;
+import android.database.DatabaseErrorHandler;
+import android.database.DatabaseUtils;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteException;
+import android.database.sqlite.SQLiteOpenHelper;
+import android.os.PersistableBundle;
+import android.util.Log;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Manages the SQLite database operations for PCC audit logs, including table creation, database
+ * setup, raw synchronous insertions where when full, 10% of the oldest data is evicted, simple
+ * chronological reading, and cleanup.
+ *
+ * <p>This class is thread-safe; all database operations and capacity caching are synchronized
+ * internally using an instance lock.
+ */
+class SqliteAuditLogDatabase implements AutoCloseable {
+    private static final String TAG = "SqliteAuditLogDatabase";
+
+    private final File mFolder;
+    private final long mMaxSize;
+    private final SqliteAuditLogHelper mSqliteHelper;
+    private final Object mLock = new Object();
+    private long mCachedPageSize = -1;
+    private long mCachedDbSize = -1;
+    private int mInsertCountSinceLastCheck = 0;
+    private static final int DB_SIZE_CHECK_INTERVAL = 10;
+    private static final double DB_EVICTION_PERCENTAGE = 0.10;
+
+    private static final String KEY_IS_LIMITED_DATA = "is_limited_data";
+    private static final String KEY_FEATURE = "feature";
+    private static final String KEY_ENTRY_TYPE = "entry_type";
+    private static final String KEY_TRIGGER = "trigger";
+    private static final String KEY_DESTINATION_PACKAGENAME = "destination_packagename";
+    private static final String KEY_DESTINATION_UID = "destination_uid";
+    private static final String KEY_EGRESSED_QUERY = "egressed_query";
+    private static final String KEY_RESPONSE = "response";
+
+    SqliteAuditLogDatabase(Context context, File folder, long maxSize) {
+        mFolder = folder;
+        mMaxSize = maxSize;
+        mSqliteHelper = new SqliteAuditLogHelper(context, folder);
+    }
+
+    /**
+     * Inserts an audit log record into the database synchronously, evicting rows if at capacity.
+     */
+    void write(
+            long realTimeNanos,
+            long currentTimeMillis,
+            int callingUid,
+            String callingPackage,
+            PersistableBundle bundle,
+            byte[] dataBundle) {
+        write(
+                realTimeNanos,
+                currentTimeMillis,
+                callingUid,
+                callingPackage,
+                bundle,
+                dataBundle,
+                null);
+    }
+
+    void write(
+            long realTimeNanos,
+            long currentTimeMillis,
+            int callingUid,
+            String callingPackage,
+            PersistableBundle bundle,
+            byte[] dataBundle,
+            @Nullable String gatewayPackageName) {
+        synchronized (mLock) {
+            try {
+                SQLiteDatabase db = mSqliteHelper.getWritableDatabase();
+
+                if (shouldTrim(db)) {
+                    trim(db);
+                }
+
+                insertEntry(
+                        db,
+                        realTimeNanos,
+                        currentTimeMillis,
+                        callingUid,
+                        callingPackage,
+                        bundle,
+                        dataBundle,
+                        gatewayPackageName);
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error writing audit log to database", e);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Runtime error writing audit log to database", e);
+            }
+        }
+    }
+
+    /**
+     * Estimate the size on disk using page size and count.
+     *
+     * @return true if the size is larger than {@link mMaxSize}
+     */
+    private boolean shouldTrim(SQLiteDatabase db) {
+        if (mCachedDbSize == -1 || mInsertCountSinceLastCheck >= DB_SIZE_CHECK_INTERVAL) {
+            mCachedDbSize = estimateDbSizeOnDisk(db);
+            mInsertCountSinceLastCheck = 0;
+        }
+        return mCachedDbSize >= mMaxSize;
+    }
+
+    /** Delete the {@link DB_EVICTION_PERCENTAGE}% oldest entries */
+    private void trim(SQLiteDatabase db) {
+        long totalRows = DatabaseUtils.queryNumEntries(db, SqliteAuditLogSchema.TABLE_NAME);
+        int rowsToDelete = (int) Math.ceil(totalRows * DB_EVICTION_PERCENTAGE);
+        if (rowsToDelete > 0) {
+            long deleteStartTime = System.currentTimeMillis();
+            db.execSQL(
+                    "DELETE FROM "
+                            + SqliteAuditLogSchema.TABLE_NAME
+                            + " WHERE id IN ("
+                            + "SELECT id FROM "
+                            + SqliteAuditLogSchema.TABLE_NAME
+                            + " ORDER BY id ASC LIMIT "
+                            + rowsToDelete
+                            + ");");
+            long deleteElapsed = System.currentTimeMillis() - deleteStartTime;
+            Log.i(
+                    TAG,
+                    "Database capacity limit reached ("
+                            + mCachedDbSize
+                            + " bytes). "
+                            + "Evicted oldest "
+                            + rowsToDelete
+                            + " rows (10% of "
+                            + totalRows
+                            + ") in "
+                            + deleteElapsed
+                            + "ms.");
+            mCachedDbSize = -1;
+        }
+    }
+
+    private void insertEntry(
+            SQLiteDatabase db,
+            long realTimeNanos,
+            long currentTimeMillis,
+            int callingUid,
+            String callingPackage,
+            PersistableBundle bundle,
+            byte[] dataBundle,
+            @Nullable String gatewayPackageName) {
+        ContentValues values = new ContentValues();
+        values.put(SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS, realTimeNanos);
+        values.put(SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS, currentTimeMillis);
+        values.put(SqliteAuditLogSchema.COLUMN_AUDITED_UID, callingUid);
+        values.put(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME, callingPackage);
+        values.put(SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME, gatewayPackageName);
+
+        int isLimitedData = 0;
+        /* @AuditFeature */ int feature = 0;
+        /* @EntryType */ int entryType = 0;
+        String trigger = null;
+        String destinationPackageName = null;
+        int destinationUid = -1;
+        String egressedQuery = null;
+        String response = null;
+
+        if (bundle != null) {
+            isLimitedData = bundle.getBoolean(KEY_IS_LIMITED_DATA, false) ? 1 : 0;
+            feature = bundle.getInt(KEY_FEATURE, 0);
+            entryType = bundle.getInt(KEY_ENTRY_TYPE, 0);
+            trigger = bundle.getString(KEY_TRIGGER);
+            destinationPackageName = bundle.getString(KEY_DESTINATION_PACKAGENAME);
+            destinationUid = bundle.getInt(KEY_DESTINATION_UID, -1);
+            egressedQuery = bundle.getString(KEY_EGRESSED_QUERY);
+            response = bundle.getString(KEY_RESPONSE);
+        }
+
+        values.put(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA, isLimitedData);
+        // TODO(b/507469257): Once CL 40630856 lands, replace inline block comments with
+        // actual @AuditLogDataEntry.AuditFeature and @AuditLogDataEntry.EntryType
+        // annotations.
+        values.put(SqliteAuditLogSchema.COLUMN_FEATURE, feature);
+        values.put(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE, entryType);
+        values.put(SqliteAuditLogSchema.COLUMN_TRIGGER, trigger);
+        values.put(SqliteAuditLogSchema.COLUMN_DESTINATION_PACKAGENAME, destinationPackageName);
+        values.put(SqliteAuditLogSchema.COLUMN_DESTINATION_UID, destinationUid);
+        values.put(SqliteAuditLogSchema.COLUMN_EGRESSED_QUERY, egressedQuery);
+        values.put(SqliteAuditLogSchema.COLUMN_RESPONSE, response);
+
+        values.put(SqliteAuditLogSchema.COLUMN_DATA_BUNDLE, dataBundle);
+
+        long rowId = db.insert(SqliteAuditLogSchema.TABLE_NAME, null, values);
+        if (rowId != -1) {
+            if (mCachedDbSize != -1) {
+                mCachedDbSize += dataBundle != null ? dataBundle.length : 0;
+            }
+            mInsertCountSinceLastCheck++;
+        } else {
+            Log.e(TAG, "Failed to insert audit log entry into SQLite database");
+        }
+    }
+
+    /** Reads all chronological audit log entries from the database. */
+    List<AuditLogEntry> read() {
+        List<AuditLogEntry> entries = new ArrayList<>();
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            if (!dbFile.exists()) {
+                return entries;
+            }
+
+            SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+            try (Cursor cursor =
+                    db.query(
+                            SqliteAuditLogSchema.TABLE_NAME,
+                            new String[] {
+                                SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS,
+                                SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS,
+                                SqliteAuditLogSchema.COLUMN_AUDITED_UID,
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME,
+                                SqliteAuditLogSchema.COLUMN_DATA_BUNDLE
+                            },
+                            null,
+                            null,
+                            null,
+                            null,
+                            SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS + " ASC")) {
+                int realTimeNanosIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS);
+                int currentTimeMillisIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS);
+                int callingUidIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_AUDITED_UID);
+                int callingPackageIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME);
+                int dataBundleIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_DATA_BUNDLE);
+
+                while (cursor.moveToNext()) {
+                    long realTimeNanos = cursor.getLong(realTimeNanosIdx);
+                    long currentTimeMillis = cursor.getLong(currentTimeMillisIdx);
+                    int callingUid = cursor.getInt(callingUidIdx);
+                    String callingPackage = cursor.getString(callingPackageIdx);
+                    byte[] bundleBytes = cursor.getBlob(dataBundleIdx);
+
+                    try {
+                        PersistableBundle bundle =
+                                PersistableBundle.readFromStream(
+                                        new ByteArrayInputStream(bundleBytes));
+                        entries.add(
+                                new AuditLogEntry(
+                                        bundle,
+                                        realTimeNanos,
+                                        currentTimeMillis,
+                                        callingPackage,
+                                        callingUid));
+                    } catch (IOException e) {
+                        Log.e(TAG, "Failed to deserialize bundle from DB", e);
+                    }
+                }
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error reading audit logs from database", e);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Runtime error reading audit logs from database", e);
+            }
+        }
+        return entries;
+    }
+
+    /** Deletes all entries inside the table. */
+    void clear() {
+        synchronized (mLock) {
+            try {
+                SQLiteDatabase db = mSqliteHelper.getWritableDatabase();
+                db.delete(SqliteAuditLogSchema.TABLE_NAME, null, null);
+                db.execSQL("VACUUM;");
+                mCachedDbSize = -1;
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error clearing audit log table in database", e);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Runtime error clearing audit log table in database", e);
+            }
+        }
+    }
+
+    /**
+     * Estimates the database file size on disk by subtracting free pages from total pages.
+     *
+     * <p>SQLite does not automatically shrink the database file size after rows are deleted (unless
+     * VACUUM is run, which is expensive). Instead, deleted pages are moved to a "freelist" to be
+     * reused for future insertions.
+     *
+     * <p>By subtracting the freelist count from the page count, we get the number of pages actively
+     * holding data. This prevents the eviction logic from triggering repeatedly after a deletion
+     * (since the raw file size/page count wouldn't decrease without VACUUM).
+     *
+     * <p>Note: This estimation only counts the main database file. Because WAL mode is enabled, the
+     * actual disk usage may temporarily exceed the cap by the size of the uncheckpointed -wal file
+     * (up to SQLite's wal_autocheckpoint threshold).
+     *
+     * <p>To minimize overhead in the audit logging path, this method is executed periodically
+     * (every {@link #DB_SIZE_CHECK_INTERVAL} inserts) rather than on every insert, and the DB's
+     * page size is cached after the first query.
+     */
+    private long estimateDbSizeOnDisk(SQLiteDatabase db) {
+        if (mCachedPageSize == -1) {
+            mCachedPageSize = DatabaseUtils.longForQuery(db, "PRAGMA page_size;", null);
+        }
+        long pageCount = DatabaseUtils.longForQuery(db, "PRAGMA page_count;", null);
+        long freelistCount = DatabaseUtils.longForQuery(db, "PRAGMA freelist_count;", null);
+        return (pageCount - freelistCount) * mCachedPageSize;
+    }
+
+    /** Closes the database helper connection pool. */
+    @Override
+    public void close() {
+        mSqliteHelper.close();
+    }
+
+    /** OpenHelper to manage custom-folder SQLite life cycles. */
+    static class SqliteAuditLogHelper extends SQLiteOpenHelper {
+        SqliteAuditLogHelper(Context context, File folder) {
+            super(
+                    new CustomFolderDatabaseContext(context, folder),
+                    SqliteAuditLogSchema.DATABASE_NAME,
+                    null,
+                    SqliteAuditLogSchema.DATABASE_VERSION);
+        }
+
+        @Override
+        public void onCreate(SQLiteDatabase db) {
+            db.execSQL(SqliteAuditLogSchema.CREATE_TABLE_SQL);
+            db.execSQL(SqliteAuditLogSchema.CREATE_INDEX_ENTRY_TYPE_TIMESTAMP_SQL);
+            db.execSQL(SqliteAuditLogSchema.CREATE_INDEX_TIMESTAMP_SQL);
+            db.execSQL(SqliteAuditLogSchema.CREATE_INDEX_IS_LIMITED_DATA_TIMESTAMP_SQL);
+        }
+
+        @Override
+        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+            // Audit logs are cache-like; wiping on schema upgrade is intentional.
+            db.execSQL(SqliteAuditLogSchema.DROP_TABLE_SQL);
+            onCreate(db);
+        }
+
+        @Override
+        public void onConfigure(SQLiteDatabase db) {
+            db.enableWriteAheadLogging();
+        }
+    }
+
+    /** A custom context wrapper that forces SQLite open targets to run inside mFolder CE path. */
+    private static class CustomFolderDatabaseContext extends ContextWrapper {
+        private final File mFolder;
+
+        CustomFolderDatabaseContext(Context base, File folder) {
+            super(base);
+            mFolder = folder;
+        }
+
+        @Override
+        public File getDatabasePath(String name) {
+            return new File(mFolder, name);
+        }
+
+        @Override
+        public SQLiteDatabase openOrCreateDatabase(
+                String name, int mode, SQLiteDatabase.CursorFactory factory) {
+            return SQLiteDatabase.openOrCreateDatabase(getDatabasePath(name), factory);
+        }
+
+        @Override
+        public SQLiteDatabase openOrCreateDatabase(
+                String name,
+                int mode,
+                SQLiteDatabase.CursorFactory factory,
+                DatabaseErrorHandler errorHandler) {
+            return SQLiteDatabase.openOrCreateDatabase(
+                    getDatabasePath(name).getPath(), factory, errorHandler);
+        }
+    }
+}

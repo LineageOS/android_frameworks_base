@@ -16,17 +16,14 @@
 
 package com.android.server.privatecompute;
 
-import android.sysprop.PccProperties;
 import android.util.Log;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.privatecompute.AuditModeContext.Injector;
-import java.io.BufferedOutputStream;
-import java.io.DataOutputStream;
+
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +31,7 @@ import java.util.List;
  * A buffer for the audit log. Once the buffer is full, or if serialization to disk has begun, no
  * data can be added. This class is thread-safe. All calls are blocking.
  */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 class AuditLogInMemoryBuffer {
     private final int QUEUE_INITIAL_CAPACITY = 1000; // Pointers to a byte array.
 
