@@ -290,6 +290,7 @@ import android.app.ActivityOptions.SourceInfo.SourceType;
 import android.app.ActivityTaskManager.RootTaskInfo;
 import android.app.ActivityThread;
 import android.app.AnrController;
+import android.app.AnrTypes;
 import android.app.AnrTypes.AnrType;
 import android.app.AppGlobals;
 import android.app.AppLockInternal;
@@ -508,6 +509,7 @@ import com.android.internal.os.IResultReceiver;
 import com.android.internal.os.ProcessCpuTracker;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 import com.android.internal.os.TransferPipe;
 import com.android.internal.os.Zygote;
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
@@ -878,7 +880,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     // methods require access while holding a lock, while others do not.
     BroadcastController mBroadcastController;
 
-    TraceErrorLogger mTraceErrorLogger;
+    TimeoutRecordTracker mTimeoutRecordTracker;
 
     private volatile int mDeviceDpcUid = INVALID_UID;
 
@@ -2743,6 +2745,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         mComponentAliasResolver = new ComponentAliasResolver(this);
         mApplicationSharedMemoryReadOnlyFd = null;
         sCreatorTokenCacheCleaner = new Handler(mHandlerThread.getLooper());
+        mTimeoutRecordTracker = new TimeoutRecordTracker();
         mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext, this);
     }
 
@@ -2861,7 +2864,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 (android.security.Flags.appLockApis() && android.security.Flags.appLockCore())
                         ? new AppLockLocalService(this) : null;
         mPendingStartActivityUids = new PendingStartActivityUids();
-        mTraceErrorLogger = new TraceErrorLogger();
+        mTimeoutRecordTracker = new TimeoutRecordTracker();
         mComponentAliasResolver = new ComponentAliasResolver(this);
         sCreatorTokenCacheCleaner = new Handler(mHandlerThread.getLooper());
 
@@ -6104,7 +6107,11 @@ public class ActivityManagerService extends IActivityManager.Stub
             anrMessage = "Process " + app + " failed to complete startup";
         }
 
-        mAnrHelper.appNotResponding(app, TimeoutRecord.forAppStart(anrMessage));
+        TimeoutRecord timeoutRecord = mTimeoutRecordTracker.getOrCreateTimeoutRecord(
+                TimeoutRecord.NO_ORIGINATION_ID,
+                AnrTypes.ANR_TYPE_APPLICATION_START, SystemClock.uptimeMillis());
+        timeoutRecord.setReason(anrMessage);
+        mAnrHelper.appNotResponding(app, timeoutRecord);
     }
 
     /**
@@ -8072,7 +8079,10 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     public void appNotResponding(final String reason, boolean isContinuousAnr) {
-        TimeoutRecord timeoutRecord = TimeoutRecord.forApp("App requested: " + reason);
+        final TimeoutRecord timeoutRecord = mTimeoutRecordTracker.getOrCreateTimeoutRecord(
+                TimeoutRecord.NO_ORIGINATION_ID,
+                AnrTypes.ANR_TYPE_APP_TRIGGERED, SystemClock.uptimeMillis());
+        timeoutRecord.setReason("App requested: " + reason);
         final int callingPid = Binder.getCallingPid();
 
         timeoutRecord.mLatencyTracker.waitingOnPidLockStarted();
@@ -11511,6 +11521,9 @@ public class ActivityManagerService extends IActivityManager.Stub
         pw.println(TICK);
         AnrTimer.dump(pw, false);
 
+        pw.println(TICK);
+        this.mTimeoutRecordTracker.dump(pw);
+
         // We drop the lock here because we can't call dumpWithClient() with the lock held;
         // if the caller wants a consistent state for the !dumpClient case, it can call this
         // method with the lock held.
@@ -11986,6 +11999,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                 mCachedAppOptimizer.dump(pw);
             } else if ("timers".equals(cmd)) {
                 AnrTimer.dump(pw, true);
+                pw.println("-- ActivityManagerService TimeoutRecords --");
+                pw.println();
+                mTimeoutRecordTracker.dump(pw);
+                pw.println("-- Watchdog TimeoutRecords --");
+                pw.println();
+                Watchdog.getInstance().dump(pw, null);
             } else if ("services".equals(cmd) || "s".equals(cmd)) {
                 if (dumpClient) {
                     ActiveServices.ServiceDumper dumper;
@@ -17886,6 +17905,10 @@ public class ActivityManagerService extends IActivityManager.Stub
         mBroadcastQueue.onProcessFreezableChangedLocked(app);
     }
 
+    TimeoutRecordTracker getTimeoutRecordTracker() {
+        return mTimeoutRecordTracker;
+    }
+
     @VisibleForTesting
     public final class LocalService extends ActivityManagerInternal
             implements ActivityManagerLocal {
@@ -19712,6 +19735,10 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
+        public TimeoutRecordTracker getTimeoutRecordTracker() {
+            return ActivityManagerService.this.getTimeoutRecordTracker();
+        }
+
         public void crashApplication(int uid, int pid, @Nullable String packageName,
                 @NonNull String message, @ApplicationExitInfo.Reason int reason) {
             if (pid <= 0) {
@@ -21756,15 +21783,15 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     /** Notifies the app about a potential ANR. */
-    public void notifyAnrWarning(
-            int uid,
-            int anrId,
-            int anrType,
-            long consumedTimeMs,
-            long timeoutMs,
-            String description) {
-        UUID errorId = mTraceErrorLogger.getOrCreateErrorId(anrId);
-        mAnrWarningController.notifyAnrWarning(
-                uid, anrId, errorId, anrType, consumedTimeMs, timeoutMs, description);
+    public TimeoutRecord notifyAnrWarning(int uid, int originationId, int anrType,
+            long consumedTimeMs, long timeoutMs, String description) {
+        long endUptimeMs = SystemClock.uptimeMillis() - consumedTimeMs + timeoutMs;
+        TimeoutRecord record = mTimeoutRecordTracker.getOrCreateTimeoutRecord(
+                originationId, anrType, endUptimeMs);
+        record.setWarningMs(consumedTimeMs);
+        record.setExpectedTimeoutMs(timeoutMs);
+        record.setReason(description);
+        mAnrWarningController.notifyAnrWarning(uid, record);
+        return record;
     }
 }

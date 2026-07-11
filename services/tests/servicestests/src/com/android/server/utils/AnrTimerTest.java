@@ -22,6 +22,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assume.assumeTrue;
 
+import android.app.AnrTypes;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -579,15 +580,18 @@ public class AnrTimerTest {
 
             assertThat(timer.discard(t1)).isTrue();
             assertThat(timer.discard(t1)).isFalse();
-            TimeoutRecord tr1a = TimeoutRecord.forApp("testing purposes");
+            TimeoutRecord tr1a = TimeoutRecord.forAnrType(
+                    "testing purposes", AnrTypes.ANR_TYPE_APP_TRIGGERED, 100);
             timer.accept(t1, tr1a);
             assertThat(tr1a.getExpiredTimer()).isNull();
 
-            TimeoutRecord tr2a = TimeoutRecord.forApp("testing purposes");
+            TimeoutRecord tr2a = TimeoutRecord.forAnrType(
+                    "testing purposes", AnrTypes.ANR_TYPE_APP_TRIGGERED, 100);
             timer.accept(t2, tr2a);
             assertThat(tr2a.getExpiredTimer()).isNotNull();
             assertThat(timer.discard(t2)).isFalse();
-            TimeoutRecord tr2b = TimeoutRecord.forApp("testing purposes");
+            TimeoutRecord tr2b = TimeoutRecord.forAnrType(
+                    "testing purposes", AnrTypes.ANR_TYPE_APP_TRIGGERED, 100);
             timer.accept(t2, tr2b);
             assertThat(tr2b.getExpiredTimer()).isNull();
         }

@@ -33,6 +33,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
+import android.app.AnrTypes;
 import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -277,7 +278,8 @@ public class ProcessRecordTests {
 
     private void appNotResponding(ProcessErrorStateRecord processErrorState,
             String annotation) {
-        TimeoutRecord timeoutRecord = TimeoutRecord.forInputDispatchNoFocusedWindow(annotation);
+        TimeoutRecord timeoutRecord = TimeoutRecord.forAnrType(annotation,
+                AnrTypes.ANR_TYPE_INPUT_DISPATCH_NO_FOCUSED_WINDOW, 0);
         processErrorState.appNotResponding(null /* activityShortComponentName */, null /* aInfo */,
                 null /* parentShortComponentName */, null /* parentProcess */,
                 false /* aboveSystem */, timeoutRecord, mExecutorService, false /* onlyDumpSelf */,

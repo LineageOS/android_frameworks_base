@@ -147,6 +147,7 @@ final class BroadcastRecord extends Binder {
     int nextReceiver;       // next receiver to be executed.
     int state;
     int anrCount;           // has this broadcast record hit any ANRs?
+    volatile int mOriginationAnrId;  // Id used internally track the latest ANR for this record.
     int manifestCount;      // number of manifest receivers dispatched.
     int manifestSkipCount;  // number of manifest receivers skipped.
     int terminalCount;      // number of receivers in terminal state.

@@ -82,6 +82,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.internal.app.IBatteryStats;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.job.JobServiceContext.JobCallback;
@@ -120,6 +121,7 @@ public class JobServiceContextTest {
     private JobSchedulerService mMockJobSchedulerService;
     @Mock
     private ActivityManagerInternal mMockActivityManagerInternal;
+    private TimeoutRecordTracker mTimeoutRecordTracker;
     @Mock
     private JobConcurrencyManager mMockConcurrencyManager;
     @Mock
@@ -172,6 +174,9 @@ public class JobServiceContextTest {
         doReturn(mLock).when(mMockJobSchedulerService).getLock();
         doReturn(mMockActivityManagerInternal)
                 .when(() -> LocalServices.getService(ActivityManagerInternal.class));
+        mTimeoutRecordTracker = new TimeoutRecordTracker();
+        doReturn(mTimeoutRecordTracker).when(mMockActivityManagerInternal)
+                .getTimeoutRecordTracker();
         doReturn(mMockUsageStatsManagerInternal)
                 .when(() -> LocalServices.getService(UsageStatsManagerInternal.class));
         doReturn(ActivityManager.PROCESS_STATE_TOP)

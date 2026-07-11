@@ -23,17 +23,24 @@ import android.app.AnrTypes;
 import android.app.AnrTypes.AnrType;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationExitInfo.SubReason;
-import android.content.Intent;
-import android.os.SystemClock;
+import android.os.PerfettoCategories;
+import android.os.Trace;
+import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.internal.os.anr.AnrLatencyTracker;
 
+import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.UUID;
 
 /**
  * A timeout that has triggered on the system.
+ *
+ * Note on thread-safety: The fields in this object are not thread-safe intentionally.
+ * This is because there are only expected races with dumpsys and we prefer to avoid paying for
+ * memory barriers (volatile) at the expense of showing a potentially stale value in dumpsys.
  *
  * @hide
  */
@@ -50,6 +57,7 @@ public class TimeoutRecord {
             TimeoutKind.SHORT_FGS_TIMEOUT,
             TimeoutKind.JOB_SERVICE,
             TimeoutKind.APP_START,
+            TimeoutKind.UNSPECIFIED,
     })
 
     @Retention(RetentionPolicy.SOURCE)
@@ -64,23 +72,24 @@ public class TimeoutRecord {
         int SHORT_FGS_TIMEOUT = 8;
         int JOB_SERVICE = 9;
         int APP_START = 10;
+        int UNSPECIFIED = Integer.MAX_VALUE;
     }
+
+    /**
+     * For convenience we use 0 as the indicator for no origination assigned as that tends to be
+     * the default value for integers to simplify calling code.
+     */
+    public static final int NO_ORIGINATION_ID = 0;
 
     /** Kind of timeout, e.g. BROADCAST_RECEIVER, etc. */
     @TimeoutKind
     public final int mKind;
 
     /** Reason for the timeout. */
-    public final String mReason;
+    public String mReason;
 
     /** System uptime in millis when the timeout was triggered. */
     public final long mEndUptimeMillis;
-
-    /**
-     * Was the end timestamp taken right after the timeout triggered, before any potentially
-     * expensive operations such as taking locks?
-     */
-    public final boolean mEndTakenBeforeLocks;
 
     /** Latency tracker associated with this instance. */
     public final AnrLatencyTracker mLatencyTracker;
@@ -90,112 +99,85 @@ public class TimeoutRecord {
 
     private static final String TAG = "TimeoutRecord";
 
-    private TimeoutRecord(@TimeoutKind int kind, @NonNull String reason, long endUptimeMillis,
-            boolean endTakenBeforeLocks) {
+    /**
+     * id provided via {@link #setOriginationId(int)} which is assigned by the client that
+     * generated the ANR and is used for internally tracking the ANR.
+     */
+    private int mOriginationId = NO_ORIGINATION_ID;
+
+    private static final String TRACE_COUNTER_PREFIX = "ErrorId:";
+    private static final int TRACE_COUNTER_PLACEHOLDER_VALUE = 1;
+
+    // This is a smaller version of the {@link mErrorId} which is slightly more
+    // efficient for transport but provides better uniqueness guarantees than the
+    // {@link mOriginationId}.
+    private int mAnrId;
+
+    // This represents a unique ID which has the least chance of ID collisions between
+    // different devices.
+    private UUID mErrorId;
+
+    // Process name for {@link #mPid}
+    private String mProcessName;
+
+    // Pid that triggered the ANR
+    private int mPid;
+
+    private long mAnrWarningMs;
+
+    private long mExpectedTimeoutMs;
+    private long mRealTimeoutMs;
+
+    private boolean mUserPerceptible;
+
+    // App-facing ANR Info.
+    ApplicationExitInfo.AnrInfo mAnrInfo;
+
+    private TimeoutRecord(@TimeoutKind int kind, @NonNull String reason, long endUptimeMillis) {
         this.mKind = kind;
         this.mReason = reason;
         this.mEndUptimeMillis = endUptimeMillis;
-        this.mEndTakenBeforeLocks = endTakenBeforeLocks;
         this.mLatencyTracker = new AnrLatencyTracker(kind, endUptimeMillis);
         this.mExpiredTimer = null;
+        mErrorId = UUID.randomUUID();
+
+        // ANR ID is derived from the ErrorId (UUID) as a consolidated version that works with APIs
+        // the goal is for it to be used for public APIs where integers are sent instead of UUIDs
+        // inherently there will be a higher chance of collision than UUID based due to the
+        // size of integers vs UUIDs.
+        // Note: For the ANR IDs we generate we allow any value including negative values to
+        // minimize collision odds between different Anr IDs.
+        mAnrId = mErrorId.hashCode();
     }
 
-    private static TimeoutRecord endingNow(@TimeoutKind int kind, String reason) {
-        long endUptimeMillis = SystemClock.uptimeMillis();
-        return new TimeoutRecord(kind, reason, endUptimeMillis, /* endTakenBeforeLocks */ true);
-    }
-
-    private static TimeoutRecord endingApproximatelyNow(@TimeoutKind int kind, String reason) {
-        long endUptimeMillis = SystemClock.uptimeMillis();
-        return new TimeoutRecord(kind, reason, endUptimeMillis, /* endTakenBeforeLocks */ false);
-    }
-
-    /** Record for a broadcast receiver timeout. */
+    /**
+     * Creates a timeout record with a timeout that may be in the future.
+     *
+     * @param kind timeout type
+     * @param reason human-readable reason for the timeout
+     * @param endUptimeMillis time when the timeout will occur
+     * @return timeout record
+     */
     @NonNull
-    public static TimeoutRecord forBroadcastReceiver(@NonNull Intent intent,
-            @Nullable String packageName, @Nullable String className) {
-        final Intent logIntent = createLogIntentForBroadcast(intent, packageName, className);
-        return forBroadcastReceiver(logIntent);
+    public static TimeoutRecord endingAt(
+            @TimeoutKind int kind, String reason, long endUptimeMillis) {
+        return new TimeoutRecord(kind, reason, endUptimeMillis);
     }
 
-    /** Record for a broadcast receiver timeout. */
+    /**
+     * Creates a TimeoutRecord for a specific ANR type.
+     *
+     * @param reason The reason for the timeout.
+     * @param anrType The ANR type.
+     * @param endUptimeMillis The uptime in milliseconds when the timeout occurred/will occur.
+     * @return A new TimeoutRecord instance.
+     */
     @NonNull
-    public static TimeoutRecord forBroadcastReceiver(@NonNull Intent intent) {
-        final StringBuilder reason = new StringBuilder("Broadcast of ");
-        intent.toString(reason);
-        return TimeoutRecord.endingNow(TimeoutKind.BROADCAST_RECEIVER, reason.toString());
-    }
-
-    /** Record for a broadcast receiver timeout. */
-    @NonNull
-    public static TimeoutRecord forBroadcastReceiver(@NonNull Intent intent,
-            long timeoutDurationMs) {
-        final StringBuilder reason = new StringBuilder("Broadcast of ");
-        intent.toString(reason);
-        reason.append(", waited ");
-        reason.append(timeoutDurationMs);
-        reason.append("ms");
-        return TimeoutRecord.endingNow(TimeoutKind.BROADCAST_RECEIVER, reason.toString());
-    }
-
-    /** Record for an input dispatch no focused window timeout */
-    @NonNull
-    public static TimeoutRecord forInputDispatchNoFocusedWindow(@NonNull String reason) {
-        return TimeoutRecord.endingNow(TimeoutKind.INPUT_DISPATCH_NO_FOCUSED_WINDOW, reason);
-    }
-
-    /** Record for an input dispatch window unresponsive timeout. */
-    @NonNull
-    public static TimeoutRecord forInputDispatchWindowUnresponsive(@NonNull String reason) {
-        return TimeoutRecord.endingNow(TimeoutKind.INPUT_DISPATCH_WINDOW_UNRESPONSIVE, reason);
-    }
-
-    /** Record for a service exec timeout. */
-    @NonNull
-    public static TimeoutRecord forServiceExec(@NonNull String shortInstanceName,
-            long timeoutDurationMs) {
-        String reason =
-                "executing service " + shortInstanceName + ", waited "
-                        + timeoutDurationMs + "ms";
-        return TimeoutRecord.endingNow(TimeoutKind.SERVICE_EXEC, reason);
-    }
-
-    /** Record for a service start timeout. */
-    @NonNull
-    public static TimeoutRecord forServiceStartWithEndTime(@NonNull String reason,
-            long endUptimeMillis) {
-        return new TimeoutRecord(TimeoutKind.SERVICE_START, reason,
-                endUptimeMillis, /* endTakenBeforeLocks */ true);
-    }
-
-    /** Record for a content provider timeout. */
-    @NonNull
-    public static TimeoutRecord forContentProvider(@NonNull String reason) {
-        return TimeoutRecord.endingApproximatelyNow(TimeoutKind.CONTENT_PROVIDER, reason);
-    }
-
-    /** Record for an app registered timeout. */
-    @NonNull
-    public static TimeoutRecord forApp(@NonNull String reason) {
-        return TimeoutRecord.endingApproximatelyNow(TimeoutKind.APP_REGISTERED, reason);
-    }
-
-    /** Record for a "short foreground service" timeout. */
-    @NonNull
-    public static TimeoutRecord forShortFgsTimeout(String reason) {
-        return TimeoutRecord.endingNow(TimeoutKind.SHORT_FGS_TIMEOUT, reason);
-    }
-
-    /** Record for a job related timeout. */
-    @NonNull
-    public static TimeoutRecord forJobService(String reason) {
-        return TimeoutRecord.endingNow(TimeoutKind.JOB_SERVICE, reason);
-    }
-
-    /** Record for app startup timeout. */
-    @NonNull
-    public static TimeoutRecord forAppStart(String reason) {
-        return TimeoutRecord.endingNow(TimeoutKind.APP_START, reason);
+    public static TimeoutRecord forAnrType(
+            @NonNull String reason, @AnrType int anrType, long endUptimeMillis) {
+        TimeoutRecord record =
+                TimeoutRecord.endingAt(timeoutKindFor(anrType), reason, endUptimeMillis);
+        return record;
     }
 
     /**
@@ -215,6 +197,187 @@ public class TimeoutRecord {
         return mExpiredTimer;
     }
 
+    public void setOriginationId(int originationId) {
+        mOriginationId = originationId;
+    }
+
+    /**
+     * @return the Origination ID which may be provided by clients in case the ANR wants to be
+     * internally identified. If none is provided it will default to {@link #NO_ORIGINATION_ID}.
+     */
+    public int getOriginationId() {
+        return mOriginationId;
+    }
+
+    /**
+     * Used to specify a process where the ANR was originated.
+     *
+     * @param processName name of ANRing process.
+     * @param pid pid of ANRing process.
+     */
+    public void setAnrProcess(String processName, int pid) {
+        mProcessName = processName;
+        mPid = pid;
+    }
+
+    /**
+     * @param warningMs Sets the time elapsed since ANR start until ANR Warning was issued.
+     */
+    public void setWarningMs(long warningMs) {
+        mAnrWarningMs = warningMs;
+    }
+
+    /**
+     * @param timeoutMs sets the expected timeout for this ANR.
+     */
+    public void setExpectedTimeoutMs(long timeoutMs) {
+        mExpectedTimeoutMs = timeoutMs;
+    }
+
+    public void setIsUserPerceptible(boolean userPerceptible) {
+        mUserPerceptible = userPerceptible;
+    }
+
+    /**
+     * @param reason Sets the human readable reason for this ANR.
+     */
+    public void setReason(String reason) {
+        mReason = reason;
+    }
+
+    /**
+     * @param timeout sets the elapsed time until the timeout for the ANR actually occurred.
+     */
+    public void setRealTimeoutMs(long timeout) {
+        mRealTimeoutMs = timeout;
+    }
+
+    /**
+     * @return lighter integer version of the {@link #getErrorId()} for communicating
+     * with clients.
+     */
+    public int getAnrId() {
+        return mAnrId;
+    }
+
+    /**
+     * @return Provides the generated unique ID for the ANR originated with
+     * {@link #getOriginationId()} which can be used to differentiate between ANRs coming
+     * from different devices.
+     */
+    public @NonNull UUID getErrorId() {
+        return mErrorId;
+    }
+
+    /**
+     * @return ANRing process name, if none was provided returns an empty string.
+     */
+    public String getProcessName() {
+        return mProcessName != null ? mProcessName : "";
+    }
+
+    public int getPid() {
+        return mPid;
+    }
+
+    public @Nullable ApplicationExitInfo.AnrInfo getAnrInfo() {
+        return mAnrInfo;
+    }
+
+    /**
+     * @return the time elapsed since ANR start until ANR Warning was issued.
+     */
+    public long getWarningMs() {
+        return mAnrWarningMs;
+    }
+
+    /**
+     * @return the expected timeout for this ANR in milliseconds.
+     */
+    public long getExpectedTimeoutMs() {
+        return mExpectedTimeoutMs;
+    }
+
+    public long getEndUptimeMillis() {
+        return mEndUptimeMillis;
+    }
+
+    /**
+     * @return human-readable reason for this ANR.
+     */
+    public String getReason() {
+        return mReason != null ? mReason : "";
+    }
+
+    /**
+     * @return the actual timeout for this ANR in milliseconds.
+     */
+    public long getRealTimeoutMs() {
+        return mRealTimeoutMs;
+    }
+
+    /**
+     * @return true if the ANR is user perceptible, false otherwise.
+     */
+    public boolean getIsUserPerceptible() {
+        return mUserPerceptible;
+    }
+
+    /**
+     * Generates and adds the serializable {@link ApplicationExitInfo.AnrInfo} that can be stored
+     * on-device.
+     */
+    public void generateAndAddAnrInfo() {
+        ApplicationExitInfo.AnrInfo anrInfo = new ApplicationExitInfo.AnrInfo(
+                mAnrId, getAnrType(), mRealTimeoutMs, mUserPerceptible);
+        mAnrInfo = anrInfo;
+    }
+
+    /**
+     * Adds trace points for this ANR, this is expected to be called when ANR has been detected.
+     */
+    public void traceAnr() {
+        // Pushes a counter containing a unique id and a label {@link #TRACE_COUNTER_PREFIX}
+        // so that traces can be uniquely identified. We also add the same id to the dropbox entry
+        // of the error, so that we can join the trace and the error server-side.
+        Trace.traceCounter(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                TRACE_COUNTER_PREFIX + getProcessName() + " " + mPid + "#" + mErrorId.toString(),
+                TRACE_COUNTER_PLACEHOLDER_VALUE);
+
+        // Pushes a counter containing an ANR/Watchdog subject and a unique id so that the subject
+        // can be uniquely identified.
+        Trace.traceCounter(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                TextUtils.formatSimple("Subject(for ErrorId %s):%s", mErrorId, getReason()),
+                TRACE_COUNTER_PLACEHOLDER_VALUE);
+
+        // Add trace instant which consolidates all the ANR information.
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .instant(PerfettoCategories.ANR_CATEGORY, "ANR Detected")
+                .addArg("anrId", mAnrId)
+                .addArg("errorId", mErrorId.toString())
+                .addArg("anrTimeoutMs", mRealTimeoutMs != 0 ? mRealTimeoutMs : mExpectedTimeoutMs)
+                .addArg("pid", mPid)
+                .addArg("process", getProcessName())
+                .addArg("description", getReason())
+                .emit();
+    }
+
+    /**
+     * Dump the record.
+     */
+    public void dump(@NonNull PrintWriter pw) {
+        pw.println("");
+        pw.println("--Timeout Record--");
+        pw.println("originationId: " + mOriginationId + " anrId: " + mAnrId
+                + " errorId: " + mErrorId);
+        pw.println("warningTimeMs: " + mAnrWarningMs + " expectedTimeout: " + mExpectedTimeoutMs
+                + " realTimeout: " + getRealTimeoutMs());
+        pw.println("endUptimeMs: " + mEndUptimeMillis);
+        pw.println("pid: " + mPid + " process: " + getProcessName());
+        pw.println("anrType: " + getAnrType());
+        pw.println("anrReason: " + getReason());
+        pw.println("isUserPerceptible: " + getIsUserPerceptible());
+    }
 
     /**
      * Maps a {@link TimeoutRecord.TimeoutKind} to its corresponding
@@ -255,6 +418,28 @@ public class TimeoutRecord {
     }
 
     /**
+     * Maps anrType to TimeoutKind.
+     */
+    public static @TimeoutKind int timeoutKindFor(@AnrType int anrType) {
+        return switch (anrType) {
+            case AnrTypes.ANR_TYPE_INPUT_DISPATCH_NO_FOCUSED_WINDOW ->
+                TimeoutKind.INPUT_DISPATCH_NO_FOCUSED_WINDOW;
+            case AnrTypes.ANR_TYPE_INPUT_DISPATCH -> TimeoutKind.INPUT_DISPATCH_WINDOW_UNRESPONSIVE;
+            case AnrTypes.ANR_TYPE_BROADCAST_OF_INTENT -> TimeoutKind.BROADCAST_RECEIVER;
+            case AnrTypes.ANR_TYPE_START_FOREGROUND_SERVICE -> TimeoutKind.SERVICE_START;
+            case AnrTypes.ANR_TYPE_EXECUTE_SERVICE -> TimeoutKind.SERVICE_EXEC;
+            case AnrTypes.ANR_TYPE_CONTENT_PROVIDER_NOT_RESPONDING -> TimeoutKind.CONTENT_PROVIDER;
+            case AnrTypes.ANR_TYPE_APP_TRIGGERED -> TimeoutKind.APP_REGISTERED;
+            case AnrTypes.ANR_TYPE_FOREGROUND_SHORT_SERVICE_TIMEOUT ->
+                TimeoutKind.SHORT_FGS_TIMEOUT;
+            case AnrTypes.ANR_TYPE_JOB_SERVICE_START -> TimeoutKind.JOB_SERVICE;
+            case AnrTypes.ANR_TYPE_APPLICATION_START -> TimeoutKind.APP_START;
+            case AnrTypes.ANR_TYPE_OTHER -> TimeoutKind.UNSPECIFIED;
+            default -> TimeoutKind.UNSPECIFIED;
+        };
+    }
+
+    /**
      * Maps a {@link TimeoutRecord.TimeoutKind} to its corresponding {@link AnrTypes.AnrType} for
      * ANR events.
      *
@@ -280,25 +465,5 @@ public class TimeoutRecord {
                 yield AnrTypes.ANR_TYPE_OTHER;
             }
         };
-    }
-
-    /**
-     * Creates a new {@link Intent} object with the provided {@link Intent} based on the supplied
-     * package and class names.
-     */
-    public static Intent createLogIntentForBroadcast(
-            @NonNull Intent intent, @Nullable String packageName, @Nullable String className) {
-        if (packageName == null) {
-            return intent;
-        }
-
-        final Intent resultIntent = new Intent(intent);
-
-        if (className == null) {
-            resultIntent.setPackage(packageName);
-        } else {
-            resultIntent.setClassName(packageName, className);
-        }
-        return resultIntent;
     }
 }

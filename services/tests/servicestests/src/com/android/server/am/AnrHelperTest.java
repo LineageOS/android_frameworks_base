@@ -31,6 +31,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
+import android.app.AnrTypes;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.os.Handler;
@@ -129,8 +130,10 @@ public class AnrHelperTest {
         final WindowProcessController parentProcess = mock(WindowProcessController.class);
         final boolean aboveSystem = false;
         final String annotation = "test";
-        final TimeoutRecord timeoutRecord = TimeoutRecord.forInputDispatchWindowUnresponsive(
-                annotation);
+        final TimeoutRecord timeoutRecord = TimeoutRecord.forAnrType(
+                annotation,
+                AnrTypes.ANR_TYPE_INPUT_DISPATCH,
+                1);
         mAnrHelper.appNotResponding(mAnrApp, activityShortComponentName, appInfo,
                 parentShortComponentName, parentProcess, aboveSystem, timeoutRecord,
                 /*isContinuousAnr*/ false);
@@ -154,8 +157,10 @@ public class AnrHelperTest {
         }).when(mAnrApp.mErrorState).appNotResponding(anyString(), any(), any(), any(),
                 anyBoolean(), any(), any(), anyBoolean(), anyBoolean(), any());
         final ApplicationInfo appInfo = new ApplicationInfo();
-        final TimeoutRecord timeoutRecord = TimeoutRecord.forInputDispatchWindowUnresponsive(
-                "annotation");
+        final TimeoutRecord timeoutRecord = TimeoutRecord.forAnrType(
+                "annotation",
+                AnrTypes.ANR_TYPE_INPUT_DISPATCH,
+                1);
         final Runnable reportAnr = () -> mAnrHelper.appNotResponding(mAnrApp,
                 "activityShortComponentName", appInfo, "parentShortComponentName",
                 null /* parentProcess */, false /* aboveSystem */, timeoutRecord,

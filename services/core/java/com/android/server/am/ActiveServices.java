@@ -267,6 +267,7 @@ import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.notification.SystemNotificationChannels;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.os.TimeoutRecord;
+import com.android.internal.os.TimeoutRecordTracker;
 import com.android.internal.os.TransferPipe;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.DumpUtils;
@@ -276,7 +277,6 @@ import com.android.server.AppStateTracker;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.am.ActivityManagerService.ItemMatcher;
-import com.android.server.am.Flags;
 import com.android.server.am.LowMemDetector.MemFactor;
 import com.android.server.am.ServiceRecord.NeededReason;
 import com.android.server.am.ServiceRecord.ShortFgsInfo;
@@ -3917,7 +3917,11 @@ public final class ActiveServices {
         final String reason = "A foreground service of FOREGROUND_SERVICE_TYPE_SHORT_SERVICE"
                 + " did not stop within a timeout: " + sr.getComponentName();
 
-        final TimeoutRecord tr = TimeoutRecord.forShortFgsTimeout(reason);
+        final TimeoutRecord tr = mAm.getTimeoutRecordTracker()
+                .getOrCreateTimeoutRecord(sr.mOriginationAnrId,
+                        AnrTypes.ANR_TYPE_FOREGROUND_SHORT_SERVICE_TIMEOUT,
+                        SystemClock.uptimeMillis());
+        tr.setReason(reason);
 
         tr.mLatencyTracker.waitingOnAMSLockStarted();
         synchronized (mAm) {
@@ -3944,6 +3948,9 @@ public final class ActiveServices {
             traceInstantFgs("short FGS ANR: ", sr);
 
             mAm.appNotResponding(sr.getHostProcess(), tr);
+
+            // Clear the service record ANR Id now that the ANR is fully processed.
+            sr.mOriginationAnrId = TimeoutRecord.NO_ORIGINATION_ID;
 
             // TODO: Can we close the ANR dialog here, if it's still shown? Currently, the ANR
             // dialog really doesn't remember the "cause" (especially if there have been multiple
@@ -8421,13 +8428,16 @@ public final class ActiveServices {
                             - serviceRecord.getShortFgsInfo().getStartTime();
         }
 
-        mAm.notifyAnrWarning(
+        TimeoutRecord timeoutRecord = mAm.notifyAnrWarning(
                 serviceRecord.appInfo.uid,
                 anrId,
                 AnrTypes.ANR_TYPE_FOREGROUND_SHORT_SERVICE_TIMEOUT,
                 elapsedTimeMs,
                 timeoutMs,
                 description);
+
+        // New anrId could be generated if empty or collisions with other Anr IDs occurred.
+        serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
     }
 
     /**
@@ -8439,13 +8449,14 @@ public final class ActiveServices {
      */
     void serviceForegroundAnrWarning(ServiceRecord serviceRecord, int anrId, long elapsedTimeMs) {
         String description = "Foreground Service: " + serviceRecord.getComponentName();
-        mAm.notifyAnrWarning(
+        TimeoutRecord timeoutRecord = mAm.notifyAnrWarning(
                 serviceRecord.appInfo.uid,
                 anrId,
                 AnrTypes.ANR_TYPE_START_FOREGROUND_SERVICE,
                 elapsedTimeMs,
                 mAm.mConstants.mServiceStartForegroundTimeoutMs,
                 description);
+        serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
     }
 
     /**
@@ -8458,6 +8469,7 @@ public final class ActiveServices {
     void serviceTimeoutAnrWarning(ProcessRecord proc, int anrId, long elapsedTimeMs) {
         final long timeoutMs;
         String description;
+        ServiceRecord serviceRecord = null;
         synchronized (mAm) {
             final ProcessServiceRecord psr = proc.mServices;
             if (psr.numberOfExecutingServices() == 0
@@ -8468,7 +8480,6 @@ public final class ActiveServices {
 
             timeoutMs = psr.getServiceTimeoutMs();
 
-            ServiceRecord serviceRecord = null;
             final long now = SystemClock.uptimeMillis();
             final long maxTime = now - elapsedTimeMs;
 
@@ -8489,13 +8500,16 @@ public final class ActiveServices {
             }
         }
 
-        mAm.notifyAnrWarning(
+        TimeoutRecord timeoutRecord = mAm.notifyAnrWarning(
                 proc.uid,
                 anrId,
                 AnrTypes.ANR_TYPE_EXECUTE_SERVICE,
                 elapsedTimeMs,
                 timeoutMs,
                 description);
+        if (serviceRecord != null) {
+            serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
+        }
     }
 
     void serviceTimeout(ProcessRecord proc) {
@@ -8540,8 +8554,19 @@ public final class ActiveServices {
                     mAm.mHandler.postDelayed(mLastAnrDumpClearer,
                             LAST_ANR_LIFETIME_DURATION_MSECS);
                     long waitedMillis = now - timeout.executingStart;
-                    timeoutRecord = TimeoutRecord.forServiceExec(timeout.shortInstanceName,
-                            waitedMillis);
+                    String reason =
+                            "executing service " + timeout.shortInstanceName + ", waited "
+                                    + waitedMillis + "ms";
+                    TimeoutRecordTracker recordTracker = mAm.getTimeoutRecordTracker();
+                    timeoutRecord = recordTracker.getOrCreateTimeoutRecord(
+                            timeout.mOriginationAnrId,
+                            AnrTypes.ANR_TYPE_EXECUTE_SERVICE, SystemClock.uptimeMillis());
+
+                    // We don't need the ServiceRecord origination ID anymore as timeout did occur
+                    // and is now tracked by TimeoutRecord. Clear it so it can be reused.
+                    timeout.mOriginationAnrId = TimeoutRecord.NO_ORIGINATION_ID;
+
+                    timeoutRecord.setReason(reason);
                     mActiveServiceAnrTimer.accept(proc, timeoutRecord);
                 } else {
                     mActiveServiceAnrTimer.discard(proc);
@@ -8566,8 +8591,11 @@ public final class ActiveServices {
             // Create a TimeoutRecord .
             final String annotation = "Context.startForegroundService() did not then call "
                     + "Service.startForeground(): " + r;
-            TimeoutRecord timeoutRecord = TimeoutRecord.forServiceStartWithEndTime(annotation,
-                    SystemClock.uptimeMillis());
+            TimeoutRecordTracker recordTracker = mAm.getTimeoutRecordTracker();
+            final TimeoutRecord timeoutRecord = recordTracker.getOrCreateTimeoutRecord(
+                    r.mOriginationAnrId,
+                    AnrTypes.ANR_TYPE_START_FOREGROUND_SERVICE, SystemClock.uptimeMillis());
+            timeoutRecord.setReason(annotation);
 
             timeoutRecord.mLatencyTracker.waitingOnAMSLockStarted();
             synchronized (mAm) {
@@ -8603,6 +8631,7 @@ public final class ActiveServices {
                 msg.obj = args;
                 mAm.mHandler.sendMessageDelayed(msg,
                         mAm.mConstants.mServiceStartForegroundAnrDelayMs);
+                r.mOriginationAnrId = TimeoutRecord.NO_ORIGINATION_ID;
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
