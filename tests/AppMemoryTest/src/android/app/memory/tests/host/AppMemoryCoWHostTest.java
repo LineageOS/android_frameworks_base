@@ -169,9 +169,11 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
         // Parse metrics from output
         long cowPages = 0;
         long redundantPages = 0;
+        long mostlyRedundantPages = 0;
 
         Pattern cowPattern = Pattern.compile("Both present, diff PFN \\(CoW'ed\\): (\\d+)");
         Pattern redundantPattern = Pattern.compile("0 bytes changed \\(Redundant CoW\\): (\\d+)");
+        Pattern mostlyRedundantPattern = Pattern.compile("1-8 bytes changed:\\s+(\\d+)");
 
         for (String line : estimatorOutput.split("\n")) {
             Matcher cowMatcher = cowPattern.matcher(line);
@@ -182,17 +184,26 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
             if (redundantMatcher.find()) {
                 redundantPages = Long.parseLong(redundantMatcher.group(1));
             }
+            Matcher mostlyRedundantMatcher = mostlyRedundantPattern.matcher(line);
+            if (mostlyRedundantMatcher.find()) {
+                mostlyRedundantPages = Long.parseLong(mostlyRedundantMatcher.group(1));
+            }
         }
 
         long cowBytes = cowPages * mPageSize;
         long redundantBytes = redundantPages * mPageSize;
 
-        CLog.i("Parsed CoW Bytes: %d, Redundant CoW Bytes: %d", cowBytes, redundantBytes);
+        CLog.i(
+                "Parsed CoW Bytes: %d, Redundant CoW Bytes: %d, Mostly Redundant CoW Bytes: %d",
+                cowBytes, redundantBytes, mostlyRedundantPages * mPageSize);
 
         // Report metrics
         metrics.addTestMetric("appmemorytest_zygote_cow_bytes", String.valueOf(cowBytes));
         metrics.addTestMetric(
                 "appmemorytest_zygote_cow_redundant_bytes", String.valueOf(redundantBytes));
+        metrics.addTestMetric(
+                "appmemorytest_zygote_cow_mostly_redundant_bytes",
+                String.valueOf(mostlyRedundantPages * mPageSize));
 
         // Pull perf.data and cow_map.txt to host
         File localPerfData = mDevice.pullFile(PERF_DATA_PATH);
@@ -226,6 +237,8 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
 
         File localOutFull = new File(localPerfData.getParentFile(), "cow_full.profile");
         File localOutRedundant = new File(localPerfData.getParentFile(), "cow_redundant.profile");
+        File localOutMostlyRedundant =
+                new File(localPerfData.getParentFile(), "cow_mostly_redundant.profile");
 
         // Ensure the packaged binary is executable
         generatorBinary.setExecutable(true);
@@ -241,6 +254,8 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
             localOutFull.getAbsolutePath(),
             "--out_redundant",
             localOutRedundant.getAbsolutePath(),
+            "--out_mostly_redundant",
+            localOutMostlyRedundant.getAbsolutePath(),
             "--page_size",
             String.valueOf(mPageSize)
         };
@@ -260,7 +275,12 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
         try (FileInputStreamSource stream = new FileInputStreamSource(localOutRedundant)) {
             logs.addTestLog("cow_redundant.profile", LogDataType.UNKNOWN, stream);
         }
-        CLog.i("Successfully generated and logged cow_full.profile and cow_redundant.profile");
+        try (FileInputStreamSource stream = new FileInputStreamSource(localOutMostlyRedundant)) {
+            logs.addTestLog("cow_mostly_redundant.profile", LogDataType.UNKNOWN, stream);
+        }
+        CLog.i(
+                "Successfully generated and logged cow_full.profile, cow_redundant.profile"
+                        + " and cow_mostly_redundant.profile");
     }
 
     private static String getSimpleperfCommand() {
