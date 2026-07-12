@@ -24032,6 +24032,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         policy, DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY));
     }
 
+    @Override
+    public boolean isMteSupported() {
+        // In general, this API should be available when "bootctl_settings_toggle" is set, which
+        // signals that there is a control for MTE in the user settings and this API fundamentally
+        // is a way for the device admin to override that setting.
+        // Allow bootctl_device_policy_manager as an override, e.g. to offer the
+        // DevicePolicyManager only without a visible user setting.
+        return mInjector.systemPropertiesGetBoolean(
+                "ro.arm64.memtag.bootctl_device_policy_manager",
+                mInjector.systemPropertiesGetBoolean(
+                        "ro.arm64.memtag.bootctl_settings_toggle", false));
+    }
+
     private void checkMteSupportedAndAllowedPolicy(int policy) {
         final Set<Integer> allowedModes =
                 Set.of(
@@ -24040,15 +24053,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         DevicePolicyManager.MTE_ENABLED);
         Preconditions.checkArgument(
                 allowedModes.contains(policy), "Provided mode is not one of the allowed values.");
-        // In general, this API should be available when "bootctl_settings_toggle" is set, which
-        // signals that there is a control for MTE in the user settings and this API fundamentally
-        // is a way for the device admin to override that setting.
-        // Allow bootctl_device_policy_manager as an override, e.g. to offer the
-        // DevicePolicyManager only without a visible user setting.
-        if (!mInjector.systemPropertiesGetBoolean(
-                "ro.arm64.memtag.bootctl_device_policy_manager",
-                mInjector.systemPropertiesGetBoolean(
-                        "ro.arm64.memtag.bootctl_settings_toggle", false))) {
+
+        if (!isMteSupported()) {
             throw new UnsupportedOperationException("device does not support MTE");
         }
     }

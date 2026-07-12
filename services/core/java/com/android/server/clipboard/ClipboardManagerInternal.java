@@ -16,18 +16,55 @@
 
 package com.android.server.clipboard;
 
+import android.annotation.IntDef;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.ClipData;
+import android.content.ClipDescription;
 
-/**
- * Internal interface for the clipboard manager.
- */
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+
+/** Internal interface for the clipboard manager. */
 public interface ClipboardManagerInternal {
+
+    /** Flags indicating the context or exemptions of the clipboard access. */
+    @IntDef(
+            flag = true,
+            prefix = {"FLAG_CLIP_ACCESS_"},
+            value = {
+                    FLAG_CLIP_ACCESS_IME,
+                    FLAG_CLIP_ACCESS_CONTENT_CAPTURE,
+                    FLAG_CLIP_ACCESS_AUTOFILL,
+                    FLAG_CLIP_ACCESS_SUPPRESS_NOTIFICATION_PERMISSION,
+                    FLAG_CLIP_ACCESS_USER_AUTHORIZED,
+                    FLAG_CLIP_ACCESS_SETTING_DISABLED,
+                    FLAG_CLIP_ACCESS_SAME_APP,
+                    FLAG_CLIP_ACCESS_VDM_OWNER,
+                    FLAG_CLIP_ACCESS_ALREADY_NOTIFIED_LOCALLY
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface ClipAccessFlags {}
+
+    int FLAG_CLIP_ACCESS_IME = 1;
+    int FLAG_CLIP_ACCESS_CONTENT_CAPTURE = 1 << 1;
+    int FLAG_CLIP_ACCESS_AUTOFILL = 1 << 2;
+    int FLAG_CLIP_ACCESS_SUPPRESS_NOTIFICATION_PERMISSION = 1 << 3;
+    int FLAG_CLIP_ACCESS_USER_AUTHORIZED = 1 << 4;
+    int FLAG_CLIP_ACCESS_SETTING_DISABLED = 1 << 5;
+    int FLAG_CLIP_ACCESS_SAME_APP = 1 << 6;
+    int FLAG_CLIP_ACCESS_VDM_OWNER = 1 << 7;
+    int FLAG_CLIP_ACCESS_ALREADY_NOTIFIED_LOCALLY = 1 << 8;
+
     /** Listener for internal primary clip events */
     interface PrimaryClipListener {
         void onPrimaryClipChanged(ClipData clip, @UserIdInt int userId);
 
-        void onPrimaryClipAccessed(String packageName, int userId);
+        void onPrimaryClipAccessed(
+                String packageName,
+                int uid,
+                @UserIdInt int userId,
+                @ClipAccessFlags int accessSourceFlags);
     }
 
     /**
@@ -50,4 +87,19 @@ public interface ClipboardManagerInternal {
      * @param uid The UID for which clipboard access is authorized.
      */
     void notifyUserAuthorizedClipAccess(int uid);
+
+    /**
+     * Sets the primary clip directly from a remote clipboard. This bypasses the security stripping
+     * applied to the public API so that the remote clip properties (like source device name) are
+     * preserved.
+     */
+    void setPrimaryClipFromRemoteClipboard(
+            ClipData clip, String sourcePackage, @UserIdInt int userId, int deviceId);
+
+    /**
+     * Gets the primary clip description directly from a system service without any permission
+     * checks.
+     */
+    @Nullable
+    ClipDescription getPrimaryClipDescription(@UserIdInt int userId, int deviceId);
 }
