@@ -16,13 +16,17 @@
 
 package com.android.server.devicepolicy.handlers;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.UnsupportedHardwareException;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.os.UserManager;
 
+import com.android.server.devicepolicy.CallerIdentity;
 import com.android.server.devicepolicy.PolicyDefinition;
 
 import java.util.ArrayList;
@@ -34,6 +38,8 @@ public class PolicyHandlerFactory {
     public interface Delegate {
         PolicyDefinition<Boolean> getPolicyDefinitionForUserRestriction(
                 @UserManager.UserRestrictionKey String restriction);
+
+        boolean isMteSupported();
     }
 
     public static List<PolicyHandler<?>> build(Delegate delegate) {
@@ -168,6 +174,20 @@ public class PolicyHandlerFactory {
                 new ListOfPackageIdentifierPolicyHandler(
                         ApplicationManagement.CONTENT_SAFETY_APPS,
                         PolicyDefinition.CONTENT_SAFETY_APPS));
+        handlers.add(
+                new PolicyHandler<>(AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION) {
+                    @Override
+                    protected void validateValue(
+                            @NonNull CallerIdentity caller, @Nullable Integer value) {
+                        super.validateValue(caller, value);
+                        if (value == null) {
+                            return;
+                        }
+                        if (!delegate.isMteSupported()) {
+                            throw new UnsupportedHardwareException("device does not support MTE");
+                        }
+                    }
+                });
 
         // go/keep-sorted end
         return handlers;

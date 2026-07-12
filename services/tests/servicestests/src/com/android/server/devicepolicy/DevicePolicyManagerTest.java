@@ -124,6 +124,7 @@ import android.app.admin.PolicyIdentifier;
 import android.app.admin.PreferentialNetworkServiceConfig;
 import android.app.admin.SystemAuthority;
 import android.app.admin.SystemUpdatePolicy;
+import android.app.admin.UnsupportedHardwareException;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
@@ -5619,7 +5620,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         addManagedProfile(admin1, managedProfileAdminUid, admin1, VERSION_CODES.S);
         when(getServices().userManager.isManagedProfile(managedProfileUserId)).thenReturn(true);
         when(getServices().userManagerInternal.getUserIds())
-                .thenReturn(new int[]{UserHandle.USER_SYSTEM, managedProfileUserId});
+                .thenReturn(new int[] {UserHandle.USER_SYSTEM, managedProfileUserId});
         when(getServices().iipConnectivityMetrics.addNetdEventCallback(anyInt(), any()))
                 .thenReturn(true);
 
@@ -5650,7 +5651,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         when(getServices().userManager.isManagedProfile(CALLER_USER_HANDLE)).thenReturn(true);
         configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
         when(getServices().userManagerInternal.getUserIds())
-                .thenReturn(new int[]{UserHandle.USER_SYSTEM, CALLER_USER_HANDLE});
+                .thenReturn(new int[] {UserHandle.USER_SYSTEM, CALLER_USER_HANDLE});
 
         mContext.binder.callingUid = MANAGED_PROFILE_ADMIN_UID;
         mContext.packageName = admin1.getPackageName();
@@ -11132,5 +11133,107 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Verify read returns false (does not fall back to legacy)
         assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
+    }
+
+    private void mockMteNotSupported() {
+        when(getServices()
+                        .systemProperties
+                        .getBoolean(
+                                eq("ro.arm64.memtag.bootctl_device_policy_manager"), anyBoolean()))
+                .thenReturn(false);
+        when(getServices()
+                        .systemProperties
+                        .getBoolean(eq("ro.arm64.memtag.bootctl_settings_toggle"), anyBoolean()))
+                .thenReturn(false);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void setMtePolicy_notSupported_throwsUnsupportedOperationException() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mockMteNotSupported();
+
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> dpm.setMtePolicy(DevicePolicyManager.MTE_ENABLED));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void setPolicy_mte_notSupported_throwsUnsupportedHardwareException() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mockMteNotSupported();
+
+        assertThrows(
+                UnsupportedHardwareException.class,
+                () ->
+                        dpm.setPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                                DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY));
+        assertThrows(
+                UnsupportedHardwareException.class,
+                () ->
+                        dpm.setPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                                DevicePolicyManager.MTE_ENABLED));
+        assertThrows(
+                UnsupportedHardwareException.class,
+                () ->
+                        dpm.setPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                                DevicePolicyManager.MTE_DISABLED));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void setPolicy_mte_nullValue_succeedsEvenWhenMteIsNotSupported() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mockMteNotSupported();
+
+        // Setting null policy (clearing policy) does NOT throw UnsupportedHardwareException
+        dpm.setPolicy(
+                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                null);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void getPolicy_mte_notSupported_returnsNull() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        mockMteNotSupported();
+
+        assertThat(
+                        dpm.getPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE))
+                .isNull();
     }
 }
