@@ -16,10 +16,13 @@
 
 package android.content;
 
+import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.companion.Flags;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -205,6 +208,9 @@ public class ClipDescription implements Parcelable {
     private final ArrayMap<String, Float> mEntityConfidence = new ArrayMap<>();
     private int mClassificationStatus = CLASSIFICATION_NOT_COMPLETE;
     private boolean mContainsContentUri;
+    private boolean mIsRemoteClipboard;
+    private boolean mExcludedFromRemoteClipboard;
+    private String mSourceDeviceName;
 
     /**
      * Create a new clip.
@@ -227,6 +233,9 @@ public class ClipDescription implements Parcelable {
         mLabel = o.mLabel;
         mMimeTypes = new ArrayList<String>(o.mMimeTypes);
         mTimeStamp = o.mTimeStamp;
+        mIsRemoteClipboard = o.mIsRemoteClipboard;
+        mExcludedFromRemoteClipboard = o.mExcludedFromRemoteClipboard;
+        mSourceDeviceName = o.mSourceDeviceName;
     }
 
     /**
@@ -501,6 +510,55 @@ public class ClipDescription implements Parcelable {
         mContainsContentUri = containsContentUri;
     }
 
+    /**
+     * Sets whether this ClipData was set by a remote clipboard.
+     */
+    @Hide
+    public void setIsRemoteClipboard(boolean isRemoteClipboard) {
+        mIsRemoteClipboard = isRemoteClipboard;
+    }
+
+    /**
+     * Returns true if this ClipData was set by a remote clipboard.
+     */
+    @FlaggedApi(Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    public boolean isRemoteClipboard() {
+        return mIsRemoteClipboard;
+    }
+
+    /**
+     * Sets whether this ClipData should be excluded from remote clipboard syncing.
+     */
+    @FlaggedApi(Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    public void setExcludedFromRemoteClipboard(boolean excludeFromRemoteClipboard) {
+        mExcludedFromRemoteClipboard = excludeFromRemoteClipboard;
+    }
+
+    /**
+     * Returns true if this ClipData should be excluded from remote clipboard syncing.
+     */
+    @FlaggedApi(Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    public boolean isExcludedFromRemoteClipboard() {
+        return mExcludedFromRemoteClipboard;
+    }
+
+    /**
+     * Sets the name of the source device where the clip originated from.
+     */
+    @Hide
+    public void setSourceDeviceName(@android.annotation.Nullable String sourceDeviceName) {
+        mSourceDeviceName = sourceDeviceName;
+    }
+
+    /**
+     * Returns the name of the source device where the clip originated from.
+     */
+    @FlaggedApi(Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    @Nullable
+    public String getSourceDeviceName() {
+        return mSourceDeviceName;
+    }
+
     @Override
     public String toString() {
         StringBuilder b = new StringBuilder(128);
@@ -609,6 +667,9 @@ public class ClipDescription implements Parcelable {
         dest.writeInt(mClassificationStatus);
         dest.writeBundle(confidencesToBundle());
         dest.writeBoolean(mContainsContentUri);
+        dest.writeBoolean(mIsRemoteClipboard);
+        dest.writeBoolean(mExcludedFromRemoteClipboard);
+        dest.writeString(mSourceDeviceName);
     }
 
     private Bundle confidencesToBundle() {
@@ -635,6 +696,9 @@ public class ClipDescription implements Parcelable {
         mClassificationStatus = in.readInt();
         readBundleToConfidences(in.readBundle());
         mContainsContentUri = in.readBoolean();
+        mIsRemoteClipboard = in.readBoolean();
+        mExcludedFromRemoteClipboard = in.readBoolean();
+        mSourceDeviceName = in.readString();
     }
 
     public static final @android.annotation.NonNull Parcelable.Creator<ClipDescription> CREATOR =

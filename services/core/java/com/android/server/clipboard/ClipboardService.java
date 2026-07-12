@@ -150,6 +150,9 @@ public class ClipboardService extends SystemService {
     @VisibleForTesting
     public static final long DEFAULT_CLIPBOARD_TIMEOUT_MILLIS = 3600000;
 
+    @VisibleForTesting
+    public static final long UNIVERSAL_CLIPBOARD_TIMEOUT_MILLIS = 60000;
+
     /**
      * Device config property for whether clipboard auto clear is enabled on the device
      **/
@@ -190,6 +193,7 @@ public class ClipboardService extends SystemService {
     private final IBinder mPermissionOwner;
     private final Consumer<ClipData> mClipboardMonitor;
     private final Handler mWorkerHandler;
+    private ClipboardImpl mClipboardImpl;
 
     @GuardedBy("mLock")
     // Maps (userId, deviceId) to Clipboard.
@@ -272,7 +276,8 @@ public class ClipboardService extends SystemService {
 
     @Override
     public void onStart() {
-        publishBinderService(Context.CLIPBOARD_SERVICE, new ClipboardImpl());
+        mClipboardImpl = new ClipboardImpl();
+        publishBinderService(Context.CLIPBOARD_SERVICE, mClipboardImpl);
         LocalServices.addService(ClipboardManagerInternal.class, new ClipboardInternalImpl());
         registerVirtualDeviceListener();
     }
@@ -656,6 +661,10 @@ public class ClipboardService extends SystemService {
             if (clip == null || clip.getItemCount() <= 0) {
                 throw new IllegalArgumentException("No items");
             }
+            if (clip.getDescription() != null) {
+                clip.getDescription().setIsRemoteClipboard(false);
+                clip.getDescription().setSourceDeviceName(null);
+            }
             final int callingUid = getCallingUidFlagged(callingPackage, userId);
             final int intendingUserId = getIntendingUserId(callingPackage, userId);
             final int intendingDeviceId = getIntendingDeviceId(deviceId, callingUid);
@@ -670,14 +679,15 @@ public class ClipboardService extends SystemService {
             }
             checkDataOwner(clip, callingUid);
             synchronized (mLock) {
-                scheduleAutoClear(intendingUserId, callingUid, intendingDeviceId);
+                scheduleAutoClear(intendingUserId, callingUid, intendingDeviceId, clip);
                 setPrimaryClipInternalLocked(clip, callingUid, intendingUserId, intendingDeviceId,
                         sourcePackage);
             }
         }
 
         private void scheduleAutoClear(
-                @UserIdInt int intendingUserId, int uid, int intendingDeviceId) {
+                @UserIdInt int intendingUserId, int uid, int intendingDeviceId,
+                @Nullable ClipData clip) {
             final long oldIdentity = Binder.clearCallingIdentity();
             try {
                 if (DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_CLIPBOARD,
@@ -693,8 +703,15 @@ public class ClipboardService extends SystemService {
                                     intendingUserId,
                                     uid,
                                     userIdDeviceId);
-                    mClipboardClearHandler.sendMessageDelayed(clearMessage,
-                            getTimeoutForAutoClear());
+                    long timeout = getTimeoutForAutoClear();
+                    if (android.companion.Flags.universalClipboard()) {
+                        if (clip != null
+                                && clip.getDescription() != null
+                                && clip.getDescription().isRemoteClipboard()) {
+                            timeout = UNIVERSAL_CLIPBOARD_TIMEOUT_MILLIS;
+                        }
+                    }
+                    mClipboardClearHandler.sendMessageDelayed(clearMessage, timeout);
                 }
             } finally {
                 Binder.restoreCallingIdentity(oldIdentity);
@@ -780,7 +797,8 @@ public class ClipboardService extends SystemService {
                 if (clipboard.primaryClip != null) {
                     scheduleWriteClipDataStatsLocked(clipboard.primaryClip,
                             clipboard.primaryClipUid, callingUid, wasAccessShown);
-                    scheduleAutoClear(intendingUserId, callingUid, intendingDeviceId);
+                    scheduleAutoClear(intendingUserId, callingUid, intendingDeviceId,
+                            clipboard.primaryClip);
                 }
                 return clipboard.primaryClip;
             }
@@ -1107,6 +1125,25 @@ public class ClipboardService extends SystemService {
         @Override
         public void notifyUserAuthorizedClipAccess(int uid) {
             notifyUserAuthorizedClipAccessInternal(uid);
+        }
+
+        @Override
+        public void setPrimaryClipFromRemoteClipboard(
+                ClipData clip, String sourcePackage, @UserIdInt int userId, int deviceId) {
+            if (clip == null || clip.getItemCount() <= 0) {
+                throw new IllegalArgumentException("No items");
+            }
+
+            synchronized (mLock) {
+                if (mClipboardImpl != null) {
+                    mClipboardImpl.scheduleAutoClear(userId, Process.SYSTEM_UID, deviceId, clip);
+                }
+                setPrimaryClipInternalLocked(clip,
+                                            Process.SYSTEM_UID,
+                                            userId,
+                                            deviceId,
+                                            sourcePackage);
+            }
         }
     }
 
