@@ -17,6 +17,7 @@
 package com.android.settingslib.utils;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.icu.text.MeasureFormat;
 import android.icu.text.MeasureFormat.FormatWidth;
 import android.icu.text.MessageFormat;
@@ -222,8 +223,9 @@ public class StringUtil {
      * @return Formatted plural string
      */
     public static String getIcuPluralsString(Context context, int count, int resId) {
+        Locale locale = getContextLocale(context);
         MessageFormat msgFormat = new MessageFormat(context.getResources().getString(resId),
-                Locale.getDefault());
+                locale);
         Map<String, Object> arguments = new HashMap<>();
         arguments.put("count", count);
         return msgFormat.format(arguments);
@@ -239,8 +241,19 @@ public class StringUtil {
      * @return Formatted plural string
      */
     public static String getIcuPluralsString(Context context, Map<String, Object> args, int resId) {
+        Locale locale = getContextLocale(context);
         MessageFormat msgFormat = new MessageFormat(context.getResources().getString(resId),
-                Locale.getDefault());
+                locale);
         return msgFormat.format(args);
+    }
+
+    private static Locale getContextLocale(Context context) {
+        if (context != null && context.getResources() != null) {
+            Configuration config = context.getResources().getConfiguration();
+            if (config != null && config.getLocales() != null && !config.getLocales().isEmpty()) {
+                return config.getLocales().get(0);
+            }
+        }
+        return Locale.getDefault();
     }
 }
