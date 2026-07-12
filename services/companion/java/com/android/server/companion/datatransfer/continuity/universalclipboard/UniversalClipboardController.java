@@ -24,16 +24,15 @@ import android.content.Context;
 import android.content.IClipboard;
 import android.os.Binder;
 import android.util.Slog;
-
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
-
 import java.util.Objects;
 
 public class UniversalClipboardController extends FeatureController {
@@ -93,6 +92,14 @@ public class UniversalClipboardController extends FeatureController {
         Slog.i(getTag(), "Received Universal Clipboard metadata from " + associationId);
         mIncomingClipDataTransferManager.startTransfer(
                 metadata.transferId(), metadata.expectedChunkCount());
+    }
+
+    @Override
+    protected void onUniversalClipboardClipItemRequestMessageReceived(
+            int associationId, @NonNull UniversalClipboardClipItemRequestMessage message) {
+        Slog.i(getTag(), "Received Universal Clipboard clip item request from " + associationId);
+        mOutgoingClipDataTransferManager.sendClipItemToAssociation(
+                associationId, message.description(), message.itemId());
     }
 
     @Override

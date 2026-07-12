@@ -33,6 +33,8 @@ message TaskContinuityMessage {
     UniversalClipboardClipChangedMessage universal_clipboard_clip_changed = 6;
     UniversalClipboardClipItemRequestResponseMessage
         universal_clipboard_clip_item_request_response = 7;
+    UniversalClipboardClipItemRequestMessage
+        universal_clipboard_clip_item_request = 8;
   }
 }
 
@@ -119,4 +121,9 @@ message UniversalClipboardClipItemRequestResponseMessage {
     EncodedClipDataItem item = 3;
     FailureCode failure_code = 4;
   }
+}
+
+message UniversalClipboardClipItemRequestMessage {
+  EncodedClipDescription description = 1;
+  int32 item_id = 3;
 }
