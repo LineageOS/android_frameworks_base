@@ -6713,7 +6713,7 @@ public class WindowManagerService extends IWindowManager.Stub
         try {
             synchronized (mGlobalLock) {
                 // Clear forced display density ratio
-                setForcedDisplayDensityRatioInternal(displayId, 0.0f, userId);
+                setForcedDisplayDensityRatioInternal(displayId, 0.0f, callingUserId);
 
                 // Clear forced display density
                 final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
@@ -6731,7 +6731,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
 
                 mDisplayWindowSettings.setForcedDensity(info, info.logicalDensityDpi,
-                        userId);
+                        callingUserId);
             }
         } finally {
             Binder.restoreCallingIdentity(ident);
@@ -6746,10 +6746,13 @@ public class WindowManagerService extends IWindowManager.Stub
         String packageName = packages == null ? null : packages[0];
         Slog.i(TAG, "setForcedDisplayDensityRatio: displayId=" + displayId + ", ratio=" + ratio
                 + ", userId=" + userId + ", packageName=" + packageName);
+        final int callingUserId = ActivityManager.handleIncomingUser(Binder.getCallingPid(),
+                Binder.getCallingUid(), userId, false, true, "setForcedDisplayDensityRatio",
+                null);
         final long ident = Binder.clearCallingIdentity();
         try {
             synchronized (mGlobalLock) {
-                setForcedDisplayDensityRatioInternal(displayId, ratio, userId);
+                setForcedDisplayDensityRatioInternal(displayId, ratio, callingUserId);
             }
         } finally {
             Binder.restoreCallingIdentity(ident);

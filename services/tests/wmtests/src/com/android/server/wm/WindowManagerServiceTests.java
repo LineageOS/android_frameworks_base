@@ -2328,6 +2328,23 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                 currentUserId);
     }
 
+    @Test
+    public void setForcedDisplayDensityRatio_userCurrent_resolvesToCurrentUser() {
+        // Prepare display info and verify USER_CURRENT resolves to getCurrentUser without stubs.
+        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
+        displayInfo.displayId = DEFAULT_DISPLAY + 1;
+        displayInfo.type = Display.TYPE_INTERNAL;
+        mDisplayContent = createNewDisplay(displayInfo);
+        final int currentUserId = ActivityManager.getCurrentUser();
+        final float forcedDensityRatio = 2f;
+
+        mWm.setForcedDisplayDensityRatio(displayInfo.displayId, forcedDensityRatio,
+                UserHandle.USER_CURRENT);
+
+        // Verify the resolved current user ID is forwarded to DisplayContent.
+        verify(mDisplayContent).setForcedDensityRatio(forcedDensityRatio, currentUserId);
+    }
+
 
     @Test
     public void setForcedDisplayDensity_forExternalDisplay_resetsRatio() {
