@@ -20,6 +20,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.contextualcursor.ui.viewmodel.ContextualCursorChipViewModel
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.shade.domain.interactor.DisplayAwareShadeElementToggleInteractor
@@ -56,6 +57,7 @@ constructor(
     private val sceneInteractor: SceneInteractor,
     private val quickActionsInteractor: QuickActionsInteractor,
     private val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
+    private val keyguardInteractor: KeyguardInteractor,
     mediaControlChipFactory: MediaControlChipViewModel.Factory,
     avControlsChipFactory: AvControlsChipViewModel.Factory,
     shareScreenPrivacyIndicatorFactory: ShareScreenPrivacyIndicatorViewModel.Factory,
@@ -84,6 +86,9 @@ constructor(
             traceName = "isShadeWindowOnThisDisplay"
         )
 
+    private val isKeyguardShowing by
+        keyguardInteractor.isKeyguardShowing.hydratedStateOf(traceName = "isKeyguardShowing")
+
     private val incomingQuickActionChipBundle: QuickActionChipBundle by derivedStateOf {
         QuickActionChipBundle(
             media = mediaControlChip.chip,
@@ -99,9 +104,10 @@ constructor(
     val shownQuickActionChips: List<QuickActionChipModel> by derivedStateOf {
         if (StatusBarQuickActionChips.isEnabled) {
             val bundle = incomingQuickActionChipBundle
+            val mediaChip = bundle.media.takeIf { !isKeyguardShowing }
 
             listOfNotNull(
-                    bundle.media,
+                    mediaChip,
                     bundle.privacy,
                     bundle.shareScreen,
                     bundle.largeScreenRecording,
