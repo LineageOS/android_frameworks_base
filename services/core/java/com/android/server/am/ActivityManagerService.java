@@ -2239,14 +2239,14 @@ public class ActivityManagerService extends IActivityManager.Stub
             ServiceManager.addService(Context.ACTIVITY_SERVICE, this, /* allowIsolated= */ true,
                     DUMP_FLAG_PRIORITY_CRITICAL | DUMP_FLAG_PRIORITY_NORMAL | DUMP_FLAG_PROTO);
             ServiceManager.addService(ProcessStats.SERVICE_NAME, mProcessStats);
-            ServiceManager.addService("meminfo", new MemBinder(this), /* allowIsolated= */ false,
+            ServiceManager.addService("meminfo", new MemBinder(), /* allowIsolated= */ false,
                     DUMP_FLAG_PRIORITY_HIGH);
-            ServiceManager.addService("gfxinfo", new GraphicsBinder(this));
-            ServiceManager.addService("dbinfo", new DbBinder(this));
+            ServiceManager.addService("gfxinfo", new GraphicsBinder());
+            ServiceManager.addService("dbinfo", new DbBinder());
             mAppProfiler.setCpuInfoService();
             ServiceManager.addService("permission", new PermissionController(this));
             ServiceManager.addService("processinfo", new ProcessInfoService(this));
-            ServiceManager.addService("cacheinfo", new CacheBinder(this));
+            ServiceManager.addService("cacheinfo", new CacheBinder());
             ServiceManager.addService("activity_structured", new ActivityManagerStructured(this),
                     /* allowIsolated= */ true);
 
@@ -2385,101 +2385,82 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
-    static class MemBinder extends Binder {
-        ActivityManagerService mActivityManagerService;
+    /** Helper Binder implementation for dumping "meminfo" service statistics. */
+    private final class MemBinder extends Binder {
         private final PriorityDump.PriorityDumper mPriorityDumper =
                 new PriorityDump.PriorityDumper() {
-            @Override
-            public void dumpHigh(FileDescriptor fd, PrintWriter pw, String[] args,
-                    boolean asProto) {
-                dump(fd, pw, new String[] {"-a"}, asProto);
-            }
+                    @Override
+                    public void dumpHigh(FileDescriptor fd, PrintWriter pw, String[] args,
+                            boolean asProto) {
+                        dump(fd, pw, new String[] {"-a"}, asProto);
+                    }
 
-            @Override
-            public void dump(FileDescriptor fd, PrintWriter pw, String[] args, boolean asProto) {
-                mActivityManagerService.dumpApplicationMemoryUsage(
-                        fd, pw, "  ", args, false, null, asProto);
-            }
-        };
-
-        MemBinder(ActivityManagerService activityManagerService) {
-            mActivityManagerService = activityManagerService;
-        }
+                    @Override
+                    public void dump(FileDescriptor fd, PrintWriter pw, String[] args,
+                            boolean asProto) {
+                        dumpApplicationMemoryUsage(fd, pw, "  ", args, /* brief= */ false,
+                                /* categoryPw= */ null, asProto);
+                    }
+                };
 
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
             try {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(false);
+                mCachedAppOptimizer.enableFreezer(false);
 
-                if (!DumpUtils.checkDumpAndUsageStatsPermission(mActivityManagerService.mContext,
-                        "meminfo", pw)) return;
-                PriorityDump.dump(mPriorityDumper, fd, pw, args);
-            } finally {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(true);
-            }
-        }
-    }
-
-    static class GraphicsBinder extends Binder {
-        ActivityManagerService mActivityManagerService;
-        GraphicsBinder(ActivityManagerService activityManagerService) {
-            mActivityManagerService = activityManagerService;
-        }
-
-        @Override
-        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            try {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(false);
-
-                if (!DumpUtils.checkDumpAndUsageStatsPermission(mActivityManagerService.mContext,
-                        "gfxinfo", pw)) return;
-                mActivityManagerService.dumpGraphicsHardwareUsage(fd, pw, args);
-            } finally {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(true);
-            }
-        }
-    }
-
-    static class DbBinder extends Binder {
-        ActivityManagerService mActivityManagerService;
-        DbBinder(ActivityManagerService activityManagerService) {
-            mActivityManagerService = activityManagerService;
-        }
-
-        @Override
-        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            try {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(false);
-
-                if (!DumpUtils.checkDumpAndUsageStatsPermission(mActivityManagerService.mContext,
-                        "dbinfo", pw)) return;
-                mActivityManagerService.dumpDbInfo(fd, pw, args);
-            } finally {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(true);
-            }
-        }
-    }
-
-    static class CacheBinder extends Binder {
-        ActivityManagerService mActivityManagerService;
-
-        CacheBinder(ActivityManagerService activityManagerService) {
-            mActivityManagerService = activityManagerService;
-        }
-
-        @Override
-        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            try {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(false);
-
-                if (!DumpUtils.checkDumpAndUsageStatsPermission(mActivityManagerService.mContext,
-                        "cacheinfo", pw)) {
-                    return;
+                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "meminfo", pw)) {
+                    PriorityDump.dump(mPriorityDumper, fd, pw, args);
                 }
-
-                mActivityManagerService.dumpBinderCacheContents(fd, pw, args);
             } finally {
-                mActivityManagerService.mCachedAppOptimizer.enableFreezer(true);
+                mCachedAppOptimizer.enableFreezer(true);
+            }
+        }
+    }
+
+    /** Helper Binder implementation for dumping "gfxinfo" service statistics. */
+    private final class GraphicsBinder extends Binder {
+        @Override
+        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+            try {
+                mCachedAppOptimizer.enableFreezer(false);
+
+                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "gfxinfo", pw)) {
+                    dumpGraphicsHardwareUsage(fd, pw, args);
+                }
+            } finally {
+                mCachedAppOptimizer.enableFreezer(true);
+            }
+        }
+    }
+
+    /** Helper Binder implementation for dumping "dbinfo" service statistics. */
+    private final class DbBinder extends Binder {
+        @Override
+        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+            try {
+                mCachedAppOptimizer.enableFreezer(false);
+
+                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "dbinfo", pw)) {
+                    dumpDbInfo(fd, pw, args);
+                }
+            } finally {
+                mCachedAppOptimizer.enableFreezer(true);
+            }
+        }
+    }
+
+    /** Helper Binder implementation for dumping "cacheinfo" service statistics. */
+    private final class CacheBinder extends Binder {
+        @Override
+        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+            try {
+                mCachedAppOptimizer.enableFreezer(false);
+
+                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "cacheinfo", pw)) {
+                    dumpBinderCacheContents(fd, pw, args);
+                }
+            } finally {
+                mCachedAppOptimizer.enableFreezer(true);
             }
         }
     }
