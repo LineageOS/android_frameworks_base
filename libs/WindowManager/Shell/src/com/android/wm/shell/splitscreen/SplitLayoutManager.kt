@@ -98,9 +98,9 @@ class SplitLayoutManager(
             val leaf1 = leaves[0]
             val leaf2 = leaves[1]
             val rootBounds = splitRoot.props.bounds.toRect()
-            val displayId = splitHierarchy.getRootsPerDisplay().entries
-                .firstOrNull { it.value == splitRoot }?.key ?: 0
-            val splitVertically = isLeftRightSplit(displayId, rootBounds)
+            val displayId = splitHierarchy.getDisplayForRoot(splitRoot)
+                ?: throw IllegalStateException("Split root must be attached to a display")
+            val isLeftRight = isLeftRightSplit(displayId, rootBounds)
             val sum = leaf1.weight + leaf2.weight
             val ratio = if (sum > 0f) leaf1.weight / sum else 0.5f
 
@@ -108,11 +108,11 @@ class SplitLayoutManager(
                 WM_SHELL_MODES,
                 "initLaunchLayout: custom launch ratio=%f (vertical=%b, bounds=%s)",
                 ratio,
-                splitVertically,
+                isLeftRight,
                 rootBounds.toString()
             )
             val dividerController = getDividerController(displayId)
-            if (splitVertically) {
+            if (isLeftRight) {
                 dividerController.verticalDividerPositions[0] = rootBounds.width() * ratio
             } else {
                 dividerController.horizontalDividerPositions[0] = rootBounds.height() * ratio
@@ -154,9 +154,8 @@ class SplitLayoutManager(
         childRoots: List<Container>,
         wct: WindowContainerTransaction,
     ) {
-        val displayId =
-            splitHierarchy.getRootsPerDisplay().entries.firstOrNull { it.value == root }?.key
-            ?: root.props<DisplayContainerProperties>()?.displayId ?: DEFAULT_DISPLAY
+        val displayId = splitHierarchy.getDisplayForRoot(root)
+            ?: throw IllegalStateException("Split root must be attached to a display")
         val dividerController = getDividerController(displayId)
 
         dividerController.setChildRoots(childRoots)
@@ -220,17 +219,17 @@ class SplitLayoutManager(
         val dividerController = getDividerController(displayId)
         val childBounds = MutableList(count) { Rect() }
 
-        val splitVertically = isLeftRightSplit(displayId, rootBounds)
+        val isLeftRight = isLeftRightSplit(displayId, rootBounds)
         ProtoLog.d(
             WM_SHELL_MODES,
-            "calculateLayout: count=%d, displayId=%d, splitVertically=%b",
+            "calculateLayout: count=%d, displayId=%d, isLeftRight=%b",
             count,
             displayId,
-            splitVertically
+            isLeftRight
         )
 
-        val root = splitHierarchy.getRootsPerDisplay()[displayId]
-        val tree = customTree ?: getLayoutTree(count, splitVertically, root)
+        val root = splitHierarchy.getRootForDisplay(displayId)
+        val tree = customTree ?: getLayoutTree(count, isLeftRight, root)
 
         val recursionResult = if (tree != null) {
             val res = tree.computeLayout(
@@ -258,13 +257,13 @@ class SplitLayoutManager(
         val horizPos = dividerController.horizontalDividerPositions[0]
 
         val verticalCrop =
-            if (verticalBounds.width() > 0 && !splitVertically && count >= MAX_ALLOWED_TASKS) {
+            if (verticalBounds.width() > 0 && !isLeftRight && count >= MAX_ALLOWED_TASKS) {
                 val cropLength = (horizPos - dividerWindowWidth / 2f).toInt()
                 Rect(0, 0, dividerWindowWidth, cropLength)
             } else null
 
         val horizontalCrop =
-            if (horizontalBounds.width() > 0 && splitVertically && count >= MAX_ALLOWED_TASKS) {
+            if (horizontalBounds.width() > 0 && isLeftRight && count >= MAX_ALLOWED_TASKS) {
                 val cropLength = (vertPos - dividerWindowWidth / 2f + 1f).toInt()
                 Rect(0, 0, cropLength, dividerWindowWidth)
             } else null
@@ -292,13 +291,13 @@ class SplitLayoutManager(
 
     private fun getLayoutTree(
         count: Int,
-        splitVertically: Boolean,
+        isLeftRight: Boolean,
         root: Container?
     ): SplitLayoutNode? {
         val nodes = root?.let { splitHierarchy.getNodesForRoot(it) } ?: emptyList()
-        return layoutTreeStrategy.getLayoutTree(count, splitVertically, nodes) {
+        return layoutTreeStrategy.getLayoutTree(count, isLeftRight, nodes) {
             getNodeWeight(it)
-        } ?: layoutTreeStrategy.getLayoutTree(count, splitVertically, emptyList()) { 1.0f }
+        } ?: layoutTreeStrategy.getLayoutTree(count, isLeftRight, emptyList()) { 1.0f }
     }
 
     companion object {
