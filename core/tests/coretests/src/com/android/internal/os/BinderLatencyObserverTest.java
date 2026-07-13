@@ -60,6 +60,7 @@ public class BinderLatencyObserverTest {
         CallSession callSession = new CallSession();
         callSession.binderClass = binder.getClass();
         callSession.transactionCode = 1;
+        callSession.latencySampled = true;
 
         blo.setElapsedTime(2);
         blo.callEnded(callSession);
@@ -82,6 +83,24 @@ public class BinderLatencyObserverTest {
     }
 
     @Test
+    public void testNoLatencyCollectionWhenNotSampled() {
+        TestBinderLatencyObserver blo = new TestBinderLatencyObserver();
+        blo.setHistogramBucketsParams(5, 5, 1.125f);
+
+        Binder binder = new Binder();
+        CallSession callSession = new CallSession();
+        callSession.binderClass = binder.getClass();
+        callSession.transactionCode = 1;
+        callSession.latencySampled = false;
+
+        blo.setElapsedTime(2);
+        blo.callEnded(callSession);
+
+        ArrayMap<LatencyDims, int[]> latencyHistograms = blo.getLatencyHistograms();
+        assertEquals(0, latencyHistograms.keySet().size());
+    }
+
+    @Test
     public void testSampling() {
         TestBinderLatencyObserver blo = new TestBinderLatencyObserver();
         blo.setSamplingInterval(2);
@@ -92,9 +111,13 @@ public class BinderLatencyObserverTest {
         callSession.binderClass = binder.getClass();
         callSession.transactionCode = 1;
         blo.setElapsedTime(2);
+        callSession.latencySampled = blo.shouldSample(
+                callSession.binderClass, callSession.transactionCode);
         blo.callEnded(callSession);
         callSession.transactionCode = 2;
         blo.setElapsedTime(4);
+        callSession.latencySampled = blo.shouldSample(
+                callSession.binderClass, callSession.transactionCode);
         blo.callEnded(callSession);
 
         ArrayMap<LatencyDims, int[]> latencyHistograms = blo.getLatencyHistograms();
@@ -114,6 +137,7 @@ public class BinderLatencyObserverTest {
         CallSession callSession = new CallSession();
         callSession.binderClass = binder.getClass();
         callSession.transactionCode = 1;
+        callSession.latencySampled = true;
         blo.setElapsedTime(2L + (long) Integer.MAX_VALUE);
         blo.callEnded(callSession);
 
@@ -133,6 +157,7 @@ public class BinderLatencyObserverTest {
         CallSession callSession = new CallSession();
         callSession.binderClass = binder.getClass();
         callSession.transactionCode = 1;
+        callSession.latencySampled = true;
         blo.setElapsedTime(2);
         blo.callEnded(callSession);
 
@@ -157,6 +182,7 @@ public class BinderLatencyObserverTest {
         CallSession callSession = new CallSession();
         callSession.binderClass = binder.getClass();
         callSession.transactionCode = 1;
+        callSession.latencySampled = true;
         blo.setElapsedTime(7);
         blo.callEnded(callSession);
         blo.callEnded(callSession);
@@ -193,6 +219,7 @@ public class BinderLatencyObserverTest {
         CallSession callSession = new CallSession();
         callSession.binderClass = binder.getClass();
         callSession.transactionCode = 1;
+        callSession.latencySampled = true;
         blo.setElapsedTime(1);
         blo.callEnded(callSession);
         callSession.transactionCode = 2;
@@ -255,15 +282,23 @@ public class BinderLatencyObserverTest {
         callSession.binderClass = binder.getClass();
         callSession.transactionCode = 1;
         blo.setElapsedTime(2);
+        callSession.latencySampled = blo.shouldSample(
+                callSession.binderClass, callSession.transactionCode);
         blo.callEnded(callSession);
         callSession.transactionCode = 2;
         blo.setElapsedTime(4);
+        callSession.latencySampled = blo.shouldSample(
+                callSession.binderClass, callSession.transactionCode);
         blo.callEnded(callSession);
         callSession.transactionCode = 3;
         blo.setElapsedTime(2);
+        callSession.latencySampled = blo.shouldSample(
+                callSession.binderClass, callSession.transactionCode);
         blo.callEnded(callSession);
         callSession.transactionCode = 4;
         blo.setElapsedTime(4);
+        callSession.latencySampled = blo.shouldSample(
+                callSession.binderClass, callSession.transactionCode);
         blo.callEnded(callSession);
 
         ArrayMap<LatencyDims, int[]> latencyHistograms = blo.getLatencyHistograms();
