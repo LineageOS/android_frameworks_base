@@ -27,6 +27,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.os.VibrationAttributes;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -229,7 +230,7 @@ public class MultisensoryManager {
      *     {@link MultisensoryManager}.
      */
     public void playToken(@Token int tokenConstant) {
-        playToken(tokenConstant, true);
+        playToken(tokenConstant, true, null);
     }
 
     /**
@@ -239,18 +240,21 @@ public class MultisensoryManager {
      * if the device has this capability. Otherwise, only haptic feedback is delivered.
      *
      * @param tokenConstant The token constant to play. Must be one of the constants defined by the
-     * {@link MultisensoryManager}.
+     *     {@link MultisensoryManager}.
      * @param withAudio If true, play audio if the token has audio. If false, only play haptics
-     *                  regardless of audio presence in the token.
+     *     regardless of audio presence in the token.
+     * @param vibrationAttributes Optional vibration attributes for haptics. If null, the service
+     *     will use the default touch attributes.
      */
     @Hide
-    public void playToken(@Token int tokenConstant, boolean withAudio) {
+    public void playToken(
+            @Token int tokenConstant, boolean withAudio, VibrationAttributes vibrationAttributes) {
         if (mService == null) {
             Log.e(TAG, "Failed to play token " + tokenConstant + ". No MultisensoryService");
             return;
         }
         try {
-            mService.playToken(tokenConstant, withAudio);
+            mService.playToken(tokenConstant, withAudio, vibrationAttributes);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

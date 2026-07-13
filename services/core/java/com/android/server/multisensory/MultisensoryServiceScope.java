@@ -56,10 +56,11 @@ public class MultisensoryServiceScope {
 
     private static final String TAG = "MultisensoryServiceScope";
 
+    public static final int[] sVibrationUsagesAllowed = {
+        VibrationAttributes.USAGE_TOUCH, VibrationAttributes.USAGE_HARDWARE_FEEDBACK
+    };
     public static final VibrationAttributes sTouchVibrationAttributes =
             VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH);
-    public static final VibrationAttributes sHardwareVibrationAttributes =
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK);
     private final AudioAttributes mSonificationAudioAttributes =
             (new AudioAttributes.Builder())
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
@@ -233,17 +234,22 @@ public class MultisensoryServiceScope {
      * MultisensoryPlayerDefault}.
      *
      * @param tokenConstant Token to play. One of {@link MultisensoryManager}.
-     * @param withAudio If true, play any audio associated with the token
+     * @param withAudio If true, play any audio associated with the token.
+     * @param tokenVibrationAttributes Optional vibration attributes to use.
      */
-    public void playToken(@MultisensoryManager.Token int tokenConstant, boolean withAudio) {
+    public void playToken(
+            @MultisensoryManager.Token int tokenConstant,
+            boolean withAudio,
+            @Nullable VibrationAttributes tokenVibrationAttributes) {
+        VibrationAttributes vibrationAttributes =
+                sanitizeInputVibrationAttributes(tokenVibrationAttributes);
         if (!isAudioAvailableForToken(tokenConstant)
                 || !withAudio
                 || isMultisensoryAudioStreamMuted()) {
             // Haptics-only tokens play in the default player to avoid Binder call overheads
-            playHapticsOnlyTokenInDefault(tokenConstant);
+            playHapticsOnlyTokenInDefault(tokenConstant, vibrationAttributes);
             return;
         }
-        VibrationAttributes vibrationAttributes = getVibrationAttributesForToken(tokenConstant);
         AudioAttributes audioAttributes = getAudioAttributesForToken(tokenConstant);
 
         MultisensoryPlaybackRecord.PlayerType playerUsed = null;
@@ -274,11 +280,40 @@ public class MultisensoryServiceScope {
         }
     }
 
-    /**
-     * Play a token that only has haptics with the default player
-     */
-    private void playHapticsOnlyTokenInDefault(@MultisensoryManager.Token int token) {
-        VibrationAttributes vibrationAttributes = getVibrationAttributesForToken(token);
+    private @NonNull VibrationAttributes sanitizeInputVibrationAttributes(
+            VibrationAttributes input) {
+        if (input == null) return sTouchVibrationAttributes;
+
+        // Check usages
+        boolean hasValidUsage = false;
+        for (int usage : sVibrationUsagesAllowed) {
+            if (input.getUsage() == usage) {
+                hasValidUsage = true;
+                break;
+            }
+        }
+
+        // Check flags
+        boolean hasValidFlags =
+                (input.getFlags() & ~VibrationAttributes.FLAG_PIPELINED_EFFECT) == 0;
+
+        if (hasValidFlags && hasValidUsage) {
+            // No change needed
+            return input;
+        } else {
+            if (!hasValidUsage) {
+                return sTouchVibrationAttributes;
+            } else {
+                // The usage is correct but the flags are not so we create a new object with the
+                // right usage and no flags
+                return VibrationAttributes.createForUsage(input.getUsage());
+            }
+        }
+    }
+
+    /** Play a token that only has haptics with the default player */
+    private void playHapticsOnlyTokenInDefault(
+            @MultisensoryManager.Token int token, VibrationAttributes vibrationAttributes) {
         long playbackTimeStamp = System.currentTimeMillis();
         playTokenInDefaultPlayer(token, vibrationAttributes, /* withAudio= */ false);
         synchronized (mLock) {
@@ -299,21 +334,6 @@ public class MultisensoryServiceScope {
         // The Multisensory audio stream is defined as the UI sound stream
         return mAudioManager != null
                 && mAudioManager.isStreamMute(mAudioManager.getUiSoundsStreamType());
-    }
-
-    /**
-     * Get the {@link VibrationAttributes} to play haptics for a given token constant.
-     *
-     * @param tokenConstant One of {@link MultisensoryManager}
-     * @return the {@link VibrationAttributes} for the token.
-     */
-    public @NonNull VibrationAttributes getVibrationAttributesForToken(
-            @MultisensoryManager.Token int tokenConstant) {
-        return switch (tokenConstant) {
-            case MultisensoryManager.TOKEN_UNLOCK, MultisensoryManager.TOKEN_LOCK ->
-                    sHardwareVibrationAttributes;
-            default -> sTouchVibrationAttributes;
-        };
     }
 
     /**

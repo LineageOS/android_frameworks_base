@@ -35,6 +35,7 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.media.AudioManager;
 import android.os.RemoteException;
+import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.VibratorManager;
 import android.os.multisensory.MultisensoryManager;
@@ -387,6 +388,42 @@ public class MultisensoryServiceScopeTest {
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
 
+    @Test
+    public void playToken_withCustomVibrationAttributes_usesProvidedAttributes() {
+        int token = MultisensoryManager.TOKEN_UNLOCK;
+        VibrationAttributes customAttributes =
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK);
+
+        clearInvocations(mVibratorManagerInternal);
+        mRemotePlayer.clearLastPlayed();
+        mUnderTest.playToken(token, /* withAudio= */ true, customAttributes);
+
+        VibrationEffect vibration =
+                mRepository.getHapticEffect(token).createSingleVibrationEffect();
+        verify(mVibratorManagerInternal)
+                .vibrateWithoutPermissionCheck(
+                        eq(mDeviceId), eq(vibration), eq(customAttributes), anyString(), any());
+    }
+
+    @Test
+    public void playToken_withNullVibrationAttributes_defaultsToTouchAttributes() {
+        int token = MultisensoryManager.TOKEN_UNLOCK;
+
+        clearInvocations(mVibratorManagerInternal);
+        mRemotePlayer.clearLastPlayed();
+        mUnderTest.playToken(token, /* withAudio= */ true, /* tokenVibrationAttributes= */ null);
+
+        VibrationEffect vibration =
+                mRepository.getHapticEffect(token).createSingleVibrationEffect();
+        verify(mVibratorManagerInternal)
+                .vibrateWithoutPermissionCheck(
+                        eq(mDeviceId),
+                        eq(vibration),
+                        eq(MultisensoryServiceScope.sTouchVibrationAttributes),
+                        anyString(),
+                        any());
+    }
+
     private void initializeScope() {
         Context testContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
         VibratorManager vibratorManager = testContext.getSystemService(VibratorManager.class);
@@ -421,7 +458,7 @@ public class MultisensoryServiceScopeTest {
     private void playToken(int token, boolean withAudio) {
         clearInvocations(mVibratorManagerInternal);
         mRemotePlayer.clearLastPlayed();
-        mUnderTest.playToken(token, withAudio);
+        mUnderTest.playToken(token, withAudio, null);
     }
 
     /**
