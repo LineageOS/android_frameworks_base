@@ -24,6 +24,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.pm.PackageManagerInternal
+import android.content.pm.ResolveInfo
 import android.content.pm.Signature
 import android.content.pm.SigningDetails
 import android.content.pm.UserInfo
@@ -42,18 +44,17 @@ import com.android.internal.pm.parsing.pkg.AndroidPackageInternal
 import com.android.internal.pm.pkg.component.ParsedActivity
 import com.android.internal.pm.pkg.component.ParsedActivityImpl
 import com.android.internal.pm.pkg.component.ParsedIntentInfoImpl
-import com.android.server.LocalServices
-import com.android.server.extendedtestutils.wheneverStatic
 import com.android.internal.util.FrameworkStatsLog
 import com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED as REASON_CREDENTIAL_CHANGED
 import com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_LOCKED_APP_REINSTALLED as REASON_LOCKED_APP_REINSTALLED
 import com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_USER_SETTINGS as REASON_USER_SETTINGS
+import com.android.server.LocalServices
+import com.android.server.extendedtestutils.wheneverStatic
 import com.android.server.pm.pkg.PackageStateInternal
 import com.android.server.pm.pkg.PackageUserStateInternal
 import com.android.server.testutils.mock
-import com.android.server.testutils.whenever
 import com.android.server.testutils.nullable
-import org.mockito.ArgumentCaptor
+import com.android.server.testutils.whenever
 import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
@@ -67,10 +68,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.eq
+import org.mockito.ArgumentMatchers.isNull
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -104,6 +108,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     val dpmInternal: DevicePolicyManagerInternal = mock()
     val mockContext: Context = mock()
     val appLockInternal: AppLockInternal = mock()
+    val mockPackageManagerInternal: PackageManagerInternal = mock()
 
     @Before
     @Throws(Exception::class)
@@ -157,6 +162,8 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
             .thenReturn(userInfo)
         whenever(dpmInternal.isUserOrganizationManaged(
             eq(TEST_USER_ID_1))).thenReturn(false)
+        setDynamicHeadlessStatus(headless = false, fromSnapshot = true)
+        setDynamicHeadlessStatus(headless = false, fromSnapshot = false)
         wheneverStatic { LocalServices.getService(UserManagerInternal::class.java) }
             .thenReturn(rule.mocks().userManagerInternal)
         wheneverStatic { LocalServices.getService(SupervisionManagerInternal::class.java) }
@@ -166,6 +173,8 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         whenever(appLockInternal.isAppLockSupportedForUser(anyInt())).thenReturn(true)
         wheneverStatic { LocalServices.getService(AppLockInternal::class.java) }
             .thenReturn(appLockInternal)
+        wheneverStatic { LocalServices.getService(PackageManagerInternal::class.java) }
+            .thenReturn(mockPackageManagerInternal)
 
         whenever(mockSnapshot.checkUidSignatures(anyInt(), anyInt())).thenAnswer { invocation ->
             val uid1 = invocation.arguments[0] as Int
@@ -265,9 +274,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         @TestParameter currentEnabledState: Boolean,
         @TestParameter newEnabledState: Boolean,
     ) {
-        whenever(mockAndroidPackage.activities).thenReturn(
-            listOf<ParsedActivity?>()
-        )
+        setDynamicHeadlessStatus(headless = true)
         setupTestForSetPackageAppLockEnabled(
             deviceSecure = true,
             currentEnabledState
@@ -510,6 +517,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         } else {
             whenever(mockAndroidPackage.activities)
                 .thenReturn(mutableListOf<ParsedActivity?>())
+            setDynamicHeadlessStatus(headless = true)
         }
 
         assertThat(
@@ -587,9 +595,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     @Test
     @Throws(Exception::class)
     fun getEnableAppLockIntentForPackage_appLockIsNotSupported_nullIntent() {
-        whenever(mockAndroidPackage.activities).thenReturn(
-            listOf<ParsedActivity?>()
-        )
+        setDynamicHeadlessStatus(headless = true)
 
         assertThat(
             appLockPackageHelper.getEnableAppLockIntentForPackage(
@@ -660,9 +666,23 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     fun isAppLockSupported_true() {
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities, mockSnapshot
             )
         ).isTrue()
+
+        val intentCaptor = ArgumentCaptor.forClass(Intent::class.java)
+        verify(mockSnapshot).queryIntentActivitiesInternal(
+            intentCaptor.capture(),
+            isNull(), // matchIntent.getType() is null
+            anyLong(),
+            anyInt(),
+            eq(TEST_USER_ID_1)
+        )
+
+        val intent = intentCaptor.value
+        assertThat(intent.action).isEqualTo(Intent.ACTION_MAIN)
+        assertThat(intent.hasCategory(Intent.CATEGORY_LAUNCHER)).isTrue()
+        assertThat(intent.`package`).isEqualTo(TEST_PACKAGE_NAME)
     }
 
     @Test
@@ -671,7 +691,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities, mockSnapshot
             )
         ).isFalse()
     }
@@ -680,18 +700,47 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     fun isAppLockSupported_appLockExempt_false() {
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
-                EXEMPT_PACKAGE_NAME, TEST_USER_ID_1, activities
+                EXEMPT_PACKAGE_NAME, TEST_USER_ID_1, activities, mockSnapshot
             )
         ).isFalse()
     }
 
     @Test
-    fun isAppLockSupported_headlessApp_false() {
-        assertThat(
-            AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, ArrayList<ParsedActivity?>()
-            )
-        ).isFalse()
+    fun isAppLockSupported_snapshotAndPackageManagerInternalIsNull_true() {
+        try {
+            wheneverStatic { LocalServices.getService(PackageManagerInternal::class.java) }
+                .thenReturn(null)
+            assertThat(
+                AppLockPackageHelper.isAppLockSupported(
+                    TEST_PACKAGE_NAME,
+                    TEST_USER_ID_1,
+                    activities, // Non-empty launcher activities
+                    /* snapshot= */ null,
+                )
+            ).isTrue()
+        } finally {
+            wheneverStatic { LocalServices.getService(PackageManagerInternal::class.java) }
+                .thenReturn(mockPackageManagerInternal)
+        }
+    }
+
+    @Test
+    fun isAppLockSupported_staticHeadlessAppSnapshotAndPackageManagerInternalIsNull_false() {
+        try {
+            wheneverStatic { LocalServices.getService(PackageManagerInternal::class.java) }
+                .thenReturn(null)
+            assertThat(
+                AppLockPackageHelper.isAppLockSupported(
+                    TEST_PACKAGE_NAME,
+                    TEST_USER_ID_1,
+                    ArrayList<ParsedActivity?>(),
+                    /* snapshot= */ null,
+                )
+            ).isFalse()
+        } finally {
+            wheneverStatic { LocalServices.getService(PackageManagerInternal::class.java) }
+                .thenReturn(mockPackageManagerInternal)
+        }
     }
 
     @Test
@@ -701,7 +750,33 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, ArrayList<ParsedActivity?>()
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, ArrayList<ParsedActivity?>(), mockSnapshot
+            )
+        ).isFalse()
+    }
+
+    @Test
+    fun isAppLockSupported_dynamicHeadlessApp_nullSnapshot_false() {
+        // 1. Setup the mock (using any() here is fine for the stub)
+        setDynamicHeadlessStatus(headless = true, fromSnapshot = false)
+
+        // 2. Call the method under test
+        assertThat(
+            AppLockPackageHelper.isAppLockSupported(
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities, /* snapshot= */ null,
+            )
+        ).isFalse()
+    }
+
+    @Test
+    fun isAppLockSupported_dynamicHeadlessApp_false() {
+        // 1. Setup the mock (using any() here is fine for the stub)
+        setDynamicHeadlessStatus(headless = true)
+
+        // 2. Call the method under test
+        assertThat(
+            AppLockPackageHelper.isAppLockSupported(
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities, mockSnapshot
             )
         ).isFalse()
     }
@@ -1144,6 +1219,34 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
         assertThat(result).isEqualTo(StatsManager.PULL_SKIP)
         assertThat(events).isEmpty()
+    }
+
+    private fun setDynamicHeadlessStatus(headless: Boolean, fromSnapshot: Boolean = true) {
+        val result = if (headless) emptyList() else {
+            val resolveInfo: ResolveInfo = mock()
+            listOf(resolveInfo)
+        }
+        if (fromSnapshot) {
+            whenever(
+                mockSnapshot.queryIntentActivitiesInternal(
+                    any(),
+                    any(),
+                    anyLong(),
+                    anyInt(),
+                    anyInt()
+                )
+            ).thenReturn(result)
+        } else {
+            whenever(
+                mockPackageManagerInternal.queryIntentActivities(
+                    any(),
+                    any(),
+                    anyLong(),
+                    anyInt(),
+                    anyInt()
+                )
+            ).thenReturn(result)
+        }
     }
 
     private fun setupTestForSetPackageAppLockEnabled(
