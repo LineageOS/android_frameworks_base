@@ -634,7 +634,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
                                 DEVICE_POLICY_CUSTOM)
                         .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM)
-                        .setScreenOffTimeout(SCREEN_OFF_TIMEOUT);
+                        .setScreenOffTimeout(SCREEN_OFF_TIMEOUT)
+                        .setClientAttributionSource(request.attributionSource());
         final VirtualDeviceParams virtualDeviceParams = virtualDeviceParamsBuilder.build();
 
         final VirtualDisplayConfig virtualDisplayConfig = createSessionDisplayConfig(

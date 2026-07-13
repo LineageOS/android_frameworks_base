@@ -105,6 +105,7 @@ import android.os.Handler;
 import android.os.IPowerManager;
 import android.os.IThermalService;
 import android.os.LocaleList;
+import android.os.Parcel;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.RemoteException;
@@ -150,6 +151,8 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
@@ -1806,6 +1809,77 @@ public class VirtualDeviceManagerServiceTest {
     public void closeVirtualDevice_closesViewConfigurationController() {
         mDeviceImpl.close();
         verify(mViewConfigurationControllerMock).close();
+    }
+
+    @Test
+    public void virtualDeviceParams_clientAttributionSource_defaultAndExplicit() {
+        VirtualDeviceParams defaultParams = new VirtualDeviceParams.Builder().build();
+        assertThat(defaultParams.getClientAttributionSource()).isNull();
+
+        final AttributionSource clientAttributionSource = new AttributionSource(
+                Process.myUid(), "com.client.app", null);
+        VirtualDeviceParams customParams = new VirtualDeviceParams.Builder()
+                .setClientAttributionSource(clientAttributionSource)
+                .build();
+        assertThat(customParams.getClientAttributionSource()).isEqualTo(clientAttributionSource);
+
+        Parcel parcel = Parcel.obtain();
+        customParams.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        Binder.setIsDirectlyHandlingTransactionOverride(true);
+        try {
+            VirtualDeviceParams unparceledParams =
+                    VirtualDeviceParams.CREATOR.createFromParcel(parcel);
+            assertThat(unparceledParams).isEqualTo(customParams);
+            assertThat(unparceledParams.getClientAttributionSource())
+                    .isEqualTo(clientAttributionSource);
+        } finally {
+            Binder.setIsDirectlyHandlingTransactionOverride(false);
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    public void virtualDeviceImpl_logsWithClientAttributionSource_whenSpecified() {
+        mDeviceImpl.close();
+        final int clientUid = 54321;
+        final AttributionSource clientAttributionSource = new AttributionSource(
+                clientUid, "com.client.app", null);
+        VirtualDeviceParams params = new VirtualDeviceParams.Builder()
+                .setClientAttributionSource(clientAttributionSource)
+                .build();
+        VirtualDeviceImpl device = createVirtualDevice(
+                VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_1, params);
+
+        StringWriter sw = new StringWriter();
+        mVirtualDeviceLog.dump(new PrintWriter(sw));
+        assertThat(sw.toString()).contains(
+                "START Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + clientUid);
+
+        device.close();
+        sw = new StringWriter();
+        mVirtualDeviceLog.dump(new PrintWriter(sw));
+        assertThat(sw.toString()).contains(
+                "CLOSE Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + clientUid);
+    }
+
+    @Test
+    public void virtualDeviceImpl_logsWithOwnerUid_whenClientAttributionSourceUnspecified() {
+        mDeviceImpl.close();
+        VirtualDeviceParams params = new VirtualDeviceParams.Builder().build();
+        VirtualDeviceImpl device = createVirtualDevice(
+                VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_1, params);
+
+        StringWriter sw = new StringWriter();
+        mVirtualDeviceLog.dump(new PrintWriter(sw));
+        assertThat(sw.toString()).contains(
+                "START Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + DEVICE_OWNER_UID_1);
+
+        device.close();
+        sw = new StringWriter();
+        mVirtualDeviceLog.dump(new PrintWriter(sw));
+        assertThat(sw.toString()).contains(
+                "CLOSE Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + DEVICE_OWNER_UID_1);
     }
 
     private VirtualDeviceImpl createComputerControlVirtualDevice() {

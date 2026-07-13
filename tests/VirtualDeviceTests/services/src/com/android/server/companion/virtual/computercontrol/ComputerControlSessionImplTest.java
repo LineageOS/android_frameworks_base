@@ -540,6 +540,9 @@ public class ComputerControlSessionImplTest {
         assertThat(mVirtualDeviceParamsArgumentCaptor.getValue()
                 .getDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS))
                 .isEqualTo(DEVICE_POLICY_CUSTOM);
+        assertThat(mVirtualDeviceParamsArgumentCaptor.getValue()
+                .getClientAttributionSource().getUid())
+                .isEqualTo(UserHandle.getUid(USER_ID, 0));
 
         verify(mVirtualDevice).createVirtualDisplay(
                 mVirtualDisplayConfigArgumentCaptor.capture(), any(), any());
