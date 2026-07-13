@@ -2074,17 +2074,26 @@ public class BiometricService extends SystemService {
 
                 // Set the subtitle according to the modality.
                 if (promptInfo.isUseDefaultSubtitle()) {
-                    if (hasEligibleFingerprintSensor && hasEligibleFaceSensor) {
-                        promptInfo.setSubtitle(getContext()
-                                .getString(R.string.biometric_dialog_default_subtitle));
-                    } else if (hasEligibleFingerprintSensor) {
-                        promptInfo.setSubtitle(getContext()
-                                .getString(R.string.fingerprint_dialog_default_subtitle));
-                    } else if (hasEligibleFaceSensor) {
-                        promptInfo.setSubtitle(getContext()
-                                .getString(R.string.face_dialog_default_subtitle));
-                    } else {
-                        promptInfo.setSubtitle(getContext()
+                    if (TextUtils.isEmpty(promptInfo.getSubtitle())) {
+                        if (hasEligibleFingerprintSensor && hasEligibleFaceSensor) {
+                            promptInfo.setSubtitle(getContext()
+                                    .getString(R.string.biometric_dialog_default_subtitle));
+                        } else if (hasEligibleFingerprintSensor) {
+                            promptInfo.setSubtitle(getContext()
+                                    .getString(R.string.fingerprint_dialog_default_subtitle));
+                        } else if (hasEligibleFaceSensor) {
+                            promptInfo.setSubtitle(getContext()
+                                    .getString(R.string.face_dialog_default_subtitle));
+                        } else {
+                            promptInfo.setSubtitle(getContext()
+                                    .getString(R.string.screen_lock_dialog_default_subtitle));
+                        }
+                    }
+
+                    final boolean isCredentialAllowed = Utils.isCredentialRequested(promptInfo);
+                    if (isCredentialAllowed && TextUtils.isEmpty(
+                            promptInfo.getDeviceCredentialSubtitle())) {
+                        promptInfo.setDeviceCredentialSubtitle(getContext()
                                 .getString(R.string.screen_lock_dialog_default_subtitle));
                     }
                 }
