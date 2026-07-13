@@ -536,8 +536,6 @@ public class DisplayManagerServiceTest {
 
     private int mUniqueIdCount = 0;
 
-    private boolean mIsDisplayListenerSnapshotFlagEnabled;
-
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
         // This generates n+1 test runs where n is the number of flags
@@ -555,8 +553,6 @@ public class DisplayManagerServiceTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-
-        mIsDisplayListenerSnapshotFlagEnabled = Flags.displayIdsCache();
 
         mLocalServiceKeeperRule.overrideLocalService(
                 InputManagerInternal.class, mMockInputManagerInternal);
@@ -1462,12 +1458,8 @@ public class DisplayManagerServiceTest {
                 .onDisplayDeviceEvent(displayDevice, DisplayAdapter.DISPLAY_DEVICE_EVENT_CHANGED);
 
         flushHandlers();
-        if (mIsDisplayListenerSnapshotFlagEnabled) {
-            assertThat(callback.receivedEvents())
-                    .containsExactly(EVENT_DISPLAY_SNAPSHOT, EVENT_DISPLAY_BASIC_CHANGED);
-        } else {
-            assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_BASIC_CHANGED);
-        }
+        assertThat(callback.receivedEvents())
+                .containsExactly(EVENT_DISPLAY_SNAPSHOT, EVENT_DISPLAY_BASIC_CHANGED);
     }
 
     /**
@@ -3464,12 +3456,8 @@ public class DisplayManagerServiceTest {
 
         flushHandlers();
 
-        if (mIsDisplayListenerSnapshotFlagEnabled) {
-            assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_SNAPSHOT,
-                    EVENT_DISPLAY_ADDED);
-        } else {
-            assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_ADDED);
-        }
+        assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_SNAPSHOT,
+                EVENT_DISPLAY_ADDED);
     }
 
     /**
@@ -3529,12 +3517,8 @@ public class DisplayManagerServiceTest {
                 .onDisplayDeviceEvent(displayDevice, DisplayAdapter.DISPLAY_DEVICE_EVENT_REMOVED);
         flushHandlers();
 
-        if (mIsDisplayListenerSnapshotFlagEnabled) {
-            assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_SNAPSHOT,
-                    EVENT_DISPLAY_REMOVED);
-        } else {
-            assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_REMOVED);
-        }
+        assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_SNAPSHOT,
+                EVENT_DISPLAY_REMOVED);
     }
 
     /**
@@ -4028,13 +4012,8 @@ public class DisplayManagerServiceTest {
         createFakeDisplayDevice(mDisplayManager, new float[]{60f}, Display.TYPE_INTERNAL);
         callback.waitForExpectedEvent();
 
-        if (mIsDisplayListenerSnapshotFlagEnabled) {
-            assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_SNAPSHOT,
-                    EVENT_DISPLAY_CONNECTED, EVENT_DISPLAY_ADDED).inOrder();
-        } else {
-            assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_CONNECTED,
-                    EVENT_DISPLAY_ADDED).inOrder();
-        }
+        assertThat(callback.receivedEvents()).containsExactly(EVENT_DISPLAY_SNAPSHOT,
+                EVENT_DISPLAY_CONNECTED, EVENT_DISPLAY_ADDED).inOrder();
     }
 
     @Test
@@ -6954,7 +6933,6 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DISPLAY_IDS_CACHE)
     public void testDisplayEvent_noAccessToDisplay() {
         mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
             @Override
