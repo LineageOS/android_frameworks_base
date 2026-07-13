@@ -555,7 +555,21 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
         mHandler.handlerInitDone(operationId);
 
-        if (nativeIsStartRequested()) {
+        boolean isStartRequested = false;
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    isStartRequested = service.isStartRequested();
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling isStartRequested", e);
+            }
+        } else {
+            isStartRequested = nativeIsStartRequested();
+        }
+
+        if (isStartRequested) {
             if (DEBUG) Slog.d(TAG, "accessory attached at boot");
             startAccessoryMode();
         }
