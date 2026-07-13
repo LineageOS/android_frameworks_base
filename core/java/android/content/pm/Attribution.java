@@ -72,8 +72,7 @@ public final class Attribution implements Parcelable {
             @NonNull String tag,
             @IdRes int label) {
         this.mTag = tag;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTag);
+        java.util.Objects.requireNonNull(mTag);
         this.mLabel = label;
         com.android.internal.util.AnnotationValidations.validate(
                 IdRes.class, null, mLabel);
@@ -123,8 +122,7 @@ public final class Attribution implements Parcelable {
         int label = in.readInt();
 
         this.mTag = tag;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTag);
+        java.util.Objects.requireNonNull(mTag);
         this.mLabel = label;
         com.android.internal.util.AnnotationValidations.validate(
                 IdRes.class, null, mLabel);
@@ -147,7 +145,7 @@ public final class Attribution implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1683311736586L,
+            time = 1783571583682L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/Attribution.java",
             inputSignatures = "private final @android.annotation.NonNull java.lang.String mTag\nprivate final @android.annotation.IdRes int mLabel\nclass Attribution extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genHiddenConstructor=true)")

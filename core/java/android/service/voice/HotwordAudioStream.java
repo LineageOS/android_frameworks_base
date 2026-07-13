@@ -198,18 +198,14 @@ public final class HotwordAudioStream implements Parcelable {
             @NonNull PersistableBundle metadata,
             @NonNull byte[] initialAudio) {
         this.mAudioFormat = audioFormat;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAudioFormat);
+        Objects.requireNonNull(mAudioFormat);
         this.mAudioStreamParcelFileDescriptor = audioStreamParcelFileDescriptor;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAudioStreamParcelFileDescriptor);
+        Objects.requireNonNull(mAudioStreamParcelFileDescriptor);
         this.mTimestamp = timestamp;
         this.mMetadata = metadata;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMetadata);
+        Objects.requireNonNull(mMetadata);
         this.mInitialAudio = initialAudio;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mInitialAudio);
+        Objects.requireNonNull(mInitialAudio);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -311,15 +307,15 @@ public final class HotwordAudioStream implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof HotwordAudioStream)) return false;
         @SuppressWarnings("unchecked")
         HotwordAudioStream that = (HotwordAudioStream) o;
         //noinspection PointlessBooleanExpression
         return true
-                && Objects.equals(mAudioFormat, that.mAudioFormat)
-                && Objects.equals(mAudioStreamParcelFileDescriptor, that.mAudioStreamParcelFileDescriptor)
+                && mAudioFormat.equals(that.mAudioFormat)
+                && mAudioStreamParcelFileDescriptor.equals(that.mAudioStreamParcelFileDescriptor)
                 && Objects.equals(mTimestamp, that.mTimestamp)
-                && Objects.equals(mMetadata, that.mMetadata)
+                && mMetadata.equals(that.mMetadata)
                 && Arrays.equals(mInitialAudio, that.mInitialAudio);
     }
 
@@ -330,10 +326,10 @@ public final class HotwordAudioStream implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + Objects.hashCode(mAudioFormat);
-        _hash = 31 * _hash + Objects.hashCode(mAudioStreamParcelFileDescriptor);
+        _hash = 31 * _hash + mAudioFormat.hashCode();
+        _hash = 31 * _hash + mAudioStreamParcelFileDescriptor.hashCode();
         _hash = 31 * _hash + Objects.hashCode(mTimestamp);
-        _hash = 31 * _hash + Objects.hashCode(mMetadata);
+        _hash = 31 * _hash + mMetadata.hashCode();
         _hash = 31 * _hash + Arrays.hashCode(mInitialAudio);
         return _hash;
     }
@@ -373,18 +369,14 @@ public final class HotwordAudioStream implements Parcelable {
         byte[] initialAudio = in.createByteArray();
 
         this.mAudioFormat = audioFormat;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAudioFormat);
+        Objects.requireNonNull(mAudioFormat);
         this.mAudioStreamParcelFileDescriptor = audioStreamParcelFileDescriptor;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAudioStreamParcelFileDescriptor);
+        Objects.requireNonNull(mAudioStreamParcelFileDescriptor);
         this.mTimestamp = timestamp;
         this.mMetadata = metadata;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMetadata);
+        Objects.requireNonNull(mMetadata);
         this.mInitialAudio = initialAudio;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mInitialAudio);
+        Objects.requireNonNull(mInitialAudio);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -440,11 +432,9 @@ public final class HotwordAudioStream implements Parcelable {
                 @NonNull AudioFormat audioFormat,
                 @NonNull ParcelFileDescriptor audioStreamParcelFileDescriptor) {
             mAudioFormat = audioFormat;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mAudioFormat);
+            Objects.requireNonNull(mAudioFormat);
             mAudioStreamParcelFileDescriptor = audioStreamParcelFileDescriptor;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mAudioStreamParcelFileDescriptor);
+            Objects.requireNonNull(mAudioStreamParcelFileDescriptor);
         }
 
         /**
@@ -548,10 +538,10 @@ public final class HotwordAudioStream implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1671232056270L,
+            time = 1783571616286L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/voice/HotwordAudioStream.java",
-            inputSignatures = "public static final  java.lang.String KEY_AUDIO_STREAM_COPY_BUFFER_LENGTH_BYTES\nprivate final @android.annotation.NonNull android.media.AudioFormat mAudioFormat\nprivate final @android.annotation.NonNull android.os.ParcelFileDescriptor mAudioStreamParcelFileDescriptor\nprivate final @android.annotation.Nullable android.media.AudioTimestamp mTimestamp\nprivate final @android.annotation.NonNull android.os.PersistableBundle mMetadata\nprivate final @android.annotation.NonNull byte[] mInitialAudio\nprivate static final  byte[] DEFAULT_INITIAL_EMPTY_AUDIO\nprivate static  android.media.AudioTimestamp defaultTimestamp()\nprivate static  android.os.PersistableBundle defaultMetadata()\nprivate static  byte[] defaultInitialAudio()\nprivate  java.lang.String initialAudioToString()\npublic  android.service.voice.HotwordAudioStream.Builder buildUpon()\nclass HotwordAudioStream extends java.lang.Object implements [android.os.Parcelable]\npublic @android.annotation.NonNull android.service.voice.HotwordAudioStream.Builder setInitialAudio(byte[])\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genConstructor=false, genBuilder=true, genEqualsHashCode=true, genParcelable=true, genToString=true)\npublic @android.annotation.NonNull android.service.voice.HotwordAudioStream.Builder setInitialAudio(byte[])\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "public static final  java.lang.String KEY_AUDIO_STREAM_COPY_BUFFER_LENGTH_BYTES\nprivate final @android.annotation.NonNull android.media.AudioFormat mAudioFormat\nprivate final @android.annotation.NonNull android.os.ParcelFileDescriptor mAudioStreamParcelFileDescriptor\nprivate final @android.annotation.Nullable android.media.AudioTimestamp mTimestamp\nprivate final @android.annotation.NonNull android.os.PersistableBundle mMetadata\nprivate final @android.annotation.NonNull byte[] mInitialAudio\nprivate static final  byte[] DEFAULT_INITIAL_EMPTY_AUDIO\nprivate static  android.media.AudioTimestamp defaultTimestamp()\nprivate static  android.os.PersistableBundle defaultMetadata()\nprivate static  byte[] defaultInitialAudio()\nprivate  java.lang.String initialAudioToString()\npublic  android.service.voice.HotwordAudioStream.Builder buildUpon()\nclass HotwordAudioStream extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genBuilder=true, genEqualsHashCode=true, genParcelable=true, genToString=true)\npublic @android.annotation.NonNull android.service.voice.HotwordAudioStream.Builder setInitialAudio(byte[])\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

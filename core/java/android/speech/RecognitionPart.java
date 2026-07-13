@@ -164,7 +164,7 @@ public final class RecognitionPart implements Parcelable {
 
     @Hide
     @DataClass.Generated.Member
-    public static String confidenceLevelToString(@ConfidenceLevel int value) {
+    public static @NonNull String confidenceLevelToString(@ConfidenceLevel int value) {
         switch (value) {
             case CONFIDENCE_LEVEL_UNKNOWN:
                     return "CONFIDENCE_LEVEL_UNKNOWN";
@@ -189,8 +189,7 @@ public final class RecognitionPart implements Parcelable {
             long timestampMillis,
             @ConfidenceLevel int confidenceLevel) {
         this.mRawText = rawText;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mRawText);
+        java.util.Objects.requireNonNull(mRawText);
         this.mFormattedText = formattedText;
         this.mTimestampMillis = timestampMillis;
         this.mConfidenceLevel = confidenceLevel;
@@ -279,12 +278,12 @@ public final class RecognitionPart implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof RecognitionPart)) return false;
         @SuppressWarnings("unchecked")
         RecognitionPart that = (RecognitionPart) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mRawText, that.mRawText)
+                && mRawText.equals(that.mRawText)
                 && java.util.Objects.equals(mFormattedText, that.mFormattedText)
                 && mTimestampMillis == that.mTimestampMillis
                 && mConfidenceLevel == that.mConfidenceLevel;
@@ -297,7 +296,7 @@ public final class RecognitionPart implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mRawText);
+        _hash = 31 * _hash + mRawText.hashCode();
         _hash = 31 * _hash + java.util.Objects.hashCode(mFormattedText);
         _hash = 31 * _hash + Long.hashCode(mTimestampMillis);
         _hash = 31 * _hash + mConfidenceLevel;
@@ -337,8 +336,7 @@ public final class RecognitionPart implements Parcelable {
         int confidenceLevel = in.readInt();
 
         this.mRawText = rawText;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mRawText);
+        java.util.Objects.requireNonNull(mRawText);
         this.mFormattedText = formattedText;
         this.mTimestampMillis = timestampMillis;
         this.mConfidenceLevel = confidenceLevel;
@@ -400,8 +398,7 @@ public final class RecognitionPart implements Parcelable {
         public Builder(
                 @NonNull String rawText) {
             mRawText = rawText;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mRawText);
+            java.util.Objects.requireNonNull(mRawText);
         }
 
         /**
@@ -475,10 +472,10 @@ public final class RecognitionPart implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1677008539189L,
+            time = 1783571621267L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/speech/RecognitionPart.java",
-            inputSignatures = "public static final  int CONFIDENCE_LEVEL_UNKNOWN\npublic static final  int CONFIDENCE_LEVEL_LOW\npublic static final  int CONFIDENCE_LEVEL_MEDIUM_LOW\npublic static final  int CONFIDENCE_LEVEL_MEDIUM\npublic static final  int CONFIDENCE_LEVEL_MEDIUM_HIGH\npublic static final  int CONFIDENCE_LEVEL_HIGH\nprivate final @android.annotation.NonNull java.lang.String mRawText\nprivate final @android.annotation.Nullable java.lang.String mFormattedText\nprivate final  long mTimestampMillis\nprivate final @android.speech.RecognitionPart.ConfidenceLevel int mConfidenceLevel\nprivate static  java.lang.String defaultFormattedText()\nprivate static  long defaultTimestampMillis()\nprivate static @android.speech.RecognitionPart.ConfidenceLevel int defaultConfidenceLevel()\nprivate  void onConstructed()\nclass RecognitionPart extends java.lang.Object implements [android.os.Parcelable]\npublic @android.annotation.NonNull android.speech.RecognitionPart.Builder setFormattedText(java.lang.String)\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genBuilder=true, genEqualsHashCode=true, genHiddenConstDefs=true, genToString=true)\npublic @android.annotation.NonNull android.speech.RecognitionPart.Builder setFormattedText(java.lang.String)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "public static final  int CONFIDENCE_LEVEL_UNKNOWN\npublic static final  int CONFIDENCE_LEVEL_LOW\npublic static final  int CONFIDENCE_LEVEL_MEDIUM_LOW\npublic static final  int CONFIDENCE_LEVEL_MEDIUM\npublic static final  int CONFIDENCE_LEVEL_MEDIUM_HIGH\npublic static final  int CONFIDENCE_LEVEL_HIGH\nprivate final @android.annotation.NonNull java.lang.String mRawText\nprivate final @android.annotation.Nullable java.lang.String mFormattedText\nprivate final  long mTimestampMillis\nprivate final @android.speech.RecognitionPart.ConfidenceLevel int mConfidenceLevel\nprivate static  java.lang.String defaultFormattedText()\nprivate static  long defaultTimestampMillis()\nprivate static @android.speech.RecognitionPart.ConfidenceLevel int defaultConfidenceLevel()\nprivate  void onConstructed()\nclass RecognitionPart extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genEqualsHashCode=true, genHiddenConstDefs=true, genToString=true)\npublic @android.annotation.NonNull android.speech.RecognitionPart.Builder setFormattedText(java.lang.String)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

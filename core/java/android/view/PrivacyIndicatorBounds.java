@@ -169,7 +169,7 @@ public class PrivacyIndicatorBounds implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof PrivacyIndicatorBounds)) return false;
         @SuppressWarnings("unchecked")
         PrivacyIndicatorBounds that = (PrivacyIndicatorBounds) o;
         //noinspection PointlessBooleanExpression
@@ -215,8 +215,7 @@ public class PrivacyIndicatorBounds implements Parcelable {
         int rotation = in.readInt();
 
         this.mStaticBounds = staticBounds;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mStaticBounds);
+        java.util.Objects.requireNonNull(mStaticBounds);
         this.mRotation = rotation;
 
         // onConstructed(); // You can define this method to get a callback
@@ -237,7 +236,7 @@ public class PrivacyIndicatorBounds implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1621526273838L,
+            time = 1783571628095L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/PrivacyIndicatorBounds.java",
             inputSignatures = "private final @android.annotation.NonNull android.graphics.Rect[] mStaticBounds\nprivate final  int mRotation\npublic  android.view.PrivacyIndicatorBounds updateStaticBounds(android.graphics.Rect[])\npublic  android.view.PrivacyIndicatorBounds updateBoundsForRotation(android.graphics.Rect,int)\npublic  android.view.PrivacyIndicatorBounds inset(int,int,int,int)\nprivate static  android.graphics.Rect insetRect(android.graphics.Rect,int,int,int,int)\npublic  android.view.PrivacyIndicatorBounds rotate(int)\npublic  android.view.PrivacyIndicatorBounds scale(float)\nprivate static  android.graphics.Rect scaleRect(android.graphics.Rect,float)\npublic  android.graphics.Rect getStaticPrivacyIndicatorBounds()\npublic @java.lang.Override java.lang.String toString()\nclass PrivacyIndicatorBounds extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genConstructor=false, genAidl=false, genGetters=false)")

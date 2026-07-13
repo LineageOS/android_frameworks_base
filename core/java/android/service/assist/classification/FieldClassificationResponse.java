@@ -80,8 +80,7 @@ public final class FieldClassificationResponse implements Parcelable {
     public FieldClassificationResponse(
             @NonNull Set<FieldClassification> classifications) {
         this.mClassifications = classifications;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mClassifications);
+        java.util.Objects.requireNonNull(mClassifications);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -128,8 +127,7 @@ public final class FieldClassificationResponse implements Parcelable {
         Set<FieldClassification> classifications = unparcelClassifications(in);
 
         this.mClassifications = classifications;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mClassifications);
+        java.util.Objects.requireNonNull(mClassifications);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -149,7 +147,7 @@ public final class FieldClassificationResponse implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1675320458276L,
+            time = 1783571608439L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/assist/classification/FieldClassificationResponse.java",
             inputSignatures = "private final @android.annotation.NonNull java.util.Set<android.service.assist.classification.FieldClassification> mClassifications\nstatic  java.util.Set<android.service.assist.classification.FieldClassification> unparcelClassifications(android.os.Parcel)\n  void parcelClassifications(android.os.Parcel,int)\nclass FieldClassificationResponse extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true)")

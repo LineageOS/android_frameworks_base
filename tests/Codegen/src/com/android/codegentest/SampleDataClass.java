@@ -389,7 +389,7 @@ public final class SampleDataClass implements Parcelable {
     public @interface State {}
 
     @DataClass.Generated.Member
-    public static String stateToString(@State int value) {
+    public static @NonNull String stateToString(@State int value) {
         switch (value) {
             case STATE_ON:
                     return "STATE_ON";
@@ -411,7 +411,7 @@ public final class SampleDataClass implements Parcelable {
     public @interface RequestFlags {}
 
     @DataClass.Generated.Member
-    public static String requestFlagsToString(@RequestFlags int value) {
+    public static @NonNull String requestFlagsToString(@RequestFlags int value) {
         return com.android.internal.util.BitUtils.flagsToString(
                 value, SampleDataClass::singleRequestFlagsToString);
     }
@@ -565,6 +565,7 @@ public final class SampleDataClass implements Parcelable {
         Objects.requireNonNull(mLinkAddresses);
         this.mLinkAddresses4 = linkAddresses4;
         this.mStateName = stateName;
+        Objects.requireNonNull(mStateName);
 
         if (!(mStateName.equals(STATE_NAME_UNDEFINED))
                 && !(mStateName.equals(STATE_NAME_ON))
@@ -576,7 +577,6 @@ public final class SampleDataClass implements Parcelable {
                             + "STATE_NAME_OFF(" + STATE_NAME_OFF + ")");
         }
 
-        Objects.requireNonNull(mStateName);
         this.mFlags = flags;
 
         Preconditions.checkFlagsArgument(
@@ -610,10 +610,10 @@ public final class SampleDataClass implements Parcelable {
                 "from", 0,
                 "to", 6);
         this.mCoords = coords;
+        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 Size.class, null, mCoords.length,
                 "value", 2);
-        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 FloatRange.class, null, mCoords,
                 "from", 0f);
@@ -1014,6 +1014,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setStateName(@StateName @NonNull String value) {
         mStateName = value;
+        Objects.requireNonNull(mStateName);
 
         if (!(mStateName.equals(STATE_NAME_UNDEFINED))
                 && !(mStateName.equals(STATE_NAME_ON))
@@ -1025,7 +1026,6 @@ public final class SampleDataClass implements Parcelable {
                             + "STATE_NAME_OFF(" + STATE_NAME_OFF + ")");
         }
 
-        Objects.requireNonNull(mStateName);
         return this;
     }
 
@@ -1124,10 +1124,10 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setCoords(@Size(2) @NonNull @Each @FloatRange(from = 0f) float... value) {
         mCoords = value;
+        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 Size.class, null, mCoords.length,
                 "value", 2);
-        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 FloatRange.class, null, mCoords,
                 "from", 0f);
@@ -1194,7 +1194,7 @@ public final class SampleDataClass implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof SampleDataClass)) return false;
         @SuppressWarnings("unchecked")
         SampleDataClass that = (SampleDataClass) o;
         //noinspection PointlessBooleanExpression
@@ -1417,6 +1417,7 @@ public final class SampleDataClass implements Parcelable {
         Objects.requireNonNull(mLinkAddresses);
         this.mLinkAddresses4 = linkAddresses4;
         this.mStateName = stateName;
+        Objects.requireNonNull(mStateName);
 
         if (!(mStateName.equals(STATE_NAME_UNDEFINED))
                 && !(mStateName.equals(STATE_NAME_ON))
@@ -1428,7 +1429,6 @@ public final class SampleDataClass implements Parcelable {
                             + "STATE_NAME_OFF(" + STATE_NAME_OFF + ")");
         }
 
-        Objects.requireNonNull(mStateName);
         this.mFlags = flags;
 
         Preconditions.checkFlagsArgument(
@@ -1462,10 +1462,10 @@ public final class SampleDataClass implements Parcelable {
                 "from", 0,
                 "to", 6);
         this.mCoords = coords;
+        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 Size.class, null, mCoords.length,
                 "value", 2);
-        Objects.requireNonNull(mCoords);
         AnnotationValidations.validate(
                 FloatRange.class, null, mCoords,
                 "from", 0f);
@@ -1997,7 +1997,7 @@ public final class SampleDataClass implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1783320341075L,
+            time = 1783571662191L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/SampleDataClass.java",
             inputSignatures = "public static final  java.lang.String STATE_NAME_UNDEFINED\npublic static final  java.lang.String STATE_NAME_ON\npublic static final  java.lang.String STATE_NAME_OFF\npublic static final  int STATE_ON\npublic static final  int STATE_OFF\npublic static final  int STATE_UNDEFINED\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_MANUAL_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_COMPATIBILITY_MODE_REQUEST\npublic static final @com.android.codegentest.SampleDataClass.RequestFlags int FLAG_AUGMENTED_REQUEST\nprivate  int mNum\nprivate  int mNum2\nprivate  int mNum4\nprivate @android.annotation.Nullable java.lang.String mName\nprivate @android.annotation.NonNull java.lang.String mName2\nprivate @android.annotation.NonNull java.lang.String mName4\nprivate @android.annotation.Nullable android.view.accessibility.AccessibilityNodeInfo mOtherParcelable\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.codegentest.MyDateParcelling.class) @android.annotation.NonNull java.util.Date mDate\nprivate @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForPattern.class) @android.annotation.NonNull java.util.regex.Pattern mPattern\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses2\nprivate @com.android.internal.util.DataClass.PluralOf(\"linkAddress\") @android.annotation.NonNull java.util.ArrayList<android.net.LinkAddress> mLinkAddresses\nprivate @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses4\nprivate @com.android.codegentest.SampleDataClass.StateName @android.annotation.NonNull java.lang.String mStateName\nprivate @com.android.codegentest.SampleDataClass.RequestFlags int mFlags\nprivate @com.android.codegentest.SampleDataClass.State int mState\npublic @android.annotation.NonNull java.lang.CharSequence charSeq\nprivate final @android.annotation.Nullable android.net.LinkAddress[] mLinkAddresses5\nprivate transient  android.net.LinkAddress[] mLinkAddresses6\nprivate @android.annotation.NonNull java.util.List<android.net.LinkAddress> mLinkAddresses7\ntransient  int[] mTmpStorage\nprivate @android.annotation.StringRes int mStringRes\nprivate @android.annotation.IntRange int mDayOfWeek\nprivate @android.annotation.Size @android.annotation.NonNull @com.android.internal.util.DataClass.Each @android.annotation.FloatRange float[] mCoords\nprivate @android.annotation.NonNull android.os.IBinder mToken\nprivate @android.annotation.Nullable android.companion.ICompanionDeviceManager mIPCInterface\nprivate static  java.lang.String defaultName4()\nprivate  int[] lazyInitTmpStorage()\npublic  android.net.LinkAddress[] getLinkAddresses4()\nprivate  boolean patternEquals(java.util.regex.Pattern)\nprivate  int patternHashCode()\nprivate  void onConstructed()\npublic  void dump(java.io.PrintWriter)\nclass SampleDataClass extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genConstructor=true, genEqualsHashCode=true, genToString=true, genForEachField=true, genSetters=true)")

@@ -98,7 +98,7 @@ public final class Presentations {
     // CHECKSTYLE:OFF Generated code
     //
     // To regenerate run:
-    // $ codegen $ANDROID_BUILD_TOP/./frameworks/base/core/java/android/service/autofill/Presentations.java
+    // $ codegen $ANDROID_BUILD_TOP/frameworks/base/core/java/android/service/autofill/Presentations.java
     //
     // To exclude the generated code from IntelliJ auto-formatting enable (one-time):
     //   Settings > Editor > Code Style > Formatter Control
@@ -122,6 +122,8 @@ public final class Presentations {
     /**
      * The presentation used to visualize this field in fill UI.
      *
+     * <p>Note: Before Android 13, this was referred to simply as "presentation" in the SDK.
+     *
      * <p>Theme does not work with RemoteViews layout. Avoid hardcoded text color
      * or background color: Autofill on different platforms may have different themes.
      */
@@ -140,7 +142,8 @@ public final class Presentations {
     }
 
     /**
-     * The presentation used to visualize this field in the fill dialog UI.
+     * The presentation used to visualize this field in the
+     * <a href="Dataset.html#FillDialogUI">fill dialog UI</a>
      *
      * <p>Theme does not work with RemoteViews layout. Avoid hardcoded text color
      * or background color: Autofill on different platforms may have different themes.
@@ -180,6 +183,8 @@ public final class Presentations {
         /**
          * The presentation used to visualize this field in fill UI.
          *
+         * <p>Note: Before Android 13, this was referred to simply as "presentation" in the SDK.
+         *
          * <p>Theme does not work with RemoteViews layout. Avoid hardcoded text color
          * or background color: Autofill on different platforms may have different themes.
          */
@@ -204,7 +209,8 @@ public final class Presentations {
         }
 
         /**
-         * The presentation used to visualize this field in the fill dialog UI.
+         * The presentation used to visualize this field in the
+         * <a href="Dataset.html#FillDialogUI">fill dialog UI</a>
          *
          * <p>Theme does not work with RemoteViews layout. Avoid hardcoded text color
          * or background color: Autofill on different platforms may have different themes.
@@ -264,7 +270,7 @@ public final class Presentations {
     }
 
     @DataClass.Generated(
-            time = 1643083242164L,
+            time = 1783571613291L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/autofill/Presentations.java",
             inputSignatures = "private @android.annotation.Nullable android.widget.RemoteViews mMenuPresentation\nprivate @android.annotation.Nullable android.service.autofill.InlinePresentation mInlinePresentation\nprivate @android.annotation.Nullable android.widget.RemoteViews mDialogPresentation\nprivate @android.annotation.Nullable android.service.autofill.InlinePresentation mInlineTooltipPresentation\nprivate static  android.widget.RemoteViews defaultMenuPresentation()\nprivate static  android.service.autofill.InlinePresentation defaultInlinePresentation()\nprivate static  android.widget.RemoteViews defaultDialogPresentation()\nprivate static  android.service.autofill.InlinePresentation defaultInlineTooltipPresentation()\nprivate  void onConstructed()\nclass Presentations extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genBuilder=true)")

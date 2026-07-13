@@ -84,11 +84,8 @@ public final class AuthenticationErrorInfo implements Parcelable {
             @Nullable String errString,
             int errCode) {
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mErrString = errString;
         this.mErrCode = errCode;
 
@@ -138,12 +135,12 @@ public final class AuthenticationErrorInfo implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof AuthenticationErrorInfo)) return false;
         @SuppressWarnings("unchecked")
         AuthenticationErrorInfo that = (AuthenticationErrorInfo) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mBiometricSourceType, that.mBiometricSourceType)
+                && mBiometricSourceType.equals(that.mBiometricSourceType)
                 && mRequestReason == that.mRequestReason
                 && java.util.Objects.equals(mErrString, that.mErrString)
                 && mErrCode == that.mErrCode;
@@ -156,7 +153,7 @@ public final class AuthenticationErrorInfo implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mBiometricSourceType);
+        _hash = 31 * _hash + mBiometricSourceType.hashCode();
         _hash = 31 * _hash + mRequestReason;
         _hash = 31 * _hash + java.util.Objects.hashCode(mErrString);
         _hash = 31 * _hash + mErrCode;
@@ -196,11 +193,8 @@ public final class AuthenticationErrorInfo implements Parcelable {
         int errCode = in.readInt();
 
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mErrString = errString;
         this.mErrCode = errCode;
 
@@ -256,11 +250,8 @@ public final class AuthenticationErrorInfo implements Parcelable {
                 @Nullable String errString,
                 int errCode) {
             mBiometricSourceType = biometricSourceType;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mBiometricSourceType);
+            java.util.Objects.requireNonNull(mBiometricSourceType);
             mRequestReason = requestReason;
-            com.android.internal.util.AnnotationValidations.validate(
-                    BiometricRequestConstants.RequestReason.class, null, mRequestReason);
             mErrString = errString;
             mErrCode = errCode;
         }
@@ -334,7 +325,7 @@ public final class AuthenticationErrorInfo implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1713305309794L,
+            time = 1783571597505L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/biometrics/events/AuthenticationErrorInfo.java",
             inputSignatures = "private final @android.annotation.NonNull android.hardware.biometrics.BiometricSourceType mBiometricSourceType\nprivate final @android.hardware.biometrics.BiometricRequestConstants.RequestReason int mRequestReason\nprivate final @android.annotation.Nullable java.lang.String mErrString\nprivate final  int mErrCode\nclass AuthenticationErrorInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genAidl=true, genBuilder=true, genSetters=true, genEqualsHashCode=true)")

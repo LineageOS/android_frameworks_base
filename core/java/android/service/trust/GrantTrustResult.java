@@ -31,7 +31,7 @@ import java.lang.annotation.RetentionPolicy;
  * Result type for a callback in a call to
  * {@link TrustAgentService#grantTrust(CharSequence, long, int)}.
  */
-@DataClass
+@DataClass(genHiddenConstDefs = true, genHiddenToStringHelper = false)
 @SystemApi
 public final class GrantTrustResult implements Parcelable {
 
@@ -69,9 +69,8 @@ public final class GrantTrustResult implements Parcelable {
     @DataClass.Generated.Member
     public @interface Status {}
 
-    @NonNull
     @DataClass.Generated.Member
-    public static String statusToString(@Status int value) {
+    public static @NonNull String statusToString(@Status int value) {
         switch (value) {
             case STATUS_UNKNOWN:
                     return "STATUS_UNKNOWN";
@@ -163,10 +162,10 @@ public final class GrantTrustResult implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1648138312806L,
+            time = 1783571615658L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/trust/GrantTrustResult.java",
-            inputSignatures = "public static final  int STATUS_UNKNOWN\npublic static final  int STATUS_UNLOCKED_BY_GRANT\nprivate @android.service.trust.GrantTrustResult.Status int mStatus\nclass GrantTrustResult extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass")
+            inputSignatures = "public static final  int STATUS_UNKNOWN\npublic static final  int STATUS_UNLOCKED_BY_GRANT\nprivate @android.service.trust.GrantTrustResult.Status int mStatus\nclass GrantTrustResult extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genHiddenConstDefs=true, genHiddenToStringHelper=false)")
     @Deprecated
     private void __metadata() {}
 

@@ -116,7 +116,7 @@ public final class OverlayIdentifier implements Parcelable {
 
 
     /**
-     * Retrieves the package name containing or owning the overlay.
+     * The package name containing or owning the overlay.
      */
     @Hide
     @DataClass.Generated.Member
@@ -125,7 +125,7 @@ public final class OverlayIdentifier implements Parcelable {
     }
 
     /**
-     * Retrieves the unique name within the package of the overlay.
+     * The unique name within the package of the overlay.
      */
     @Hide
     @DataClass.Generated.Member
@@ -133,10 +133,6 @@ public final class OverlayIdentifier implements Parcelable {
         return mOverlayName;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Hide
     @Override
     @DataClass.Generated.Member
     public boolean equals(@Nullable Object o) {
@@ -145,7 +141,7 @@ public final class OverlayIdentifier implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof OverlayIdentifier)) return false;
         @SuppressWarnings("unchecked")
         OverlayIdentifier that = (OverlayIdentifier) o;
         //noinspection PointlessBooleanExpression
@@ -154,10 +150,6 @@ public final class OverlayIdentifier implements Parcelable {
                 && Objects.equals(mOverlayName, that.mOverlayName);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Hide
     @Override
     @DataClass.Generated.Member
     public int hashCode() {
@@ -170,9 +162,6 @@ public final class OverlayIdentifier implements Parcelable {
         return _hash;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     @DataClass.Generated.Member
     public void writeToParcel(@NonNull Parcel dest, int flags) {
@@ -187,9 +176,6 @@ public final class OverlayIdentifier implements Parcelable {
         if (mOverlayName != null) dest.writeString(mOverlayName);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
@@ -226,7 +212,7 @@ public final class OverlayIdentifier implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1670404485646L,
+            time = 1783571501809L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/om/OverlayIdentifier.java",
             inputSignatures = "private final @android.annotation.Nullable java.lang.String mPackageName\nprivate final @android.annotation.Nullable java.lang.String mOverlayName\npublic @java.lang.Override java.lang.String toString()\npublic static @android.annotation.NonNull android.content.om.OverlayIdentifier fromString(java.lang.String)\nclass OverlayIdentifier extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genBuilder=false, genHiddenBuilder=false, genEqualsHashCode=true, genToString=false)")

@@ -59,8 +59,7 @@ public class ParsedValidPurposeImpl implements ParsedValidPurpose, Parcelable {
             @NonNull String name,
             int maxTargetSdkVersion) {
         this.name = name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         this.maxTargetSdkVersion = maxTargetSdkVersion;
 
         // onConstructed(); // You can define this method to get a callback
@@ -79,8 +78,7 @@ public class ParsedValidPurposeImpl implements ParsedValidPurpose, Parcelable {
     @DataClass.Generated.Member
     public @NonNull ParsedValidPurposeImpl setName(@NonNull String value) {
         name = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         return this;
     }
 
@@ -91,15 +89,7 @@ public class ParsedValidPurposeImpl implements ParsedValidPurpose, Parcelable {
     }
 
     @DataClass.Generated.Member
-    static Parcelling<String> sParcellingForName =
-            Parcelling.Cache.get(
-                    Parcelling.BuiltIn.ForInternedString.class);
-    static {
-        if (sParcellingForName == null) {
-            sParcellingForName = Parcelling.Cache.put(
-                    new Parcelling.BuiltIn.ForInternedString());
-        }
-    }
+    static Parcelling<String> sParcellingForName = new Parcelling.BuiltIn.ForInternedString();
 
     @Override
     @DataClass.Generated.Member
@@ -126,8 +116,7 @@ public class ParsedValidPurposeImpl implements ParsedValidPurpose, Parcelable {
         int _maxTargetSdkVersion = in.readInt();
 
         this.name = _name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         this.maxTargetSdkVersion = _maxTargetSdkVersion;
 
         // onConstructed(); // You can define this method to get a callback
@@ -148,7 +137,7 @@ public class ParsedValidPurposeImpl implements ParsedValidPurpose, Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1750112253981L,
+            time = 1783571650227L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/com/android/internal/pm/pkg/component/ParsedValidPurposeImpl.java",
             inputSignatures = "private @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedString.class) @android.annotation.NonNull java.lang.String name\nprivate  int maxTargetSdkVersion\nclass ParsedValidPurposeImpl extends java.lang.Object implements [com.android.internal.pm.pkg.component.ParsedValidPurpose, android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=true, genBuilder=false, genParcelable=true, genAidl=false)")

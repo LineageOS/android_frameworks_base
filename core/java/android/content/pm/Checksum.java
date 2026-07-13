@@ -210,11 +210,8 @@ public final class Checksum implements Parcelable {
             @Checksum.Type int type,
             @NonNull byte[] value) {
         this.mType = type;
-        com.android.internal.util.AnnotationValidations.validate(
-                Checksum.Type.class, null, mType);
         this.mValue = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mValue);
+        java.util.Objects.requireNonNull(mValue);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -260,11 +257,8 @@ public final class Checksum implements Parcelable {
         byte[] value = in.createByteArray();
 
         this.mType = type;
-        com.android.internal.util.AnnotationValidations.validate(
-                Checksum.Type.class, null, mType);
         this.mValue = value;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mValue);
+        java.util.Objects.requireNonNull(mValue);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -284,7 +278,7 @@ public final class Checksum implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1700002689652L,
+            time = 1783571584289L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/Checksum.java",
             inputSignatures = "public static final  int TYPE_WHOLE_MERKLE_ROOT_4K_SHA256\npublic static final @java.lang.Deprecated int TYPE_WHOLE_MD5\npublic static final @java.lang.Deprecated int TYPE_WHOLE_SHA1\npublic static final @java.lang.Deprecated int TYPE_WHOLE_SHA256\npublic static final @java.lang.Deprecated int TYPE_WHOLE_SHA512\npublic static final  int TYPE_PARTIAL_MERKLE_ROOT_1M_SHA256\npublic static final  int TYPE_PARTIAL_MERKLE_ROOT_1M_SHA512\npublic static final  int MAX_CHECKSUM_SIZE_BYTES\nprivate final @android.content.pm.Checksum.Type int mType\nprivate final @android.annotation.NonNull byte[] mValue\npublic static  void writeToStream(java.io.DataOutputStream,android.content.pm.Checksum)\npublic static @android.annotation.NonNull android.content.pm.Checksum readFromStream(java.io.DataInputStream)\nclass Checksum extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstDefs=false)")

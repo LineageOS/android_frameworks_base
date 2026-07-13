@@ -121,8 +121,7 @@ public final class AlternativeSpan implements Parcelable {
         this.mStartPosition = startPosition;
         this.mEndPosition = endPosition;
         this.mAlternatives = alternatives;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAlternatives);
+        java.util.Objects.requireNonNull(mAlternatives);
 
         onConstructed();
     }
@@ -181,14 +180,14 @@ public final class AlternativeSpan implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof AlternativeSpan)) return false;
         @SuppressWarnings("unchecked")
         AlternativeSpan that = (AlternativeSpan) o;
         //noinspection PointlessBooleanExpression
         return true
                 && mStartPosition == that.mStartPosition
                 && mEndPosition == that.mEndPosition
-                && java.util.Objects.equals(mAlternatives, that.mAlternatives);
+                && mAlternatives.equals(that.mAlternatives);
     }
 
     @Override
@@ -200,7 +199,7 @@ public final class AlternativeSpan implements Parcelable {
         int _hash = 1;
         _hash = 31 * _hash + mStartPosition;
         _hash = 31 * _hash + mEndPosition;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mAlternatives);
+        _hash = 31 * _hash + mAlternatives.hashCode();
         return _hash;
     }
 
@@ -234,8 +233,7 @@ public final class AlternativeSpan implements Parcelable {
         this.mStartPosition = startPosition;
         this.mEndPosition = endPosition;
         this.mAlternatives = alternatives;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAlternatives);
+        java.util.Objects.requireNonNull(mAlternatives);
 
         onConstructed();
     }
@@ -255,7 +253,7 @@ public final class AlternativeSpan implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1656603431902L,
+            time = 1783571620070L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/speech/AlternativeSpan.java",
             inputSignatures = "private final  int mStartPosition\nprivate final  int mEndPosition\nprivate final @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"alternative\") java.util.List<java.lang.String> mAlternatives\nprivate  void onConstructed()\nclass AlternativeSpan extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genParcelable=true, genToString=true)")

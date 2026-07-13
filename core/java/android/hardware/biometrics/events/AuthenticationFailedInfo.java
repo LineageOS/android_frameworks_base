@@ -73,11 +73,8 @@ public final class AuthenticationFailedInfo implements Parcelable {
             @BiometricRequestConstants.RequestReason int requestReason,
             int userId) {
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mUserId = userId;
 
         // onConstructed(); // You can define this method to get a callback
@@ -116,12 +113,12 @@ public final class AuthenticationFailedInfo implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof AuthenticationFailedInfo)) return false;
         @SuppressWarnings("unchecked")
         AuthenticationFailedInfo that = (AuthenticationFailedInfo) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mBiometricSourceType, that.mBiometricSourceType)
+                && mBiometricSourceType.equals(that.mBiometricSourceType)
                 && mRequestReason == that.mRequestReason
                 && mUserId == that.mUserId;
     }
@@ -133,7 +130,7 @@ public final class AuthenticationFailedInfo implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mBiometricSourceType);
+        _hash = 31 * _hash + mBiometricSourceType.hashCode();
         _hash = 31 * _hash + mRequestReason;
         _hash = 31 * _hash + mUserId;
         return _hash;
@@ -166,11 +163,8 @@ public final class AuthenticationFailedInfo implements Parcelable {
         int userId = in.readInt();
 
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mUserId = userId;
 
         // onConstructed(); // You can define this method to get a callback
@@ -219,11 +213,8 @@ public final class AuthenticationFailedInfo implements Parcelable {
                 @BiometricRequestConstants.RequestReason int requestReason,
                 int userId) {
             mBiometricSourceType = biometricSourceType;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mBiometricSourceType);
+            java.util.Objects.requireNonNull(mBiometricSourceType);
             mRequestReason = requestReason;
-            com.android.internal.util.AnnotationValidations.validate(
-                    BiometricRequestConstants.RequestReason.class, null, mRequestReason);
             mUserId = userId;
         }
 
@@ -282,7 +273,7 @@ public final class AuthenticationFailedInfo implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1713305348961L,
+            time = 1783571598117L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/biometrics/events/AuthenticationFailedInfo.java",
             inputSignatures = "private final @android.annotation.NonNull android.hardware.biometrics.BiometricSourceType mBiometricSourceType\nprivate final @android.hardware.biometrics.BiometricRequestConstants.RequestReason int mRequestReason\nprivate final  int mUserId\nclass AuthenticationFailedInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genAidl=true, genBuilder=true, genSetters=true, genEqualsHashCode=true)")

@@ -127,7 +127,7 @@ public final class HostUsiVersion implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof HostUsiVersion)) return false;
         @SuppressWarnings("unchecked")
         HostUsiVersion that = (HostUsiVersion) o;
         //noinspection PointlessBooleanExpression
@@ -193,7 +193,7 @@ public final class HostUsiVersion implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1673884256908L,
+            time = 1783571603622L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/input/HostUsiVersion.java",
             inputSignatures = "private final  int mMajorVersion\nprivate final  int mMinorVersion\npublic  boolean isValid()\nclass HostUsiVersion extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genHiddenConstructor=true, genToString=true, genEqualsHashCode=true)")

@@ -112,7 +112,7 @@ public final class HotwordDetectedResult implements Parcelable {
     private static final String EXTRA_PROXIMITY =
             "android.service.voice.extra.PROXIMITY";
 
-    /** Users’ proximity is unknown (proximity sensing was inconclusive and is unsupported). */
+    /** Usersâ proximity is unknown (proximity sensing was inconclusive and is unsupported). */
     public static final int PROXIMITY_UNKNOWN = -1;
 
     /** Proximity value that represents that the object is near. */
@@ -552,7 +552,7 @@ public final class HotwordDetectedResult implements Parcelable {
 
     @Hide
     @DataClass.Generated.Member
-    public static String confidenceLevelToString(@ConfidenceLevel int value) {
+    public static @NonNull String confidenceLevelToString(@ConfidenceLevel int value) {
         switch (value) {
             case CONFIDENCE_LEVEL_NONE:
                     return "CONFIDENCE_LEVEL_NONE";
@@ -583,7 +583,7 @@ public final class HotwordDetectedResult implements Parcelable {
 
     @Hide
     @DataClass.Generated.Member
-    /* package-private */ static String limitToString(@Limit int value) {
+    /* package-private */ static @NonNull String limitToString(@Limit int value) {
         switch (value) {
             case LIMIT_HOTWORD_OFFSET_MAX_VALUE:
                     return "LIMIT_HOTWORD_OFFSET_MAX_VALUE";
@@ -605,7 +605,7 @@ public final class HotwordDetectedResult implements Parcelable {
 
     @Hide
     @DataClass.Generated.Member
-    public static String proximityToString(@Proximity int value) {
+    public static @NonNull String proximityToString(@Proximity int value) {
         switch (value) {
             case PROXIMITY_UNKNOWN:
                     return "PROXIMITY_UNKNOWN";
@@ -634,8 +634,6 @@ public final class HotwordDetectedResult implements Parcelable {
             int backgroundAudioPower) {
         this.mSpeakerId = speakerId;
         this.mConfidenceLevel = confidenceLevel;
-        com.android.internal.util.AnnotationValidations.validate(
-                HotwordConfidenceLevelValue.class, null, mConfidenceLevel);
         this.mMediaSyncEvent = mediaSyncEvent;
         this.mHotwordOffsetMillis = hotwordOffsetMillis;
         this.mHotwordDurationMillis = hotwordDurationMillis;
@@ -645,11 +643,9 @@ public final class HotwordDetectedResult implements Parcelable {
         this.mPersonalizedScore = personalizedScore;
         this.mHotwordPhraseId = hotwordPhraseId;
         this.mAudioStreams = audioStreams;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAudioStreams);
+        Objects.requireNonNull(mAudioStreams);
         this.mExtras = extras;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mExtras);
+        Objects.requireNonNull(mExtras);
         this.mBackgroundAudioPower = backgroundAudioPower;
 
         onConstructed();
@@ -661,7 +657,6 @@ public final class HotwordDetectedResult implements Parcelable {
      * <p>Only values between 0 and {@link #getMaxSpeakerId} (inclusive) are accepted.
      */
     @DataClass.Generated.Member
-    @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
     public int getSpeakerId() {
         return mSpeakerId;
     }
@@ -820,7 +815,7 @@ public final class HotwordDetectedResult implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof HotwordDetectedResult)) return false;
         @SuppressWarnings("unchecked")
         HotwordDetectedResult that = (HotwordDetectedResult) o;
         //noinspection PointlessBooleanExpression
@@ -835,8 +830,8 @@ public final class HotwordDetectedResult implements Parcelable {
                 && mScore == that.mScore
                 && mPersonalizedScore == that.mPersonalizedScore
                 && mHotwordPhraseId == that.mHotwordPhraseId
-                && Objects.equals(mAudioStreams, that.mAudioStreams)
-                && Objects.equals(mExtras, that.mExtras)
+                && mAudioStreams.equals(that.mAudioStreams)
+                && mExtras.equals(that.mExtras)
                 && mBackgroundAudioPower == that.mBackgroundAudioPower;
     }
 
@@ -857,8 +852,8 @@ public final class HotwordDetectedResult implements Parcelable {
         _hash = 31 * _hash + mScore;
         _hash = 31 * _hash + mPersonalizedScore;
         _hash = 31 * _hash + mHotwordPhraseId;
-        _hash = 31 * _hash + Objects.hashCode(mAudioStreams);
-        _hash = 31 * _hash + Objects.hashCode(mExtras);
+        _hash = 31 * _hash + mAudioStreams.hashCode();
+        _hash = 31 * _hash + mExtras.hashCode();
         _hash = 31 * _hash + mBackgroundAudioPower;
         return _hash;
     }
@@ -910,15 +905,12 @@ public final class HotwordDetectedResult implements Parcelable {
         int personalizedScore = in.readInt();
         int hotwordPhraseId = in.readInt();
         List<HotwordAudioStream> audioStreams = new ArrayList<>();
-        in.readParcelableList(audioStreams, HotwordAudioStream.class.getClassLoader(),
-                HotwordAudioStream.class);
+        in.readParcelableList(audioStreams, HotwordAudioStream.class.getClassLoader(), HotwordAudioStream.class);
         PersistableBundle extras = (PersistableBundle) in.readTypedObject(PersistableBundle.CREATOR);
         int backgroundAudioPower = in.readInt();
 
         this.mSpeakerId = speakerId;
         this.mConfidenceLevel = confidenceLevel;
-        com.android.internal.util.AnnotationValidations.validate(
-                HotwordConfidenceLevelValue.class, null, mConfidenceLevel);
         this.mMediaSyncEvent = mediaSyncEvent;
         this.mHotwordOffsetMillis = hotwordOffsetMillis;
         this.mHotwordDurationMillis = hotwordDurationMillis;
@@ -928,11 +920,9 @@ public final class HotwordDetectedResult implements Parcelable {
         this.mPersonalizedScore = personalizedScore;
         this.mHotwordPhraseId = hotwordPhraseId;
         this.mAudioStreams = audioStreams;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAudioStreams);
+        Objects.requireNonNull(mAudioStreams);
         this.mExtras = extras;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mExtras);
+        Objects.requireNonNull(mExtras);
         this.mBackgroundAudioPower = backgroundAudioPower;
 
         onConstructed();
@@ -984,7 +974,6 @@ public final class HotwordDetectedResult implements Parcelable {
          * <p>Only values between 0 and {@link #getMaxSpeakerId} (inclusive) are accepted.
          */
         @DataClass.Generated.Member
-        @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
         public @NonNull Builder setSpeakerId(int value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x1;
@@ -1228,10 +1217,10 @@ public final class HotwordDetectedResult implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1710918729668L,
+            time = 1783571617048L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/voice/HotwordDetectedResult.java",
-            inputSignatures = "public static final  int CONFIDENCE_LEVEL_NONE\npublic static final  int CONFIDENCE_LEVEL_LOW\npublic static final  int CONFIDENCE_LEVEL_LOW_MEDIUM\npublic static final  int CONFIDENCE_LEVEL_MEDIUM\npublic static final  int CONFIDENCE_LEVEL_MEDIUM_HIGH\npublic static final  int CONFIDENCE_LEVEL_HIGH\npublic static final  int CONFIDENCE_LEVEL_VERY_HIGH\npublic static final  int HOTWORD_OFFSET_UNSET\npublic static final  int AUDIO_CHANNEL_UNSET\npublic static final  int BACKGROUND_AUDIO_POWER_UNSET\nprivate static final  int LIMIT_HOTWORD_OFFSET_MAX_VALUE\nprivate static final  int LIMIT_AUDIO_CHANNEL_MAX_VALUE\nprivate static final  java.lang.String EXTRA_PROXIMITY\npublic static final  int PROXIMITY_UNKNOWN\npublic static final  int PROXIMITY_NEAR\npublic static final  int PROXIMITY_FAR\nprivate final  int mSpeakerId\nprivate final @android.service.voice.HotwordDetectedResult.HotwordConfidenceLevelValue int mConfidenceLevel\nprivate @android.annotation.Nullable android.media.MediaSyncEvent mMediaSyncEvent\nprivate  int mHotwordOffsetMillis\nprivate  int mHotwordDurationMillis\nprivate  int mAudioChannel\nprivate  boolean mHotwordDetectionPersonalized\nprivate final  int mScore\nprivate final  int mPersonalizedScore\nprivate final  int mHotwordPhraseId\nprivate final @android.annotation.NonNull java.util.List<android.service.voice.HotwordAudioStream> mAudioStreams\nprivate final @android.annotation.NonNull android.os.PersistableBundle mExtras\nprivate static  int sMaxBundleSize\nprivate final  int mBackgroundAudioPower\nprivate static  int defaultSpeakerId()\npublic static @android.annotation.SuppressLint int getMaxSpeakerId()\nprivate static  int defaultConfidenceLevel()\nprivate static  int defaultScore()\nprivate static  int defaultPersonalizedScore()\npublic static  int getMaxScore()\nprivate static  int defaultHotwordPhraseId()\npublic static  int getMaxHotwordPhraseId()\nprivate static  java.util.List<android.service.voice.HotwordAudioStream> defaultAudioStreams()\nprivate static  android.os.PersistableBundle defaultExtras()\npublic static  int getMaxBundleSize()\npublic @android.annotation.Nullable android.media.MediaSyncEvent getMediaSyncEvent()\nprivate static  int defaultBackgroundAudioPower()\npublic static  int getMaxBackgroundAudioPower()\npublic static  int getParcelableSize(android.os.Parcelable)\npublic static  int getUsageSize(android.service.voice.HotwordDetectedResult)\nprivate static  int bitCount(long)\nprivate  void onConstructed()\npublic @android.annotation.NonNull java.util.List<android.service.voice.HotwordAudioStream> getAudioStreams()\npublic  void setProximity(double)\npublic @android.service.voice.HotwordDetectedResult.ProximityValue int getProximity()\nprivate @android.service.voice.HotwordDetectedResult.ProximityValue int convertToProximityLevel(double)\npublic  android.service.voice.HotwordDetectedResult.Builder buildUpon()\nclass HotwordDetectedResult extends java.lang.Object implements [android.os.Parcelable]\npublic @android.annotation.NonNull android.service.voice.HotwordDetectedResult.Builder setAudioStreams(java.util.List<android.service.voice.HotwordAudioStream>)\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genConstructor=false, genBuilder=true, genEqualsHashCode=true, genHiddenConstDefs=true, genParcelable=true, genToString=true)\npublic @android.annotation.NonNull android.service.voice.HotwordDetectedResult.Builder setAudioStreams(java.util.List<android.service.voice.HotwordAudioStream>)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "public static final  int CONFIDENCE_LEVEL_NONE\npublic static final  int CONFIDENCE_LEVEL_LOW\npublic static final  int CONFIDENCE_LEVEL_LOW_MEDIUM\npublic static final  int CONFIDENCE_LEVEL_MEDIUM\npublic static final  int CONFIDENCE_LEVEL_MEDIUM_HIGH\npublic static final  int CONFIDENCE_LEVEL_HIGH\npublic static final  int CONFIDENCE_LEVEL_VERY_HIGH\npublic static final  int HOTWORD_OFFSET_UNSET\npublic static final  int AUDIO_CHANNEL_UNSET\npublic static final  int BACKGROUND_AUDIO_POWER_UNSET\nprivate static final  int LIMIT_HOTWORD_OFFSET_MAX_VALUE\nprivate static final  int LIMIT_AUDIO_CHANNEL_MAX_VALUE\nprivate static final  java.lang.String EXTRA_PROXIMITY\npublic static final  int PROXIMITY_UNKNOWN\npublic static final  int PROXIMITY_NEAR\npublic static final  int PROXIMITY_FAR\nprivate final  int mSpeakerId\nprivate final @android.service.voice.HotwordDetectedResult.HotwordConfidenceLevelValue int mConfidenceLevel\nprivate @android.annotation.Nullable android.media.MediaSyncEvent mMediaSyncEvent\nprivate  int mHotwordOffsetMillis\nprivate  int mHotwordDurationMillis\nprivate  int mAudioChannel\nprivate  boolean mHotwordDetectionPersonalized\nprivate final  int mScore\nprivate final  int mPersonalizedScore\nprivate final  int mHotwordPhraseId\nprivate final @android.annotation.NonNull java.util.List<android.service.voice.HotwordAudioStream> mAudioStreams\nprivate final @android.annotation.NonNull android.os.PersistableBundle mExtras\nprivate static  int sMaxBundleSize\nprivate final  int mBackgroundAudioPower\nprivate static  int defaultSpeakerId()\npublic static @android.annotation.SuppressLint int getMaxSpeakerId()\nprivate static  int defaultConfidenceLevel()\nprivate static  int defaultScore()\nprivate static  int defaultPersonalizedScore()\npublic static  int getMaxScore()\nprivate static  int defaultHotwordPhraseId()\npublic static  int getMaxHotwordPhraseId()\nprivate static  java.util.List<android.service.voice.HotwordAudioStream> defaultAudioStreams()\nprivate static  android.os.PersistableBundle defaultExtras()\npublic static  int getMaxBundleSize()\npublic @android.annotation.Nullable android.media.MediaSyncEvent getMediaSyncEvent()\nprivate static  int defaultBackgroundAudioPower()\npublic static  int getMaxBackgroundAudioPower()\npublic static  int getParcelableSize(android.os.Parcelable)\npublic static  int getUsageSize(android.service.voice.HotwordDetectedResult)\nprivate static  int bitCount(long)\nprivate  void onConstructed()\npublic @android.annotation.NonNull java.util.List<android.service.voice.HotwordAudioStream> getAudioStreams()\npublic  void setProximity(double)\npublic @android.service.voice.HotwordDetectedResult.ProximityValue int getProximity()\nprivate @android.service.voice.HotwordDetectedResult.ProximityValue int convertToProximityLevel(double)\npublic  android.service.voice.HotwordDetectedResult.Builder buildUpon()\nclass HotwordDetectedResult extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genBuilder=true, genEqualsHashCode=true, genHiddenConstDefs=true, genParcelable=true, genToString=true)\npublic @android.annotation.NonNull android.service.voice.HotwordDetectedResult.Builder setAudioStreams(java.util.List<android.service.voice.HotwordAudioStream>)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

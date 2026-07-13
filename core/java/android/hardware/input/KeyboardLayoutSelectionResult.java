@@ -90,7 +90,7 @@ public final class KeyboardLayoutSelectionResult implements Parcelable {
     public @interface LayoutSelectionCriteria {}
 
     @DataClass.Generated.Member
-    public static String layoutSelectionCriteriaToString(@LayoutSelectionCriteria int value) {
+    public static @NonNull String layoutSelectionCriteriaToString(@LayoutSelectionCriteria int value) {
         switch (value) {
             case LAYOUT_SELECTION_CRITERIA_UNSPECIFIED:
                     return "LAYOUT_SELECTION_CRITERIA_UNSPECIFIED";
@@ -161,7 +161,7 @@ public final class KeyboardLayoutSelectionResult implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof KeyboardLayoutSelectionResult)) return false;
         @SuppressWarnings("unchecked")
         KeyboardLayoutSelectionResult that = (KeyboardLayoutSelectionResult) o;
         //noinspection PointlessBooleanExpression
@@ -246,7 +246,7 @@ public final class KeyboardLayoutSelectionResult implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1709568115865L,
+            time = 1783571604817L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/input/KeyboardLayoutSelectionResult.java",
             inputSignatures = "private final @android.annotation.Nullable java.lang.String mLayoutDescriptor\npublic static final  int LAYOUT_SELECTION_CRITERIA_UNSPECIFIED\npublic static final  int LAYOUT_SELECTION_CRITERIA_USER\npublic static final  int LAYOUT_SELECTION_CRITERIA_DEVICE\npublic static final  int LAYOUT_SELECTION_CRITERIA_VIRTUAL_KEYBOARD\npublic static final  int LAYOUT_SELECTION_CRITERIA_DEFAULT\npublic static final  android.hardware.input.KeyboardLayoutSelectionResult FAILED\nprivate final @android.hardware.input.KeyboardLayoutSelectionResult.LayoutSelectionCriteria int mSelectionCriteria\nclass KeyboardLayoutSelectionResult extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genToString=true, genEqualsHashCode=true)")

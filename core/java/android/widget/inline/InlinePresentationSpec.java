@@ -111,14 +111,11 @@ public final class InlinePresentationSpec implements Parcelable {
             @NonNull Size maxSize,
             @NonNull Bundle style) {
         this.mMinSize = minSize;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMinSize);
+        java.util.Objects.requireNonNull(mMinSize);
         this.mMaxSize = maxSize;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMaxSize);
+        java.util.Objects.requireNonNull(mMaxSize);
         this.mStyle = style;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mStyle);
+        java.util.Objects.requireNonNull(mStyle);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -177,13 +174,13 @@ public final class InlinePresentationSpec implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof InlinePresentationSpec)) return false;
         @SuppressWarnings("unchecked")
         InlinePresentationSpec that = (InlinePresentationSpec) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mMinSize, that.mMinSize)
-                && java.util.Objects.equals(mMaxSize, that.mMaxSize)
+                && mMinSize.equals(that.mMinSize)
+                && mMaxSize.equals(that.mMaxSize)
                 && styleEquals(that.mStyle);
     }
 
@@ -194,8 +191,8 @@ public final class InlinePresentationSpec implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mMinSize);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mMaxSize);
+        _hash = 31 * _hash + mMinSize.hashCode();
+        _hash = 31 * _hash + mMaxSize.hashCode();
         _hash = 31 * _hash + styleHashCode();
         return _hash;
     }
@@ -227,14 +224,11 @@ public final class InlinePresentationSpec implements Parcelable {
         Bundle style = in.readBundle();
 
         this.mMinSize = minSize;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMinSize);
+        java.util.Objects.requireNonNull(mMinSize);
         this.mMaxSize = maxSize;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMaxSize);
+        java.util.Objects.requireNonNull(mMaxSize);
         this.mStyle = style;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mStyle);
+        java.util.Objects.requireNonNull(mStyle);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -278,11 +272,9 @@ public final class InlinePresentationSpec implements Parcelable {
                 @NonNull Size minSize,
                 @NonNull Size maxSize) {
             mMinSize = minSize;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mMinSize);
+            java.util.Objects.requireNonNull(mMinSize);
             mMaxSize = maxSize;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mMaxSize);
+            java.util.Objects.requireNonNull(mMaxSize);
         }
 
         /**
@@ -329,10 +321,10 @@ public final class InlinePresentationSpec implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1762824216546L,
+            time = 1783571635650L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/widget/inline/InlinePresentationSpec.java",
-            inputSignatures = "private final @android.annotation.NonNull android.util.Size mMinSize\nprivate final @android.annotation.NonNull android.util.Size mMaxSize\nprivate final @android.annotation.NonNull android.os.Bundle mStyle\nprivate static @android.annotation.NonNull android.os.Bundle defaultStyle()\nprivate  boolean styleEquals(android.os.Bundle)\nprivate  int styleHashCode()\npublic  void filterContentTypes()\nclass InlinePresentationSpec extends java.lang.Object implements [android.os.Parcelable]\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genToString=true, genBuilder=true)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "private final @android.annotation.NonNull android.util.Size mMinSize\nprivate final @android.annotation.NonNull android.util.Size mMaxSize\nprivate final @android.annotation.NonNull android.os.Bundle mStyle\nprivate static @android.annotation.NonNull android.os.Bundle defaultStyle()\nprivate  boolean styleEquals(android.os.Bundle)\nprivate  int styleHashCode()\npublic  void filterContentTypes()\nclass InlinePresentationSpec extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genToString=true, genBuilder=true)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 
