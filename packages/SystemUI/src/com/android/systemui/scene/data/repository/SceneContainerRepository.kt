@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -70,6 +71,8 @@ constructor(
     private val defaultTransitionStateFlowValue =
         ObservableTransitionState.Idle(config.initialSceneKey)
     private val _transitionStateFlow = MutableStateFlow<Flow<ObservableTransitionState>?>(null)
+    val customTransitionStateFlow: StateFlow<Flow<ObservableTransitionState>?> =
+        _transitionStateFlow.asStateFlow()
     val transitionStateFlow: StateFlow<ObservableTransitionState> =
         _transitionStateFlow
             .flatMapLatest { innerFlowOrNull ->

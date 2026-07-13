@@ -16,16 +16,43 @@
 
 package com.android.systemui.scene.data.repository
 
+import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.systemui.Flags
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.scene.sceneContainerConfig
+import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.scene.shared.model.sceneDataSource
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.launch
 
 val Kosmos.sceneContainerRepository by Fixture {
     SceneContainerRepository(
-        applicationScope = applicationCoroutineScope,
-        config = sceneContainerConfig,
-        dataSource = sceneDataSource,
-    )
+            applicationScope = applicationCoroutineScope,
+            config = sceneContainerConfig,
+            dataSource = sceneDataSource,
+        )
+        .also { repository ->
+            if (Flags.bouncerTransitionStateToSnapshotflow()) {
+                applicationCoroutineScope.launch {
+                    repository.customTransitionStateFlow
+                        .flatMapLatest { customFlow -> customFlow ?: emptyFlow() }
+                        .collect { observableState ->
+                            val state = observableState.toTransitionState()
+                            if (state is TransitionState.Transition) {
+                                fakeSceneDataSource.startTransitionImmediately(state)
+                            } else if (state is TransitionState.Idle) {
+                                fakeSceneDataSource.instantlyTransitionTo(
+                                    scene = state.currentScene,
+                                    overlays = state.currentOverlays,
+                                )
+                            } else {
+                                fakeSceneDataSource.transitionState = state
+                            }
+                        }
+                }
+            }
+        }
 }
