@@ -41,6 +41,9 @@ import android.util.ArraySet;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.Surface;
+import android.view.View;
+import android.view.WindowManager;
+import android.service.notification.NotificationListenerService.Ranking;
 
 import java.util.Collections;
 import java.util.Objects;
@@ -794,13 +797,16 @@ public final class VirtualDisplayConfig implements Parcelable {
         @Nullable
         private final ActivityOptions.LaunchCookie mTaskToMirror;
         private final boolean mWindowManagerMirroringEnabled;
+        private final boolean mSensitiveContentProtectionEnabled;
 
         private MirroringDisplayConfig(int displayIdToMirror,
                 @Nullable ActivityOptions.LaunchCookie taskToMirror,
-                boolean windowManagerMirroringEnabled) {
+                boolean windowManagerMirroringEnabled,
+                boolean sensitiveContentProtectionEnabled) {
             mDisplayIdToMirror = displayIdToMirror;
             mTaskToMirror = taskToMirror;
             mWindowManagerMirroringEnabled = windowManagerMirroringEnabled;
+            mSensitiveContentProtectionEnabled = sensitiveContentProtectionEnabled;
         }
 
         /**
@@ -828,11 +834,19 @@ public final class VirtualDisplayConfig implements Parcelable {
             return mWindowManagerMirroringEnabled;
         }
 
+        /**
+         * Returns whether sensitive content protection is enabled for this mirroring display.
+         */
+        public boolean isSensitiveContentProtectionEnabled() {
+            return mSensitiveContentProtectionEnabled;
+        }
+
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mDisplayIdToMirror);
             dest.writeTypedObject(mTaskToMirror, flags);
             dest.writeBoolean(mWindowManagerMirroringEnabled);
+            dest.writeBoolean(mSensitiveContentProtectionEnabled);
         }
 
         @Override
@@ -847,12 +861,15 @@ public final class VirtualDisplayConfig implements Parcelable {
             MirroringDisplayConfig that = (MirroringDisplayConfig) o;
             return mDisplayIdToMirror == that.mDisplayIdToMirror
                     && Objects.equals(mTaskToMirror, that.mTaskToMirror)
-                    && mWindowManagerMirroringEnabled == that.mWindowManagerMirroringEnabled;
+                    && mWindowManagerMirroringEnabled == that.mWindowManagerMirroringEnabled
+                    && mSensitiveContentProtectionEnabled
+                            == that.mSensitiveContentProtectionEnabled;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(mDisplayIdToMirror, mTaskToMirror, mWindowManagerMirroringEnabled);
+            return Objects.hash(mDisplayIdToMirror, mTaskToMirror, mWindowManagerMirroringEnabled,
+                    mSensitiveContentProtectionEnabled);
         }
 
         @Override
@@ -861,6 +878,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                     + "mDisplayIdToMirror=" + mDisplayIdToMirror
                     + ", mTaskToMirror=" + mTaskToMirror
                     + ", mWindowManagerMirroringEnabled=" + mWindowManagerMirroringEnabled
+                    + ", mSensitiveContentProtectionEnabled=" + mSensitiveContentProtectionEnabled
                     + '}';
         }
 
@@ -872,6 +890,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                 return new MirroringDisplayConfig(
                         in.readInt(),
                         in.readTypedObject(ActivityOptions.LaunchCookie.CREATOR),
+                        in.readBoolean(),
                         in.readBoolean());
             }
 
@@ -889,6 +908,7 @@ public final class VirtualDisplayConfig implements Parcelable {
             @Nullable
             private ActivityOptions.LaunchCookie mTaskToMirror = null;
             private boolean mWindowManagerMirroringEnabled = false;
+            private boolean mSensitiveContentProtectionEnabled = false;
 
             public Builder() {}
 
@@ -897,6 +917,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                 mDisplayIdToMirror = config.getDisplayIdToMirror();
                 mTaskToMirror = config.getTaskToMirror();
                 mWindowManagerMirroringEnabled = config.isWindowManagerMirroringEnabled();
+                mSensitiveContentProtectionEnabled = config.isSensitiveContentProtectionEnabled();
             }
 
             /**
@@ -930,6 +951,30 @@ public final class VirtualDisplayConfig implements Parcelable {
             }
 
             /**
+             * Sets whether sensitive content protection is enabled for this mirroring display.
+             *
+             * <p>When enabled, sensitive content will be redacted (masked with a black overlay)
+             * on this mirroring display to protect user privacy (e.g. redacting OTP notifications,
+             * credit card numbers, or secure fields). This includes:
+             * <ul>
+             *   <li>Windows containing views marked as sensitive via
+             *       {@link View#setContentSensitivity(int)} with
+             *       {@link View#CONTENT_SENSITIVITY_SENSITIVE}.
+             *   <li>Windows secured via {@link WindowManager.LayoutParams#FLAG_SECURE}.
+             *   <li>Notifications containing sensitive content as determined by
+             *       {@link Ranking#hasSensitiveContent()}.
+             * </ul>
+             *
+             * @param enabled {@code true} to enable sensitive content protection, {@code false}
+             *                otherwise.
+             */
+            @NonNull
+            public Builder setSensitiveContentProtectionEnabled(boolean enabled) {
+                mSensitiveContentProtectionEnabled = enabled;
+                return this;
+            }
+
+            /**
              * Builds the {@link MirroringDisplayConfig} instance.
              */
             @NonNull
@@ -938,7 +983,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                     mWindowManagerMirroringEnabled = true;
                 }
                 return new MirroringDisplayConfig(mDisplayIdToMirror, mTaskToMirror,
-                        mWindowManagerMirroringEnabled);
+                        mWindowManagerMirroringEnabled, mSensitiveContentProtectionEnabled);
             }
         }
     }

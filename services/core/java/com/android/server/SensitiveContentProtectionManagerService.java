@@ -17,6 +17,7 @@
 package com.android.server;
 
 import static android.provider.Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS;
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
 
 import static com.android.internal.util.FrameworkStatsLog.SENSITIVE_CONTENT_MEDIA_PROJECTION_SESSION;
@@ -34,6 +35,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.DisplayManagerInternal;
 import android.media.projection.MediaProjectionInfo;
 import android.media.projection.MediaProjectionManager;
 import android.os.Binder;
@@ -47,6 +50,7 @@ import android.service.notification.NotificationListenerService.RankingMap;
 import android.service.notification.StatusBarNotification;
 import android.util.ArraySet;
 import android.util.Log;
+import android.view.Display;
 import android.view.ISensitiveContentProtectionManager;
 
 import com.android.internal.annotations.GuardedBy;
@@ -93,7 +97,10 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
     private final ArraySet<PackageInfo> mPackagesShowingSensitiveContent = new ArraySet<>();
 
     @GuardedBy("mSensitiveContentProtectionLock")
-    private boolean mProjectionActive = false;
+    private boolean mMediaProjectionActive = false;
+
+    @GuardedBy("mSensitiveContentProtectionLock")
+    private final ArraySet<Integer> mActiveProtectedMirroringDisplays = new ArraySet<>();
 
     private static class MediaProjectionSession {
         private final int mUid; // UID of app that started projection session
@@ -212,11 +219,80 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
                 }
             };
 
-    private final OnWindowRemovedListener mOnWindowRemovedListener = token -> {
-        synchronized (mSensitiveContentProtectionLock) {
-            mPackagesShowingSensitiveContent.removeIf(pkgInfo -> pkgInfo.getWindowToken() == token);
+    @GuardedBy("mSensitiveContentProtectionLock")
+    private boolean isSensitiveContentProtectionActive() {
+        return mMediaProjectionActive || !mActiveProtectedMirroringDisplays.isEmpty();
+    }
+
+    @VisibleForTesting
+    final DisplayManager.DisplayListener mDisplayListener =
+            new DisplayManager.DisplayListener() {
+                @Override
+                public void onDisplayAdded(int displayId) {
+                    handleMirrorDisplayAdded(displayId);
+                }
+
+                @Override
+                public void onDisplayRemoved(int displayId) {
+                    handleMirrorDisplayRemoved(displayId);
+                }
+
+                @Override
+                public void onDisplayChanged(int displayId) {}
+            };
+
+    private void handleMirrorDisplayAdded(int displayId) {
+        if (mWindowManager == null
+                || !mWindowManager.isSensitiveContentProtectionEnabled(displayId)) {
+            return;
         }
-    };
+        if (isScreenShareProtectionDisabled()) {
+            return;
+        }
+
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER,
+                "SensitiveContentProtectionManagerService.onMirrorDisplayAdded");
+        try {
+            synchronized (mSensitiveContentProtectionLock) {
+                mActiveProtectedMirroringDisplays.add(displayId);
+                updateAppsThatShouldBlockScreenCapture();
+                if (!mPackagesShowingSensitiveContent.isEmpty()) {
+                    mWindowManager.addBlockScreenCaptureForApps(mPackagesShowingSensitiveContent);
+                }
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
+
+    private void handleMirrorDisplayRemoved(int displayId) {
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER,
+                "SensitiveContentProtectionManagerService.onMirrorDisplayRemoved");
+        try {
+            synchronized (mSensitiveContentProtectionLock) {
+                if (mActiveProtectedMirroringDisplays.remove(displayId)
+                        && !isSensitiveContentProtectionActive()) {
+                    mWindowManager.clearBlockedApps();
+                }
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
+
+
+
+    // Posted to the main thread handler to avoid an ABBA deadlock hazard between
+    // WindowManagerService.mGlobalLock and mSensitiveContentProtectionLock.
+    private final OnWindowRemovedListener mOnWindowRemovedListener =
+            token -> {
+                getContext().getMainThreadHandler().post(() -> {
+                    synchronized (mSensitiveContentProtectionLock) {
+                        mPackagesShowingSensitiveContent.removeIf(
+                                pkgInfo -> pkgInfo.getWindowToken() == token);
+                    }
+                });
+            };
 
     public SensitiveContentProtectionManagerService(@NonNull Context context) {
         super(context);
@@ -264,6 +340,17 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
         // TODO(b/317250444): use MediaProjectionManagerService directly, reduces unnecessary
         //  handler, delegate, and binder death recipient
         mProjectionManager.addCallback(mProjectionCallback, getContext().getMainThreadHandler());
+        if (supportSingleAppMirroring()) {
+            DisplayManager displayManager = getContext().getSystemService(DisplayManager.class);
+            if (displayManager != null) {
+                displayManager.registerDisplayListener(
+                        mDisplayListener,
+                        getContext().getMainThreadHandler(),
+                        DisplayManager.EVENT_TYPE_DISPLAY_ADDED
+                                | DisplayManager.EVENT_TYPE_DISPLAY_REMOVED);
+            }
+        }
+
 
         try {
             mNotificationListener.registerAsSystemService(
@@ -282,6 +369,13 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
     /** Cleanup any callbacks and listeners */
     @VisibleForTesting
     void onDestroy() {
+        if (supportSingleAppMirroring()) {
+            DisplayManager displayManager = getContext().getSystemService(DisplayManager.class);
+            if (displayManager != null) {
+                displayManager.unregisterDisplayListener(mDisplayListener);
+            }
+        }
+
         if (mProjectionManager != null) {
             mProjectionManager.removeCallback(mProjectionCallback);
         }
@@ -307,6 +401,15 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
         return SystemConfig.getInstance().getBugreportWhitelistedPackages();
     }
 
+    /**
+     * Returns true if the developer options setting to disable screen share protections
+     * for apps and notifications is enabled.
+     */
+    private boolean isScreenShareProtectionDisabled() {
+        return Settings.Global.getInt(getContext().getContentResolver(),
+                DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS, 0) != 0;
+    }
+
     private void onProjectionStart(MediaProjectionInfo projectionInfo) {
         boolean isPackageExempted = (mExemptedPackages != null && mExemptedPackages.contains(
                 projectionInfo.getPackageName()))
@@ -316,8 +419,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
                 || isAutofillServiceRecorderPackage(projectionInfo.getUserHandle().getIdentifier(),
                 projectionInfo.getPackageName());
         // TODO(b/324447419): move GlobalSettings lookup to background thread
-        boolean isFeatureDisabled = Settings.Global.getInt(getContext().getContentResolver(),
-                DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS, 0) != 0;
+        boolean isFeatureDisabled = isScreenShareProtectionDisabled();
         int uid = mPackageManagerInternal.getPackageUid(projectionInfo.getPackageName(), 0,
                 projectionInfo.getUserHandle().getIdentifier());
         synchronized (mSensitiveContentProtectionLock) {
@@ -332,7 +434,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
                 return;
             }
 
-            mProjectionActive = true;
+            mMediaProjectionActive = true;
 
             mWindowManager.setBlockScreenCaptureForAppsSessionId(
                     mMediaProjectionSession.mSessionId);
@@ -352,16 +454,18 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
 
     private void onProjectionEnd() {
         synchronized (mSensitiveContentProtectionLock) {
-            mProjectionActive = false;
             if (mMediaProjectionSession != null) {
                 mMediaProjectionSession.logProjectionSessionStop();
                 mMediaProjectionSession.logAppNotificationsProtected();
                 mMediaProjectionSession = null;
             }
 
-            // notify windowmanager to clear any sensitive notifications observed during projection
-            // session
-            mWindowManager.clearBlockedApps();
+            mMediaProjectionActive = false;
+
+            if (!supportSingleAppMirroring()
+                    || !isSensitiveContentProtectionActive()) {
+                mWindowManager.clearBlockedApps();
+            }
         }
     }
 
@@ -447,7 +551,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
             try {
                 // Projection started before notification listener was connected
                 synchronized (mSensitiveContentProtectionLock) {
-                    if (mProjectionActive) {
+                    if (isSensitiveContentProtectionActive()) {
                         updateAppsThatShouldBlockScreenCapture();
                     }
                 }
@@ -473,7 +577,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
                 }
 
                 synchronized (mSensitiveContentProtectionLock) {
-                    if (!mProjectionActive) {
+                    if (!isSensitiveContentProtectionActive()) {
                         return;
                     }
 
@@ -510,7 +614,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
                 }
 
                 synchronized (mSensitiveContentProtectionLock) {
-                    if (mProjectionActive) {
+                    if (isSensitiveContentProtectionActive()) {
                         updateAppsThatShouldBlockScreenCapture(rankingMap);
                     }
                 }
@@ -545,7 +649,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
             } else {
                 mPackagesShowingSensitiveContent.remove(packageInfo);
             }
-            if (!mProjectionActive) {
+            if (!isSensitiveContentProtectionActive()) {
                 return;
             }
 

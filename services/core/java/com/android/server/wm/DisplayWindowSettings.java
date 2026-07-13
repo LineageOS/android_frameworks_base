@@ -45,6 +45,8 @@ import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.wm.DisplayContent.ForceScalingMode;
 
 import java.io.PrintWriter;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -487,6 +489,20 @@ class DisplayWindowSettings {
         mSettingsProvider.onDisplayRemoved(dc.getDisplayInfo());
     }
 
+    void setSensitiveContentProtectionEnabledLocked(@NonNull DisplayInfo info, boolean enabled) {
+        final SettingsProvider.SettingsEntry overrideSettings =
+                mSettingsProvider.getOverrideSettings(info);
+        overrideSettings.mSensitiveContentProtectionEnabled = enabled;
+        mSettingsProvider.updateOverrideSettings(info, overrideSettings);
+    }
+
+    boolean isSensitiveContentProtectionEnabledLocked(@NonNull DisplayContent dc) {
+        final SettingsProvider.SettingsEntry settings =
+                mSettingsProvider.getSettings(dc.getDisplayInfo());
+        return settings.mSensitiveContentProtectionEnabled != null
+                ? settings.mSensitiveContentProtectionEnabled : false;
+    }
+
     void dump(@NonNull DisplayContent dc, @NonNull String prefix, @NonNull PrintWriter pw) {
         final DisplayInfo displayInfo = dc.getDisplayInfo();
         final SettingsProvider.SettingsEntry settings = mSettingsProvider.getSettings(displayInfo);
@@ -590,6 +606,8 @@ class DisplayWindowSettings {
             Boolean mIgnoreActivitySizeRestrictions;
             @Nullable
             Boolean mCanStealTopFocus;
+            @Nullable
+            Boolean mSensitiveContentProtectionEnabled;
 
             SettingsEntry() {}
 
@@ -684,6 +702,11 @@ class DisplayWindowSettings {
                 }
                 if (!Objects.equals(other.mCanStealTopFocus, mCanStealTopFocus)) {
                     mCanStealTopFocus = other.mCanStealTopFocus;
+                    changed = true;
+                }
+                if (!Objects.equals(other.mSensitiveContentProtectionEnabled,
+                        mSensitiveContentProtectionEnabled)) {
+                    mSensitiveContentProtectionEnabled = other.mSensitiveContentProtectionEnabled;
                     changed = true;
                 }
                 return changed;
@@ -793,6 +816,12 @@ class DisplayWindowSettings {
                     mCanStealTopFocus = delta.mCanStealTopFocus;
                     changed = true;
                 }
+                if (delta.mSensitiveContentProtectionEnabled != null && !Objects.equals(
+                        delta.mSensitiveContentProtectionEnabled,
+                        mSensitiveContentProtectionEnabled)) {
+                    mSensitiveContentProtectionEnabled = delta.mSensitiveContentProtectionEnabled;
+                    changed = true;
+                }
                 return changed;
             }
 
@@ -814,7 +843,8 @@ class DisplayWindowSettings {
                         && mIgnoreDisplayCutout == null
                         && mDontMoveToTop == null
                         && mIgnoreActivitySizeRestrictions == null
-                        && mCanStealTopFocus == null;
+                        && mCanStealTopFocus == null
+                        && mSensitiveContentProtectionEnabled == null;
             }
 
             @Override
@@ -843,7 +873,9 @@ class DisplayWindowSettings {
                         && Objects.equals(mIgnoreActivitySizeRestrictions,
                         that.mIgnoreActivitySizeRestrictions)
                         && Objects.equals(mCanStealTopFocus,
-                        that.mCanStealTopFocus);
+                        that.mCanStealTopFocus)
+                        && Objects.equals(mSensitiveContentProtectionEnabled,
+                        that.mSensitiveContentProtectionEnabled);
             }
 
             @Override
@@ -853,7 +885,8 @@ class DisplayWindowSettings {
                         mRemoveContentMode, mShouldShowWithInsecureKeyguard,
                         mShouldShowSystemDecors, mIsHomeSupported, mImePolicy, mFixedToUserRotation,
                         mIgnoreOrientationRequest, mIgnoreDisplayCutout, mDontMoveToTop,
-                        mIgnoreActivitySizeRestrictions, mCanStealTopFocus);
+                        mIgnoreActivitySizeRestrictions, mCanStealTopFocus,
+                        mSensitiveContentProtectionEnabled);
             }
 
             @Override
@@ -878,6 +911,8 @@ class DisplayWindowSettings {
                         + ", mDontMoveToTop=" + mDontMoveToTop
                         + ", mForceAppsUniversalResizable=" + mIgnoreActivitySizeRestrictions
                         + ", mCanStealTopFocus=" + mCanStealTopFocus
+                        + ", mSensitiveContentProtectionEnabled="
+                        + mSensitiveContentProtectionEnabled
                         + '}';
             }
         }

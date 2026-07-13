@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 import static android.view.flags.Flags.FLAG_SENSITIVE_CONTENT_APP_PROTECTION;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
@@ -24,6 +25,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -186,6 +188,97 @@ public class SensitiveContentProtectionManagerServiceContentTest {
         mSensitiveContentProtectionManagerService.setSensitiveContentProtection(
                 mPackageInfo.getWindowToken(), mPackageInfo.getPkg(), mPackageInfo.getUid(), true);
         verify(mWindowManager, never()).addBlockScreenCaptureForApps(mPackageInfoCaptor.capture());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testVdmMirrorDisplay_mirroredContentProtectionEnabled_blocksScreenCapture() {
+        int displayId = 5;
+        when(mWindowManager.isSensitiveContentProtectionEnabled(displayId))
+                .thenReturn(true);
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayAdded(displayId);
+        mSensitiveContentProtectionManagerService.setSensitiveContentProtection(
+                mPackageInfo.getWindowToken(),
+                mPackageInfo.getPkg(),
+                mPackageInfo.getUid(),
+                true);
+
+        verify(mWindowManager, atLeast(1))
+                .addBlockScreenCaptureForApps(mPackageInfoCaptor.capture());
+        assertThat(mPackageInfoCaptor.getValue()).containsExactly(mPackageInfo);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void
+            testVdmMirrorDisplay_mirroredContentProtectionDisabled_doesNotBlockScreenCapture() {
+        int displayId = 5;
+        when(mWindowManager.isSensitiveContentProtectionEnabled(displayId))
+                .thenReturn(false);
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayAdded(displayId);
+        mSensitiveContentProtectionManagerService.setSensitiveContentProtection(
+                mPackageInfo.getWindowToken(),
+                mPackageInfo.getPkg(),
+                mPackageInfo.getUid(),
+                true);
+
+        verify(mWindowManager, never()).addBlockScreenCaptureForApps(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testVdmMirrorDisplay_developerOptionDisable_doesNotBlockScreenCapture() {
+        int displayId = 5;
+        when(mWindowManager.isSensitiveContentProtectionEnabled(displayId))
+                .thenReturn(true);
+        mockDisabledViaDeveloperOption();
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayAdded(displayId);
+        mSensitiveContentProtectionManagerService.setSensitiveContentProtection(
+                mPackageInfo.getWindowToken(),
+                mPackageInfo.getPkg(),
+                mPackageInfo.getUid(),
+                true);
+
+        verify(mWindowManager, never()).addBlockScreenCaptureForApps(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testVdmMirrorDisplay_unblockAppWindowForScreenCapture() {
+        int displayId = 5;
+        when(mWindowManager.isSensitiveContentProtectionEnabled(displayId))
+                .thenReturn(true);
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayAdded(displayId);
+        mSensitiveContentProtectionManagerService.setSensitiveContentProtection(
+                mPackageInfo.getWindowToken(),
+                mPackageInfo.getPkg(),
+                mPackageInfo.getUid(),
+                false);
+
+        verify(mWindowManager).removeBlockScreenCaptureForApps(mPackageInfoCaptor.capture());
+        assertThat(mPackageInfoCaptor.getValue()).containsExactly(mPackageInfo);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testVdmMirrorDisplay_clearBlockedAppsOnDisplayRemoved() {
+        int displayId = 5;
+        when(mWindowManager.isSensitiveContentProtectionEnabled(displayId))
+                .thenReturn(true);
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayAdded(displayId);
+        mSensitiveContentProtectionManagerService.setSensitiveContentProtection(
+                mPackageInfo.getWindowToken(),
+                mPackageInfo.getPkg(),
+                mPackageInfo.getUid(),
+                true);
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayRemoved(displayId);
+        verify(mWindowManager).clearBlockedApps();
     }
 
     private void mockDisabledViaDeveloperOption() {
