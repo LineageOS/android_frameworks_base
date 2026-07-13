@@ -19,6 +19,7 @@ package android.os.allowlist;
 import static android.Manifest.permission.QUERY_ALLOWLIST;
 import static android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED;
 
+import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -320,6 +321,15 @@ public final class AllowlistManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_DOWNLOADED =
             "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_DOWNLOADED";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * long} indicating the expiration time of an allowlist entry in milliseconds since epoch.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    @CurrentTimeMillisLong
+    public static final String METADATA_KEY_COMPUTER_CONTROL_EXPIRATION_TIME_MILLIS =
+            "android.allowlist.metadata.key.COMPUTER_CONTROL_EXPIRATION_TIME_MILLIS";
 
     /**
      * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
