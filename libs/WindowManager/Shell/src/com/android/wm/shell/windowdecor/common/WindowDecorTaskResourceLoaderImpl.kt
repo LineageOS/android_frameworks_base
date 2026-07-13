@@ -22,6 +22,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.os.Handler
 import android.os.LocaleList
 import android.os.UserHandle
@@ -61,6 +62,7 @@ class WindowDecorTaskResourceLoaderImpl(
     private val iconProvider: IconProvider,
     private val headerIconFactory: BaseIconFactory,
     private val veilIconFactory: BaseIconFactory,
+    private val taskDescriptionAllowlist: Array<String> = emptyArray(),
 ) : WindowDecorTaskResourceLoader {
     constructor(
         context: Context,
@@ -84,6 +86,8 @@ class WindowDecorTaskResourceLoaderImpl(
         IconProvider(context),
         headerIconFactory = context.createIconFactory(R.dimen.desktop_mode_caption_icon_size),
         veilIconFactory = context.createIconFactory(R.dimen.desktop_mode_resize_veil_icon_size),
+        taskDescriptionAllowlist =
+            context.resources.getStringArray(R.array.config_windowDecorTaskDescriptionAllowlist),
     )
 
     /**
@@ -196,6 +200,24 @@ class WindowDecorTaskResourceLoaderImpl(
         }
     }
 
+    private fun shouldUseTaskDescription(taskInfo: RunningTaskInfo): Boolean {
+        val baseIntentPackage = taskInfo.baseIntent?.component?.packageName ?: return false
+        return taskDescriptionAllowlist.contains(baseIntentPackage)
+    }
+
+    private fun getTaskDescriptionResources(
+        taskInfo: RunningTaskInfo
+    ): Pair<CharSequence?, Bitmap?> {
+        val td = taskInfo.taskDescription
+        val tdIcon =
+            td?.inMemoryIcon
+                ?: android.app.ActivityManager.TaskDescription.loadTaskDescriptionIcon(
+                    td?.iconFilename,
+                    taskInfo.userId,
+                )
+        return Pair(td?.label, tdIcon)
+    }
+
     private suspend fun loadAppResources(taskInfo: RunningTaskInfo): AppResources =
         withContext(bgDispatcher) {
             Trace.beginSection("$TAG#loadAppResources")
@@ -205,10 +227,24 @@ class WindowDecorTaskResourceLoaderImpl(
             val densityDpi = taskInfo.configuration.densityDpi
             try {
                 val activityInfo = getActivityInfo(taskInfo, pm)
+                val (tdLabel, tdIcon) =
+                    if (shouldUseTaskDescription(taskInfo)) {
+                        getTaskDescriptionResources(taskInfo)
+                    } else {
+                        Pair(null, null)
+                    }
+
                 val appName =
-                    if (Flags.useBaseIntentLabelForAppHeaderTitle()) activityInfo.loadLabel(pm)
-                    else pm.getApplicationLabel(activityInfo.applicationInfo)
-                val appIconDrawable = iconProvider.getIcon(activityInfo, densityDpi)
+                    tdLabel
+                        ?: if (Flags.useBaseIntentLabelForAppHeaderTitle())
+                            activityInfo.loadLabel(pm)
+                        else pm.getApplicationLabel(activityInfo.applicationInfo)
+                val appIconDrawable =
+                    if (tdIcon != null) {
+                        BitmapDrawable(taskContext.resources, tdIcon)
+                    } else {
+                        iconProvider.getIcon(activityInfo, densityDpi)
+                    }
                 val badgedAppIconDrawable =
                     pm.getUserBadgedIcon(appIconDrawable, taskInfo.userHandle())
                 val appIcon =

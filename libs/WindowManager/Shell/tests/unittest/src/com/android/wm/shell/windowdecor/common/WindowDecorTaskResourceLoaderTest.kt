@@ -24,6 +24,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.LocaleList
@@ -39,6 +40,7 @@ import com.android.launcher3.icons.BaseIconFactory
 import com.android.launcher3.icons.BaseIconFactory.Companion.MODE_DEFAULT
 import com.android.launcher3.icons.IconProvider
 import com.android.window.flags.Flags
+import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
@@ -113,6 +115,12 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
 
         spyContext = spy(mContext)
         spyContext.setMockPackageManager(mockPackageManager)
+        spyContext
+            .getOrCreateTestableResources()
+            .addOverride(
+                R.array.config_windowDecorTaskDescriptionAllowlist,
+                arrayOf("com.foo", "com.bar"),
+            )
         doReturn(spyContext).whenever(spyContext).createContextAsUser(any(), any())
         doReturn(spyContext).whenever(mMockUserProfileContexts)[any()]
         doReturn(spyContext).whenever(mMockUserProfileContexts).getOrCreate(any())
@@ -137,6 +145,7 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
                 iconProvider = mockIconProvider,
                 headerIconFactory = mockHeaderIconFactory,
                 veilIconFactory = mockVeilIconFactory,
+                taskDescriptionAllowlist = arrayOf("com.foo", "com.bar"),
             )
         shellInit.init()
         testExecutor.flushAll()
@@ -360,16 +369,62 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
         assertThat(loader.taskToResourceCache[task.taskId]).isNull()
     }
 
-    private fun createTaskInfo(userId: Int): ActivityManager.RunningTaskInfo {
+    @Test
+    fun testGetNameAndHeaderIcon_inAllowlist_withIcon_cachesResult() = runTest {
+        val task = createTaskInfo(context.userId, packageName = "com.foo")
+        val customLabel = "Custom Task Label"
+        val customIcon = mock<Bitmap>()
+        val td = mock<ActivityManager.TaskDescription>()
+        whenever(td.label).thenReturn(customLabel)
+        whenever(td.inMemoryIcon).thenReturn(customIcon)
+        task.taskDescription = td
+
+        val mockDrawable = mock<Drawable>()
+        whenever(mockPackageManager.getUserBadgedIcon(any<Drawable>(), any<UserHandle>()))
+            .thenReturn(mockDrawable)
+        whenever(mockHeaderIconFactory.createIconBitmap(mockDrawable, 1f)).thenReturn(customIcon)
+        whenever(mockVeilIconFactory.createScaledBitmap(any(), any())).thenReturn(mock())
+        loader.onWindowDecorCreated(task)
+
+        val result = loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(result.first.toString()).isEqualTo(customLabel)
+        assertThat(result.second).isEqualTo(customIcon)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName.toString())
+            .isEqualTo(customLabel)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isEqualTo(customIcon)
+    }
+
+    @Test
+    fun testGetNameAndHeaderIcon_notInAllowlist_ignoresTaskDescription() = runTest {
+        val task = createTaskInfo(context.userId, packageName = "com.non_allowlisted")
+        val td = mock<ActivityManager.TaskDescription>()
+        whenever(td.label).thenReturn("TaskDescription Label")
+        task.taskDescription = td
+        loader.onWindowDecorCreated(task)
+
+        val result = loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(result.first).isNotEqualTo("TaskDescription Label")
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName)
+            .isNotEqualTo("TaskDescription Label")
+    }
+
+    private fun createTaskInfo(
+        userId: Int,
+        packageName: String = "com.foo",
+    ): ActivityManager.RunningTaskInfo {
         val appIconDrawable = mock<Drawable>()
         val badgedAppIconDrawable = mock<Drawable>()
         val activityInfo =
             ActivityInfo().apply {
                 applicationInfo = ApplicationInfo()
                 labelRes = 1234
-                packageName = "com.foo"
+                this.packageName = packageName
             }
-        val componentName = ComponentName("com.foo", "BarActivity")
+        val componentName = ComponentName(packageName, "BarActivity")
         whenever(mockPackageManager.getActivityInfo(eq(componentName), any<Int>()))
             .thenReturn(activityInfo)
         whenever(mockPackageManager.getApplicationLabel(activityInfo.applicationInfo))
