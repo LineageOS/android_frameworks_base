@@ -422,6 +422,27 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         }
     }
 
+    @VisibleForTesting
+    void takeTaskSnapshot(int taskId) {
+        TaskSnapshot ts = null;
+        try {
+            ts = TaskSnapshotManager.getInstance().getTaskSnapshot(
+                    taskId, TaskSnapshotManager.RESOLUTION_HIGH);
+            if (ts != null) {
+                return;
+            }
+            ts = TaskSnapshotManager.getInstance().takeTaskSnapshot(
+                    taskId, true /* updateCache */);
+        } catch (RemoteException e) {
+            Slog.w(TAG, "Failed to take task snapshot for task=" + taskId, e);
+        } finally {
+            // Shell doesn't need task snapshot, but ask Core to capture snapshot.
+            if (ts != null) {
+                ts.closeBuffer();
+            }
+        }
+    }
+
     /** There is only one of these and it gets reset on finish. */
     @VisibleForTesting
     class RecentsController extends IRecentsAnimationController.Stub {
@@ -645,6 +666,33 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 }
             }
             return new Pair(taskIds, snapshots);
+        }
+
+        /**
+         * Captures task snapshots for any pausing task located beneath a translucent pausing task
+         * so that Recents overview displays an up-to-date thumbnail.
+         */
+        private void captureSnapshotsUnderTranslucentPausingTasks() {
+            if (!com.android.window.flags.Flags.recordSnapshotUnderTranslucent()
+                    || mPausingTasks == null || mPausingTasks.size() <= 1) {
+                return;
+            }
+            boolean hasTopFullscreenTranslucent = false;
+            for (int i = 0; i < mPausingTasks.size(); ++i) {
+                final TaskState state = mPausingTasks.get(i);
+                if (!hasTopFullscreenTranslucent && state.mIsTranslucent && state.mTaskInfo != null
+                        && state.mTaskInfo.getWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
+                    hasTopFullscreenTranslucent = true;
+                    continue;
+                }
+                if (hasTopFullscreenTranslucent) {
+                    ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+                            "[%d] RecentsController: capturing snapshot for task=%d under"
+                                    + " translucent task",
+                            mInstanceId, state.mTaskInfo.taskId);
+                    takeTaskSnapshot(state.mTaskInfo.taskId);
+                }
+            }
         }
 
         /**
@@ -1010,6 +1058,9 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             t.apply();
 
             mTakeoverHandler = mTransitions.getHandlerForTakeover(mTransition, info);
+
+            // Ensure underlying tasks below a translucent task have cached snapshots for Recents
+            captureSnapshotsUnderTranslucentPausingTasks();
 
             Bundle b = new Bundle(2 /*capacity*/);
             b.putParcelable(KEY_EXTRA_SPLIT_BOUNDS,
