@@ -16,13 +16,18 @@
 
 package com.android.systemui.media.dialog.ui.composable
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
+import com.android.systemui.res.R
 
 /**
  * Main entry point for the Media Output Switcher Dialog Compose UI.
@@ -39,8 +44,19 @@ fun MediaOutputDialogContent(uiState: MediaOutputUiState, modifier: Modifier = M
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MediaOutputTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(20.dp),
+        shape =
+            RoundedCornerShape(dimensionResource(id = R.dimen.media_output_dialog_corner_radius)),
     ) {
-        // TODO: b/499024704 - Content will be implemented here in subsequent tasks.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // TODO: b/524172011 - Header will be implemented here in subsequent tasks.
+
+            MediaOutputQuickAccessShelf(uiState.quickAccessShelfButtonList)
+
+            // TODO: b/524172011 - Device list and footer will be implemented here in subsequent
+            // tasks.
+        }
     }
 }
