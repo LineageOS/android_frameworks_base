@@ -24,6 +24,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.timeout;
 
 import android.content.Intent;
 import android.os.IBinder;
@@ -103,7 +104,7 @@ public class OnDeviceIntelligenceGatewayServiceTest {
 
         ArgumentCaptor<PersistableBundle> metadataCaptor =
                 ArgumentCaptor.forClass(PersistableBundle.class);
-        verify(mockCallback)
+        verify(mockCallback, timeout(2000))
                 .onServiceDetailsReceived(
                         eq(mMockGatewayBinder), metadataCaptor.capture());
 
@@ -130,6 +131,6 @@ public class OnDeviceIntelligenceGatewayServiceTest {
         // This should not crash the service, but log the error
         gatewayService.getServiceDetails(mockCallback);
 
-        verify(mockCallback).onServiceDetailsReceived(any(), any());
+        verify(mockCallback, timeout(2000)).onServiceDetailsReceived(any(), any());
     }
 }

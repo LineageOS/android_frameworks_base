@@ -68,6 +68,9 @@ import android.system.OsConstants;
 import android.util.Log;
 
 import com.android.internal.infra.AndroidFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.ExecutionException;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -630,14 +633,86 @@ public final class OnDeviceIntelligenceManager {
      * This is primarily intended to be used to attribute/blame on-device intelligence power usage,
      * via the configured remote implementation, to its actual caller.
      *
+     * <p>Note: Because this method is synchronous, it is no longer suitable to implement the new
+     * calling pattern which requires remote operations. Callers should prefer the asynchronous
+     * variant {@link #getLatestInferenceInfo(long, Executor, OutcomeReceiver)} starting 26Q4
+     * release.
      * @param startTimeEpochMillis epoch millis used to filter the InferenceInfo events.
      * @return InferenceInfo events since the passed in startTimeEpochMillis.
      */
     @RequiresPermission(Manifest.permission.DUMP)
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_25Q4)
-    public @NonNull List<InferenceInfo> getLatestInferenceInfo(@CurrentTimeMillisLong long startTimeEpochMillis) {
+    public @NonNull List<InferenceInfo> getLatestInferenceInfo(
+            @CurrentTimeMillisLong long startTimeEpochMillis) {
+        AndroidFuture<List<InferenceInfo>> future = new AndroidFuture<>();
         try {
-            return mService.getLatestInferenceInfo(startTimeEpochMillis);
+            getLatestInferenceInfo(
+                    startTimeEpochMillis,
+                    Runnable::run,
+                    new OutcomeReceiver<List<InferenceInfo>, OnDeviceIntelligenceException>() {
+                        @Override
+                        public void onResult(List<InferenceInfo> result) {
+                            future.complete(result);
+                        }
+
+                        @Override
+                        public void onError(OnDeviceIntelligenceException e) {
+                            future.completeExceptionally(e);
+                        }
+                    });
+            return future.get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            if (e.getCause() instanceof OnDeviceIntelligenceException) {
+                throw new RuntimeException(e.getCause());
+            }
+            throw new RuntimeException("Timeout or interruption while fetching inference info", e);
+        }
+    }
+
+    /**
+     * Asynchronously retrieves the latest inference info events since the passed in
+     * startTimeEpochMillis.
+     *
+     * @param startTimeEpochMillis epoch millis used to filter the InferenceInfo events.
+     * @param callbackExecutor executor on which to invoke the callback.
+     * @param callback receiver to receive the list of {@link InferenceInfo} or an exception.
+     */
+    @RequiresPermission(Manifest.permission.DUMP)
+    @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public void getLatestInferenceInfo(
+            @CurrentTimeMillisLong long startTimeEpochMillis,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<List<InferenceInfo>, OnDeviceIntelligenceException> callback) {
+        Objects.requireNonNull(callbackExecutor);
+        Objects.requireNonNull(callback);
+        try {
+            mService.getLatestInferenceInfoAsync(
+                    startTimeEpochMillis,
+                    new IInferenceInfoListCallback.Stub() {
+                        @Override
+                        public void onSuccess(InferenceInfoList result) {
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () ->
+                                                            callback.onResult(
+                                                                    result.getInferenceInfos())));
+                        }
+
+                        @Override
+                        public void onFailure(
+                                int errorCode, String errorMessage, PersistableBundle errorParams) {
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () ->
+                                                            callback.onError(
+                                                                new OnDeviceIntelligenceException(
+                                                                            errorCode,
+                                                                            errorMessage,
+                                                                            errorParams))));
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
