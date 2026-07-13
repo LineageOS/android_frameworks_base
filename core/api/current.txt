@@ -14129,6 +14129,7 @@ package android.content.pm {
     method public static CharSequence getCategoryTitle(android.content.Context, int);
     method public int getGwpAsanMode();
     method @NonNull public java.util.Set<String> getKnownActivityEmbeddingCerts();
+    method @FlaggedApi("android.app.memory_budgets_enabled") @NonNull public java.util.List<android.content.pm.MemoryBudget> getMemoryBudgets();
     method public int getMemtagMode();
     method public int getNativeHeapZeroInitialized();
     method public int getRequestRawExternalStorageAccess();
@@ -14559,6 +14560,25 @@ package android.content.pm {
     method @FlaggedApi("android.os.allow_private_profile") public void writeToParcel(@NonNull android.os.Parcel, int);
     field @FlaggedApi("android.os.allow_private_profile") @NonNull public static final android.os.Parcelable.Creator<android.content.pm.LauncherUserInfo> CREATOR;
     field @FlaggedApi("android.multiuser.add_launcher_user_config") public static final String PRIVATE_SPACE_ENTRYPOINT_HIDDEN = "private_space_entrypoint_hidden";
+  }
+
+  @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudget implements android.os.Parcelable {
+    method public long calculateBudgetInBytes(@Nullable android.view.WindowMetrics);
+    method public int describeContents();
+    method public long getAdditionalBytesPerDisplayPixel();
+    method public long getAdditionalMbPerDensity();
+    method public int getFeature();
+    method public long getMaxMb();
+    method public int getState();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.MemoryBudget> CREATOR;
+    field public static final int FEATURE_AUTOMOTIVE = 1; // 0x1
+    field public static final int FEATURE_LEANBACK = 2; // 0x2
+    field public static final int FEATURE_UNSPECIFIED = 0; // 0x0
+    field public static final int FEATURE_WATCH = 3; // 0x3
+    field public static final int STATE_BACKGROUND = 300; // 0x12c
+    field public static final int STATE_FOREGROUND = 100; // 0x64
+    field public static final int STATE_PERCEPTIBLE = 200; // 0xc8
   }
 
   public final class ModuleInfo implements android.os.Parcelable {
