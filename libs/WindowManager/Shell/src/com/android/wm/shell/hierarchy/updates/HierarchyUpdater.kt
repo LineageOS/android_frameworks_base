@@ -45,7 +45,6 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.NULL_SURFACE
-import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.NULL_SURFACE_TRANSACTION
 import com.android.wm.shell.hierarchy.properties.ActivityContainerProperties
@@ -56,7 +55,6 @@ import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.properties.WallpaperContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyDebugUtils
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -153,12 +151,12 @@ class HierarchyUpdater(
     }
 
     /**
-     * Adds a one-shot callback for when the given local transition plays.
-     * This callback is always called before the modes are notified.
+     * Adds a one-shot callback for when the given local transition plays. This callback is always
+     * called before the modes are notified.
      */
     fun addOneShotLocalTransitionCallback(
         transitionToken: IBinder,
-        callback: (affectedContainersOut: MutableList<Container>) -> Unit
+        callback: (affectedContainersOut: MutableList<Container>) -> Unit,
     ) {
         if (transitionToken in oneShotLocalTransitionCallbacks) {
             throw IllegalArgumentException("Unexpected pending local transition callback")
@@ -342,11 +340,10 @@ class HierarchyUpdater(
                 .groupBy { container -> container.state }
                 .filterKeys { state -> state != null }
         for ((state, containers) in changeContainersByState) {
-            val entering =
-                containers.filter {
-                    val oldState = prevUpdateSnapshot.snapshots[it]?.state
-                    oldState == null || oldState != state
-                }
+            val entering = containers.filter {
+                val oldState = prevUpdateSnapshot.snapshots[it]?.state
+                oldState == null || oldState != state
+            }
             val changed = (containers - entering).filter { prevUpdateSnapshot.hasChanges(it) }
             ProtoLog.v(WM_SHELL_MODES, "\tNotifying %s to plan:", state!!.getId())
             if (entering.isNotEmpty()) {
@@ -521,7 +518,7 @@ class HierarchyUpdater(
 
         // Notify the modes associated with this display (ancestors & descendants) of the change
         // FUTURE: This currently assumes the displays exist and are rooted to the hierarchy
-        val containers = listOf(hierarchy.root) + HierarchyUtils.toContainersList(display)
+        val containers = listOf(hierarchy.root) + display.toList()
         for (c in containers) {
             if (c.mode != null) {
                 c.mode!!.requestUpdateForDisplayChange(

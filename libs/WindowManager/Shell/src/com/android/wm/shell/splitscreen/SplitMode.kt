@@ -19,41 +19,38 @@ package com.android.wm.shell.splitscreen
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
-import com.android.internal.protolog.ProtoLog
-import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager
 import android.window.WindowContainerTransaction
-
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
-import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 import com.android.wm.shell.shared.split.SplitLaunchRequest
-
 import java.io.PrintWriter
 
 /**
- * Mode implementation that coordinates split-screen task layouts across displays.
- * Uses [SplitHierarchyManager] to manage task containers and [SplitLayoutManager] to
- * partition bounds across split tasks.
+ * Mode implementation that coordinates split-screen task layouts across displays. Uses
+ * [SplitHierarchyManager] to manage task containers and [SplitLayoutManager] to partition bounds
+ * across split tasks.
  */
 class SplitMode
-@JvmOverloads constructor(
+@JvmOverloads
+constructor(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
     private val hierarchyUpdater: HierarchyUpdateRequester,
-    private val splitHierarchy:
-            SplitHierarchyManager = SplitHierarchyManager(appContext, hierarchyUpdater),
-    private val layoutManager:
-            SplitLayoutManager = SplitLayoutManager(appContext, hierarchy, splitHierarchy),
-    private val launchRequestExecutor:
-            SplitModeLaunchRequestExecutor =
-            SplitModeLaunchRequestExecutor(appContext, hierarchy, layoutManager),
+    private val splitHierarchy: SplitHierarchyManager =
+        SplitHierarchyManager(appContext, hierarchyUpdater),
+    private val layoutManager: SplitLayoutManager =
+        SplitLayoutManager(appContext, hierarchy, splitHierarchy),
+    private val launchRequestExecutor: SplitModeLaunchRequestExecutor =
+        SplitModeLaunchRequestExecutor(appContext, hierarchy, layoutManager),
 ) : Mode {
 
     private val activeContainerCount = mutableMapOf<Int, Int>()
@@ -62,7 +59,8 @@ class SplitMode
     fun getRootForDisplay(displayId: Int): Container? = splitHierarchy.getRootForDisplay(displayId)
 
     @VisibleForTesting
-    fun getNodesForRoot(root: Container): MutableList<Container>? = splitHierarchy.getNodesForRoot(root)
+    fun getNodesForRoot(root: Container): MutableList<Container>? =
+        splitHierarchy.getNodesForRoot(root)
 
     @VisibleForTesting
     fun getActiveContainerCount(displayId: Int = android.view.Display.DEFAULT_DISPLAY): Int =
@@ -94,14 +92,16 @@ class SplitMode
         ProtoLog.d(
             WM_SHELL_MODES,
             "containersChanged: START. enteringCount=%d",
-            enteringContainers.size
+            enteringContainers.size,
         )
 
         for (displayId in registeredDisplays) {
-            val root = splitHierarchy.getRootForDisplay(displayId)
-                ?: error("Split root is null for registered display $displayId")
-            val nodes = splitHierarchy.getNodesForRoot(root)
-                ?: error("Node roots are null for registered root $root")
+            val root =
+                splitHierarchy.getRootForDisplay(displayId)
+                    ?: error("Split root is null for registered display $displayId")
+            val nodes =
+                splitHierarchy.getNodesForRoot(root)
+                    ?: error("Node roots are null for registered root $root")
 
             val enteringForDisplay = enteringContainers.filter { container ->
                 splitHierarchy.isSplitNodeRoot(container, root)
@@ -113,7 +113,7 @@ class SplitMode
                         WM_SHELL_MODES,
                         "containersChanged: adding node root container: %s to displayId=%d",
                         container.name,
-                        displayId
+                        displayId,
                     )
                     nodes.add(container)
                 }
@@ -122,13 +122,16 @@ class SplitMode
             val prevActiveCount = activeContainerCount[displayId] ?: 0
             val activeNodes = nodes.filter { it.children.isNotEmpty() }
 
-            // TODO(b/439992109): Check if we can configure adjacent roots and launch adjacent flag root
-            // as part of the initial task creation in SplitHierarchyManager.createSplitModeContainers.
-            if (nodes.size == SplitHierarchyManager.MAX_ALLOWED_CONTAINERS && prevActiveCount == 0) {
+            // TODO(b/439992109): Check if we can configure adjacent roots and launch adjacent flag
+            // root as part of the initial task creation in
+            // SplitHierarchyManager.createSplitModeContainers.
+            if (
+                nodes.size == SplitHierarchyManager.MAX_ALLOWED_CONTAINERS && prevActiveCount == 0
+            ) {
                 ProtoLog.d(
                     WM_SHELL_MODES,
                     "containersChanged: first setup of split containers for displayId=%d",
-                    displayId
+                    displayId,
                 )
                 val wct = WindowContainerTransaction()
                 for (node in nodes) {
@@ -140,9 +143,7 @@ class SplitMode
                 if (tokens.size >= 2) {
                     wct.setAdjacentRoots(*tokens)
                 }
-                nodes.getOrNull(1)?.token?.let {
-                    wct.setLaunchAdjacentFlagRoot(it)
-                }
+                nodes.getOrNull(1)?.token?.let { wct.setLaunchAdjacentFlagRoot(it) }
                 hierarchyUpdater.wm("setup split containers", WindowManager.TRANSIT_CHANGE, wct)
             }
 
@@ -151,21 +152,21 @@ class SplitMode
                 "containersChanged: displayId=%d activeNodesCount=%d, prevActiveCount=%d",
                 displayId,
                 activeNodes.size,
-                prevActiveCount
+                prevActiveCount,
             )
             for (node in nodes) {
                 ProtoLog.d(
                     WM_SHELL_MODES,
                     "containersChanged: node %s childCount=%d",
                     node.name,
-                    node.children.size
+                    node.children.size,
                 )
                 for (child in node.children) {
                     ProtoLog.d(
                         WM_SHELL_MODES,
                         "containersChanged:   ├── child: %s bounds=%s",
                         child.name,
-                        child.props.bounds.toString()
+                        child.props.bounds.toString(),
                     )
                 }
             }
@@ -182,7 +183,7 @@ class SplitMode
                     displayId,
                     enteringForDisplay.size,
                     boundsChanged,
-                    isEnteringSplit
+                    isEnteringSplit,
                 )
                 val wct = WindowContainerTransaction()
                 layoutManager.layoutChildren(root, nodes, wct)
@@ -192,21 +193,23 @@ class SplitMode
     }
 
     override fun createEnterModeTransaction(
-        request: Mode.EnterModeParams,
+        request: Mode.EnterModeParams
     ): WindowContainerTransaction {
         val wct = WindowContainerTransaction()
         val displayId = request.displayId
-        val root = splitHierarchy.getRootForDisplay(displayId)
-            ?: throw IllegalStateException("split root is null for display $displayId")
-        val nodes = splitHierarchy.getNodesForRoot(root)
-            ?: throw IllegalStateException("node roots are null for split root $root")
+        val root =
+            splitHierarchy.getRootForDisplay(displayId)
+                ?: throw IllegalStateException("split root is null for display $displayId")
+        val nodes =
+            splitHierarchy.getNodesForRoot(root)
+                ?: throw IllegalStateException("node roots are null for split root $root")
 
         if (nodes.isEmpty()) {
             throw IllegalStateException("nodes is empty for split root $root")
         }
 
-        val task = request.tasks.firstOrNull()
-            ?: throw IllegalStateException("tasks is empty in request")
+        val task =
+            request.tasks.firstOrNull() ?: throw IllegalStateException("tasks is empty in request")
         val targetNodeRoot = nodes.firstOrNull { it.children.isEmpty() } ?: nodes[0]
         wct.reparent(task.token, targetNodeRoot.token, true /* onTop */)
         wct.setBounds(task.token, Rect())
@@ -216,7 +219,10 @@ class SplitMode
         return wct
     }
 
-    /** Creates a [WindowContainerTransaction] to enter split mode with a [SplitLaunchRequest] from Launcher. */
+    /**
+     * Creates a [WindowContainerTransaction] to enter split mode with a [SplitLaunchRequest] from
+     * Launcher.
+     */
     fun createEnterModeTransaction(
         displayId: Int,
         launchRequest: SplitLaunchRequest,
@@ -236,17 +242,27 @@ class SplitMode
             WM_SHELL_MODES,
             "populateEnterModeTransaction: displayId=%d, launchRequest=%s",
             displayId,
-            launchRequest.toString()
+            launchRequest.toString(),
         )
-        val root = splitHierarchy.getRootForDisplay(displayId) ?: run {
-            throw IllegalStateException("populateEnterModeTransaction: split root is null for display $displayId")
-        }
-        val nodes = splitHierarchy.getNodesForRoot(root) ?: run {
-            throw IllegalStateException("populateEnterModeTransaction: node roots are null for split root $root")
-        }
+        val root =
+            splitHierarchy.getRootForDisplay(displayId)
+                ?: run {
+                    throw IllegalStateException(
+                        "populateEnterModeTransaction: split root is null for display $displayId"
+                    )
+                }
+        val nodes =
+            splitHierarchy.getNodesForRoot(root)
+                ?: run {
+                    throw IllegalStateException(
+                        "populateEnterModeTransaction: node roots are null for split root $root"
+                    )
+                }
 
         if (nodes.isEmpty()) {
-            throw IllegalStateException("populateEnterModeTransaction: nodes is empty for split root $root")
+            throw IllegalStateException(
+                "populateEnterModeTransaction: nodes is empty for split root $root"
+            )
         }
 
         for (node in nodes) {
@@ -256,17 +272,15 @@ class SplitMode
         if (tokens.size >= 2) {
             wct.setAdjacentRoots(*tokens)
         }
-        nodes.getOrNull(1)?.token?.let {
-            wct.setLaunchAdjacentFlagRoot(it)
-        }
+        nodes.getOrNull(1)?.token?.let { wct.setLaunchAdjacentFlagRoot(it) }
 
-        val list = HierarchyUtils.toContainersList(hierarchy.root)
+        val list = hierarchy.toContainerList()
         for (c in list) {
             ProtoLog.d(
                 WM_SHELL_MODES,
                 "populateEnterModeTransaction: hierarchy container: %s (type=%s)",
                 c.name,
-                c.props.javaClass.simpleName
+                c.props.javaClass.simpleName,
             )
         }
 

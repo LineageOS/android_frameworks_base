@@ -52,5 +52,5 @@ class ContainerHierarchy {
     fun getTask(taskId: Int): Container? = HierarchyUtils.getTask(root, taskId)
 
     /** Returns a list of containers in top-down breadth-first traversal order. */
-    fun toContainerList(): List<Container> = HierarchyUtils.toContainersList(root)
+    fun toContainerList(): List<Container> = root.toList()
 }
