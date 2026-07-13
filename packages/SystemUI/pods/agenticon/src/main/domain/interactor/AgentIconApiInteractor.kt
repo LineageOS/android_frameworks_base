@@ -124,25 +124,33 @@ constructor(
 
     private fun AgentTaskEvent.toInternalModel(packageName: String): AgentTaskEventModel {
         return AgentTaskEventModel(
-            text = text.toString(),
+            text = text?.toString(),
             background =
-                textBackground?.let {
+                background?.let {
                     UntrustedIconModel(
                         icon = it,
                         contentDescription = null,
                         appPackageName = packageName,
                     )
                 },
-            startIcon =
-                icon?.let {
+            leadingIcons =
+                leadingIcons.map {
                     UntrustedIconModel(
                         icon = it,
-                        // TODO: b/525214677 - Fill in content description from API.
+                        contentDescription = null,
+                        appPackageName = packageName,
+                    )
+                },
+            trailingIcons =
+                trailingIcons.map {
+                    UntrustedIconModel(
+                        icon = it,
                         contentDescription = null,
                         appPackageName = packageName,
                     )
                 },
             clickAction = clickAction,
+            contentDescription = contentDescription,
         )
     }
 

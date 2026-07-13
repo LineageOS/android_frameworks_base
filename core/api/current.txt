@@ -4089,10 +4089,16 @@ package android.agenticon {
 
   @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskEvent implements android.os.Parcelable {
     method public int describeContents();
+    method @Nullable public android.graphics.drawable.Icon getBackground();
     method @Nullable public android.app.PendingIntent getClickAction();
-    method @Nullable public android.graphics.drawable.Icon getIcon();
-    method @NonNull public CharSequence getText();
-    method @Nullable public android.graphics.drawable.Icon getTextBackground();
+    method @Nullable public CharSequence getContentDescription();
+    method @Deprecated @Nullable public android.graphics.drawable.Icon getIcon();
+    method @NonNull public java.util.List<android.graphics.drawable.Icon> getLeadingIcons();
+    method @IntRange(from=1) public static int getMaxAllowedLeadingIcons();
+    method @IntRange(from=1) public static int getMaxAllowedTrailingIcons();
+    method @Nullable public CharSequence getText();
+    method @Deprecated @Nullable public android.graphics.drawable.Icon getTextBackground();
+    method @NonNull public java.util.List<android.graphics.drawable.Icon> getTrailingIcons();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskEvent> CREATOR;
   }
@@ -4100,11 +4106,16 @@ package android.agenticon {
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.Builder {
     ctor public AgentTaskEvent.Builder(@NonNull android.agenticon.AgentTaskEvent.Builder);
     ctor public AgentTaskEvent.Builder(@NonNull CharSequence);
+    ctor public AgentTaskEvent.Builder(@NonNull java.util.List<android.graphics.drawable.Icon>, @NonNull java.util.List<android.graphics.drawable.Icon>);
     method @NonNull public android.agenticon.AgentTaskEvent build();
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setBackground(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setClickAction(@Nullable android.app.PendingIntent);
-    method @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
-    method @NonNull public android.agenticon.AgentTaskEvent.Builder setText(@NonNull CharSequence);
-    method @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setContentDescription(@Nullable CharSequence);
+    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setLeadingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setText(@Nullable CharSequence);
+    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setTrailingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
   }
 
   @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskOutcome implements android.os.Parcelable {

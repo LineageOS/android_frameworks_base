@@ -38,8 +38,14 @@ constructor(
     override val background: UntrustedIconModel?
         get() = interactor.background
 
-    override val startIcon: UntrustedIconModel?
-        get() = interactor.startIcon
+    override val leadingIcons: List<UntrustedIconModel>?
+        get() = interactor.leadingIcons
+
+    override val trailingIcons: List<UntrustedIconModel>?
+        get() = interactor.trailingIcons
+
+    override val contentDescription: CharSequence?
+        get() = interactor.contentDescription
 
     override fun launchAgentIntent() {
         interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
@@ -49,7 +55,7 @@ constructor(
         return interactor.background?.loadDrawable(context, uiBackgroundCoroutineContext)
     }
 
-    override suspend fun loadStartIconDrawable(context: Context): Drawable? {
-        return interactor.startIcon?.loadDrawable(context, uiBackgroundCoroutineContext)
+    override suspend fun loadIconDrawable(context: Context, icon: UntrustedIconModel): Drawable? {
+        return icon.loadDrawable(context, uiBackgroundCoroutineContext)
     }
 }

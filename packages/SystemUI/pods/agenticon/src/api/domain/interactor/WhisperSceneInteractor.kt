@@ -22,6 +22,8 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 interface WhisperSceneInteractor {
     val text: String?
     val background: UntrustedIconModel?
-    val startIcon: UntrustedIconModel?
+    val leadingIcons: List<UntrustedIconModel>?
+    val trailingIcons: List<UntrustedIconModel>?
     val clickIntent: PendingIntent?
+    val contentDescription: CharSequence?
 }

@@ -28,6 +28,8 @@ import androidx.test.runner.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.List;
+
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class AgentTaskUpdateTest {
@@ -36,7 +38,8 @@ public class AgentTaskUpdateTest {
 
     // TODO(b/529743196): Write reflection tests to prevent new fields being forgotten
     @Test
-    public void testStateAndEventCalledForIconCheck() {
+    @Deprecated // Remove when API is removed
+    public void testStateAndEventCalledForIconCheck_deprecated() {
         Icon backgroundIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
         Icon sideIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
         AgentTaskEvent event = new AgentTaskEvent.Builder("test")
@@ -57,6 +60,30 @@ public class AgentTaskUpdateTest {
         update.checkPermissionForIcons(consumer);
 
         assertThat(consumer.mAccepted).containsExactly(backgroundIcon, sideIcon, icon);
+    }
+
+    @Test
+    public void testStateAndEventCalledForIconCheck() {
+        Icon backgroundIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
+        Icon leadingIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test")
+                .setBackground(backgroundIcon)
+                .setLeadingIcons(List.of(leadingIcon))
+                .build();
+
+        Icon icon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
+        AgentTaskState state = new AgentTaskState.Builder(icon, "").build();
+
+        IconConsumer consumer = new IconConsumer();
+
+        AgentTaskUpdate update = new AgentTaskUpdate.Builder()
+                .setAgentTaskState(state)
+                .setAgentTaskEvent(event)
+                .build();
+
+        update.checkPermissionForIcons(consumer);
+
+        assertThat(consumer.mAccepted).containsExactly(backgroundIcon, leadingIcon, icon);
     }
 
     @Test

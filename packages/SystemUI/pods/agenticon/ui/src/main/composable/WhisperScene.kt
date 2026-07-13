@@ -19,11 +19,13 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
+import android.text.TextUtils
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,10 +44,16 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
 
 /** Renders the agent's whisper UI, with text and optional background. */
@@ -52,11 +61,21 @@ import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
 // TODO: b/514310130 - Add fade gradient at the end if text is too large.
 @Composable
 fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifier = Modifier) {
+    val defaultContentDescription = stringResource(R.string.whisper_default_content_description)
+    val text = viewModel.text
+    val isEmptyText = TextUtils.isEmpty(text)
     Box(
         modifier =
-            modifier.element(AgentIconStl.Elements.Whisper).clickable {
-                viewModel.launchAgentIntent()
-            }
+            modifier
+                .element(AgentIconStl.Elements.Whisper)
+                .clickable(role = Role.Button) { viewModel.launchAgentIntent() }
+                .semantics {
+                    if (!TextUtils.isEmpty(viewModel.contentDescription)) {
+                        contentDescription = viewModel.contentDescription?.toString() ?: ""
+                    } else if (isEmptyText) {
+                        contentDescription = defaultContentDescription
+                    }
+                }
     ) {
         Box(modifier = Modifier.height(AgentIconDimensions.WhisperHeight)) {
             // TODO: b/514310130 - Determine text color based on best contrast with background.
@@ -74,25 +93,57 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
                 alignment = Alignment.CenterStart,
             )
 
-            val text = viewModel.text
-            // TODO(b/514310130): Don't transition to scene when text is null?
-            if (text != null) {
+            val whisperHasContent =
+                !isEmptyText ||
+                    (viewModel.leadingIcons?.isNotEmpty() == true) ||
+                    (viewModel.trailingIcons?.isNotEmpty() == true)
+            // TODO(b/514310130): Don't transition to scene when whisper doesn't have content
+            if (whisperHasContent) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (viewModel.startIcon != null) {
-                        Image(
-                            painter = rememberWhisperIconPainter(viewModel = viewModel),
-                            contentDescription = null,
-                            modifier = Modifier.size(AgentIconDimensions.IconInWhisperHeight),
+                    WhisperIcons(viewModel.leadingIcons, viewModel)
+
+                    if (text != null && !isEmptyText) {
+                        Text(
+                            text = text,
+                            color = textColor,
+                            style = MaterialTheme.typography.labelMedium,
                         )
                     }
-                    Text(
-                        text = text,
-                        color = textColor,
-                        style = MaterialTheme.typography.labelMedium,
+
+                    WhisperIcons(viewModel.trailingIcons, viewModel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WhisperIcons(
+    iconList: List<UntrustedIconModel>?,
+    viewModel: WhisperSceneViewModel,
+    modifier: Modifier = Modifier,
+) {
+    if (iconList?.isNotEmpty() == true) {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            iconList.forEach {
+                key(it) {
+                    Image(
+                        painter =
+                            rememberWhisperIconPainter(
+                                viewModel = viewModel,
+                                icon = it,
+                            ),
+                        contentDescription = null,
+                        modifier =
+                            Modifier.size(AgentIconDimensions.IconInWhisperHeight),
                     )
                 }
             }
@@ -127,13 +178,16 @@ private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): 
     return painter
 }
 
-/** Remembers a painter for the whisper icon. */
+/** Remembers a painter for a whisper icon. */
 @Composable
-private fun rememberWhisperIconPainter(viewModel: WhisperSceneViewModel): Painter {
+private fun rememberWhisperIconPainter(
+    viewModel: WhisperSceneViewModel,
+    icon: UntrustedIconModel,
+): Painter {
     val context = LocalContext.current
     val drawable by
-        produceState<Drawable?>(initialValue = null, viewModel.startIcon, context) {
-            value = viewModel.loadStartIconDrawable(context)
+        produceState<Drawable?>(initialValue = null, icon, context) {
+            value = viewModel.loadIconDrawable(context, icon)
         }
     return rememberDrawablePainter(drawable)
 }

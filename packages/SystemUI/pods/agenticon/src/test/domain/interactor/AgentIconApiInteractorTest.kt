@@ -269,14 +269,14 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withStartIcon() =
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withLeadingIcon() =
         kosmos.runTest {
             enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             val whisperStartIcon = createIcon(context)
-            val event = createAgentTaskEvent(context, startIcon = whisperStartIcon)
+            val event = createAgentTaskEvent(context, leadingIcons = listOf(whisperStartIcon))
             val update = createAgentTaskUpdate(event = event)
             val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
@@ -286,11 +286,78 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
                 userId = 0,
             )
 
-            assertThat(whisperSceneRepository.startIcon).isNotNull()
-            val receivedStartIcon = whisperSceneRepository.startIcon!!
+            assertThat(whisperSceneRepository.leadingIcons).isNotEmpty()
+            val receivedStartIcon = whisperSceneRepository.leadingIcons!!.first()
             assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
             assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
             assertThat(receivedStartIcon.contentDescription).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withTrailingIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            val whisperEndIcon = createIcon(context)
+            val event = createAgentTaskEvent(context, trailingIcons = listOf(whisperEndIcon))
+            val update = createAgentTaskUpdate(event = event)
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.trailingIcons).isNotEmpty()
+            val receivedEndIcon = whisperSceneRepository.trailingIcons!!.first()
+            assertThat(receivedEndIcon.icon).isEqualTo(whisperEndIcon)
+            assertThat(receivedEndIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedEndIcon.contentDescription).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_noText_withLeadingAndTrailingIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            val whisperStartIcon = createIcon(context)
+            val whisperEndIcon = createIcon(context)
+            val event =
+                createAgentTaskEvent(
+                    context,
+                    text = null,
+                    leadingIcons = listOf(whisperStartIcon),
+                    trailingIcons = listOf(whisperEndIcon),
+                )
+            val update = createAgentTaskUpdate(event = event)
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.leadingIcons).isNotEmpty()
+            val receivedStartIcon = whisperSceneRepository.leadingIcons!!.first()
+            assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
+            assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedStartIcon.contentDescription).isNull()
+
+            assertThat(whisperSceneRepository.trailingIcons).isNotEmpty()
+            val receivedEndIcon = whisperSceneRepository.trailingIcons!!.first()
+            assertThat(receivedEndIcon.icon).isEqualTo(whisperEndIcon)
+            assertThat(receivedEndIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedEndIcon.contentDescription).isNull()
+
+            assertThat(whisperSceneRepository.text).isNull()
         }
 
     @Test

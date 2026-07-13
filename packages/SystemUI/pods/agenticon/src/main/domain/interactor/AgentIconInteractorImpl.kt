@@ -184,8 +184,10 @@ constructor(
     ): SetAgentTaskResultModel {
         whisperSceneRepository.text = event.text
         whisperSceneRepository.background = event.background
-        whisperSceneRepository.startIcon = event.startIcon
+        whisperSceneRepository.leadingIcons = event.leadingIcons
+        whisperSceneRepository.trailingIcons = event.trailingIcons
         whisperSceneRepository.clickIntent = event.clickAction
+        whisperSceneRepository.contentDescription = event.contentDescription
 
         // If there was a previous whisper showing, cancel it. But since the whisper showed for at
         // least some period of time, cancel it with wasEventShown=true.
@@ -301,7 +303,9 @@ constructor(
     private fun clearTaskWhisper() {
         whisperSceneRepository.text = null
         whisperSceneRepository.background = null
-        whisperSceneRepository.startIcon = null
+        whisperSceneRepository.leadingIcons = null
+        whisperSceneRepository.trailingIcons = null
+        whisperSceneRepository.contentDescription = null
         whisperSceneRepository.clickIntent = null
         whisperTimeoutJob?.cancel(
             WhisperCancellationException(
