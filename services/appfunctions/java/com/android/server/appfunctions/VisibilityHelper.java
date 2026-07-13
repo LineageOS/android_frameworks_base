@@ -118,6 +118,17 @@ public abstract class VisibilityHelper {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    protected boolean shouldEnforceAllowlist(int callingUid, int callingPid) {
+        return mContext.checkPermission(
+                Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
+                callingPid,
+                callingUid) != PackageManager.PERMISSION_GRANTED
+                && mContext.checkPermission(
+                Manifest.permission.DISCOVER_APP_FUNCTIONS,
+                callingPid,
+                callingUid) != PackageManager.PERMISSION_GRANTED;
+    }
+
     @NonNull
     protected Set<String> getVisiblePackages(@NonNull CallerIdentity callerIdentity) {
         return getVisiblePackages(
