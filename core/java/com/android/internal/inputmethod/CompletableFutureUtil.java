@@ -20,6 +20,7 @@ import android.annotation.AnyThread;
 import android.annotation.DurationMillisLong;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.util.ExceptionUtils;
 import android.util.Log;
 
 import java.util.concurrent.CancellationException;
@@ -49,7 +50,7 @@ public final class CompletableFutureUtil {
                     return future.get();
                 } catch (ExecutionException e) {
                     final Throwable cause = e.getCause();
-                    throw new RuntimeException(cause.getMessage(), cause.getCause());
+                    throw ExceptionUtils.propagate(cause != null ? cause : e);
                 } catch (InterruptedException e) {
                     interrupted = true;
                 }

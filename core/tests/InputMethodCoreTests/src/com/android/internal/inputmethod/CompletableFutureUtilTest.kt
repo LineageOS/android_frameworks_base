@@ -24,9 +24,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
 import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.test.assertFailsWith
+import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -46,18 +47,6 @@ const val ERROR_MESSAGE = "Test Error Message!"
 @LargeTest
 @RunWith(AndroidJUnit4::class)
 class CompletableFutureUtilTest {
-
-    private inline fun assertRuntimeException(expectedMessage: String, block: () -> Unit) {
-        try {
-            block()
-            fail()
-        } catch (exception: RuntimeException) {
-            assertThat(exception.message).isEqualTo(expectedMessage)
-            // Expected
-        } catch (exception: Throwable) {
-            fail("RuntimeException is expected but got $exception")
-        }
-    }
 
     private fun <T> assertCompletionTiming(
         completable: CompletableFuture<T>,
@@ -148,11 +137,12 @@ class CompletableFutureUtilTest {
     }
 
     @Test
-    fun testCharSequenceAfterError() {
+    fun testCharSequenceAfterUncheckedException() {
         val completable = CompletableFuture<CharSequence>()
+        val expectedException = UnsupportedOperationException(ERROR_MESSAGE)
 
         assertThat(completable.isDone).isFalse()
-        completable.completeExceptionally(UnsupportedOperationException(ERROR_MESSAGE))
+        completable.completeExceptionally(expectedException)
         assertThat(completable.isDone).isTrue()
 
         val beginNanos = SystemClock.elapsedRealtimeNanos()
@@ -163,9 +153,35 @@ class CompletableFutureUtilTest {
         assertThat(result).isNull()
         assertThat(elapsed).isLessThan(SHORT_PERIOD_NANO)
 
-        assertRuntimeException(ERROR_MESSAGE) {
+        val actualException = assertFailsWith<UnsupportedOperationException> {
             CompletableFutureUtil.getResult(completable)
         }
+        // UnsupportedOperationException is a RuntimeException, so we throw it as is.
+        assertThat(actualException).isEqualTo(expectedException)
+    }
+
+    @Test
+    fun testCharSequenceAfterCheckedException() {
+        val completable = CompletableFuture<CharSequence>()
+        val expectedCause = IOException(ERROR_MESSAGE)
+
+        assertThat(completable.isDone).isFalse()
+        completable.completeExceptionally(expectedCause)
+        assertThat(completable.isDone).isTrue()
+
+        val beginNanos = SystemClock.elapsedRealtimeNanos()
+        val result = CompletableFutureUtil.getResultOrNull(
+                completable, null, null, null, TIMEOUT_MILLI)
+        val elapsed = SystemClock.elapsedRealtimeNanos() - beginNanos
+
+        assertThat(result).isNull()
+        assertThat(elapsed).isLessThan(SHORT_PERIOD_NANO)
+
+        val actualException = assertFailsWith<RuntimeException> {
+            CompletableFutureUtil.getResult(completable)
+        }
+        // A checked exception is wrapped by a RuntimeException.
+        assertThat(actualException.cause).isEqualTo(expectedCause)
     }
 
     @Test
