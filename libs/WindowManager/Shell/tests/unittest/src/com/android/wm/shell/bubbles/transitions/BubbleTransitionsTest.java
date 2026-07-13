@@ -1418,7 +1418,11 @@ public class BubbleTransitionsTest extends ShellTestCase {
 
         final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
         final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
-        final Transitions.TransitionFinishCallback finishCb = wct -> {};
+        final boolean[] finishCalled = new boolean[] { false };
+        final Transitions.TransitionFinishCallback finishCb = wct -> {
+            assertThat(finishCalled[0]).isFalse();
+            finishCalled[0] = true;
+        };
 
         // Start playing the transition
         bt.startAnimation(transition, info, startT, finishT, finishCb);
@@ -1444,6 +1448,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
 
         verify(mBubble).setCurrentTransition(null);
         assertThat(mTaskViewTransitions.hasPending()).isFalse();
+        assertThat(finishCalled[0]).isTrue();
     }
 
     @Test
@@ -1466,6 +1471,37 @@ public class BubbleTransitionsTest extends ShellTestCase {
         bt.onTransitionConsumed(transition, /* aborted= */ true, finishT);
 
         verify(mBubble).setCurrentTransition(null);
+    }
+
+    @Test
+    public void launchNewTaskBubbleForExistingTransition_taskNotFound_cleansUp() {
+        setupAppBubble();
+
+        final IBinder transition = mock(IBinder.class);
+        final BubbleTransitions.LaunchNewTaskBubbleForExistingTransition bt =
+                (BubbleTransitions.LaunchNewTaskBubbleForExistingTransition) mBubbleTransitions
+                        .startLaunchNewTaskBubbleForExistingTransition(
+                                mBubble, mExpandedViewManager, mTaskViewFactory, mStackView,
+                                mLayerView, mIconFactory, false /* inflateSync */, transition,
+                                transitionHandler -> {});
+
+        verify(mBubble).setCurrentTransition(bt);
+
+        final TransitionInfo info = new TransitionInfo(TRANSIT_OPEN, 0);
+        // Empty info, so task will not be found
+
+        final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        final boolean[] finishCalled = new boolean[] { false };
+        final Transitions.TransitionFinishCallback finishCb = wct -> {
+            finishCalled[0] = true;
+        };
+
+        bt.startAnimation(transition, info, startT, finishT, finishCb);
+
+        verify(mTaskViewTaskController).setTaskNotFound();
+        verify(mBubble).setCurrentTransition(null);
+        assertThat(finishCalled[0]).isTrue();
     }
 
     @Test
