@@ -278,10 +278,11 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
      * @param device the remote device
      */
     public boolean isAmbientControlAvailable(@NonNull BluetoothDevice device) {
-        final boolean hasAmbientControlPoint = !getAmbientControls(device).isEmpty();
-        final boolean connectedToVcp = mVolumeControlProfile.getConnectionStatus(device)
-                == BluetoothProfile.STATE_CONNECTED;
-        return hasAmbientControlPoint && connectedToVcp;
+        if (mVolumeControlProfile == null || mVolumeControlProfile.getConnectionStatus(device)
+                != BluetoothProfile.STATE_CONNECTED) {
+            return false;
+        }
+        return !getAmbientControls(device).isEmpty();
     }
 
     @NonNull
