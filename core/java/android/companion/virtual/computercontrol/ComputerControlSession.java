@@ -33,7 +33,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.graphics.PixelFormat;
-import android.hardware.display.DisplayManagerGlobal;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Binder;
@@ -47,8 +46,6 @@ import android.os.RemoteException;
 import android.os.Trace;
 import android.util.Log;
 import android.util.Size;
-import android.view.Display;
-import android.view.DisplayInfo;
 import android.view.SurfaceControl;
 import android.view.accessibility.AccessibilityDisplayProxy;
 import android.view.accessibility.AccessibilityManager;
@@ -379,20 +376,10 @@ public final class ComputerControlSession implements AutoCloseable {
             };
 
     @Hide
-    public ComputerControlSession(int displayId,
+    public ComputerControlSession(int displayId, int width, int height,
             @NonNull IComputerControlSession session,
             @NonNull InjectedA11yManager a11yManager,
             @NonNull Runnable onClosedRunnable) {
-        this(displayId, session, a11yManager, onClosedRunnable, DisplayManagerGlobal.getInstance());
-    }
-
-    @Hide
-    @VisibleForTesting
-    public ComputerControlSession(int displayId,
-            @NonNull IComputerControlSession session,
-            @NonNull InjectedA11yManager a11yManager,
-            @NonNull Runnable onClosedRunnable,
-            @NonNull DisplayManagerGlobal displayManagerGlobal) {
         mHandlerThread = new HandlerThread("ComputerControl-ComputerControlSession");
         mHandlerThread.start();
         mHandler = new Handler(mHandlerThread.getLooper());
@@ -400,19 +387,14 @@ public final class ComputerControlSession implements AutoCloseable {
         mOnClosedRunnable = onClosedRunnable;
         mA11yManager = a11yManager;
 
-        final Display display = displayManagerGlobal.getRealDisplay(displayId);
-        Objects.requireNonNull(display);
-        final DisplayInfo displayInfo = new DisplayInfo();
-        display.getDisplayInfo(displayInfo);
-        mDisplaySize = new Size(displayInfo.logicalWidth, displayInfo.logicalHeight);
+        mDisplaySize = new Size(width, height);
 
         mAccessibilityProxy = Flags.computerControlSystemOwnedA11yProxy()
                 ? null
                 : new ComputerControlAccessibilityProxy(displayId, mHandler);
 
         // ImageReader requires maxImages to be at least 2 for acquireLatestImage() to work.
-        mImageReader = ImageReader.newInstance(displayInfo.logicalWidth,
-                displayInfo.logicalHeight,
+        mImageReader = ImageReader.newInstance(width, height,
                 PixelFormat.RGBA_8888, /* maxImages= */ 2);
         mImageReader.setOnImageAvailableListener(reader -> onImageAvailable(), mHandler);
         try {
@@ -1720,10 +1702,11 @@ public final class ComputerControlSession implements AutoCloseable {
         }
 
         @Override
-        public void onSessionCreated(int displayId, IComputerControlSession session) {
+        public void onSessionCreated(
+                int displayId, int width, int height, IComputerControlSession session) {
             final var a11yManager = Objects.requireNonNull(
                     mContext.getSystemService(AccessibilityManager.class));
-            mSession = new ComputerControlSession(displayId, session,
+            mSession = new ComputerControlSession(displayId, width, height, session,
                     new InjectedA11yManager() {
                         @Override
                         public void registerDisplayProxy(AccessibilityDisplayProxy proxy) {

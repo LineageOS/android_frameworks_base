@@ -835,6 +835,18 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    public void getVirtualDisplayWidth_returnsConfiguredWidth() {
+        createComputerControlSession(mDefaultParams);
+        assertThat(mSession.getVirtualDisplayWidth()).isEqualTo(DISPLAY_WIDTH);
+    }
+
+    @Test
+    public void getVirtualDisplayHeight_returnsConfiguredHeight() {
+        createComputerControlSession(mDefaultParams);
+        assertThat(mSession.getVirtualDisplayHeight()).isEqualTo(DISPLAY_HEIGHT);
+    }
+
+    @Test
     public void createSession_disablesAnimationsOnDisplay() {
         createComputerControlSession(mDefaultParams);
         verify(mWindowManagerInternal).setAnimationsDisabledForDisplay(VIRTUAL_DISPLAY_ID, true);

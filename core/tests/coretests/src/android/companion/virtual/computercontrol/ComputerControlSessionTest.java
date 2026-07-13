@@ -44,8 +44,6 @@ import android.companion.virtualdevice.flags.Flags;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Canvas;
-import android.hardware.display.DisplayManagerGlobal;
-import android.hardware.display.IDisplayManager;
 import android.media.Image;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -57,7 +55,6 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Size;
-import android.view.DisplayInfo;
 import android.view.Surface;
 import android.view.accessibility.AccessibilityDisplayProxy;
 
@@ -93,8 +90,6 @@ public class ComputerControlSessionTest {
     @Mock
     private IComputerControlSession mMockSession;
     @Mock
-    private IDisplayManager mDisplayManager;
-    @Mock
     private IInteractiveMirror mMockInteractiveMirror;
     @Mock
     private Runnable mMockOnClosedRunnable;
@@ -128,13 +123,9 @@ public class ComputerControlSessionTest {
     @Before
     public void setUp() throws RemoteException {
         mMockitoSession = MockitoAnnotations.openMocks(this);
-        final DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.logicalWidth = WIDTH;
-        displayInfo.logicalHeight = HEIGHT;
-        when(mDisplayManager.getDisplayInfo(DISPLAY_ID)).thenReturn(displayInfo);
 
-        mSession = new ComputerControlSession(DISPLAY_ID, mMockSession, mA11yManager,
-                mMockOnClosedRunnable, new DisplayManagerGlobal(mDisplayManager));
+        mSession = new ComputerControlSession(DISPLAY_ID, WIDTH, HEIGHT, mMockSession, mA11yManager,
+                mMockOnClosedRunnable);
 
         // Capture session initialization args from constructor.
         verify(mMockSession).initialize(mLifecycleCaptor.capture(), mSurfaceCaptor.capture());

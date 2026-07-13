@@ -745,7 +745,8 @@ public final class ComputerControlSessionProcessor {
         }
 
         try {
-            request.callback().onSessionCreated(session.getVirtualDisplayId(), session);
+            request.callback().onSessionCreated(session.getVirtualDisplayId(),
+                    session.getVirtualDisplayWidth(), session.getVirtualDisplayHeight(), session);
         } catch (RemoteException e) {
             Slog.e(TAG, "Failed to notify ComputerControlSession " + request.name()
                     + " about session creation success");

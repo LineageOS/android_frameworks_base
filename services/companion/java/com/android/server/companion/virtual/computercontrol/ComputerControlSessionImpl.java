@@ -223,6 +223,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     // The VirtualDisplay is owned by the system and its token must not be leaked to the client.
     private final VirtualDisplay mVirtualDisplay;
     private final int mVirtualDisplayId;
+    private final int mVirtualDisplayWidth;
+    private final int mVirtualDisplayHeight;
     private final int mVirtualDeviceId;
     private final int mMainDisplayId;
     @Nullable
@@ -639,6 +641,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 UUID.randomUUID().toString(), getTargetDisplayInfo());
         final int displayWidth = virtualDisplayConfig.getWidth();
         final int displayHeight = virtualDisplayConfig.getHeight();
+        mVirtualDisplayWidth = displayWidth;
+        mVirtualDisplayHeight = displayHeight;
 
         VirtualDevice virtualDevice = null;
         try {
@@ -819,6 +823,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     int getVirtualDisplayId() {
         return mVirtualDisplayId;
+    }
+
+    int getVirtualDisplayWidth() {
+        return mVirtualDisplayWidth;
+    }
+
+    int getVirtualDisplayHeight() {
+        return mVirtualDisplayHeight;
     }
 
     int getDeviceId() {
@@ -1918,7 +1930,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mAudioInjector.close();
         mAudioCapture.close();
         if (mA11yProxy != null) {
-            mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
+            try {
+                mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
+            } catch (RuntimeException e) {
+                Slog.e(TAG, "Failed to unregister accessibility display proxy", e);
+            }
             mA11yProxy.close();
         }
         mVirtualDevice.close(); // closes also the VirtualAudioDevice
