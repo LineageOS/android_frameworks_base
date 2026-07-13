@@ -568,6 +568,11 @@ class EmbeddedWindowController {
             handleTap(true);
         }
 
+        boolean isPotentialDragTarget() {
+            boolean hostVisible = (mHostWindowState == null) || mHostWindowState.isVisibleNow();
+            return hostVisible && mInputChannelToken != null;
+        }
+
         @Override
         public boolean shouldControlIme() {
             // EmbeddedWindow should never be able to control the IME directly, but only the
