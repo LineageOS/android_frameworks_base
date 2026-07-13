@@ -21,7 +21,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.scrollbar
+import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
@@ -130,7 +130,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
                 { scrollState ->
                     val scrollIndicatorState = scrollState.scrollIndicatorState
                     if (scrollIndicatorState != null) {
-                        Modifier.scrollbar(
+                        Modifier.nonInteractiveScrollbar(
                             state = scrollIndicatorState,
                             orientation = Orientation.Vertical,
                         )
