@@ -55,6 +55,8 @@ import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Com
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_CANCEL_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
+import com.android.wm.shell.desktopmode.animation.VeilLessResizeAnimationHelper
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
@@ -89,7 +91,7 @@ import kotlin.math.max
  * TODO(b/356764679): Clean up after the full flag rollout
  */
 sealed class DragToDesktopTransitionHandler(
-    private val context: Context,
+    protected val context: Context,
     private val transitions: Transitions,
     private val taskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val desksOrganizer: DesksOrganizer,
@@ -98,7 +100,7 @@ sealed class DragToDesktopTransitionHandler(
     private val bubbleController: Optional<BubbleController>,
     protected val transactionSupplier: Supplier<SurfaceControl.Transaction>,
     private val desktopState: DesktopState,
-    private val desktopConfig: DesktopConfig,
+    protected val desktopConfig: DesktopConfig,
     private val displayController: DisplayController,
 ) : TransitionHandler {
 
@@ -1409,6 +1411,7 @@ constructor(
     desktopState: DesktopState,
     desktopConfig: DesktopConfig,
     displayController: DisplayController,
+    private val animationConfig: DesktopModeAnimationConfig,
 ) :
     DragToDesktopTransitionHandler(
         context,
@@ -1506,6 +1509,25 @@ constructor(
             startState.bounds,
         )
 
+        val taskInfo = checkNotNull(draggedTaskChange.taskInfo)
+        val isVeilLess = isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)
+        val snapshot = draggedTaskChange.snapshot
+        val veilLessHelper =
+            if (isVeilLess && snapshot != null) {
+                // Enter Desktop is Scale-Down
+                VeilLessResizeAnimationHelper(
+                        context,
+                        draggedTaskChange.leash,
+                        snapshot,
+                        isScaleUp = false,
+                        taskInfo,
+                        animationConfig,
+                    )
+                    .apply { start(startTransaction, draggedTaskChange.startAbsBounds) }
+            } else {
+                null
+            }
+
         dragToDesktopStateListener?.onCommitToDesktopAnimationStart()
         SpringBoundsChangeAnimation(
                 draggedTaskChange,
@@ -1514,7 +1536,7 @@ constructor(
                 onTaskResizeAnimationListener,
                 positionSpringConfig,
                 sizeSpringConfig,
-                { animFraction, tx ->
+                { animFraction, bounds, tx ->
                     // Freeform animation starts with freeform animation offset relative to the
                     // commit
                     // animation and plays until the commit animation ends. For instance:
@@ -1548,8 +1570,16 @@ constructor(
                         tx.setScale(it.leash, freeformAnimScale, freeformAnimScale)
                         tx.setAlpha(it.leash, freeformAnimFraction)
                     }
+
+                    veilLessHelper?.let { helper ->
+                        val currentBounds = Rect(0, 0, bounds.width(), bounds.height())
+                        helper.update(tx, animFraction, currentBounds)
+                    }
                 },
             ) {
+                state.startTransitionFinishTransaction?.let { finishTransaction ->
+                    veilLessHelper?.cleanUp(finishTransaction)
+                }
                 startTransitionFinishCb.onTransitionFinished(/* wct= */ null)
                 clearState()
                 interactionJankMonitor.end(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE)
