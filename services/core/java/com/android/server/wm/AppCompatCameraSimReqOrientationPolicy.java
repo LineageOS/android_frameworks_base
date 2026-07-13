@@ -285,6 +285,20 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
         }
     }
 
+    void onActivityDisplayChanged(@NonNull ActivityRecord activity,
+            @Nullable DisplayContent prevDc, @NonNull DisplayContent newDc) {
+        if (!Flags.cameraCompatConnectedDisplayTreatmentReenable()) {
+            return;
+        }
+        if (mCameraStateMonitor.isCameraRunningForActivity(activity)) {
+            checkAndUpdateListenerState();
+            final Task task = activity.getTask();
+            if (task != null) {
+                updateAndDispatchCameraConfiguration(task.mTaskId, activity.app, activity);
+            }
+        }
+    }
+
     private void checkAndUpdateListenerState() {
         if (Flags.cameraCompatConnectedDisplayTreatmentReenable()
                 && hasActiveCameraOnExternalDisplayWithBuiltInCamera()) {

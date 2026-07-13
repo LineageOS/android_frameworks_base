@@ -57,6 +57,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 import android.annotation.NonNull;
@@ -74,6 +76,7 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.os.Handler;
 import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.Surface;
 
@@ -510,6 +513,35 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
         });
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_CAMERA_COMPAT_CONNECTED_DISPLAY_TREATMENT_REENABLE)
+    @DisableFlags(Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES)
+    public void testActivityMigration_updatesDisplayMapping() {
+        runTestScenario((robot) -> {
+            robot.disableTransitions();
+            robot.configureActivity(SCREEN_ORIENTATION_PORTRAIT);
+
+            robot.activity().createNewDisplay(TYPE_INTERNAL, true /* asSecondaryDisplay */);
+
+            final DisplayContent displayContentA = robot.activity().displayContent();
+            final DisplayContent displayContentB = robot.activity().secondaryDisplayContent();
+            spyOn(displayContentA);
+            spyOn(displayContentB);
+
+            robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
+
+            robot.activity().moveTaskBetweenDisplays();
+
+            clearInvocations(displayContentA);
+            clearInvocations(displayContentB);
+
+            robot.onCameraClosed(CAMERA_ID_1);
+
+            verify(displayContentB).updateOrientation();
+            verify(displayContentA, never()).updateOrientation();
+        });
+    }
+
     /**
      * Runs a test scenario providing a Robot.
      */
@@ -786,6 +818,15 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
 
         AppCompatCameraDisplayRotationPolicy cameraCompatPolicy() {
             return testBase().mWm.mAppCompatCameraPolicy.mDisplayRotationPolicy;
+        }
+
+        void disableTransitions() {
+            final TransitionController controller =
+                    mWindowTestsBase.mRootWindowContainer.mTransitionController;
+            spyOn(controller);
+            doReturn(false).when(controller).isShellTransitionsEnabled();
+            doReturn(null).when(controller).requestTransitionIfNeeded(anyInt(), anyInt(),
+                    any(), any(), any());
         }
     }
 }

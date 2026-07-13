@@ -457,6 +457,20 @@ final class AppCompatCameraDisplayRotationPolicy implements AppCompatCameraState
         }
     }
 
+    void onActivityDisplayChanged(@NonNull ActivityRecord activity,
+            @Nullable DisplayContent prevDc, @NonNull DisplayContent newDc) {
+        final Task task = activity.getTask();
+        if (task != null && mActiveCameraCompat.contains(task.mTaskId)) {
+            mActiveCameraCompat.put(task.mTaskId, newDc.mDisplayId);
+            if (prevDc != null && isTreatmentEnabledForDisplay(prevDc)) {
+                prevDc.updateOrientation();
+            }
+            if (isTreatmentEnabledForDisplay(newDc)) {
+                newDc.updateOrientation();
+            }
+        }
+    }
+
     // TODO(b/336474959): Do we need cameraId here?
     private boolean isActivityForCameraIdRefreshing(@NonNull ActivityRecord activity,
             @NonNull String cameraId) {
