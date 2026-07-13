@@ -43,7 +43,10 @@ import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.JUnit4;
 
 import perfetto.protos.TraceOuterClass.Trace;
 
@@ -51,7 +54,11 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
+@RunWith(JUnit4.class)
 public class UnprocessedPerfettoProtoLogImplTest {
+    @Rule
+    public final ProtoLogTestRule mProtoLogTestRule = new ProtoLogTestRule();
+
     private static final String TEST_PROTOLOG_DATASOURCE_NAME = getTestDsName();
 
     private final File mTracingDirectory = InstrumentationRegistry.getInstrumentation()
@@ -63,15 +70,15 @@ public class UnprocessedPerfettoProtoLogImplTest {
     public UnprocessedPerfettoProtoLogImplTest() throws IOException { }
 
     private static String getTestDsName() {
-        if (android.tracing.Flags.javaNativeProtolog()) {
-            return "android.protolog";
-        } else {
-            return "test.android.protolog.unprocessed";
-        }
+        return "test.android.protolog";
     }
 
     @BeforeClass
     public static void setUp() throws Exception {
+        if (android.tracing.Flags.javaNativeProtolog()) {
+            ProtoLogNative.init(ProtoLogNative.PERFETTO_BACKEND_IN_PROCESS
+                    | ProtoLogNative.PERFETTO_BACKEND_SYSTEM);
+        }
         sTestDataSource = new ProtoLogDataSource(TEST_PROTOLOG_DATASOURCE_NAME);
         DataSourceParams params =
                 new DataSourceParams.Builder()
