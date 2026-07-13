@@ -443,6 +443,10 @@ public class ThemeSettingsManager {
             migrated = true;
         }
 
+        if (FieldColorSource.VALUE_LOCK_WALLPAPER.equals(json.optString(OVERLAY_COLOR_SOURCE))) {
+            migrated = true;
+        }
+
         String colorSource = parseAndValidate(json, OVERLAY_COLOR_SOURCE, VALUE_HOME_WALLPAPER);
 
         List<Color> seedColors = parseAndValidate(json, OVERLAY_SEED_COLOR_LIST, null);
