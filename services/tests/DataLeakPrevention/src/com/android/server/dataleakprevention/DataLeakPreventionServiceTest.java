@@ -686,6 +686,28 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testIsCheckOnClipboardReadRequired_exemptedDueToSmallTextLength_returnsFalse() {
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_DISABLED));
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        // Exempted because it's small text
+        boolean required =
+                mInternalService.isCheckOnClipboardReadRequired(
+                        USER_ID_1, SOURCE_PACKAGE, createClipData(100));
+
+        assertThat(required).isFalse();
+    }
+
+    @Test
     public void testIsCheckOnClipboardReadRequired_noMatch_returnsFalse() {
         DataLeakPrevention policy =
                 createPolicyWithOneRule(
@@ -699,7 +721,9 @@ public class DataLeakPreventionServiceTest {
 
         mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
 
-        boolean required = mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "pkg.source");
+        boolean required =
+                mInternalService.isCheckOnClipboardReadRequired(
+                        USER_ID_1, "pkg.source", createClipData(201));
 
         assertThat(required).isFalse();
     }
@@ -718,7 +742,9 @@ public class DataLeakPreventionServiceTest {
 
         mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
 
-        boolean required = mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "pkg.source");
+        boolean required =
+                mInternalService.isCheckOnClipboardReadRequired(
+                        USER_ID_1, "pkg.source", createClipData(201));
 
         assertThat(required).isTrue();
     }
@@ -739,7 +765,8 @@ public class DataLeakPreventionServiceTest {
 
         // Call for a different user
         boolean required =
-                mInternalService.isCheckOnClipboardReadRequired(USER_ID_UNTRUSTED, "pkg.source");
+                mInternalService.isCheckOnClipboardReadRequired(
+                        USER_ID_UNTRUSTED, "pkg.source", createClipData(201));
 
         assertThat(required).isFalse();
     }
@@ -747,7 +774,8 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testCheckClipboardRead_samePackage_returnsTrue() {
         setupDataTransferPolicy(true);
-        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
@@ -758,7 +786,8 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testCheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true);
-        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
@@ -769,7 +798,8 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testCheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false);
-        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
@@ -780,7 +810,8 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testCheckClipboardRead_noMatchingPrecachedRules_fallsBack_allowed() {
         setupDataTransferPolicy(false);
-        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "some.other.package");
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, "some.other.package", createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
@@ -791,7 +822,8 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testPrecheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true);
-        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
                 mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
@@ -802,7 +834,8 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testPrecheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false);
-        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
                 mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);

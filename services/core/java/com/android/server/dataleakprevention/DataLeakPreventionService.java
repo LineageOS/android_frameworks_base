@@ -54,6 +54,13 @@ import java.util.Set;
  * (DLP).
  */
 public final class DataLeakPreventionService {
+
+    /**
+     * The minimum size in bytes for a plain text data transfer to be subject to Data Leak
+     * Prevention policies.
+     */
+    private static final int DATA_TRANSFER_THRESHOLD_BYTES = 200;
+
     @SuppressWarnings("UnusedVariable")
     private final Context mContext;
 
@@ -124,20 +131,7 @@ public final class DataLeakPreventionService {
             }
 
             // 3. Skips DLP check if the clip data is small plain text.
-            boolean hasContentUri = false;
-            long totalTextSize = 0;
-            for (int i = 0; i < clipData.getItemCount(); i++) {
-                ClipData.Item item = clipData.getItemAt(i);
-                if (isContentUri(item.getUri())
-                        || (item.getIntent() != null && isContentUri(item.getIntent().getData()))) {
-                    hasContentUri = true;
-                    break;
-                }
-                if (item.getText() != null) {
-                    totalTextSize += item.getText().length();
-                }
-            }
-            if (!hasContentUri && totalTextSize <= DATA_TRANSFER_THRESHOLD_BYTES) {
+            if (isClipDataExemptedFromDataLeakPrevention(clipData)) {
                 return true;
             }
 
@@ -272,7 +266,11 @@ public final class DataLeakPreventionService {
 
         @Override
         public boolean isCheckOnClipboardReadRequired(
-                @UserIdInt int userId, @NonNull String sourcePackage) {
+                @UserIdInt int userId, @NonNull String sourcePackage, @NonNull ClipData clipData) {
+            if (isClipDataExemptedFromDataLeakPrevention(clipData)) {
+                return false;
+            }
+
             List<FastRule> rules =
                     evaluateDataLeakPreventionWithSourceAndActionType(
                             userId, sourcePackage, TransferAction.ACTION_TYPE_DATA_TRANSFER);
@@ -514,6 +512,27 @@ public final class DataLeakPreventionService {
             @UserIdInt int mUserId,
             @NonNull String mSourcePackage,
             @NonNull List<FastRule> mRules) {}
+
+    /**
+     * Returns true if the clip data is exempted from data leak prevention.
+     *
+     * <p>Clip data consisting of only plain text data under the size threshold is exempted from
+     * data leak prevention.
+     */
+    private static boolean isClipDataExemptedFromDataLeakPrevention(ClipData clipData) {
+        long totalTextSize = 0;
+        for (int i = 0; i < clipData.getItemCount(); i++) {
+            ClipData.Item item = clipData.getItemAt(i);
+            if (isContentUri(item.getUri())
+                    || (item.getIntent() != null && isContentUri(item.getIntent().getData()))) {
+                return false;
+            }
+            if (item.getText() != null) {
+                totalTextSize += item.getText().length();
+            }
+        }
+        return totalTextSize <= DATA_TRANSFER_THRESHOLD_BYTES;
+    }
 
     private static boolean isContentUri(Uri uri) {
         return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
