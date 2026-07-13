@@ -31,6 +31,7 @@ from family_builder import parse_family_from_json
 from xml_builder import FallbackOrder
 from xml_builder import generate_xml
 from xml_builder import write_fonts_xml
+from xml_builder import write_xml
 
 _SANS_SERIF = parse_family_from_json("""{
   "name": "sans-serif",
@@ -423,6 +424,50 @@ class XmlBuilderTest(unittest.TestCase):
         self.assertEqual(axes[0].attrib.get("stylevalue"), "100.0")
         self.assertEqual(axes[1].attrib.get("tag"), "wght")
         self.assertEqual(axes[1].attrib.get("stylevalue"), str(weight))
+
+  def test_write_xml_preload(self):
+    sans_serif_preload = parse_family_from_json("""{
+      "name": "sans-serif",
+      "preload": "always",
+      "fonts": [{ "file": "Roboto-Regular.ttf", "weight": 400, "style": "normal" }]
+    }""")
+    serif_no_preload = parse_family_from_json("""{
+      "name": "serif",
+      "preload": "locale",
+      "fonts": [{ "file": "NotoSerif-Regular.ttf", "weight": 400, "style": "normal" }]
+    }""")
+    serif_none_preload = parse_family_from_json("""{
+      "name": "serif-none",
+      "preload": "none",
+      "fonts": [{ "file": "NotoSerif-Regular.ttf", "weight": 400, "style": "normal" }]
+    }""")
+
+    xml = generate_xml(
+        fallback=_FALLBACK,
+        aliases=[],
+        families=[sans_serif_preload, serif_no_preload, serif_none_preload],
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      outfile = os.path.join(tmpdir, "fonts.xml")
+      write_xml(outfile, xml)
+
+      self.assertTrue(os.path.exists(outfile))
+
+      tree = ElementTree.parse(outfile)
+      root = tree.getroot()
+
+      families = root.findall("family")
+      self.assertEqual(len(families), 3)
+
+      # sans-serif has preload="always"
+      self.assertEqual(families[0].attrib.get("preload"), "always")
+
+      # serif has no preload attribute (default "locale" is omitted)
+      self.assertIsNone(families[1].attrib.get("preload"))
+
+      # serif-none has preload="none"
+      self.assertEqual(families[2].attrib.get("preload"), "none")
 
 
 if __name__ == "__main__":
