@@ -623,7 +623,7 @@ public abstract class CombinedVibration implements Parcelable {
         @Override
         public boolean hasVendorEffects() {
             for (int i = 0; i < mEffects.size(); i++) {
-                if (mEffects.get(i) instanceof VibrationEffect.VendorEffect) {
+                if (mEffects.valueAt(i) instanceof VibrationEffect.VendorEffect) {
                     return true;
                 }
             }
