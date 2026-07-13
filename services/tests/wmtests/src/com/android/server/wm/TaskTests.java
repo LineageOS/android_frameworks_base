@@ -648,6 +648,26 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    public void testSetAlwaysOnTopInFullscreen() {
+        final Task task = createTask(mDisplayContent);
+        task.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        task.setAlwaysOnTop(true);
+        assertTrue(task.isAlwaysOnTop());
+        assertTrue(task.isAlwaysOnTopRequested());
+
+        // when moved to fullscreen mode, the resolved value of isAlwaysOnTop is false, but the
+        // requested override value is true
+        task.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+        assertFalse(task.isAlwaysOnTop());
+        assertTrue(task.isAlwaysOnTopRequested());
+
+        // clearing alwaysOnTop in fullscreen mode should update the requested override value to
+        // false
+        task.setAlwaysOnTop(false);
+        assertFalse(task.isAlwaysOnTopRequested());
+    }
+
+    @Test
     public void testRestoreWindowedTask() throws Exception {
         final Task expected = createTask(64);
         expected.mLastNonFullscreenBounds = new Rect(50, 50, 100, 100);

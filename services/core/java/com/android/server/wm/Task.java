@@ -6418,10 +6418,7 @@ class Task extends TaskFragment {
     }
 
     public void setAlwaysOnTop(boolean alwaysOnTop) {
-        // {@link #isAwaysonTop} overrides the original behavior which also evaluates if this
-        // task is force hidden, so super.isAlwaysOnTop() is used here to see whether the
-        // alwaysOnTop attributes should be updated.
-        if (super.isAlwaysOnTop() == alwaysOnTop) {
+        if (isAlwaysOnTopRequested() == alwaysOnTop) {
             return;
         }
         super.setAlwaysOnTop(alwaysOnTop);

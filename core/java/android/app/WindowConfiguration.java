@@ -872,6 +872,15 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
     }
 
     /**
+     * Returns true if the container associated with this window configuration requested to be
+     * always-on-top.
+     */
+    @Hide
+    public boolean isAlwaysOnTopRequested() {
+        return mAlwaysOnTop == ALWAYS_ON_TOP_ON;
+    }
+
+    /**
      * Returns true if windows in this container should be given move animations by default.
      */
     @Hide

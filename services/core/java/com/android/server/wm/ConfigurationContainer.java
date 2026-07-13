@@ -661,6 +661,13 @@ public abstract class ConfigurationContainer<E extends ConfigurationContainer> {
     }
 
     /**
+     * Indicates whether the requested alwaysOnTop value for the configuration container is on.
+     */
+    public boolean isAlwaysOnTopRequested() {
+        return mRequestedOverrideConfiguration.windowConfiguration.isAlwaysOnTopRequested();
+    }
+
+    /**
      * Sets the always on top flag for this configuration container. When you call this function,
      * make sure that you also call {@link TaskDisplayArea#positionChildAt} with
      * {@link WindowContainer#POSITION_TOP} to keep proper z-order.
