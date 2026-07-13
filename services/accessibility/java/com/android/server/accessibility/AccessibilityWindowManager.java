@@ -1341,6 +1341,23 @@ public class AccessibilityWindowManager {
         return false;
     }
 
+    /**
+     * Returns a set of display IDs where we are tracking windows.
+     *
+     * @return {@code ArraySet<Integer>} containing the display IDs.
+     */
+    public ArraySet<Integer> getDisplaysTrackingWindowsLocked() {
+        ArraySet<Integer> displays = new ArraySet<>();
+        final int count = mDisplayWindowsObservers.size();
+        for (int i = 0; i < count; i++) {
+            final DisplayWindowsObserver observer = mDisplayWindowsObservers.valueAt(i);
+            if (observer != null && observer.isTrackingWindowsLocked()) {
+                displays.add(mDisplayWindowsObservers.keyAt(i));
+            }
+        }
+        return displays;
+    }
+
     private boolean isProxyed(int displayId) {
         final DisplayWindowsObserver observer = mDisplayWindowsObservers.get(displayId);
         return (observer != null && observer.mIsProxy);

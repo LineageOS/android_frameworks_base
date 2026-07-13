@@ -50,6 +50,9 @@ interface IAccessibilityManager {
     oneway void sendAccessibilityEvent(in AccessibilityEvent uiEvent, int userId);
 
     @RequiresNoPermission
+    oneway void sendAccessibilityEvents(in ParceledListSlice<AccessibilityEvent> events, int userId);
+
+    @RequiresNoPermission
     long addClient(IAccessibilityManagerClient client, int userId);
 
     @RequiresNoPermission
