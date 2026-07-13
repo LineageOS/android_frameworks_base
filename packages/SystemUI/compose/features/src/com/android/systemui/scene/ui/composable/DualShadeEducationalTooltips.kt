@@ -248,6 +248,7 @@ private fun AnchoredTooltip(
         },
         state = tooltipState,
         onDismissRequest = onDismissed,
+        enableUserInput = false,
         modifier = modifier,
     ) {
         Spacer(modifier = Modifier.fillMaxSize())
