@@ -68,8 +68,6 @@ public interface SplitScreen {
         default void onStagePositionChanged(@StageType int stage, @SplitPosition int position) {}
         default void onTaskStageChanged(int taskId, @StageType int stage, boolean visible) {}
         default void onSplitBoundsChanged(Rect rootBounds, Rect mainBounds, Rect sideBounds) {}
-        /** Called when split bounds are actively changing. */
-        default void onSplitBoundsChanging() {}
         default void onSplitVisibilityChanged(boolean visible) {}
     }
 

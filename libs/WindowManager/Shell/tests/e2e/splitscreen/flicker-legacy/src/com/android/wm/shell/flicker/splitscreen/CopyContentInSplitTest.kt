@@ -30,7 +30,6 @@ import com.android.wm.shell.flicker.utils.SPLIT_SCREEN_DIVIDER_COMPONENT
 import com.android.wm.shell.flicker.utils.appWindowKeepVisible
 import com.android.wm.shell.flicker.utils.layerKeepVisible
 import com.android.wm.shell.flicker.utils.splitAppLayerBoundsKeepVisible
-import org.junit.Assume.assumeFalse
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -116,15 +115,5 @@ class CopyContentInSplitTest(override val flicker: FlickerTest) :
         @Parameterized.Parameters(name = "{0}")
         @JvmStatic
         fun getParams() = FlickerTestFactory.nonRotationTests()
-    }
-
-    @Presubmit
-    @Test
-    override fun statusBarLayerIsVisibleAtStartAndEnd() {
-        val isImmersiveSplitEnabled = com.android.wm.shell.Flags.enableAppHandleOnFoldable()
-        // When your flag is enabled in landscape left-right split, the status bar is
-        // intentionally in immersive mode (hidden).
-        assumeFalse(flicker.scenario.startRotation.isRotated() && isImmersiveSplitEnabled)
-        super.statusBarLayerIsVisibleAtStartAndEnd()
     }
 }
