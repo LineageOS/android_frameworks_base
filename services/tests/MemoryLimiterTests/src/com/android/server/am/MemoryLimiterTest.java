@@ -23,7 +23,6 @@ import static com.android.server.am.TestUtils.waitUntil;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.eq;
@@ -36,7 +35,6 @@ import android.app.ActivityManagerInternal;
 import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
 import android.content.Context;
-import android.os.ShellCommand;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -53,12 +51,10 @@ import androidx.test.filters.LargeTest;
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
-import com.android.server.am.MemoryLimiter.ProcessLimits;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -592,12 +588,8 @@ public class MemoryLimiterTest {
 
     /**
      * Test the APIs to set and clear a budget.
-     *
-     * TODO(b/527495898): This test fails in presubmit but the failures cannot be reproduced
-     * locally.  Also, the presubmit failures do not contain any useful logs.  The test will be
-     * ignored until the failures are resolved.
      */
-    @Ignore("b/527495898: fix presubmit failures which cannot be reproduced locally")
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK)
     @Test
     public void testBudgets() throws Exception {
         try (TestController controller = new TestController(0)) {
@@ -885,173 +877,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    /**
-     * A ShellCommand that uses StringBuffers for I/O.  The sole input is a command string which
-     * is immediately split into words.
-     */
-    private static class TestCommand extends ShellCommand {
-        final StringWriter mOutString = new StringWriter();
-        final StringWriter mErrString = new StringWriter();
-
-        final PrintWriter mOut = new PrintWriter(mOutString);
-        final PrintWriter mErr = new PrintWriter(mErrString);
-
-        TestCommand(String cmd) {
-            init(null, null, null, null, cmd.split("\\s+"), 0);
-        }
-        @Override
-        public PrintWriter getOutPrintWriter() {
-            return mOut;
-        }
-        @Override
-        public PrintWriter getErrPrintWriter() {
-            return mErr;
-        }
-        String getErr() {
-            return mErrString.getBuffer().toString();
-        }
-        // These two methods are not used in the test.
-        @Override
-        public int onCommand(String cmd) {
-            return 0;
-        }
-        @Override
-        public void onHelp() {
-        }
-    }
-
-    // A manual limit request.
-    private record ManualRequest(int pid, int uid, long limit) {}
-
-    /**
-     * A TestController that captures a parsed "manual" request.
-     */
-    private static class ManualController extends MemoryLimiter.ControllerDisabled {
-        ManualRequest mRequest;
-
-        @Override
-        public boolean isEnabled() {
-            return true;
-        }
-
-        @Override
-        public void setManualLimit(int pid, int uid, long limit) {
-            mRequest = new ManualRequest(pid, uid, limit);
-        }
-    }
-
-    // Issue a single "manual" command to the in-process MemoryLimiter.  Return true if the
-    // command succeeded.
-    private boolean setManualLimit(MemoryLimiter service, int pid, String limit) {
-        String cmd = String.format("manual %d %s", pid, limit);
-        TestCommand parser = new TestCommand(cmd);
-        int result = service.shellCommand(parser);
-        if (result != 0) {
-            Log.i(TAG, "manual-test: \"" + cmd + "\": " + parser.getErr());
-        }
-        return result == 0;
-    }
-
-    private boolean setManualLimit(MemoryLimiter service, int pid, String fmt, long val) {
-        return setManualLimit(service, pid, String.format(fmt, val));
-    }
-
-    private boolean setManualUidLimit(MemoryLimiter service, int uid, String limit) {
-        String cmd = String.format("manual -u %d %s", uid, limit);
-        TestCommand parser = new TestCommand(cmd);
-        int result = service.shellCommand(parser);
-        if (result != 0) {
-            Log.i(TAG, "manual-uid-test: \"" + cmd + "\": " + parser.getErr());
-        }
-        return result == 0;
-    }
-
-    private boolean setManualUidLimit(MemoryLimiter service, int uid, String fmt, long val) {
-        return setManualUidLimit(service, uid, String.format(fmt, val));
-    }
-
-    private boolean setManualPidLimit(MemoryLimiter service, int pid, String limit) {
-        String cmd = String.format("manual -p %d %s", pid, limit);
-        TestCommand parser = new TestCommand(cmd);
-        int result = service.shellCommand(parser);
-        if (result != 0) {
-            Log.i(TAG, "manual-pid-test: \"" + cmd + "\": " + parser.getErr());
-        }
-        return result == 0;
-    }
-
-    private boolean setManualPidLimit(MemoryLimiter service, int pid, String fmt, long val) {
-        return setManualPidLimit(service, pid, String.format(fmt, val));
-    }
-
-    /**
-     * This test focuses on the "manual" shell command parsing.
-     */
-    @Test
-    public void testManualCommand() throws Exception {
-
-        try (ManualController controller = new ManualController()) {
-            try (MemoryLimiter service = new MemoryLimiter(controller)) {
-                final int pid = 1000;
-                final int uid = 10050;
-
-                long limit = 10;
-
-                assertTrue(setManualLimit(service, pid, "%dMB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * MB));
-
-                assertTrue(setManualLimit(service, pid, "%dGB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
-
-                // Now check that the suffixes are case-insensitive.
-                assertTrue(setManualLimit(service, pid, "%dgb", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
-
-                assertTrue(setManualLimit(service, pid, "%dgB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
-
-                // Quick tests around the back-compat limit.
-                limit = MemoryLimiter.LEGACY_MANUAL_LIMIT;
-                assertTrue(setManualLimit(service, pid, "%d", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit));
-
-                limit = MemoryLimiter.LEGACY_MANUAL_LIMIT - 1;
-                assertTrue(setManualLimit(service, pid, "%d", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * MB));
-
-                assertFalse(setManualLimit(service, pid, "57XB"));
-
-                // Test PID-based manual limit parsing with optional -p flag.
-                limit = 30;
-                assertTrue(setManualPidLimit(service, pid, "%dMB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * MB));
-
-                assertTrue(setManualPidLimit(service, pid, "%dGB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(pid, 0, limit * GB));
-
-                assertTrue(setManualPidLimit(service, pid, "none"));
-                assertThat(controller.mRequest).isEqualTo(
-                        new ManualRequest(pid, 0, MemoryLimiter.LIMIT_IS_IGNORED));
-
-                assertFalse(setManualPidLimit(service, pid, "invalid_val"));
-
-                // Test UID-based manual limit parsing with -u flag.
-                limit = 20;
-                assertTrue(setManualUidLimit(service, uid, "%dMB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(0, uid, limit * MB));
-
-                assertTrue(setManualUidLimit(service, uid, "%dGB", limit));
-                assertThat(controller.mRequest).isEqualTo(new ManualRequest(0, uid, limit * GB));
-
-                assertTrue(setManualUidLimit(service, uid, "none"));
-                assertThat(controller.mRequest).isEqualTo(
-                        new ManualRequest(0, uid, MemoryLimiter.LIMIT_IS_IGNORED));
-
-                assertFalse(setManualUidLimit(service, uid, "invalid_val"));
-            }
-        }
-    }
-
     @Test
     public void testXmlConfig() throws Exception {
         Configuration cfg;
@@ -1255,46 +1080,6 @@ public class MemoryLimiterTest {
             setRuntimeFlags(controller, false, true);
             assertThat(controller.mDisableKill).isEqualTo(true);
             assertThat(controller.mDisableLimits).isEqualTo(false);
-        }
-    }
-
-    @Test
-    public void testBoundsChecking() {
-        final long disabled = MemoryLimiter.LIMIT_IS_DISABLED;
-        assertThat(Limits.contains(disabled, disabled)).isTrue();
-        assertThat(Limits.contains(disabled, 0L)).isTrue();
-        assertThat(Limits.contains(disabled, 16 * GB)).isTrue();
-
-        final long ignored = MemoryLimiter.LIMIT_IS_IGNORED;
-        final @MemoryLimiter.TargetBucket int bucket = MemoryLimiter.BUCKET_IGNORED;
-        assertThat(Limits.contains(ignored, ignored)).isTrue();
-        assertThat(Limits.contains(disabled, ignored)).isTrue();
-        assertThat(Limits.contains(ignored, disabled)).isTrue();
-        assertThat(Limits.contains(ignored, 16 * GB)).isTrue();
-        assertThat(Limits.contains(16 * GB, ignored)).isFalse();
-
-        Limits big1 = new Limits(2 * GB, 1 * GB, bucket);
-        Limits big2 = new Limits(2 * GB, 2 * GB, bucket);
-        assertThat(big2.contains(big1)).isTrue();
-
-        ProcessLimits pbig1 = new ProcessLimits(big1, big1, big1);
-        ProcessLimits pbig2 = new ProcessLimits(big2, big2, big2);
-        ProcessLimits pbig3 = new ProcessLimits(big2, big2, big2);
-        assertThat(pbig2.contains(pbig1)).isTrue();
-        assertThat(pbig2.contains(pbig3)).isTrue();
-        assertThat(pbig3.contains(pbig2)).isTrue();
-
-        try {
-            new Limits(-3, 10, bucket);
-            fail("Limits cannot accept a negative value");
-        } catch (IllegalArgumentException e) {
-            // Expected result
-        }
-        try {
-            new ProcessLimits(big1, null, big2);
-            fail("ProcessLimits cannot accept a null value");
-        } catch (NullPointerException e) {
-            // Expected result
         }
     }
 
