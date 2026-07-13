@@ -16,14 +16,20 @@
 
 package com.android.server.companion.datatransfer.continuity.shell;
 
+import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.companion.datatransfer.continuity.IHandoffRequestCallback;
 import android.companion.datatransfer.continuity.RemoteTask;
+import android.companion.datatransfer.continuity.TaskContinuityManager;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -31,6 +37,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffController;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+
+import java.util.concurrent.TimeUnit;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -53,14 +61,52 @@ public class HandoffShellCommandTest {
     @Mock private HandoffControllerCache mMockHandoffControllerCache;
     @Mock private HandoffController mMockHandoffController;
 
+    @Mock
+    private OnHandoffShellRequestCallback.Factory mMockRequestCallbackFactory;
+
     private HandoffShellCommand mHandoffShellCommand;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        mHandoffShellCommand = spy(new HandoffShellCommand(mMockHandoffControllerCache));
+        mHandoffShellCommand =
+                spy(
+                        new HandoffShellCommand(
+                                mMockHandoffControllerCache, mMockRequestCallbackFactory));
         when(mMockHandoffControllerCache.getOrCreateResource(anyInt()))
                 .thenReturn(mMockHandoffController);
+    }
+
+    @Test
+    public void testPullTaskCommand() {
+        PrintWriter pw = mock(PrintWriter.class);
+        doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
+        PrintWriter errPw = mock(PrintWriter.class);
+        doReturn(errPw).when(mHandoffShellCommand).getErrPrintWriter();
+
+        when(mMockRequestCallbackFactory.create(any(), any()))
+                .thenAnswer(invocation -> new OnHandoffShellRequestCallback(
+                        invocation.getArgument(0), invocation.getArgument(1)));
+
+        doReturn(String.valueOf(USER_ID))
+                .doReturn("2")
+                .doReturn("3")
+                .when(mHandoffShellCommand)
+                .getNextArgRequired();
+        doReturn("4").when(mHandoffShellCommand).getNextArg();
+        doAnswer(invocation -> {
+            int assocId = invocation.getArgument(0);
+            int taskId = invocation.getArgument(1);
+            IHandoffRequestCallback callback = invocation.getArgument(2);
+            callback.onHandoffRequestFinished(assocId, taskId,
+                    TaskContinuityManager.HANDOFF_REQUEST_RESULT_SUCCESS);
+            return null;
+        }).when(mMockHandoffController).requestHandoff(anyInt(), anyInt(), any());
+
+        mHandoffShellCommand.onCommand(HandoffShellCommand.COMMAND_PULL_TASK);
+
+        verify(mMockHandoffControllerCache).getOrCreateResource(USER_ID);
+        verify(mMockHandoffController).requestHandoff(eq(2), eq(3), any());
     }
 
     @Test
