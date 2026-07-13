@@ -24,6 +24,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.content.ContentResolver;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.os.Trace;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
@@ -77,6 +78,7 @@ public class MultisensoryServiceScope {
     private final MultisensoryRemotePlayerScope mRemotePlayerScope;
 
     private final MultisensoryRepository mRepository;
+    private final AudioManager mAudioManager;
 
     private final IMultisensoryPlayerLoadCallback mRemoteLoadCallback =
             new IMultisensoryPlayerLoadCallback.Stub() {
@@ -113,8 +115,10 @@ public class MultisensoryServiceScope {
             };
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    MultisensoryServiceScope(@NonNull MultisensoryRepository repository, int vibratorId) {
+    MultisensoryServiceScope(
+            @NonNull MultisensoryRepository repository, int vibratorId, AudioManager audioManager) {
         mRepository = repository;
+        mAudioManager = audioManager;
         mDefaultPlayer = new MultisensoryPlayerDefault(vibratorId, mSonificationAudioAttributes);
         mRemotePlayerScope = new MultisensoryRemotePlayerScope(this::onRemotePlayerDropped);
     }
@@ -232,7 +236,9 @@ public class MultisensoryServiceScope {
      * @param withAudio If true, play any audio associated with the token
      */
     public void playToken(@MultisensoryManager.Token int tokenConstant, boolean withAudio) {
-        if (!isAudioAvailableForToken(tokenConstant) || !withAudio) {
+        if (!isAudioAvailableForToken(tokenConstant)
+                || !withAudio
+                || isMultisensoryAudioStreamMuted()) {
             // Haptics-only tokens play in the default player to avoid Binder call overheads
             playHapticsOnlyTokenInDefault(tokenConstant);
             return;
@@ -287,6 +293,12 @@ public class MultisensoryServiceScope {
 
     private boolean isAudioAvailableForToken(@MultisensoryManager.Token int token) {
         return mRepository.getSoundEffect(token) != null;
+    }
+
+    private boolean isMultisensoryAudioStreamMuted() {
+        // The Multisensory audio stream is defined as the UI sound stream
+        return mAudioManager != null
+                && mAudioManager.isStreamMute(mAudioManager.getUiSoundsStreamType());
     }
 
     /**
