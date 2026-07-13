@@ -44,6 +44,7 @@ import com.android.packageinstaller.v2.model.InstallRepository
 import com.android.packageinstaller.v2.model.InstallStage
 import com.android.packageinstaller.v2.model.InstallSuccess
 import com.android.packageinstaller.v2.model.InstallUserActionRequired
+import com.android.packageinstaller.v2.model.InstallInstalling
 import com.android.packageinstaller.v2.model.PackageUtil
 import com.android.packageinstaller.v2.model.PackageUtil.localLogv
 import com.android.packageinstaller.v2.ui.fragments.InstallRestrictionFragment
@@ -255,7 +256,30 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
 
     @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     private fun showInstallationDialog() {
-        val fragment = getInstallationFragment() ?: InstallationFragment()
+        val currentStage = installViewModel!!.currentInstallStage.value
+        var existingFragment = getInstallationFragment()
+
+        val isRegisteredAppStoreStage = when (currentStage) {
+            is InstallInstalling -> currentStage.isInstallingRegisteredAppStore
+            is InstallUserActionRequired -> currentStage.isInstallingRegisteredAppStore
+            else -> false
+        }
+
+        Log.i(LOG_TAG, "showInstallationDialog stage: ${currentStage?.javaClass?.simpleName}, " +
+                "isRegisteredAppStoreStage: $isRegisteredAppStoreStage, " +
+                "existingFragment: ${existingFragment != null}, " +
+                "isRegisteredAppStoreUI: ${existingFragment?.isRegisteredAppStoreUI()}")
+
+        if (existingFragment != null && isRegisteredAppStoreStage
+            && !existingFragment.isRegisteredAppStoreUI()) {
+            Log.i(LOG_TAG, "Recreating fragment for Registered App Store UI")
+            existingFragment.dismissAllowingStateLoss()
+            fragmentManager!!.executePendingTransactions()
+            existingFragment = null
+            // Fall through to re-create new fragment below
+        }
+
+        val fragment = existingFragment ?: InstallationFragment()
         fragment.updateUI()
         showDialogInner(fragment, TAG_INSTALLATION_DIALOG)
     }

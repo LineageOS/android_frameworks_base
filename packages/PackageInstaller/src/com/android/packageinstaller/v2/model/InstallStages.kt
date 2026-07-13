@@ -55,6 +55,7 @@ data class InstallUserActionRequired(
     val unknownSourcePackageName: String? = null,
     val verificationInfo: PackageInstaller.DeveloperVerificationUserConfirmationInfo? = null,
     val registeredAppStoreInfo: PackageInstaller.RegisteredAppStoreInfo? = null,
+    val isInstallingRegisteredAppStore: Boolean = false,
 ) : InstallStage(STAGE_USER_ACTION_REQUIRED) {
 
     val appIcon: Drawable?
@@ -91,7 +92,8 @@ data class InstallUserActionRequired(
 
 data class InstallInstalling(
     val appSnippet: PackageUtil.AppSnippet,
-    val isAppUpdating: Boolean = false) :
+    val isAppUpdating: Boolean = false,
+    val isInstallingRegisteredAppStore: Boolean = false) :
     InstallStage(STAGE_INSTALLING) {
 
     val appIcon: Drawable?
@@ -114,6 +116,7 @@ data class InstallSuccess(
      * the newly installed / updated app if a launchable activity exists.
      */
     val resultIntent: Intent? = null,
+    val isInstallingRegisteredAppStore: Boolean = false,
 ) : InstallStage(STAGE_SUCCESS) {
 
     val appIcon: Drawable?
@@ -133,7 +136,8 @@ data class InstallFailed(
      * If the caller is requesting a result back, this will hold an Intent with
      * [Intent.EXTRA_INSTALL_RESULT] set to the [PackageInstaller.EXTRA_LEGACY_STATUS].
      */
-    val resultIntent: Intent? = null
+    val resultIntent: Intent? = null,
+    val isInstallingRegisteredAppStore: Boolean = false,
 ) : InstallStage(STAGE_FAILED) {
 
     val appIcon: Drawable?
