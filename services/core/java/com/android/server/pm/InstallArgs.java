@@ -67,37 +67,29 @@ final class InstallArgs {
     @Nullable
     final String[] mInstructionSets;
 
-    InstallArgs(OriginInfo originInfo, MoveInfo moveInfo, IPackageInstallObserver2 observer,
-            int installFlags, int developmentInstallFlags, InstallSource installSource,
-            String volumeUuid,  UserHandle user, String[] instructionSets, String abiOverride,
-            @NonNull ArrayMap<String, Integer> permissionStates,
-            List<String> allowlistedRestrictedPermissions,
-            int autoRevokePermissionsMode, String traceMethod, int traceCookie,
-            SigningDetails signingDetails, int installReason, int installScenario,
-            boolean forceQueryableOverride, int dataLoaderType, int packageSource,
-            boolean applicationEnabledSettingPersistent, String dexoptCompilerFilter) {
-        mOriginInfo = originInfo;
-        mMoveInfo = moveInfo;
-        mInstallFlags = installFlags;
-        mDevelopmentInstallFlags = developmentInstallFlags;
-        mObserver = observer;
-        mInstallSource = Preconditions.checkNotNull(installSource);
-        mVolumeUuid = volumeUuid;
-        mUser = user;
-        mInstructionSets = instructionSets;
-        mAbiOverride = abiOverride;
-        mPermissionStates = permissionStates;
-        mAllowlistedRestrictedPermissions = allowlistedRestrictedPermissions;
-        mAutoRevokePermissionsMode = autoRevokePermissionsMode;
-        mTraceMethod = traceMethod;
-        mTraceCookie = traceCookie;
-        mSigningDetails = signingDetails;
-        mInstallReason = installReason;
-        mInstallScenario = installScenario;
-        mForceQueryableOverride = forceQueryableOverride;
-        mDataLoaderType = dataLoaderType;
-        mPackageSource = packageSource;
-        mApplicationEnabledSettingPersistent = applicationEnabledSettingPersistent;
-        mDexoptCompilerFilter = dexoptCompilerFilter;
+    InstallArgs(InstallingSession params) {
+        mOriginInfo = params.mOriginInfo;
+        mMoveInfo = params.mMoveInfo;
+        mInstallFlags = params.mInstallFlags;
+        mDevelopmentInstallFlags = params.mDevelopmentInstallFlags;
+        mObserver = params.mObserver;
+        mInstallSource = Preconditions.checkNotNull(params.mInstallSource);
+        mVolumeUuid = params.mVolumeUuid;
+        mUser = params.getUser();
+        mInstructionSets = null;
+        mAbiOverride = params.mPackageAbiOverride;
+        mPermissionStates = params.mPermissionStates;
+        mAllowlistedRestrictedPermissions = params.mAllowlistedRestrictedPermissions;
+        mAutoRevokePermissionsMode = params.mAutoRevokePermissionsMode;
+        mTraceMethod = params.mTraceMethod;
+        mTraceCookie = params.mTraceCookie;
+        mSigningDetails = params.mSigningDetails;
+        mInstallReason = params.mInstallReason;
+        mInstallScenario = params.mInstallScenario;
+        mForceQueryableOverride = params.mForceQueryableOverride;
+        mDataLoaderType = params.mDataLoaderType;
+        mPackageSource = params.mPackageSource;
+        mApplicationEnabledSettingPersistent = params.mApplicationEnabledSettingPersistent;
+        mDexoptCompilerFilter = params.mDexoptCompilerFilter;
     }
 }
