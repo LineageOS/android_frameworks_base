@@ -16,6 +16,7 @@
 
 package com.android.server.input;
 
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.text.TextUtils.formatSimple;
 
 import static com.android.hardware.input.Flags.disableSettingsForVirtualDevices;
@@ -62,7 +63,9 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.Slog;
+import android.util.SparseIntArray;
 import android.view.Display;
+import android.view.DisplayInfo;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -70,6 +73,7 @@ import android.view.MotionEvent;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
+import com.android.server.wm.WindowManagerInternal;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -124,6 +128,14 @@ class VirtualInputDeviceController {
     @GuardedBy("mLock")
     private final ArrayMap<IBinder, InputDeviceDescriptor> mInputDeviceDescriptors =
             new ArrayMap<>();
+    /**
+     * Maps an original display ID to its target display ID for input event redirection, overriding
+     * the display ID specified when the virtual input device was created.
+     * When display mirroring state changes, events from non-pointer input devices generated on the
+     * display are dynamically redirected to the target display hosting the mirrored content.
+     */
+    @GuardedBy("mLock")
+    private final SparseIntArray mOverriddenDisplayAssociations = new SparseIntArray();
 
     private final Context mContext;
     private final Handler mHandler;
@@ -293,11 +305,67 @@ class VirtualInputDeviceController {
         }
     }
 
+    void overrideDisplayForNonPointerVirtualInputDevice(int fromDisplayId, int toDisplayId) {
+        if (!supportSingleAppMirroring()) {
+            return;
+        }
+        synchronized (mLock) {
+            mOverriddenDisplayAssociations.put(fromDisplayId, toDisplayId);
+            updateDeviceAssociationsForDisplay(fromDisplayId, toDisplayId);
+        }
+    }
+
+    void clearDisplayOverrideForNonPointerVirtualInputDevice(int fromDisplayId) {
+        if (!supportSingleAppMirroring()) {
+            return;
+        }
+        synchronized (mLock) {
+            mOverriddenDisplayAssociations.delete(fromDisplayId);
+            updateDeviceAssociationsForDisplay(fromDisplayId, fromDisplayId);
+        }
+    }
+
+    void onDisplayRemoved(int displayId) {
+        synchronized (mLock) {
+            mOverriddenDisplayAssociations.delete(displayId);
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void updateDeviceAssociationsForDisplay(int fromDisplayId, int toDisplayId) {
+        for (int i = 0; i < mInputDeviceDescriptors.size(); i++) {
+            InputDeviceDescriptor device = mInputDeviceDescriptors.valueAt(i);
+            if (device.getOriginalDisplayId() == fromDisplayId
+                    && !device.isPointerDevice()) {
+                IBinder token = mInputDeviceDescriptors.keyAt(i);
+                associateVirtualInputDeviceToDisplay(token, toDisplayId);
+            }
+        }
+    }
+
     void unregisterInputDevice(@NonNull IBinder token) {
         synchronized (mLock) {
             var inputDeviceDescriptor = mInputDeviceDescriptors.get(token);
             if (inputDeviceDescriptor != null) {
                 Binder.withCleanCallingIdentity(inputDeviceDescriptor::close);
+            }
+        }
+    }
+
+    /**
+     * Associates the given virtual input device with the specified display ID. This allows
+     * dynamically re-mounting the input device without tearing down and recreating it.
+     */
+    void associateVirtualInputDeviceToDisplay(@NonNull IBinder token, int displayId) {
+        synchronized (mLock) {
+            InputDeviceDescriptor device = mInputDeviceDescriptors.get(token);
+            if (device == null) {
+                Slog.w(TAG, "associateVirtualInputDeviceToDisplay: device not found for token");
+                return;
+            }
+            if (device.mDisplayId != displayId) {
+                setUniqueIdAssociation(displayId, device.getPhys());
+                device.mDisplayId = displayId;
             }
         }
     }
@@ -334,10 +402,49 @@ class VirtualInputDeviceController {
     }
 
     private void setUniqueIdAssociation(int displayId, String phys) {
+        if (displayId == Display.INVALID_DISPLAY) {
+            mService.removeUniqueIdAssociationByPort(phys);
+            return;
+        }
         DisplayManagerInternal displayManagerInternal =
                 LocalServices.getService(DisplayManagerInternal.class);
         final String displayUniqueId = displayManagerInternal.getDisplayInfo(displayId).uniqueId;
         mService.addUniqueIdAssociationByPort(phys, displayUniqueId);
+    }
+
+    /**
+     * Resolves the target display ID for routing virtual input device events.
+     *
+     * <p>When {@code supportSingleAppMirroring()} is enabled, queries
+     * {@link #mTargetDisplayAssociations} for explicit display associations set by
+     * {@link ContentRecorder}.
+     *
+     * <p>If an input device is created before mirroring is established, this initially returns
+     * {@code displayId}. When mirroring starts, {@link #setVirtualInputDeviceDisplayAssociation}
+     * dynamically updates all active non-pointer device associations. If an input device is
+     * created after mirroring is established, the target display ID is resolved immediately.
+     *
+     * <p>When the flag is disabled, falls back to querying
+     * {@link DisplayManagerInternal#getDisplayIdToMirror(int)} for legacy full-display mirroring.
+     *
+     * @param displayId The original virtual display ID associated with the virtual input device.
+     * @return The target display ID to route input events to, or {@code displayId} if the
+     *     display is not actively mirroring another display or task.
+     */
+    private int getTargetDisplayIdForInput(int displayId) {
+        if (supportSingleAppMirroring()) {
+            synchronized (mLock) {
+                int targetDisplayId = mOverriddenDisplayAssociations.get(
+                        displayId, Display.INVALID_DISPLAY);
+                if (targetDisplayId != Display.INVALID_DISPLAY) {
+                    return targetDisplayId;
+                }
+            }
+        }
+        DisplayManagerInternal dmi = LocalServices.getService(DisplayManagerInternal.class);
+        int mirroredDisplayId = dmi != null
+                ? dmi.getDisplayIdToMirror(displayId) : Display.INVALID_DISPLAY;
+        return mirroredDisplayId == Display.INVALID_DISPLAY ? displayId : mirroredDisplayId;
     }
 
     public void dump(@NonNull PrintWriter fout) {
@@ -558,13 +665,16 @@ class VirtualInputDeviceController {
 
         private static final AtomicLong sNextCreationOrderNumber = new AtomicLong(1);
 
-
         // Pointer to the native input device object.
         @GuardedBy("mReadWriteLock")
         private long mPtr;
         private final ReadWriteLock mReadWriteLock = new ReentrantReadWriteLock(true);
         private final @Type int mType;
-        private final int mDisplayId;
+        // The display originally associated with this input device.
+        private final int mOriginalDisplayId;
+        // The display currently associated with this input device. Mutable to support dynamic
+        // re-association to another display without teardown/recreation.
+        private int mDisplayId;
         private final String mPhys;
         // The name given to this device by the client. Enforced to be unique within
         // InputController.
@@ -579,10 +689,12 @@ class VirtualInputDeviceController {
         // The stack of commands to run to clean up when this device is closed.
         private final List<CleanupTask> mCleanupStack;
 
-        InputDeviceDescriptor(long ptr, @Type int type, int displayId, String phys, String name,
-                int inputDeviceId, IBinder token, List<CleanupTask> cleanupStack) {
+        InputDeviceDescriptor(long ptr, @Type int type, int originalDisplayId, int displayId,
+                String phys, String name, int inputDeviceId, IBinder token,
+                List<CleanupTask> cleanupStack) {
             mPtr = ptr;
             mType = type;
+            mOriginalDisplayId = originalDisplayId;
             mDisplayId = displayId;
             mPhys = phys;
             mName = name;
@@ -598,6 +710,10 @@ class VirtualInputDeviceController {
 
         int getType() {
             return mType;
+        }
+
+        boolean isPointerDevice() {
+            return VirtualInputDeviceController.isPointerDevice(mType);
         }
 
         long getCreationOrderNumber() {
@@ -637,6 +753,10 @@ class VirtualInputDeviceController {
             return mDisplayId;
         }
 
+        int getOriginalDisplayId() {
+            return mOriginalDisplayId;
+        }
+
         boolean injectInput(@NonNull Supplier<Boolean> inputEventInjector) {
             mReadWriteLock.readLock().lock();
             try {
@@ -657,7 +777,8 @@ class VirtualInputDeviceController {
         public String toString() {
             return "VirtualInputDevice("
                     + " name=" + mName
-                    + " associatedDisplayId=" + mDisplayId
+                    + " displayId=" + mDisplayId
+                    + " originalDisplayId=" + mOriginalDisplayId
                     + " type=" + mType
                     + " phys=" + mPhys
                     + " inputDeviceId=" + mInputDeviceId
@@ -799,6 +920,13 @@ class VirtualInputDeviceController {
      *                                 to restore the state of the system in the event of any
      *                                 unexpected behavior.
      */
+    private static boolean isPointerDevice(@InputDeviceDescriptor.Type int type) {
+        return type == InputDeviceDescriptor.TYPE_MOUSE
+                || type == InputDeviceDescriptor.TYPE_TOUCHSCREEN
+                || type == InputDeviceDescriptor.TYPE_STYLUS
+                || type == InputDeviceDescriptor.TYPE_TOUCHPAD;
+    }
+
     private InputDeviceDescriptor createDeviceInternal(@InputDeviceDescriptor.Type int type,
             String deviceName, int vendorId, int productId, IBinder deviceToken, int displayId,
             String phys, ViewBehaviorConfig viewBehaviorConfig,
@@ -815,9 +943,11 @@ class VirtualInputDeviceController {
         final int inputDeviceId;
 
         List<CleanupTask> cleanupStack = new ArrayList<>();
+        int resolvedDisplayId = isPointerDevice(type)
+                ? displayId : getTargetDisplayIdForInput(displayId);
 
         try {
-            if (displayId == Display.INVALID_DISPLAY) {
+            if (resolvedDisplayId == Display.INVALID_DISPLAY) {
                 if (!hasAnyPermission("createDeviceInternal",
                         Manifest.permission.INJECT_KEY_EVENTS, Manifest.permission.INJECT_EVENTS)) {
                     throw new SecurityException(
@@ -825,7 +955,7 @@ class VirtualInputDeviceController {
                                     + "to have the INJECT_KEY_EVENTS or INJECT_EVENTS permission.");
                 }
             } else {
-                setUniqueIdAssociation(displayId, phys);
+                setUniqueIdAssociation(resolvedDisplayId, phys);
                 cleanupStack.add(() -> mService.removeUniqueIdAssociationByPort(phys));
             }
 
@@ -840,7 +970,7 @@ class VirtualInputDeviceController {
             }
 
             try (WaitForDevice waiter = new WaitForDevice(phys, deviceName, vendorId, productId,
-                    displayId)) {
+                    resolvedDisplayId)) {
                 ptr = deviceOpener.get();
                 // See INVALID_PTR in libs/input/VirtualInputDevice.cpp.
                 if (ptr == 0) {
@@ -862,8 +992,9 @@ class VirtualInputDeviceController {
                 cleanupStack.add(() -> deviceToken.unlinkToDeath(binderDeathRecipient, 0));
             }
 
-            InputDeviceDescriptor device = new InputDeviceDescriptor(ptr, type, displayId, phys,
-                    deviceName, inputDeviceId, deviceToken, cleanupStack);
+            InputDeviceDescriptor device = new InputDeviceDescriptor(ptr, type,
+                    displayId, resolvedDisplayId, phys, deviceName, inputDeviceId,
+                    deviceToken, cleanupStack);
             synchronized (mLock) {
                 if (mInputDeviceDescriptors.containsKey(deviceToken)) {
                     throw new DeviceCreationException("Cannot create new virtual input device "

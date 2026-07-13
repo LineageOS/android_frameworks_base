@@ -348,6 +348,16 @@ flag {
 }
 
 flag {
+    name: "computer_control_cross_device_notifications"
+    namespace: "virtual_devices"
+    description: "ComputerControl cross-device notifications support"
+    bug: "522271783"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "computer_control_cross_device_authentication"
     namespace: "virtual_devices"
     description: "Guard ComputerControl cross-device authentication"

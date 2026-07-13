@@ -46,6 +46,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
@@ -65,6 +66,7 @@ import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.SparseArray;
+import android.view.Choreographer;
 import android.view.Display;
 import android.view.IWindow;
 import android.view.SurfaceControl;
@@ -269,6 +271,9 @@ public final class AccessibilityManager {
     boolean mIsEnabled;
 
     int mRelevantEventTypes = AccessibilityEvent.TYPES_ALL_MASK;
+
+    private final List<AccessibilityEvent> mBatchedEvents = new ArrayList<>();
+    private boolean mBatchingScheduled = false;
 
     int mInteractiveUiTimeout;
     int mNonInteractiveUiTimeout;
@@ -834,26 +839,80 @@ public final class AccessibilityManager {
             }
             userId = mUserId;
         }
-        try {
-            // it is possible that this manager is in the same process as the service but
-            // client using it is called through Binder from another process. Example: MMS
-            // app adds a SMS notification and the NotificationManagerService calls this method
-            final long identityToken = Binder.clearCallingIdentity();
+        if (android.view.accessibility.Flags.batchAccessibilityEvents()) {
+            synchronized (mLock) {
+                mBatchedEvents.add(new AccessibilityEvent(dispatchedEvent));
+                if (!mBatchingScheduled) {
+                    mBatchingScheduled = true;
+                    // Choreographer expects the calling thread to have a Looper,
+                    // so always post this callback from the main thread which
+                    // has the main looper
+                    mHandler.post(() -> {
+                        Choreographer.getInstance().postFrameCallback(frameTimeNanos -> {
+                            flushBatchedEvents();
+                        });
+                    });
+                }
+            }
+        } else {
             try {
-                service.sendAccessibilityEvent(dispatchedEvent, userId);
+                // it is possible that this manager is in the same process as the service but
+                // client using it is called through Binder from another process. Example: MMS
+                // app adds a SMS notification and the NotificationManagerService calls this method
+                final long identityToken = Binder.clearCallingIdentity();
+                try {
+                    service.sendAccessibilityEvent(dispatchedEvent, userId);
+                } finally {
+                    Binder.restoreCallingIdentity(identityToken);
+                }
+                if (DEBUG) {
+                    Log.i(LOG_TAG, dispatchedEvent + " sent");
+                }
+            } catch (RemoteException re) {
+                Log.e(LOG_TAG, "Error during sending " + dispatchedEvent + " ", re);
             } finally {
-                Binder.restoreCallingIdentity(identityToken);
+                if (event != dispatchedEvent) {
+                    event.recycle();
+                }
+                dispatchedEvent.recycle();
             }
-            if (DEBUG) {
-                Log.i(LOG_TAG, dispatchedEvent + " sent");
+        }
+    }
+
+    /**
+     * Flushes any pending batched accessibility events immediately.
+     */
+    @Hide
+    public void flushBatchedEvents() {
+        List<AccessibilityEvent> eventsToSend;
+        int userId;
+        IAccessibilityManager service;
+        synchronized (mLock) {
+            mBatchingScheduled = false;
+            if (mBatchedEvents.isEmpty()) {
+                return;
             }
-        } catch (RemoteException re) {
-            Log.e(LOG_TAG, "Error during sending " + dispatchedEvent + " ", re);
-        } finally {
-            if (event != dispatchedEvent) {
-                event.recycle();
+            eventsToSend = new ArrayList<>(mBatchedEvents);
+            mBatchedEvents.clear();
+            userId = mUserId;
+            service = getServiceLocked();
+        }
+
+        if (service != null) {
+            try {
+                final long identityToken = Binder.clearCallingIdentity();
+                try {
+                    service.sendAccessibilityEvents(
+                            new ParceledListSlice<>(eventsToSend), userId);
+                } finally {
+                    Binder.restoreCallingIdentity(identityToken);
+                }
+                if (DEBUG) {
+                    Log.i(LOG_TAG, eventsToSend.size() + " events sent");
+                }
+            } catch (RemoteException re) {
+                Log.e(LOG_TAG, "Error sending batched events", re);
             }
-            dispatchedEvent.recycle();
         }
     }
 

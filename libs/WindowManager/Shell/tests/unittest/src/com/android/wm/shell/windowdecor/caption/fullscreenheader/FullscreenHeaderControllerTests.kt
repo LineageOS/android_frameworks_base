@@ -805,6 +805,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
                 },
                 onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
             )
+        controller.relayout(taskInfo)
 
         // 1. Hover to make it visible
         statusBarHovered = true

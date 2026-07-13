@@ -602,8 +602,25 @@ public class VibratorInfo implements Parcelable {
         private final float mMinFrequencyHz;
         private final float mMaxFrequencyHz;
 
+        private FrequencyProfile(float resonantFrequencyHz, float[] frequenciesHz,
+                float[] outputAccelerationsGs, boolean fromParcel) {
+            this(resonantFrequencyHz, frequenciesHz, outputAccelerationsGs);
+            if (fromParcel) {
+                boolean isEmpty =
+                        (frequenciesHz == null) && (outputAccelerationsGs == null);
+                if (!isEmpty && (mFrequenciesHz == null || mOutputAccelerationsGs == null
+                        || mFrequenciesHz.length != frequenciesHz.length
+                        || mOutputAccelerationsGs.length != outputAccelerationsGs.length)) {
+                    throw new BadParcelableException(
+                            "Invalid VibratorInfo.FrequencyProfile in parcel: arrays invalid"
+                                    + " or containing duplicates");
+                }
+            }
+        }
+
         public FrequencyProfile(Parcel in) {
-            this(in.readFloat(), in.createFloatArray(), in.createFloatArray());
+            this(in.readFloat(), in.createFloatArray(), in.createFloatArray(),
+                    /* fromParcel= */ true);
         }
 
         /**

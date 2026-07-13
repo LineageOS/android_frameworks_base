@@ -1330,9 +1330,8 @@ public final class DisplayManager {
      * existing ones will continue to stay registered
      *
      * <p>In essence, this method returns the system to its initial state, where explicit calls to
-     * {{@link Display#getRefreshRate()} are required to receive refresh rate change notifications.
+     * {@link Display#getRefreshRate()} are required to receive refresh rate change notifications.
      */
-    @FlaggedApi(Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED)
     @TestApi
     public void resetImplicitRefreshRateCallbackStatus() {
         mGlobal.resetImplicitRefreshRateCallbackStatus();

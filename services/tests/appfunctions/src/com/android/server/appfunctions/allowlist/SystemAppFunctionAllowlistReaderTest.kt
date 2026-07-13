@@ -195,6 +195,75 @@ class SystemAppFunctionAllowlistReaderTest {
     }
 
     @Test
+    fun getAllowlistedTargetPackages_returnsTargetSet() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.getAllowlistedTargetPackages(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).containsExactly(TARGET_PACKAGE)
+    }
+
+    @Test
+    fun isAllowlistedAgent_returnsTrueWhenAllowlisted() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlistedAgent(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun isAllowlistedAgent_returnsTrueWhenAllowlistedButNoTargets() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val allowlistMap = mapOf(agentSignedPackage to emptyList<SignedPackage>())
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlistedAgent(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun isAllowlistedAgent_returnsFalseWhenNotAllowlisted() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val allowlistMap = emptyMap<SignedPackage, List<SignedPackage>>()
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlistedAgent(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun getAllowlistedTargetPackages_queryException_returnsNull() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_ERROR_UNKNOWN, null)
+
+        val result = allowlistReader.getAllowlistedTargetPackages(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).isNull()
+    }
+
+    @Test
+    fun isAllowlistedAgent_queryException_returnsFalse() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_ERROR_UNKNOWN, null)
+
+        val result = allowlistReader.isAllowlistedAgent(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
     fun isAllowlisted_allowlistDoesNotContainTarget_returnsFalse() {
         setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
         val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
@@ -674,6 +743,37 @@ class SystemAppFunctionAllowlistReaderTest {
 
         assertThat(result).isFalse()
     }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun getAllowlistedTargetPackages_flagOn_notPrivilegedCaller_returnsNull() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.getAllowlistedTargetPackages(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).isNull()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun getAllowlistedTargetPackages_flagOn_isPrivilegedCaller_returnsTargets() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.getAllowlistedTargetPackages(AGENT_PACKAGE, 0).get()
+
+        assertThat(result).containsExactly(TARGET_PACKAGE)
+    }
+
 
     private fun setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner: Boolean) {
         context = mock(Context::class.java)

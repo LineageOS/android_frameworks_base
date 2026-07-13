@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_CONTENT_RECORDING;
 
 import android.annotation.NonNull;
@@ -83,12 +84,16 @@ final class ContentRecordingController {
         final boolean hasSessionUpdatedWithConsent =
                 mSession != null && incomingSession != null && mSession.isWaitingForConsent()
                         && !incomingSession.isWaitingForConsent();
+        final boolean isContentToRecordChanged =
+                supportSingleAppMirroring()
+                        && mSession != null && incomingSession != null
+                        && mSession.getContentToRecord() != incomingSession.getContentToRecord();
         if (ContentRecordingSession.isProjectionOnSameDisplay(mSession, incomingSession)) {
-            if (hasSessionUpdatedWithConsent) {
+            if (hasSessionUpdatedWithConsent || isContentToRecordChanged) {
                 // Updating scenario: accept an incoming session updating the current display.
                 ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
                         "Content Recording: Accept session updating same display %d with granted "
-                                + "consent, with an existing session %s",
+                                + "consent or content type change, with an existing session %s",
                         incomingSession.getVirtualDisplayId(), mSession.getVirtualDisplayId());
             } else {
                 // Ignored scenario: ignore identical incoming session.

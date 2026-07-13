@@ -17,15 +17,10 @@
 package com.android.server.media.projection.tracing;
 
 import static android.tracing.perfetto.DataSourceParams.PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_STALL_AND_DROP;
-import static android.util.proto.ProtoStream.FIELD_COUNT_SINGLE;
-import static android.util.proto.ProtoStream.FIELD_TYPE_ENUM;
-import static android.util.proto.ProtoStream.FIELD_TYPE_FLOAT;
-import static android.util.proto.ProtoStream.FIELD_TYPE_MESSAGE;
-import static android.util.proto.ProtoStream.FIELD_TYPE_UINT32;
-import static android.util.proto.ProtoStream.FIELD_TYPE_UINT64;
-import static android.util.proto.ProtoStream.makeFieldId;
 
 import android.annotation.NonNull;
+import android.internal.perfetto.protos.DataSourceConfigOuterClass.DataSourceConfig;
+import android.internal.perfetto.protos.DisplayVideoConfigOuterClass.DisplayVideoConfig;
 import android.tracing.perfetto.CreateTlsStateArgs;
 import android.tracing.perfetto.DataSource;
 import android.tracing.perfetto.DataSourceInstance;
@@ -51,19 +46,7 @@ public final class VideoFrameDataSource
     private static final String TAG = "VideoFrameDataSource";
     public static final String DATA_SOURCE_NAME = "android.display.video";
 
-    // DataSourceConfig.display_video_config = 142 (message)
-    private static final long FIELD_DISPLAY_VIDEO_CONFIG =
-            makeFieldId(142, FIELD_COUNT_SINGLE | FIELD_TYPE_MESSAGE);
-    // DisplayVideoConfig.scale = 1 (float)
-    private static final long FIELD_SCALE = makeFieldId(1, FIELD_COUNT_SINGLE | FIELD_TYPE_FLOAT);
-    // DisplayVideoConfig.format = 2 (enum)
-    private static final long FIELD_FORMAT = makeFieldId(2, FIELD_COUNT_SINGLE | FIELD_TYPE_ENUM);
-    // DisplayVideoConfig.key_frame_interval_secs = 3 (uint32)
-    private static final long FIELD_KEY_FRAME_INTERVAL_SECS =
-            makeFieldId(3, FIELD_COUNT_SINGLE | FIELD_TYPE_UINT32);
-    // DisplayVideoConfig.max_stream_size_bytes = 4 (uint64)
-    private static final long FIELD_MAX_STREAM_SIZE_BYTES =
-            makeFieldId(4, FIELD_COUNT_SINGLE | FIELD_TYPE_UINT64);
+
 
     static final float DEFAULT_SCALE = 0.5f;
     static final int DEFAULT_KEY_FRAME_INTERVAL_SECS = 2;
@@ -72,10 +55,9 @@ public final class VideoFrameDataSource
     /** Parsed capture configuration. */
     public static class Config {
         public final float scale;
-        // TODO(b/530893478): Replace with imported proto enums once added upstream.
-        public static final int FORMAT_UNSPECIFIED = 0;
-        public static final int FORMAT_H264 = 1;
-        public static final int FORMAT_HEVC = 2;
+        public static final int FORMAT_UNSPECIFIED = DisplayVideoConfig.FORMAT_UNSPECIFIED;
+        public static final int FORMAT_H264 = DisplayVideoConfig.FORMAT_H264;
+        public static final int FORMAT_HEVC = DisplayVideoConfig.FORMAT_HEVC;
 
         /** Hardware-video codec ({@code FORMAT_H264} / {@code FORMAT_HEVC}). */
         public final int format;
@@ -159,17 +141,22 @@ public final class VideoFrameDataSource
         long maxStreamSizeBytes = DEFAULT_MAX_STREAM_SIZE_BYTES;
         try {
             while (stream.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
-                if (stream.getFieldNumber() != 142) {
+                if (stream.getFieldNumber() != (int) DataSourceConfig.DISPLAY_VIDEO_CONFIG) {
                     continue;
                 }
-                final long token = stream.start(FIELD_DISPLAY_VIDEO_CONFIG);
+                final long token = stream.start(DataSourceConfig.DISPLAY_VIDEO_CONFIG);
                 while (stream.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
                     switch (stream.getFieldNumber()) {
-                        case 1 -> scale = stream.readFloat(FIELD_SCALE);
-                        case 2 -> format = stream.readInt(FIELD_FORMAT);
-                        case 3 -> keyFrameIntervalSecs =
-                                stream.readInt(FIELD_KEY_FRAME_INTERVAL_SECS);
-                        case 4 -> maxStreamSizeBytes = stream.readLong(FIELD_MAX_STREAM_SIZE_BYTES);
+                        case (int) DisplayVideoConfig.SCALE -> scale =
+                                stream.readFloat(DisplayVideoConfig.SCALE);
+                        case (int) DisplayVideoConfig.FORMAT -> format =
+                                stream.readInt(DisplayVideoConfig.FORMAT);
+                        case (int) DisplayVideoConfig.KEY_FRAME_INTERVAL_SECS ->
+                                keyFrameIntervalSecs =
+                                        stream.readInt(DisplayVideoConfig.KEY_FRAME_INTERVAL_SECS);
+                        case (int) DisplayVideoConfig.MAX_STREAM_SIZE_BYTES ->
+                                maxStreamSizeBytes =
+                                        stream.readLong(DisplayVideoConfig.MAX_STREAM_SIZE_BYTES);
                         default -> { }
                     }
                 }

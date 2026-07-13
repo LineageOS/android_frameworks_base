@@ -78,6 +78,7 @@ flag {
     name: "enable_restricting_function_callers"
     namespace: "app_function"
     description: "Enable restricting function callers."
+    is_exported: true
     bug: "517921814"
 }
 
@@ -92,7 +93,7 @@ flag {
 }
 
 flag {
-    name: "cancel_on_caller_death"
+    name: "cancel_execution_on_caller_death"
     namespace: "app_function"
     description: "Cancel dynamic function execution if the calling process dies"
     bug: "513139846"

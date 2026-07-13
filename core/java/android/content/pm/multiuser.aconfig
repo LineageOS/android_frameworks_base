@@ -17,13 +17,6 @@ flag {
 }
 
 flag {
-    name: "query_user_type_supported"
-    namespace: "multiuser"
-    description: "Infrastructure to determine whether a given user type is supported."
-    bug: "413464199"
-}
-
-flag {
     name: "support_communal_profile_nextgen"
     is_exported: true
     namespace: "multiuser"
@@ -322,10 +315,24 @@ flag {
 }
 
 flag {
+     name: "desktop_user_switching_dialog"
+     namespace: "users_and_accounts"
+     description: "Use a desktop-specific variant of the UserSwitchingDialog"
+     bug: "525347447"
+}
+
+flag {
      name: "credential_capture"
      namespace: "multiuser"
      description: "Perform authentication in the login app on desktop before switching to a user"
      bug: "448603243"
+}
+
+flag {
+    name: "neutral_space"
+    namespace: "users_and_accounts"
+    description: "On HSUM devices, continue using the system user's visual appearance (wallpaper, color theme & nightmode) until the full user is unlocked."
+    bug: "484037479"
 }
 
 flag {

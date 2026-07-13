@@ -5154,7 +5154,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS})
     public void testDisableWakelocks_whenFrozen() throws RemoteException {
         createService();
         startSystem();
@@ -5187,7 +5186,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS})
     public void testAddFrozenStateChangeCallback_notCalledIfAlreadyRegistered()
             throws RemoteException {
         createService();
@@ -5210,7 +5208,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS})
     public void testRemoveFrozenStateChangeCallback_notCalledIfAlreadyUnregistered()
             throws RemoteException {
         createService();
@@ -5229,7 +5226,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS})
     public void testDisableWakelocks_whenBinderDies() {
         createService();
         startSystem();
@@ -5245,9 +5241,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS
-    })
     public void testReleaseAllOverrideWakeLocks_unregistersFrozenCallbacks()
             throws RemoteException {
         setAttentiveTimeout(30000);

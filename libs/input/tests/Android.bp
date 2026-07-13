@@ -42,6 +42,7 @@ cc_test {
         },
     },
     shared_libs: [
+        "android.server.display.flags-aconfig-cc",
         "libandroid_runtime",
         "libbase",
         "libinput",

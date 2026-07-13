@@ -2177,6 +2177,8 @@ public final class ViewRootImpl implements ViewParent,
                 return;
             }
             renderer.destroyHardwareResources(mView);
+            renderer.setCornerRadiiCallback(null);
+            renderer.setWaitForBufferReleaseCallback(null);
             renderer.destroy();
         }
     }
@@ -4656,6 +4658,8 @@ public final class ViewRootImpl implements ViewParent,
                     }
                     // Our surface is gone
                     if (isHardwareEnabled()) {
+                        mAttachInfo.mThreadedRenderer.setCornerRadiiCallback(null);
+                        mAttachInfo.mThreadedRenderer.setWaitForBufferReleaseCallback(null);
                         mAttachInfo.mThreadedRenderer.destroy();
                     }
                 } else if ((surfaceReplaced || surfaceSizeChanged || updateSurfaceNeeded)
@@ -11351,6 +11355,8 @@ public final class ViewRootImpl implements ViewParent,
             if (mView != null) {
                 hardwareRenderer.destroyHardwareResources(mView);
             }
+            hardwareRenderer.setCornerRadiiCallback(null);
+            hardwareRenderer.setWaitForBufferReleaseCallback(null);
             hardwareRenderer.destroy();
             hardwareRenderer.setRequested(false);
 

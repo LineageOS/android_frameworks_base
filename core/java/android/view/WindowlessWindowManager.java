@@ -673,6 +673,19 @@ public class WindowlessWindowManager implements IWindowSession {
     @Override
     public void onRectangleOnScreenRequested(android.os.IBinder token,
             android.graphics.Rect rectangle, int source) {
+        if (mParentInterface != null) {
+            try {
+                mParentInterface.requestRectangleOnScreen(rectangle, source);
+            } catch (RemoteException e) {
+                Log.w(TAG, "Failed to request rectangle on screen from parent", e);
+            }
+        } else {
+            try {
+                mRealWm.onRectangleOnScreenRequested(token, rectangle, source);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
     }
 
     @Override

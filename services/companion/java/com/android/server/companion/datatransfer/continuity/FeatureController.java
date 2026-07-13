@@ -19,7 +19,6 @@ package com.android.server.companion.datatransfer.continuity;
 import android.annotation.NonNull;
 import android.companion.AssociationInfo;
 import android.util.Slog;
-
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
@@ -27,9 +26,9 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
-
 import java.util.List;
 import java.util.Objects;
 
@@ -147,6 +146,15 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             int associationId, @NonNull UniversalClipboardClipTransferChunkMessage chunkData) {}
 
     /**
+     * Called when a UniversalClipboardClipDataTransferRequestMessage message is received.
+     *
+     * @param associationId The association ID of the device that sent the message.
+     * @param message The UniversalClipboardClipDataTransferRequestMessage message.
+     */
+    protected void onUniversalClipboardClipItemRequestMessageReceived(
+            int associationId, @NonNull UniversalClipboardClipItemRequestMessage message) {}
+
+    /**
      * Called when a UniversalClipboardClipChangedMessage message is received.
      *
      * @param associationId The association ID of the device that sent the message.
@@ -191,6 +199,10 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             case UniversalClipboardClipChangedMessage universalClipboardClipChangedMessage ->
                     onUniversalClipboardClipChangedMessageReceived(
                             associationId, universalClipboardClipChangedMessage);
+            case UniversalClipboardClipItemRequestMessage
+                            universalClipboardClipItemRequestMessage ->
+                    onUniversalClipboardClipItemRequestMessageReceived(
+                            associationId, universalClipboardClipItemRequestMessage);
             default -> {}
         }
     }

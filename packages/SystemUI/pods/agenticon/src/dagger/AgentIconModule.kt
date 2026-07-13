@@ -54,6 +54,11 @@ interface AgentIconModule {
     @ClassKey(AgentIconRepository::class)
     fun bindRepositoryAsCoreStartable(impl: AgentIconRepository): CoreStartable
 
+    @Binds
+    @IntoMap
+    @ClassKey(AgentIconInteractorImpl::class)
+    fun bindInteractorAsCoreStartable(impl: AgentIconInteractorImpl): CoreStartable
+
     @Binds fun bindInteractor(impl: AgentIconInteractorImpl): AgentIconInteractor
 
     @Binds fun bindIconSceneInteractor(impl: IconSceneInteractorImpl): IconSceneInteractor

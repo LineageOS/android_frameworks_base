@@ -80,6 +80,25 @@ class ActionButtonsTest {
     }
 
     @Test
+    fun button_iconClickable() {
+        var clicked by mutableStateOf(false)
+        composeTestRule.setContent {
+            ActionButtons(
+                listOf(
+                    ActionButton(text = "Open", imageVector = Icons.AutoMirrored.Outlined.Launch) {
+                        clicked = true
+                    },
+                )
+            )
+        }
+
+        // Perform click at top center where the icon is located
+        composeTestRule.onNodeWithText("Open").performTouchInput { click(topCenter) }
+
+        assertThat(clicked).isTrue()
+    }
+
+    @Test
     fun button_disabledIsNotClickable() {
         var clicked by mutableStateOf(false)
         composeTestRule.setContent {

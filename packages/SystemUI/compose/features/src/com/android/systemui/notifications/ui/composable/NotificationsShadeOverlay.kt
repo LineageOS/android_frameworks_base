@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -213,7 +214,6 @@ constructor(
                 if (isFullWidth) {
                     Box(
                         Modifier.padding(start = 32.dp, end = notificationStackPadding, top = 4.dp)
-                            .clickable(role = Role.Button) { viewModel.onClockClicked() }
                     ) {
                         with(lockscreenElements) {
                             LockscreenElement(
@@ -225,6 +225,13 @@ constructor(
                                     ),
                             )
                         }
+                        // Render an empty click handler above the clock, to ensure the clock's
+                        // Android view doesn't intercept clicks.
+                        Spacer(
+                            Modifier.matchParentSize().clickable(role = Role.Button) {
+                                viewModel.onClockClicked()
+                            }
+                        )
                     }
                 }
 

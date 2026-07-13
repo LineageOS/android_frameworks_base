@@ -591,6 +591,13 @@ class FullscreenHeaderViewHolder(
         }
     }
 
+    val isExitFullscreenButtonFocused: Boolean
+        get() = exitFullscreenWindowButton.hasFocus()
+
+    fun focusExitFullscreenButton() {
+        exitFullscreenWindowButton.requestFocus()
+    }
+
     /** Returns the current position of the exit fullscreen button relative to the caption. */
     fun getExitFullscreenButtonPosition(): IntArray {
         val exitFullscreenButtonLocation = IntArray(2)

@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -242,6 +243,7 @@ private fun IconButton(actionButton: ActionButton) {
                         IconButtonDefaults.IconButtonWidthOption.Wide
                     )
                 )
+                .focusProperties { canFocus = false }
                 .clearAndSetSemantics {}, // semantics set in IconButton
         enabled = actionButton.enabled,
         // Because buttons could appear, disappear or change positions, reset the interaction source

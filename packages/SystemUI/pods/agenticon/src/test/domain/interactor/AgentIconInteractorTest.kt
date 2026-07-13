@@ -871,6 +871,86 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(whisperSceneRepository.clickIntent).isNull()
         }
 
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingDefaultState_disableSetting_clearsUIAndTransitionsToGone() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+            disableAgentIconSetting()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            assertThat(iconSceneRepository.icon).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingTask_disableSetting_clearsUIAndTransitionsToGone() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+            val state = AgentTaskStateModel(addIcon, fakeClickAction)
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+            disableAgentIconSetting()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            assertThat(iconSceneRepository.icon).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingEvent_disableSetting_clearsUIAndTransitionsToGone() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+            val event = AgentTaskEventModel(text = "test", clickAction = fakeClickAction)
+            testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
+            }
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
+
+            disableAgentIconSetting()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            assertThat(whisperSceneRepository.text).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun onSettingEnabledWithDefaultState_disableEnableSetting_restoresDefaultStateIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            disableAgentIconSetting()
+            enableAgentIconSetting()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun onSettingEnabledWithCustomAgentTask_disableEnableSetting_restoresDefaultStateIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+            val state = AgentTaskStateModel(addIcon, fakeClickAction)
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+
+            disableAgentIconSetting()
+            enableAgentIconSetting()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+        }
+
     companion object {
         private const val PACKAGE_ONE = "package.one"
         private const val PACKAGE_TWO = "package.two"

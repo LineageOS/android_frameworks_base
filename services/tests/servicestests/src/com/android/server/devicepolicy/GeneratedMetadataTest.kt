@@ -28,6 +28,7 @@ import android.app.admin.metadata.IntegerPolicyMetadata
 import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE
 import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE_ALLOWED
 import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED
+import android.app.admin.policy.SystemPolicies
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -113,7 +114,7 @@ class GeneratedMetadataTest {
                 // TODO(b/507761632): Fix this.
                 // missing (2): AFFILIATED_FULL_USER_PROFILE_OWNER,
                 // UNAFFILIATED_FULL_USER_PROFILE_OWNER
-                PolicyIdentifier.EASTER_EGGS,
+                SystemPolicies.EASTER_EGGS,
                 // TODO(b/507761296): Fix this.
                 // unexpected (2): UNAFFILIATED_FULL_USER_PROFILE_OWNER,
                 // AFFILIATED_FULL_USER_PROFILE_OWNER

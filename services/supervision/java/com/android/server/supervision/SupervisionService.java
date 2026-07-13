@@ -107,6 +107,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Set;
 
 /** Service for handling system supervision. */
@@ -131,6 +132,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     private static final long LIMIT_REACHED_MS = 0;
     private static final long WARNING_THRESHOLD_MS = Duration.ofMinutes(5).toMillis();
+    private static final long SESSION_TIMEOUT_MS = Duration.ofMinutes(10).toMillis();
 
     public static final long[] APP_USAGE_LIMIT_THRESHOLD_MILLIS =
             new long[] {LIMIT_REACHED_MS, WARNING_THRESHOLD_MS};
@@ -160,6 +162,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
     @GuardedBy("getLockObject()")
     final ArrayMap<IBinder, SupervisionListenerRecord> mSupervisionListeners = new ArrayMap<>();
 
+    @GuardedBy("getLockObject()")
+    private final ArrayMap<SessionKey, SupervisionSession> mActiveSupervisionSessions =
+            new ArrayMap<>();
+
     // We need to create a new background thread here because the AppBindingService uses the
     // BackgroundThread for its connection callbacks. Using the same thread would block while
     // waiting for those callbacks, preventing the new connections from being perceived.
@@ -180,6 +186,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     private boolean mAllowBypassingSupervisionRoleQualification = false;
     private volatile boolean mServiceReady = false;
+
+    private final ScreenOffBroadcastReceiver mScreenOffReceiver = new ScreenOffBroadcastReceiver();
+    private boolean mScreenOffReceiverRegistered = false;
 
     public SupervisionService(Context context) {
         this(new Injector(context.createAttributionContext(SupervisionLog.TAG)));
@@ -368,6 +377,111 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
 
         setUserRestrictionInternal(userId, restriction, enabled);
+    }
+
+    @Override
+    public void startSupervisionSession(
+            @UserIdInt int userId, @NonNull String sessionKey, @NonNull IBinder token) {
+        if (!Flags.enableSupervisionSettingsSessionUpdates()) {
+            return;
+        }
+        checkCallAuthorization(isCallerSystem());
+        if (!areAllRequiredServicesAvailable()) {
+            return;
+        }
+        synchronized (getLockObject()) {
+            requireSupervisionEnabledLocked(userId);
+            SessionKey key = new SessionKey(userId, sessionKey);
+            if (mActiveSupervisionSessions.containsKey(key)) {
+                return;
+            }
+            // If the session key is a restriction managed by supervision, lift the restriction
+            // for the duration of the session.
+            if (UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.contains(sessionKey)) {
+                setUserRestrictionInternal(userId, sessionKey, false);
+                // By default, DISALLOW_GRANT_ADMIN prevents supervised users from elevating
+                // other users to admin status. However, when DISALLOW_ADD_USER is temporarily
+                // lifted to allow new user creation, both restrictions must be lifted to let the
+                // creator configure the new user's admin privilege level during the setup flow.
+                if (UserManager.DISALLOW_ADD_USER.equals(sessionKey)) {
+                    setUserRestrictionInternal(userId, UserManager.DISALLOW_GRANT_ADMIN, false);
+                }
+            }
+            Runnable timeoutRunnable =
+                    () -> {
+                        synchronized (getLockObject()) {
+                            SupervisionSession session = mActiveSupervisionSessions.remove(key);
+                            if (session != null) {
+                                Slogf.i(
+                                        SupervisionLog.TAG,
+                                        "Supervision session timed out for user %d, restriction %s",
+                                        userId,
+                                        sessionKey);
+                                session.unlink();
+                                reapplyRestrictionIfRequired(userId, sessionKey);
+                            }
+                            if (mActiveSupervisionSessions.isEmpty()) {
+                                unregisterScreenOffReceiver();
+                            }
+                        }
+                    };
+            SupervisionSession session = new SupervisionSession(key, token, timeoutRunnable);
+            mActiveSupervisionSessions.put(key, session);
+            executeOnServiceThreadDelayed(timeoutRunnable, SESSION_TIMEOUT_MS);
+            if (mActiveSupervisionSessions.size() == 1) {
+                registerScreenOffReceiver();
+            }
+        }
+    }
+
+    @Override
+    public void stopAllSupervisionSessions(@UserIdInt int userId) {
+        if (!Flags.enableSupervisionSettingsSessionUpdates()) {
+            return;
+        }
+        checkCallAuthorization(isCallerSystem());
+        if (!areAllRequiredServicesAvailable()) {
+            return;
+        }
+
+        synchronized (getLockObject()) {
+            List<SessionKey> keysToRemove = new ArrayList<>();
+            for (SessionKey key : mActiveSupervisionSessions.keySet()) {
+                if (key.userId == userId) {
+                    keysToRemove.add(key);
+                }
+            }
+            for (SessionKey key : keysToRemove) {
+                SupervisionSession session = mActiveSupervisionSessions.remove(key);
+                if (session != null) {
+                    mServiceThreadHandler.removeCallbacks(session.mTimeoutRunnable);
+                    session.unlink();
+                    reapplyRestrictionIfRequired(userId, key.key);
+                }
+            }
+            if (mActiveSupervisionSessions.isEmpty()) {
+                unregisterScreenOffReceiver();
+            }
+        }
+    }
+
+    @GuardedBy("getLockObject()")
+    private void reapplyRestrictionIfRequired(@UserIdInt int userId, @NonNull String sessionKey) {
+        if (!getUserDataLocked(userId).supervisionEnabled) {
+            return;
+        }
+        if (UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.contains(sessionKey)) {
+            Slogf.i(
+                    SupervisionLog.TAG,
+                    "Re-applying restriction %s for user %d",
+                    sessionKey,
+                    userId);
+            setUserRestrictionInternal(userId, sessionKey, true);
+            // If we reapply DISALLOW_ADD_USER, also reapply DISALLOW_GRANT_ADMIN.
+            if (UserManager.DISALLOW_ADD_USER.equals(sessionKey)) {
+                setUserRestrictionInternal(userId, UserManager.DISALLOW_GRANT_ADMIN, true);
+            }
+        }
     }
 
     private boolean shouldAllowBypassingSupervisionRoleQualificationBasedOnState() {
@@ -1053,6 +1167,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
         Binder.withCleanCallingIdentity(
                 () -> {
+                    stopAllSupervisionSessions(userId);
                     updateWebContentFilters(userId, false);
                     clearAllDevicePoliciesAndSuspendedPackages(userId);
                     dispatchSupervisionEvent(
@@ -1081,6 +1196,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     private void executeOnServiceThread(Runnable runnable) {
         mServiceThreadHandler.post(runnable);
+    }
+
+    private void executeOnServiceThreadDelayed(Runnable runnable, long delayMillis) {
+        mServiceThreadHandler.postDelayed(runnable, delayMillis);
     }
 
     private void dispatchSupervisionEvent(
@@ -1703,6 +1822,25 @@ public class SupervisionService extends ISupervisionManager.Stub {
         } // else no policy, nothing to apply
     }
 
+    @GuardedBy("getLockObject()")
+    private void registerScreenOffReceiver() {
+        if (!mScreenOffReceiverRegistered) {
+            IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            // Register on the service thread handler to avoid blocking the main thread
+            mInjector.context.registerReceiver(
+                    mScreenOffReceiver, filter, null, mServiceThreadHandler);
+            mScreenOffReceiverRegistered = true;
+        }
+    }
+
+    @GuardedBy("getLockObject()")
+    private void unregisterScreenOffReceiver() {
+        if (mScreenOffReceiverRegistered) {
+            mInjector.context.unregisterReceiver(mScreenOffReceiver);
+            mScreenOffReceiverRegistered = false;
+        }
+    }
+
     private final class SupervisionAppUsageLimitListener
             implements UsageStatsManagerInternal.AppUsageLimitListener {
         @Override
@@ -1805,6 +1943,31 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
+    private final class ScreenOffBroadcastReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                synchronized (getLockObject()) {
+                    if (mActiveSupervisionSessions.isEmpty()) {
+                        return;
+                    }
+                    List<SessionKey> keysToEnd =
+                            new ArrayList<>(mActiveSupervisionSessions.keySet());
+                    for (SessionKey key : keysToEnd) {
+                        SupervisionSession session = mActiveSupervisionSessions.remove(key);
+                        if (session != null) {
+                            mServiceThreadHandler.removeCallbacks(session.mTimeoutRunnable);
+                            session.unlink();
+                            reapplyRestrictionIfRequired(key.userId, key.key);
+                        }
+                    }
+                    unregisterScreenOffReceiver();
+                }
+            }
+        }
+    }
+    ;
+
     private final class SupervisionListenerRecord implements DeathRecipient {
         public final ISupervisionListener listener;
         public final int userId;
@@ -1823,6 +1986,51 @@ public class SupervisionService extends ISupervisionManager.Stub {
         @Override
         public void binderDied() {
             unregisterSupervisionListener(listener);
+        }
+    }
+
+    private record SessionKey(int userId, String key) {}
+
+    /** Wraps a supervision session and listens for client process death. */
+    private final class SupervisionSession implements IBinder.DeathRecipient {
+        final SessionKey mKey;
+        final IBinder mToken;
+        final Runnable mTimeoutRunnable;
+
+        SupervisionSession(SessionKey key, IBinder token, Runnable timeoutRunnable) {
+            this.mKey = key;
+            this.mToken = token;
+            this.mTimeoutRunnable = timeoutRunnable;
+            try {
+                token.linkToDeath(this, 0);
+            } catch (RemoteException e) {
+                binderDied();
+            }
+        }
+
+        void unlink() {
+            try {
+                mToken.unlinkToDeath(this, 0);
+            } catch (NoSuchElementException e) {
+                // Ignore if already unlinked
+            }
+        }
+
+        @Override
+        public void binderDied() {
+            synchronized (getLockObject()) {
+                Slogf.w(
+                        SupervisionLog.TAG,
+                        "Client process died for supervision session: %s",
+                        mKey.key);
+                if (mActiveSupervisionSessions.remove(mKey) != null) {
+                    mServiceThreadHandler.removeCallbacks(mTimeoutRunnable);
+                    reapplyRestrictionIfRequired(mKey.userId, mKey.key);
+                }
+                if (mActiveSupervisionSessions.isEmpty()) {
+                    unregisterScreenOffReceiver();
+                }
+            }
         }
     }
 

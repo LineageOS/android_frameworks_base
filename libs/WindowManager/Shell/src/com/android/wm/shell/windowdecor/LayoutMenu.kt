@@ -37,6 +37,7 @@ import android.graphics.drawable.StateListDrawable
 import android.graphics.drawable.shapes.RoundRectShape
 import android.os.Bundle
 import android.util.StateSet
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.MotionEvent.ACTION_HOVER_ENTER
@@ -173,6 +174,11 @@ class LayoutMenu(
         layoutMenuView = null
     }
 
+    /** Requests focus on the layout menu window. */
+    fun requestWindowFocus() {
+        layoutMenu?.requestWindowFocus()
+    }
+
     /** Create a layout menu that is attached to the display area. */
     private fun createLayoutMenu(
         isTaskInImmersiveMode: Boolean,
@@ -237,12 +243,29 @@ class LayoutMenu(
                             menuWidth,
                             menuHeight,
                             WindowManager.LayoutParams.TYPE_APPLICATION,
-                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                             PixelFormat.TRANSPARENT,
                         )
                     lp.title = "Maximize Menu for Task=" + taskInfo.taskId
                     lp.setTrustedOverlay()
+
+                    ViewCompat.addOnUnhandledKeyEventListener(menuView.rootView) { _, event ->
+                        if (
+                            event.keyCode == KeyEvent.KEYCODE_ESCAPE &&
+                                event.action == KeyEvent.ACTION_UP
+                        ) {
+                            onOutsideTouchListener.invoke()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    menuView.rootView.viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
+                        if (!hasFocus) {
+                            onOutsideTouchListener.invoke()
+                        }
+                    }
+
                     viewHost.setView(menuView.rootView, lp)
                 }
 

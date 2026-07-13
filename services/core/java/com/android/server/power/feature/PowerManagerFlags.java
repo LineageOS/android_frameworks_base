@@ -35,10 +35,6 @@ public class PowerManagerFlags {
     private static final boolean DEBUG = false;
     private static final String TAG = "PowerManagerFlags";
 
-    private final FlagState mDisableFrozenProcessWakelocks =
-            new FlagState(Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS,
-                    Flags::disableFrozenProcessWakelocks);
-
     private final FlagState mPartialSleepWakelocks = new FlagState(
             Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS,
             Flags::partialSleepWakelocks
@@ -46,14 +42,6 @@ public class PowerManagerFlags {
 
     private final FlagState mWaitForUserBootComplete =
             new FlagState(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE, Flags::waitForUserBootComplete);
-
-    /**
-     * @return Whether the feature to disable the frozen process wakelocks is enabled
-     */
-    public boolean isDisableFrozenProcessWakelocksEnabled() {
-        return mDisableFrozenProcessWakelocks.isEnabled();
-    }
-
     /**
      * @return Whether new wakelock to keep device asleep - for the user, but ensures the CPU
      * remains awake - is enabled.
@@ -75,7 +63,6 @@ public class PowerManagerFlags {
      */
     public void dump(PrintWriter pw) {
         pw.println("PowerManagerFlags:");
-        pw.println(" " + mDisableFrozenProcessWakelocks);
         pw.println(" " + mPartialSleepWakelocks);
         pw.println(" " + mWaitForUserBootComplete);
     }

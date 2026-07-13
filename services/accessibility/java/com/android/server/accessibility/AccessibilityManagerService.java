@@ -1696,6 +1696,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mTraceManager.logTrace(LOG_TAG + ".sendAccessibilityEvent", FLAGS_ACCESSIBILITY_MANAGER,
                     "event=" + event + ";userId=" + userId);
         }
+
+        if (android.view.accessibility.Flags.batchAccessibilityEvents()) {
+            sendAccessibilityEventsInternal(List.of(event), userId);
+            return;
+        }
+
+        // LINT.IfChange(sendAccessibilityEvent_legacy)
         boolean dispatchEvent = false;
         int resolvedUserId;
 
@@ -1804,7 +1811,165 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         if (OWN_PROCESS_ID != Binder.getCallingPid()) {
             event.recycle();
         }
+        // LINT.ThenChange(AccessibilityManagerService.java:sendAccessibilityEvent_batching)
     }
+
+    /**
+     * Sends a list of accessibility events.
+     *
+     * @param events The events to send.
+     * @param userId The user ID.
+     */
+    @RequiresNoPermission
+    public void sendAccessibilityEvents(
+            ParceledListSlice<AccessibilityEvent> events, int userId) {
+        if (events == null || events.getList() == null) {
+            return;
+        }
+        if (mTraceManager.isA11yTracingEnabledForTypes(FLAGS_ACCESSIBILITY_MANAGER)) {
+            mTraceManager.logTrace(
+                    LOG_TAG + ".sendAccessibilityEvents",
+                    FLAGS_ACCESSIBILITY_MANAGER,
+                    "eventsCount=" + events.getList().size() + ";userId=" + userId);
+        }
+        sendAccessibilityEventsInternal(events.getList(), userId);
+    }
+
+    /**
+     * Sends a list of accessibility events.
+     *
+     * To optimize performance and reduce lock contention in system_server, this method
+     * processes the events in a 3-phase pipeline (Lock -> Unlock -> Lock):
+     *
+     * 1. **Phase 1 (Locked):** Sequentially processes all events, performs security checks,
+     *    resolves user/package, and prepares the dispatch state under a single lock acquisition.
+     * 2. **Phase 2 (Unlocked):** Releases the lock to perform potentially slow Window Manager
+     *    computations (outside the lock to prevent deadlocks) and handles event postponement.
+     * 3. **Phase 3 (Locked):** Re-acquires the lock to safely dispatch all prepared events.
+     *
+     * @param events The events to send.
+     * @param userId The user ID.
+     */
+    // LINT.IfChange(sendAccessibilityEvent_batching)
+    private void sendAccessibilityEventsInternal(List<AccessibilityEvent> events, int userId) {
+        int size = events.size();
+        List<AccessibilityEvent> dispatchEvents = new ArrayList<>(size);
+
+        // Phase 1: Locked preparation (security checks and state updates)
+        ArraySet<Integer> displaysTrackingWindows;
+        final int resolvedUserId;
+        synchronized (mLock) {
+            // We treat calls from a profile as if made by its parent as profiles
+            // share the accessibility state of the parent. The call below
+            // performs the current profile parent resolution.
+            resolvedUserId = mSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(userId);
+
+            displaysTrackingWindows = mA11yWindowManager.getDisplaysTrackingWindowsLocked();
+
+            for (int i = 0; i < size; i++) {
+                AccessibilityEvent event = events.get(i);
+                if (event == null) {
+                    continue;
+                }
+
+                if (mA11yWindowManager.isEmbeddedHierarchyWindowsLocked(
+                                event.getRealWindowId())) {
+                    int hostWindowId =
+                            mA11yWindowManager.resolveParentWindowIdLocked(event.getRealWindowId());
+                    event.setEmbeddingHostWindowId(hostWindowId);
+                }
+
+                if (event.getRealWindowId()
+                        == AccessibilityWindowInfo.PICTURE_IN_PICTURE_ACTION_REPLACER_WINDOW_ID) {
+                    // The replacer window isn't shown to services. Move its events into the pip.
+                    AccessibilityWindowInfo pip =
+                            mA11yWindowManager.getPictureInPictureWindowLocked();
+                    if (pip != null) {
+                        int pipId = pip.getId();
+                        event.setWindowId(pipId);
+                    }
+                }
+
+                // Make sure the reported package is one the caller has access to.
+                event.setPackageName(mSecurityPolicy.resolveValidReportedPackageLocked(
+                        event.getPackageName(), UserHandle.getCallingAppId(), resolvedUserId,
+                        getCallingPid()));
+
+                boolean dispatchEvent = false;
+
+                // This method does nothing for a background user.
+                if (resolvedUserId == mCurrentUserId) {
+                    if (mSecurityPolicy.canDispatchAccessibilityEventLocked(
+                            mCurrentUserId, event)) {
+                        mA11yWindowManager.updateActiveAndAccessibilityFocusedWindowLocked(
+                                mCurrentUserId, event.getRealWindowId(), event.getSourceNodeId(),
+                                event.getEventType(), event.getAction());
+                        mSecurityPolicy.updateEventSourceLocked(event);
+                        dispatchEvent = true;
+                    }
+                    if (mHasInputFilter && mInputFilter != null) {
+                        mMainHandler.sendMessage(obtainMessage(
+                                AccessibilityManagerService::sendAccessibilityEventToInputFilter,
+                                this, new AccessibilityEvent(event)));
+                    }
+                }
+
+                if (dispatchEvent) {
+                    dispatchEvents.add(event);
+                }
+            }
+        }
+
+        // Phase 2: Unlocked processing (Window Manager calls)
+        final SparseIntArray windowIdToDisplayId = new SparseIntArray();
+        for (int i = 0; i < dispatchEvents.size(); i++) {
+            final AccessibilityEvent event = dispatchEvents.get(i);
+            int displayId = event.getDisplayId();
+            final int windowId = event.getRealWindowId();
+
+            if (windowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID
+                    && displayId == INVALID_DISPLAY) {
+                int index = windowIdToDisplayId.indexOfKey(windowId);
+                if (index >= 0) {
+                    displayId = windowIdToDisplayId.valueAt(index);
+                } else {
+                    displayId = mA11yWindowManager.getDisplayIdByUserIdAndWindowId(
+                            resolvedUserId, windowId);
+                    windowIdToDisplayId.put(windowId, displayId);
+                }
+                event.setDisplayId(displayId);
+            }
+
+            if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                    && displayId != INVALID_DISPLAY
+                    && displaysTrackingWindows.contains(displayId)) {
+                if (mTraceManager.isA11yTracingEnabledForTypes(
+                        FLAGS_WINDOW_MANAGER_INTERNAL)) {
+                    mTraceManager.logTrace(
+                            "WindowManagerInternal.computeWindowsForAccessibility",
+                            FLAGS_WINDOW_MANAGER_INTERNAL,
+                            "display=" + displayId);
+                }
+                final WindowManagerInternal wm = LocalServices.getService(
+                        WindowManagerInternal.class);
+
+                wm.computeWindowsForAccessibility(displayId);
+
+                if (postponeWindowStateEvent(event, resolvedUserId)) {
+                    dispatchEvents.remove(i);
+                    i--;
+                }
+            }
+        }
+
+        // Phase 3: Locked dispatch
+        synchronized (mLock) {
+            for (int i = 0; i < dispatchEvents.size(); i++) {
+                dispatchAccessibilityEventLocked(dispatchEvents.get(i), resolvedUserId);
+            }
+        }
+    }
+    // LINT.ThenChange(AccessibilityManagerService.java:sendAccessibilityEvent_legacy)
 
     @GuardedBy("mLock")
     private void dispatchAccessibilityEventLocked(AccessibilityEvent event, @UserIdInt int userId) {

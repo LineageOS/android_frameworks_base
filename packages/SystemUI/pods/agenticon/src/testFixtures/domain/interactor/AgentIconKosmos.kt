@@ -120,9 +120,11 @@ val Kosmos.defaultAgentIconState by
 fun Kosmos.enableAgentIconSetting() {
     fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)
     agentIconRepository.start()
+    realAgentIconInteractor.start()
 }
 
 fun Kosmos.disableAgentIconSetting() {
     fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 0)
     agentIconRepository.start()
+    realAgentIconInteractor.start()
 }

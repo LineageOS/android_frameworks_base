@@ -954,5 +954,9 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
         @NonNull HandoffEnablementListener listener);
 
     /** Moves all tasks from the source display to the destination display. */
-    public abstract void moveAllTasks(int fromDisplayId, int toDisplayId);
+    public abstract void moveAllTasks(int fromDisplayId, int toDisplayId, int callingPid,
+            int callingUid);
+
+    /** Moves the currently recorded task to the specified display. */
+    public abstract void moveRecordedTask(int displayId, int callingPid, int callingUid);
 }

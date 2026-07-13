@@ -329,4 +329,74 @@ public class VibrationEffectXmlSerializationV2Test {
 
         assertThat(parsedEffect).isEqualTo(effect);
     }
+
+    private VibrationEffect parseXml(String xml) throws Exception {
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+        parser.setInput(inputStream, StandardCharsets.UTF_8.name());
+        return VibrationEffectXmlParser.parseDocument(parser);
+    }
+
+    @Test
+    public void testInvalidHapticEffectDuration_throwsException() {
+        String xml = """
+                <hapticPattern version="2.0">
+                    <hapticEffect durationMillis="0">
+                        <event startTimeMillis="0">
+                            <preset presetEnum="CLICK" />
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """;
+        assertThrows(XmlParserException.class, () -> parseXml(xml));
+    }
+
+    @Test
+    public void testInvalidBasicControlPointDuration_throwsException() {
+        String xml = """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <basicEnvelope>
+                                <controlPoint intensity="1.0" sharpness="1.0" durationMillis="0" />
+                            </basicEnvelope>
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """;
+        assertThrows(XmlParserException.class, () -> parseXml(xml));
+    }
+
+    @Test
+    public void testInvalidAdvancedControlPointDuration_throwsException() {
+        String xml = """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <advancedEnvelope>
+                                <controlPoint amplitude="1.0" frequencyHz="150" durationMillis="0" />
+                            </advancedEnvelope>
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """;
+        assertThrows(XmlParserException.class, () -> parseXml(xml));
+    }
+
+    @Test
+    public void testInvalidBeatingControlPointDuration_throwsException() {
+        String xml = """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <beatingEnvelope sharpness="0.7" beatsPerSecond="10">
+                                <controlPoint amplitudeScale="1.0" durationMillis="0" />
+                            </beatingEnvelope>
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """;
+        assertThrows(XmlParserException.class, () -> parseXml(xml));
+    }
 }

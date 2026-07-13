@@ -23,6 +23,7 @@ import static junit.framework.Assert.assertTrue;
 import static org.testng.Assert.assertThrows;
 
 import android.hardware.vibrator.IVibrator;
+import android.os.PersistableBundle;
 import android.os.vibrator.Flags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -387,5 +388,22 @@ public class CombinedVibrationTest {
         parcel.setDataPosition(0);
         CombinedVibration restored = CombinedVibration.CREATOR.createFromParcel(parcel);
         assertEquals(original, restored);
+    }
+
+  @Test
+    public void testHasVendorEffects() {
+        assertFalse(CombinedVibration.createDefault(
+                VibrationEffect.get(VibrationEffect.EFFECT_CLICK)).hasVendorEffects());
+
+        PersistableBundle vendorData = new PersistableBundle();
+        vendorData.putString("String", "test");
+        assertTrue(CombinedVibration.startParallel()
+                .addVibrator(1, new VibrationEffect.VendorEffect(
+                        /* vendorData = */ vendorData,
+                        /* effectStrength= */ 1,
+                        /* scale = */ 1,
+                        /* adaptiveScale = */ 1))
+                .combine()
+                .hasVendorEffects());
     }
 }

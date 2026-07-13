@@ -19,7 +19,6 @@ package android.os;
 import static android.app.PropertyInvalidatedCache.MODULE_SYSTEM;
 
 import static com.android.server.power.feature.flags.Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS;
-import static com.android.server.power.feature.flags.Flags.FLAG_SHUTDOWN_SYSTEM_API;
 
 import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
@@ -2878,7 +2877,6 @@ public final class PowerManager {
      *             down the device
      */
     @SystemApi
-    @FlaggedApi(FLAG_SHUTDOWN_SYSTEM_API)
     @RequiresPermission(android.Manifest.permission.REBOOT)
     public void shutdown(boolean wait) {
         try {

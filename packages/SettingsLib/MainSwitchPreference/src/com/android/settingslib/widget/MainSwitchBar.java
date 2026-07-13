@@ -18,14 +18,12 @@ package com.android.settingslib.widget;
 
 import android.content.Context;
 import android.content.res.TypedArray;
-import android.graphics.Rect;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.CompoundButton;
@@ -39,8 +37,6 @@ import androidx.annotation.RequiresApi;
 import androidx.core.view.ViewCompat;
 
 import com.android.settingslib.widget.mainswitch.R;
-
-import com.google.android.material.focus.FocusRingDrawable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +59,6 @@ public class MainSwitchBar extends LinearLayout implements OnCheckedChangeListen
     protected TextView mSummaryView;
     protected CompoundButton mSwitch;
     private final View mFrameView;
-    private FocusRingDrawable mFocusRingDrawable;
 
     private @Nullable PreChangeListener mPreChangeListener;
 
@@ -374,71 +369,5 @@ public class MainSwitchBar extends LinearLayout implements OnCheckedChangeListen
          * When false is return, the switch toggle is not triggered at all.
          */
         boolean preChange(boolean isCheck);
-    }
-
-    @Override
-    public void onFocusChanged(boolean gainFocus, int direction, Rect previouslyFocusedRect) {
-        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
-        if (gainFocus && mFocusRingDrawable == null) {
-            initFocusRingDrawable();
-        }
-    }
-
-    @Override
-    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        super.onLayout(changed, left, top, right, bottom);
-        updateFocusRingBounds();
-    }
-
-    private void initFocusRingDrawable() {
-        boolean isExpressive = SettingsThemeHelper.isExpressiveTheme(getContext());
-        mFocusRingDrawable = new FocusRingDrawable(getContext(), /* attrs= */ null);
-        mFocusRingDrawable.setFocusRingEnabled(true);
-        mFocusRingDrawable.setFocusRingRadius(
-                getContext().getResources()
-                        .getDimension(
-                                isExpressive
-                                        ? com.android.settingslib.widget.theme.R.dimen
-                                                .settingslib_expressive_radius_extralarge3
-                                        : R.dimen.settingslib_switch_bar_radius));
-        mFocusRingDrawable.setFocusRingOuterStrokeWidth(
-                TypedValue.applyDimension(
-                        TypedValue.COMPLEX_UNIT_DIP,
-                        2f,
-                        getContext().getResources().getDisplayMetrics()));
-        mFocusRingDrawable.setFocusRingInnerStrokeWidth(
-                TypedValue.applyDimension(
-                        TypedValue.COMPLEX_UNIT_DIP,
-                        3f,
-                        getContext().getResources().getDisplayMetrics()));
-        mFocusRingDrawable.setFocusRingInset(0f);
-        mFocusRingDrawable.setFocusRingInnerInset(1f);
-
-        mFocusRingDrawable.setFocusRingOuterStrokeColor(
-                getContext().getColor(
-                        com.android.settingslib.widget.theme.R.color
-                                .settingslib_materialColorSecondary));
-        mFocusRingDrawable.setFocusRingInnerStrokeColor(
-                getContext().getColor(
-                        com.android.settingslib.widget.theme.R.color
-                                .settingslib_materialColorOnSecondary));
-        setForeground(mFocusRingDrawable);
-
-        updateFocusRingBounds();
-    }
-
-    private void updateFocusRingBounds() {
-        if (mFocusRingDrawable == null) {
-            return;
-        }
-        if (mFrameView != null) {
-            mFocusRingDrawable.setFocusRingBounds(
-                    mFrameView.getLeft(),
-                    mFrameView.getTop(),
-                    mFrameView.getRight(),
-                    mFrameView.getBottom());
-        } else {
-            mFocusRingDrawable.setFocusRingBounds(0, 0, getWidth(), getHeight());
-        }
     }
 }

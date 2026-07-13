@@ -86,7 +86,6 @@ import com.android.frameworks.mockingservicestests.R as ServicestestsR
 import com.android.internal.R as R
 import com.android.internal.util.FrameworkStatsLog
 import com.android.server.LocalServices
-import com.android.server.ServiceThread
 import com.android.server.SystemService
 import com.android.server.SystemService.TargetUser
 import com.android.server.appbinding.AppBindingConstants
@@ -130,6 +129,7 @@ import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -164,6 +164,7 @@ class SupervisionServiceTest {
     private lateinit var service: SupervisionService
     private lateinit var mResources: Resources
     private lateinit var roleHoldersChangedListener: OnRoleHoldersChangedListener
+    private lateinit var spyServiceThreadHandler: Handler
 
     @Before
     fun setUp() {
@@ -210,7 +211,8 @@ class SupervisionServiceTest {
         // Manage supervision permission is needed for policy related APIs.
         context.permissions[MANAGE_SUPERVISION] = PERMISSION_GRANTED
 
-        injector = TestInjector(context, serviceThreadRule.serviceThread)
+        spyServiceThreadHandler = spy(serviceThreadRule.serviceThread.threadHandler)
+        injector = TestInjector(context, spyServiceThreadHandler)
         service = SupervisionService(injector)
         lifecycle = SupervisionService.Lifecycle(context, service)
         // lifecycle.registerProfileOwnerListener()
@@ -220,6 +222,7 @@ class SupervisionServiceTest {
         // TODO: b/427453821 Remove after converting SupervisionSettings from being a singleton.
         assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
         service.setSupervisionRecoveryInfo(null)
+        service.stopAllSupervisionSessions(USER_ID)
 
         whenever(mockUserManagerInternal.getUserInfo(USER_ID))
             .thenReturn(
@@ -2618,9 +2621,10 @@ class SupervisionServiceTest {
 
     private fun addDefaultAndTestUsersHsum() {
         whenever(mockUserManagerInternal.isHeadlessSystemUserMode()).thenReturn(true)
-        val userInfos = userData.map { (userId, flags) ->
-            UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
-        }
+        val userInfos =
+            userData.map { (userId, flags) ->
+                UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
+            }
         whenever(mockUserManagerInternal.getUsers(any<UserFilter>())).thenReturn(userInfos)
     }
 
@@ -2735,6 +2739,222 @@ class SupervisionServiceTest {
         return settings
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun startSupervisionSession_supervisionDisabled_throwsException() {
+        setSupervisionEnabledForUserInternal(USER_ID, false)
+        val token = mock<IBinder>()
+        assertFailsWith<IllegalStateException> {
+            service.startSupervisionSession(USER_ID, UserManager.DISALLOW_CONFIG_DATE_TIME, token)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun startSupervisionSession_liftsRestriction() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val token = mock<IBinder>()
+
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_CONFIG_DATE_TIME, token)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_CONFIG_DATE_TIME),
+                eq(false),
+                eq(USER_ID),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun stopAllSupervisionSessions_reappliesRestrictions() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val token = mock<IBinder>()
+
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_CONFIG_DATE_TIME, token)
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_FACTORY_RESET, token)
+        awaitServiceThreadIdle()
+
+        clearInvocations(mockDpmInternal)
+
+        service.stopAllSupervisionSessions(USER_ID)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_CONFIG_DATE_TIME),
+                eq(true),
+                eq(USER_ID),
+            )
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_FACTORY_RESET),
+                eq(true),
+                eq(USER_ID),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun startSupervisionSession_addUser_liftsGrantAdminAsWell() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val token = mock<IBinder>()
+
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_ADD_USER, token)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_ADD_USER),
+                eq(false),
+                eq(USER_ID),
+            )
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_GRANT_ADMIN),
+                eq(false),
+                eq(USER_ID),
+            )
+
+        clearInvocations(mockDpmInternal)
+
+        service.stopAllSupervisionSessions(USER_ID)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_ADD_USER),
+                eq(true),
+                eq(USER_ID),
+            )
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_GRANT_ADMIN),
+                eq(true),
+                eq(USER_ID),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun supervisionSession_screenOff_reappliesRestriction() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val token = mock<IBinder>()
+        val runnableCaptor = argumentCaptor<Runnable>()
+
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_CONFIG_DATE_TIME, token)
+        awaitServiceThreadIdle()
+
+        verify(spyServiceThreadHandler).postDelayed(runnableCaptor.capture(), eq(10 * 60 * 1000L))
+        val capturedRunnable = runnableCaptor.firstValue
+        assertThat(capturedRunnable).isNotNull()
+
+        clearInvocations(mockDpmInternal)
+
+        // Simulate screen off
+        val intent = Intent(Intent.ACTION_SCREEN_OFF)
+        context.sendBroadcastAsUser(intent, UserHandle.of(USER_ID))
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_CONFIG_DATE_TIME),
+                eq(true),
+                eq(USER_ID),
+            )
+        verify(spyServiceThreadHandler).removeCallbacks(eq(capturedRunnable))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun supervisionSession_binderDied_reappliesRestriction() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val token = mock<IBinder>()
+        val runnableCaptor = argumentCaptor<Runnable>()
+        val deathRecipientCaptor = argumentCaptor<IBinder.DeathRecipient>()
+
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_CONFIG_DATE_TIME, token)
+        awaitServiceThreadIdle()
+
+        verify(spyServiceThreadHandler).postDelayed(runnableCaptor.capture(), eq(10 * 60 * 1000L))
+        val capturedRunnable = runnableCaptor.firstValue
+        assertThat(capturedRunnable).isNotNull()
+        verify(token).linkToDeath(deathRecipientCaptor.capture(), eq(0))
+
+        clearInvocations(mockDpmInternal)
+
+        // Simulate binder death
+        deathRecipientCaptor.firstValue.binderDied()
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_CONFIG_DATE_TIME),
+                eq(true),
+                eq(USER_ID),
+            )
+        verify(spyServiceThreadHandler).removeCallbacks(eq(capturedRunnable))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun supervisionSession_timeoutElapses_reappliesRestriction() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val token = mock<IBinder>()
+        val runnableCaptor = argumentCaptor<Runnable>()
+
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_CONFIG_DATE_TIME, token)
+        awaitServiceThreadIdle()
+
+        verify(spyServiceThreadHandler).postDelayed(runnableCaptor.capture(), eq(10 * 60 * 1000L))
+        val timeoutRunnable = runnableCaptor.firstValue
+        assertThat(timeoutRunnable).isNotNull()
+
+        clearInvocations(mockDpmInternal)
+
+        serviceThreadRule.serviceThread.threadHandler.post(timeoutRunnable)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_CONFIG_DATE_TIME),
+                eq(true),
+                eq(USER_ID),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun disableSupervision_clearsSupervisionSessions() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val mockToken = mock<IBinder>()
+        val runnableCaptor = argumentCaptor<Runnable>()
+
+        service.startSupervisionSession(USER_ID, UserManager.DISALLOW_CONFIG_DATE_TIME, mockToken)
+        awaitServiceThreadIdle()
+
+        verify(spyServiceThreadHandler).postDelayed(runnableCaptor.capture(), eq(10 * 60 * 1000L))
+        val capturedRunnable = runnableCaptor.firstValue
+        assertThat(capturedRunnable).isNotNull()
+
+        setSupervisionEnabledForUserInternal(USER_ID, false)
+        awaitServiceThreadIdle()
+
+        verify(mockToken).unlinkToDeath(any(), eq(0))
+        verify(spyServiceThreadHandler).removeCallbacks(eq(capturedRunnable))
+    }
+
     private companion object {
         const val USER_ID = 0
         const val USER_ID_SECONDARY = 1
@@ -2772,8 +2992,8 @@ class SupervisionServiceTest {
 
 typealias SupervisionListenerMap = Map<Int, Pair<ISupervisionListener, IBinder>>
 
-private class TestInjector(context: Context, private val serviceThread: ServiceThread) :
-    SupervisionService.Injector(context, serviceThread.threadHandler) {
+private class TestInjector(context: Context, handler: Handler) :
+    SupervisionService.Injector(context, handler) {
     private var callingUid = Process.SYSTEM_UID
 
     override fun getCallingUid(): Int {
@@ -2832,6 +3052,24 @@ private class SupervisionContextWrapper(
             interceptors.add(Pair(receiver, filter))
         }
         return null
+    }
+
+    override fun registerReceiver(
+        receiver: BroadcastReceiver?,
+        filter: IntentFilter,
+        broadcastPermission: String?,
+        scheduler: Handler?,
+    ): Intent? {
+        if (receiver != null) {
+            interceptors.add(Pair(receiver, filter))
+        }
+        return null
+    }
+
+    override fun unregisterReceiver(receiver: BroadcastReceiver?) {
+        if (receiver != null) {
+            interceptors.removeIf { it.first == receiver }
+        }
     }
 
     override fun sendBroadcastAsUser(intent: Intent, user: UserHandle) {

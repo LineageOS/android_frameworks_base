@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import com.android.internal.util.ContrastColorUtil
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.notifications.shared.ImageModelProvider
 import com.android.systemui.shade.ShadeDisplayAware
@@ -33,14 +34,20 @@ import javax.inject.Inject
 class SkeletonImageTransform @Inject constructor(@ShadeDisplayAware context: Context) :
     ImageModelProvider.ImageTransform("Skeleton") {
 
-    override val requiresSoftwareBitmapInput: Boolean = true
+    override val requiresSoftwareBitmapInput: Boolean
+        get() = !Flags.aodMonochromeIconRefactor()
 
     private val contrastColorUtil = ContrastColorUtil.getInstance(context)
 
     override fun transformDrawable(input: Drawable): Drawable? {
-        return input
-            .takeIf { contrastColorUtil.isGrayscaleIcon(it) }
-            ?.mutate()
-            ?.apply { setTint(Color.WHITE) }
+        return if (Flags.aodMonochromeIconRefactor()) {
+            val targetDrawable = MonochromeIconUtil.extractMonochromeDrawable(input)
+            targetDrawable?.mutate()?.apply { setTint(Color.WHITE) }
+        } else {
+            input
+                .takeIf { contrastColorUtil.isGrayscaleIcon(it) }
+                ?.mutate()
+                ?.apply { setTint(Color.WHITE) }
+        }
     }
 }

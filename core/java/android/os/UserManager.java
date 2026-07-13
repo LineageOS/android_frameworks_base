@@ -1463,6 +1463,12 @@ public class UserManager {
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_FUN}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
      *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.SystemPolicies#EASTER_EGGS}.
+     * Using both simultaneously will cause undefined behavior.
+     * }}
+     *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
@@ -5562,7 +5568,6 @@ public class UserManager {
      * @return true if the creation of users of the given user type is supported on this device.
      */
     @TestApi
-    @FlaggedApi(android.multiuser.Flags.FLAG_QUERY_USER_TYPE_SUPPORTED)
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS
@@ -5574,25 +5579,6 @@ public class UserManager {
             throw re.rethrowFromSystemServer();
         }
     }
-
-    /**
-     * @deprecated use {@link #isUserTypeSupported(String)} instead.
-     */
-    @TestApi
-    @Deprecated
-    @FlaggedApi(android.multiuser.Flags.FLAG_QUERY_USER_TYPE_SUPPORTED)
-    @RequiresPermission(anyOf = {
-            android.Manifest.permission.MANAGE_USERS,
-            android.Manifest.permission.CREATE_USERS
-    })
-    public boolean isUserTypeEnabled(@NonNull String userType) {
-        if (android.multiuser.Flags.queryUserTypeSupported()) {
-            // TODO(b/444731367): Delete this method entirely when cleaning up the flag!
-            Log.w(TAG, "Calling deprecated isUserTypeEnabled; instead use isUserTypeSupported");
-        }
-        return isUserTypeSupported(userType);
-    }
-
     /**
      * Returns a list of the users that are associated with userId, including userId itself. This
      * includes the user, its profiles, its parent, and its parent's other profiles, as applicable.

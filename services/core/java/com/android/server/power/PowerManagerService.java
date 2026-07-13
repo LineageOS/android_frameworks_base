@@ -1945,8 +1945,7 @@ public final class PowerManagerService extends SystemService
     }
 
     private void addFrozenStateChangeCallbacksLocked(WakeLock wakelock) {
-        if (mFeatureFlags.isDisableFrozenProcessWakelocksEnabled()
-                && !wakelock.mFrozenStateCallbackRegistered) {
+        if (!wakelock.mFrozenStateCallbackRegistered) {
             // The callback is never supported for local binders.
             if (wakelock.mLock instanceof Binder) {
                 return;
@@ -1968,8 +1967,7 @@ public final class PowerManagerService extends SystemService
     }
 
     private void removeFrozenStateChangeCallbacksLocked(WakeLock wakelock) {
-        if (mFeatureFlags.isDisableFrozenProcessWakelocksEnabled()
-                && wakelock.mFrozenStateCallbackRegistered) {
+        if (wakelock.mFrozenStateCallbackRegistered) {
             // The callback is never supported for local binders.
             if (wakelock.mLock instanceof Binder) {
                 return;
@@ -5976,11 +5974,9 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onFrozenStateChanged(@androidx.annotation.NonNull IBinder who, int state) {
-            if (mFeatureFlags.isDisableFrozenProcessWakelocksEnabled()) {
-                Message msg = mHandler.obtainMessage(MSG_PROCESS_FROZEN_STATE_CHANGED,
-                        state, /* arg2= */ 0, mLock);
-                mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
-            }
+            Message msg = mHandler.obtainMessage(MSG_PROCESS_FROZEN_STATE_CHANGED,
+                    state, /* arg2= */ 0, mLock);
+            mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
         }
 
         public boolean isFrozenLocked() {

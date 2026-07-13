@@ -29,11 +29,13 @@ import com.android.internal.widget.ConversationLayout
 import com.android.internal.widget.MessagingImageMessage
 import com.android.internal.widget.MessagingLayout
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.coordinator.SummarizationDecorator
+import com.android.systemui.statusbar.notification.collection.coordinator.VisualStabilityUseStackExpansionFlow
 import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation
 import com.android.systemui.statusbar.notification.collection.inflation.BindEventManager
 import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
@@ -45,9 +47,13 @@ import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.NotificationContentView
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinderLogger
 import com.android.systemui.statusbar.notification.stack.StackStateAnimator
+import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackVisibilityInteractor
 import com.android.systemui.util.children
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 /** Populates additional information in conversation notifications */
 class ConversationNotificationProcessor
@@ -103,9 +109,12 @@ constructor(
     private val bindEventManager: BindEventManager,
     private val headsUpManager: HeadsUpManager,
     private val statusBarStateController: StatusBarStateController,
+    private val notificationStackVisibilityInteractor: NotificationStackVisibilityInteractor,
+    @Application private val applicationScope: CoroutineScope,
 ) {
 
     private var isStatusBarExpanded = false
+    private var isStackVisible = false
 
     /** Begins listening to state changes and updating animations accordingly. */
     fun bind() {
@@ -116,20 +125,36 @@ constructor(
                 }
             }
         )
-        statusBarStateController.addCallback(
-            object : StatusBarStateController.StateListener {
-                override fun onExpandedChanged(isExpanded: Boolean) {
-                    isStatusBarExpanded = isExpanded
+        if (VisualStabilityUseStackExpansionFlow.isEnabled) {
+            applicationScope.launch {
+                notificationStackVisibilityInteractor.isStackAtAllVisible.collect { isVisible ->
+                    isStackVisible = isVisible
                     notifCollection.allNotifs.forEach(::updateAnimatedImageDrawables)
                 }
             }
-        )
+        } else {
+            statusBarStateController.addCallback(
+                object : StatusBarStateController.StateListener {
+                    override fun onExpandedChanged(isExpanded: Boolean) {
+                        isStatusBarExpanded = isExpanded
+                        notifCollection.allNotifs.forEach(::updateAnimatedImageDrawables)
+                    }
+                }
+            )
+        }
         bindEventManager.addListener(::updateAnimatedImageDrawables)
     }
 
     private fun updateAnimatedImageDrawables(entry: NotificationEntry) =
         entry.row?.let { row ->
-            updateAnimatedImageDrawables(row, animating = row.isHeadsUp || isStatusBarExpanded)
+            val animating =
+                row.isHeadsUp ||
+                    if (VisualStabilityUseStackExpansionFlow.isEnabled) {
+                        isStackVisible
+                    } else {
+                        isStatusBarExpanded
+                    }
+            updateAnimatedImageDrawables(row, animating = animating)
         }
 
     private fun updateAnimatedImageDrawables(row: ExpandableNotificationRow, animating: Boolean) =

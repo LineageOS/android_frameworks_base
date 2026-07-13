@@ -313,7 +313,6 @@ public final class DisplayBrightnessController {
     /**
      * Returns if the system has adjusted the brightness based on the user suggested value. Will
      * be false if the brightness change is coming from a non-user source.
-     *
      * Todo: 294444204 This is a temporary workaround, and should be moved to the manual brightness
      * strategy once that is introduced
      */
@@ -381,19 +380,21 @@ public final class DisplayBrightnessController {
     /**
      * Notifies the brightnessSetting to persist the supplied brightness value.
      */
-    private void setBrightnessInternal(float brightnessValue, float maxBrightness) {
+    private void setBrightnessInternal(float brightnessValue, float minBrightness,
+            float maxBrightness) {
         // Update the setting, which will eventually call back into DPC to have us actually
         // update the display with the new value.
         mBrightnessSetting.setBrightness(brightnessValue);
         if (mDisplayId == Display.DEFAULT_DISPLAY && mPersistBrightnessNitsForDefaultDisplay) {
             float nits = convertToNits(brightnessValue);
             float currentlyStoredNits = mBrightnessSetting.getBrightnessNitsForDefaultDisplay();
-            // Don't override settings if the brightness is set to max, but the currently
-            // stored value is greater. On multi-screen device, when switching between a
-            // screen with a wider brightness range and one with a narrower brightness range,
-            // the stored value shouldn't change.
-            if (nits != INVALID_NITS && !(brightnessValue >= maxBrightness
-                    && currentlyStoredNits > nits)) {
+            // Don't override settings if the brightness is set to max or min, but the currently
+            // stored value is greater/less than the current display limit. On multi-screen device,
+            // when switching between a screen with a wider brightness range and one with a
+            // narrower brightness range, the stored value shouldn't change.
+            if (nits != INVALID_NITS
+                    && !(brightnessValue >= maxBrightness && currentlyStoredNits > nits)
+                    && !(brightnessValue <= minBrightness && currentlyStoredNits < nits)) {
                 mBrightnessSetting.setBrightnessNitsForDefaultDisplay(nits);
             }
         }
@@ -411,11 +412,13 @@ public final class DisplayBrightnessController {
      * Notifies the brightnessSetting to persist the supplied brightness value.
      */
     public void setBrightness(float brightnessValue) {
+        float minBrightness;
         float maxBrightness;
         synchronized (mLock) {
+            minBrightness = mCurrentMinBrightness;
             maxBrightness = mCurrentMaxBrightness;
         }
-        setBrightnessInternal(brightnessValue, maxBrightness);
+        setBrightnessInternal(brightnessValue, minBrightness, maxBrightness);
     }
 
     /**
@@ -455,17 +458,7 @@ public final class DisplayBrightnessController {
             notifyCurrentScreenBrightness();
         }
         if (rawBrightnessChanged) {
-            setBrightnessInternal(brightnessValue, maxBrightness);
-        }
-    }
-
-    /**
-     * Sets the current screen brightness constaints
-     */
-    public void updateScreenBrightnessConstraints(float minBrightness, float maxBrightness) {
-        synchronized (mLock) {
-            mCurrentMaxBrightness = maxBrightness;
-            mCurrentMinBrightness = minBrightness;
+            setBrightnessInternal(brightnessValue, minBrightness, maxBrightness);
         }
     }
 

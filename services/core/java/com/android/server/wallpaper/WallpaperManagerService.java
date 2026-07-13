@@ -210,8 +210,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         }
     }
 
-    private boolean mCurrentUserIsUnlocked;
-
     private final Object mLock = new Object();
     /** Tracks wallpaper being migrated from system+lock to lock when setting static wp. */
     WallpaperDestinationChangeHandler mPendingMigrationViaStatic;
@@ -1814,7 +1812,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     @Override
     public void onUnlockUser(final int userId) {
         synchronized (mLock) {
-            mCurrentUserIsUnlocked = true;
             if (mCurrentUserId == userId) {
                 if (mHomeWallpaperWaitingForUnlock) {
                     final WallpaperData systemWallpaper =
@@ -1867,6 +1864,13 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         }
     }
 
+    private boolean isNeutralSpaceEnabled() {
+        return android.multiuser.Flags.neutralSpace()
+                && mContext.getResources()
+                        .getBoolean(R.bool.config_useSystemUserVisualAppearanceUntilUnlocked)
+                && UserManager.isHeadlessSystemUserMode();
+    }
+
     void switchUser(int userId, IRemoteCallback reply) {
         TimingsTraceAndSlog t = new TimingsTraceAndSlog(TAG);
         t.traceBegin("Wallpaper_switch-user-" + userId);
@@ -1877,9 +1881,9 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 if (mCurrentUserId == userId) {
                     return;
                 }
+                final int priorUserId = mCurrentUserId;
                 KeyguardManager km = mContext.getSystemService(KeyguardManager.class);
                 boolean isDeviceSecure = km != null && km.isDeviceSecure(userId);
-                mCurrentUserIsUnlocked = !isDeviceSecure;
                 mCurrentUserId = userId;
                 systemWallpaper = getWallpaperSafeLocked(userId, FLAG_SYSTEM);
                 lockWallpaper =
@@ -1894,13 +1898,28 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 }
                 IRemoteCallback systemReply = wrapReplyToNotifyWallpaperChanged(systemWallpaper,
                         reply);
-                detachWallpaperLocked(mLastLockWallpaper);
-                detachWallpaperLocked(mLastWallpaper);
-                if (lockWallpaper == systemWallpaper) {
-                    switchWallpaper(systemWallpaper, systemReply);
+                final boolean delayApplyingWallpaperUntilUnlocked =
+                        isNeutralSpaceEnabled()
+                            && priorUserId == UserHandle.USER_SYSTEM
+                            && userId != UserHandle.USER_SYSTEM
+                            && isDeviceSecure;
+                if(delayApplyingWallpaperUntilUnlocked) {
+                    if (lockWallpaper == systemWallpaper) {
+                        switchWallpaperDelayedLocked(systemWallpaper, systemReply);
+                    } else {
+                        switchWallpaperDelayedLocked(lockWallpaper, systemReply);
+                        switchWallpaperDelayedLocked(systemWallpaper, null);
+                    }
                 } else {
-                    switchWallpaper(isDeviceSecure ? lockWallpaper : systemWallpaper, systemReply);
-                    switchWallpaper(isDeviceSecure ? systemWallpaper : lockWallpaper, null);
+                    detachWallpaperLocked(mLastLockWallpaper);
+                    detachWallpaperLocked(mLastWallpaper);
+                    if (lockWallpaper == systemWallpaper) {
+                        switchWallpaper(systemWallpaper, systemReply);
+                    } else {
+                        switchWallpaper(
+                                isDeviceSecure ? lockWallpaper : systemWallpaper, systemReply);
+                        switchWallpaper(isDeviceSecure ? systemWallpaper : lockWallpaper, null);
+                    }
                 }
                 mInitialUserSwitch = false;
             }
@@ -1913,16 +1932,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         synchronized (mLock) {
             if ((wallpaper.mWhich & FLAG_SYSTEM) != 0) mHomeWallpaperWaitingForUnlock = false;
             if ((wallpaper.mWhich & FLAG_LOCK) != 0) mLockWallpaperWaitingForUnlock = false;
-
-            final boolean delayApplyingWallpaperUntilUnlocked =
-                    android.app.Flags.useDefaultWallpaperUntilUnlocked()
-                            && !mCurrentUserIsUnlocked
-                            && mContext.getResources()
-                                    .getBoolean(R.bool.config_useDefaultWallpaperUntilUnlocked);
-            if (delayApplyingWallpaperUntilUnlocked) {
-                onSwitchWallpaperDelayedLocked(wallpaper, reply);
-                return;
-            }
 
             final WallpaperDescription description = wallpaper.getDescription();
             if (!bindWallpaperDescriptionLocked(description, true, false, wallpaper, reply)) {
@@ -1981,16 +1990,31 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     }
 
     /** Delay applying the wallpaper until the user is unlocked. */
-    private void onSwitchWallpaperDelayedLocked(WallpaperData wallpaper, IRemoteCallback reply) {
-        Slogf.i(
-                TAG,
-                "Wallpaper loading intentionally delayed for user %d; using fallback until"
-                    + " unlocked",
-                wallpaper.userId);
-        final WallpaperData fallback = new WallpaperData(wallpaper.userId, wallpaper.mWhich);
-        fallback.mBindSource = BindSource.SWITCH_WALLPAPER_DELAYED;
+    private void switchWallpaperDelayedLocked(WallpaperData wallpaper, IRemoteCallback reply) {
+        if (mLastWallpaper != null) {
+            Slogf.i(
+                    TAG,
+                    "Wallpaper loading intentionally delayed for user %d; using previous"
+                        + " wallpaper until unlocked",
+                    wallpaper.userId);
+            if (reply != null) {
+                try {
+                    reply.sendResult(null);
+                } catch (RemoteException e) {
+                    Slog.w(TAG, "Failed to notify callback after delayed wallpaper switch", e);
+                }
+            }
+        } else {
+            Slogf.i(
+                    TAG,
+                    "Wallpaper loading intentionally delayed for user %d; using fallback until"
+                        + " unlocked",
+                    wallpaper.userId);
+            final WallpaperData fallback = new WallpaperData(wallpaper.userId, wallpaper.mWhich);
+            fallback.mBindSource = BindSource.SWITCH_WALLPAPER_DELAYED;
+            bindWallpaperComponentLocked(mImageWallpaper, true, false, fallback, reply);
+        }
 
-        bindWallpaperComponentLocked(mImageWallpaper, true, false, fallback, reply);
         if ((wallpaper.mWhich & FLAG_SYSTEM) != 0) mHomeWallpaperWaitingForUnlock = true;
         if ((wallpaper.mWhich & FLAG_LOCK) != 0) mLockWallpaperWaitingForUnlock = true;
     }
@@ -2332,7 +2356,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 // user switch)
                 return null;
             }
-            if (android.app.Flags.useDefaultWallpaperUntilUnlocked()) {
+            if (isNeutralSpaceEnabled()) {
                 if ((which == FLAG_SYSTEM && mHomeWallpaperWaitingForUnlock)
                         || (which == FLAG_LOCK && mLockWallpaperWaitingForUnlock)) {
                     Slogf.i(TAG, "Wallpaper for user %d is waiting for unlock", wallpaperUserId);
@@ -4312,7 +4336,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
 
         pw.print("mDefaultWallpaperComponent="); pw.println(mDefaultWallpaperComponent);
         pw.print("mImageWallpaper="); pw.println(mImageWallpaper);
-        pw.print("mCurrentUserIsUnlocked="); pw.println(mCurrentUserIsUnlocked);
 
         synchronized (mLock) {
             pw.println("System wallpaper state:");

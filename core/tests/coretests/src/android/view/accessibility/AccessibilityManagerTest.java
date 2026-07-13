@@ -66,11 +66,13 @@ import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutT
 import com.android.internal.util.IntPair;
 import com.android.server.accessibility.test.MessageCapturingHandler;
 
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -233,6 +235,73 @@ public class AccessibilityManagerTest {
                 assertEquals("Accessibility off. Did you forget to check that?", ise.getMessage());
             }
         });
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_BATCH_ACCESSIBILITY_EVENTS)
+    public void testSendAccessibilityEvent_Legacy() throws Exception {
+        AccessibilityEvent sentEvent = new AccessibilityEvent();
+        sentEvent.setEventType(AccessibilityEvent.TYPE_VIEW_CLICKED);
+
+        AccessibilityManager manager = createManager(WITH_A11Y_ENABLED);
+        mInstrumentation.runOnMainSync(() -> {
+            manager.sendAccessibilityEvent(sentEvent);
+        });
+
+        verify(mMockService).sendAccessibilityEvent(eq(sentEvent), eq(UserHandle.USER_CURRENT));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATCH_ACCESSIBILITY_EVENTS)
+    public void testSendAccessibilityEvent_Batched() throws Exception {
+        AccessibilityEvent event1 = new AccessibilityEvent();
+        event1.setEventType(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        AccessibilityEvent event2 = new AccessibilityEvent();
+        event2.setEventType(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+
+        AccessibilityManager manager = createManager(WITH_A11Y_ENABLED);
+        mInstrumentation.runOnMainSync(() -> {
+            manager.sendAccessibilityEvent(event1);
+            manager.sendAccessibilityEvent(event2);
+            manager.flushBatchedEvents();
+        });
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<ParceledListSlice<AccessibilityEvent>> captor =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(mMockService).sendAccessibilityEvents(
+                captor.capture(), eq(UserHandle.USER_CURRENT));
+        List<AccessibilityEvent> sentEvents = captor.getValue().getList();
+        assertThat(sentEvents).hasSize(2);
+        assertThat(sentEvents.get(0).getEventType()).isEqualTo(event1.getEventType());
+        assertThat(sentEvents.get(1).getEventType()).isEqualTo(event2.getEventType());
+        assertThat(sentEvents.get(0)).isNotSameInstanceAs(event1);
+        assertThat(sentEvents.get(1)).isNotSameInstanceAs(event2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATCH_ACCESSIBILITY_EVENTS)
+    public void testSendAccessibilityEvent_Batched_copiesEvents() throws Exception {
+        AccessibilityEvent event = new AccessibilityEvent();
+        event.setEventType(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        event.setContentDescription("Original");
+
+        AccessibilityManager manager = createManager(WITH_A11Y_ENABLED);
+        mInstrumentation.runOnMainSync(() -> {
+            manager.sendAccessibilityEvent(event);
+            // Modify the event immediately after sending
+            event.setContentDescription("Modified");
+            manager.flushBatchedEvents();
+        });
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<ParceledListSlice<AccessibilityEvent>> captor =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(mMockService).sendAccessibilityEvents(
+                captor.capture(), eq(UserHandle.USER_CURRENT));
+        List<AccessibilityEvent> sentEvents = captor.getValue().getList();
+        assertThat(sentEvents).hasSize(1);
+        assertThat(sentEvents.get(0).getContentDescription().toString()).isEqualTo("Original");
     }
 
     @Test
@@ -407,7 +476,7 @@ public class AccessibilityManagerTest {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FILTER_ACCESSIBILITY_EVENTS)
+    @EnableFlags(Flags.FLAG_FILTER_ACCESSIBILITY_EVENTS)
     public void testIsEventTypeRelevant_FlagEnabled() throws Exception {
         AccessibilityManager manager = createManager(WITH_A11Y_ENABLED);
         // Default relevant event types is TYPES_ALL_MASK
@@ -423,7 +492,7 @@ public class AccessibilityManagerTest {
     }
 
     @Test
-    @DisableFlags(android.view.accessibility.Flags.FLAG_FILTER_ACCESSIBILITY_EVENTS)
+    @DisableFlags(Flags.FLAG_FILTER_ACCESSIBILITY_EVENTS)
     public void testIsEventTypeRelevant_FlagDisabled() throws Exception {
         AccessibilityManager manager = createManager(WITH_A11Y_ENABLED);
         // Default relevant event types is TYPES_ALL_MASK

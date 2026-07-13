@@ -33,25 +33,29 @@
     {
       "name": "WMShellFlickerTestsSplitScreen-EnterSplitScreenByDragFromAllAppsTest",
       "keywords": [
-        "device"
+        "device",
+        "desktop"
       ]
     },
     {
       "name": "WMShellFlickerTestsSplitScreen-EnterSplitScreenByDragFromNotificationTest",
       "keywords": [
-        "device"
+        "device",
+        "desktop"
       ]
     },
     {
       "name": "WMShellFlickerTestsSplitScreen-EnterSplitScreenByDragFromShortcutTest",
       "keywords": [
-        "device"
+        "device",
+        "desktop"
       ]
     },
     {
       "name": "WMShellFlickerTestsSplitScreen-EnterSplitScreenByDragFromTaskbarTest",
       "keywords": [
-        "device"
+        "device",
+        "desktop"
       ]
     },
     {

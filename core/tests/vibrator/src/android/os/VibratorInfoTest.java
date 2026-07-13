@@ -23,6 +23,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.hardware.vibrator.IVibrator;
@@ -339,6 +340,36 @@ public class VibratorInfoTest {
         // Test getting output acceleration using linear interpolation
         assertThat(frequencyProfile.getOutputAccelerationGs(/*frequencyHz=*/166f)).isEqualTo(
                 2.72f);
+    }
+
+    @Test
+    public void testFrequencyProfile_parcelInvalid_throwsBadParcelableException() {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeFloat(150f); // resonantFrequencyHz
+        parcel.writeFloatArray(new float[]{100f, 100f}); // frequencies with duplicates
+        parcel.writeFloatArray(new float[]{1f, 2f});
+        parcel.setDataPosition(0);
+
+        assertThrows(BadParcelableException.class,
+                () -> VibratorInfo.FrequencyProfile.CREATOR.createFromParcel(parcel));
+
+        Parcel mismatchedParcel = Parcel.obtain();
+        mismatchedParcel.writeFloat(150f);
+        mismatchedParcel.writeFloatArray(new float[]{100f});
+        mismatchedParcel.writeFloatArray(null);
+        mismatchedParcel.setDataPosition(0);
+
+        assertThrows(BadParcelableException.class,
+                () -> VibratorInfo.FrequencyProfile.CREATOR.createFromParcel(mismatchedParcel));
+    }
+
+    @Test
+    public void testParcelingEmptyVibratorInfo() {
+        Parcel parcel = Parcel.obtain();
+        VibratorInfo.EMPTY_VIBRATOR_INFO.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        VibratorInfo restored = VibratorInfo.CREATOR.createFromParcel(parcel);
+        assertEquals(VibratorInfo.EMPTY_VIBRATOR_INFO, restored);
     }
 
     @Test

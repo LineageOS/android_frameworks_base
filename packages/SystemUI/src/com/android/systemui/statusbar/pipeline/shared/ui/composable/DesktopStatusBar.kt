@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -686,6 +687,8 @@ private fun Modifier.statusBarHover(
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
+                    if (event.changes.any { it.type != PointerType.Mouse }) continue
+
                     val localPosition = event.changes.firstOrNull()?.position
                     val windowPosition =
                         localPosition?.let { loc -> getCoordinates()?.localToWindow(loc) }
@@ -733,6 +736,8 @@ private fun Modifier.statusBarHover(
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
+                    if (event.changes.any { it.type != PointerType.Mouse }) continue
+
                     when (event.type) {
                         PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true, 0f, 0f)
                         PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false, 0f, 0f)
