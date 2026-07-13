@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
+import com.android.systemui.Flags.FLAG_UMO_HEADS_UP
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
@@ -29,10 +30,17 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
 import com.android.systemui.notifications.ui.YSpace
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
+import com.android.systemui.res.R
+import com.android.systemui.scene.changeSceneTransition
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
+import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
+import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
 import com.android.systemui.testKosmos
@@ -251,13 +259,92 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
-    fun shouldShowEmptyShade_trueWhenNoNotifsAndDefaultMedia() =
-        kosmos.runTest {
-            // WHEN has no notifs
-            activeNotificationListRepository.setActiveNotifs(count = 0)
-            runCurrent()
+    fun shouldShowEmptyShade_trueWhenNoNotifsAndDefaultMedia() = kosmos.runTest {
+        // WHEN has no notifs
+        activeNotificationListRepository.setActiveNotifs(count = 0)
+        runCurrent()
 
-            // THEN empty shade is visible (default isMediaShownInShade = false)
-            assertThat(underTest.shouldShowEmptyShade()).isTrue()
-        }
+        // THEN empty shade is visible (default isMediaShownInShade = false)
+        assertThat(underTest.shouldShowEmptyShade()).isTrue()
+    }
+
+    @Test
+    fun setShadeMediaBounds_updatesState() = kosmos.runTest {
+        var bounds: YSpace? = null
+        val disposable = kosmos.notificationScrollViewModel.shadeMediaBounds.observe { bounds = it }
+
+        shadeViewModel.setShadeMediaBounds(YSpace(10f, 20f))
+        assertThat(bounds).isEqualTo(YSpace(10f, 20f))
+
+        shadeViewModel.resetShadeMediaBounds()
+        assertThat(bounds).isEqualTo(YSpace.Zero)
+
+        disposable.dispose()
+    }
+
+    @Test
+    @EnableFlags(FLAG_UMO_HEADS_UP)
+    fun setStackScrollTop_goingToShadeWithMediaHun_isClamped() = kosmos.runTest {
+        shadeViewModel.activateIn(this.testScope)
+
+        // Setup Media HUN
+        val session = kosmos.fakeMediaSessionModel
+        val umoAlert = AlertingMediaEntryImpl(session.key)
+        val mediaRow = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+        kosmos.headsUpNotificationRepository.setNotifications(mediaRow)
+
+        // Setup Transition Gone -> Shade
+        kosmos.fakeSceneDataSource.transitionState =
+            changeSceneTransition(fromScene = Scenes.Gone, toScene = Scenes.Shade)
+
+        // Setup Bounds
+        shadeViewModel.setShadeMediaBounds(YSpace(top = 50f, bottom = 250f))
+        runCurrent()
+
+        // Verify condition
+        assertThat(shadeViewModel.isMediaGoingToShade).isTrue()
+
+        // Act
+        shadeViewModel.setStackScrollTop(100f)
+        runCurrent()
+
+        // Assert
+        val stackTopPadding =
+            mContext.resources
+                .getDimensionPixelSize(R.dimen.notification_side_paddings_single)
+                .toFloat()
+        val expectedClampedValue = 250f + stackTopPadding
+        assertThat(kosmos.notificationScrollViewModel.stackScrollTop.value)
+            .isEqualTo(expectedClampedValue)
+    }
+
+    @Test
+    @EnableFlags(FLAG_UMO_HEADS_UP)
+    fun setStackScrollTop_notGoingToShade_isNotClamped() = kosmos.runTest {
+        shadeViewModel.activateIn(this.testScope)
+
+        // Setup Media HUN
+        val session = kosmos.fakeMediaSessionModel
+        val umoAlert = AlertingMediaEntryImpl(session.key)
+        val mediaRow = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+        kosmos.headsUpNotificationRepository.setNotifications(mediaRow)
+
+        // Setup Transition Lockscreen -> Shade (NOT Gone -> Shade)
+        kosmos.fakeSceneDataSource.transitionState =
+            changeSceneTransition(fromScene = Scenes.Lockscreen, toScene = Scenes.Shade)
+
+        // Setup Bounds
+        shadeViewModel.setShadeMediaBounds(YSpace(top = 50f, bottom = 250f))
+        runCurrent()
+
+        // Verify condition
+        assertThat(shadeViewModel.isMediaGoingToShade).isFalse()
+
+        // Act
+        shadeViewModel.setStackScrollTop(100f)
+        runCurrent()
+
+        // Assert
+        assertThat(kosmos.notificationScrollViewModel.stackScrollTop.value).isEqualTo(100f)
+    }
 }
