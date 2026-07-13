@@ -42,7 +42,6 @@ import com.android.cts.input.BlockingQueueEventVerifier
 import com.android.cts.input.EvdevInputEventCodes
 import com.android.cts.input.EvdevInputEventCodes.Companion.BTN_LEFT
 import com.android.cts.input.InputDeviceAssociationByDescriptor
-import com.android.cts.input.UinputAbsoluteMouse
 import com.android.cts.input.UinputDeviceRule
 import com.android.cts.input.UinputKeyboard
 import com.android.cts.input.VirtualDisplayActivityScenario
@@ -206,9 +205,9 @@ class DragDropTest {
         val initialMetaState = KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_ON
         val moveMetaState = KeyEvent.META_ALT_LEFT_ON or KeyEvent.META_ALT_ON
 
-        val keyboard = uinputRule.createDevice { UinputKeyboard(instrumentation) }
+        val keyboard = uinputRule.createKeyboard(instrumentation)
         val display = displayManager.getDisplay(virtualDisplayActivity.displayId)
-        val mouse = uinputRule.createDevice { UinputAbsoluteMouse(instrumentation, display) }
+        val mouse = uinputRule.createAbsoluteMouse(instrumentation, display)
         uinputRule.register(displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId))
 
         val draggableView = activity.findViewById<View>(R.id.draggable_view)
@@ -350,9 +349,9 @@ class DragDropTest {
         val initialMetaState = KeyEvent.META_SHIFT_LEFT_ON or KeyEvent.META_SHIFT_ON
         val moveMetaState = KeyEvent.META_ALT_LEFT_ON or KeyEvent.META_ALT_ON
 
-        val keyboard = uinputRule.createDevice { UinputKeyboard(instrumentation) }
+        val keyboard = uinputRule.createKeyboard(instrumentation)
         val display = displayManager.getDisplay(virtualDisplayActivity.displayId)
-        val mouse = uinputRule.createDevice { UinputAbsoluteMouse(instrumentation, display) }
+        val mouse = uinputRule.createAbsoluteMouse(instrumentation, display)
         uinputRule.register(displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId))
 
         val draggableView = activity.findViewById<View>(R.id.draggable_view)
