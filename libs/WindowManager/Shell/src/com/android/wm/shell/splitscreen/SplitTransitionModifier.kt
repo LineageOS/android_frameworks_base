@@ -208,7 +208,9 @@ class SplitTransitionModifier {
         rootTaskLeash: SurfaceControl,
         rootBounds: Rect,
     ): TransitionInfo.Change {
-        val change = TransitionInfo.Change(rootTaskInfo.token, rootTaskLeash)
+        val leashCopy = SurfaceControl(rootTaskLeash,
+            "SplitTransitionModifier#getChangeForSplitRoot")
+        val change = TransitionInfo.Change(rootTaskInfo.token, leashCopy)
         change.taskInfo = rootTaskInfo
         change.mode = transitMode
         change.setStartAbsBounds(rootBounds)
@@ -226,7 +228,9 @@ class SplitTransitionModifier {
         transitMode: Int,
         parentToken: WindowContainerToken,
     ): TransitionInfo.Change {
-        val change = TransitionInfo.Change(stage.mRootTaskInfo.token, stage.mRootLeash)
+        val leashCopy = SurfaceControl(stage.mRootLeash,
+            "SplitTransitionModifier#getChangeForStageRoot")
+        val change = TransitionInfo.Change(stage.mRootTaskInfo.token, leashCopy)
         change.taskInfo = stage.mRootTaskInfo
         change.parent = parentToken
         change.mode = transitMode
