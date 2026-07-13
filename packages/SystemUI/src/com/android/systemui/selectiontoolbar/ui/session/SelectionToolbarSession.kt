@@ -149,5 +149,6 @@ class SelectionToolbarSession(
             icon = icon,
             tooltipText = tooltipText,
             priority = priority,
+            extras = extras,
         )
 }

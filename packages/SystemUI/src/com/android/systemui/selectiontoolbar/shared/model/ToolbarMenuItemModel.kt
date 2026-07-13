@@ -17,6 +17,7 @@
 package com.android.systemui.selectiontoolbar.shared.model
 
 import android.graphics.drawable.Icon
+import android.os.Bundle
 
 data class ToolbarMenuItemModel(
     val itemId: Int,
@@ -27,4 +28,5 @@ data class ToolbarMenuItemModel(
     val icon: Icon?,
     val tooltipText: CharSequence?,
     val priority: Int = 0,
+    val extras: Bundle? = null,
 )
