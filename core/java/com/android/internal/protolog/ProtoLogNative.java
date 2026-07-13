@@ -77,6 +77,12 @@ public final class ProtoLogNative {
         // NOTE: Ensure that nothing in this function call triggers a ProtoLog call otherwise we
         //       will reuse the same shared buffer causing tracing inconsistencies.
         ThreadBuffer buffer = sThreadBuffer.get();
+        boolean useSharedBuffer = !buffer.mInUse;
+        if (useSharedBuffer) {
+            buffer.mInUse = true;
+        } else {
+            buffer = new ThreadBuffer();
+        }
 
         try {
             long[] primitiveArgs = buffer.mPrimitiveArgs;
@@ -130,10 +136,13 @@ public final class ProtoLogNative {
 
             log(level, tag, message, mask, args.length, primitiveArgs, stringArgs);
         } finally {
-            // We need to clear the string args to avoid memory leaks
-            Object[] stringArgs = buffer.mStringArgs;
-            for (int i = 0; i < args.length; i++) {
-                stringArgs[i] = null;
+            if (useSharedBuffer) {
+                buffer.mInUse = false;
+                // We need to clear the string args to avoid memory leaks
+                Object[] stringArgs = buffer.mStringArgs;
+                for (int i = 0; i < args.length; i++) {
+                    stringArgs[i] = null;
+                }
             }
         }
     }
@@ -159,6 +168,12 @@ public final class ProtoLogNative {
         // NOTE: Ensure that nothing in this function call triggers a ProtoLog call otherwise we
         //       will reuse the same shared buffer causing tracing inconsistencies.
         ThreadBuffer buffer = sThreadBuffer.get();
+        boolean useSharedBuffer = !buffer.mInUse;
+        if (useSharedBuffer) {
+            buffer.mInUse = true;
+        } else {
+            buffer = new ThreadBuffer();
+        }
 
         try {
             long[] primitiveArgs = buffer.mPrimitiveArgs;
@@ -190,10 +205,13 @@ public final class ProtoLogNative {
 
             log(level, tag, messageHash, paramsMask, args.length, primitiveArgs, stringArgs);
         } finally {
-            // We need to clear the string args to avoid memory leaks
-            Object[] stringArgs = buffer.mStringArgs;
-            for (int i = 0; i < args.length; i++) {
-                stringArgs[i] = null;
+            if (useSharedBuffer) {
+                buffer.mInUse = false;
+                // We need to clear the string args to avoid memory leaks
+                Object[] stringArgs = buffer.mStringArgs;
+                for (int i = 0; i < args.length; i++) {
+                    stringArgs[i] = null;
+                }
             }
         }
     }
@@ -204,6 +222,7 @@ public final class ProtoLogNative {
     private static class ThreadBuffer {
         final long[] mPrimitiveArgs = new long[32];
         final Object[] mStringArgs = new Object[32];
+        boolean mInUse = false;
     }
 
     public static final int PERFETTO_BACKEND_IN_PROCESS = (1 << 0);
