@@ -2784,6 +2784,7 @@ public class UserControllerTest {
         setUpUser(userId, DEFAULT_USER_FLAGS);
         mUserController.startUser(userId, USER_START_MODE_BACKGROUND);
         verify(mInjector.mLockPatternUtilsMock, times(1)).unlockUserKeyIfUnsecured(userId);
+        waitForUserUnlockingToComplete();
         mUserStates.put(userId, mUserController.getStartedUserState(userId));
     }
 
@@ -2793,6 +2794,7 @@ public class UserControllerTest {
                 /* unlockListener= */ null)).isTrue();
 
         verify(mInjector.mLockPatternUtilsMock, times(1)).unlockUserKeyIfUnsecured(userId);
+        waitForUserUnlockingToComplete();
         mUserStates.put(userId, mUserController.getStartedUserState(userId));
     }
 
@@ -2908,6 +2910,13 @@ public class UserControllerTest {
             });
             lock.wait(waitTimeMs);
         }
+    }
+
+    private void waitForUserUnlockingToComplete() throws InterruptedException {
+        waitForHandlerToComplete(FgThread.getHandler(), HANDLER_WAIT_TIME_MS);
+        waitForHandlerToComplete(mInjector.mHandler, HANDLER_WAIT_TIME_MS);
+        waitForHandlerToComplete(FgThread.getHandler(), HANDLER_WAIT_TIME_MS);
+        waitForHandlerToComplete(mInjector.mHandler, HANDLER_WAIT_TIME_MS);
     }
 
     /** Specify whether to mock the device as being in regular (non-switchable) HSUM. */
