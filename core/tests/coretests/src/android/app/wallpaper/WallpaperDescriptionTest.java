@@ -110,6 +110,7 @@ public class WallpaperDescriptionTest {
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
         final float sampleSize = 0.9f;
+        final String settingsActivityOverride = ".fakeSettingsActivity";
         WallpaperDescription source =
                 new WallpaperDescription.Builder()
                         .setComponent(mTestComponent)
@@ -123,6 +124,7 @@ public class WallpaperDescriptionTest {
                         .setCropHints(cropHints)
                         .setSampleSize(sampleSize)
                         .setPreviewConfig(mTestPreviewConfig)
+                        .setSettingsActivityOverride(settingsActivityOverride)
                         .build();
 
         ByteArrayOutputStream ostream = new ByteArrayOutputStream();
@@ -185,6 +187,7 @@ public class WallpaperDescriptionTest {
                 .isEqualTo(DEFAULT_CROP_UNKNOWN);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
         assertThat(destination.getPreviewConfig()).isNull();
+        assertThat(destination.getSettingsActivityOverride()).isEqualTo(settingsActivityOverride);
     }
 
     @Test
@@ -227,6 +230,7 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getCropHints().size()).isEqualTo(0);
         assertThat(destination.getSampleSize()).isEqualTo(source.getSampleSize());
         assertThat(destination.getPreviewConfig()).isNull();
+        assertThat(destination.getSettingsActivityOverride()).isNull();
     }
 
     @Test
@@ -237,6 +241,7 @@ public class WallpaperDescriptionTest {
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
         final float sampleSize = 0.9f;
+        final String settingsActivityOverride = ".fakeSettingsActivity";
         WallpaperDescription source =
                 new WallpaperDescription.Builder()
                         .setComponent(mTestComponent)
@@ -250,6 +255,7 @@ public class WallpaperDescriptionTest {
                         .setCropHints(cropHints)
                         .setSampleSize(sampleSize)
                         .setPreviewConfig(mTestPreviewConfig)
+                        .setSettingsActivityOverride(settingsActivityOverride)
                         .build();
 
         Parcel parcel = Parcel.obtain();
@@ -297,6 +303,7 @@ public class WallpaperDescriptionTest {
         PreviewConfig previewConfig = destination.getPreviewConfig();
         assertThat(previewConfig).isNotNull();
         assertThat(previewConfig.effectsButton).isNotNull();
+        assertThat(destination.getSettingsActivityOverride()).isEqualTo(settingsActivityOverride);
     }
 
     @Test
@@ -322,6 +329,7 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getCropHints().size()).isEqualTo(0);
         assertThat(destination.getSampleSize()).isEqualTo(source.getSampleSize());
         assertThat(destination.getPreviewConfig()).isNull();
+        assertThat(destination.getSettingsActivityOverride()).isNull();
     }
 
     @Test
@@ -347,6 +355,7 @@ public class WallpaperDescriptionTest {
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
         final float sampleSize = 1.1f;
+        final String settingsActivityOverride = ".fakeSettingsActivity";
         final String destinationId = "destinationId";
         WallpaperDescription source =
                 new WallpaperDescription.Builder()
@@ -361,6 +370,7 @@ public class WallpaperDescriptionTest {
                         .setCropHints(cropHints)
                         .setSampleSize(sampleSize)
                         .setPreviewConfig(mTestPreviewConfig)
+                        .setSettingsActivityOverride(settingsActivityOverride)
                         .build();
 
         WallpaperDescription destination = source.toBuilder().setId(destinationId).build();
@@ -403,6 +413,7 @@ public class WallpaperDescriptionTest {
         PreviewConfig previewConfig = destination.getPreviewConfig();
         assertThat(previewConfig).isNotNull();
         assertThat(previewConfig.effectsButton).isNotNull();
+        assertThat(destination.getSettingsActivityOverride()).isEqualTo(settingsActivityOverride);
     }
 
     private static PersistableBundle makeDefaultContent() {
