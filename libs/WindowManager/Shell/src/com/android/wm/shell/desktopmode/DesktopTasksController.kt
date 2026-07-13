@@ -1641,11 +1641,14 @@ class DesktopTasksController(
                     // TODO(b/495354558): In the event no non-emptied desk is found, we may want
                     //  to return home rather than leave the empty desk active.
                     if (newActiveDeskId != null) {
-                        addDeskActivationChanges(
-                            deskId = newActiveDeskId,
-                            wct = wct,
-                            userId = userId,
-                            enterReason = EnterReason.DISPLAY_CONNECT,
+                        runOnTransitStartList.add(
+                            addDeskActivationChanges(
+                                deskId = newActiveDeskId,
+                                wct = wct,
+                                userId = userId,
+                                enterReason = EnterReason.DISPLAY_CONNECT,
+                                shouldDeactivateCurrentDesk = false,
+                            )
                         )
                         val runOnTransitStart =
                             performDesktopExitCleanUp(
@@ -6401,6 +6404,7 @@ class DesktopTasksController(
         displayId: Int = userRepositories.getProfile(userId).getDisplayForDesk(deskId),
         enterReason: EnterReason,
         isDeskSwitch: Boolean = false,
+        shouldDeactivateCurrentDesk: Boolean = true,
     ): RunOnTransitStart {
         val repository = userRepositories.getProfile(userId)
         val newTaskIdInFront = newTask?.taskId
@@ -6472,14 +6476,16 @@ class DesktopTasksController(
             }
         val deactivatingDesk = repository.getActiveDeskId(displayId)?.takeIf { it != deskId }
         val deactivationRunnable =
-            addDeskDeactivationChanges(
-                wct = wct,
-                deskId = deactivatingDesk,
-                userId = userId,
-                displayId = displayId,
-                switchingUser = switchingUser,
-                ExitReason.RETURN_HOME_OR_OVERVIEW,
-            )
+            if (shouldDeactivateCurrentDesk) {
+                addDeskDeactivationChanges(
+                    wct = wct,
+                    deskId = deactivatingDesk,
+                    userId = userId,
+                    displayId = displayId,
+                    switchingUser = switchingUser,
+                    ExitReason.RETURN_HOME_OR_OVERVIEW,
+                )
+            } else null
         return RunOnTransitStart { transition ->
             val activateDeskTransition =
                 if (newTaskIdInFront != null) {
