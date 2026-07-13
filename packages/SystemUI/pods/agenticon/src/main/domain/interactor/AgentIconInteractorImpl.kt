@@ -16,8 +16,10 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
@@ -54,8 +56,34 @@ constructor(
     @Background private val backgroundScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @AgentIconLog logBuffer: LogBuffer,
-) : AgentIconInteractor {
+) : AgentIconInteractor, CoreStartable {
     private val logger = Logger(logBuffer, tag = "Interactor")
+
+    override fun start() {
+        if (!StatusBarAgentIcon.isEnabled) {
+            return
+        }
+        backgroundScope.launch {
+            snapshotFlow { isAgentIconSettingEnabled }.collect { isEnabled ->
+                onAgentIconSettingChanged(isEnabled)
+            }
+        }
+    }
+
+    private fun onAgentIconSettingChanged(isEnabled: Boolean) {
+        if (isEnabled) {
+            if (defaultState == null) {
+                logger.i({"Agent Icon setting enabled but defaultState is null; " +
+                        "returning early."}) {}
+                return
+            }
+            logger.i({ "Agent Icon setting enabled; restoring default state." }) {}
+            transitionToDefaultStateIcon()
+        } else {
+            logger.i({ "Agent Icon setting disabled; clearing UI state." }) {}
+            clearAgentTask()
+        }
+    }
 
     private var defaultState by agentIconRepository::defaultState
 
@@ -73,6 +101,8 @@ constructor(
 
         if (!isAgentIconSettingEnabled) {
             logger.i({ "User has disabled Agent Icon setting; returning early." }) {}
+            clearAgentTask()
+            launchTransitionToScene(AgentIconStl.Scenes.Gone)
             return
         }
 
@@ -260,7 +290,7 @@ constructor(
     override fun clearAgentTask() {
         clearTaskWhisper()
 
-        if (defaultState != null) {
+        if (isAgentIconSettingEnabled && defaultState != null) {
             transitionToDefaultStateIcon()
         } else {
             iconSceneRepository.clearIcon()
