@@ -30,6 +30,7 @@ import java.util.Objects;
  * the DisplayBrightnessModeStrategies when updating the brightness.
  */
 public final class DisplayBrightnessState {
+    public static final long CUSTOM_ANIMATION_DURATION_NOT_SET = -1L;
     public static final float CUSTOM_ANIMATION_RATE_NOT_SET = -1f;
     public static final float BRIGHTNESS_NOT_SET = -1f;
 
@@ -46,6 +47,7 @@ public final class DisplayBrightnessState {
     private final boolean mShouldUpdateScreenBrightnessSetting;
 
     private final float mCustomAnimationRate;
+    private final long mCustomAnimationDurationMillis;
 
     private final BrightnessEvent mBrightnessEvent;
     private final int mBrightnessAdjustmentFlag;
@@ -64,6 +66,7 @@ public final class DisplayBrightnessState {
         mMaxBrightness = builder.getMaxBrightness();
         mMinBrightness = builder.getMinBrightness();
         mCustomAnimationRate = builder.getCustomAnimationRate();
+        mCustomAnimationDurationMillis = builder.getCustomAnimationDurationMillis();
         mShouldUpdateScreenBrightnessSetting = builder.shouldUpdateScreenBrightnessSetting();
         mBrightnessEvent = builder.getBrightnessEvent();
         mBrightnessAdjustmentFlag = builder.getBrightnessAdjustmentFlag();
@@ -136,6 +139,13 @@ public final class DisplayBrightnessState {
     }
 
     /**
+     * @return custom animation duration in milliseconds
+     */
+    public long getCustomAnimationDurationMillis() {
+        return mCustomAnimationDurationMillis;
+    }
+
+    /**
      * @return {@code true} if the screen brightness setting should be updated
      */
     public boolean shouldUpdateScreenBrightnessSetting() {
@@ -186,6 +196,8 @@ public final class DisplayBrightnessState {
         stringBuilder.append("\n    maxBrightness:").append(mMaxBrightness);
         stringBuilder.append("\n    minBrightness:").append(mMinBrightness);
         stringBuilder.append("\n    customAnimationRate:").append(mCustomAnimationRate);
+        stringBuilder.append("\n    customAnimationDurationMillis:")
+                .append(mCustomAnimationDurationMillis);
         stringBuilder.append("\n    shouldUpdateScreenBrightnessSetting:")
                 .append(mShouldUpdateScreenBrightnessSetting);
         stringBuilder.append("\n    mBrightnessEvent:")
@@ -222,6 +234,7 @@ public final class DisplayBrightnessState {
                 && mMaxBrightness == otherState.getMaxBrightness()
                 && mMinBrightness == otherState.getMinBrightness()
                 && mCustomAnimationRate == otherState.getCustomAnimationRate()
+                && mCustomAnimationDurationMillis == otherState.getCustomAnimationDurationMillis()
                 && mShouldUpdateScreenBrightnessSetting
                     == otherState.shouldUpdateScreenBrightnessSetting()
                 && Objects.equals(mBrightnessEvent, otherState.getBrightnessEvent())
@@ -234,7 +247,7 @@ public final class DisplayBrightnessState {
     public int hashCode() {
         return Objects.hash(mBrightness, mHdrBrightness, mBrightnessReason,
                 mShouldUseAutoBrightness, mIsSlowChange, mMaxBrightness, mMinBrightness,
-                mCustomAnimationRate,
+                mCustomAnimationRate, mCustomAnimationDurationMillis,
                 mShouldUpdateScreenBrightnessSetting, mBrightnessEvent, mBrightnessAdjustmentFlag,
                 mIsUserInitiatedChange, mBrightnessMaxReason);
     }
@@ -259,6 +272,7 @@ public final class DisplayBrightnessState {
         private float mMaxBrightness = PowerManager.BRIGHTNESS_MAX;
         private float mMinBrightness;
         private float mCustomAnimationRate = CUSTOM_ANIMATION_RATE_NOT_SET;
+        private long mCustomAnimationDurationMillis = CUSTOM_ANIMATION_DURATION_NOT_SET;
         private boolean mShouldUpdateScreenBrightnessSetting;
         private BrightnessEvent mBrightnessEvent;
         private int mBrightnessAdjustmentFlag = 0;
@@ -283,6 +297,7 @@ public final class DisplayBrightnessState {
             builder.setMaxBrightness(state.getMaxBrightness());
             builder.setMinBrightness(state.getMinBrightness());
             builder.setCustomAnimationRate(state.getCustomAnimationRate());
+            builder.setCustomAnimationDurationMillis(state.getCustomAnimationDurationMillis());
             builder.setShouldUpdateScreenBrightnessSetting(
                     state.shouldUpdateScreenBrightnessSetting());
             builder.setBrightnessEvent(state.getBrightnessEvent());
@@ -450,6 +465,21 @@ public final class DisplayBrightnessState {
          */
         public float getCustomAnimationRate() {
             return mCustomAnimationRate;
+        }
+
+        /**
+         * See {@link DisplayBrightnessState#getCustomAnimationDurationMillis()}.
+         */
+        public Builder setCustomAnimationDurationMillis(long durationMillis) {
+            this.mCustomAnimationDurationMillis = durationMillis;
+            return this;
+        }
+
+        /**
+         * See {@link DisplayBrightnessState#getCustomAnimationDurationMillis()}.
+         */
+        public long getCustomAnimationDurationMillis() {
+            return mCustomAnimationDurationMillis;
         }
 
         /**

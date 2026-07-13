@@ -71,8 +71,6 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.testing.TestableContext;
@@ -205,9 +203,6 @@ public final class DisplayPowerControllerTest {
                     .spyStatic(SystemProperties.class)
                     .spyStatic(BatteryStatsService.class)
                     .build();
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule
     public final SetFlagsRule setFlagsRule = new SetFlagsRule();
@@ -2819,6 +2814,142 @@ public final class DisplayPowerControllerTest {
         return new DisplayPowerControllerHolder(dpc, display, displayPowerState, brightnessSetting,
                 animator, automaticBrightnessController, wakelockController, hbmController,
                 clamperController, hbmMetadata, brightnessMappingStrategy, injector, config);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
+    public void testRampRateForCustomDuration_useRampAnimatorToCalculateRate() {
+        long transitionDuration = 5000L;
+        float startBrightness = 0.2f;
+        float targetBrightness = 0.8f;
+        float calculatedRampRate = 0.15f;
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.animator.calculateAnimationRate(eq(targetBrightness), eq(targetBrightness),
+                eq(transitionDuration))).thenReturn(calculatedRampRate);
+        when(mHolder.displayPowerState.getColorFadeLevel()).thenReturn(1.0f);
+        when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(startBrightness);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenAnswer(
+                        invocation -> DisplayBrightnessState.Builder.from(mDisplayBrightnessState)
+                                .setIsSlowChange(invocation.getArgument(3))
+                                .setBrightness(targetBrightness)
+                                .setCustomAnimationDurationMillis(transitionDuration)
+                                .build());
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1); // Run updatePowerState
+        verify(mHolder.animator, atLeastOnce()).animateTo(eq(targetBrightness),
+                eq(targetBrightness), eq(calculatedRampRate), anyBoolean(), anyFloat());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
+    public void testRampRateForCustomDurationAndRate_durationRateFaster() {
+        float transitionRate = 0.1f;
+        long transitionDuration = 5000L;
+        float startBrightness = 0.2f;
+        float targetBrightness = 0.8f;
+        float calculatedRampRate = 0.15f; // faster than transitionRate
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.animator.calculateAnimationRate(eq(targetBrightness), eq(targetBrightness),
+                eq(transitionDuration))).thenReturn(calculatedRampRate);
+        when(mHolder.displayPowerState.getColorFadeLevel()).thenReturn(1.0f);
+        when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(startBrightness);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenAnswer(
+                        invocation -> DisplayBrightnessState.Builder.from(mDisplayBrightnessState)
+                                .setIsSlowChange(invocation.getArgument(3))
+                                .setBrightness(targetBrightness)
+                                .setCustomAnimationRate(transitionRate)
+                                .setCustomAnimationDurationMillis(transitionDuration)
+                                .build());
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1); // Run updatePowerState
+        verify(mHolder.animator, atLeastOnce()).animateTo(eq(targetBrightness),
+                eq(targetBrightness), eq(calculatedRampRate), anyBoolean(), anyFloat());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
+    public void testRampRateForCustomDurationAndRate_customRateFaster() {
+        float transitionRate = 0.1f;
+        long transitionDuration = 5000L;
+        float startBrightness = 0.2f;
+        float targetBrightness = 0.8f;
+        float calculatedRampRate = 0.05f; // slower than transitionRate
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.animator.calculateAnimationRate(eq(targetBrightness), eq(targetBrightness),
+                eq(transitionDuration))).thenReturn(calculatedRampRate);
+        when(mHolder.displayPowerState.getColorFadeLevel()).thenReturn(1.0f);
+        when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(startBrightness);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenAnswer(
+                        invocation -> DisplayBrightnessState.Builder.from(mDisplayBrightnessState)
+                                .setIsSlowChange(invocation.getArgument(3))
+                                .setBrightness(targetBrightness)
+                                .setCustomAnimationRate(transitionRate)
+                                .setCustomAnimationDurationMillis(transitionDuration)
+                                .build());
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1); // Run updatePowerState
+        verify(mHolder.animator, atLeastOnce()).animateTo(eq(targetBrightness),
+                eq(targetBrightness), eq(transitionRate), anyBoolean(), anyFloat());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
+    public void testRampRateForCustomDuration_durationZeroIsIgnored() {
+        float transitionRate = 0.1f;
+        long transitionDuration = 0L;
+        float startBrightness = 0.2f;
+        float targetBrightness = 0.8f;
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getColorFadeLevel()).thenReturn(1.0f);
+        when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(startBrightness);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenAnswer(
+                        invocation -> DisplayBrightnessState.Builder.from(mDisplayBrightnessState)
+                                .setIsSlowChange(invocation.getArgument(3))
+                                .setBrightness(targetBrightness)
+                                .setCustomAnimationRate(transitionRate)
+                                .setCustomAnimationDurationMillis(transitionDuration)
+                                .build());
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1); // Run updatePowerState
+        verify(mHolder.animator, never()).calculateAnimationRate(eq(targetBrightness),
+                eq(targetBrightness), eq(transitionDuration));
+        verify(mHolder.animator, atLeastOnce()).animateTo(eq(targetBrightness),
+                eq(targetBrightness), eq(transitionRate), anyBoolean(), anyFloat());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
+    public void testRampRateForCustomDuration_unsetValueIsIgnored() {
+        float transitionRate = 0.1f;
+        float startBrightness = 0.2f;
+        float targetBrightness = 0.8f;
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getColorFadeLevel()).thenReturn(1.0f);
+        when(mHolder.displayPowerState.getScreenBrightness()).thenReturn(startBrightness);
+        when(mHolder.clamperController.clamp(any(), any(), anyFloat(), anyBoolean(), anyInt()))
+                .thenAnswer(
+                        invocation -> DisplayBrightnessState.Builder.from(mDisplayBrightnessState)
+                                .setIsSlowChange(invocation.getArgument(3))
+                                .setBrightness(targetBrightness)
+                                .setCustomAnimationRate(transitionRate)
+                                .setCustomAnimationDurationMillis(
+                                        DisplayBrightnessState.CUSTOM_ANIMATION_DURATION_NOT_SET)
+                                .build());
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1); // Run updatePowerState
+        verify(mHolder.animator, never()).calculateAnimationRate(eq(targetBrightness),
+                eq(targetBrightness), anyLong());
+        verify(mHolder.animator, atLeastOnce()).animateTo(eq(targetBrightness),
+                eq(targetBrightness), eq(transitionRate), anyBoolean(), anyFloat());
     }
 
     /**
