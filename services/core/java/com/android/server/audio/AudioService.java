@@ -13162,34 +13162,6 @@ public class AudioService extends IAudioService.Stub
                 .set(MediaMetrics.Property.EVENT, "abandonAudioFocus");
         mmi.record();
 
-        //delay abandon focus requests from Telecom if an audio mode reset from Telecom
-        // is still being processed
-        synchronized (mAudioModeResetLock) {
-            final long start = java.lang.System.currentTimeMillis();
-            long elapsed = 0;
-            while (mAudioModeResetCount > 0) {
-                if (DEBUG_MODE) {
-                    Slog.i(TAG, "Abandon focus from Telecom, waiting for mode change");
-                }
-                try {
-                    mAudioModeResetLock.wait(
-                            AUDIO_MODE_RESET_TIMEOUT_MS - elapsed);
-                } catch (InterruptedException e) {
-                    Slog.w(TAG, "Interrupted while waiting for audio mode reset");
-                }
-                elapsed = java.lang.System.currentTimeMillis() - start;
-                if (elapsed >= AUDIO_MODE_RESET_TIMEOUT_MS) {
-                    Slog.e(TAG, "Timeout waiting for audio mode reset");
-                    // reset count to avoid sticky out of sync state.
-                    resetAudioModeResetCount();
-                    break;
-                }
-            }
-            if (DEBUG_MODE && elapsed != 0) {
-                Slog.i(TAG, "Abandon focus from Telecom done waiting");
-            }
-        }
-
         return getMediaFocusControlForEnvironment(null)
                 .abandonAudioFocus(fd, clientId, aa, attrSource.getPackageName(), true);
     }
