@@ -3496,6 +3496,70 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testNotificationRemoved_sectionChangedBeforeDelayedRegroup() throws Exception {
+        final String originalGroupName = "originalGroup";
+        // Add 2 group notifications without a summary to trigger force grouping
+        NotificationRecord nr0 =
+                generateNotificationRecord(mTestNotificationChannel, 0, originalGroupName, false);
+        mService.addEnqueuedNotification(nr0);
+        NotificationManagerService.PostNotificationRunnable runnable =
+                mService.new PostNotificationRunnable(nr0.getKey(), nr0.getSbn().getPackageName(),
+                    nr0.getUid(), mPostNotificationTrackerFactory.newTracker(null, nr0.getKey()));
+        runnable.run();
+        waitForIdle();
+
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        NotificationRecord nr1 =
+                generateNotificationRecord(mTestNotificationChannel, 1, originalGroupName, false);
+        mService.addEnqueuedNotification(nr1);
+        runnable = mService.new PostNotificationRunnable(nr1.getKey(),
+                nr1.getSbn().getPackageName(), nr1.getUid(),
+                mPostNotificationTrackerFactory.newTracker(null, nr1.getKey()));
+        runnable.run();
+        waitForIdle();
+
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        final String fullAggregateGroupKey = nr0.getGroupKey();
+        // Check that the aggregate group summary was created
+        NotificationRecord aggregateSummary = mService.mSummaryByGroupKey.get(
+                fullAggregateGroupKey);
+        assertThat(aggregateSummary).isNotNull();
+
+        // Update the channel importance to LOW (Silent) to change section.
+        // This will post a delayed regroup, but we will cancel before it runs.
+        mTestNotificationChannel.setImportance(IMPORTANCE_LOW);
+        mService.setPreferencesHelper(mPreferencesHelper);
+        when(mPreferencesHelper.getNotificationChannel(eq(mPkg), anyInt(),
+                eq(mTestNotificationChannel.getId()), anyBoolean()))
+                .thenReturn(mTestNotificationChannel);
+
+        mBinderService.updateNotificationChannelForPackage(mPkg, mUid, mTestNotificationChannel);
+        // Do NOT move time forward. The regroup is scheduled but hasn't run.
+
+        // Cancel both children immediately.
+        // NMS will call GroupHelper.onNotificationRemoved.
+        // GroupHelper should clean up from the old section (Alerting) even though the channel
+        // is now LOW (Silent).
+        mBinderService.cancelNotificationWithTag(mPkg, mPkg, nr0.getSbn().getTag(),
+                nr0.getSbn().getId(), nr0.getSbn().getUserId());
+        mBinderService.cancelNotificationWithTag(mPkg, mPkg, nr1.getSbn().getTag(),
+                nr1.getSbn().getId(), nr1.getSbn().getUserId());
+        waitForIdle();
+
+        // Verify GroupHelper.onNotificationRemoved was called
+        verify(mGroupHelper, times(1)).onNotificationRemoved(eq(nr0), any(), eq(false));
+        verify(mGroupHelper, times(1)).onNotificationRemoved(eq(nr1), any(), eq(false));
+
+        // Make sure the summary was removed (meaning GroupHelper cleaned it up and NMS removed it)
+        assertThat(mService.getNotificationRecordCount()).isEqualTo(0);
+        assertThat(mService.mSummaryByGroupKey).isEmpty();
+    }
+
+    @Test
     public void testUngroupingAggregateSummary_missingFromAutobundledSummaries() throws Exception {
         final String aggregateGroupName = "Aggregate_Test";
         NotificationRecord summary =
