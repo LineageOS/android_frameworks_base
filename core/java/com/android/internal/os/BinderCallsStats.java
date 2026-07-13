@@ -252,12 +252,19 @@ public final class BinderCallsStats implements BinderInternal.Observer {
         s.cpuTimeStarted = -1;
         s.timeStarted = -1;
         s.recordedCall = shouldRecordDetailedData();
+        s.latencySampled = false;
 
         if (collectCpu && (mRecordingAllTransactionsForUid || s.recordedCall)) {
             s.cpuTimeStarted = getThreadTimeMicro();
             s.timeStarted = getElapsedRealtimeMicro();
-        } else if (mCollectLatencyData) {
-            s.timeStarted = getElapsedRealtimeMicro();
+        }
+
+        if (mCollectLatencyData
+                && mLatencyObserver.shouldSample(s.binderClass, s.transactionCode)) {
+            s.latencySampled = true;
+            if (s.timeStarted == -1) {
+                s.timeStarted = getElapsedRealtimeMicro();
+            }
         }
 
         return s;
@@ -294,13 +301,17 @@ public final class BinderCallsStats implements BinderInternal.Observer {
         }
 
         UidEntry uidEntry = null;
-        final boolean recordCall;
+        boolean recordCall;
         if (s.recordedCall) {
             recordCall = true;
         } else if (mRecordingAllTransactionsForUid) {
             uidEntry = getUidEntry(workSourceUid);
             recordCall = uidEntry.recordAllTransactions;
         } else {
+            recordCall = false;
+        }
+
+        if (recordCall && (s.cpuTimeStarted == -1 || s.timeStarted == -1)) {
             recordCall = false;
         }
 
