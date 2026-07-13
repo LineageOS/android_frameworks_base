@@ -295,7 +295,6 @@ class MotionCuesUi(
             PixelFormat.TRANSPARENT
         ).apply {
             setTrustedOverlay()
-            alpha = OVERLAY_WINDOW_ALPHA
             gravity = Gravity.TOP or Gravity.START
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -442,10 +441,6 @@ class MotionCuesUi(
 
     companion object {
         private const val TAG = "MotionCuesUi"
-        // In sdk = 31, touches are blocked as part of anything above 0.8
-        // alpha. To resolve this, we need to ensure we're below that threshold. See ag/17071470 for
-        // more info.
-        const val OVERLAY_WINDOW_ALPHA = 0.8f
         const val EDGE_SHRINK_THRESHOLD = 50
         private const val DRAW_FPS = 30L
         private const val DEFAULT_BUBBLE_COLOR = Color.GRAY
