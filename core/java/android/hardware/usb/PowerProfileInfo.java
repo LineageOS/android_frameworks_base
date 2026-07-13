@@ -17,13 +17,11 @@
 package android.hardware.usb;
 
 import android.annotation.CheckResult;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.hardware.usb.flags.Flags;
 import android.hardware.usb.PowerProfileMatchInfo;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -59,7 +57,6 @@ import java.util.List;
  * the charging capabilities of these devices if reported.
  * </p>
  */
-@FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
 @SystemApi
 public final class PowerProfileInfo implements Parcelable {
     /**
@@ -430,7 +427,6 @@ public final class PowerProfileInfo implements Parcelable {
      * If the provided power profile does not match with this one, then
      * {@link #POWER_PROFILE_ERROR_NO_MATCH} will be returned.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @CheckResult
     public int getMatchingMinVoltageMv(@NonNull PowerProfileInfo profile) {
         PowerProfileMatchInfo profileMatchInfo = getPowerProfileMatchInfo(profile);
@@ -474,7 +470,6 @@ public final class PowerProfileInfo implements Parcelable {
      * If the provided power profile does not match with this one, then
      * {@link #POWER_PROFILE_ERROR_NO_MATCH} will be returned.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @CheckResult
     public int getMatchingMaxVoltageMv(@NonNull PowerProfileInfo profile) {
         PowerProfileMatchInfo profileMatchInfo = getPowerProfileMatchInfo(profile);
@@ -509,7 +504,6 @@ public final class PowerProfileInfo implements Parcelable {
      * If the provided power profile does not match with this one, then
      * {@link #POWER_PROFILE_ERROR_NO_MATCH} will be returned.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @CheckResult
     public int getMatchingMinCurrentMa(@NonNull PowerProfileInfo profile) {
         PowerProfileMatchInfo profileMatchInfo = getPowerProfileMatchInfo(profile);
@@ -553,7 +547,6 @@ public final class PowerProfileInfo implements Parcelable {
      * If the provided power profile does not match with this one, then
      * {@link #POWER_PROFILE_ERROR_NO_MATCH} will be returned.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @CheckResult
     public int getMatchingMaxCurrentMa(@NonNull PowerProfileInfo profile) {
         PowerProfileMatchInfo profileMatchInfo = getPowerProfileMatchInfo(profile);
@@ -590,7 +583,6 @@ public final class PowerProfileInfo implements Parcelable {
      * If the provided power profile does not match with this one, then
      * {@link #POWER_PROFILE_ERROR_NO_MATCH} will be returned.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @CheckResult
     public int getMatchingMaxPowerMw(@NonNull PowerProfileInfo profile) {
         PowerProfileMatchInfo profileMatchInfo = getPowerProfileMatchInfo(profile);

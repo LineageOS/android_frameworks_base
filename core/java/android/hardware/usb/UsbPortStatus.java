@@ -399,28 +399,24 @@ public final class UsbPortStatus implements Parcelable {
      * <b><Note:</b> The BC 1.2 specification can be found <a href="https://www.usb.org/document-library/battery-charging-v12-spec-and-adopters-agreement">here</a>
      *
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public static final int BC12_TYPE_UNKNOWN = 0;
 
     /**
      * Indicates that the BC 1.2 charger type is a Standard Downstream Port (SDP) as defined by
      * the BC 1.2 specification.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public static final int BC12_TYPE_SDP = 1;
 
     /**
      * Indicates that the BC 1.2 charger type is Charging Downstream Port (CDP) as defined by the
      * BC 1.2 specification.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public static final int BC12_TYPE_CDP = 2;
 
     /**
      * Indicates that the BC 1.2 charger type is Dedicated Charging Port (DCP) as defined by the
      * BC 1.2 specification.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public static final int BC12_TYPE_DCP = 3;
 
     @IntDef(prefix = { "CONTAMINANT_DETECTION_" }, value = {
@@ -790,7 +786,6 @@ public final class UsbPortStatus implements Parcelable {
      *          the USB port is capable of reporting the port partner BC 1.2 type,
      *          {@link #BC12_TYPE_UNKNOWN} otherwise.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public @Bc12Type int getPartnerBc12Type() {
         return mPartnerBc12Type;
     }
@@ -803,7 +798,6 @@ public final class UsbPortStatus implements Parcelable {
      * corresponds to. The list will be empty if the USB port does not support reporting
      * power profiles, or if the USB port does not sink power over USB.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @NonNull
     public List<PowerProfileInfo> getPortSinkPowerProfiles() {
         return Collections.unmodifiableList(mPortSinkPowerProfiles);
@@ -817,7 +811,6 @@ public final class UsbPortStatus implements Parcelable {
      * corresponds to. The list will be empty if the USB port does not support reporting
      * power profiles, or if the USB port does not source power over USB.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @NonNull
     public List<PowerProfileInfo> getPortSourcePowerProfiles() {
         return Collections.unmodifiableList(mPortSourcePowerProfiles);
@@ -832,7 +825,6 @@ public final class UsbPortStatus implements Parcelable {
      * does not support reporting power profiles, or if the USB port partner does not sink
      * power over USB.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @NonNull
     public List<PowerProfileInfo> getPartnerSinkPowerProfiles() {
         return Collections.unmodifiableList(mPartnerSinkPowerProfiles);
@@ -847,7 +839,6 @@ public final class UsbPortStatus implements Parcelable {
      * does not support reporting power profiles, or if the USB port partner does not source
      * power over USB.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @NonNull
     public List<PowerProfileInfo> getPartnerSourcePowerProfiles() {
         return Collections.unmodifiableList(mPartnerSourcePowerProfiles);

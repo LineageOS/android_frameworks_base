@@ -19,14 +19,12 @@ package android.hardware.usb;
 import static android.hardware.usb.PowerProfileInfo.POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
 
 import android.annotation.CheckResult;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
-import android.hardware.usb.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -34,7 +32,6 @@ import android.os.Parcelable;
  * Describes PowerProfileMatchInfo
  */
 @Hide
-@FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
 public final class PowerProfileMatchInfo implements Parcelable {
     private final int mPortIndex;
     private final int mPartnerIndex;

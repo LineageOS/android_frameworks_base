@@ -8752,13 +8752,13 @@ package android.hardware.usb {
     field public static final int LINK_TRAINING_STATUS_UNKNOWN = 0; // 0x0
   }
 
-  @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public final class PowerProfileInfo implements android.os.Parcelable {
+  public final class PowerProfileInfo implements android.os.Parcelable {
     method public int describeContents();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @CheckResult public int getMatchingMaxCurrentMa(@NonNull android.hardware.usb.PowerProfileInfo);
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @CheckResult public int getMatchingMaxPowerMw(@NonNull android.hardware.usb.PowerProfileInfo);
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @CheckResult public int getMatchingMaxVoltageMv(@NonNull android.hardware.usb.PowerProfileInfo);
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @CheckResult public int getMatchingMinCurrentMa(@NonNull android.hardware.usb.PowerProfileInfo);
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @CheckResult public int getMatchingMinVoltageMv(@NonNull android.hardware.usb.PowerProfileInfo);
+    method @CheckResult public int getMatchingMaxCurrentMa(@NonNull android.hardware.usb.PowerProfileInfo);
+    method @CheckResult public int getMatchingMaxPowerMw(@NonNull android.hardware.usb.PowerProfileInfo);
+    method @CheckResult public int getMatchingMaxVoltageMv(@NonNull android.hardware.usb.PowerProfileInfo);
+    method @CheckResult public int getMatchingMinCurrentMa(@NonNull android.hardware.usb.PowerProfileInfo);
+    method @CheckResult public int getMatchingMinVoltageMv(@NonNull android.hardware.usb.PowerProfileInfo);
     method @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getMatchingPartnerProfiles();
     method @CheckResult public int getMaxCurrentMa();
     method @CheckResult public int getMaxPowerMw();
@@ -8797,16 +8797,16 @@ package android.hardware.usb {
     method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void grantPermission(android.hardware.usb.UsbDevice, String);
     method @FlaggedApi("android.hardware.usb.flags.enable_pci_tunnel_control") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public boolean isPciTunnelingEnabled();
     method public static boolean isUvcSupportEnabled();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void registerBc12TypeListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.usb.UsbManager.Bc12TypeListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void registerBc12TypeListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.usb.UsbManager.Bc12TypeListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void registerDisplayPortAltModeInfoListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.usb.UsbManager.DisplayPortAltModeInfoListener);
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void registerPowerProfileInfoListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.usb.UsbManager.PowerProfileInfoListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void registerPowerProfileInfoListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.usb.UsbManager.PowerProfileInfoListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void resetUsbGadget();
     method @FlaggedApi("android.hardware.usb.flags.enable_persistent_usb_device_permissions") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void revokePermission(@NonNull android.hardware.usb.UsbDevice, @NonNull String);
     method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void setCurrentFunctions(long);
     method @FlaggedApi("android.hardware.usb.flags.enable_pci_tunnel_control") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void setPciTunnelingEnabled(boolean);
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void unregisterBc12TypeListener(@NonNull android.hardware.usb.UsbManager.Bc12TypeListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void unregisterBc12TypeListener(@NonNull android.hardware.usb.UsbManager.Bc12TypeListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void unregisterDisplayPortAltModeInfoListener(@NonNull android.hardware.usb.UsbManager.DisplayPortAltModeInfoListener);
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void unregisterPowerProfileInfoListener(@NonNull android.hardware.usb.UsbManager.PowerProfileInfoListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void unregisterPowerProfileInfoListener(@NonNull android.hardware.usb.UsbManager.PowerProfileInfoListener);
     field @RequiresPermission(android.Manifest.permission.MANAGE_USB) public static final String ACTION_USB_ACCESSORY_HANDSHAKE = "android.hardware.usb.action.USB_ACCESSORY_HANDSHAKE";
     field @FlaggedApi("android.hardware.usb.flags.enable_persistent_usb_device_permissions") @RequiresPermission(android.Manifest.permission.MANAGE_USB) public static final String ACTION_USB_PERMISSION_CHANGED = "android.hardware.usb.action.USB_PERMISSION_CHANGED";
     field @RequiresPermission(android.Manifest.permission.MANAGE_USB) public static final String ACTION_USB_PORT_CHANGED = "android.hardware.usb.action.USB_PORT_CHANGED";
@@ -8845,7 +8845,7 @@ package android.hardware.usb {
     field public static final String USB_FUNCTION_RNDIS = "rndis";
   }
 
-  @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public static interface UsbManager.Bc12TypeListener {
+  public static interface UsbManager.Bc12TypeListener {
     method public void onPartnerBc12TypeChanged(@NonNull android.hardware.usb.UsbPort, int);
   }
 
@@ -8853,7 +8853,7 @@ package android.hardware.usb {
     method public void onDisplayPortAltModeInfoChanged(@NonNull String, @NonNull android.hardware.usb.DisplayPortAltModeInfo);
   }
 
-  @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public static interface UsbManager.PowerProfileInfoListener {
+  public static interface UsbManager.PowerProfileInfoListener {
     method public void onPowerProfileInfoChanged(@NonNull android.hardware.usb.UsbPort, @NonNull android.hardware.usb.UsbPortStatus);
   }
 
@@ -8866,8 +8866,8 @@ package android.hardware.usb {
     method @CheckResult @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void resetUsbPort(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @RequiresPermission(android.Manifest.permission.MANAGE_USB) public void setRoles(int, int);
     method @CheckResult @RequiresPermission(android.Manifest.permission.MANAGE_USB) public boolean supportsComplianceWarnings();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public boolean supportsPartnerBc12Type();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public boolean supportsPowerProfiles();
+    method public boolean supportsPartnerBc12Type();
+    method public boolean supportsPowerProfiles();
     field public static final int ENABLE_LIMIT_POWER_TRANSFER_ERROR_INTERNAL = 1; // 0x1
     field public static final int ENABLE_LIMIT_POWER_TRANSFER_ERROR_NOT_SUPPORTED = 2; // 0x2
     field public static final int ENABLE_LIMIT_POWER_TRANSFER_ERROR_OTHER = 4; // 0x4
@@ -8899,12 +8899,12 @@ package android.hardware.usb {
     method public int getCurrentMode();
     method public int getCurrentPowerRole();
     method @Nullable public android.hardware.usb.DisplayPortAltModeInfo getDisplayPortAltModeInfo();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public int getPartnerBc12Type();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPartnerSinkPowerProfiles();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPartnerSourcePowerProfiles();
+    method public int getPartnerBc12Type();
+    method @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPartnerSinkPowerProfiles();
+    method @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPartnerSourcePowerProfiles();
     method public int getPlugState();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPortSinkPowerProfiles();
-    method @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPortSourcePowerProfiles();
+    method @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPortSinkPowerProfiles();
+    method @NonNull public java.util.List<android.hardware.usb.PowerProfileInfo> getPortSourcePowerProfiles();
     method public int getPowerBrickConnectionStatus();
     method public int getSupportedRoleCombinations();
     method public int getUsbDataStatus();
@@ -8913,10 +8913,10 @@ package android.hardware.usb {
     method public boolean isPowerTransferLimited();
     method public boolean isRoleCombinationSupported(int, int);
     method public void writeToParcel(android.os.Parcel, int);
-    field @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public static final int BC12_TYPE_CDP = 2; // 0x2
-    field @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public static final int BC12_TYPE_DCP = 3; // 0x3
-    field @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public static final int BC12_TYPE_SDP = 1; // 0x1
-    field @FlaggedApi("android.hardware.usb.flags.enable_power_profile_reporting") public static final int BC12_TYPE_UNKNOWN = 0; // 0x0
+    field public static final int BC12_TYPE_CDP = 2; // 0x2
+    field public static final int BC12_TYPE_DCP = 3; // 0x3
+    field public static final int BC12_TYPE_SDP = 1; // 0x1
+    field public static final int BC12_TYPE_UNKNOWN = 0; // 0x0
     field public static final int COMPLIANCE_WARNING_BC_1_2 = 3; // 0x3
     field public static final int COMPLIANCE_WARNING_DEBUG_ACCESSORY = 2; // 0x2
     field @FlaggedApi("android.hardware.usb.flags.enable_usb_data_compliance_warning") public static final int COMPLIANCE_WARNING_ENUMERATION_FAIL = 7; // 0x7
