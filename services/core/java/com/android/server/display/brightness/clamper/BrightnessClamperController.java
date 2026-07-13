@@ -18,6 +18,7 @@ package com.android.server.display.brightness.clamper;
 
 import static android.service.notification.Flags.applyBrightnessClampingForModes;
 import static android.view.Display.STATE_ON;
+
 import static com.android.server.display.feature.flags.Flags.minBrightnessOverrideEnabled;
 
 import android.annotation.FloatRange;
@@ -81,8 +82,6 @@ public class BrightnessClamperController {
     // accessed in DisplayControllerHandler
     private ModifiersAggregatedState mModifiersAggregatedState = new ModifiersAggregatedState();
 
-    // accessed in DisplayControllerHandler
-    private boolean mAggregatedStateUpdated = true;
     @Nullable private ExternalBrightnessModifier mExternalBrightnessModifier;
     @Nullable private BrightnessRangeOverrideModifier mBrightnessRangeOverrideModifier;
 
@@ -194,10 +193,6 @@ public class BrightnessClamperController {
         for (int i = 0; i < mModifiers.size(); i++) {
             mModifiers.get(i).apply(request, builder);
         }
-        if (mAggregatedStateUpdated) {
-            builder.setShouldUpdateScreenBrightnessSetting(true);
-            mAggregatedStateUpdated = false;
-        }
 
         return builder.build();
     }
@@ -255,7 +250,6 @@ public class BrightnessClamperController {
         mStatefulModifiers.forEach((modifier) -> modifier.applyStateChange(newAggregatedState));
 
         if (needToNotifyExternalListener(mModifiersAggregatedState, newAggregatedState)) {
-            mAggregatedStateUpdated = true;
             mClamperChangeListenerExternal.onChanged();
         }
         mModifiersAggregatedState = newAggregatedState;

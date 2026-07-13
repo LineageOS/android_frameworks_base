@@ -23,7 +23,6 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -304,7 +303,7 @@ public class BrightnessClamperControllerTest {
     }
 
     @Test
-    public void test_clampsSetsShouldUpdateBrightnessSettings_aggregatedStateChanged() {
+    public void test_clampsSetsShouldNotUpdateBrightnessSettings() {
         float initialBrightness = 0.8f;
         boolean initialSlowChange = false;
 
@@ -315,13 +314,13 @@ public class BrightnessClamperControllerTest {
             return null;
         }).when(mMockStatefulModifier).applyStateChange(any());
 
-        // aggregated state changed - next clamp should set updateScreenBrightnessSettings
+        // aggregated state changed - updateScreenBrightnessSettings is not set
         mTestInjector.mCapturedChangeListener.onChanged();
         mTestHandler.flush();
 
         DisplayBrightnessState state = mClamperController.clamp(mDisplayBrightnessState,
                 mMockRequest, initialBrightness, initialSlowChange, STATE_ON);
-        assertTrue(state.shouldUpdateScreenBrightnessSetting());
+        assertFalse(state.shouldUpdateScreenBrightnessSetting());
         // aggregated state not changed - updateScreenBrightnessSettings is not set
         state = mClamperController.clamp(mDisplayBrightnessState,
                 mMockRequest, initialBrightness, initialSlowChange, STATE_ON);
