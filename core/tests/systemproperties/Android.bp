@@ -29,19 +29,7 @@ android_test {
 
 android_ravenwood_test {
     name: "FrameworksCoreSystemPropertiesTestsRavenwood",
-    static_libs: [
-        "android-common",
-        "frameworks-core-util-lib",
-        "androidx.test.rules",
-        "androidx.test.ext.junit",
-        "ravenwood-junit",
-    ],
-    libs: [
-        "android.test.runner.stubs.system",
-        "android.test.base.stubs.system",
-    ],
-    srcs: [
-        "src/**/*.java",
-    ],
-    auto_gen_config: true,
+    import: {
+        name: "FrameworksCoreSystemPropertiesTests",
+    },
 }

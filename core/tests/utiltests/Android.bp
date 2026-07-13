@@ -57,23 +57,7 @@ android_test {
 
 android_ravenwood_test {
     name: "FrameworksUtilTestsRavenwood",
-    libs: [
-        "android.test.mock.stubs.system",
-    ],
-    static_libs: [
-        "androidx.test.rules",
-        "flag-junit",
-        "frameworks-base-testutils",
-        "guava-android-testlib", // for EqualsTester
-        "truth",
-        "servicestests-utils-ravenwood",
-        "notification_flags_lib",
-        "testables",
-    ],
-    srcs: [
-        "src/android/util/IRemoteMemoryIntArray.aidl",
-        "src/android/util/**/*.java",
-        "src/com/android/internal/util/**/*.java",
-    ],
-    auto_gen_config: true,
+    import: {
+        name: "FrameworksUtilTests",
+    },
 }
