@@ -20,6 +20,7 @@ import static java.util.Objects.requireNonNull;
 
 import android.Manifest;
 import android.annotation.BroadcastBehavior;
+import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -35,8 +36,11 @@ import android.annotation.UserHandleAware;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.database.ContentObserver;
+import android.net.Uri;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
+import android.provider.Settings;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -48,6 +52,8 @@ import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
 import android.util.Log;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -57,6 +63,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 
 /**
  * Client facing access to the PersonalContext service.
@@ -162,6 +169,61 @@ public final class PersonalContextManager {
     private final Context mContext;
     private final IPersonalContextManager mService;
     private final PersonalContextManagerMetadata mMetadata;
+    private final ArrayList<UnderstanderCallbackWrapper> mUnderstanderCallbacks =
+            new ArrayList<>();
+    private ContentObserver mUnderstanderObserver;
+    private List<ComponentName> mCachedEnabledUnderstanders;
+    private final SettingsProvider mDefaultSettingsProvider = new SettingsProvider() {
+        @Override
+        public String getString(String name) {
+            return Settings.Secure.getStringForUser(
+                    mContext.getContentResolver(), name, mContext.getUserId());
+        }
+
+        @Override
+        public void registerContentObserver(Uri uri, ContentObserver observer) {
+            mContext.getContentResolver().registerContentObserver(
+                    uri, false, observer, mContext.getUserId());
+        }
+
+        @Override
+        public void unregisterContentObserver(ContentObserver observer) {
+            mContext.getContentResolver().unregisterContentObserver(observer);
+        }
+    };
+    private SettingsProvider mSettingsProvider = mDefaultSettingsProvider;
+
+    @Hide
+    @VisibleForTesting
+    public interface SettingsProvider {
+        /**
+         * Returns the string value for the given setting.
+         */
+        String getString(String name);
+
+        /**
+         * Registers a content observer for the given URI.
+         */
+        void registerContentObserver(Uri uri, ContentObserver observer);
+
+        /**
+         * Unregisters a content observer.
+         */
+        void unregisterContentObserver(ContentObserver observer);
+    }
+
+    /**
+     * Sets the SettingsProvider for testing.
+     */
+    @Hide
+    @VisibleForTesting
+    public void setSettingsProviderForTesting(@Nullable SettingsProvider settingsProvider) {
+        if (settingsProvider == null) {
+            mSettingsProvider = mDefaultSettingsProvider;
+        } else {
+            mSettingsProvider = settingsProvider;
+        }
+    }
 
     @Hide
     public PersonalContextManager(
@@ -620,6 +682,9 @@ public final class PersonalContextManager {
     /**
      * Requests enabling an Understander component of the specified type.
      *
+     * <p>Callers can listen to resulting changes in the set of enabled understanders by creating
+     * an {@link UnderstanderCallback}.
+     *
      * @param componentName The component name of the understander to enable.
      * @param type The type of the understander.
      */
@@ -698,5 +763,130 @@ public final class PersonalContextManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Callback to watch for changes to the enabled personal context understanders.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public interface UnderstanderCallback {
+        /**
+         * Called when the list of enabled understanders changes.
+         */
+        void onEnabledUnderstandersChanged();
+    }
+
+    private static final class UnderstanderCallbackWrapper {
+        final Executor mExecutor;
+        final UnderstanderCallback mCallback;
+
+        UnderstanderCallbackWrapper(Executor executor, UnderstanderCallback callback) {
+            mExecutor = executor;
+            mCallback = callback;
+        }
+    }
+
+    /**
+     * Registers a callback to be notified when the list of enabled personal context understanders
+     * changes.
+     *
+     * @param executor The executor on which to run the callback.
+     * @param callback The callback to register.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void registerUnderstanderCallback(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull UnderstanderCallback callback) {
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        synchronized (mUnderstanderCallbacks) {
+            for (UnderstanderCallbackWrapper wrapper : mUnderstanderCallbacks) {
+                if (wrapper.mCallback == callback) {
+                    return;
+                }
+            }
+
+            mUnderstanderCallbacks.add(new UnderstanderCallbackWrapper(executor, callback));
+
+            if (mUnderstanderObserver == null) {
+                mUnderstanderObserver = new ContentObserver(null) {
+                    @Override
+                    public void onChange(boolean selfChange, Uri uri) {
+                        handleUnderstanderCallbacksChanged();
+                    }
+                };
+                mSettingsProvider.registerContentObserver(
+                        Settings.Secure.getUriFor(
+                                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS),
+                        mUnderstanderObserver);
+            }
+        }
+    }
+
+    /**
+     * Unregisters a previously registered callback.
+     *
+     * @param callback The callback to unregister.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void unregisterUnderstanderCallback(@NonNull UnderstanderCallback callback) {
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        synchronized (mUnderstanderCallbacks) {
+            UnderstanderCallbackWrapper toRemove = null;
+            for (UnderstanderCallbackWrapper wrapper : mUnderstanderCallbacks) {
+                if (wrapper.mCallback == callback) {
+                    toRemove = wrapper;
+                    break;
+                }
+            }
+
+            if (toRemove != null) {
+                mUnderstanderCallbacks.remove(toRemove);
+            }
+
+            if (mUnderstanderCallbacks.isEmpty() && mUnderstanderObserver != null) {
+                mSettingsProvider.unregisterContentObserver(mUnderstanderObserver);
+                mUnderstanderObserver = null;
+                mCachedEnabledUnderstanders = null;
+            }
+        }
+    }
+
+    private void handleUnderstanderCallbacksChanged() {
+        final List<UnderstanderCallbackWrapper> callbacksCopy;
+        synchronized (mUnderstanderCallbacks) {
+            mCachedEnabledUnderstanders = null;
+            callbacksCopy = new ArrayList<>(mUnderstanderCallbacks);
+        }
+        for (UnderstanderCallbackWrapper wrapper : callbacksCopy) {
+            wrapper.mExecutor.execute(
+                    () -> wrapper.mCallback.onEnabledUnderstandersChanged());
+        }
+    }
+
+    /**
+     * Returns the list of enabled personal context understanders.
+     *
+     * @return The list of currently enabled understanders.
+     */
+    @NonNull
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public List<ComponentName> getEnabledUnderstanders() {
+        synchronized (mUnderstanderCallbacks) {
+            if (mUnderstanderObserver != null && mCachedEnabledUnderstanders != null) {
+                return mCachedEnabledUnderstanders;
+            }
+        }
+        final String setting = mSettingsProvider.getString(
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS);
+        List<ComponentName> result = UnderstanderSettings.getComponentsFromSetting(setting);
+        synchronized (mUnderstanderCallbacks) {
+            if (mUnderstanderObserver != null) {
+                mCachedEnabledUnderstanders = result;
+            }
+        }
+        return result;
     }
 }
