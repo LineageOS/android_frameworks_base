@@ -16,6 +16,8 @@
 
 package com.android.internal.os.logging;
 
+import android.app.ActivityManager;
+import android.app.ActivityThread;
 import android.os.Process;
 import android.view.WindowManager.LayoutParams;
 
@@ -137,6 +139,12 @@ public class MetricsLoggerWrapper {
                     runtime.totalMemory(),
                     runtime.maxMemory());
 
+            ActivityThread activityThread = ActivityThread.currentActivityThread();
+            int procState = activityThread != null
+                    ? activityThread.getProcessState()
+                    : ActivityManager.PROCESS_STATE_UNKNOWN;
+            int processStateProto = ActivityManager.processStateAmToProto(procState);
+
             for (NativeAllocationRegistry.Metrics metric : metrics) {
                 FrameworkStatsLog.write(
                         FrameworkStatsLog.POST_GC_NATIVE_CLASS_ALLOCATION_REPORTED,
@@ -148,7 +156,8 @@ public class MetricsLoggerWrapper {
                         safeCastCount(metric.getMallocedCount()),
                         safeCastToKb(metric.getMallocedBytes()),
                         safeCastCount(metric.getNonmallocedCount()),
-                        safeCastToKb(metric.getNonmallocedBytes()));
+                        safeCastToKb(metric.getNonmallocedBytes()),
+                        processStateProto);
             }
         }
     }
