@@ -214,6 +214,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 
 final class InstallPackageHelper {
@@ -4795,53 +4796,8 @@ final class InstallPackageHelper {
 
             // Evaluate and supply the fsv_meta file path of the system package, if requested
             // during the verify signatures call for an updated version of the system package.
-            java.util.function.Supplier<File> fsvMetaSupplier = null;
-            if (forceCollect && !scanSystemPartition && disabledPkgSetting != null) {
-                fsvMetaSupplier = () -> {
-                    try {
-                        String systemApkPath = disabledPkgSetting.getPathString();
-                        if (systemApkPath == null) {
-                            return null;
-                        }
-                        File systemFile = new File(systemApkPath);
-                        // For APEX packages, systemFile is the directory containing the APK.
-                        if (systemFile.isDirectory()) {
-                            File[] files = systemFile.listFiles();
-                            if (files != null) {
-                                File matchedFile = null;
-                                int matchCount = 0;
-                                for (int i = 0; i < files.length; i++) {
-                                    File file = files[i];
-                                    if (file.getName().endsWith(".fsv_meta")) {
-                                        matchCount++;
-                                        if (matchedFile == null) {
-                                            matchedFile = file;
-                                        }
-                                    }
-                                }
-                                if (matchCount > 0) {
-                                    if (matchCount > 1) {
-                                        Slog.w(TAG, "More than one fsv_meta file found under "
-                                                + systemFile.getPath());
-                                    }
-                                    return matchedFile;
-                                }
-                            }
-                        // For system partition packages, systemFile is the base APK path.
-                        } else if (systemFile.isFile()) {
-                            File fsvMetaFile = new File(systemApkPath + ".fsv_meta");
-                            if (fsvMetaFile.exists()) {
-                                return fsvMetaFile;
-                            }
-                        }
-                        return null;
-                    } catch (Exception e) {
-                        Slog.w(TAG, "Failed to evaluate fsv_meta supplier for package "
-                                + parsedPackage.getPackageName() + ": " + e.getMessage());
-                        return null;
-                    }
-                };
-            }
+            final Supplier<File> fsvMetaSupplier = getFsvMetaSupplier(
+                    forceCollect, scanSystemPartition, disabledPkgSetting, parsedPackage);
 
             // APK verification can be skipped during certificate collection, only if the file is in
             // a verified partition.
@@ -4964,6 +4920,61 @@ final class InstallPackageHelper {
                 metrics.log();
             }
         }
+    }
+
+    @Nullable
+    private Supplier<File> getFsvMetaSupplier(
+            boolean forceCollect,
+            boolean scanSystemPartition,
+            @Nullable PackageSetting disabledPkgSetting,
+            @NonNull ParsedPackage parsedPackage) {
+        if (!forceCollect || scanSystemPartition || disabledPkgSetting == null) {
+            return null;
+        }
+        return () -> {
+            try {
+                String systemApkPath = disabledPkgSetting.getPathString();
+                if (systemApkPath == null) {
+                    return null;
+                }
+                File systemFile = new File(systemApkPath);
+                // For APEX packages, systemFile is the directory containing the APK.
+                if (systemFile.isDirectory()) {
+                    File[] files = systemFile.listFiles();
+                    if (files != null) {
+                        File matchedFile = null;
+                        int matchCount = 0;
+                        for (int i = 0; i < files.length; i++) {
+                            File file = files[i];
+                            if (file.getName().endsWith(".fsv_meta")) {
+                                matchCount++;
+                                if (matchedFile == null) {
+                                    matchedFile = file;
+                                }
+                            }
+                        }
+                        if (matchCount > 0) {
+                            if (matchCount > 1) {
+                                Slog.w(TAG, "More than one fsv_meta file found under "
+                                        + systemFile.getPath());
+                            }
+                            return matchedFile;
+                        }
+                    }
+                // For system partition packages, systemFile is the base APK path.
+                } else if (systemFile.isFile()) {
+                    File fsvMetaFile = new File(systemApkPath + ".fsv_meta");
+                    if (fsvMetaFile.exists()) {
+                        return fsvMetaFile;
+                    }
+                }
+                return null;
+            } catch (Exception e) {
+                Slog.w(TAG, "Failed to evaluate fsv_meta supplier for package "
+                        + parsedPackage.getPackageName() + ": " + e.getMessage());
+                return null;
+            }
+        };
     }
 
     private static boolean hasLauncherEntry(ParsedPackage parsedPackage) {
