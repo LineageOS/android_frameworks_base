@@ -24,6 +24,8 @@ import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
@@ -41,7 +43,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -87,6 +93,53 @@ class DesktopStatusBarTest : SysuiTestCase() {
         // If it was clickable, it would also be focusable. Since it uses pointerInput, it
         // shouldn't.
         composeTestRule.onNodeWithTag("DesktopStatusBarSpacer").assert(isFocusable().not())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_FOR_DESKTOP)
+    fun desktopStatusBar_ignoresNonMouseEventsForHover() {
+        val viewModel = spy(kosmos.defaultDisplayHomeStatusBarViewModelFactory.create())
+        composeTestRule.setContent {
+            DesktopStatusBar(
+                viewModel = viewModel,
+                largeScreenViewModel =
+                    kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
+                clockViewModelFactory = kosmos.clockViewModelFactory,
+                statusBarIconController = kosmos.statusBarIconController,
+                iconManagerFactory = tintedIconManagerFactory,
+                iconViewStore = null,
+                modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
+            )
+        }
+
+        composeTestRule.onNodeWithTag(DESKTOP_STATUS_BAR_TAG).performTouchInput {
+            down(center)
+            up()
+        }
+
+        verify(viewModel, never()).onStatusBarHoverChanged(any(), any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_FOR_DESKTOP)
+    fun desktopStatusBar_respondsToMouseEventsForHover() {
+        val viewModel = spy(kosmos.defaultDisplayHomeStatusBarViewModelFactory.create())
+        composeTestRule.setContent {
+            DesktopStatusBar(
+                viewModel = viewModel,
+                largeScreenViewModel =
+                    kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
+                clockViewModelFactory = kosmos.clockViewModelFactory,
+                statusBarIconController = kosmos.statusBarIconController,
+                iconManagerFactory = tintedIconManagerFactory,
+                iconViewStore = null,
+                modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
+            )
+        }
+
+        composeTestRule.onNodeWithTag(DESKTOP_STATUS_BAR_TAG).performMouseInput { enter(center) }
+
+        verify(viewModel).onStatusBarHoverChanged(eq(true), any(), any())
     }
 
     companion object {
