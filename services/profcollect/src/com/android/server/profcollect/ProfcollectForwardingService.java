@@ -35,6 +35,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.hardware.camera2.CameraManager;
 import android.hardware.usb.UsbManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder.DeathRecipient;
 import android.os.Looper;
@@ -152,7 +153,8 @@ public final class ProfcollectForwardingService extends SystemService {
 
         // Get "Usage & diagnostics" checkbox status. 1 is for enabled, 0 is for disabled.
         try {
-            mUsageSetting = Settings.Global.getInt(context.getContentResolver(), "multi_cb");
+            mUsageSetting = Settings.Global.getInt(context.getContentResolver(),
+                    Settings.Global.USAGE_AND_DIAGNOSTICS_ENABLED);
         } catch (SettingNotFoundException e) {
             Log.e(LOG_TAG, "Usage setting not found: " + e.getMessage());
             mUsageSetting = -1;
@@ -184,6 +186,30 @@ public final class ProfcollectForwardingService extends SystemService {
     public static boolean enabled() {
         return DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_PROFCOLLECT_NATIVE_BOOT, "enabled",
             false) || SystemProperties.getBoolean("persist.profcollectd.enabled_override", false);
+    }
+
+    /**
+     * Check whether ProfcollectForwardingService should start.
+     *
+     * <p>On debuggable builds (e.g., userdebug/eng), the service is always enabled (when
+     * configured by device config/property) for internal testing and debugging purposes.
+     * On user builds, to respect user privacy and consent, the service only starts if the
+     * user has explicitly opted in to the "Usage & diagnostics" setting
+     * ({@link Settings.Global#USAGE_AND_DIAGNOSTICS_ENABLED}).
+     */
+    public static boolean shouldStartService(Context context) {
+        if (!enabled()) {
+            return false;
+        }
+        // Enable on debuggable builds (userdebug/eng) for debugging/dogfooding.
+        // On user builds, enable only when the user has opted into "Usage & diagnostics"
+        // (USAGE_AND_DIAGNOSTICS_ENABLED).
+        // Note: The "multi_cb" setting can be modified by applications holding the
+        // WRITE_SECURE_SETTINGS permission. The platform considers this acceptable for controlling
+        // this feature.
+        return Build.IS_DEBUGGABLE
+                || Settings.Global.getInt(context.getContentResolver(),
+                        Settings.Global.USAGE_AND_DIAGNOSTICS_ENABLED, 0) == 1;
     }
 
     @Override

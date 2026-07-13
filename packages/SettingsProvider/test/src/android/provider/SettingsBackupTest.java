@@ -452,6 +452,7 @@ public class SettingsBackupTest {
                     Settings.Global.UNUSED_STATIC_SHARED_LIB_MIN_CACHE_PERIOD,
                     Settings.Global.UNGAZE_SLEEP_ENABLED,
                     Settings.Global.UNLOCK_SOUND,
+                    Settings.Global.USAGE_AND_DIAGNOSTICS_ENABLED,
                     Settings.Global.USE_GOOGLE_MAIL,
                     Settings.Global.USER_ABSENT_RADIOS_OFF_FOR_SMALL_BATTERY_ENABLED,
                     Settings.Global.USER_ABSENT_TOUCH_OFF_FOR_SMALL_BATTERY_ENABLED,
