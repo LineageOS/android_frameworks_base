@@ -2126,8 +2126,8 @@
          config_optimizeDefaultWallpaper is true. -->
     <integer name="config_maxNumOptimizedDefaultWallpapers">3</integer>
 
-    <!-- True if the default wallpaper should be used until the user is unlocked. -->
-    <bool name="config_useDefaultWallpaperUntilUnlocked">false</bool>
+    <!-- True if user's color theme, wallpaper, dark/light mode should only apply once unlocked. -->
+    <bool name="config_useSystemUserVisualAppearanceUntilUnlocked">false</bool>
 
     <!-- Specifies priority of automatic time sources. Suggestions from higher entries in the list
          take precedence over lower ones.

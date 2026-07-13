@@ -79,6 +79,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.TestLooperManager;
+import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -191,6 +192,7 @@ public class WallpaperManagerServiceTests {
                 .spyStatic(WallpaperManager.class)
                 .spyStatic(DesktopModeHelper.class)
                 .spyStatic(SystemProperties.class)
+                .spyStatic(UserManager.class)
                 .startMocking();
 
         sWindowManagerInternal = mock(WindowManagerInternal.class);
@@ -263,6 +265,8 @@ public class WallpaperManagerServiceTests {
             int userId = (invocation.getArgument(0));
             return getWallpaperTestDir(userId);
         }).when(() -> WallpaperUtils.getWallpaperDir(anyInt()));
+        ExtendedMockito.doAnswer(invocation -> false).when(
+                () -> UserManager.isHeadlessSystemUserMode());
         ExtendedMockito.doAnswer(invocation -> true).when(
                 () -> DesktopModeHelper.canEnterDesktopMode(any()));
         ExtendedMockito.doAnswer(invocation -> invocation.getArgument(1)).when(
@@ -1351,12 +1355,17 @@ public class WallpaperManagerServiceTests {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_USE_DEFAULT_WALLPAPER_UNTIL_UNLOCKED)
-    public void testSwitchUser_delayApplyingLockWallpaperUntilUnlocked_flagEnabled()
+    @EnableFlags(android.multiuser.Flags.FLAG_NEUTRAL_SPACE)
+    public void neutralSpace_delayApplyingWallpaperUntilUnlocked()
             throws Exception {
+        ExtendedMockito.doAnswer(invocation -> true).when(
+                () -> UserManager.isHeadlessSystemUserMode());
+
         Resources resources = sContext.getResources();
         spyOn(resources);
-        doReturn(true).when(resources).getBoolean(R.bool.config_useDefaultWallpaperUntilUnlocked);
+        doReturn(true)
+                .when(resources)
+                .getBoolean(R.bool.config_useSystemUserVisualAppearanceUntilUnlocked);
 
         KeyguardManager km = mock(KeyguardManager.class);
         sContext.addMockSystemService(KeyguardManager.class, km);
@@ -1375,64 +1384,27 @@ public class WallpaperManagerServiceTests {
         verifyLastWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
         verifyLastLockWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
 
-        // Switch away
+        // Switch away to USER_SYSTEM. Since USER_SYSTEM is not secure, it unlocks immediately.
         mService.switchUser(USER_SYSTEM, null);
         mService.onUnlockUser(USER_SYSTEM);
+        mService.setWallpaperComponent(
+                TEST_WALLPAPER_COMPONENT, sContext.getOpPackageName(), FLAG_SYSTEM, USER_SYSTEM);
+        mService.setWallpaperComponent(
+                TEST_WALLPAPER_COMPONENT, sContext.getOpPackageName(), FLAG_LOCK, USER_SYSTEM);
+        verifyLastWallpaperData(USER_SYSTEM, TEST_WALLPAPER_COMPONENT);
+        verifyLastLockWallpaperData(USER_SYSTEM, TEST_WALLPAPER_COMPONENT);
 
         // Switch back to newUserId. Device is locked at first.
         mService.switchUser(newUserId, null);
 
-        // Verify delayed
-        verifyLastWallpaperData(newUserId, sImageWallpaperComponentName);
-        verifyLastLockWallpaperData(newUserId, sImageWallpaperComponentName);
-        assertWithMessage("Home wallpaper bind source")
-                .that(mService.mLastWallpaper.mBindSource)
-                .isEqualTo(WallpaperData.BindSource.SWITCH_WALLPAPER_DELAYED);
-        assertWithMessage("Lock wallpaper bind source")
-                .that(mService.mLastLockWallpaper.mBindSource)
-                .isEqualTo(WallpaperData.BindSource.SWITCH_WALLPAPER_DELAYED);
+        // Verify that the prior user's wallpaper remains active.
+        verifyLastWallpaperData(USER_SYSTEM, TEST_WALLPAPER_COMPONENT);
+        verifyLastLockWallpaperData(USER_SYSTEM, TEST_WALLPAPER_COMPONENT);
 
         // Unlock device
         mService.onUnlockUser(newUserId);
 
-        // verify original wallpaper is bound
-        verifyLastWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
-        verifyLastLockWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
-    }
-
-    @Test
-    @DisableFlags(android.app.Flags.FLAG_USE_DEFAULT_WALLPAPER_UNTIL_UNLOCKED)
-    public void testSwitchUser_delayApplyingLockWallpaperUntilUnlocked_flagDisabled()
-            throws Exception {
-        Resources resources = sContext.getResources();
-        spyOn(resources);
-        doReturn(true).when(resources).getBoolean(R.bool.config_useDefaultWallpaperUntilUnlocked);
-
-        KeyguardManager km = mock(KeyguardManager.class);
-        sContext.addMockSystemService(KeyguardManager.class, km);
-
-        final int newUserId = MIN_SECONDARY_USER_ID;
-        doReturn(true).when(km).isDeviceSecure(newUserId);
-        doReturn(false).when(km).isDeviceSecure(USER_SYSTEM);
-
-        // Set up TEST_WALLPAPER_COMPONENT for both system and lock wallpaper for newUserId.
-        mService.switchUser(newUserId, null);
-        mService.onUnlockUser(newUserId);
-        mService.setWallpaperComponent(
-                TEST_WALLPAPER_COMPONENT, sContext.getOpPackageName(), FLAG_SYSTEM, newUserId);
-        mService.setWallpaperComponent(
-                TEST_WALLPAPER_COMPONENT, sContext.getOpPackageName(), FLAG_LOCK, newUserId);
-        verifyLastWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
-        verifyLastLockWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
-
-        // Switch away
-        mService.switchUser(USER_SYSTEM, null);
-        mService.onUnlockUser(USER_SYSTEM);
-
-        // Switch back to newUserId. Device is locked at first.
-        mService.switchUser(newUserId, null);
-
-        // Verify NOT delayed
+        // verify newUserId's wallpaper is bound
         verifyLastWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
         verifyLastLockWallpaperData(newUserId, TEST_WALLPAPER_COMPONENT);
     }

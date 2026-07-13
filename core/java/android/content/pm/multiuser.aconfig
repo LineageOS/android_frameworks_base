@@ -329,6 +329,13 @@ flag {
 }
 
 flag {
+    name: "neutral_space"
+    namespace: "users_and_accounts"
+    description: "On HSUM devices, continue using the system user's visual appearance (wallpaper, color theme & nightmode) until the full user is unlocked."
+    bug: "484037479"
+}
+
+flag {
      name: "user_switching_dialog_signout_message"
      namespace: "multiuser"
      description: "Show a signout message when the user switch is triggered by a logout"
