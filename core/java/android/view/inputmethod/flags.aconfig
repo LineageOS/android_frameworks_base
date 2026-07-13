@@ -187,6 +187,18 @@ flag {
 }
 
 flag {
+  name: "inherit_ime_handwriting_surface_bounds_from_parent_surface"
+  namespace: "input_method"
+  description: "When stylus handwriting is initialized, set bounds of IME Handwriting surface as"
+               " tracking its parent's bounds so that display bounds changes are propagated also to"
+               " IME Handwriting surface."
+  bug: "503233865"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
     name: "initiation_without_input_connection"
     namespace: "input_method"
     description: "Feature flag for initiating handwriting without InputConnection"

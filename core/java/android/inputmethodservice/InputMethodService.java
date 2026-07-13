@@ -3178,8 +3178,8 @@ public class InputMethodService extends AbstractInputMethodService {
      * Stylus strokes that are started within the {@code touchableRegion} are treated as
      * continuation of handwriting and all the events outside are passed-through to the IME target
      * app, causing stylus handwriting to finish {@link #finishStylusHandwriting()}.
-     * By default, {@link WindowManager#getMaximumWindowMetrics()} is handwritable and
-     * {@code touchableRegion} resets after each handwriting session.
+     * By default, the entire screen area is handwritable and {@code touchableRegion} resets after
+     * each handwriting session.
      * <p>
      * For example, the IME can use this API to dynamically expand the stylus handwriting region on
      * every stylus stroke as user continues to write on an editor. The region should grow around
@@ -3189,6 +3189,10 @@ public class InputMethodService extends AbstractInputMethodService {
      * <p>
      * Note: Setting handwriting touchable region is supported on IMEs that support stylus
      * handwriting {@link InputMethodInfo#supportsStylusHandwriting()}.
+     * </p>
+     * <p>
+     * Note: If the IME decides to use this API, it should be updating the desired region
+     * accordingly, on configuration changes, such as changes of screen bounds, density.
      * </p>
      *
      * @param handwritingRegion new stylus handwritable {@link Region} that can accept stylus touch.
