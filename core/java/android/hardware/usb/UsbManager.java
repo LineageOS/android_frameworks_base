@@ -497,56 +497,48 @@ public class UsbManager {
     /**
      * Value for USB_STATE is not configured.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_UNKNOWN = -1;
 
     /**
      * Value for USB Transfer Rate of Low Speed in Mbps (real value is 1.5Mbps).
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_LOW_SPEED = 2;
 
     /**
      * Value for USB Transfer Rate of Full Speed in Mbps.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_FULL_SPEED = 12;
 
     /**
      * Value for USB Transfer Rate of High Speed in Mbps.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_HIGH_SPEED = 480;
 
     /**
      * Value for USB Transfer Rate of Super Speed in Mbps.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_5G = 5 * 1024;
 
     /**
      * Value for USB Transfer Rate of 10G.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_10G = 10 * 1024;
 
     /**
      * Value for USB Transfer Rate of 20G.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_20G = 20 * 1024;
 
     /**
      * Value for USB Transfer Rate of 40G.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     public static final int USB_DATA_TRANSFER_RATE_40G = 40 * 1024;
 
@@ -1833,7 +1825,6 @@ public class UsbManager {
      *
      * @return The value of currently USB Bandwidth.
      */
-    @FlaggedApi(Flags.FLAG_EXPOSE_USB_SPEED_SYSTEM_API)
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     public int getUsbBandwidthMbps() {
