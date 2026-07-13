@@ -18,7 +18,7 @@
 #define LOG_TAG "MemoryLimiter"
 
 #include <android-base/file.h>
-#include <android-base/stringprintf.h>
+#include <android-base/strings.h>
 #include <android-base/unique_fd.h>
 #include <core_jni_helpers.h>
 #include <cutils/misc.h>
@@ -50,8 +50,8 @@ namespace android {
 
 namespace {
 
-// Enable the short form of StringPrintf.
-using ::android::base::StringPrintf;
+// Enable the short form of StrCat.
+using ::android::base::StrCat;
 
 // Enable debug messages.  Do not commit a true value.
 const bool DEBUG = false;
@@ -306,13 +306,15 @@ struct Statistics {
     std::atomic<uint64_t> mRedLimiter;
 
     std::string toString() const {
-        const char* fmt = "started=%" PRIu64 " watched=%" PRIu64 " watch-failed=%" PRIu64
-                          " events=%" PRIu64 " false-events=%" PRIu64 "\n"
-                          "limiters=%" PRIu64 " limiters-hwm=%" PRIu64 " red-poll=%" PRIu64
-                          " red-limiter=%" PRIu64 "\n";
-        return StringPrintf(fmt, mStarted.load(), mWatched.load(), mWatchFailed.load(),
-                            mEvents.load(), mFalseEvents.load(), mLimiters.load(),
-                            mLimitersHwm.load(), mRedPoll.load(), mRedLimiter.load());
+        return StrCat("started=", std::to_string(mStarted.load()),
+                      " watched=", std::to_string(mWatched.load()),
+                      " watch-failed=", std::to_string(mWatchFailed.load()),
+                      " events=", std::to_string(mEvents.load()),
+                      " false-events=", std::to_string(mFalseEvents.load()), "\n",
+                      "limiters=", std::to_string(mLimiters.load()),
+                      " limiters-hwm=", std::to_string(mLimitersHwm.load()),
+                      " red-poll=", std::to_string(mRedPoll.load()),
+                      " red-limiter=", std::to_string(mRedLimiter.load()), "\n");
     }
 };
 
@@ -437,7 +439,9 @@ public:
 
     // Return a string that identifies this Limiter.
     std::string toString() const {
-        return android::base::StringPrintf("pid=%d uid=%d mem=%d", mPid, mUid, mMemWatcher.mWd);
+        return StrCat("pid=", std::to_string(mPid),
+                      " uid=", std::to_string(mUid),
+                      " mem=", std::to_string(mMemWatcher.mWd));
     }
 
     // Return true if the target is alive.  If the MemoryLimiter process is privileged (meaning,
