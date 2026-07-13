@@ -212,14 +212,14 @@ private constructor(
  * given [State]'s [transitions].
  */
 fun <K, V> State<Map<K, V>>.asIncremental(name: NameTag? = null): Incremental<K, V> {
-    val nameData = name?.toNameData("State.asIncremental") ?: NameTaggingDisabled
+    val nameData = name.toNameData("State.asIncremental")
     return asIncremental(nameData)
 }
 
 internal fun <K, V> State<Map<K, V>>.asIncremental(nameData: NameData): Incremental<K, V> {
     if (this is Incremental<K, V>) return this
 
-    val hashState = map(nameData + "hashState") { if (it is HashMap) it else HashMap(it) }
+    val hashState = map(nameData + "hashState") { it as? HashMap ?: HashMap(it) }
 
     val patches =
         transitions.mapNotNull(nameData + "patches") { (old, new) ->
