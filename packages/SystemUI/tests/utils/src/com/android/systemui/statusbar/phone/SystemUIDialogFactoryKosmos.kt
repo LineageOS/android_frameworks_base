@@ -27,16 +27,15 @@ import com.android.systemui.window.domain.interactor.windowRootViewBlurInteracto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
-val Kosmos.systemUIDialogFactory: SystemUIDialogFactory by
-    Kosmos.Fixture {
-        SystemUIDialogFactory(
-            applicationContext,
-            systemUIDialogManager,
-            broadcastDispatcher,
-            dialogTransitionAnimator,
-            windowRootViewBlurInteractor,
-        )
-    }
+var Kosmos.systemUIDialogFactory: SystemUIDialogFactory by Kosmos.Fixture {
+    SystemUIDialogFactory(
+        applicationContext,
+        systemUIDialogManager,
+        broadcastDispatcher,
+        dialogTransitionAnimator,
+        windowRootViewBlurInteractor,
+    )
+}
 
 val Kosmos.mockSystemUIDialogFactory: SystemUIDialog.Factory by
     Kosmos.Fixture { mock<SystemUIDialog.Factory>() }
