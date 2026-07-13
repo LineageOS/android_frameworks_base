@@ -33,10 +33,10 @@ import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.app.ondeviceintelligence.contentprotection.ContentProtectionModel;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionResponse;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
-import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
 import android.app.ondeviceintelligence.embedding.EmbeddingModel;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.EmbeddingResponse;
@@ -63,10 +63,6 @@ import android.os.OutcomeReceiver;
 import android.os.PersistableBundle;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
-import android.app.ondeviceintelligence.IGatewaySession;
-import android.app.ondeviceintelligence.IGatewaySessionCallback;
-import android.app.ondeviceintelligence.GatewaySession;
-import android.app.ondeviceintelligence.GatewaySessionCallback;
 import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.system.OsConstants;
 import android.util.Log;
@@ -1088,16 +1084,18 @@ public final class OnDeviceIntelligenceManager {
      * <pre>{@code
      * onDeviceIntelligenceManager.scanContent(
      *     feature,
-     *     new ProtectionRequest(content),
+     *     new ContentProtectionRequest(content),
      *     cancellationSignal,
      *     executor,
-     *     new OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException>() {
+     *     new OutcomeReceiver<ContentProtectionResponse, OnDeviceIntelligenceException>() {
      *         @Override
-     *         public void onResult(ProtectionResponse response) {
-     *             if (response.getSensitivityStatus() == ProtectionResponse.STATUS_SENSITIVE) {
+     *         public void onResult(ContentProtectionResponse response) {
+     *             if (response.isSensitive()) {
      *                 // Handle sensitive content (e.g. block or warn user)
-     *                 List<String> groups = response.getSensitiveGroups();
-     *                 ...
+     *                 long categories = response.getDetectedCategories();
+     *                 if ((categories & ContentProtectionResponse.FLAG_CATEGORY_HEALTH) != 0L) {
+     *                     // ...
+     *                 }
      *             }
      *         }
      *         @Override
@@ -1118,16 +1116,18 @@ public final class OnDeviceIntelligenceManager {
     @FlaggedApi(FLAG_ENABLE_INTENT_CLASSIFICATION)
     public void scanContent(
             @NonNull Feature feature,
-            @NonNull ProtectionRequest request,
+            @NonNull ContentProtectionRequest request,
             @Nullable CancellationSignal cancellationSignal,
             @NonNull @CallbackExecutor Executor callbackExecutor,
-            @NonNull OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException> callback) {
+            @NonNull
+                    OutcomeReceiver<ContentProtectionResponse, OnDeviceIntelligenceException>
+                            callback) {
         try {
             mService.scanContent(feature, request,
                     configureRemoteCancellationFuture(cancellationSignal, callbackExecutor),
                     new IContentProtectionCallback.Stub() {
                         @Override
-                        public void onSuccess(ProtectionResponse result) {
+                        public void onSuccess(ContentProtectionResponse result) {
                             BinderUtils.withCleanCallingIdentity(() ->
                                     callbackExecutor.execute(() -> callback.onResult(result)));
                         }

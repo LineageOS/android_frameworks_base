@@ -17,8 +17,8 @@
 package android.app.ondeviceintelligence.contentprotection;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Nullable;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.ondeviceintelligence.Content;
 import android.app.privatecompute.flags.Flags;
@@ -38,27 +38,30 @@ import java.util.Objects;
  * <p>Example usage:
  * <pre>{@code
  * Content content = ...; // construct content
- * ProtectionRequest request = new ProtectionRequest(content);
+ * ContentProtectionRequest request = new ContentProtectionRequest(content);
  * model.scanContent(request, executor, callback);
  * }</pre>
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)
-public final class ProtectionRequest implements Parcelable, AutoCloseable {
+public final class ContentProtectionRequest implements Parcelable, AutoCloseable {
 
     private final @NonNull Content mContent;
     private final @Nullable PersistableBundle mRequestOptions;
 
     /**
-     * Constructs a new {@link ProtectionRequest} with the given content.
+     * Constructs a new {@link ContentProtectionRequest} with the given content.
+     *
+     * <p><strong>Note:</strong> Closing this request will also close the associated
+     * {@link Content} object.
      *
      * @param content The content to scan.
      */
-    public ProtectionRequest(@NonNull Content content) {
+    public ContentProtectionRequest(@NonNull Content content) {
         this(content, null);
     }
 
-    private ProtectionRequest(
+    private ContentProtectionRequest(
             @NonNull Content content, @Nullable PersistableBundle requestOptions) {
         mContent = Objects.requireNonNull(content);
         mRequestOptions = requestOptions;
@@ -92,24 +95,29 @@ public final class ProtectionRequest implements Parcelable, AutoCloseable {
         dest.writeTypedObject(mRequestOptions, flags);
     }
 
-    public static final @NonNull Creator<ProtectionRequest> CREATOR =
-            new Creator<ProtectionRequest>() {
+    public static final @NonNull Creator<ContentProtectionRequest> CREATOR =
+            new Creator<ContentProtectionRequest>() {
                 @Override
-                public ProtectionRequest createFromParcel(Parcel in) {
-                    return new ProtectionRequest(in);
+                public ContentProtectionRequest createFromParcel(Parcel in) {
+                    return new ContentProtectionRequest(in);
                 }
 
                 @Override
-                public ProtectionRequest[] newArray(int size) {
-                    return new ProtectionRequest[size];
+                public ContentProtectionRequest[] newArray(int size) {
+                    return new ContentProtectionRequest[size];
                 }
             };
 
-    private ProtectionRequest(Parcel in) {
+    private ContentProtectionRequest(Parcel in) {
         mContent = Objects.requireNonNull(in.readTypedObject(Content.CREATOR));
         mRequestOptions = in.readTypedObject(PersistableBundle.CREATOR);
     }
 
+    /**
+     * Closes this request and the underlying {@link Content}.
+     *
+     * @throws IOException if an I/O error occurs.
+     */
     @Override
     public void close() throws IOException {
         mContent.close();
@@ -145,13 +153,13 @@ public final class ProtectionRequest implements Parcelable, AutoCloseable {
         }
 
         /**
-         * Builds the {@link ProtectionRequest}.
+         * Builds the {@link ContentProtectionRequest}.
          *
          * @return The built request.
          */
         @NonNull
-        public ProtectionRequest build() {
-            return new ProtectionRequest(mContent, mRequestOptions);
+        public ContentProtectionRequest build() {
+            return new ContentProtectionRequest(mContent, mRequestOptions);
         }
     }
 }

@@ -16,7 +16,7 @@
 
 package android.app.ondeviceintelligence.contentprotection;
 
-import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionResponse;
 import android.os.PersistableBundle;
 
 /**
@@ -24,6 +24,6 @@ import android.os.PersistableBundle;
  * @hide
  */
 oneway interface IContentProtectionCallback {
-    void onSuccess(in ProtectionResponse result);
+    void onSuccess(in ContentProtectionResponse result);
     void onFailure(int errorCode, in String errorMessage, in PersistableBundle errorParams);
 }

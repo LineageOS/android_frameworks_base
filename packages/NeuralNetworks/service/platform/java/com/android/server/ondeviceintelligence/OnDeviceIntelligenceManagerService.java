@@ -35,9 +35,11 @@ import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.DownloadCallback;
 import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.FeatureDetails;
+import android.app.ondeviceintelligence.GatewaySessionCallback;
 import android.app.ondeviceintelligence.IDownloadCallback;
 import android.app.ondeviceintelligence.IFeatureCallback;
 import android.app.ondeviceintelligence.IFeatureDetailsCallback;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
 import android.app.ondeviceintelligence.ILifecycleListener;
 import android.app.ondeviceintelligence.IListFeaturesCallback;
 import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
@@ -48,9 +50,9 @@ import android.app.ondeviceintelligence.ITokenInfoCallback;
 import android.app.ondeviceintelligence.InferenceInfo;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelCallback;
@@ -59,17 +61,11 @@ import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallba
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
-import android.app.ondeviceintelligence.GatewaySessionCallback;
-import android.app.ondeviceintelligence.IGatewaySession;
-import android.app.ondeviceintelligence.IGatewaySessionCallback;
-import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
-import android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService;
-import android.content.pm.ResolveInfo;
-import android.content.ServiceConnection;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.os.Binder;
@@ -95,6 +91,7 @@ import android.service.ondeviceintelligence.IOnDeviceSandboxedInferenceService;
 import android.service.ondeviceintelligence.IProcessingUpdateStatusCallback;
 import android.service.ondeviceintelligence.IRemoteProcessingService;
 import android.service.ondeviceintelligence.IRemoteStorageService;
+import android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService;
 import android.service.ondeviceintelligence.OnDeviceIntelligenceService;
 import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.text.TextUtils;
@@ -104,10 +101,10 @@ import android.util.Slog;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
-import com.android.internal.content.PackageMonitor;
 import com.android.server.FgThread;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.ServiceThread;
@@ -120,7 +117,6 @@ import com.android.server.ondeviceintelligence.executors.IntelligenceServiceExec
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -1468,7 +1464,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             @Override
             public void scanContent(
                     Feature feature,
-                    ProtectionRequest request,
+                    ContentProtectionRequest request,
                     AndroidFuture cancellationSignalFuture,
                     IContentProtectionCallback callback)
                     throws RemoteException {
@@ -1520,7 +1516,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                                         try {
                                             request.close();
                                         } catch (Exception e) {
-                                            Slog.w(TAG, "Error closing ProtectionRequest", e);
+                                            Slog.w(
+                                                    TAG,
+                                                    "Error closing ContentProtectionRequest",
+                                                    e);
                                         }
                                     });
                                 }
@@ -1533,7 +1532,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                             try {
                                 request.close();
                             } catch (Exception e) {
-                                Slog.w(TAG, "Error closing ProtectionRequest", e);
+                                Slog.w(TAG, "Error closing ContentProtectionRequest", e);
                             }
                         });
                     }
