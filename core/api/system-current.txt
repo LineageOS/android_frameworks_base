@@ -13466,6 +13466,7 @@ package android.os.allowlist {
     field @FlaggedApi("android.permission.flags.search_engine_role_enabled") public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7; // 0x7
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED = "android.allowlist.metadata.key.APP_FUNCTION_TYPE_DOWNLOADED";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_APP_FUNCTION_TYPE_PREINSTALLED = "android.allowlist.metadata.key.APP_FUNCTION_TYPE_PREINSTALLED";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_COMPUTER_CONTROL_EXPIRATION_TIME_MILLIS = "android.allowlist.metadata.key.COMPUTER_CONTROL_EXPIRATION_TIME_MILLIS";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_DEVELOPMENT = "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_DEVELOPMENT";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_DOWNLOADED = "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_DOWNLOADED";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_COMPUTER_CONTROL_TYPE_PREINSTALLED = "android.allowlist.metadata.key.COMPUTER_CONTROL_TYPE_PREINSTALLED";
