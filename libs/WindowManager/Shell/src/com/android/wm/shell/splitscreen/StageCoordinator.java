@@ -34,7 +34,6 @@ import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER;
 
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
-import static com.android.wm.shell.Flags.enableAppHandleOnFoldable;
 import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_ALIGN_CENTER;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_FLEX_HYBRID;
@@ -208,10 +207,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     // entered
     private static final int DISABLE_LAUNCH_ADJACENT_AFTER_ENTER_TIMEOUT_MS = 1000;
 
-    public static final boolean isAppHandleOnFoldableEnabled =
-            com.android.window.flags.Flags.showAppHandleLargeScreens()
-                    || enableAppHandleOnFoldable();
-
     private StageTaskListener mMainStage;
     private StageTaskListener mSideStage;
     @SplitPosition
@@ -362,11 +357,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         return mSplitLayout.isCurrentlyDividerFlinging();
     }
 
-    /** Returns true if the split screen divider is currently moving or flinging. */
-    public boolean isDividerMoving() {
-        return mSplitLayout != null && mSplitLayout.isDividerMoving();
-    }
-
     class SplitRequest {
         @SplitPosition
         int mActivatePosition;
@@ -515,7 +505,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mFoldLockSettingsObserver = new FoldLockSettingsObserver(mainHandler, context);
         mFoldLockSettingsObserver.register();
         mStatusBarHider = new SplitStatusBarHider(taskOrganizer, splitState,
-                rootDisplayAreaOrganizer, isAppHandleOnFoldableEnabled);
+                rootDisplayAreaOrganizer);
         mSplitTransitionModifier = new SplitTransitionModifier();
         mActivityTaskManager = activityTaskManager;
         mSplitAnimationStatusNotifier = new SplitAnimationStatusNotifier(mainExecutor);
@@ -576,7 +566,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mFoldLockSettingsObserver.register();
         mRootDisplayAreaOrganizer = rootDisplayAreaOrganizer;
         mStatusBarHider = new SplitStatusBarHider(taskOrganizer, splitState,
-                rootDisplayAreaOrganizer, isAppHandleOnFoldableEnabled);
+                rootDisplayAreaOrganizer);
         mSplitTransitionModifier = new SplitTransitionModifier();
         mSplitAnimationStatusNotifier = new SplitAnimationStatusNotifier(mainExecutor);
     }
@@ -2206,13 +2196,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
     }
 
-    private void sendOnBoundsChanging() {
-        if (mSplitLayout == null) return;
-        for (int i = mListeners.size() - 1; i >= 0; --i) {
-            mListeners.get(i).onSplitBoundsChanging();
-        }
-    }
-
     @Override
     public void onChildTaskStatusChanged(StageTaskListener stageListener, int taskId,
             boolean present, boolean visible) {
@@ -2714,7 +2697,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 mShowDecorImmediately);
         t.apply();
         mTransactionPool.release(t);
-        sendOnBoundsChanging();
     }
 
     @Override
@@ -2771,9 +2753,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         return mSplitLayout != null && mSplitLayout.isLeftRightSplit();
     }
 
-    boolean isAppHandleImmersive() {
-        return mStatusBarHider.getShouldUseAppHandleImmersive();
-    }
     /**
      * Populates `wct` with operations that match the split windows to the current layout.
      * To match relevant surfaces, make sure to call updateSurfaceBounds after `wct` is applied
