@@ -602,6 +602,7 @@ final class RemoteConnectionService {
                 .setRttPipeToInCall(request.getRttPipeToInCall())
                 .setTelecomCallId(id)
                 .setShouldShowIncomingCallUi(shouldShowIncomingUI)
+                .setTelemetryId(request.getTelemetryId())
                 .build();
         try {
             if (mConnectionById.isEmpty()) {
@@ -655,9 +656,11 @@ final class RemoteConnectionService {
                     .setParticipants(request.getParticipants())
                     .setIsAdhocConferenceCall(request.isAdhocConferenceCall())
                     .setTelecomCallId(id)
+                    .setTelemetryId(request.getTelemetryId())
                     .build();
 
-            RemoteConference conference = new RemoteConference(id, mOutgoingConnectionServiceRpc);
+            RemoteConference conference = new RemoteConference(id, mOutgoingConnectionServiceRpc,
+                    newRequest);
             mOutgoingConnectionServiceRpc.createConference(connectionManagerPhoneAccount,
                     id,
                     newRequest,

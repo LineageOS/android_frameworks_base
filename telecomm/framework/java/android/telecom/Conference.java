@@ -117,6 +117,7 @@ public abstract class Conference extends Conferenceable {
     private int mCallDirection;
     private boolean mRingbackRequested = false;
     private boolean mIsMultiparty = true;
+    private int mTelemetryId = -1;
 
     private final Listener mConferenceDeathListener = new Listener() {
         @Override
@@ -1154,6 +1155,23 @@ public abstract class Conference extends Conferenceable {
     }
 
     /**
+     * Returns the telemetry ID associated with this conference.
+     * <p>
+     * This is not a globally unique identifier, but is used to associate calls in telemetrybetween
+     * the Telephony and Telecom stacks.
+     *
+     * @return The telemetry ID or -1 if the telephony ID is not available.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
+    public final @IntRange(from = -1, to = 2047) int getTelemetryId() {
+        if (mTelemetryId == -1 && mExtras != null
+                && mExtras.containsKey(Connection.EXTRA_TELEMETRY_ID)) {
+            mTelemetryId = mExtras.getInt(Connection.EXTRA_TELEMETRY_ID, -1);
+        }
+        return mTelemetryId;
+    }
+
+    /**
      * Notifies this {@link Conference} of a change to the extras made outside the
      * {@link ConnectionService}.
      * <p>
@@ -1416,5 +1434,15 @@ public abstract class Conference extends Conferenceable {
         for (Listener l : mListeners) {
             l.onConferenceMergeFailed(this);
         }
+    }
+
+
+
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
+    public void setTelemetryId(int telemetryId) {
+        mTelemetryId = telemetryId;
+        Bundle b = new Bundle();
+        b.putInt(Connection.EXTRA_TELEMETRY_ID, telemetryId);
+        putExtras(b);
     }
 }
