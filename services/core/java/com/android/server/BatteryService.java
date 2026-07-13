@@ -56,6 +56,7 @@ import android.os.DropBoxManager;
 import android.os.FileUtils;
 import android.os.Handler;
 import android.os.IBatteryPropertiesRegistrar;
+import android.os.IBatteryStateListener;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.OsProtoEnums;
@@ -1867,6 +1868,20 @@ public final class BatteryService extends SystemService {
         @Override
         public void scheduleUpdate() throws RemoteException {
             mHealthServiceWrapper.scheduleUpdate();
+        }
+
+        @Override
+        public boolean registerBatteryStateChangedListener(
+                int propertiesFilter, IBatteryStateListener listener) throws RemoteException {
+            // TODO(b/527397608): Implement registerBatteryStateChangedListener
+            return false;
+        }
+
+        @Override
+        public boolean unregisterBatteryStateChangedListener(
+                IBatteryStateListener listener) throws RemoteException {
+            // TODO(b/527397608): Implement unregisterBatteryStateChangedListener
+            return false;
         }
     }
 
