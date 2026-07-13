@@ -218,7 +218,8 @@ public final class SelectPrinterActivity extends Activity implements
 
         if (savedInstanceState != null) {
             mDidSearch = savedInstanceState.getBoolean(KEY_DID_SEARCH);
-            mPrinterForInfoIntent = savedInstanceState.getParcelable(KEY_PRINTER_FOR_INFO_INTENT);
+            mPrinterForInfoIntent = savedInstanceState.getParcelable(
+                    KEY_PRINTER_FOR_INFO_INTENT, PrinterInfo.class);
         }
     }
 
@@ -318,11 +319,13 @@ public final class SelectPrinterActivity extends Activity implements
     public boolean onContextItemSelected(MenuItem item) {
         final int itemId = item.getItemId();
         if (itemId == R.string.print_select_printer) {
-            PrinterInfo printer = item.getIntent().getParcelableExtra(EXTRA_PRINTER);
+            PrinterInfo printer = item.getIntent().getParcelableExtra(
+                    EXTRA_PRINTER, PrinterInfo.class);
             onPrinterSelected(printer);
             return true;
         } else if (itemId == R.string.print_forget_printer) {
-            PrinterId printerId = item.getIntent().getParcelableExtra(EXTRA_PRINTER_ID);
+            PrinterId printerId = item.getIntent().getParcelableExtra(
+                    EXTRA_PRINTER_ID, PrinterId.class);
             mPrinterRegistry.forgetFavoritePrinter(printerId);
             return true;
         }
