@@ -77,6 +77,9 @@ public final class VisibilityHelperWithAllowlistImpl extends VisibilityHelper {
             if (!hasPermissionsToQueryRuntimeMetadata(callingUid, callingPid)) {
                 return AndroidFuture.completedFuture(false);
             }
+            if (!shouldEnforceAllowlist(callingUid, callingPid)) {
+                return AndroidFuture.completedFuture(true);
+            }
 
             int userId = UserHandle.getUserHandleForUid(callingUid).getIdentifier();
             return mAllowlistReader.isAllowlisted(callingPackage, targetPackage, userId);
@@ -107,12 +110,18 @@ public final class VisibilityHelperWithAllowlistImpl extends VisibilityHelper {
                 visiblePackages.add(callerIdentity.getCallingPackageName());
             }
             int userId = callerIdentity.getUserHandle().getIdentifier();
+            boolean enforceAllowlist = shouldEnforceAllowlist(
+                    callerIdentity.getCallingUid(), callerIdentity.getCallingPid());
             List<CompletableFuture<Void>> futures = new ArrayList<>();
             for (String pkg : packagesToFilter) {
                 if (pkg.equals(callerIdentity.getCallingPackageName())) {
                     continue;
                 }
                 if (!mPmInternal.canQueryPackage(callerIdentity.getCallingUid(), pkg)) {
+                    continue;
+                }
+                if (!enforceAllowlist) {
+                    visiblePackages.add(pkg);
                     continue;
                 }
                 CompletableFuture<Void> checkFuture =
