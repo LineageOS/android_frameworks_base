@@ -24,7 +24,6 @@ import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import com.android.wm.shell.shared.TransitionUtil.isClosingMode
 import com.android.wm.shell.shared.TransitionUtil.isOpeningMode
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import javax.inject.Inject
 
 /** Helper class to query Bubble info from other components. */
@@ -50,25 +49,7 @@ constructor(private val bubbleRootTask: BubbleRootTask, private val bubbleData: 
 
     override fun isAppBubbleTask(taskInfo: ActivityManager.RunningTaskInfo?): Boolean {
         val info = taskInfo ?: return false
-
-        if (BubbleFlagHelper.enableRootTaskForBubble()) {
-            return isAppBubbleRootTask(info.parentTaskId)
-        }
-
-        // Skip treating the task as an app bubble if it's transitioning from bubble to split or
-        // desktop.
-        // In BubblesTransitionObserver#removeBubbleIfLaunchingToSplit, a WCT is applied to set
-        // LaunchNextToBubble=false. Then TaskViewTaskController#notifyTaskRemovalStarted is called,
-        // which triggers this check. However, the isAppBubble flag is only updated during the next
-        // Task#fillTaskInfo by the WM core, so the flag we are currently processing is still true.
-        // Later, TaskViewTransitions#onExternalDone unblocks the animation. Without this check,
-        // DefaultMixedHandler could misinterpret the OPEN change as a bubble-enter transition,
-        // incorrectly re-creating the bubble instead of completing the split-screen transition.
-        if (info.hasParentTask()) {
-            return false
-        }
-
-        return info.isAppBubble
+        return isAppBubbleRootTask(info.parentTaskId)
     }
 
     override fun isBubbleTask(taskInfo: ActivityManager.RunningTaskInfo?): Boolean {
@@ -92,10 +73,7 @@ constructor(private val bubbleRootTask: BubbleRootTask, private val bubbleData: 
         }
 
     private fun isReparentChange(change: TransitionInfo.Change): Boolean {
-        if (BubbleFlagHelper.enableRootTaskForBubble()) {
-            return change.mode == TRANSIT_CHANGE && change.lastParent != null
-        }
-        return change.mode == TRANSIT_CHANGE
+        return change.mode == TRANSIT_CHANGE && change.lastParent != null
     }
 
     override fun getClosingBubbleTask(info: TransitionInfo): TransitionInfo.Change? =

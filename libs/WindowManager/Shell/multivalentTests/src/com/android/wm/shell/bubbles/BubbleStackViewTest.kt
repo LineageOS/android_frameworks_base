@@ -1578,7 +1578,7 @@ class BubbleStackViewTest {
         assertThat(bubbleData.isExpanded).isFalse()
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @Test
     fun performAccessibilityAction_moveToFullscreen() {
         val bubble = createAndInflateBubble()

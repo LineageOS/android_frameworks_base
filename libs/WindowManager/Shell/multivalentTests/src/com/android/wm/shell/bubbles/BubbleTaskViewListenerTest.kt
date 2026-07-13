@@ -45,7 +45,6 @@ import com.android.internal.protolog.ProtoLog
 import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.Flags
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.Flags.FLAG_LAUNCH_BUBBLE_ON_MAIN_DISPLAY
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
@@ -53,7 +52,6 @@ import com.android.wm.shell.bubbles.Bubbles.BubbleMetadataFlagListener
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
 import com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyEnterBubbleTransaction
 import com.android.wm.shell.common.TestShellExecutor
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.taskview.TaskView
 import com.android.wm.shell.taskview.TaskViewController
 import com.android.wm.shell.taskview.TaskViewTaskController
@@ -268,9 +266,6 @@ class BubbleTaskViewListenerTest() {
         assertThat(optionsCaptor.lastValue.isApplyActivityFlagsForBubbles).isFalse() // chat only
         assertThat(optionsCaptor.lastValue.isApplyMultipleTaskFlagForShortcut).isTrue()
         assertThat(optionsCaptor.lastValue.launchDisplayId).isEqualTo(DEFAULT_DISPLAY)
-        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-            assertThat(optionsCaptor.lastValue.taskAlwaysOnTop).isTrue()
-        }
     }
 
     @EnableFlags(FLAG_LAUNCH_BUBBLE_ON_MAIN_DISPLAY)
@@ -294,9 +289,6 @@ class BubbleTaskViewListenerTest() {
         assertThat(optionsCaptor.lastValue.launchedFromBubble).isFalse() // chat only
         assertThat(optionsCaptor.lastValue.isApplyActivityFlagsForBubbles).isFalse() // chat only
         assertThat(optionsCaptor.lastValue.launchDisplayId).isEqualTo(DEFAULT_DISPLAY)
-        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-            assertThat(optionsCaptor.lastValue.taskAlwaysOnTop).isTrue()
-        }
     }
 
     @EnableFlags(FLAG_LAUNCH_BUBBLE_ON_MAIN_DISPLAY)
@@ -320,9 +312,6 @@ class BubbleTaskViewListenerTest() {
         assertThat(optionsCaptor.lastValue.launchedFromBubble).isFalse() // chat only
         assertThat(optionsCaptor.lastValue.isApplyActivityFlagsForBubbles).isFalse() // chat only
         assertThat(optionsCaptor.lastValue.launchDisplayId).isEqualTo(DEFAULT_DISPLAY)
-        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-            assertThat(optionsCaptor.lastValue.taskAlwaysOnTop).isTrue()
-        }
     }
 
     @EnableFlags(FLAG_LAUNCH_BUBBLE_ON_MAIN_DISPLAY)
@@ -346,9 +335,6 @@ class BubbleTaskViewListenerTest() {
         assertThat(optionsCaptor.lastValue.launchedFromBubble).isFalse() // chat only
         assertThat(optionsCaptor.lastValue.isApplyActivityFlagsForBubbles).isFalse() // chat only
         assertThat(optionsCaptor.lastValue.launchDisplayId).isEqualTo(DEFAULT_DISPLAY)
-        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-            assertThat(optionsCaptor.lastValue.taskAlwaysOnTop).isTrue()
-        }
     }
 
     @EnableFlags(Flags.FLAG_FIX_NOTES_BUBBLE_NEW_TASK)
@@ -594,7 +580,6 @@ class BubbleTaskViewListenerTest() {
         assertThat(bubbleTaskViewListener.taskView).isNull()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun onTaskInfoChanged() {
         getInstrumentation().runOnMainSync { bubbleTaskViewListener.onTaskInfoChanged(taskInfo) }
@@ -678,10 +663,7 @@ class BubbleTaskViewListenerTest() {
             whenever(pendingIntent.intent).thenReturn(target)
             return Bubble.createAppBubble(pendingIntent, mock<UserHandle>())
         }
-        bubbleHelper.stub {
-            on { getAppBubbleRootTaskToken() } doReturn
-                rootTaskToken.takeIf { BubbleFlagHelper.enableRootTaskForBubble() }
-        }
+        bubbleHelper.stub { on { getAppBubbleRootTaskToken() } doReturn rootTaskToken }
         return Bubble.createAppBubble(target, mock<UserHandle>(), mock<Icon>())
     }
 

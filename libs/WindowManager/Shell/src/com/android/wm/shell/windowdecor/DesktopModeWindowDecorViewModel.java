@@ -2027,7 +2027,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {
-        if (mBubbleController.isEmpty() || !BubbleFlagHelper.enableCreateAnyBubble()) {
+        if (mBubbleController.isEmpty()) {
             return false;
         }
         // The app bubbles that are organized by the bubble root task are not alwaysOnTop, and
@@ -2036,8 +2036,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         // showing app handles for bubbles.
         final BubbleController controller = mBubbleController.get();
         return controller.hasStableBubbleForTask(taskInfo.taskId)
-                || (BubbleFlagHelper.enableRootTaskForBubble()
-                && controller.getBubbleHelper().isAppBubbleTask(taskInfo));
+                || controller.getBubbleHelper().isAppBubbleTask(taskInfo);
     }
 
     private void createWindowDecoration(

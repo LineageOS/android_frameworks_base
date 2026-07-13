@@ -23,14 +23,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.FlagsParameterization
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.Flags
 import com.android.wm.shell.Flags.FLAG_BUG_DONT_REMOVE_TASK_BUBBLE
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.taskview.TaskView
 import com.android.wm.shell.taskview.TaskViewTaskController
 import com.google.common.truth.Truth.assertThat
@@ -44,14 +42,12 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4
-import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(ParameterizedAndroidJunit4::class)
-class BubbleTaskViewTest(flags: FlagsParameterization) {
+@RunWith(AndroidJUnit4::class)
+class BubbleTaskViewTest {
 
-    @get:Rule val setFlagsRule = SetFlagsRule(flags)
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val componentName = ComponentName(context, "TestClass")
@@ -117,7 +113,7 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
         verify(taskView).removeTask()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
+    @EnableFlags(FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
     @Test
     fun cleanup_regularBubbleTask_unregistersTask_bubbleAnythingEnabled() {
         bubbleTaskView.listener.onTaskCreated(123 /* taskId */, componentName)
@@ -128,18 +124,6 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
         verify(taskView).unregisterTask()
         verify(taskView).release()
         verify(taskView, never()).removeTask()
-    }
-
-    @DisableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    @Test
-    fun cleanup_regularBubbleTask_unregistersTask_bubbleAnythingDisabled() {
-        bubbleTaskView.listener.onTaskCreated(123 /* taskId */, componentName)
-        bubbleHelper.stub { on { isAppBubbleTask(any()) } doReturn true }
-
-        bubbleTaskView.cleanup()
-
-        verify(taskView).removeTask()
-        verify(taskView, never()).unregisterTask()
     }
 
     @Test
@@ -166,16 +150,11 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
 
         bubbleTaskView.cleanup()
 
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            verify(taskView).unregisterTask()
-            verify(taskView, never()).removeTask()
-        } else {
-            verify(taskView, never()).unregisterTask()
-            verify(taskView).removeTask()
-        }
+        verify(taskView).unregisterTask()
+        verify(taskView, never()).removeTask()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
+    @EnableFlags(FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
     @Test
     fun cleanup_taskMarkedForRemoval_taskRemoved() {
         bubbleTaskView.listener.onTaskCreated(123 /* taskId */, componentName)
@@ -188,7 +167,7 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
         verify(taskView, never()).unregisterTask()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
+    @EnableFlags(FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
     @Test
     fun cleanup_taskNotMarkedForRemoval_taskNotRemoved() {
         bubbleTaskView.listener.onTaskCreated(123 /* taskId */, componentName)
@@ -200,11 +179,5 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
         verify(taskView).unregisterTask()
         verify(taskView).release()
         verify(taskView, never()).removeTask()
-    }
-
-    companion object {
-        @JvmStatic
-        @Parameters(name = "{0}")
-        fun getParams() = FlagsParameterization.allCombinationsOf(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     }
 }

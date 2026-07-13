@@ -61,7 +61,6 @@ import com.android.internal.protolog.ProtoLog
 import com.android.internal.statusbar.IStatusBarService
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
@@ -92,7 +91,6 @@ import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.common.TestSyncExecutor
 import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.shared.TransactionPool
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
@@ -112,7 +110,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.util.Optional
 import java.util.concurrent.Executor
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -363,25 +360,19 @@ class BubbleControllerTest {
 
         bubbleTaskViewController.setTaskViewVisible(taskView, true /* visible */)
 
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            verify(baseTransitions)
-                .setTaskViewVisible(
-                    taskView,
-                    true, /* visible */
-                    true, /* reorder */
-                    false, /* syncHiddenWithVisibilityOnReorder */
-                    false, /* nonBlockingIfPossible */
-                    null, /* overrideTransaction */
-                )
-        } else {
-            verify(baseTransitions).setTaskViewVisible(taskView, true /* visible */)
-        }
+        verify(baseTransitions)
+            .setTaskViewVisible(
+                taskView,
+                true, /* visible */
+                true, /* reorder */
+                false, /* syncHiddenWithVisibilityOnReorder */
+                false, /* nonBlockingIfPossible */
+                null, /* overrideTransaction */
+            )
     }
 
     @Test
     fun setTaskViewVisible_lastBubbleRemoval_skipsTaskViewHiding() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-
         val baseTransitions = mock<TaskViewTransitions>()
         val taskView = mock<TaskViewTaskController>()
         val bubbleTaskViewController = bubbleController.BubbleTaskViewController(baseTransitions)
@@ -446,8 +437,6 @@ class BubbleControllerTest {
     @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun expandStackAndSelectBubbleForExistingTransition_reusesExistingBubble() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-
         val bubbleStateListener = FakeBubblesStateListener()
 
         // switch to bubble bar mode because the transition currently requires bubble layer view
@@ -487,8 +476,6 @@ class BubbleControllerTest {
     @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun expandStackAndSelectBubbleForExistingTransition_newBubble() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-
         // switch to bubble bar mode because the transition currently requires bubble layer view
         bubblePositioner.update(deviceConfigUnfolded)
         bubblePositioner.isShowingInBubbleBar = true
@@ -1115,7 +1102,6 @@ class BubbleControllerTest {
         assertThat(uiEventLoggerFake.logs).isEmpty()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun expandStackAndSelectBubble_shouldLogEntryPoint() {
         val intent = Intent().apply { setPackage("package.name") }
@@ -1169,8 +1155,6 @@ class BubbleControllerTest {
     @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun sendInitialBubbleBarState_containsBubbleRootTaskId() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
-
         bubbleHelper.stub { on { getAppBubbleRootTaskId() } doReturn 123 }
 
         val bubbleStateListener = FakeBubblesStateListener()

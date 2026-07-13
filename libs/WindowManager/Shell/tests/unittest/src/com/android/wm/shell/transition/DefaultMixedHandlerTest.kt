@@ -20,7 +20,6 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.os.Binder
 import android.os.IBinder
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.view.Display.DEFAULT_DISPLAY
@@ -38,7 +37,6 @@ import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import com.android.testing.wm.util.MockToken
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.activityembedding.ActivityEmbeddingController
@@ -147,7 +145,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnter_noTriggerTask_notHandled() {
         val noTriggerTaskRequest = createTransitionRequestInfo()
 
@@ -155,7 +152,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnter_noPendingEnterTransition_notHandled() {
         val runningTask = createRunningTask()
         val request = createTransitionRequestInfo(runningTask)
@@ -166,7 +162,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnter_notShowingAsBubbleBar() {
         val runningTask = createRunningTask()
         val request = createTransitionRequestInfo(runningTask)
@@ -177,7 +172,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnter() {
         val runningTask = createRunningTask()
         val request = createTransitionRequestInfo(runningTask)
@@ -188,7 +182,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestBubbleEnterConsumesRemote() {
         val runningTask = createRunningTask()
         val remoteTransition = mock<IRemoteTransition>()
@@ -204,7 +197,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnterFromAppBubbleOrExistingBubble_noTriggerTask_notHandled() {
         val noTriggerTaskRequest = createTransitionRequestInfo()
 
@@ -217,7 +209,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnterFromAppBubbleOrExistingBubble_notAppBubble_notHandled() {
         val runningTask = createRunningTask(100)
         val request = createTransitionRequestInfo(runningTask)
@@ -229,7 +220,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnterFromAppBubbleOrExistingBubble_notShowingAsBubbleBar() {
         val runningTask = createRunningTask(100)
         val request = createTransitionRequestInfo(runningTask)
@@ -241,7 +231,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_requestHasBubbleEnterFromAppBubbleOrExistingBubble() {
         val runningTask = createRunningTask(100)
         val request = createTransitionRequestInfo(runningTask)
@@ -253,7 +242,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_handleRequest_bubbleEnterFromAppBubble_consumesRemote() {
         val runningTask = createRunningTask(100)
         val remoteTransition = mock<IRemoteTransition>()
@@ -267,7 +255,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_startAnimation_NoBubbleEnterFromAppBubble() {
         val info = TransitionInfo(TRANSIT_OPEN, 0)
 
@@ -286,7 +273,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_startAnimation_bubbleEnterFromAppBubble() {
         val change = TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>())
         change.mode = TRANSIT_OPEN
@@ -309,7 +295,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_startAnimation_taskTrampolineBubbleLaunch() {
         val openingChange =
             TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>())
@@ -382,7 +367,6 @@ class DefaultMixedHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     fun test_startAnimation_bubbleOpensFromKeyguard() {
         val transition = Binder()
         val info = TransitionInfo(TRANSIT_OPEN, TRANSIT_FLAG_KEYGUARD_GOING_AWAY)

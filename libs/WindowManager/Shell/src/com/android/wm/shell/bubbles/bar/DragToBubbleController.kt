@@ -27,7 +27,6 @@ import androidx.annotation.VisibleForTesting
 import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.draganddrop.DragAndDropController.DragAndDropListener
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.DragToBubblesZoneChangeListener
@@ -74,9 +73,6 @@ open class DragToBubbleController(val context: Context, val bubbleController: Bu
 
     /** Called when the drag is tarted. */
     override fun onDragStarted() {
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) {
-            return
-        }
         isDropHandled = false
         val draggedObject = LauncherIcon(showBubbleBarPillowDropTarget = false)
         val dragZones = dragZoneFactory.createSortedDragZones(draggedObject)

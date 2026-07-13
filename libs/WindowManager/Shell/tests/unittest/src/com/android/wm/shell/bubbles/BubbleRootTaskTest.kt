@@ -18,7 +18,6 @@ package com.android.wm.shell.bubbles
 
 import android.app.ActivityManager
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
-import android.platform.test.annotations.EnableFlags
 import android.view.SurfaceControl
 import android.window.TaskAppearedInfo
 import android.window.TaskCreationParams
@@ -26,7 +25,6 @@ import android.window.TaskPropertiesRequest.REQUEST_NONE
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
@@ -55,7 +53,6 @@ class BubbleRootTaskTest : ShellTestCase() {
     private val bubbleFeatureConfig = FakeBubbleFeatureConfig()
     private lateinit var bubbleRootTask: BubbleRootTask
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun init_createRootTask() {
         bubbleRootTask = BubbleRootTask(mContext, shellInit, taskOrganizer, bubbleFeatureConfig)
@@ -95,7 +92,6 @@ class BubbleRootTaskTest : ShellTestCase() {
         verify(taskOrganizer, never()).applyTransaction(any())
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun onTaskInfoChanged_updatesRootTask() {
         bubbleRootTask = BubbleRootTask(mContext, shellInit, taskOrganizer, bubbleFeatureConfig)

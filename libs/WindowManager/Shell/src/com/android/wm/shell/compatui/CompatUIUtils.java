@@ -35,10 +35,8 @@ final class CompatUIUtils {
         // TODO(b/384610402): Clean this up once Bubble Anything is launched and re-check logic
         // for other multi-window modes.
         boolean shouldCheckForPhoneScreenWidth = true;
-        if (com.android.wm.shell.Flags.enableCreateAnyBubble()) {
-            if (taskInfo.isAppBubble) {
-                shouldCheckForPhoneScreenWidth = false;
-            }
+        if (taskInfo.isAppBubble) {
+            shouldCheckForPhoneScreenWidth = false;
         }
         final int taskSmallestScreenWidthDp = taskInfo.configuration.smallestScreenWidthDp;
         return shouldCheckForPhoneScreenWidth &&

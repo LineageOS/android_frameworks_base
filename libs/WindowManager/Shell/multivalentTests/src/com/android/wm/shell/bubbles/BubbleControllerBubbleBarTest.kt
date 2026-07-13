@@ -357,7 +357,6 @@ class BubbleControllerBubbleBarTest {
             .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_ICON_DRAG.id)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testEventLogging_fullscreenAppConvertedToBubbleFromAppHandle() {
         uiEventLoggerFake.logs.clear()
@@ -505,7 +504,7 @@ class BubbleControllerBubbleBarTest {
             .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_OVERFLOW_REMOVE_BACK_TO_BAR.id)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_BAR, Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun promoteBubbleFromOverflow_shouldStartNewTransition() {
         addBubble()

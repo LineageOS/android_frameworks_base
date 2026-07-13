@@ -43,7 +43,6 @@ import android.window.WindowContainerTransaction;
 import androidx.annotation.Nullable;
 
 import com.android.wm.shell.Flags;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 import com.android.wm.shell.taskview.TaskView;
 import com.android.wm.shell.taskview.TaskViewTaskController;
@@ -138,8 +137,7 @@ public class BubbleTaskViewListener implements TaskView.Listener {
                     options.setLaunchDisplayId(DEFAULT_DISPLAY);
                 }
                 final boolean isShortcutBubble = (mBubble.hasMetadataShortcutId()
-                        || (mBubble.isShortcut()
-                        && BubbleFlagHelper.enableCreateAnyBubble()));
+                        || mBubble.isShortcut());
                 if (mBubble.getCurrentTransition() != null) {
                     mBubble.getCurrentTransition().surfaceCreated();
                 } else if (mBubble.isApp() || mBubble.isNote()) {
@@ -298,16 +296,14 @@ public class BubbleTaskViewListener implements TaskView.Listener {
 
     @Override
     public void onTaskInfoChanged(ActivityManager.RunningTaskInfo taskInfo) {
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            if (mTaskView != null
-                    && com.android.window.flags.Flags.addBgColorForTransparentBubbles()) {
-                boolean enableBg = taskInfo.isTopActivityTransparent && taskInfo.numActivities == 1;
-                SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-                mTaskView.setBackgroundLayerEnabled(t, enableBg);
-                t.apply();
-            }
-            mCallback.onTaskInfoChanged(taskInfo);
+        if (mTaskView != null
+                && com.android.window.flags.Flags.addBgColorForTransparentBubbles()) {
+            boolean enableBg = taskInfo.isTopActivityTransparent && taskInfo.numActivities == 1;
+            SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+            mTaskView.setBackgroundLayerEnabled(t, enableBg);
+            t.apply();
         }
+        mCallback.onTaskInfoChanged(taskInfo);
     }
 
     @Override

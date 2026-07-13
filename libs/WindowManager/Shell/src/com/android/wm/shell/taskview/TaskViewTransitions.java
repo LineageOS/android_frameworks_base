@@ -63,7 +63,6 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.shared.TransitionUtil;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 import com.android.wm.shell.transition.TransitionDispatchState;
 import com.android.wm.shell.transition.Transitions;
@@ -580,12 +579,11 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
      * @param overrideTransaction The transaction that already contains a set of task hierarchy
      *                            operations. If this is non-null, this method won't apply any
      *                            hierarchy related operations to avoid conflicts.
-     * @throws IllegalStateException If the flag {@link FLAG_ENABLE_CREATE_ANY_BUBBLE} is not
-     *                               enabled.
      */
     public void setTaskViewVisible(TaskViewTaskController taskView, boolean visible,
             boolean reorder, boolean syncHiddenWithVisibilityOnReorder,
-            boolean nonBlockingIfPossible, WindowContainerTransaction overrideTransaction) {
+            boolean nonBlockingIfPossible,
+            @Nullable WindowContainerTransaction overrideTransaction) {
         final TaskViewRepository.TaskViewState state = mTaskViewRepo.byTaskView(taskView);
         if (state == null) return;
         if (state.mVisible == visible) return;
@@ -800,7 +798,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             return pending != null && taskInfo.containsLaunchCookie(pending.mLaunchCookie);
         }
         if (isTaskViewTask(taskInfo)) {
-            if (!BubbleFlagHelper.enableRootTaskForBubble() || !taskInfo.hasParentTask()) {
+            if (!taskInfo.hasParentTask()) {
                 return true;
             }
             if (mBubbleHelper.isPresent() && mBubbleHelper.get().isAppBubbleTask(taskInfo)) {
@@ -826,8 +824,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
      * into TaskView (e.g task being moved into a bubble)
      */
     private boolean isTaskToTaskView(TransitionInfo.Change change, PendingTransition pending) {
-        return BubbleFlagHelper.enableCreateAnyBubble()
-                && change.getMode() == TRANSIT_TO_FRONT
+        return change.getMode() == TRANSIT_TO_FRONT
                 && pending.mTaskView.getPendingInfo() != null
                 && pending.mTaskView.getPendingInfo().taskId == change.getTaskInfo().taskId;
     }
@@ -1218,7 +1215,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         if (finishTransaction != null) {
             finishTransaction.reparent(leash, tvSurface)
                     .setPosition(leash, 0, 0);
-            if (!BubbleFlagHelper.enableRootTaskForBubble() || !taskInfo.hasParentTask()) {
+            if (!taskInfo.hasParentTask()) {
                 finishTransaction.setWindowCrop(leash, boundsOnScreen.width(),
                         boundsOnScreen.height());
             }

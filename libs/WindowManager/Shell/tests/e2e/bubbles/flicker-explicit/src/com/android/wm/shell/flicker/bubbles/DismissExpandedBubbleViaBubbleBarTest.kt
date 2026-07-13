@@ -74,7 +74,7 @@ import org.junit.runners.Parameterized.Parameters
     Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING,
     Flags.FLAG_ENABLE_BUBBLE_PINNING,
 )
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE, Flags.FLAG_ENABLE_BUBBLE_BAR)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_BUBBLE_BAR)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit

@@ -35,7 +35,6 @@ import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.R
 import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager
@@ -191,7 +190,7 @@ class BubbleBarExpandedViewTest {
         assertThat(uiEventLoggerFake.logs[0]).hasBubbleInfo(bubble)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @Test
     fun testEventLogging_moveToFullscreen() {
         getInstrumentation().runOnMainSync { bubbleExpandedView.handleView.performClick() }
@@ -611,7 +610,7 @@ class BubbleBarExpandedViewTest {
         overflowExpandedView.setObscured(true, ObscuredFlag.USER_EDUCATION_VISIBLE)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @Test
     fun accessibilityAction_moveToFullscreen() {
         val info = AccessibilityNodeInfo()

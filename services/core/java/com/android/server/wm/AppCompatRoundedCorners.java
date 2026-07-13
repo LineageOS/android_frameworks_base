@@ -135,13 +135,11 @@ class AppCompatRoundedCorners {
     }
 
     private boolean requiresRoundedCorners(@NonNull final WindowState mainWindow) {
-        if (com.android.wm.shell.Flags.enableCreateAnyBubble()) {
-            final Task task = mActivityRecord.getTask();
-            if (task != null) {
-                final Task rootTask = task.getRootTask();
-                if (rootTask != null && rootTask.disableAppCompatRoundedCorners()) {
-                    return false;
-                }
+        final Task task = mActivityRecord.getTask();
+        if (task != null) {
+            final Task rootTask = task.getRootTask();
+            if (rootTask != null && rootTask.disableAppCompatRoundedCorners()) {
+                return false;
             }
         }
         final AppCompatLetterboxOverrides letterboxOverrides = mActivityRecord
