@@ -463,6 +463,16 @@ public final class DisplayBrightnessController {
     }
 
     /**
+     * Sets the current screen brightness constaints
+     */
+    public void updateScreenBrightnessConstraints(float minBrightness, float maxBrightness) {
+        synchronized (mLock) {
+            mCurrentMaxBrightness = maxBrightness;
+            mCurrentMinBrightness = minBrightness;
+        }
+    }
+
+    /**
      * Sets up the auto brightness and the relevant state for the associated display
      */
     public void setUpAutoBrightness(AutomaticBrightnessController automaticBrightnessController,
