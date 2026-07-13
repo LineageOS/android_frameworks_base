@@ -527,6 +527,13 @@ flag {
 }
 
 flag {
+    name: "skip_notify_task_to_front_from_transition_for_split_tasks"
+    namespace: "multitasking"
+    description: "Skips notify the task-to-front notification that can conflict with TaskStackLstnr"
+    bug: "522167349"
+}
+
+flag {
     name: "enable_desk_lm"
     namespace: "multitasking"
     description: "Enables the DeskLM prototype"

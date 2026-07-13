@@ -22,6 +22,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 
+import static com.android.wm.shell.Flags.FLAG_SKIP_NOTIFY_TASK_TO_FRONT_FROM_TRANSITION_FOR_SPLIT_TASKS;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_FULLSCREEN;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_SPLIT;
@@ -894,6 +895,28 @@ public class RecentTasksControllerTest extends ShellTestCase {
         GroupedTaskInfo runningTask = GroupedTaskInfo.forFullscreenTasks(
                 taskInfo, taskExtras);
         verify(mRecentTasksListener).onTaskMovedToFront(eq(runningTask));
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL,
+            FLAG_SKIP_NOTIFY_TASK_TO_FRONT_FROM_TRANSITION_FOR_SPLIT_TASKS
+    })
+    @DisableFlags({
+            com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
+            Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME
+    })
+    public void onTaskMovedToFrontThroughTransition_splitTask_doesNotTriggerOnTaskMovedToFront()
+            throws Exception {
+        mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
+        RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
+        SplitBounds pairBounds =
+                new SplitBounds(new Rect(), new Rect(), taskInfo.taskId, 11, SNAP_TO_2_50_50);
+        mRecentTasksControllerReal.addSplitPair(taskInfo.taskId, 11, pairBounds);
+
+        mRecentTasksControllerReal.onTaskMovedToFrontThroughTransition(taskInfo);
+
+        verify(mRecentTasksListener, never()).onTaskMovedToFront(any());
     }
 
     @Test
