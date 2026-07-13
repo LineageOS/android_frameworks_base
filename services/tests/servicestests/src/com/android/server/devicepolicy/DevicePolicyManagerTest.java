@@ -6100,6 +6100,61 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertThat(dpm.getDeviceOwnerOrganizationName()).isNull();
     }
 
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USE_REMOVE_USER_WHEN_POSSIBLE_FOR_WIPE_FOREGROUND_USER)
+    public void testWipeForegroundUser_noSwitchableSystemUser_switchesToSwitchableUser()
+            throws Exception {
+        final int USER_TO_WIPE = 15;
+        final int FULL_USER = 10;
+        mContext.binder.callingUid = setupPackageInPackageManager(
+                mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
+        when(getServices().packageManager.getPackagesForUid(anyInt()))
+                .thenReturn(new String[]{mContext.getPackageName()});
+        mServiceContext.permissions.add(permission.INTERACT_ACROSS_USERS_FULL);
+        mServiceContext.permissions.add(permission.MANAGE_DEVICE_POLICY_WIPE_DATA);
+        when(getServices().iactivityManager.getCurrentUser())
+                .thenReturn(new UserInfo(USER_TO_WIPE, "user to wipe", 0));
+        when(getServices().userManager.removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true))
+                .thenReturn(android.os.UserManager.REMOVE_RESULT_DEFERRED);
+
+        when(getServices().userManager.getAliveUsers()).thenReturn(Arrays.asList(
+                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
+                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
+
+        dpm.wipeData(0);
+
+        verify(getServices().iactivityManager).switchUser(FULL_USER);
+        verify(getServices().userManager).removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USE_REMOVE_USER_WHEN_POSSIBLE_FOR_WIPE_FOREGROUND_USER)
+    public void testWipeForegroundUser_switchableSystemUser_switchesToSystemUser()
+            throws Exception {
+        final int USER_TO_WIPE = 15;
+        final int FULL_USER = 10;
+        mContext.binder.callingUid = setupPackageInPackageManager(
+                mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
+        when(getServices().packageManager.getPackagesForUid(anyInt()))
+                .thenReturn(new String[]{mContext.getPackageName()});
+        mServiceContext.permissions.add(permission.INTERACT_ACROSS_USERS_FULL);
+        mServiceContext.permissions.add(permission.MANAGE_DEVICE_POLICY_WIPE_DATA);
+        when(getServices().iactivityManager.getCurrentUser())
+                .thenReturn(new UserInfo(USER_TO_WIPE, "user to wipe", 0));
+        when(getServices().userManager.removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true))
+                .thenReturn(android.os.UserManager.REMOVE_RESULT_DEFERRED);
+        when(getServices().userManager.getAliveUsers()).thenReturn(java.util.Arrays.asList(
+                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
+                new UserInfo(UserHandle.USER_SYSTEM, "system user", UserInfo.FLAG_FULL),
+                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
+
+        dpm.wipeData(0);
+
+        verify(getServices().iactivityManager).switchUser(UserHandle.USER_SYSTEM);
+        verify(getServices().userManager).removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true);
+    }
+
     @Test
     public void testWipeDataManagedProfile() throws Exception {
         final int MANAGED_PROFILE_USER_ID = 15;

@@ -742,6 +742,16 @@ flag {
 }
 
 flag {
+  name: "use_remove_user_when_possible_for_wipe_foreground_user"
+  namespace: "enterprise"
+  description: "Use removeUserWhenPossible instead of removeUserEvenWhenDisallowed for wipeFullUser to avoid the race condition between user removal and user switch when the user being wiped is the foreground user."
+  bug: "504541639"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "force_remove_admin_skip_feature_check_for_retail_demo"
   namespace: "enterprise"
   description: "Skip device admin check for retail demo when calling force remove admin API."

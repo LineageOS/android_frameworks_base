@@ -7306,17 +7306,56 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void forceWipeUser(int userId, String wipeReasonForUser, boolean wipeSilently) {
         boolean success = false;
         try {
-            if (getCurrentForegroundUserId() == userId) {
-                // TODO: We need to special case headless here as we can't switch to the system user
-                mInjector.getIActivityManager().switchUser(UserHandle.USER_SYSTEM);
-            }
+            if (Flags.useRemoveUserWhenPossibleForWipeForegroundUser()) {
+                if (getCurrentForegroundUserId() == userId) {
+                    int result =
+                            mUserManager.removeUserWhenPossible(
+                                    /* user= */ UserHandle.of(userId),
+                                    /* overrideDevicePolicy= */ true);
+                    success =
+                            (result == UserManager.REMOVE_RESULT_REMOVED
+                                    || result == UserManager.REMOVE_RESULT_DEFERRED);
 
-            success = mUserManagerInternal.removeUserEvenWhenDisallowed(userId);
+                    if (result == UserManager.REMOVE_RESULT_DEFERRED) {
+                        int switchTargetUserId = UserHandle.USER_NULL;
+                        for (UserInfo userInfo : mUserManager.getAliveUsers()) {
+                            if (userInfo.supportsSwitchTo() && userInfo.id != userId) {
+                                // Prioritize the system user if it is switchable
+                                if (userInfo.id == UserHandle.USER_SYSTEM) {
+                                    switchTargetUserId = UserHandle.USER_SYSTEM;
+                                    break;
+                                } else if (switchTargetUserId == UserHandle.USER_NULL) {
+                                    switchTargetUserId = userInfo.id;
+                                }
+                            }
+                        }
+
+                        if (switchTargetUserId != UserHandle.USER_NULL) {
+                            mInjector.getIActivityManager().switchUser(switchTargetUserId);
+                        } else {
+                            Slogf.w(
+                                    LOG_TAG,
+                                    "Cannot force wipe user "
+                                            + userId
+                                            + " because there is no other user to switch to.");
+                        }
+                    }
+                } else {
+                    success = mUserManagerInternal.removeUserEvenWhenDisallowed(userId);
+                }
+            } else {
+                if (getCurrentForegroundUserId() == userId) {
+                    // TODO: We need to special case headless here as we can't switch to the system
+                    // user
+                    mInjector.getIActivityManager().switchUser(UserHandle.USER_SYSTEM);
+                }
+                success = mUserManagerInternal.removeUserEvenWhenDisallowed(userId);
+            }
             if (!success) {
                 Slogf.w(LOG_TAG, "Couldn't remove user " + userId);
             } else if (isManagedProfile(userId) && !wipeSilently) {
-                sendWipeProfileNotification(wipeReasonForUser,
-                        UserHandle.of(getProfileParentId(userId)));
+                sendWipeProfileNotification(
+                        wipeReasonForUser, UserHandle.of(getProfileParentId(userId)));
             }
         } catch (RemoteException re) {
             // Shouldn't happen
