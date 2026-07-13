@@ -561,7 +561,9 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
         // Update the touch state
         mTouchState.onTouchEvent(ev);
 
-        boolean shouldDeliverToMenu = mMenuState != MENU_STATE_NONE;
+        boolean shouldDeliverToMenu = mMenuState != MENU_STATE_NONE
+                || (android.app.Flags.enablePipOverlayActions()
+                && mMenuController.hasOverlayActions());
 
         switch (ev.getAction()) {
             case MotionEvent.ACTION_DOWN: {

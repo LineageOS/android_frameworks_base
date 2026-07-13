@@ -122,6 +122,16 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
                         params.getPrimaryAction());
             }
         }
+        if (android.app.Flags.enablePipOverlayActions() && params != null
+                && (PipUtils.remoteActionsChanged(params.getOverlayActions(),
+                mPictureInPictureParams.getOverlayActions())
+                || !PipUtils.remoteActionsMatch(params.getPrimaryOverlayAction(),
+                mPictureInPictureParams.getPrimaryOverlayAction()))) {
+            for (PipParamsChangedCallback listener : mPipParamsChangedListeners) {
+                listener.onOverlayActionsChanged(params.getOverlayActions(),
+                        params.getPrimaryOverlayAction());
+            }
+        }
         // Set the new params but make sure mPictureInPictureParams is not null.
         mPictureInPictureParams = params == null
                 ? new PictureInPictureParams.Builder().build() : params;
@@ -238,6 +248,13 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
          */
         default void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction,
                 RemoteAction primaryAction) {
+        }
+
+        /**
+         * Called if the overlay actions or primary overlay action changed.
+         */
+        default void onOverlayActionsChanged(List<RemoteAction> overlayActions,
+                RemoteAction primaryOverlayAction) {
         }
     }
 

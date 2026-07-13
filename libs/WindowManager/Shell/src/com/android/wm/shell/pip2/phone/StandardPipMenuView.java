@@ -211,7 +211,14 @@ public class StandardPipMenuView extends PipMenuView {
             mMenuContainerAnimator.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
-                    setVisibility(GONE);
+                    if (hasOverlayActions()) {
+                        setVisibility(VISIBLE);
+                        mMenuContainer.setAlpha(0f);
+                        mSettingsButton.setAlpha(0f);
+                        mDismissButton.setAlpha(0f);
+                    } else {
+                        setVisibility(GONE);
+                    }
                     if (notifyMenuVisibility) {
                         notifyMenuStateChangeFinish(MENU_STATE_NONE);
                     }
@@ -258,7 +265,7 @@ public class StandardPipMenuView extends PipMenuView {
 
         LayoutParams expandedLp =
                 (LayoutParams) expandContainer.getLayoutParams();
-        if (mActions.isEmpty() || menuState == MENU_STATE_NONE) {
+        if (mActions.isEmpty() || menuState == MENU_STATE_NONE || hasOverlayActions()) {
             actionsContainer.setVisibility(View.INVISIBLE);
             expandedLp.topMargin = 0;
             expandedLp.bottomMargin = 0;
