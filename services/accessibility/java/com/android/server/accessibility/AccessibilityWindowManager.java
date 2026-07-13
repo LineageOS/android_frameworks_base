@@ -1042,10 +1042,10 @@ public class AccessibilityWindowManager {
             }
 
             if (android.view.accessibility.Flags.a11yWindowInfoAssociation()) {
-                final int windowControlId = findWindowIdLocked(userId,
+                final int controllingWindowId = findWindowIdLocked(userId,
                         window.attachedToWindowToken);
-                if (windowControlId >= 0) {
-                    reportedWindow.setWindowControlId(windowControlId);
+                if (controllingWindowId >= 0) {
+                    reportedWindow.setControllingWindowId(controllingWindowId);
                 }
 
                 if (window.attachedByWindowTokens != null) {

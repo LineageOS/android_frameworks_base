@@ -4361,8 +4361,8 @@ package android.view.accessibility {
 
   public final class AccessibilityWindowInfo implements android.os.Parcelable {
     method @FlaggedApi("android.view.accessibility.a11y_window_info_association") public void addControlledWindow(int);
+    method @FlaggedApi("android.view.accessibility.a11y_window_info_association") public void setControllingWindowId(int);
     method public static void setNumInstancesInUseCounter(java.util.concurrent.atomic.AtomicInteger);
-    method @FlaggedApi("android.view.accessibility.a11y_window_info_association") public void setWindowControlId(int);
   }
 
 }
