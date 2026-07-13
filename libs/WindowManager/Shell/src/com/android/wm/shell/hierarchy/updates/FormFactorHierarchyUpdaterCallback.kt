@@ -27,7 +27,6 @@ import com.android.wm.shell.hierarchy.modes.NO_ANIMATION_STATE
 import com.android.wm.shell.hierarchy.modes.NULL_SURFACE_TRANSACTION
 import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 import com.android.wm.shell.transition.AnimationPlan
 import kotlin.collections.iterator
@@ -55,7 +54,7 @@ class FormFactorHierarchyUpdaterCallback(
                     prevUpdateSnapshot.snapshots[container]?.state == container.state
                 }
                 .groupBy { container ->
-                    HierarchyUtils.getAncestorDisplay(container)!!.displayProps().displayId
+                    container.findParent(Container::isDisplay)!!.displayProps().displayId
                 }
         for ((displayId, containers) in changesPerDisplay) {
             // Filter distinct states from that list of containers (all states affect disjoint
@@ -151,7 +150,7 @@ class FormFactorHierarchyUpdaterCallback(
                 // is no root)
                 .filter {
                     val oldMode = snapshot.snapshots[it]!!.mode
-                    oldMode != null && oldMode != HierarchyUtils.getMode(it)
+                    oldMode != null && oldMode != it.associatedModeOrNull()
                 }
                 .groupBy { snapshot.snapshots[it]!!.mode!! }
         for ((oldMode, leaving) in leavingContainersByMode) {
@@ -169,10 +168,9 @@ class FormFactorHierarchyUpdaterCallback(
             snapshot.preUpdateContainers.filter { container ->
                 container.props is DisplayContainerProperties
             }
-        val postUpdateDisplays =
-            postUpdateContainers.filter { container ->
-                container.props is DisplayContainerProperties
-            }
+        val postUpdateDisplays = postUpdateContainers.filter { container ->
+            container.props is DisplayContainerProperties
+        }
         val removedDisplays = preUpdateDisplays - postUpdateDisplays
         for (display in removedDisplays) {
             val displayId = display.displayProps().displayId
@@ -205,23 +203,21 @@ class FormFactorHierarchyUpdaterCallback(
             postUpdateContainers
                 // Ignore containers that aren't in a mode (should generally not happen unless there
                 // is no root)
-                .filter { HierarchyUtils.getMode(it) != null }
-                .groupBy { HierarchyUtils.getMode(it)!! }
+                .filter { it.associatedModeOrNull() != null }
+                .groupBy { it.associatedModeOrNull()!! }
         for ((mode, containers) in postUpdateContainersByMode) {
-            val modeContainers = containers.groupBy { HierarchyUtils.getModeContainer(it) }.keys
-            val globalStateChanged =
-                modeContainers.any {
-                    snapshot.snapshots.containsKey(it!!) &&
-                        snapshot.getChangedAncestors(it).isNotEmpty()
-                }
+            val modeContainers = containers.groupBy { it.findParent(Container::hasMode) }.keys
+            val globalStateChanged = modeContainers.any {
+                snapshot.snapshots.containsKey(it!!) &&
+                    snapshot.getChangedAncestors(it).isNotEmpty()
+            }
             if (globalStateChanged) {
                 ProtoLog.v(WM_SHELL_MODES, "\tGlobal state changed: %s", mode.getId())
             }
-            val entering =
-                containers.filter {
-                    val oldMode = snapshot.snapshots[it]?.mode
-                    oldMode == null || oldMode != mode
-                }
+            val entering = containers.filter {
+                val oldMode = snapshot.snapshots[it]?.mode
+                oldMode == null || oldMode != mode
+            }
             val changed = (containers - entering.toSet()).filter { snapshot.hasChanges(it) }
             if (!entering.isEmpty() || !changed.isEmpty() || globalStateChanged) {
                 if (!entering.isEmpty()) {
@@ -243,11 +239,10 @@ class FormFactorHierarchyUpdaterCallback(
         // Update each state with containers that have changed (this differs from modes in that we
         // only care about directly set states)
         for ((state, containers) in postUpdateContainersByState) {
-            val entering =
-                containers.filter {
-                    val oldState = snapshot.snapshots[it]?.state
-                    oldState == null || oldState != state
-                }
+            val entering = containers.filter {
+                val oldState = snapshot.snapshots[it]?.state
+                oldState == null || oldState != state
+            }
             val changed = (containers - entering.toSet()).filter { snapshot.hasChanges(it) }
             if (!entering.isEmpty() || !changed.isEmpty()) {
                 if (!entering.isEmpty()) {

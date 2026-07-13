@@ -79,7 +79,7 @@ open class Container(
     var state: PresentationState? = null
         set(value) {
             // Notify the caller if they are trying to set the state to the mode's default
-            val mode = HierarchyUtils.getMode(this)
+            val mode = associatedModeOrNull()
             val modeState = mode?.getDefaultState() ?: NO_OP_PRESENTATION_STATE
             if (value == NO_OP_PRESENTATION_STATE || value == modeState) {
                 throw IllegalArgumentException("Caller should set state to null to get the default")
@@ -92,7 +92,7 @@ open class Container(
                 return field
             }
             // or the mode's default if it is set (NO_OP -> null)
-            val mode = HierarchyUtils.getMode(this)
+            val mode = associatedModeOrNull()
             val defaultState = mode?.getDefaultState() ?: NO_OP_PRESENTATION_STATE
             return if (defaultState != NO_OP_PRESENTATION_STATE) defaultState else null
         }
@@ -193,8 +193,7 @@ open class Container(
             (change.mode == WindowManager.TRANSIT_TO_FRONT) ||
                 (change.flags and TransitionInfo.FLAG_MOVED_TO_TOP) != 0
                 // The transitions that affect always-on-top are not always OPEN or TO_TOP/FRONT
-                ||
-                (!wasAlwaysOnTop && props.alwaysOnTop)
+                || (!wasAlwaysOnTop && props.alwaysOnTop)
         val moveToBack = (change.mode == WindowManager.TRANSIT_TO_BACK)
         if (parent != null && (moveToFront || moveToBack)) {
             // Only reorder the child in the parent if necessary
@@ -234,6 +233,26 @@ open class Container(
         // No-op
     }
 
+    /** Returns the associated mode if present. */
+    fun associatedModeOrNull(): Mode? {
+        return findParent(Container::hasMode)?.mode
+    }
+
+    /**
+     * Returns the first [Container] that passes the predicate going from the node to the root,
+     * `null` otherwise.
+     */
+    fun findParent(predicate: (Container) -> Boolean): Container? {
+        var container: Container? = this
+        while (container != null) {
+            if (predicate(container)) {
+                return container
+            }
+            container = container.parent
+        }
+        return null
+    }
+
     /**
      * Returns the first [Container] that passes the predicate using a BFS search, `null` otherwise.
      */
@@ -263,6 +282,9 @@ open class Container(
     inline fun <reified T : ContainerProperties> props(): T {
         return props as T
     }
+
+    /** Returns whether this container has a mode. */
+    fun hasMode() = mode != null
 
     /** Returns whether this is a root container. */
     fun isRoot() = props is RootContainerProperties

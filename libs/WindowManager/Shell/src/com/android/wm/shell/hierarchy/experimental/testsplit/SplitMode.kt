@@ -496,7 +496,7 @@ class SplitMode(
     ) {
         val modeContainers =
             (enteringContainers + changedContainers)
-                .groupBy { HierarchyUtils.getModeContainer(it) }
+                .groupBy { it.findParent(Container::hasMode) }
                 .keys
                 .filterNotNull()
         if (modeContainers.isEmpty()) {
@@ -507,10 +507,12 @@ class SplitMode(
         for (modeContainer in modeContainers) {
             var enteringContainersInRoot = enteringContainers.filter { it.parent == splitRoot }
             var changedContainersInRoot = changedContainers.filter { it.parent == splitRoot }
-            var enteringContainersInNodeRoot =
-                enteringContainers.filter { nodeRoots[splitRoot]?.contains(it.parent) == true }
-            var changedContainersInNodeRoot =
-                changedContainers.filter { nodeRoots[splitRoot]?.contains(it.parent) == true }
+            var enteringContainersInNodeRoot = enteringContainers.filter {
+                nodeRoots[splitRoot]?.contains(it.parent) == true
+            }
+            var changedContainersInNodeRoot = changedContainers.filter {
+                nodeRoots[splitRoot]?.contains(it.parent) == true
+            }
             if (
                 enteringContainersInRoot.isEmpty() &&
                     changedContainersInRoot.isEmpty() &&
@@ -580,14 +582,13 @@ class SplitMode(
     }
 
     private fun applySplitAnimation(containers: List<Container>, animationPlan: AnimationPlan) {
-        val splitContainers =
-            containers.filter {
-                val isSplitMode = HierarchyUtils.getMode(it) == this
-                val isNotOverlay = !it.name.contains("overlay")
-                val isNotNodeRoot = !it.name.contains("SplitMode_NodeRoot")
-                val isLeaf = it.children.isEmpty()
-                isSplitMode && isLeaf && isNotOverlay && isNotNodeRoot
-            }
+        val splitContainers = containers.filter {
+            val isSplitMode = it.associatedModeOrNull() == this
+            val isNotOverlay = !it.name.contains("overlay")
+            val isNotNodeRoot = !it.name.contains("SplitMode_NodeRoot")
+            val isLeaf = it.children.isEmpty()
+            isSplitMode && isLeaf && isNotOverlay && isNotNodeRoot
+        }
         if (splitContainers.isNotEmpty()) {
             val animation = SplitAnimation(splitContainers)
             for (container in splitContainers) {
@@ -723,7 +724,7 @@ class SplitMode(
                     pw.println("No task with id=$taskId")
                     return
                 }
-                if (HierarchyUtils.getMode(task) == this) {
+                if (task.associatedModeOrNull() == this) {
                     pw.println("Task id=$taskId is already associated with ${getId()}")
                     return
                 }
@@ -828,15 +829,14 @@ class SplitMode(
             tokens: List<WindowContainerToken>,
             startTransaction: SurfaceControl.Transaction,
         ): DetachResult {
-            val states =
-                tokens.map { token ->
-                    val container = splitContainers.find { it.token == token }
-                    WindowAnimationState().apply {
-                        if (container != null) {
-                            bounds = container.props.bounds
-                        }
+            val states = tokens.map { token ->
+                val container = splitContainers.find { it.token == token }
+                WindowAnimationState().apply {
+                    if (container != null) {
+                        bounds = container.props.bounds
                     }
                 }
+            }
             return DetachResult(states)
         }
 

@@ -333,6 +333,73 @@ class ContainerTest : ShellTestCase() {
     }
 
     @Test
+    fun testFindParent_matchesSelf() {
+        val container = Container()
+        val actual = container.findParent { it == container }
+        assertThat(actual).isEqualTo(container)
+    }
+
+    @Test
+    fun testFindParent_matchesParent() {
+        val parent = Container()
+        val child = Container()
+        child.parent = parent
+        val actual = child.findParent { it == parent }
+        assertThat(actual).isEqualTo(parent)
+    }
+
+    @Test
+    fun testFindParent_matchesGrandparent() {
+        val grandparent = Container()
+        val parent = Container()
+        val child = Container()
+        parent.parent = grandparent
+        child.parent = parent
+        val actual = child.findParent { it == grandparent }
+        assertThat(actual).isEqualTo(grandparent)
+    }
+
+    @Test
+    fun testFindParent_noMatch_returnsNull() {
+        val grandparent = Container()
+        val parent = Container()
+        val child = Container()
+        parent.parent = grandparent
+        child.parent = parent
+        val actual = child.findParent { false }
+        assertThat(actual).isNull()
+    }
+
+    @Test
+    fun testFindParent_returnsClosestMatch() {
+        val grandparent = Container(name = "grandparent")
+        val parent = Container(name = "parent")
+        val child = Container(name = "child")
+        parent.parent = grandparent
+        child.parent = parent
+
+        // Predicate matches both parent and grandparent
+        val predicate: (Container) -> Boolean = { it.name.contains("parent") }
+
+        // Should return "parent" as it is closer than "grandparent"
+        val actual = child.findParent(predicate)
+        assertThat(actual).isEqualTo(parent)
+    }
+
+    @Test
+    fun testHasMode_default_returnsFalse() {
+        val container = Container()
+        assertThat(container.hasMode()).isFalse()
+    }
+
+    @Test
+    fun testHasMode_withMode_returnsTrue() {
+        val container = Container()
+        container.mode = object : Mode {}
+        assertThat(container.hasMode()).isTrue()
+    }
+
+    @Test
     fun testSameTokenPredicate_matchesCorrectToken() {
         val token = WindowContainerToken.createProxy("token")
         val container = Container(token = token)

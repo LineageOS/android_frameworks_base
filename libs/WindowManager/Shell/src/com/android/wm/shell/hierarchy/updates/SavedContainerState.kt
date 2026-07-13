@@ -20,27 +20,22 @@ import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGE
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_MODE
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_PARENT
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_STATE
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 
 /**
  * Holds information about the prior state of a container during a single update session by making
  * copies of the state.
  */
-class SavedContainerState(
-    container: Container
-) {
-    val mode = HierarchyUtils.getMode(container)
+class SavedContainerState(container: Container) {
+    val mode = container.associatedModeOrNull()
     val state = container.state
     val props = container.props.copy()
     val parentToken = container.parent?.token
     val children = container.children.toList()
 
-    /**
-     * Compares the current state and the saved state and returns a diff of the changes.
-     */
+    /** Compares the current state and the saved state and returns a diff of the changes. */
     fun diff(container: Container, chgs: HierarchyChangeFlags) {
         props.diff(container.props, chgs)
-        chgs.compareAndSet(mode, HierarchyUtils.getMode(container), CHANGED_MODE)
+        chgs.compareAndSet(mode, container.associatedModeOrNull(), CHANGED_MODE)
         chgs.compareAndSet(state, container.state, CHANGED_STATE)
         chgs.compareAndSet(parentToken, container.parent?.token, CHANGED_PARENT)
         chgs.compareAndSet(children, container.children, CHANGED_CHILDREN)
