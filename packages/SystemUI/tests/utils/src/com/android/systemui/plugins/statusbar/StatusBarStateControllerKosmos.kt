@@ -49,5 +49,4 @@ var Kosmos.statusBarStateController: SysuiStatusBarStateController by
         )
     }
 
-var Kosmos.fakeStatusBarStateController: SysuiStatusBarStateController by
-    Kosmos.Fixture { FakeStatusBarStateController() }
+val Kosmos.fakeStatusBarStateController by Kosmos.Fixture { FakeStatusBarStateController() }
