@@ -33,5 +33,6 @@ var Kosmos.largeScreenCaptureUiParameters: LargeScreenCaptureUiParameters by
     Kosmos.Fixture { LargeScreenCaptureUiParameters() }
 
 /** Modifiable to set the customizable UI parameters */
-var Kosmos.recordingUiParameters: RecordingUiParameters by
-    Kosmos.Fixture { RecordingUiParameters() }
+var Kosmos.recordingUiParameters: RecordingUiParameters by Kosmos.Fixture {
+    recordingUiParameters()
+}

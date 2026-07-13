@@ -59,21 +59,21 @@ constructor(
 ) {
 
     suspend fun showScreenRecordingUi(
-        parameters: RecordingUiParameters?,
+        parameters: RecordingUiParameters,
         callback: ICallback?,
     ): Unit = coroutineScope {
         if (screenRecordingServiceRepository.status.value.isRecording) {
-            callback?.notifyStatusChange(Status.Cancelled)
+            callback?.notifyStatusChange(Status.cancelled())
             return@coroutineScope
         }
         screenCaptureUiInteractor.show(
             parameters =
                 ScreenCaptureUiParameters.Record(
-                    recordingUiParameters = parameters ?: RecordingUiParameters(),
+                    recordingUiParameters = parameters,
                     largeScreenParameters =
                         ScreenCaptureUiParameters.Record.LargeScreenCaptureUiParameters(
                             defaultCaptureRegion =
-                                parameters?.defaultRecordingTarget?.toCaptureRegion()
+                                parameters.defaultRecordingTarget?.toCaptureRegion()
                         ),
                 ),
             source = ScreenCaptureUiSource.API,
@@ -92,7 +92,7 @@ constructor(
         screenRecordingServiceRepository.status
             .onEach {
                 if (it is ScreenRecordingStatus.Started) {
-                    callback.notifyStatusChange(Status.Started)
+                    callback.notifyStatusChange(Status.started())
                 }
             }
             .launchInTraced(
@@ -125,7 +125,7 @@ constructor(
                 val recordingCancelled =
                     changedToInvisible && !screenRecordingServiceRepository.status.value.isRecording
                 if (recordingCancelled) {
-                    callback.notifyStatusChange(Status.Cancelled)
+                    callback.notifyStatusChange(Status.cancelled())
                     scope.cancel()
                 }
                 recordingCancelled
