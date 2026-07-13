@@ -2,11 +2,17 @@
   "wm": [
     {
       "name": "WMShellExplicitFlickerTestsBubbles-BubbleBarMovesTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-BubbleBarVisibilityTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-BubbleIconMoveTest",
@@ -18,7 +24,10 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppFromOverviewTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppViaBackTest",
@@ -42,19 +51,31 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-DismissBubbleMenuViaClickOutsideTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleBarHandleTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleBarTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleViewTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromHomeScreenTest",
@@ -70,15 +91,24 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromOverviewTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromOverviewSingleAppWithImeTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromOverviewLiveTileTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaBubbleMenuTest",
@@ -86,11 +116,17 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaDragToBubbleBarTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaDragToBubbleBarTrampolineTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaOverflowMenuTest",
@@ -124,7 +160,10 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-ExpandBubbleWithImeViaBubbleBarTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-ExpandTaskTrampolineBubbleAfterSecondLaunchTest",
@@ -144,7 +183,10 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-ExpandedBubbleAppMoveTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchFullscreenToBubbleTest",
@@ -156,7 +198,10 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchSplitScreenToBubbleTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchSplitScreenToBubbleTrampolineTest",
@@ -172,11 +217,17 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToFullscreenViaTaskbarAppIconTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToFullscreenViaTaskbarShortcutTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToSameAppSplitScreenTest",
@@ -184,19 +235,31 @@
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchVisibleFullscreenAppToBubbleTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchVisibleSplitAppToBubbleTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-RelaunchVisibleSplitAppToBubbleTrampolineTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-ScrollableBubbleAppTest",
-      "keywords": ["device"]
+      "keywords": [
+        "device",
+        "desktop"
+      ]
     },
     {
       "name": "WMShellExplicitFlickerTestsBubbles-SwitchBetweenBubblesTest",
