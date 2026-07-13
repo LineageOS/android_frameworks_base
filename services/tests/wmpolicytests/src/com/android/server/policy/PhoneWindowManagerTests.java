@@ -308,7 +308,6 @@ public class PhoneWindowManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
     public void testScreenTurnedOff_forNonAdjacentDisplayGroup() {
         doNothing().when(mPhoneWindowManager).postUpdateSettings();
         doNothing().when(mPhoneWindowManager).updateSettings();
@@ -328,7 +327,6 @@ public class PhoneWindowManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
     public void testScreenTurnedOff_forAdjacentDisplayGroup() {
         doNothing().when(mPhoneWindowManager).postUpdateSettings();
         doNothing().when(mPhoneWindowManager).updateSettings();
@@ -348,7 +346,6 @@ public class PhoneWindowManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
     public void testScreenTurnedOn_forNonAdjacentDisplayGroup() {
         doNothing().when(mPhoneWindowManager).postUpdateSettings();
         doNothing().when(mPhoneWindowManager).updateSettings();
@@ -368,7 +365,6 @@ public class PhoneWindowManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
     public void testScreenTurnedOn_forAdjacentDisplayGroup() {
         doNothing().when(mPhoneWindowManager).postUpdateSettings();
         doNothing().when(mPhoneWindowManager).updateSettings();

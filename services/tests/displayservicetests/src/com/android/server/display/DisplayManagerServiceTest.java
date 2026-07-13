@@ -1831,7 +1831,6 @@ public class DisplayManagerServiceTest {
 
         registerDefaultDisplays(mDisplayManager);
         mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
-        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
         doReturn(true).when(mResources).getBoolean(
                 com.android.internal.R.bool.config_isDesktopModeSupported);
         doReturn(true).when(mResources).getBoolean(
@@ -1876,7 +1875,6 @@ public class DisplayManagerServiceTest {
 
         registerDefaultDisplays(mDisplayManager);
         mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
-        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
         doReturn(true).when(mResources).getBoolean(
                 com.android.internal.R.bool.config_isDesktopModeSupported);
         doReturn(true).when(mResources).getBoolean(
@@ -1921,7 +1919,6 @@ public class DisplayManagerServiceTest {
 
         registerDefaultDisplays(mDisplayManager);
         mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
-        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
         doReturn(true).when(mResources).getBoolean(
                 com.android.internal.R.bool.config_isDesktopModeSupported);
         doReturn(true).when(mResources).getBoolean(

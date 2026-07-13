@@ -168,10 +168,14 @@ flag {
 }
 
 flag {
-    name: "separate_timeouts"
-    namespace: "lse_desktop_experience"
-    description: "Allow separate timeouts for different power groups"
-    bug: "402356291"
+    name: "delay_implicit_rr_registration_until_rr_accessed"
+    namespace: "display_manager"
+    description: "Feature flag for clients to subscribe to RR changes by either explicitly subscribing for refresh rate changes or request for refresh rate data"
+    bug: "391828526"
+    is_fixed_read_only: true
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

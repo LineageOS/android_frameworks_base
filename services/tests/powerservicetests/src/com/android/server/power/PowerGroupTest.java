@@ -580,28 +580,9 @@ public class PowerGroupTest {
                 anyLong(), anyInt(), anyInt(), anyInt(), anyString(), anyString());
     }
 
-    // --- Tests with separateTimeouts Flag DISABLED ---
-
-    @Test
-    @RequiresFlagsDisabled(Flags.FLAG_SEPARATE_TIMEOUTS)
-    public void dozeLocked_flagDisabled_fromAsleep_returnsFalse() throws Exception {
-        mPowerGroup.sleepLocked(TIMESTAMP1, UID, GO_TO_SLEEP_REASON_TIMEOUT);
-        assertThat(mPowerGroup.getWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
-
-        // allowSleepToDozeTransition is ignored when flag is false
-        boolean result = mPowerGroup.dozeLocked(TIMESTAMP2, UID,
-                PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, true);
-
-        assertFalse("Should return false from ASLEEP when flag is disabled", result);
-        assertEquals(WAKEFULNESS_ASLEEP, mPowerGroup.getWakefulnessLocked());
-        verify(mWakefulnessCallbackMock, never()).onWakefulnessChangedLocked(anyInt(), anyInt(),
-                anyLong(), anyInt(), anyInt(), anyInt(), anyString(), anyString());
-    }
-
     // --- Tests with separateTimeouts Flag ENABLED ---
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_SEPARATE_TIMEOUTS)
     public void dozeLocked_flagEnabled_fromAsleep_allowTransitionFalse_returnsFalse() {
         mPowerGroup.sleepLocked(TIMESTAMP1, UID, GO_TO_SLEEP_REASON_TIMEOUT);
         assertThat(mPowerGroup.getWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
@@ -616,7 +597,6 @@ public class PowerGroupTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_SEPARATE_TIMEOUTS)
     public void dozeLocked_flagEnabled_fromAsleep_allowTransitionTrue_doesNotReturnEarly() {
         mPowerGroup.sleepLocked(TIMESTAMP1, UID, GO_TO_SLEEP_REASON_TIMEOUT);
         assertThat(mPowerGroup.getWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);

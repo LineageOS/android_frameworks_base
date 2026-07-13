@@ -1288,7 +1288,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         // Choose a display group based on the content mode type of the display.
         String requiredGroupType = GROUP_TYPE_PRIMARY;
 
-        if (mFlags.isSeparateTimeoutsEnabled() && TextUtils.isEmpty(groupName)) {
+        // Handles the case when a display doesn't need to have its own display group
+        // and at the same time tries to assign the virtual displays to their corresponding
+        // virtual device display group, otherwise the display will be assigned to the default
+        // display group.
+        if (TextUtils.isEmpty(groupName)
+                && (displayDeviceInfo.flags & DisplayDeviceInfo.FLAG_OWN_DISPLAY_GROUP) == 0
+                && linkedDeviceUniqueId == null) {
             requiredGroupType = mDisplayGroupAllocator.decideRequiredGroupTypeLocked(
                     display, displayDeviceInfo.type);
             decidedGroupId = calculateGroupId(requiredGroupType, mDisplayGroups);

@@ -70,11 +70,11 @@ public class DisplayManagerFlags {
             Flags::committedStateSeparateEvent
     );
 
-    private final FlagState mSeparateTimeouts = new FlagState(
-            Flags.FLAG_SEPARATE_TIMEOUTS,
-            Flags::separateTimeouts
-    );
 
+    private final FlagState mDelayImplicitRrRegistrationUntilRrAccessed = new FlagState(
+            Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED,
+            Flags::delayImplicitRrRegistrationUntilRrAccessed
+    );
     private final FlagState mEnsureColorFadeWhenTurningOn = new FlagState(
             Flags.FLAG_ENSURE_COLOR_FADE_WHEN_TURNING_ON,
             Flags::ensureColorFadeWhenTurningOn
@@ -122,11 +122,10 @@ public class DisplayManagerFlags {
     }
 
     /**
-     * @return {@code true} if the flag for having a separate timeouts for power groups
-     * is enabled
+     * @return {@code true} if the flag for only explicit subscription for RR changes is enabled
      */
-    public boolean isSeparateTimeoutsEnabled() {
-        return mSeparateTimeouts.isEnabled();
+    public boolean isDelayImplicitRrRegistrationUntilRrAccessedEnabled() {
+        return mDelayImplicitRrRegistrationUntilRrAccessed.isEnabled();
     }
 
     /**
@@ -152,7 +151,7 @@ public class DisplayManagerFlags {
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
         pw.println(" " + mRefreshRateEventForForegroundApps);
         pw.println(" " + mCommittedStateSeparateEvent);
-        pw.println(" " + mSeparateTimeouts);
+        pw.println(" " + mDelayImplicitRrRegistrationUntilRrAccessed);
         pw.println(" " + mEnsureColorFadeWhenTurningOn);
         pw.println(" " + mIsMinmodeCapBrightnessEnabled);
     }
