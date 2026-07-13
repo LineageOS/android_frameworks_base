@@ -44,6 +44,8 @@ public class HandoffShellCommand extends ShellCommand {
     public static final String COMMAND_LIST_REMOTE_TASKS = "list-remote-tasks";
     public static final String COMMAND_PUSH_TASK = "push-task";
     public static final String COMMAND_PULL_TASK = "pull-task";
+    public static final String COMMAND_ENABLE_HANDOFF = "enable-handoff";
+    public static final String COMMAND_DISABLE_HANDOFF = "disable-handoff";
 
     public static final String STRING_NO_TASKS = "No handoff-eligible tasks for user %d";
     public static final String STRING_LIST_TASKS_HEADER = "Handoff-eligible tasks for user %d:";
@@ -54,6 +56,9 @@ public class HandoffShellCommand extends ShellCommand {
     public static final String STRING_LIST_REMOTE_TASK_ITEM = "  [Assoc %d] Task %d: %s";
 
     private static final int DEFAULT_PULL_TIMEOUT_SECONDS = 5;
+
+    public static final String STRING_HANDOFF_ENABLED = "Handoff enabled for user %d";
+    public static final String STRING_HANDOFF_DISABLED = "Handoff disabled for user %d";
 
     private final HandoffControllerCache mHandoffControllerCache;
     private final OnHandoffShellRequestCallback.Factory mRequestCallbackFactory;
@@ -83,9 +88,27 @@ public class HandoffShellCommand extends ShellCommand {
                 return runPushTask();
             case COMMAND_PULL_TASK:
                 return runPullTask();
+            case COMMAND_ENABLE_HANDOFF:
+                return runEnableHandoff();
+            case COMMAND_DISABLE_HANDOFF:
+                return runDisableHandoff();
             default:
                 return handleDefaultCommands(cmd);
         }
+    }
+
+    private int runDisableHandoff() {
+        int userId = Integer.parseInt(getNextArgRequired());
+        mHandoffControllerCache.getOrCreateResource(userId).disable();
+        getOutPrintWriter().println(String.format(STRING_HANDOFF_DISABLED, userId));
+        return 0;
+    }
+
+    private int runEnableHandoff() {
+        int userId = Integer.parseInt(getNextArgRequired());
+        mHandoffControllerCache.getOrCreateResource(userId).enable();
+        getOutPrintWriter().println(String.format(STRING_HANDOFF_ENABLED, userId));
+        return 0;
     }
 
     private int runPullTask() {
@@ -201,6 +224,10 @@ public class HandoffShellCommand extends ShellCommand {
         pw.println("      Push a task to an association.");
         pw.println("  pull-task <USER_ID> <ASSOCIATION_ID> <REMOTE_TASK_ID> [TIMEOUT_SECONDS]");
         pw.println("      Pull a task from an association.");
+        pw.println("  enable-handoff <USER_ID>");
+        pw.println("      Enable Handoff for a user.");
+        pw.println("  disable-handoff <USER_ID>");
+        pw.println("      Disable Handoff for a user.");
         pw.println();
     }
 }
