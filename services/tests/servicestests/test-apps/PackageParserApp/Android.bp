@@ -338,6 +338,18 @@ android_test_helper_app {
 }
 
 android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetNoFeature",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetNoFeature.xml",
+}
+
+android_test_helper_app {
     name: "PackageParserTestAppMemoryBudgetInvalidMaxMb",
     srcs: ["**/*.java"],
     dex_preopt: {
@@ -371,18 +383,6 @@ android_test_helper_app {
         enabled: false,
     },
     manifest: "AndroidManifestMemoryBudgetInvalidAdditionalMbPerDensity.xml",
-}
-
-android_test_helper_app {
-    name: "PackageParserTestAppMemoryBudgetInvalidFeature",
-    srcs: ["**/*.java"],
-    dex_preopt: {
-        enabled: false,
-    },
-    optimize: {
-        enabled: false,
-    },
-    manifest: "AndroidManifestMemoryBudgetInvalidFeature.xml",
 }
 
 android_test_helper_app {

@@ -16,10 +16,6 @@
 
 package com.android.internal.pm.pkg.component;
 
-import static android.content.pm.PackageManager.FEATURE_AUTOMOTIVE;
-import static android.content.pm.PackageManager.FEATURE_LEANBACK;
-import static android.content.pm.PackageManager.FEATURE_WATCH;
-
 import android.annotation.NonNull;
 import android.content.pm.MemoryBudget;
 import android.content.pm.parsing.result.ParseInput;
@@ -34,7 +30,6 @@ import com.android.internal.pm.pkg.parsing.ParsingPackage;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
-import java.util.Set;
 
 /**
  * @hide
@@ -43,8 +38,6 @@ public class MemoryBudgetParseUtils {
 
     private static final String ANDROID_NS = "http://schemas.android.com/apk/res/android";
     private static final String PRV_ANDROID_NS = "http://schemas.android.com/apk/prv/res/android";
-    private static final Set<String> SUPPORTED_HW_FEATURES =
-            Set.of(FEATURE_AUTOMOTIVE, FEATURE_LEANBACK, FEATURE_WATCH);
 
     private static boolean hasUnknownAndroidAttributes(XmlResourceParser parser, int[] styleable) {
         int attributeCount = parser.getAttributeCount();
@@ -85,10 +78,15 @@ public class MemoryBudgetParseUtils {
 
             int state = sa.getInt(R.styleable.AndroidManifestMemoryBudget_state,
                     MemoryBudget.STATE_FOREGROUND);
-            if (state != MemoryBudget.STATE_FOREGROUND
-                    && state != MemoryBudget.STATE_PERCEPTIBLE
-                    && state != MemoryBudget.STATE_BACKGROUND) {
+            if (state < 0) {
                 return input.error("Invalid memory budget state: " + state);
+            }
+
+            int feature = sa.getInt(R.styleable.AndroidManifestMemoryBudget_feature,
+                    MemoryBudget.FEATURE_UNSPECIFIED);
+            if (!MemoryBudget.supportedFeature(feature)) {
+                // Unknown features are allowed but will not result in a memory budget.
+                return input.success(null);
             }
 
             long additionalBytesPerDisplayPixel = sa.getInt(
@@ -105,17 +103,8 @@ public class MemoryBudgetParseUtils {
                         + additionalMbPerDensity);
             }
 
-            String feature = sa.getString(R.styleable.AndroidManifestMemoryBudget_feature);
-            if (feature == null) {
-                feature = "";
-            } else if (!SUPPORTED_HW_FEATURES.contains(feature)) {
-                return input.error("feature must be in the set of {"
-                        + String.join(",", SUPPORTED_HW_FEATURES) + "}, got: "
-                        + feature);
-            }
-
-            return input.success(new MemoryBudget(maxMb, state, additionalBytesPerDisplayPixel,
-                    additionalMbPerDensity, feature));
+            return input.success(new MemoryBudget(maxMb, state, feature,
+                    additionalBytesPerDisplayPixel, additionalMbPerDensity));
         } catch (IllegalArgumentException e) {
             // The parameters to the budget are illegal or the total number of budgets in the list
             // is too great.

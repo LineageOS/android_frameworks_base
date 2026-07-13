@@ -25,19 +25,19 @@
         <memory-budget
             androidprv:maxMb="100"
             androidprv:state="perceptible"
-            androidprv:feature="android.hardware.type.automotive"
+            androidprv:feature="automotive"
             androidprv:additionalBytesPerDisplayPixel="8"
             androidprv:additionalMbPerDensity="3" />
         <memory-budget
             androidprv:maxMb="50"
             androidprv:state="perceptible"
-            androidprv:feature="android.software.leanback"
+            androidprv:feature="leanback"
             androidprv:additionalBytesPerDisplayPixel="6"
             androidprv:additionalMbPerDensity="2" />
         <memory-budget
             androidprv:maxMb="25"
             androidprv:state="perceptible"
-            androidprv:feature="android.hardware.type.watch"
+            androidprv:feature="watch"
             androidprv:additionalBytesPerDisplayPixel="4"
             androidprv:additionalMbPerDensity="1" />
     </application>

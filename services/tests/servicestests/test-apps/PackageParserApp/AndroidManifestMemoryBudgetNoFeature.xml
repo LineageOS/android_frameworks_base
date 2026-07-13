@@ -19,9 +19,7 @@
     <application>
         <memory-budget
             androidprv:maxMb="100"
-            androidprv:state="perceptible"
             androidprv:additionalBytesPerDisplayPixel="10"
-            androidprv:additionalMbPerDensity="2"
-            androidprv:feature="android.hardware.screen.landscape" />
+            androidprv:additionalMbPerDensity="2" />
     </application>
 </manifest>

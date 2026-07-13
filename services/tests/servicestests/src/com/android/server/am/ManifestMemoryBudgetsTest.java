@@ -127,7 +127,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testFeatureFiltering_noFeature() {
-        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 0, 0, "");
+        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND,
+                MemoryBudget.FEATURE_UNSPECIFIED, 0, 0);
         ApplicationInfo appInfo = createApplicationInfo(budget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -139,7 +140,8 @@ public class ManifestMemoryBudgetsTest {
 
     @Test
     public void testFeatureFiltering_noFeature_deviceHasFeatures() {
-        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 0, 0, "");
+        MemoryBudget budget = new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND,
+                MemoryBudget.FEATURE_UNSPECIFIED, 0, 0);
         ApplicationInfo appInfo = createApplicationInfo(budget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -158,9 +160,9 @@ public class ManifestMemoryBudgetsTest {
                 new MemoryBudget(
                     100,
                     MemoryBudget.STATE_FOREGROUND,
+                    MemoryBudget.FEATURE_AUTOMOTIVE,
                     0,
-                    0,
-                    PackageManager.FEATURE_AUTOMOTIVE);
+                    0);
         ApplicationInfo appInfo = createApplicationInfo(autoBudget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -183,9 +185,9 @@ public class ManifestMemoryBudgetsTest {
                 new MemoryBudget(
                     100,
                     MemoryBudget.STATE_FOREGROUND,
+                    MemoryBudget.FEATURE_LEANBACK,
                     0,
-                    0,
-                    PackageManager.FEATURE_LEANBACK);
+                    0);
         ApplicationInfo appInfo = createApplicationInfo(tvBudget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -208,9 +210,9 @@ public class ManifestMemoryBudgetsTest {
                 new MemoryBudget(
                     100,
                     MemoryBudget.STATE_FOREGROUND,
+                    MemoryBudget.FEATURE_WATCH,
                     0,
-                    0,
-                    PackageManager.FEATURE_WATCH);
+                    0);
         ApplicationInfo appInfo = createApplicationInfo(watchBudget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -233,9 +235,9 @@ public class ManifestMemoryBudgetsTest {
                 new MemoryBudget(
                     100,
                     MemoryBudget.STATE_FOREGROUND,
+                    1000, // Some large number, representing an unknown feature
                     0,
-                    0,
-                    "com.example.unsupported.feature");
+                    0);
         ApplicationInfo appInfo = createApplicationInfo(unsupportedBudget);
         ManifestMemoryBudgets budgets = new ManifestMemoryBudgets(appInfo, null);
 
@@ -251,23 +253,23 @@ public class ManifestMemoryBudgetsTest {
                 new MemoryBudget(
                     100,
                     MemoryBudget.STATE_FOREGROUND,
+                    MemoryBudget.FEATURE_AUTOMOTIVE,
                     0,
-                    0,
-                    PackageManager.FEATURE_AUTOMOTIVE);
+                    0);
         MemoryBudget autoBgBudget =
                 new MemoryBudget(
                     200,
                     MemoryBudget.STATE_BACKGROUND,
+                    MemoryBudget.FEATURE_AUTOMOTIVE,
                     0,
-                    0,
-                    PackageManager.FEATURE_AUTOMOTIVE);
+                    0);
         MemoryBudget tvFgBudget =
                 new MemoryBudget(
                     300,
                     MemoryBudget.STATE_FOREGROUND,
+                    MemoryBudget.FEATURE_LEANBACK,
                     0,
-                    0,
-                    PackageManager.FEATURE_LEANBACK);
+                    0);
         MemoryBudget noFeatureBgBudget = new MemoryBudget(400, MemoryBudget.STATE_BACKGROUND);
 
         ApplicationInfo appInfo =
