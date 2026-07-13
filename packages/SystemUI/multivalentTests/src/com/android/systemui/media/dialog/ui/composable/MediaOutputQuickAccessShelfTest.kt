@@ -16,7 +16,7 @@
 
 package com.android.systemui.media.dialog.ui.composable
 
-import android.graphics.drawable.ColorDrawable
+
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,7 +27,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.media.dialog.ui.model.QuickAccessShelfButton
+import com.android.systemui.res.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -58,7 +60,7 @@ class MediaOutputQuickAccessShelfTest : SysuiTestCase() {
     fun mediaOutputQuickAccessShelf_emptyList_nothingRendered() {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalMediaOutputColorScheme provides testColorScheme) {
-                MediaOutputQuickAccessShelf(buttons = emptyList())
+                MediaOutputQuickAccessShelf(buttons = emptyList(), onButtonClick = {})
             }
         }
 
@@ -68,52 +70,62 @@ class MediaOutputQuickAccessShelfTest : SysuiTestCase() {
     }
 
     @Test
-    fun mediaOutputQuickAccessShelf_buttonWithoutIcon_rendered() {
-        var clicked = false
+    fun mediaOutputQuickAccessShelf_connectDeviceButton_rendered() {
+        var clickedAction: QuickAccessAction? = null
+        val titleRes = R.string.media_output_dialog_button_connect_device
+        val expectedText = context.getString(titleRes)
         val button =
-            QuickAccessShelfButton(title = "Button 1", icon = null, isActivated = false) {
-                clicked = true
-            }
+            QuickAccessShelfButton(
+                action = QuickAccessAction.CONNECT_DEVICE,
+                titleRes = titleRes,
+                iconRes = R.drawable.ic_add,
+                isActivated = false,
+            )
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalMediaOutputColorScheme provides testColorScheme) {
-                MediaOutputQuickAccessShelf(buttons = listOf(button))
+                MediaOutputQuickAccessShelf(
+                    buttons = listOf(button),
+                    onButtonClick = { clickedAction = it },
+                )
             }
         }
 
         // Verify button is rendered with correct text
-        composeTestRule.onNode(hasText("Button 1")).assertIsDisplayed()
+        composeTestRule.onNode(hasText(expectedText)).assertIsDisplayed()
 
         // Test click
-        composeTestRule.onNode(hasText("Button 1")).performClick()
-        assertThat(clicked).isTrue()
+        composeTestRule.onNode(hasText(expectedText)).performClick()
+        assertThat(clickedAction).isEqualTo(QuickAccessAction.CONNECT_DEVICE)
     }
 
     @Test
-    fun mediaOutputQuickAccessShelf_buttonWithIcon_rendered() {
-        var clicked = false
+    fun mediaOutputQuickAccessShelf_audioSharingButton_rendered() {
+        var clickedAction: QuickAccessAction? = null
+        val titleRes = R.string.media_output_dialog_button_share_audio
+        val expectedText = context.getString(titleRes)
         val button =
             QuickAccessShelfButton(
-                title = "Button 2",
-                icon = ColorDrawable(android.graphics.Color.RED),
+                action = QuickAccessAction.AUDIO_SHARING,
+                titleRes = titleRes,
+                iconRes = R.drawable.ic_add,
                 isActivated = true,
-            ) {
-                clicked = true
-            }
+            )
 
         composeTestRule.setContent {
             CompositionLocalProvider(LocalMediaOutputColorScheme provides testColorScheme) {
-                MediaOutputQuickAccessShelf(buttons = listOf(button))
+                MediaOutputQuickAccessShelf(
+                    buttons = listOf(button),
+                    onButtonClick = { clickedAction = it },
+                )
             }
         }
 
         // Verify button is rendered with correct text
-        composeTestRule.onNode(hasText("Button 2")).assertIsDisplayed()
+        composeTestRule.onNode(hasText(expectedText)).assertIsDisplayed()
 
         // Test click
-        composeTestRule.onNode(hasText("Button 2")).performClick()
-        assertThat(clicked).isTrue()
+        composeTestRule.onNode(hasText(expectedText)).performClick()
+        assertThat(clickedAction).isEqualTo(QuickAccessAction.AUDIO_SHARING)
     }
-
-
 }
