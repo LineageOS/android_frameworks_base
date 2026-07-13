@@ -30,6 +30,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_CONTENT_RE
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WindowConfiguration;
+import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Point;
 import android.graphics.PointF;
@@ -50,6 +51,9 @@ import android.window.DesktopExperienceFlags;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.media.projection.flags.Flags;
+import com.android.server.LocalServices;
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
+import com.android.server.input.InputManagerInternal;
 
 import java.util.LinkedList;
 import java.util.Queue;
@@ -324,6 +328,7 @@ final class ContentRecorder implements WindowContainerListener {
             mRecordedPointer = null;
         }
         transaction.apply();
+        clearDisplayOverrideForNonPointerVirtualInputDevice();
         // Do not un-set the token, in case content is removed and recording should begin again.
     }
 
@@ -350,6 +355,7 @@ final class ContentRecorder implements WindowContainerListener {
             // projection service when the display is removed.
         }
         if (supportSingleAppMirroring()) {
+            clearDisplayOverrideForNonPointerVirtualInputDevice();
             // VDM single-app mirroring uses persistent virtual displays that can
             // be turned off (paused) and stopped independently. When paused,
             // pauseRecording() sets mRecordedSurface = null. If stopRecording()
@@ -526,6 +532,9 @@ final class ContentRecorder implements WindowContainerListener {
                 contentToRecord, mContentRecordingSession.getTargetUid(),
                 mRecordedWindowContainer.getWindowConfiguration().getWindowingMode());
 
+        overrideDisplayForNonPointerVirtualInputDevice(
+                mRecordedWindowContainer.getDisplayContent().getDisplayId());
+
         // No need to clean up. In SurfaceFlinger, parents hold references to their children. The
         // mirrored SurfaceControl is alive since the parent DisplayContent SurfaceControl is
         // holding a reference to it. Therefore, the mirrored SurfaceControl will be cleaned up
@@ -625,7 +634,9 @@ final class ContentRecorder implements WindowContainerListener {
                 final WindowContainer<?> wc = tokenToRecord != null
                         ? WindowContainer.fromBinder(tokenToRecord) : null;
                 if (wc == null) {
-                    handleStartRecordingFailed();
+                    if (!supportSingleAppMirroring() || !isVirtualDeviceDisplay()) {
+                        handleStartRecordingFailed();
+                    }
                     ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
                             "Content Recording: Unable to start recording due to null token or " +
                                     "null window container for " + "display %d",
@@ -634,7 +645,9 @@ final class ContentRecorder implements WindowContainerListener {
                 }
                 final Task taskToRecord = wc.asTask();
                 if (taskToRecord == null || !taskToRecord.isAttached()) {
-                    handleStartRecordingFailed();
+                    if (!supportSingleAppMirroring() || !isVirtualDeviceDisplay()) {
+                        handleStartRecordingFailed();
+                    }
                     ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
                             "Content Recording: Unable to retrieve task to start recording for "
                                     + "display %d",
@@ -980,5 +993,36 @@ final class ContentRecorder implements WindowContainerListener {
     private boolean isRecordingContentTask() {
         return mContentRecordingSession != null
                 && mContentRecordingSession.getContentToRecord() == RECORD_CONTENT_TASK;
+    }
+
+    private void overrideDisplayForNonPointerVirtualInputDevice(int targetDisplayId) {
+        if (!supportSingleAppMirroring() || !isVirtualDeviceDisplay()) {
+            return;
+        }
+        InputManagerInternal inputManagerInternal =
+                LocalServices.getService(InputManagerInternal.class);
+        if (inputManagerInternal != null) {
+            inputManagerInternal.overrideDisplayForNonPointerVirtualInputDevice(
+                    mDisplayContent.getDisplayId(), targetDisplayId);
+        }
+    }
+
+    private void clearDisplayOverrideForNonPointerVirtualInputDevice() {
+        if (!supportSingleAppMirroring() || !isVirtualDeviceDisplay()) {
+            return;
+        }
+        InputManagerInternal inputManagerInternal =
+                LocalServices.getService(InputManagerInternal.class);
+        if (inputManagerInternal != null) {
+            inputManagerInternal.clearDisplayOverrideForNonPointerVirtualInputDevice(
+                    mDisplayContent.getDisplayId());
+        }
+    }
+
+    private boolean isVirtualDeviceDisplay() {
+        final VirtualDeviceManagerInternal vdm = LocalServices.getService(
+                VirtualDeviceManagerInternal.class);
+        return vdm != null && vdm.getDeviceIdForDisplayId(mDisplayContent.getDisplayId())
+                != Context.DEVICE_ID_DEFAULT;
     }
 }

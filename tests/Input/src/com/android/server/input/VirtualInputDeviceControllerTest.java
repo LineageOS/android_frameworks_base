@@ -29,7 +29,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -59,11 +62,15 @@ import android.testing.TestableLooper;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.companion.virtualdevice.flags.Flags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 
 import com.android.server.LocalServices;
+import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
 import org.junit.Before;
@@ -88,6 +95,9 @@ import java.util.stream.IntStream;
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 public class VirtualInputDeviceControllerTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final Binder TOKEN_1 = new Binder("deviceToken1");
     private static final Binder TOKEN_2 = new Binder("deviceToken2");
     private static final int DISPLAY_ID_1 = 1;
@@ -124,6 +134,8 @@ public class VirtualInputDeviceControllerTest {
     private VirtualInputDeviceController.NativeWrapper mNativeWrapperMock;
     @Mock
     private InputManagerService mInputManagerService;
+    @Mock
+    private WindowManagerInternal mWindowManagerInternalMock;
 
     @Captor
     private ArgumentCaptor<InputManagerService.ConfigurationOverride> mConfigurationOverrideCaptor;
@@ -176,6 +188,10 @@ public class VirtualInputDeviceControllerTest {
         setUpDisplay(DISPLAY_ID_2);
         LocalServices.removeServiceForTest(DisplayManagerInternal.class);
         LocalServices.addService(DisplayManagerInternal.class, mDisplayManagerInternalMock);
+        LocalServices.removeServiceForTest(WindowManagerInternal.class);
+        LocalServices.addService(WindowManagerInternal.class, mWindowManagerInternalMock);
+        doReturn(Display.INVALID_DISPLAY).when(mDisplayManagerInternalMock)
+                .getDisplayIdToMirror(anyInt());
 
         // Allow virtual devices to be created on the looper thread for testing.
         final VirtualInputDeviceController.DeviceCreationThreadVerifier threadVerifier = () -> true;
@@ -187,6 +203,7 @@ public class VirtualInputDeviceControllerTest {
     @After
     public void tearDown() {
         mInputSession.close();
+        LocalServices.removeServiceForTest(WindowManagerInternal.class);
     }
 
     private void setUpDisplay(int displayId) {
@@ -703,6 +720,172 @@ public class VirtualInputDeviceControllerTest {
         mInputController.unregisterInputDevice(TOKEN_1);
         verify(mInputManagerService).removeKeyboardLayoutAssociation(
                 startsWith("virtualKeyboard:"));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void overrideDisplayForNonPointerVirtualInputDevice_nonPointerDevices_areRedirected()
+            throws RemoteException {
+        // Create Keyboard
+        final int keyboardId = mInputController.createKeyboard(
+                NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
+                LANGUAGE_TAG, LAYOUT_TYPE, /* viewBehaviorConfig= */ null)
+                .getInputDeviceId();
+        final String keyboardPhys = mPhysByDeviceId.get(keyboardId);
+
+        // Create Dpad
+        final int dpadId = mInputController.createDpad(
+                NAME_2, VENDOR_ID, PRODUCT_ID, TOKEN_2, DISPLAY_ID_1,
+                /* viewBehaviorConfig= */ null).getInputDeviceId();
+        final String dpadPhys = mPhysByDeviceId.get(dpadId);
+
+        // Create Rotary Encoder
+        final Binder token3 = new Binder("deviceToken3");
+        final int rotaryId = mInputController.createRotaryEncoder(
+                "rotary", VENDOR_ID, PRODUCT_ID, token3, DISPLAY_ID_1,
+                /* viewBehaviorConfig= */ null).getInputDeviceId();
+        final String rotaryPhys = mPhysByDeviceId.get(rotaryId);
+
+        // Trigger display association change
+        clearInvocations(mInputManagerService);
+        mInputController.overrideDisplayForNonPointerVirtualInputDevice(DISPLAY_ID_1, DISPLAY_ID_2);
+
+        // Verify all are redirected
+        verify(mInputManagerService).addUniqueIdAssociationByPort(
+                eq(keyboardPhys), eq("uniqueId:" + DISPLAY_ID_2));
+        verify(mInputManagerService).addUniqueIdAssociationByPort(
+                eq(dpadPhys), eq("uniqueId:" + DISPLAY_ID_2));
+        verify(mInputManagerService).addUniqueIdAssociationByPort(
+                eq(rotaryPhys), eq("uniqueId:" + DISPLAY_ID_2));
+
+        mInputController.unregisterInputDevice(TOKEN_1);
+        mInputController.unregisterInputDevice(TOKEN_2);
+        mInputController.unregisterInputDevice(token3);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void overrideDisplayForNonPointerVirtualInputDevice_pointerDevices_areNotRedirected()
+            throws RemoteException {
+        // Create Mouse
+        final int mouseId = mInputController.createMouse(
+                NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
+                /* viewBehaviorConfig= */ null).getInputDeviceId();
+        final String mousePhys = mPhysByDeviceId.get(mouseId);
+
+        // Create Touchscreen
+        final int touchscreenId = mInputController.createTouchscreen(
+                NAME_2, VENDOR_ID, PRODUCT_ID, TOKEN_2, DISPLAY_ID_1,
+                /* height= */ 50, /* width= */ 50, /* viewBehaviorConfig= */ null)
+                .getInputDeviceId();
+        final String touchscreenPhys = mPhysByDeviceId.get(touchscreenId);
+
+        // Create Stylus
+        final Binder token3 = new Binder("deviceToken3");
+        final int stylusId = mInputController.createStylus(
+                "stylus", VENDOR_ID, PRODUCT_ID, token3, DISPLAY_ID_1,
+                /* height= */ 50, /* width= */ 50, /* viewBehaviorConfig= */ null)
+                .getInputDeviceId();
+        final String stylusPhys = mPhysByDeviceId.get(stylusId);
+
+        // Trigger display association change
+        clearInvocations(mInputManagerService);
+        mInputController.overrideDisplayForNonPointerVirtualInputDevice(DISPLAY_ID_1, DISPLAY_ID_2);
+
+        // Verify none of them are redirected
+        verify(mInputManagerService, never()).addUniqueIdAssociationByPort(
+                eq(mousePhys), anyString());
+        verify(mInputManagerService, never()).addUniqueIdAssociationByPort(
+                eq(touchscreenPhys), anyString());
+        verify(mInputManagerService, never()).addUniqueIdAssociationByPort(
+                eq(stylusPhys), anyString());
+
+        mInputController.unregisterInputDevice(TOKEN_1);
+        mInputController.unregisterInputDevice(TOKEN_2);
+        mInputController.unregisterInputDevice(token3);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void clearDisplayOverrideForNonPointerVirtualInputDevice_resetsToOriginalDisplay()
+            throws RemoteException {
+        final int keyboardId = mInputController.createKeyboard(
+                NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
+                LANGUAGE_TAG, LAYOUT_TYPE, /* viewBehaviorConfig= */ null)
+                .getInputDeviceId();
+        final String keyboardPhys = mPhysByDeviceId.get(keyboardId);
+
+        // Redirect first
+        mInputController.overrideDisplayForNonPointerVirtualInputDevice(DISPLAY_ID_1, DISPLAY_ID_2);
+
+        clearInvocations(mInputManagerService);
+        // Clear association to reset back to original virtual display
+        mInputController.clearDisplayOverrideForNonPointerVirtualInputDevice(DISPLAY_ID_1);
+
+        verify(mInputManagerService).addUniqueIdAssociationByPort(
+                eq(keyboardPhys), eq("uniqueId:" + DISPLAY_ID_1));
+
+        mInputController.unregisterInputDevice(TOKEN_1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void onDisplayRemoved_clearsDisplayOverride() throws RemoteException {
+        // Set association override
+        mInputController.overrideDisplayForNonPointerVirtualInputDevice(DISPLAY_ID_1, DISPLAY_ID_2);
+
+        // Simulate display removal
+        mInputController.onDisplayRemoved(DISPLAY_ID_1);
+
+        // Create a new device on DISPLAY_ID_1
+        final int keyboardId = mInputController.createKeyboard(
+                NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
+                LANGUAGE_TAG, LAYOUT_TYPE, /* viewBehaviorConfig= */ null)
+                .getInputDeviceId();
+        final String keyboardPhys = mPhysByDeviceId.get(keyboardId);
+
+        // Verify it is NOT redirected to DISPLAY_ID_2, but maps to DISPLAY_ID_1 instead
+        verify(mInputManagerService).addUniqueIdAssociationByPort(
+                eq(keyboardPhys), eq("uniqueId:" + DISPLAY_ID_1));
+
+        mInputController.unregisterInputDevice(TOKEN_1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void associateVirtualInputDeviceToDisplay_remountsDeviceToTargetDisplay()
+            throws RemoteException {
+        final int keyboardId = mInputController.createKeyboard(
+                NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
+                LANGUAGE_TAG, LAYOUT_TYPE, /* viewBehaviorConfig= */ null)
+                .getInputDeviceId();
+        final String keyboardPhys = mPhysByDeviceId.get(keyboardId);
+
+        clearInvocations(mInputManagerService);
+        mInputController.associateVirtualInputDeviceToDisplay(TOKEN_1, DISPLAY_ID_2);
+
+        verify(mInputManagerService).addUniqueIdAssociationByPort(
+                eq(keyboardPhys), eq("uniqueId:" + DISPLAY_ID_2));
+
+        mInputController.unregisterInputDevice(TOKEN_1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createDevice_afterOverride_routesToTargetDisplay()
+            throws RemoteException {
+        mInputController.overrideDisplayForNonPointerVirtualInputDevice(DISPLAY_ID_1, DISPLAY_ID_2);
+
+        final int keyboardId = mInputController.createKeyboard(
+                NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
+                LANGUAGE_TAG, LAYOUT_TYPE, /* viewBehaviorConfig= */ null)
+                .getInputDeviceId();
+        final String keyboardPhys = mPhysByDeviceId.get(keyboardId);
+
+        verify(mInputManagerService).addUniqueIdAssociationByPort(
+                eq(keyboardPhys), eq("uniqueId:" + DISPLAY_ID_2));
+
+        mInputController.unregisterInputDevice(TOKEN_1);
     }
 
     private static void assertViewBehaviorConfigsEqual(

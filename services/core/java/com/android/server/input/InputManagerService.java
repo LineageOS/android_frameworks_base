@@ -16,13 +16,14 @@
 
 package com.android.server.input;
 
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_CRITICAL;
 import static android.provider.DeviceConfig.NAMESPACE_INPUT_NATIVE_BOOT;
 import static android.view.KeyEvent.KEYCODE_UNKNOWN;
 import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
 
-import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
+import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 import static com.android.hardware.input.Flags.keyEventActivityDetection;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
 import static com.android.hardware.input.Flags.supportPoemInputCustomization;
@@ -1477,6 +1478,7 @@ public class InputManagerService extends IInputManager.Stub
     /** Clean up input window handles of the given display. */
     public void onDisplayRemoved(int displayId) {
         updateAdditionalDisplayInputProperties(displayId, AdditionalDisplayInputProperties::reset);
+        mVirtualInputDeviceController.onDisplayRemoved(displayId);
 
         // TODO(b/320763728): Rely on WindowInfosListener to determine when a display has been
         //  removed in InputDispatcher instead of this callback.
@@ -1598,16 +1600,6 @@ public class InputManagerService extends IInputManager.Stub
         mNative.setDisplayEligibilityForPointerCapture(displayId, isEligible);
     }
 
-    // For display mirroring, we want to dispatch all key events to the source (default)
-    // display, as the virtual display doesn't have any focused windows. Hence, call this for
-    // associating any input device to the source display if the input device emits any key
-    // events.
-    private int getTargetDisplayIdForInput(int displayId) {
-        DisplayManagerInternal displayManager = LocalServices.getService(
-                DisplayManagerInternal.class);
-        int mirroredDisplayId = displayManager.getDisplayIdToMirror(displayId);
-        return mirroredDisplayId == Display.INVALID_DISPLAY ? displayId : mirroredDisplayId;
-    }
 
     private static class VibrationInfo {
         private final long[] mPattern;
@@ -2095,8 +2087,7 @@ public class InputManagerService extends IInputManager.Stub
             @NonNull VirtualKeyboardConfig config) {
         return mVirtualInputDeviceController.createKeyboard(config.getInputDeviceName(),
                 config.getVendorId(), config.getProductId(), token,
-                InputManagerService.this.getTargetDisplayIdForInput(
-                        config.getAssociatedDisplayId()),
+                config.getAssociatedDisplayId(),
                 config.getLanguageTag(), config.getLayoutType(),
                 android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
                         ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null) : null);
@@ -2107,8 +2098,7 @@ public class InputManagerService extends IInputManager.Stub
             @NonNull VirtualGamepadConfig config) {
         return mVirtualInputDeviceController.createGamepad(config.name,
                 config.vendorId, config.productId, token,
-                InputManagerService.this.getTargetDisplayIdForInput(
-                        config.associatedDisplayId),
+                config.associatedDisplayId,
                 config.registerTriggerAxes);
     }
 
@@ -4590,8 +4580,7 @@ public class InputManagerService extends IInputManager.Stub
             return mVirtualInputDeviceController.createNavigationTouchpad(
                     config.getInputDeviceName(), config.getVendorId(),
                     config.getProductId(), token,
-                    InputManagerService.this.getTargetDisplayIdForInput(
-                            config.getAssociatedDisplayId()),
+                    config.getAssociatedDisplayId(),
                     config.getHeight(), config.getWidth(),
                     android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
                             ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null)
@@ -4604,8 +4593,7 @@ public class InputManagerService extends IInputManager.Stub
                 @NonNull VirtualDpadConfig config) {
             return mVirtualInputDeviceController.createDpad(config.getInputDeviceName(),
                     config.getVendorId(), config.getProductId(), token,
-                    InputManagerService.this.getTargetDisplayIdForInput(
-                            config.getAssociatedDisplayId()),
+                    config.getAssociatedDisplayId(),
                     android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
                             ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null)
                             : null);
@@ -4630,8 +4618,7 @@ public class InputManagerService extends IInputManager.Stub
                 @NonNull VirtualRotaryEncoderConfig config) {
             return mVirtualInputDeviceController.createRotaryEncoder(config.getInputDeviceName(),
                     config.getVendorId(), config.getProductId(), token,
-                    InputManagerService.this.getTargetDisplayIdForInput(
-                            config.getAssociatedDisplayId()),
+                    config.getAssociatedDisplayId(),
                     android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
                             ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null)
                             : null);
@@ -4640,6 +4627,20 @@ public class InputManagerService extends IInputManager.Stub
         @Override
         public void closeVirtualInputDevice(IBinder token) {
             mVirtualInputDeviceController.unregisterInputDevice(token);
+        }
+
+
+        @Override
+        public void overrideDisplayForNonPointerVirtualInputDevice(int fromDisplayId,
+                int toDisplayId) {
+            mVirtualInputDeviceController.overrideDisplayForNonPointerVirtualInputDevice(
+                    fromDisplayId, toDisplayId);
+        }
+
+        @Override
+        public void clearDisplayOverrideForNonPointerVirtualInputDevice(int fromDisplayId) {
+            mVirtualInputDeviceController.clearDisplayOverrideForNonPointerVirtualInputDevice(
+                    fromDisplayId);
         }
 
         @Override

@@ -496,4 +496,27 @@ public abstract class InputManagerInternal {
      */
     // TODO(b/447645639): Make this an InputManager API.
     public abstract void setForceShowTouchesOnDisplay(int displayId, boolean enabled);
+
+    /**
+     * Associates virtual input devices (specifically restricted to non-pointer devices like
+     * keyboards, gamepads, D-pads) originally associated with {@code fromDisplayId}
+     * with the specified {@code toDisplayId}. Pointer-based virtual input devices (mice,
+     * touchscreens, styluses, touchpads) are not affected.
+     *
+     * @param fromDisplayId The display ID that input devices were originally requested to be
+     *     associated with.
+     * @param toDisplayId The ID of the target display to route non-pointer events to.
+     */
+    public abstract void overrideDisplayForNonPointerVirtualInputDevice(int fromDisplayId,
+            int toDisplayId);
+
+    /**
+     * Clears any display redirection overrides for virtual input devices associated with
+     * {@code fromDisplayId}, restoring their native display associations. Only non-pointer
+     * virtual input devices are affected.
+     *
+     * @param fromDisplayId The display ID that input devices were originally requested to be
+     *     associated with.
+     */
+    public abstract void clearDisplayOverrideForNonPointerVirtualInputDevice(int fromDisplayId);
 }
