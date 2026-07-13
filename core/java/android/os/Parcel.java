@@ -686,6 +686,15 @@ public final class Parcel {
         return (mReadWriteHelper != null) && (mReadWriteHelper != ReadWriteHelper.DEFAULT);
     }
 
+    /**
+     * @return the current {@link ReadWriteHelper}.
+     */
+    @Hide
+    @Nullable
+    public ReadWriteHelper getReadWriteHelper() {
+        return mReadWriteHelper;
+    }
+
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static native long getGlobalAllocSize();

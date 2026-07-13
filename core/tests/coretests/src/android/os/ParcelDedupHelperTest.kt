@@ -217,4 +217,169 @@ class ParcelDedupHelperTest {
             unoptimizedParcel.recycle()
         }
     }
+
+    @Test
+    fun testDynamicDedupToggle_scopedFieldDedup() {
+        val packageName = "com.example.myapp"
+        val path1 = "/data/app/v1/base.apk"
+        val path2 = "/data/app/v2/base.apk"
+
+        val p = Parcel.obtain()
+        val helper = ParcelDedupHelper.Builder()
+            .dedupString8(true)
+            .setEnabled(false) // Opt-in per field
+            .build()
+
+        try {
+            p.setReadWriteHelper(helper)
+            assertThat(helper.isEnabled).isFalse()
+
+            // Field 1: Deduplicated (packageName)
+            val prev1 = helper.setEnabled(true)
+            assertThat(prev1).isFalse()
+            assertThat(helper.isEnabled).isTrue()
+            p.writeString8(packageName)
+            helper.setEnabled(prev1)
+
+            // Field 2: Raw (unique path)
+            p.writeString8(path1)
+
+            // Field 3: Deduplicated (packageName again)
+            val prev2 = helper.setEnabled(true)
+            p.writeString8(packageName)
+            helper.setEnabled(prev2)
+
+            // Field 4: Raw (unique path)
+            p.writeString8(path2)
+
+            // Verify Reading Symmetrically
+            p.setDataPosition(0)
+            val readHelper = ParcelDedupHelper.Builder()
+                .dedupString8(true)
+                .setEnabled(false)
+                .build()
+            p.setReadWriteHelper(readHelper)
+
+            val r1Prev = readHelper.setEnabled(true)
+            val readPkg1 = p.readString8()
+            readHelper.setEnabled(r1Prev)
+
+            val readPath1 = p.readString8()
+
+            val r2Prev = readHelper.setEnabled(true)
+            val readPkg2 = p.readString8()
+            readHelper.setEnabled(r2Prev)
+
+            val readPath2 = p.readString8()
+
+            assertThat(readPkg1).isEqualTo(packageName)
+            assertThat(readPkg2).isEqualTo(packageName)
+            assertThat(readPath1).isEqualTo(path1)
+            assertThat(readPath2).isEqualTo(path2)
+        } finally {
+            p.recycle()
+        }
+    }
+
+    @Test
+    fun testDedupEnabledStateAndToggles() {
+        // 1. Default Builder should have defaultEnabled = true
+        val helperDefault = ParcelDedupHelper.Builder().build()
+        assertThat(helperDefault.isEnabled).isTrue()
+
+        // 2. Explicit defaultEnabled(true)
+        val helperEnabled = ParcelDedupHelper.Builder().setEnabled(true).build()
+        assertThat(helperEnabled.isEnabled).isTrue()
+
+        // 3. Explicit defaultEnabled(false)
+        val helperDisabled = ParcelDedupHelper.Builder().setEnabled(false).build()
+        assertThat(helperDisabled.isEnabled).isFalse()
+
+        // 4. Test state transitions true -> false -> true and return values
+        val prev1 = helperEnabled.setEnabled(false)
+        assertThat(prev1).isTrue()
+        assertThat(helperEnabled.isEnabled).isFalse()
+
+        val prev2 = helperEnabled.setEnabled(true)
+        assertThat(prev2).isFalse()
+        assertThat(helperEnabled.isEnabled).isTrue()
+    }
+
+    @Test
+    fun testDynamicDedupToggle_binderAndString16() {
+        val binderA = Binder()
+        val str16 = "UTF-16 String Test"
+
+        val p = Parcel.obtain()
+        val writerHelper = ParcelDedupHelper.Builder()
+            .dedupBinders(true)
+            .dedupString16(true)
+            .setEnabled(false)
+            .build()
+
+        try {
+            p.setReadWriteHelper(writerHelper)
+
+            // Write Binder deduplicated
+            writerHelper.setEnabled(true)
+            p.writeStrongBinder(binderA)
+            writerHelper.setEnabled(false)
+
+            // Write String16 non-deduplicated
+            p.writeString16(str16)
+
+            // Write Binder deduplicated again (cache hit)
+            writerHelper.setEnabled(true)
+            p.writeStrongBinder(binderA)
+            writerHelper.setEnabled(false)
+
+            // Read Symmetrically
+            p.setDataPosition(0)
+            val readerHelper = ParcelDedupHelper.Builder()
+                .dedupBinders(true)
+                .dedupString16(true)
+                .setEnabled(false)
+                .build()
+            p.setReadWriteHelper(readerHelper)
+
+            readerHelper.setEnabled(true)
+            val readBinder1 = p.readStrongBinder()
+            readerHelper.setEnabled(false)
+
+            val readStr = p.readString16()
+
+            readerHelper.setEnabled(true)
+            val readBinder2 = p.readStrongBinder()
+            readerHelper.setEnabled(false)
+
+            assertThat(readBinder1).isEqualTo(binderA)
+            assertThat(readBinder2).isEqualTo(binderA)
+            assertThat(readStr).isEqualTo(str16)
+        } finally {
+            p.recycle()
+        }
+    }
+
+    @Test
+    fun testAsymmetricToggleMismatch_throwsException() {
+        val str = "Duplicate String"
+        val pRaw = Parcel.obtain()
+        try {
+            pRaw.writeString8(str) // Raw string written without helper
+            pRaw.setDataPosition(0)
+
+            val dedupReader = ParcelDedupHelper.Builder()
+                .dedupString8(true)
+                .setEnabled(true)
+                .build()
+            pRaw.setReadWriteHelper(dedupReader)
+
+            // Attempting to read dedup string from raw data throws IllegalStateException
+            org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+                pRaw.readString8()
+            }
+        } finally {
+            pRaw.recycle()
+        }
+    }
 }
