@@ -552,6 +552,16 @@ public final class PeopleContract {
          * <p>Type: INTEGER
          */
         public static final String CAPABILITY = "capability";
+        /**
+         * Indicates whether the person is a known contact or connection in the People Directory
+         * application's system.
+         *
+         * <p>If a People Directory does not return this, it should be treated as {@code false} by
+         * default.
+         *
+         * <p>TYPE: INTEGER (boolean) (Optional)
+         */
+        public static final String IS_KNOWN = "is_known";
 
         /** Constants and builder utilities for constructing person query argument bundles. */
         @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
