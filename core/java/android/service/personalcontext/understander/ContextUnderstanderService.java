@@ -317,6 +317,7 @@ public abstract class ContextUnderstanderService extends Service {
         @Override
         public void understand(
                 ParcelUuid componentId,
+                String egressSessionId,
                 List<ContextHintWrapper> inputHints,
                 List<ContextDestination> destinations,
                 IUnderstandCallback callback,
@@ -330,9 +331,11 @@ public abstract class ContextUnderstanderService extends Service {
                         }
 
                         final UnderstandResult result =
-                                serviceInstance.onUnderstand(new UnderstandRequest(
-                                        ContextHintWrapper.unwrapInto(inputHints, new HashSet<>()),
-                                        destinationTypes));
+                                 serviceInstance.onUnderstand(new UnderstandRequest(
+                                        ContextHintWrapper.unwrapInto(
+                                                inputHints, new HashSet<>()),
+                                        destinationTypes,
+                                        egressSessionId));
 
                         Map<ContextDestination, ContextInsight> insights = new HashMap<>();
                         for (ContextDestination destination : destinations) {

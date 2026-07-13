@@ -16610,6 +16610,7 @@ package android.service.personalcontext.understander {
   @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandRequest {
     method public int getDestinations();
     method @NonNull public java.util.Set<android.service.personalcontext.hint.ContextHint> getHints();
+    method @FlaggedApi("android.service.personalcontext.enable_egress_validation_for_understander") @Nullable public String getSessionId();
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandResult {

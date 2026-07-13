@@ -75,6 +75,7 @@ public class ContextUnderstanderServiceTest {
 
     @Test
     public void testUnderstandWithLegacyRenderTokens() throws RemoteException {
+        final String egressSessionId = "test-egress-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextHint hint2 = new BundleHint.Builder().build()
                 .attachPublisherInfo("android", Set.of(), Set.of(
@@ -112,6 +113,7 @@ public class ContextUnderstanderServiceTest {
 
         understander.understand(
                 new ParcelUuid(componentId),
+                egressSessionId,
                 ContextHintWrapper.wrapList(List.of(hint1, hint2)),
                 List.of(destination),
                 mIUnderstandCallback,
@@ -131,6 +133,7 @@ public class ContextUnderstanderServiceTest {
 
     @Test
     public void testOnUnderstandWithUnderstandRequest() throws RemoteException {
+        final String egressSessionId = "test-egress-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextHint hint2 = new BundleHint.Builder().build();
 
@@ -141,6 +144,7 @@ public class ContextUnderstanderServiceTest {
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
 
         final ArrayList<ContextHint> capturedHints = new ArrayList<>();
+        final String[] capturedSessionId = new String[1];
         final UUID componentId = UUID.randomUUID();
         final ContextUnderstanderService service =
                 new ContextUnderstanderService() {
@@ -159,6 +163,7 @@ public class ContextUnderstanderServiceTest {
 
                     @Override
                     public UnderstandResult onUnderstand(UnderstandRequest request) {
+                        capturedSessionId[0] = request.getSessionId();
                         capturedHints.addAll(request.getHints());
                         return new UnderstandResult(request)
                                 .setResponseForDestination(
@@ -173,6 +178,7 @@ public class ContextUnderstanderServiceTest {
 
         understander.understand(
                 new ParcelUuid(componentId),
+                egressSessionId,
                 ContextHintWrapper.wrapList(List.of(hint1, hint2)),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
@@ -180,6 +186,7 @@ public class ContextUnderstanderServiceTest {
 
         verify(opCallback).signalCompletion();
         assertThat(capturedHints).containsExactly(hint1, hint2);
+        assertThat(capturedSessionId[0]).isEqualTo(egressSessionId);
 
         ArgumentCaptor<UnderstandCallbackResponse> insightCaptor =
                 ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
@@ -194,6 +201,7 @@ public class ContextUnderstanderServiceTest {
     @EnableFlags(Flags.FLAG_RESTRICT_LEGACY_UNDERSTANDER_API)
     public void testOnUnderstand_restrictEnabled_allowLegacyFalse_returnsNoInsight()
             throws RemoteException {
+        final String sessionId = "test-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextDestination dest1 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
         final ContextDestination dest2 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
@@ -226,6 +234,7 @@ public class ContextUnderstanderServiceTest {
 
         understander.understand(
                 new ParcelUuid(componentId),
+                sessionId,
                 ContextHintWrapper.wrapList(List.of(hint1)),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
@@ -244,9 +253,50 @@ public class ContextUnderstanderServiceTest {
     }
 
     @Test
+    public void testUnderstandRequest_hasSessionId() throws RemoteException {
+        final String egressSessionId = "test-egress-session-id";
+        final UUID componentId = UUID.randomUUID();
+        final String[] capturedSessionId = new String[1];
+        final ContextUnderstanderService service = new ContextUnderstanderService() {
+            @NonNull
+            @Override
+            public HintFilter onInitializeFilter() {
+                return new HintFilter.Builder().build();
+            }
+
+            @NonNull
+            @Override
+            public List<ContextInsight> onUnderstand(@NonNull List<PublishedContextHint> hints) {
+                return List.of();
+            }
+
+            @Override
+            public UnderstandResult onUnderstand(UnderstandRequest request) {
+                capturedSessionId[0] = request.getSessionId();
+                return new UnderstandResult(request);
+            }
+        };
+        service.setExecutor(Runnable::run);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(null);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        understander.understand(
+                new ParcelUuid(componentId),
+                egressSessionId,
+                ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build())),
+                List.of(new ContextDestination(UnknownDestinationSpec.INSTANCE)),
+                mIUnderstandCallback,
+                opCallback);
+
+        assertThat(capturedSessionId[0]).isEqualTo(egressSessionId);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_RESTRICT_LEGACY_UNDERSTANDER_API)
     public void testOnUnderstand_restrictEnabled_allowLegacyTrue_callsLegacy()
             throws RemoteException {
+        final String sessionId = "test-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextDestination dest1 = new ContextDestination(
                 LegacyRenderTokenDestinationSpec.INSTANCE);
@@ -280,6 +330,7 @@ public class ContextUnderstanderServiceTest {
 
         understander.understand(
                 new ParcelUuid(componentId),
+                sessionId,
                 ContextHintWrapper.wrapList(List.of(hint1)),
                 List.of(dest1),
                 mIUnderstandCallback,
@@ -302,6 +353,7 @@ public class ContextUnderstanderServiceTest {
     @DisableFlags(Flags.FLAG_RESTRICT_LEGACY_UNDERSTANDER_API)
     public void testOnUnderstand_restrictDisabled_allowLegacyFalse_callsLegacy()
             throws RemoteException {
+        final String sessionId = "test-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextDestination dest1 = new ContextDestination(
                 LegacyRenderTokenDestinationSpec.INSTANCE);
@@ -335,6 +387,7 @@ public class ContextUnderstanderServiceTest {
 
         understander.understand(
                 new ParcelUuid(componentId),
+                sessionId,
                 ContextHintWrapper.wrapList(List.of(hint1)),
                 List.of(dest1),
                 mIUnderstandCallback,

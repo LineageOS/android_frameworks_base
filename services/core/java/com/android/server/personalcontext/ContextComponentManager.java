@@ -145,6 +145,18 @@ public class ContextComponentManager
 
     private void registerUnderstanderComponent(
             ServiceInfo serviceInfo, boolean allowLegacyUnderstand) {
+        final ComponentName componentName =
+                new ComponentName(serviceInfo.packageName, serviceInfo.name);
+        @PersonalContextManager.UnderstanderType int type =
+                PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN;
+        final List<UnderstanderSettings.EnabledUnderstander> enabled =
+                mUnderstanderSettings.getEnabledUnderstanders();
+        for (UnderstanderSettings.EnabledUnderstander eu : enabled) {
+            if (eu.getComponentName().equals(componentName)) {
+                type = eu.getType();
+                break;
+            }
+        }
         registerComponent(
                 serviceInfo,
                 AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
@@ -155,7 +167,11 @@ public class ContextComponentManager
                         | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
                 new ServiceClientUnderstander(
                         mContext, mAccessController, UUID.randomUUID(),
-                        serviceInfo, mUserHandle, allowLegacyUnderstand, mOperatingModeProvider),
+                        serviceInfo,
+                        mUserHandle,
+                        allowLegacyUnderstand,
+                        mOperatingModeProvider,
+                        type),
                 mUnderstanders,
                 serviceInfo.packageName,
                 mUnderstandersByPackage);

@@ -38,6 +38,7 @@ oneway interface IUnderstander {
      */
     void understand(
         in ParcelUuid componentId,
+        in String egressSessionId,
         in List<ContextHintWrapper> inputHints,
         in List<ContextDestination> destinations,
         in IUnderstandCallback callback,
