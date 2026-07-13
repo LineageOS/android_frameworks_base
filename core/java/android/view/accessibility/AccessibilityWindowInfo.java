@@ -138,7 +138,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
     private int mBooleanProperties;
     private int mId = UNDEFINED_WINDOW_ID;
     private int mParentId = UNDEFINED_WINDOW_ID;
-    private int mWindowControlId = UNDEFINED_WINDOW_ID;
+    private int mControllingWindowId = UNDEFINED_WINDOW_ID;
     private int mTaskId = ActivityTaskManager.INVALID_TASK_ID;
     private Region mRegionInScreen = new Region();
     private LongArray mChildIds;
@@ -350,23 +350,24 @@ public final class AccessibilityWindowInfo implements Parcelable {
     @Nullable
     @FlaggedApi(Flags.FLAG_A11Y_WINDOW_INFO_ASSOCIATION)
     public AccessibilityWindowInfo getControllingWindow() {
-        if (mConnectionId == UNDEFINED_WINDOW_ID || mWindowControlId == UNDEFINED_WINDOW_ID) {
+        if (mConnectionId == UNDEFINED_WINDOW_ID || mControllingWindowId == UNDEFINED_WINDOW_ID) {
             return null;
         }
         AccessibilityInteractionClient client = AccessibilityInteractionClient.getInstance();
-        return client.getWindow(mConnectionId, mWindowControlId);
+        return client.getWindow(mConnectionId, mControllingWindowId);
     }
 
     /**
      * Sets the ID of the window which has the functionality to control this window. See
      * {@link AccessibilityWindowInfo#TYPE_WINDOW_CONTROL}.
      *
-     * @param windowControlId The window control id.
+     * @param controllingWindowId The controlling window ID, which can be obtained via
+     *                            {@link #getId()}.
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_A11Y_WINDOW_INFO_ASSOCIATION)
-    public void setWindowControlId(int windowControlId) {
-        mWindowControlId = windowControlId;
+    public void setControllingWindowId(int controllingWindowId) {
+        mControllingWindowId = controllingWindowId;
     }
 
     /**
@@ -780,7 +781,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
         parcel.writeInt(mBooleanProperties);
         parcel.writeInt(mId);
         parcel.writeInt(mParentId);
-        parcel.writeInt(mWindowControlId);
+        parcel.writeInt(mControllingWindowId);
         parcel.writeInt(mTaskId);
         mRegionInScreen.writeToParcel(parcel, flags);
         parcel.writeCharSequence(mTitle);
@@ -825,7 +826,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
         mBooleanProperties = other.mBooleanProperties;
         mId = other.mId;
         mParentId = other.mParentId;
-        mWindowControlId = other.mWindowControlId;
+        mControllingWindowId = other.mControllingWindowId;
         mTaskId = other.mTaskId;
         mRegionInScreen.set(other.mRegionInScreen);
         mTitle = other.mTitle;
@@ -861,7 +862,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
         mBooleanProperties = parcel.readInt();
         mId = parcel.readInt();
         mParentId = parcel.readInt();
-        mWindowControlId = parcel.readInt();
+        mControllingWindowId = parcel.readInt();
         mTaskId = parcel.readInt();
         mRegionInScreen = Region.CREATOR.createFromParcel(parcel);
         mTitle = parcel.readCharSequence();
@@ -932,7 +933,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
         builder.append(", transitionTime=").append(mTransitionTime);
         if (DEBUG) {
             builder.append(", parent=").append(mParentId);
-            builder.append(", windowControl=").append(mWindowControlId);
+            builder.append(", controllingWindow=").append(mControllingWindowId);
             builder.append(", children=[");
             if (mChildIds != null) {
                 final int childCount = mChildIds.size();
@@ -961,7 +962,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
             builder.append(']');
         } else {
             builder.append(", hasParent=").append(mParentId != UNDEFINED_WINDOW_ID);
-            builder.append(", hasWindowControl=").append(mWindowControlId != UNDEFINED_WINDOW_ID);
+            builder.append(", hasControllingWindow=").append(
+                    mControllingWindowId != UNDEFINED_WINDOW_ID);
             builder.append(", isAnchored=")
                     .append(mAnchorId != AccessibilityNodeInfo.UNDEFINED_NODE_ID);
             builder.append(", hasChildren=").append(mChildIds != null
@@ -983,7 +985,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
         mBooleanProperties = 0;
         mId = UNDEFINED_WINDOW_ID;
         mParentId = UNDEFINED_WINDOW_ID;
-        mWindowControlId = UNDEFINED_WINDOW_ID;
+        mControllingWindowId = UNDEFINED_WINDOW_ID;
         mTaskId = ActivityTaskManager.INVALID_TASK_ID;
         mRegionInScreen.setEmpty();
         mChildIds = null;
