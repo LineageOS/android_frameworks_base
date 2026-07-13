@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -25,6 +26,7 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.Scale
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -33,7 +35,10 @@ import com.android.systemui.notifications.stack.emptyshade.ui.composable.EmptySh
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewModel
+import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
@@ -82,12 +87,20 @@ constructor(
     val emptyShadeComposer: EmptyShadeContent,
     val emptyShadeViewModelFactory: EmptyShadeViewModelImpl.Factory,
     private val mediaViewModelFactory: MediaViewModel.Factory,
+    @ShadeDisplayAware private val context: Context,
 ) :
     HydratedActivatable(),
     ActivatableFlowDumper by ActivatableFlowDumperImpl(
         dumpManager = dumpManager,
         tag = "NotificationsPlaceholderViewModel",
     ) {
+
+    // Padding between (top of notif stack scrim background, top of notif stack contents)
+    private val stackTopPadding: Float
+        get() {
+            val resId = R.dimen.notification_side_paddings_single
+            return context.resources.getDimensionPixelSize(resId).toFloat()
+        }
 
     private val isStackEmpty: Boolean by
         not(activeNotificationsInteractor.areAnyNotificationsPresent)
@@ -113,8 +126,38 @@ constructor(
                 HeadsUpMediaAlertViewModel(mediaViewModelFactory, hun)
             }
 
+    private val isMediaHunShowing: Boolean by
+        headsUpNotificationInteractor.activeHeadsUpRowKeys
+            .map { keys -> keys.any { headsUpNotificationInteractor.headsUpMedia(it) != null } }
+            .distinctUntilChanged()
+            .hydratedStateOf(false)
+
+    /** True if we are swiping media HUN from GoneScene to ShadeScene. */
+    val isMediaGoingToShade: Boolean
+        get() =
+            isMediaHunShowing &&
+                sceneInteractor.transitionState.let { state ->
+                    state is TransitionState.Transition &&
+                        state.toContent == Scenes.Shade &&
+                        state.fromContent == Scenes.Gone
+                }
+
+    /**
+     * Sets y position of notif stack contents. If the media is going to shade, the scroll top is
+     * clamped to the bottom of the media bounds in shade. For future refactor of NSSL towards
+     * Composables, we should consider moving this clamping logic into a custom transition for the
+     * placeholder.
+     */
     fun setStackScrollTop(value: Float) {
-        placeholderStateStorage.setStackScrollTop(contentKey, value)
+        val finalValue =
+            if (Flags.umoHeadsUp()) {
+                val bounds = placeholderStateStorage.getShadeMediaBounds()
+                val clampedTop = bounds.bottom + stackTopPadding
+                if (isMediaGoingToShade && clampedTop > 0) maxOf(value, clampedTop) else value
+            } else {
+                value
+            }
+        placeholderStateStorage.setStackScrollTop(contentKey, finalValue)
     }
 
     fun resetStackScrollTop() {
@@ -135,6 +178,14 @@ constructor(
 
     fun resetHeadsUpBounds() {
         placeholderStateStorage.resetHunBounds(contentKey)
+    }
+
+    fun setShadeMediaBounds(space: YSpace) {
+        placeholderStateStorage.setShadeMediaBounds(space)
+    }
+
+    fun resetShadeMediaBounds() {
+        placeholderStateStorage.resetShadeMediaBounds()
     }
 
     fun setStackAlpha(value: Float?) {

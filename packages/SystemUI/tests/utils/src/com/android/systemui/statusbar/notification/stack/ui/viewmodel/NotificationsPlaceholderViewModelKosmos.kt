@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
+import android.content.applicationContext
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.compose.animation.scene.ContentKey
@@ -57,6 +58,7 @@ val Kosmos.notificationsPlaceholderViewModelFactory by Fixture {
                 emptyShadeComposer = emptyShadeComposer,
                 wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
                 mediaViewModelFactory = mediaViewModelFactory,
+                context = applicationContext,
             )
         }
     }
