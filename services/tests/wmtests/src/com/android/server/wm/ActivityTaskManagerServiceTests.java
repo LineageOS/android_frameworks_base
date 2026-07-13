@@ -18,11 +18,13 @@ package com.android.server.wm;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
+import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 import static android.content.pm.ActivityInfo.PERSIST_ACROSS_REBOOTS;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_RESIZEABLE;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_UNRESIZEABLE;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
+import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
@@ -2403,5 +2405,122 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
 
         doReturn(ActivityManager.START_SUCCESS).when(starter).execute();
         return starter;
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveAllTasks_invalidFromDisplay_noOp() {
+        spyOn(mAtm.mWindowOrganizerController);
+        final DisplayContent toDc = createNewDisplay();
+        mAtm.getAtmInternal().moveAllTasks(99999, toDc.getDisplayId(),
+                android.os.Process.myPid(), android.os.Process.myUid());
+        verify(mAtm.mWindowOrganizerController, never()).startNewTransition(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveAllTasks_invalidToDisplay_noOp() {
+        spyOn(mAtm.mWindowOrganizerController);
+        final DisplayContent fromDc = createNewDisplay();
+        mAtm.getAtmInternal().moveAllTasks(fromDc.getDisplayId(), 99999,
+                android.os.Process.myPid(), android.os.Process.myUid());
+        verify(mAtm.mWindowOrganizerController, never()).startNewTransition(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveAllTasks_sameDisplay_noOp() {
+        spyOn(mAtm.mWindowOrganizerController);
+        final DisplayContent dc = createNewDisplay();
+        mAtm.getAtmInternal().moveAllTasks(dc.getDisplayId(), dc.getDisplayId(),
+                android.os.Process.myPid(), android.os.Process.myUid());
+        verify(mAtm.mWindowOrganizerController, never()).startNewTransition(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveAllTasks_validDisplays_issuesReparentTasksTransition() {
+        spyOn(mAtm.mWindowOrganizerController);
+        final DisplayContent fromDc = createNewDisplay();
+        final DisplayContent toDc = createNewDisplay();
+        mAtm.getAtmInternal().moveAllTasks(fromDc.getDisplayId(), toDc.getDisplayId(),
+                android.os.Process.myPid(), android.os.Process.myUid());
+        verify(mAtm.mWindowOrganizerController).startNewTransition(eq(TRANSIT_TO_FRONT), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveAllTasks_placementDenied_throwsSecurityException() {
+        final DisplayContent fromDc = createNewDisplay();
+        final DisplayContent toDc = createNewDisplay();
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(fromDc).build();
+
+        spyOn(mAtm.mDisplayLaunchPermissionChecker);
+        doReturn(false).when(mAtm.mDisplayLaunchPermissionChecker).canPlaceEntityOnDisplay(
+                anyInt(), anyInt(), anyInt(), anyInt(), any(Task.class));
+
+        assertThrows(SecurityException.class, () -> {
+            mAtm.getAtmInternal().moveAllTasks(fromDc.getDisplayId(), toDc.getDisplayId(),
+                    android.os.Process.myPid(), android.os.Process.myUid());
+        });
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveRecordedTask_validTarget_startsTransitionAndReparentsTask() {
+        final DisplayContent dc = createNewDisplay();
+        spyOn(dc);
+        doReturn(true).when(dc).isCurrentlyRecording();
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent).build();
+        doReturn(task).when(dc).getCurrentlyRecordedTask();
+
+        mAtm.getAtmInternal().moveRecordedTask(dc.getDisplayId(),
+                android.os.Process.myPid(), android.os.Process.myUid());
+
+        assertEquals(dc.getDefaultTaskDisplayArea(), task.getDisplayArea());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveRecordedTask_sameDisplay_noOp() {
+        final DisplayContent dc = createNewDisplay();
+        spyOn(dc);
+        doReturn(true).when(dc).isCurrentlyRecording();
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(dc).build();
+        doReturn(task).when(dc).getCurrentlyRecordedTask();
+
+        mAtm.getAtmInternal().moveRecordedTask(dc.getDisplayId(),
+                android.os.Process.myPid(), android.os.Process.myUid());
+
+        assertEquals(dc.getDefaultTaskDisplayArea(), task.getDisplayArea());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveRecordedTask_placementDenied_throwsSecurityException() {
+        final DisplayContent dc = createNewDisplay();
+        spyOn(dc);
+        doReturn(true).when(dc).isCurrentlyRecording();
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent).build();
+        doReturn(task).when(dc).getCurrentlyRecordedTask();
+
+        spyOn(mAtm.mDisplayLaunchPermissionChecker);
+        doReturn(false).when(mAtm.mDisplayLaunchPermissionChecker).canPlaceEntityOnDisplay(
+                anyInt(), anyInt(), anyInt(), anyInt(), any(Task.class));
+
+        assertThrows(SecurityException.class, () -> {
+            mAtm.getAtmInternal().moveRecordedTask(dc.getDisplayId(),
+                    android.os.Process.myPid(), android.os.Process.myUid());
+        });
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMoveRecordedTask_invalidDisplayOrNotRecording_noOp() {
+        spyOn(mAtm.mWindowOrganizerController);
+        final DisplayContent dc = createNewDisplay();
+        mAtm.getAtmInternal().moveRecordedTask(dc.getDisplayId(),
+                android.os.Process.myPid(), android.os.Process.myUid());
+        verify(mAtm.mWindowOrganizerController, never()).startNewTransition(anyInt(), any());
     }
 }

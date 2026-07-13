@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.admin.DevicePolicyManager.NEARBY_STREAMING_NOT_CONTROLLED_BY_POLICY;
 import static android.app.admin.DevicePolicyManager.NEARBY_STREAMING_SAME_MANAGED_ACCOUNT_ONLY;
+import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_CUSTOM;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_DEFAULT;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALID;
@@ -30,6 +31,7 @@ import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.content.Context.DEVICE_ID_INVALID;
 import static android.content.Intent.ACTION_VIEW;
 import static android.content.pm.ActivityInfo.FLAG_CAN_DISPLAY_ON_REMOTE_DEVICES;
+import static android.content.pm.PackageManager.PERMISSION_DENIED;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -134,6 +136,7 @@ import com.android.server.input.InputManagerInternal;
 import com.android.server.power.thermal.ThermalManagerInternal;
 import com.android.server.sensors.SensorManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.WindowManagerInternal;
 
 import com.google.android.collect.Sets;
 
@@ -301,6 +304,8 @@ public class VirtualDeviceManagerServiceTest {
     private ApplicationInfo mApplicationInfoMock;
     @Mock
     private ViewConfigurationController mViewConfigurationControllerMock;
+    @Mock
+    private WindowManagerInternal mWindowManagerInternalMock;
 
     private Intent createRestrictedActivityBlockedIntent(Set<String> displayCategories,
             String targetDisplayCategory) {
@@ -376,6 +381,9 @@ public class VirtualDeviceManagerServiceTest {
                 .getDisplayIdToMirror(anyInt());
         LocalServices.removeServiceForTest(DisplayManagerInternal.class);
         LocalServices.addService(DisplayManagerInternal.class, mDisplayManagerInternalMock);
+
+        LocalServices.removeServiceForTest(WindowManagerInternal.class);
+        LocalServices.addService(WindowManagerInternal.class, mWindowManagerInternalMock);
 
         mContext = Mockito.spy(new ContextWrapper(
                 InstrumentationRegistry.getInstrumentation().getTargetContext()));
@@ -1924,5 +1932,85 @@ public class VirtualDeviceManagerServiceTest {
         VirtualDevice publicDevice = mDeviceImpl.getPublicVirtualDeviceObject();
         assertThat(publicDevice.getDeviceProfile())
                 .isEqualTo(VirtualDevice.DEVICE_PROFILE_UNKNOWN);
+    }
+
+    @Test
+    @DisableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferTasksFromVirtualDisplay_flagDisabled_throwsException() {
+        assertThrows(UnsupportedOperationException.class,
+                () -> mDeviceImpl.transferTasksFromVirtualDisplay(1, 2));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferTasksFromVirtualDisplay_sameDisplays_returnsEarly() {
+        mDeviceImpl.transferTasksFromVirtualDisplay(1, 1);
+        verify(mActivityTaskManagerInternalMock, never()).moveAllTasks(anyInt(), anyInt(),
+                anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferTasksFromVirtualDisplay_validDisplays_invokesMoveAllTasks() {
+        int fromDisplayId = 10;
+        addVirtualDisplay(mDeviceImpl, fromDisplayId);
+        mDeviceImpl.transferTasksFromVirtualDisplay(fromDisplayId, Display.DEFAULT_DISPLAY);
+        verify(mActivityTaskManagerInternalMock).moveAllTasks(
+                eq(fromDisplayId), eq(Display.DEFAULT_DISPLAY), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferTasksFromVirtualDisplay_unownedDisplay_noPermission_throws() {
+        doReturn(PERMISSION_DENIED).when(mContext).checkCallingOrSelfPermission(
+                eq(android.Manifest.permission.MANAGE_ACTIVITY_TASKS));
+        VirtualDeviceImpl unownedDevice =
+                createVirtualDevice(VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_2);
+        assertThrows(SecurityException.class,
+                () -> unownedDevice.transferTasksFromVirtualDisplay(10, 20));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferMirroredTasksToVirtualDisplay_notRecordingTask_throwsException() {
+        int displayId = 10;
+        addVirtualDisplay(mDeviceImpl, displayId, Display.FLAG_TRUSTED);
+        when(mWindowManagerInternalMock.isRecordingContentTask(eq(displayId))).thenReturn(false);
+        assertThrows(IllegalArgumentException.class,
+                () -> mDeviceImpl.transferMirroredTasksToVirtualDisplay(displayId));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferMirroredTasksToVirtualDisplay_validTarget_invokesMoveRecordedTask() {
+        int displayId = 10;
+        addVirtualDisplay(mDeviceImpl, displayId, Display.FLAG_TRUSTED);
+        when(mWindowManagerInternalMock.isRecordingContentTask(eq(displayId))).thenReturn(true);
+        mDeviceImpl.transferMirroredTasksToVirtualDisplay(displayId);
+        verify(mActivityTaskManagerInternalMock).moveRecordedTask(eq(displayId),
+                anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferMirroredTasksToVirtualDisplay_unownedDisplay_noPermission_throws() {
+        doReturn(PERMISSION_DENIED).when(mContext).checkCallingOrSelfPermission(
+                eq(android.Manifest.permission.MANAGE_ACTIVITY_TASKS));
+        VirtualDeviceImpl unownedDevice =
+                createVirtualDevice(VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_2);
+        when(mWindowManagerInternalMock.isRecordingContentTask(eq(10))).thenReturn(true);
+        assertThrows(SecurityException.class,
+                () -> unownedDevice.transferMirroredTasksToVirtualDisplay(10));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void transferMirroredTasksToVirtualDisplay_untrustedDisplay_movesTask() {
+        int displayId = 10;
+        addVirtualDisplay(mDeviceImpl, displayId, /* flags= */ 0);
+        when(mWindowManagerInternalMock.isRecordingContentTask(eq(displayId))).thenReturn(true);
+        mDeviceImpl.transferMirroredTasksToVirtualDisplay(displayId);
+        verify(mActivityTaskManagerInternalMock).moveRecordedTask(eq(displayId),
+                anyInt(), anyInt());
     }
 }

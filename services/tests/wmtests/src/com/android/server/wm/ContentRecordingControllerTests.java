@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
@@ -24,8 +25,11 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.ContentRecordingSession;
 
@@ -140,6 +144,7 @@ public class ContentRecordingControllerTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public void testSetContentRecordingSessionLocked_invalidUpdateSession_notWaiting_notAccepted() {
         ContentRecordingController controller = new ContentRecordingController();
         // GIVEN a valid display session already in place.
@@ -156,6 +161,51 @@ public class ContentRecordingControllerTests extends WindowTestsBase {
         // THEN the session was not accepted.
         assertThat(resultingSession).isEqualTo(mDefaultSession);
         verify(mVirtualDisplayContent, never()).setContentRecordingSession(sessionUpdate);
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void
+    testSetContentRecordingSessionLocked_invalidUpdateSession_sameContent_notWaiting_notAccepted(
+    ) {
+        ContentRecordingController controller = new ContentRecordingController();
+        // GIVEN a valid display session already in place.
+        controller.setContentRecordingSessionLocked(mDefaultSession, mWm);
+        verify(mVirtualDisplayContent, atLeastOnce()).setContentRecordingSession(mDefaultSession);
+
+        clearInvocations(mVirtualDisplayContent);
+
+        // WHEN updating the session on the same display with an identical display session.
+        ContentRecordingSession sessionUpdate = ContentRecordingSession.createDisplaySession(
+                DEFAULT_DISPLAY);
+        sessionUpdate.setVirtualDisplayId(mVirtualDisplayId);
+        controller.setContentRecordingSessionLocked(sessionUpdate, mWm);
+
+        ContentRecordingSession resultingSession = controller.getContentRecordingSessionLocked();
+        // THEN the session was not accepted because neither consent nor content to record changed.
+        assertThat(resultingSession).isEqualTo(mDefaultSession);
+        verify(mVirtualDisplayContent, never()).setContentRecordingSession(sessionUpdate);
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void
+            testSetContentRecordingSessionLocked_updateSession_contentToRecordChanged_accepted() {
+        ContentRecordingController controller = new ContentRecordingController();
+        // GIVEN a valid display session already in place.
+        controller.setContentRecordingSessionLocked(mDefaultSession, mWm);
+        verify(mVirtualDisplayContent, atLeastOnce()).setContentRecordingSession(mDefaultSession);
+
+        // WHEN updating the session on the same display to a different content type (TASK).
+        ContentRecordingSession sessionUpdate = ContentRecordingSession.createTaskSession(
+                mRootTaskToken.toWindowContainerToken().asBinder());
+        sessionUpdate.setVirtualDisplayId(mVirtualDisplayId);
+        controller.setContentRecordingSessionLocked(sessionUpdate, mWm);
+
+        ContentRecordingSession resultingSession = controller.getContentRecordingSessionLocked();
+        // THEN the session was accepted because content to record changed.
+        assertThat(resultingSession).isEqualTo(sessionUpdate);
+        verify(mVirtualDisplayContent, atLeastOnce()).setContentRecordingSession(sessionUpdate);
     }
 
     @Test

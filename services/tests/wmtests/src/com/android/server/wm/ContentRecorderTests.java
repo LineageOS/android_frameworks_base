@@ -1039,6 +1039,14 @@ public class ContentRecorderTests extends WindowTestsBase {
                 mVirtualDisplayContent.getDisplayId());
     }
 
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testIsRecordingContentTask_returnsTrueForTaskSession() {
+        defaultInit();
+        mContentRecorder.setContentRecordingSession(mTaskSession);
+        assertThat(mContentRecorder.isRecordingContentTask()).isTrue();
+    }
+
     /**
      * surfaceControl successfully creates a mirrored surface with cropping.
      */

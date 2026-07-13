@@ -1404,4 +1404,9 @@ public abstract class WindowManagerInternal {
      * Checks if the primary home should be placed on that display.
      */
     public abstract boolean shouldPlacePrimaryHomeOnDisplay(int displayId);
+
+    /**
+     * Returns {@code true} if the display is currently recording a task.
+     */
+    public abstract boolean isRecordingContentTask(int displayId);
 }

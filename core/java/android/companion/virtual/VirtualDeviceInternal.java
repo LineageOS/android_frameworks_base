@@ -555,6 +555,22 @@ public class VirtualDeviceInternal {
         }
     }
 
+    void transferTasksFromVirtualDisplay(int fromDisplayId, int toDisplayId) {
+        try {
+            mVirtualDevice.transferTasksFromVirtualDisplay(fromDisplayId, toDisplayId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    void transferMirroredTasksToVirtualDisplay(int displayId) {
+        try {
+            mVirtualDevice.transferMirroredTasksToVirtualDisplay(displayId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     void setDisplayInTouchMode(int displayId, boolean inTouchMode) {
         try {
             mVirtualDevice.setDisplayInTouchMode(displayId, inTouchMode);

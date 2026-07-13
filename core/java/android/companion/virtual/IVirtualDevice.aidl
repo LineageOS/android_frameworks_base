@@ -212,6 +212,12 @@ interface IVirtualDevice {
     /** Sets an IME policy for the given display. */
     void setDisplayImePolicy(int displayId, int policy);
 
+    /** Transfers all tasks from a virtual display to a target destination display. */
+    void transferTasksFromVirtualDisplay(int fromDisplayId, int toDisplayId);
+
+    /** Transfers the tasks currently being mirrored to the specified virtual display. */
+    void transferMirroredTasksToVirtualDisplay(int displayId);
+
     /** Sets whether the given display should be in touch mode. */
     void setDisplayInTouchMode(int displayId, boolean inTouchMode);
 

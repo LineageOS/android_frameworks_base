@@ -1006,8 +1006,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     public void handOverApplications() {
+        final int callingPid = Binder.getCallingPid();
+        final int callingUid = Binder.getCallingUid();
         mBinderDelegate.withCleanCallingIdentity(
-                () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId));
+                () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
         close(CLOSE_REASON_CALLER_INITIATED);
     }
 
@@ -2121,8 +2123,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 mUserManagerInternal.getUserAssignedToDisplay(displayId), displayId);
     }
 
-    private void moveAllTasks(int fromDisplayId, int toDisplayId) {
-        mActivityTaskManagerInternal.moveAllTasks(fromDisplayId, toDisplayId);
+    private void moveAllTasks(int fromDisplayId, int toDisplayId, int callingPid, int callingUid) {
+        mActivityTaskManagerInternal.moveAllTasks(
+                fromDisplayId, toDisplayId, callingPid, callingUid);
     }
 
     private boolean shouldDisallowInteractions(String callSite) {

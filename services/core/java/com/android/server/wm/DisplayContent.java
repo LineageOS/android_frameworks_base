@@ -7572,6 +7572,15 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         return mContentRecorder != null && mContentRecorder.isCurrentlyRecording();
     }
 
+    @Nullable
+    Task getCurrentlyRecordedTask() {
+        return mContentRecorder != null ? mContentRecorder.getCurrentlyRecordedTask() : null;
+    }
+
+    boolean isRecordingContentTask() {
+        return mContentRecorder != null && mContentRecorder.isRecordingContentTask();
+    }
+
     /** The entry for proceeding to handle {@link #mFixedRotationLaunchingApp}. */
     class FixedRotationTransitionListener extends WindowManagerInternal.AppTransitionListener {
 
