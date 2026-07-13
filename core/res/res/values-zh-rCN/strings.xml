@@ -2749,19 +2749,15 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"点按即可查看提升解锁体验的小贴士"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"不闪烁"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"长按电源按钮即可将电视关机"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"来自家长的更新"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”现已移除"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”现已可用"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"应用已暂停"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"您今天在此设备上已达到“<xliff:g id="APP_NAME">%1$s</xliff:g>”的使用时限。此时限由家长设置，将于明天重新开始计时。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"查看应用使用时限"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"已为“<xliff:g id="APP_NAME">%2$s</xliff:g>”设置 <xliff:g id="TIME_LIMIT">%1$d</xliff:g> 分钟的使用时限"</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”即将暂停"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"还剩 <xliff:g id="TIME_LEFT">%1$d</xliff:g> 分钟"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"投放到其他设备"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB 网络共享设备将无法正常工作"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"已连接的设备所使用的 USB 网络共享标准不受支持。请考虑改用 Wi-Fi。"</string>

@@ -2749,19 +2749,15 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Toca para consultar os consellos sobre como mellorar o proceso de desbloqueo"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Sen escintileo"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Mantén premido o botón de acendido para apagar a televisión"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Actualización feita polo teu pai ou nai"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Polo momento, <xliff:g id="APP_NAME">%1$s</xliff:g> quitouse"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> xa está dispoñible"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplicación en pausa"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Alcanzaches o límite de tempo de uso de <xliff:g id="APP_NAME">%1$s</xliff:g> para hoxe neste dispositivo. Este límite configurouno o teu pai ou nai e reiniciarase mañá."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Ver os límites nas aplicacións"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Límite establecido para <xliff:g id="APP_NAME">%2$s</xliff:g>: <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min"</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"A aplicación <xliff:g id="APP_NAME">%1$s</xliff:g> porase en pausa en breve"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Tempo restante: <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Emitir noutros dispositivos"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"O dispositivo de conexión compartida por USB non funcionará"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"O dispositivo conectado usa un estándar de conexión compartida por USB que non se admite. Recomendámosche que uses unha rede wifi."</string>
