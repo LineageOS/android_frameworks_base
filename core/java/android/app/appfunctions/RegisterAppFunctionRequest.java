@@ -15,9 +15,6 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 
 import java.util.Objects;
@@ -30,7 +27,6 @@ import java.util.concurrent.Executor;
  * <p>This encapsulates the information needed to register a single app function, equivalent to the
  * arguments to {@link AppFunctionManager#registerAppFunction}.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public final class RegisterAppFunctionRequest {
     private final String mFunctionIdentifier;
     private final Executor mExecutor;

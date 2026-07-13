@@ -2256,7 +2256,6 @@ public class VoiceInteractionSession implements KeyEvent.Callback, ComponentCall
      * @param activityId The {@link ActivityId} to convert.
      * @return The converted {@link AppFunctionActivityId}.
      */
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @NonNull
     public AppFunctionActivityId getAppFunctionActivityId(@NonNull ActivityId activityId) {
         Objects.requireNonNull(activityId);
