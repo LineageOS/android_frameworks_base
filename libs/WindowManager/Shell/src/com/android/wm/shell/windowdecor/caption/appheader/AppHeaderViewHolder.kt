@@ -799,6 +799,13 @@ class AppHeaderViewHolder(
         }
     }
 
+    val isMaximizeButtonFocused: Boolean
+        get() = maximizeWindowButton.hasFocus()
+
+    fun focusMaximizeButton() {
+        maximizeWindowButton.requestFocus()
+    }
+
     /** Returns the current position of the maximize button relative to the caption. */
     fun getMaximizeButtonPosition(): IntArray {
         val maximizeButtonLocation = IntArray(2)

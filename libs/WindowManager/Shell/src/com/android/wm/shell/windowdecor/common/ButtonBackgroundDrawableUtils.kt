@@ -71,10 +71,12 @@ fun createBackgroundDrawable(
                             arrayOf(
                                 intArrayOf(android.R.attr.state_hovered),
                                 intArrayOf(android.R.attr.state_pressed),
+                                intArrayOf(android.R.attr.state_focused),
                             ),
                             intArrayOf(
                                 replaceColorAlpha(color, OPACITY_11),
                                 replaceColorAlpha(color, OPACITY_15),
+                                replaceColorAlpha(color, OPACITY_11),
                             ),
                         )
                     )
