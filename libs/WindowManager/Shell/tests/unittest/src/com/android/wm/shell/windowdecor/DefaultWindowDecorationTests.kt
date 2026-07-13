@@ -238,42 +238,6 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
-    fun getRelayoutParams_realRecentsTransitionRunning_shouldUpdateCaptionViewIsTrue() {
-        val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true)
-
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        // assertTrue(relayoutParams.shouldUpdateCaptionView)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
-    fun getRelayoutParams_syntheticRecentsTransitionRunning_shouldUpdateCaptionViewIsTrue() {
-        val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true, isSynthetic = true)
-
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        // assertTrue(relayoutParams.shouldUpdateCaptionView)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
-    fun getRelayoutParams_recentsTransitionNotRunning_shouldUpdateCaptionViewIsTrue() {
-        val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
-
-        val relayoutParams = decoration.getRelayoutParams(task)
-
-        // assertTrue(relayoutParams.shouldUpdateCaptionView)
-    }
-
-    @Test
     fun relayout_recentsNotRunning_latchedFocusMatchesHasGlobalFocus_true() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
         val decoration = setUpWindowDecoration(task)
