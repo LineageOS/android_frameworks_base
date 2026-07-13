@@ -1181,6 +1181,7 @@ public class SelectionActionModeHelper {
                         .setDefaultLocales(mDefaultLocales)
                         .setDarkLaunchAllowed(true)
                         .setIncludeTextClassification(!shouldForwardTextSelectionToRemote())
+                        .setExtras(createTimeoutExtras(getTimeoutDuration()))
                         .build();
                 selection = mTextClassifier.get().suggestSelection(request);
             } else {
@@ -1245,6 +1246,7 @@ public class SelectionActionModeHelper {
                             new TextClassification.Request.Builder(
                                     mTrimmedText, mRelativeStart, mRelativeEnd)
                                     .setDefaultLocales(mDefaultLocales)
+                                    .setExtras(createTimeoutExtras(getTimeoutDuration()))
                                     .build();
                     classification = mTextClassifier.get().classifyText(request);
                 } else {
@@ -1257,6 +1259,12 @@ public class SelectionActionModeHelper {
 
             }
             return mLastClassificationResult;
+        }
+
+        private Bundle createTimeoutExtras(int timeoutDuration) {
+            final Bundle extras = new Bundle();
+            extras.putLong(TextClassifier.EXTRA_CLASSIFICATION_TIMEOUT_MS, timeoutDuration);
+            return extras;
         }
 
         private void trimText() {

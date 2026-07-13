@@ -253,6 +253,26 @@ public interface TextClassifier {
     String EXTRA_FROM_TEXT_CLASSIFIER = "android.view.textclassifier.extra.FROM_TEXT_CLASSIFIER";
 
     /**
+     * Sentinel value for {@link #EXTRA_CLASSIFICATION_TIMEOUT_MS} indicating that there is no
+     * strict classification timeout (e.g. the UI renders suggestions asynchronously).
+     */
+    @FlaggedApi(android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI)
+    long TIMEOUT_NO_TIMEOUT = 0L;
+
+    /**
+     * Extra indicating the classification timeout in milliseconds (as a {@code long}) allowed for
+     * this text classification request.
+     * <p>
+     * If this extra is missing, the timeout is unknown (legacy caller).
+     * If this extra is set to {@link #TIMEOUT_NO_TIMEOUT} (0L), there is no strict timeout and
+     * results may arrive asynchronously without causing UI blocking or layout shifts.
+     * If set to a positive number, it indicates the timeout budget in milliseconds.
+     */
+    @FlaggedApi(android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI)
+    String EXTRA_CLASSIFICATION_TIMEOUT_MS =
+            "android.view.textclassifier.extra.CLASSIFICATION_TIMEOUT_MS";
+
+    /**
      * Extra specifying the package name of the app from which the text to be classified originated.
      *
      * For example, a notification assistant might use TextClassifier, but the notification

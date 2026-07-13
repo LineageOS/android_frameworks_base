@@ -60850,12 +60850,14 @@ package android.view.textclassifier {
     method @NonNull @WorkerThread public default android.view.textclassifier.ConversationActions suggestConversationActions(@NonNull android.view.textclassifier.ConversationActions.Request);
     method @NonNull @WorkerThread public default android.view.textclassifier.TextSelection suggestSelection(@NonNull android.view.textclassifier.TextSelection.Request);
     method @NonNull @WorkerThread public default android.view.textclassifier.TextSelection suggestSelection(@NonNull CharSequence, @IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.LocaleList);
+    field @FlaggedApi("android.view.flags.forward_text_selection_to_systemui") public static final String EXTRA_CLASSIFICATION_TIMEOUT_MS = "android.view.textclassifier.extra.CLASSIFICATION_TIMEOUT_MS";
     field public static final String EXTRA_FROM_TEXT_CLASSIFIER = "android.view.textclassifier.extra.FROM_TEXT_CLASSIFIER";
     field @FlaggedApi("android.view.flags.redact_web_otp_sms_api") public static final String EXTRA_OTP_TRUSTED_PACKAGES = "android.view.textclassifier.extra.OTP_TRUSTED_PACKAGES";
     field @FlaggedApi("android.permission.flags.text_classifier_choice_api_enabled") public static final String EXTRA_TEXT_ORIGIN_PACKAGE = "android.view.textclassifier.extra.TEXT_ORIGIN_PACKAGE";
     field public static final String HINT_TEXT_IS_EDITABLE = "android.text_is_editable";
     field public static final String HINT_TEXT_IS_NOT_EDITABLE = "android.text_is_not_editable";
     field public static final android.view.textclassifier.TextClassifier NO_OP;
+    field @FlaggedApi("android.view.flags.forward_text_selection_to_systemui") public static final long TIMEOUT_NO_TIMEOUT = 0L; // 0x0L
     field public static final String TYPE_ADDRESS = "address";
     field public static final String TYPE_DATE = "date";
     field public static final String TYPE_DATE_TIME = "datetime";

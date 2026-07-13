@@ -119,6 +119,18 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         assertThat(result!!.assistItem.title).isEqualTo("Action Title")
         verify(spyContext)
             .createContextAsUser(eq(android.os.UserHandle.getUserHandleForUid(1000)), eq(0))
+        val requestCaptor =
+            org.mockito.ArgumentCaptor.forClass(
+                android.view.textclassifier.TextClassification.Request::class.java
+            )
+        verify(mockTextClassifier).classifyText(requestCaptor.capture())
+        assertThat(
+                requestCaptor.value.extras.getLong(
+                    android.view.textclassifier.TextClassifier.EXTRA_CLASSIFICATION_TIMEOUT_MS,
+                    -1L,
+                )
+            )
+            .isEqualTo(android.view.textclassifier.TextClassifier.TIMEOUT_NO_TIMEOUT)
     }
 
     private fun createShowInfo(context: Context): ShowInfo {
