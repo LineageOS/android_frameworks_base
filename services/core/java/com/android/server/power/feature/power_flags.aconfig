@@ -4,13 +4,6 @@ container: "system"
 # Important: Flags must be accessed through PowerManagerFlags.
 
 flag {
-    name: "disable_frozen_process_wakelocks"
-    namespace: "power"
-    description: "Feature flag to disable/enable wakelocks of a process when it is frozen/unfrozen"
-    bug: "291115867"
-}
-
-flag {
     name: "tap_to_wake_cd"
     namespace: "lse_desktop_experience"
     description: "Feature flag to enable tap to wake on connected displays"
