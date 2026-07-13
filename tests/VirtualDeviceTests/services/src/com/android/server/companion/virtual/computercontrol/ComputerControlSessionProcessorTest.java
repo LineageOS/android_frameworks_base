@@ -1308,6 +1308,11 @@ public class ComputerControlSessionProcessorTest {
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
     }
 
+    @Test
+    public void getComputerControlSessionOwnerForDisplay_unknownDisplay_returnsInvalidUid() {
+        assertEquals(Process.INVALID_UID, mProcessor.getComputerControlSessionOwnerForDisplay(999));
+    }
+
     private void verifySessionClosed() throws Exception {
         verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
         verify(mLifecycleCallback, timeout(SESSION_CLOSE_TIMEOUT_MS)).onClosed(anyInt());

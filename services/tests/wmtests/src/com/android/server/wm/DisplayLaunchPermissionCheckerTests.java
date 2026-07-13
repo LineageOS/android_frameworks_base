@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT;
+import static android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
@@ -31,6 +32,8 @@ import android.platform.test.annotations.Presubmit;
 import android.view.Display;
 
 import androidx.test.filters.MediumTest;
+
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -214,5 +217,59 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
                 .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid,
                         display.getDisplayId(), activityInfo);
         assertThat(deniedWithInitiatorNotPresent).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
+    public void testDisplayCanLaunchActivities_allowLaunchForComputerControlSessionOwner() {
+        final Display display = mDisplayContent.mDisplay;
+        final ActivityInfo activityInfo = new ActivityInfo();
+        final int callingPid = 12345;
+        final int callingUid = 12345;
+        final VirtualDeviceManagerInternal vdm =
+                org.mockito.Mockito.mock(VirtualDeviceManagerInternal.class);
+        spyOn(display);
+        spyOn(mDisplayContent);
+        spyOn(mSupervisor);
+
+        final int displayId = display.getDisplayId();
+        doReturn(vdm).when(mSupervisor).getVirtualDeviceManagerInternal();
+        doReturn(true).when(mDisplayContent).isPrivate();
+        doReturn(1000).when(display).getOwnerUid();
+        doReturn(false).when(mDisplayContent).isUidPresent(callingUid);
+        doReturn(callingUid).when(vdm).getComputerControlSessionOwnerForDisplay(displayId);
+
+        final boolean allowed = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
+                        displayId, activityInfo);
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    @EnableFlags({FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY,
+            FLAG_COMPUTER_CONTROL_START_SHORTCUT})
+    public void testDisplayCanLaunchActivities_allowLaunchForCcOwner_asInitiator() {
+        final Display display = mDisplayContent.mDisplay;
+        final ActivityInfo activityInfo = new ActivityInfo();
+        final int callingPid = 12345;
+        final int callingUid = 10050; // Shortcut publisher UID
+        final int initiatorUid = 10123; // Agent app UID
+        final VirtualDeviceManagerInternal vdm =
+                org.mockito.Mockito.mock(VirtualDeviceManagerInternal.class);
+        spyOn(display);
+        spyOn(mDisplayContent);
+        spyOn(mSupervisor);
+
+        final int displayId = display.getDisplayId();
+        doReturn(vdm).when(mSupervisor).getVirtualDeviceManagerInternal();
+        doReturn(true).when(mDisplayContent).isPrivate();
+        doReturn(1000).when(display).getOwnerUid();
+        doReturn(false).when(mDisplayContent).isUidPresent(callingUid);
+        doReturn(initiatorUid).when(vdm).getComputerControlSessionOwnerForDisplay(displayId);
+
+        final boolean allowed = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid,
+                        displayId, activityInfo);
+        assertThat(allowed).isTrue();
     }
 }

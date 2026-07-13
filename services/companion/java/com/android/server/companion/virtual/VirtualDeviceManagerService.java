@@ -1454,6 +1454,12 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override
+        public int getComputerControlSessionOwnerForDisplay(int displayId) {
+            return mComputerControlSessionProcessor
+                    .getComputerControlSessionOwnerForDisplay(displayId);
+        }
+
+        @Override
         public boolean isActiveComputerControlDisplay(int displayId) {
             return mComputerControlSessionProcessor.isActiveComputerControlDisplay(displayId);
         }
@@ -1463,9 +1469,10 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         public Intent createAutomatedAppLaunchWarningIntent(
                 @NonNull String packageName, @UserIdInt int userId,
                 @Nullable String callingPackageName, int displayId) {
-            final String deviceOwnerForLaunchDisplayId = getDeviceOwnerForDisplayId(displayId);
+            final int computerControlSessionOwnerUid =
+                    getComputerControlSessionOwnerForDisplay(displayId);
             return mAutomatedPackagesRepository.createAutomatedAppLaunchWarningIntent(
-                    packageName, userId, callingPackageName, deviceOwnerForLaunchDisplayId,
+                    packageName, userId, callingPackageName, computerControlSessionOwnerUid,
                     mComputerControlSessionProcessor::closeSessionByUserIntent);
         }
 

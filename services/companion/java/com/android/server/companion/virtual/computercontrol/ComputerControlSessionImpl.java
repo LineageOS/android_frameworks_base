@@ -61,6 +61,7 @@ import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.companion.virtualdevice.flags.Flags;
 import android.content.ActivityNotFoundException;
+import android.content.AttributionSource;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -647,8 +648,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         VirtualDevice virtualDevice = null;
         try {
+            final AttributionSource attributionSource = Flags.computerControlSystemOwnedA11yProxy()
+                    ? AttributionSource.myAttributionSource()
+                    : request.attributionSource();
             virtualDevice = virtualDeviceFactory.createVirtualDevice(
-                    request.appToken(), request.attributionSource(), virtualDeviceParams);
+                    request.appToken(), attributionSource, virtualDeviceParams);
             mVirtualDevice = virtualDevice;
             mVirtualDeviceId = mVirtualDevice.getDeviceId();
             mVirtualDevice.addActivityListener(mScheduler, new ComputerControlActivityListener());

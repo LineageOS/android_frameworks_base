@@ -76,6 +76,7 @@ public class AutomatedPackagesRepositoryTest {
     private static final int DEVICE_ID1 = 7;
     private static final int DEVICE_ID2 = 8;
     private static final String DEVICE_OWNER = "com.device.owner";
+    private static final int DEVICE_OWNER_UID = 10042;
 
     @Mock
     private IAutomatedPackageListener mListener;
@@ -124,8 +125,9 @@ public class AutomatedPackagesRepositoryTest {
         mRepo.registerAutomatedPackageListener(mListener);
 
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         // Assert that listener is invoked for the target package of the session.
         assertListenerReceived(List.of(TARGET_PACKAGE), USER1);
@@ -168,8 +170,9 @@ public class AutomatedPackagesRepositoryTest {
         mRepo.registerAutomatedPackageListener(mListener);
 
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         // Assert that listener is invoked for the target package of the session.
         assertListenerReceived(List.of(TARGET_PACKAGE), USER1);
@@ -212,16 +215,18 @@ public class AutomatedPackagesRepositoryTest {
         mRepo.registerAutomatedPackageListener(mListener);
 
         // Start the session on device 1.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         // Assert that listener is invoked for the target package of the session.
         assertListenerReceived(List.of(TARGET_PACKAGE), USER1);
         assertThat(mTestLooperManager.poll()).isNull();
 
         // Start the session on device 2.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID2,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID2, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID2, LifecycleState.ACTIVE);
         // No listener is invoked for the same device owner.
         assertThat(mTestLooperManager.poll()).isNull();
@@ -258,16 +263,18 @@ public class AutomatedPackagesRepositoryTest {
         mRepo.registerAutomatedPackageListener(mListener);
 
         // Start the session on device 1.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         // Assert that listener is invoked for the target package of the session.
         assertListenerReceived(List.of(TARGET_PACKAGE), USER1);
         assertThat(mTestLooperManager.poll()).isNull();
 
         // Start the session on device 2.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID2,
-                DEVICE_OWNER, USER2.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID2, DEVICE_OWNER, USER2.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID2, LifecycleState.ACTIVE);
         // Assert that listener is invoked for the target package of the session.
         assertListenerReceived(List.of(TARGET_PACKAGE), USER2);
@@ -312,28 +319,30 @@ public class AutomatedPackagesRepositoryTest {
         mRepo.registerAutomatedPackageListener(mListener);
 
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         assertListenerReceived(List.of(TARGET_PACKAGE), USER1);
         assertThat(mTestLooperManager.poll()).isNull();
 
         // Now a new package is added as a target package.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(TARGET_PACKAGE,
-                        PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(TARGET_PACKAGE, PACKAGE1)));
         assertListenerReceived(List.of(TARGET_PACKAGE, PACKAGE1), USER1);
         assertThat(mTestLooperManager.poll()).isNull();
 
         // A targeted package gets removed.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         assertListenerReceived(List.of(PACKAGE1), USER1);
         assertThat(mTestLooperManager.poll()).isNull();
 
         // No packages are targeted anymore.
         mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>());
+                DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID, new ArraySet<>());
         assertListenerReceived(List.of(), USER1);
         assertThat(mTestLooperManager.poll()).isNull();
     }
@@ -341,13 +350,15 @@ public class AutomatedPackagesRepositoryTest {
     @Test
     public void registerListener_receivesCurrentAutomatedPackages() throws Exception {
         // Start the session on device 1.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         processOneHandlerMessage();
         // Start the session on device 2.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID2,
-                DEVICE_OWNER, USER2.getIdentifier(), new ArraySet<>(List.of(PACKAGE2)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID2, DEVICE_OWNER, USER2.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE2)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID2, LifecycleState.ACTIVE);
         processOneHandlerMessage();
 
@@ -360,50 +371,55 @@ public class AutomatedPackagesRepositoryTest {
     @Test
     public void createAutomatedAppLaunchWarningIntent_appNotAutomated_returnsNull() {
         // Start the session on device 1.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
 
         assertThat(mRepo.createAutomatedAppLaunchWarningIntent(
-                PACKAGE2, USER1.getIdentifier(), PACKAGE2, null, mCloseVirtualDeviceMock))
-                .isNull();
+                PACKAGE2, USER1.getIdentifier(), PACKAGE2, android.os.Process.INVALID_UID,
+                mCloseVirtualDeviceMock)).isNull();
     }
 
     @Test
-    public void createAutomatedAppLaunchWarningIntent_displayBelongsToSessionOwner_returnsNull() {
+    public void createAutomatedAppLaunchWarningIntent_displayBelongsToSession_returnsNull() {
         // Start the session on device 1.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
 
         assertThat(mRepo.createAutomatedAppLaunchWarningIntent(
-                PACKAGE1, USER1.getIdentifier(), PACKAGE2, DEVICE_OWNER, mCloseVirtualDeviceMock))
-                .isNull();
+                PACKAGE1, USER1.getIdentifier(), PACKAGE2, DEVICE_OWNER_UID,
+                mCloseVirtualDeviceMock)).isNull();
     }
 
     @Test
     public void createAutomatedAppLaunchWarningIntent_callerIsSessionOwner_returnsNull() {
         // Start the session on device 1.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
 
         assertThat(mRepo.createAutomatedAppLaunchWarningIntent(
-                PACKAGE1, USER1.getIdentifier(), DEVICE_OWNER, null, mCloseVirtualDeviceMock))
-                .isNull();
+                PACKAGE1, USER1.getIdentifier(), DEVICE_OWNER, android.os.Process.INVALID_UID,
+                mCloseVirtualDeviceMock)).isNull();
     }
 
     @Test
     public void createAutomatedAppLaunchWarningIntent_createsInterceptionIntent() throws Exception {
         mRepo.registerAutomatedPackageListener(mListener);
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         assertListenerReceived(List.of(PACKAGE1), USER1);
 
         Intent intent = mRepo.createAutomatedAppLaunchWarningIntent(
-                PACKAGE1, USER1.getIdentifier(), PACKAGE2, null, mCloseVirtualDeviceMock);
+                PACKAGE1, USER1.getIdentifier(), PACKAGE2, android.os.Process.INVALID_UID,
+                mCloseVirtualDeviceMock);
         assertThat(intent).isNotNull();
         assertThat(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)).isEqualTo(PACKAGE1);
         assertThat(intent.getStringExtra(ComputerControlSession.EXTRA_AUTOMATING_PACKAGE_NAME))
@@ -428,8 +444,8 @@ public class AutomatedPackagesRepositoryTest {
 
         // Subsequent launch is not intercepted.
         assertThat(mRepo.createAutomatedAppLaunchWarningIntent(
-                PACKAGE1, USER1.getIdentifier(), PACKAGE2, null, mCloseVirtualDeviceMock))
-                .isNull();
+                PACKAGE1, USER1.getIdentifier(), PACKAGE2, android.os.Process.INVALID_UID,
+                mCloseVirtualDeviceMock)).isNull();
 
         // The session is closed.
         resultReceiver.send(Activity.RESULT_OK, null);
@@ -442,8 +458,9 @@ public class AutomatedPackagesRepositoryTest {
     public void createAutomatedAppLaunchWarningIntent_sessionBlocked() throws Exception {
         mRepo.registerAutomatedPackageListener(mListener);
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         assertListenerReceived(List.of(PACKAGE1), USER1);
 
@@ -451,8 +468,9 @@ public class AutomatedPackagesRepositoryTest {
                 new LifecycleState.Blocked(ComputerControlSession.BLOCK_REASON_SECURE_CONTENT,
                         PACKAGE1));
 
-        Intent intent = mRepo.createAutomatedAppLaunchWarningIntent(PACKAGE1, USER1.getIdentifier(),
-                PACKAGE2, null, mCloseVirtualDeviceMock);
+        Intent intent = mRepo.createAutomatedAppLaunchWarningIntent(PACKAGE1,
+                USER1.getIdentifier(), PACKAGE2, android.os.Process.INVALID_UID,
+                mCloseVirtualDeviceMock);
         assertThat(intent).isNotNull();
         assertThat(intent.getBooleanExtra(ComputerControlSession.EXTRA_IS_BLOCKED, false)).isTrue();
         assertThat(intent.getParcelableExtra(ComputerControlSession.EXTRA_PREVIEW_INTENT,
@@ -464,8 +482,9 @@ public class AutomatedPackagesRepositoryTest {
             throws Exception {
         mRepo.registerAutomatedPackageListener(mListener);
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         assertListenerReceived(List.of(PACKAGE1), USER1);
 
@@ -473,8 +492,9 @@ public class AutomatedPackagesRepositoryTest {
                 new LifecycleState.Blocked(ComputerControlSession.BLOCK_REASON_SUSPENDED,
                         null));
 
-        Intent intent = mRepo.createAutomatedAppLaunchWarningIntent(PACKAGE1, USER1.getIdentifier(),
-                PACKAGE2, null, mCloseVirtualDeviceMock);
+        Intent intent = mRepo.createAutomatedAppLaunchWarningIntent(PACKAGE1,
+                USER1.getIdentifier(), PACKAGE2, android.os.Process.INVALID_UID,
+                mCloseVirtualDeviceMock);
         assertThat(intent).isNull();
     }
 
@@ -482,8 +502,9 @@ public class AutomatedPackagesRepositoryTest {
     public void onSessionStateChanged_sessionSuspended_notifiesListeners() throws Exception {
         mRepo.registerAutomatedPackageListener(mListener);
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
         assertListenerReceived(List.of(PACKAGE1), USER1);
 
@@ -500,8 +521,9 @@ public class AutomatedPackagesRepositoryTest {
         assertListenerReceived(List.of(), USER1);
 
         // Unsuspend (transition to Active).
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
 
         // Listeners should be notified again with the packages.
@@ -511,8 +533,9 @@ public class AutomatedPackagesRepositoryTest {
     @Test
     public void validateAutomatedAppLaunchWarningIntent_packageIsAutomated_returnsTrue() {
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
 
         // Create an intent for the automated package.
@@ -527,8 +550,9 @@ public class AutomatedPackagesRepositoryTest {
     @Test
     public void validateAutomatedAppLaunchWarningIntent_packageNotAutomated_returnsFalse() {
         // Start the session.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
 
         // Create an intent for a different package.
@@ -543,8 +567,9 @@ public class AutomatedPackagesRepositoryTest {
     @Test
     public void validateAutomatedAppLaunchWarningIntent_userNotAutomated_returnsFalse() {
         // Start the session on user 1.
-        mTargetPackagesListener.onSessionTargetPackagesChanged(DEVICE_ID1,
-                DEVICE_OWNER, USER1.getIdentifier(), new ArraySet<>(List.of(PACKAGE1)));
+        mTargetPackagesListener.onSessionTargetPackagesChanged(
+                DEVICE_ID1, DEVICE_OWNER, USER1.getIdentifier(), DEVICE_OWNER_UID,
+                new ArraySet<>(List.of(PACKAGE1)));
         mSessionLifecycleListener.onSessionStateChanged(DEVICE_ID1, LifecycleState.ACTIVE);
 
         // Create an intent for the same package but for user 2.
