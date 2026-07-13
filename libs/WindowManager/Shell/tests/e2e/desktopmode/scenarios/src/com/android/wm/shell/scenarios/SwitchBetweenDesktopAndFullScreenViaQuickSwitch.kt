@@ -55,6 +55,7 @@ abstract class SwitchBetweenDesktopAndFullScreenViaQuickSwitch(
     fun setup() {
         // Set up apps
         mailApp.launchViaIntent(wmHelper)
+        mailApp.exitDesktopModeToFullScreenWithDesktopLayoutMenu(wmHelper, device)
 
         testApp.enterDesktopMode(wmHelper, device)
     }
