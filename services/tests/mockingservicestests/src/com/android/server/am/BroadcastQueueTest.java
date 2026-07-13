@@ -23,6 +23,7 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_START_RECEIVER;
 import static android.os.UserHandle.USER_SYSTEM;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.internal.util.FrameworkStatsLog.SELF_BROADCAST_REDIRECTED;
 import static com.android.server.am.ActivityManagerDebugConfig.LOG_WRITER_INFO;
 import static com.android.server.am.BroadcastProcessQueue.reasonToString;
 import static com.android.server.am.BroadcastQueueImpl.ENFORCE_ENQUEUED_BROADCAST_LIMITS_FOR_SENDER;
@@ -96,6 +97,7 @@ import androidx.test.filters.MediumTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.am.psc.MockUtils;
 import com.android.server.am.psc.ProcessImportanceAssert;
 import com.android.server.am.psc.ProcessImportanceExpectations;
@@ -3110,6 +3112,40 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         // Verify that the normal queue delivery path was bypassed
         verify(thread, never()).scheduleRegisteredReceiver(any(), any(), anyInt(), any(), any(),
                 anyBoolean(), anyBoolean(), anyBoolean(), anyInt(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNGRADE_SELF_BROADCASTS)
+    public void testSelfBroadcast_Redirected_LogsEvent() throws Exception {
+        final ProcessRecord app = new ActiveProcBuilder(PACKAGE_RED).build();
+
+        final Intent intent = new Intent(Intent.ACTION_TIME_TICK);
+        final BroadcastFilter reg1 = makeRegisteredReceiver(app);
+        final BroadcastFilter reg2 = makeRegisteredReceiver(app);
+        final BroadcastFilter reg3 = makeRegisteredReceiver(app);
+        final ResolveInfo manifest1 = makeManifestReceiver(app.info.packageName, app.processName,
+                CLASS_RED, UserHandle.USER_SYSTEM);
+        final ResolveInfo manifest2 = makeManifestReceiver(app.info.packageName, app.processName,
+                CLASS_GREEN, UserHandle.USER_SYSTEM);
+
+        enqueueBroadcast(makeBroadcastRecord(intent, app,
+                List.of(reg1, reg2, reg3, manifest1, manifest2)));
+
+        waitForIdle();
+
+        // Verify that the redirection event was logged
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(SELF_BROADCAST_REDIRECTED),
+                eq(app.uid), // uid
+                eq(Intent.ACTION_TIME_TICK), // action
+                anyInt(), // broadcastType
+                anyInt(), // deliveryGroupPolicy
+                anyInt(), // intentFlags
+                anyInt(), // procState
+                eq(app.processName), // processName
+                eq(2), // numManifestReceivers
+                eq(3) // numRegisteredReceivers
+        ));
     }
 
     @Test

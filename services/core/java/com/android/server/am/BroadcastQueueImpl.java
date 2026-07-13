@@ -51,6 +51,7 @@ import static com.android.internal.util.FrameworkStatsLog.BROADCAST_DELIVERY_EVE
 import static com.android.internal.util.FrameworkStatsLog.BROADCAST_DELIVERY_EVENT_REPORTED__PROC_START_TYPE__PROCESS_START_TYPE_WARM;
 import static com.android.internal.util.FrameworkStatsLog.BROADCAST_DELIVERY_EVENT_REPORTED__RECEIVER_TYPE__MANIFEST;
 import static com.android.internal.util.FrameworkStatsLog.BROADCAST_DELIVERY_EVENT_REPORTED__RECEIVER_TYPE__RUNTIME;
+import static com.android.internal.util.FrameworkStatsLog.SELF_BROADCAST_REDIRECTED;
 import static com.android.internal.util.FrameworkStatsLog.SERVICE_REQUEST_EVENT_REPORTED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_NORMAL;
 import static com.android.internal.util.FrameworkStatsLog.SERVICE_REQUEST_EVENT_REPORTED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_STOPPED;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PROCESSES;
@@ -2826,6 +2827,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
         } else {
             try {
                 thread.scheduleSelfBroadcast(data);
+                logSelfBroadcastRedirected(r, data);
                 scheduledSuccessfully = true;
                 if (DEBUG_BROADCAST) {
                     Slog.i(TAG, "Redirected self-broadcast: " + r.intent + " to client "
@@ -2945,5 +2947,32 @@ class BroadcastQueueImpl extends BroadcastQueue {
             info.sync = false;
         }
         return info;
+    }
+
+    private void logSelfBroadcastRedirected(@NonNull BroadcastRecord r,
+            @NonNull SelfBroadcastData data) {
+        final int uid = (r.callingUid == -1) ? Process.SYSTEM_UID : r.callingUid;
+        final String actionName = r.intent.getAction();
+        final int broadcastType = r.calculateTypeForLogging();
+        final int deliveryGroupPolicy = r.getDeliveryGroupPolicy();
+        final int intentFlags = r.intent.getFlags();
+        final int procState = ActivityManager.processStateAmToProto(r.callerProcState);
+        final String processName = (r.callerApp != null) ? r.callerApp.processName : null;
+
+        final int numReceivers = data.receivers.size();
+        int numManifest = 0;
+        int numRegistered = 0;
+        for (int i = 0; i < numReceivers; ++i) {
+            final ReceiverInfo receiverInfo = data.receivers.get(i);
+            if (receiverInfo.registered) {
+                numRegistered++;
+            } else {
+                numManifest++;
+            }
+        }
+
+        FrameworkStatsLog.write(SELF_BROADCAST_REDIRECTED,
+                uid, actionName, broadcastType, deliveryGroupPolicy,
+                intentFlags, procState, processName, numManifest, numRegistered);
     }
 }
