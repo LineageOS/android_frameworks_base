@@ -1463,6 +1463,12 @@ public class UserManager {
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_FUN}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
      *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.SystemPolicies#EASTER_EGGS}.
+     * Using both simultaneously will cause undefined behavior.
+     * }}
+     *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)

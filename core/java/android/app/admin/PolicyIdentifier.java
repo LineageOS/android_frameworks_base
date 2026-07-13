@@ -18,7 +18,6 @@ package android.app.admin;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
@@ -107,57 +106,6 @@ public final class PolicyIdentifier<T> {
     public String toString() {
         return mId;
     }
-
-    /** Easter eggs are disallowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
-    public static final int EASTER_EGGS_DISALLOWED = 1;
-
-    /** Easter eggs are allowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
-    public static final int EASTER_EGGS_ALLOWED = 2;
-
-    /** Possible values {@link EASTER_EGGS} */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"EASTER_EGGS_"},
-            value = {
-                EASTER_EGGS_DISALLOWED,
-                EASTER_EGGS_ALLOWED,
-            })
-    public @interface EasterEggsValue {}
-
-    /**
-     * Policy that controls whether the user is allowed to access various Easter egg games across
-     * the system (for instance, in settings).
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_FUN,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = EasterEggsValue.class,
-            defaultValue = EASTER_EGGS_ALLOWED,
-            resolutionMechanism =
-                    @EnumResolutionMechanism(
-                            mostRestrictive = {
-                                EASTER_EGGS_DISALLOWED,
-                                EASTER_EGGS_ALLOWED,
-                            }))
-    public static final PolicyIdentifier<Integer> EASTER_EGGS =
-            new PolicyIdentifier<>("EASTER_EGGS");
 
     /** Possible values {@link FACTORY_RESET} */
     @Hide
@@ -346,4 +294,29 @@ public final class PolicyIdentifier<T> {
     @NonNull
     public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
             new PolicyIdentifier<>("USER_CONFIGURED_VPN");
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
+    public static final int EASTER_EGGS_DISALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
+    public static final int EASTER_EGGS_ALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"EASTER_EGGS_"},
+            value = {
+                EASTER_EGGS_DISALLOWED,
+                EASTER_EGGS_ALLOWED,
+            })
+    public @interface EasterEggsValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
+    @NonNull
+    public static final PolicyIdentifier<Integer> EASTER_EGGS =
+            new PolicyIdentifier<>("EASTER_EGGS");
 }

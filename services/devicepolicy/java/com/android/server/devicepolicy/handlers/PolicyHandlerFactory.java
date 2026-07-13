@@ -24,6 +24,7 @@ import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
+import android.app.admin.policy.SystemPolicies;
 import android.os.UserManager;
 
 import com.android.server.devicepolicy.CallerIdentity;
@@ -150,17 +151,17 @@ public class PolicyHandlerFactory {
                                 .USER_CONFIGURED_VPN_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.EASTER_EGGS,
-                        delegate.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_FUN),
-                        /* trueValue= */ PolicyIdentifier.EASTER_EGGS_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.EASTER_EGGS_ALLOWED));
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.FACTORY_RESET,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_FACTORY_RESET),
                         /* trueValue= */ PolicyIdentifier.FACTORY_RESET_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.FACTORY_RESET_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        SystemPolicies.EASTER_EGGS,
+                        delegate.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_FUN),
+                        /* trueValue= */ SystemPolicies.EASTER_EGGS_DISALLOWED,
+                        /* falseValue= */ SystemPolicies.EASTER_EGGS_ALLOWED));
         handlers.add(
                 new EnumStoredAsGlobalAndLocalBooleanPolicyHandler(
                         AdvancedSecurityOverrides.UNTRUSTED_APPS,
