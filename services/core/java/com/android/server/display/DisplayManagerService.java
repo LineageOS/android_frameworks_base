@@ -5383,8 +5383,7 @@ public final class DisplayManagerService extends SystemService {
         }
 
         public boolean shouldReceiveRefreshRateWithChangeUpdate(int eventMask) {
-            if (mFlags.isRefreshRateEventForForegroundAppsEnabled()
-                    && (eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0) {
+            if ((eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0) {
                 if (Flags.deferRefreshRateEventsForSleepingApps2()) {
                     return mImportance <= mMaxImportanceForRRCallbacks
                             || mUid <= Process.SYSTEM_UID;
