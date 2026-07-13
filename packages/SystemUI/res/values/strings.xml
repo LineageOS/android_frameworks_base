@@ -5348,4 +5348,11 @@
     <!-- Accessibility label for the thumbs down button on attribution dialog. [CHAR_LIMIT=NONE] -->
     <string name="ace_attribution_thumbs_down_button_accessibility_description">Thumbs down feedback button</string>
 
+    <!-- START PERSONAL CONTEXT CONSENT DIALOG -->
+    <!-- Label for the title of personal context consent request dialog. -->
+    <string name="personal_context_consent_title">Personal Assistance Access Request</string>
+    <!-- Label for the description of personal context consent request dialog. -->
+    <string name="personal_context_consent_message">Allow &lt;b><xliff:g id="app_name" example="Assistant">%1$s</xliff:g>&lt;/b> to access personal context?</string>
+    <!-- END PERSONAL CONTEXT CONSENT DIALOG -->
+
 </resources>

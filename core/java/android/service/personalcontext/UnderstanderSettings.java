@@ -330,4 +330,52 @@ public class UnderstanderSettings {
         }
         return null;
     }
+
+    /**
+     * Clears the list of enabled understanders for the given user.
+     *
+     * @return {@code true} if the setting was actually changed, {@code false} otherwise.
+     */
+    @Hide
+    public boolean clearEnabledUnderstanders(@UserIdInt int userId) {
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS,
+                "clearEnabledUnderstanders requires MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS");
+        final List<EnabledUnderstander> enabled = getEnabledUnderstanders(userId);
+        if (enabled.isEmpty()) {
+            return false;
+        }
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
+                "",
+                userId);
+        Slog.i(TAG, "Cleared enabled understanders (user " + userId + ")");
+        return true;
+    }
+
+    /**
+     * Clears the list of previously enabled understanders for the given user.
+     *
+     * @return {@code true} if the setting was actually changed, {@code false} otherwise.
+     */
+    @Hide
+    public boolean clearPreviouslyEnabledUnderstanders(@UserIdInt int userId) {
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS,
+                "clearPreviouslyEnabledUnderstanders requires "
+                        + "MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS");
+        final List<EnabledUnderstander> previouslyEnabled =
+                getPreviouslyEnabledUnderstanders(userId);
+        if (previouslyEnabled.isEmpty()) {
+            return false;
+        }
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS,
+                "",
+                userId);
+        Slog.i(TAG, "Cleared previously enabled understanders (user " + userId + ")");
+        return true;
+    }
 }

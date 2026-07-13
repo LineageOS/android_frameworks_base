@@ -432,6 +432,9 @@
     <!-- To be able to render personal context autofill insights and host a visualizer. -->
     <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS"/>
 
+    <!-- To be able to approve enabling a personal context understander. -->
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS"/>
+
     <!-- To be able to report UI latency stats to UILatencyStatsService. -->
     <uses-permission android:name="android.permission.REPORT_UI_LATENCY_STATS"
         android:featureFlag="com.android.server.ui_latency_stats.ui_latency_stats_service" />
@@ -892,6 +895,17 @@
             android:excludeFromRecents="true"
             android:theme="@style/Theme.SystemUI.Dialog.Alert">
         </activity >
+
+        <activity android:name=".personalcontext.RequestEnablePersonalContextUnderstanderActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:permission="android.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS"
+            android:theme="@style/Theme.SystemUI.Dialog.Alert">
+            <intent-filter android:priority="1">
+                <action android:name="android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- People Space Widget -->
         <receiver
