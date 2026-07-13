@@ -863,7 +863,8 @@ public class ModeRequestManager {
             if (currentStatus == null || currentStatus == RequestStatus.IDLE) {
                 return defaultDisplayInfo;
             } else {
-                return mCachedDisplayInfos.get(displayId);
+                DisplayInfo cachedInfo = mCachedDisplayInfos.get(displayId);
+                return cachedInfo != null ? cachedInfo : defaultDisplayInfo;
             }
         }
     }

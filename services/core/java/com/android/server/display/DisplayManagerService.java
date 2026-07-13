@@ -1812,8 +1812,11 @@ public final class DisplayManagerService extends SystemService {
                 int displayId = display.getDisplayIdLocked();
                 final DisplayInfo baseDisplayInfo = new DisplayInfo();
                 display.getNonOverrideDisplayInfoLocked(baseDisplayInfo);
-                infos.put(displayId, mModeRequestManager.getDisplayInfo(displayId,
-                        baseDisplayInfo));
+                DisplayInfo info = mModeRequestManager.getDisplayInfo(displayId,
+                        baseDisplayInfo);
+                if (info != null) {
+                    infos.put(displayId, info);
+                }
             }, /* includeDisabled= */ false);
             return new DisplayInfos(infos);
         }
