@@ -708,7 +708,7 @@
     <string name="not_grant_admin" msgid="3557849576157702485">"Nee, moet hulle nie ’n admin maak nie"</string>
     <string name="guest_exit_dialog_button" msgid="1736401897067442044">"Gaan uit"</string>
     <string name="guest_exit_dialog_title_non_ephemeral" msgid="7675327443743162986">"Stoor gasaktiwiteit?"</string>
-    <string name="guest_exit_dialog_message_non_ephemeral" msgid="223385323235719442">"Jy kan aktiwiteit in die huidige sessie stoor of alle programme en data uitvee"</string>
+    <string name="guest_exit_dialog_message_non_ephemeral" msgid="223385323235719442">"Jy kan aktiwiteit in die huidige sessie stoor of alle apps en data uitvee"</string>
     <string name="guest_exit_clear_data_button" msgid="3425812652180679014">"Vee uit"</string>
     <string name="guest_exit_save_data_button" msgid="3690974510644963547">"Stoor"</string>
     <string name="guest_exit_button" msgid="5774985819191803960">"Verlaat gasmodus"</string>
