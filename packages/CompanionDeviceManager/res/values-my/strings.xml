@@ -37,7 +37,7 @@
     <string name="summary_glasses" msgid="5469208629679579157">"သင့် <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> တွင် ၎င်းခွင့်ပြုချက်များရယူရန် ဤအက်ပ်ကို ခွင့်ပြုမည်"</string>
     <string name="profile_name_medical" msgid="2430189417021222794">"ကုသမှုဆိုင်ရာစက်ပစ္စည်း"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"သင်၏ ကုသမှုဆိုင်ရာစက်ပစ္စည်း"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"သင်၏ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> နှင့် &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; အကြား အက်ပ်နှင့် စနစ်တူးလ်များ တိုက်ရိုက်ဖွင့်ရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ကို ခွင့်ပြုမလား။"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"သင်၏ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> နှင့် &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; အကြား အက်ပ်နှင့် စနစ်တူးလ်များ တိုက်ရိုက်ဖွင့်ရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ကို ခွင့်ပြုမလား"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"အောက်ပါခွင့်ပြုချက်များကို <xliff:g id="APP_NAME">%1$s</xliff:g> အား ပေးပါမည်-"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် သင့်စက်များအကြား အက်ပ်နှင့် စနစ်တူးလ်များ တိုက်ရိုက်ဖွင့်ရန် <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ကိုယ်စား ခွင့်ပြုချက်တောင်းနေသည်"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
