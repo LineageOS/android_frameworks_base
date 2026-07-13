@@ -4460,6 +4460,8 @@ package android.companion.virtual {
     method @FlaggedApi("android.companion.virtualdevice.flags.device_aware_touch_mode") public void setDisplayInTouchMode(int, boolean);
     method @FlaggedApi("android.companion.virtualdevice.flags.device_aware_ui_mode") public void setDisplayUiMode(int, int);
     method public void setShowPointerIcon(boolean);
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public void transferMirroredTasksToVirtualDisplay(int);
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public void transferTasksFromVirtualDisplay(int, int);
     method public void unregisterIntentInterceptor(@NonNull android.companion.virtual.VirtualDeviceManager.IntentInterceptorCallback);
     method public void wakeUp();
   }

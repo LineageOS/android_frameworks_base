@@ -33,6 +33,7 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_CAMERA;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_CLIPBOARD;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_RECENTS;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_THERMAL;
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.media.AudioManager.AUDIO_SESSION_ID_GENERATE;
 
 import android.annotation.NonNull;
@@ -140,6 +141,8 @@ import com.android.server.companion.virtual.audio.VirtualAudioController;
 import com.android.server.companion.virtual.camera.VirtualCameraController;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.power.thermal.ThermalManagerInternal;
+import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.WindowManagerInternal;
 
 import dalvik.annotation.optimization.FastNative;
 
@@ -267,6 +270,11 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     private final UiModeManagerInternal mUiModeManagerInternal;
     @NonNull
     private final ThermalManagerInternal mThermalManagerInternal;
+    @NonNull
+    private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
+    @NonNull
+    private final WindowManagerInternal mWmInternal;
+
     @NonNull
     private final PowerManager mPowerManager;
     @NonNull
@@ -569,7 +577,9 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         mWindowManager = windowManager;
         mDisplayManagerInternal = LocalServices.getService(DisplayManagerInternal.class);
         mUiModeManagerInternal = LocalServices.getService(UiModeManagerInternal.class);
+        mActivityTaskManagerInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
         mThermalManagerInternal = LocalServices.getService(ThermalManagerInternal.class);
+        mWmInternal = LocalServices.getService(WindowManagerInternal.class);
         mPowerManager = Objects.requireNonNull(context.getSystemService(PowerManager.class));
         mAudioManager = context.getSystemService(AudioManager.class);
         mDisplayManager = Objects.requireNonNull(context.getSystemService(DisplayManager.class));
@@ -742,6 +752,60 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         synchronized (mVirtualDeviceLock) {
             return mDevicePolicies.get(policyType, DEVICE_POLICY_DEFAULT);
         }
+    }
+
+    @Override // Binder call
+    public void transferTasksFromVirtualDisplay(int fromDisplayId, int toDisplayId) {
+        if (!supportSingleAppMirroring()) {
+            throw new UnsupportedOperationException("Task transfer is not supported.");
+        }
+        if (fromDisplayId == toDisplayId) {
+            return;
+        }
+        checkCallerIsDeviceOwner();
+        synchronized (mVirtualDeviceLock) {
+            checkDisplayOwnedByVirtualDeviceLocked(fromDisplayId);
+        }
+
+        if (mDisplayManager.getDisplay(toDisplayId) == null) {
+            throw new IllegalArgumentException("Invalid destination displayId " + toDisplayId);
+        }
+
+        final int callingPid = Binder.getCallingPid();
+        final int callingUid = Binder.getCallingUid();
+
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    mActivityTaskManagerInternal.moveAllTasks(fromDisplayId, toDisplayId,
+                            callingPid, callingUid);
+                });
+    }
+
+    @Override // Binder call
+    public void transferMirroredTasksToVirtualDisplay(int displayId) {
+        if (!supportSingleAppMirroring()) {
+            throw new UnsupportedOperationException("Task transfer is not supported.");
+        }
+        checkCallerIsDeviceOwner();
+        synchronized (mVirtualDeviceLock) {
+            checkDisplayOwnedByVirtualDeviceLocked(displayId);
+        }
+
+        if (!mWmInternal.isRecordingContentTask(displayId)) {
+            throw new IllegalArgumentException(
+                    "Target display "
+                            + displayId
+                            + " must be configured for single-app mirroring.");
+        }
+
+        final int callingPid = Binder.getCallingPid();
+        final int callingUid = Binder.getCallingUid();
+
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    mActivityTaskManagerInternal.moveRecordedTask(displayId,
+                            callingPid, callingUid);
+                });
     }
 
     /** Returns device-specific audio session id for playback. */

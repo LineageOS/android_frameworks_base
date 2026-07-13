@@ -9675,6 +9675,14 @@ public class WindowManagerService extends IWindowManager.Stub
         public boolean shouldPlacePrimaryHomeOnDisplay(int displayId) {
             return mRoot.shouldPlacePrimaryHomeOnDisplay(displayId);
         }
+
+        @Override
+        public boolean isRecordingContentTask(int displayId) {
+            synchronized (mGlobalLock) {
+                final DisplayContent dc = mRoot.getDisplayContent(displayId);
+                return dc != null && dc.isRecordingContentTask();
+            }
+        }
     }
 
     /** Called to inform window manager if non-Vr UI shoul be disabled or not. */

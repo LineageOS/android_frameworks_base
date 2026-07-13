@@ -1381,6 +1381,57 @@ public final class VirtualDeviceManager {
         }
 
         /**
+         * Transfers all active tasks currently hosted on a virtual display owned by this device
+         * to a target destination display (e.g., {@link Display#DEFAULT_DISPLAY}).
+         *
+         * <p>This method moves all active tasks hosted on {@code fromDisplayId} to
+         * {@code toDisplayId}, such as when transitioning virtual display streaming sessions or
+         * moving tasks back to the default display to ensure session continuity for the user.
+         *
+         * <p>The source display {@code fromDisplayId} must be owned by this {@link VirtualDevice}.
+         * The destination display {@code toDisplayId} must be a display that the caller has access
+         * to (e.g., {@link Display#DEFAULT_DISPLAY}, a public display, or a display owned by the
+         * same virtual device).
+         *
+         * @param fromDisplayId The ID of the source virtual display owned by this device.
+         * @param toDisplayId The ID of the destination display where the tasks should be moved.
+         * @throws SecurityException If the caller does not own the virtual device, the source
+         *     display is not owned by this virtual device, or the caller does not have access to
+         *     the destination display.
+         */
+        @FlaggedApi(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+        public void transferTasksFromVirtualDisplay(int fromDisplayId, int toDisplayId) {
+            mVirtualDeviceInternal.transferTasksFromVirtualDisplay(fromDisplayId, toDisplayId);
+        }
+
+        /**
+         * Transfers tasks configured for task mirroring onto the specified virtual display.
+         *
+         * <p>This method is designed for task mirroring sessions where content recording is
+         * active on {@code displayId}. It transitions the task being recorded into an interactive
+         * state on this virtual display. For moving general unmirrored tasks between displays,
+         * use {@link #transferTasksFromVirtualDisplay}.
+         *
+         * <p>The target display must satisfy the following conditions:
+         *
+         * <ul>
+         *   <li>Must be owned by this {@link VirtualDevice}.
+         *   <li>Must be configured for single-app task mirroring.
+         * </ul>
+         *
+         * @param displayId The ID of the target virtual display owned by this device.
+         * @throws SecurityException If the caller does not own the virtual device or if the target
+         *     display is not owned by this virtual device.
+         * @throws IllegalArgumentException If the target display is not configured for single-app
+         *     mirroring.
+         * @see android.hardware.display.VirtualDisplayConfig.Builder#setTaskToMirror
+         */
+        @FlaggedApi(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+        public void transferMirroredTasksToVirtualDisplay(int displayId) {
+            mVirtualDeviceInternal.transferMirroredTasksToVirtualDisplay(displayId);
+        }
+
+        /**
          * Sets whether the given display should be in <a
          * href="https://developer.android.com/develop/ui/views/touch-and-input/input-events#TouchMode">
          * touch mode</a>.

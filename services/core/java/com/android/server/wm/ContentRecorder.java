@@ -135,6 +135,15 @@ final class ContentRecorder implements WindowContainerListener {
      * @param session the new session indicating recording will begin on this display.
      */
     void setContentRecordingSession(@Nullable ContentRecordingSession session) {
+        if (supportSingleAppMirroring()
+                && mContentRecordingSession != null && session != null
+                && mContentRecordingSession.getContentToRecord() != session.getContentToRecord()) {
+            ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
+                    "Content Recording: Content to record changed from %d to %d, "
+                            + "stopping old recording",
+                    mContentRecordingSession.getContentToRecord(), session.getContentToRecord());
+            stopRecording();
+        }
         mContentRecordingSession = session;
     }
 
@@ -990,7 +999,12 @@ final class ContentRecorder implements WindowContainerListener {
         }
     }
 
-    private boolean isRecordingContentTask() {
+    @Nullable
+    Task getCurrentlyRecordedTask() {
+        return mRecordedWindowContainer != null ? mRecordedWindowContainer.asTask() : null;
+    }
+
+    boolean isRecordingContentTask() {
         return mContentRecordingSession != null
                 && mContentRecordingSession.getContentToRecord() == RECORD_CONTENT_TASK;
     }

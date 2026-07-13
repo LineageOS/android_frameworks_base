@@ -6793,8 +6793,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
 
         @Override
-        public void moveAllTasks(int fromDisplayId, int toDisplayId) {
-            enforceTaskPermission("moveAllTasks()");
+        public void moveAllTasks(int fromDisplayId, int toDisplayId, int callingPid,
+                int callingUid) {
             synchronized (mGlobalLock) {
                 final DisplayContent fromDc = mRootWindowContainer.getDisplayContent(fromDisplayId);
                 final DisplayContent toDc = mRootWindowContainer.getDisplayContent(toDisplayId);
@@ -6813,11 +6813,65 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     return;
                 }
 
+                fromDc.forAllTasks((task) -> {
+                    if (task.isLeafTask()) {
+                        final boolean allowed =
+                                mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
+                                        toDisplayId, callingPid, callingUid, callingUid, task);
+                        if (!allowed) {
+                            throw new SecurityException("Task " + task.mTaskId
+                                    + " not allowed on display " + toDisplayId);
+                        }
+                    }
+                });
+
                 WindowContainerTransaction wct = new WindowContainerTransaction().reparentTasks(
                         fromDc.getDefaultTaskDisplayArea().mRemoteToken.toWindowContainerToken(),
                         toDc.getDefaultTaskDisplayArea().mRemoteToken.toWindowContainerToken(),
                         /* windowingModes= */ null, /* activityTypes= */ null, /* onTop= */ true);
                 mWindowOrganizerController.startNewTransition(TRANSIT_TO_FRONT, wct);
+            }
+        }
+
+        @Override
+        public void moveRecordedTask(int displayId, int callingPid, int callingUid) {
+            synchronized (mGlobalLock) {
+                final DisplayContent dc = mRootWindowContainer.getDisplayContent(displayId);
+                if (dc == null || !dc.isTrusted() || !dc.isCurrentlyRecording()) {
+                    Slog.w(TAG, "moveRecordedTask: invalid displayId=" + displayId);
+                    return;
+                }
+                Task task = dc.getCurrentlyRecordedTask();
+                if (task == null) {
+                    Slog.w(TAG, "moveRecordedTask: no currently recorded task");
+                    return;
+                }
+                if (task.getDisplayId() == displayId) {
+                    return;
+                }
+
+                final boolean allowed = mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
+                        displayId, callingPid, callingUid, callingUid, task);
+                if (!allowed) {
+                    throw new SecurityException("Task " + task.mTaskId
+                            + " not allowed on display " + displayId);
+                }
+
+                if (!getTransitionController().isShellTransitionsEnabled()) {
+                    task.reparent(dc.getDefaultTaskDisplayArea(), true /* onTop */);
+                    return;
+                }
+                final Transition transition = new Transition(TRANSIT_TO_FRONT, 0 /* flags */,
+                        getTransitionController(), mWindowManager.mSyncEngine);
+                getTransitionController().startCollectOrQueue(transition, (deferred) -> {
+                    final ActionChain chain = mChainTracker.start("moveRecorded", transition);
+                    getTransitionController().requestStartTransition(transition, task,
+                            null /* remoteTransition */, null /* displayChange */);
+                    chain.collect(task);
+                    task.reparent(dc.getDefaultTaskDisplayArea(), true /* onTop */);
+                    transition.setReady(task, true);
+                    mChainTracker.end();
+                });
             }
         }
 
