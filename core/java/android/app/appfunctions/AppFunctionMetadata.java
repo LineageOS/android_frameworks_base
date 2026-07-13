@@ -16,6 +16,7 @@
 package android.app.appfunctions;
 
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
+import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -93,6 +94,44 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
      * AppFunctionState#isEnabled}, before calling {@link AppFunctionManager#setAppFunctionEnabled}.
      */
     public static final String PROPERTY_ENABLED_BY_DEFAULT = "enabledByDefault";
+
+    /**
+     * Property name for the XML tag that defines the value of {@link #getAccessLevel}.
+     *
+     * <p>If unspecified, this defaults to {@link #PROPERTY_VALUE_ACCESS_LEVEL_ANDROID_TRUSTED}.
+          */
+    // TODO: b/517921814- Document ACCESS_LEVEL_APP_TRUSTED once its public.
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public static final String PROPERTY_ACCESS_LEVEL = "accessLevel";
+
+    /**
+     * Property value for {@link #PROPERTY_ACCESS_LEVEL} representing that the function is
+     * strictly restricted to the app itself.
+     */
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public static final String PROPERTY_VALUE_ACCESS_LEVEL_SELF = "self";
+
+    /**
+     * Property value for {@link #PROPERTY_REQUIRED_ACCESS_LEVEL} representing that the function is
+     * accessible by holders of the {@code "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}
+     * permission.
+     *
+     * <p>Includes access for: {@link #PROPERTY_VALUE_ACCESS_LEVEL_SELF}.
+     */
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public static final String PROPERTY_VALUE_ACCESS_LEVEL_SYSTEM = "system";
+
+    /**
+     * Property value for {@link #PROPERTY_REQUIRED_ACCESS_LEVEL} representing that the function is
+     * accessible by any caller certified by Android that holds the {@link
+     * android.Manifest.permission#EXECUTE_APP_FUNCTIONS} permission.
+     *
+     * <p>This is the broadest access level. It includes access for all narrower levels: {@link
+     * #PROPERTY_VALUE_ACCESS_LEVEL_SYSTEM}, and {@link #PROPERTY_VALUE_ACCESS_LEVEL_SELF}.
+     */
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public static final String PROPERTY_VALUE_ACCESS_LEVEL_ANDROID_TRUSTED =
+            "androidTrusted";
 
     /**
      * Property name for the XML tag that defines the value of {@link #getScope}.
@@ -198,6 +237,41 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
     @Hide
     public static final int APP_FUNCTION_TYPE_DYNAMIC_ACTIVITY = 2;
 
+    @IntDef({
+        ACCESS_LEVEL_SELF,
+        ACCESS_LEVEL_SYSTEM,
+        ACCESS_LEVEL_ANDROID_TRUSTED
+    })
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface AccessLevel {}
+
+    /**
+     * A constant indicating that the app function is accessible by any caller certified by Android
+     * that holds the {@link android.Manifest.permission#EXECUTE_APP_FUNCTIONS} permission.
+     *
+     * <p>This is the broadest access level. It includes access for all narrower levels: {@link
+     * #ACCESS_LEVEL_SYSTEM}, and {@link #ACCESS_LEVEL_SELF}.
+     */
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public static final int ACCESS_LEVEL_ANDROID_TRUSTED = 300;
+
+    /**
+     * A constant indicating that the app function is accessible by holders of the {@link
+     * android.Manifest.permission#EXECUTE_APP_FUNCTIONS_SYSTEM} permission.
+     *
+     * <p>Includes access for: {@link #ACCESS_LEVEL_SELF}.
+     */
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public static final int ACCESS_LEVEL_SYSTEM = 200;
+
+    /**
+     * A constant indicating that the app function is strictly restricted to the app itself.
+     */
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public static final int ACCESS_LEVEL_SELF = 100;
+
+
     /**
      * The type of an app function.
      */
@@ -290,6 +364,36 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
     @NonNull
     public AppFunctionPackageMetadata getPackageMetadata() {
         return mAppFunctionPackageMetadata;
+    }
+
+
+    /**
+     * Returns the minimum access level required to call the function.
+     *
+     * <p>Access levels are hierarchical; granting a broader access level implicitly grants
+     * access to all narrower levels.
+     *
+     * <p>If unspecified, this defaults to {@link #ACCESS_LEVEL_ANDROID_TRUSTED}.
+     */
+    @AccessLevel
+    @FlaggedApi(FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS)
+    public int getAccessLevel() {
+        String xmlValue = getMetadataDocument().getPropertyString(PROPERTY_ACCESS_LEVEL);
+        if (xmlValue == null) {
+            return ACCESS_LEVEL_ANDROID_TRUSTED;
+        }
+        return accessLevelXmlValueToAccessLevel(xmlValue);
+    }
+
+    @AccessLevel
+    private static int accessLevelXmlValueToAccessLevel(@NonNull String xmlValue) {
+        return switch (xmlValue) {
+            case PROPERTY_VALUE_ACCESS_LEVEL_SELF -> ACCESS_LEVEL_SELF;
+            case PROPERTY_VALUE_ACCESS_LEVEL_SYSTEM -> ACCESS_LEVEL_SYSTEM;
+            case PROPERTY_VALUE_ACCESS_LEVEL_ANDROID_TRUSTED ->
+                    ACCESS_LEVEL_ANDROID_TRUSTED;
+            default -> throw new IllegalStateException("Unexpected value: " + xmlValue);
+        };
     }
 
     /**
