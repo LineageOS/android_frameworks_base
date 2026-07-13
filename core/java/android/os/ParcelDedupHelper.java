@@ -31,6 +31,38 @@ import java.util.function.Function;
  * <p>Use the {@link Builder} to configure which types (Binders, String8, String16) should be
  * deduplicated.
  *
+ * <p>Deduplication introduces a small overhead:
+ * <ul>
+ *   <li><b>Size:</b> 4 bytes extra (an index marker) for each unique value written to the parcel.
+ *   <li><b>Performance:</b> CPU and memory overhead for tracking written/read values in a cache
+ *       to detect duplicates.
+ * </ul>
+ * Consequently, deduplication should be selectively enabled only for fields that are likely
+ * to contain repeated values across objects in the parcel, and disabled for fields where values
+ * are mostly unique to minimize size and computation overhead.
+ *
+ * <p>To selectively enable/disable deduplication for specific fields:
+ * <pre>{@code
+ * ParcelDedupHelper helper = new ParcelDedupHelper.Builder()
+ *     .dedupString8(true)
+ *     .setEnabled(false) // Start with dedup disabled
+ *     .build();
+ *
+ * parcel.setReadWriteHelper(helper);
+ *
+ * // Write field where duplication is unlikely (no dedup overhead)
+ * parcel.writeString8("unique_value");
+ *
+ * // Enable dedup for fields likely to contain duplicate values across objects
+ * helper.setEnabled(true);
+ * parcel.writeString8("commonly_repeated_value");
+ * parcel.writeString8("commonly_repeated_value"); // This will be deduped
+ *
+ * // Disable dedup again
+ * helper.setEnabled(false);
+ * parcel.writeString8("another_value");
+ * }</pre>
+ *
  * <p>Note: A new instance of {@link ParcelDedupHelper} must be used for each Parcel.
  */
 @Hide
@@ -40,7 +72,13 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
     @Nullable private final DedupCache<String> mString8Cache;
     @Nullable private final DedupCache<String> mString16Cache;
 
-    private ParcelDedupHelper(boolean dedupBinders, boolean dedupString8, boolean dedupString16) {
+    private boolean mDedupActive;
+
+    private ParcelDedupHelper(
+            boolean dedupBinders,
+            boolean dedupString8,
+            boolean dedupString16,
+            boolean initialEnabled) {
         mBinderCache =
                 dedupBinders
                         ? new DedupCache<>(super::writeStrongBinder, super::readStrongBinder)
@@ -49,11 +87,34 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
                 dedupString8 ? new DedupCache<>(super::writeString8, super::readString8) : null;
         mString16Cache =
                 dedupString16 ? new DedupCache<>(super::writeString16, super::readString16) : null;
+        mDedupActive = initialEnabled;
+    }
+
+    /**
+     * Dynamically enables or disables deduplication for subsequent fields written to or read from
+     * the parcel.
+     *
+     * <p>See the class-level Javadoc for details on when to enable/disable deduplication to
+     * optimize parcel size and performance.
+     *
+     * @param enabled {@code true} to enable deduplication for subsequent fields, {@code false} to
+     *     disable
+     * @return the previous deduplication enabled state
+     */
+    public boolean setEnabled(boolean enabled) {
+        boolean prev = mDedupActive;
+        mDedupActive = enabled;
+        return prev;
+    }
+
+    /** Returns whether deduplication is currently enabled for fields in the parcel. */
+    public boolean isEnabled() {
+        return mDedupActive;
     }
 
     @Override
     public void writeStrongBinder(Parcel p, IBinder val) {
-        if (mBinderCache != null) {
+        if (mDedupActive && mBinderCache != null) {
             mBinderCache.write(p, val);
         } else {
             super.writeStrongBinder(p, val);
@@ -62,7 +123,7 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
 
     @Override
     public IBinder readStrongBinder(Parcel p) {
-        if (mBinderCache != null) {
+        if (mDedupActive && mBinderCache != null) {
             return mBinderCache.read(p);
         } else {
             return super.readStrongBinder(p);
@@ -71,7 +132,7 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
 
     @Override
     public void writeString8(Parcel p, String val) {
-        if (mString8Cache != null) {
+        if (mDedupActive && mString8Cache != null) {
             mString8Cache.write(p, val);
         } else {
             super.writeString8(p, val);
@@ -80,7 +141,7 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
 
     @Override
     public String readString8(Parcel p) {
-        if (mString8Cache != null) {
+        if (mDedupActive && mString8Cache != null) {
             return mString8Cache.read(p);
         } else {
             return super.readString8(p);
@@ -89,7 +150,7 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
 
     @Override
     public void writeString16(Parcel p, String val) {
-        if (mString16Cache != null) {
+        if (mDedupActive && mString16Cache != null) {
             mString16Cache.write(p, val);
         } else {
             super.writeString16(p, val);
@@ -98,7 +159,7 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
 
     @Override
     public String readString16(Parcel p) {
-        if (mString16Cache != null) {
+        if (mDedupActive && mString16Cache != null) {
             return mString16Cache.read(p);
         } else {
             return super.readString16(p);
@@ -157,6 +218,7 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
         private boolean mDedupBinders = false;
         private boolean mDedupString8 = false;
         private boolean mDedupString16 = false;
+        private boolean mInitialEnabled = true;
 
         public Builder dedupBinders(boolean enabled) {
             mDedupBinders = enabled;
@@ -173,8 +235,21 @@ public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
             return this;
         }
 
+        /**
+         * Sets whether deduplication is initially active upon creation. Defaults to {@code true}.
+         *
+         * <p>Setting {@code setEnabled(false)} enables field-scoped deduplication: callers can
+         * keep deduplication disabled by default and selectively enable it via {@link
+         * #setEnabled(boolean)} only for fields likely to contain duplicate values.
+         */
+        public Builder setEnabled(boolean enabled) {
+            mInitialEnabled = enabled;
+            return this;
+        }
+
         public ParcelDedupHelper build() {
-            return new ParcelDedupHelper(mDedupBinders, mDedupString8, mDedupString16);
+            return new ParcelDedupHelper(
+                    mDedupBinders, mDedupString8, mDedupString16, mInitialEnabled);
         }
     }
 }
