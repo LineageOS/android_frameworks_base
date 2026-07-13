@@ -79,6 +79,11 @@ public class ScreenRecordingMuxer {
 
         for (Pair<MediaExtractor, Integer> pair: mExtractorIndexToMuxerIndex.keySet()) {
             MediaExtractor extractor = pair.first;
+            for (int i = 0; i < extractor.getTrackCount(); i++) {
+                // extractor.selectTrack is cumulative, and we want only a single track to be
+                // selected at any point. Hence, we deselect everything before choosing a track
+                extractor.unselectTrack(i);
+            }
             extractor.selectTrack(pair.second);
             int muxId = mExtractorIndexToMuxerIndex.get(pair);
             Log.d(TAG, "track format: " + extractor.getTrackFormat(pair.second));
