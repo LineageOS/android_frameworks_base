@@ -1842,7 +1842,7 @@ class MemoryLimiter implements AutoCloseable {
     void setProcessBudget(int pid, int uid, long budget) {
         checkArgument(pid > 0, "Process pid must be positive");
         checkArgument(uid > 0, "Process uid must be positive");
-        checkArgument(budget > 0, "Process budget must be positive");
+        checkArgument(budget >= 0, "Process budget must be greater than or equal to zero");
         mController.setBudget(pid, uid, budget);
     }
 
@@ -1852,6 +1852,7 @@ class MemoryLimiter implements AutoCloseable {
      */
     void setPackageBudget(int uid, long budget) {
         checkArgument(uid > 0, "Process uid must be positive");
+        checkArgument(budget >= 0, "Process budget must be greater than or equal to zero");
         mController.setBudget(0, uid, budget);
     }
 
