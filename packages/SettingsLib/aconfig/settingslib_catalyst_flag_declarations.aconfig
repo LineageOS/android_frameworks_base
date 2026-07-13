@@ -28,3 +28,10 @@ flag {
     description: "Enables the Catalyst V2 framework API for remote settings integration."
     bug: "504772537"
 }
+
+flag {
+    name: "settings_catalyst_api_27q2"
+    namespace: "android_settings"
+    description: "Enables updates on the Catalyst for settings integration."
+    bug: "534265827"
+}
