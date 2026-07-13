@@ -17,7 +17,7 @@
 package com.android.systemui.statusbar.notification.row.dagger
 
 import com.android.systemui.statusbar.notification.row.data.repository.BundleRepository
-import com.android.systemui.statusbar.notification.row.ui.viewmodel.BundleHeaderViewModel
+import com.android.systemui.statusbar.notification.row.ui.viewmodel.BundleHeaderViewModelImpl
 import dagger.BindsInstance
 import dagger.Subcomponent
 
@@ -26,7 +26,7 @@ import dagger.Subcomponent
 @BundleRowScope
 interface BundleRowComponent {
 
-    fun bundleViewModelFactory(): BundleHeaderViewModel.Factory
+    fun bundleViewModelFactory(): BundleHeaderViewModelImpl.Factory
 
     @Subcomponent.Factory
     interface Factory {
