@@ -235,11 +235,7 @@ class ClassNodes {
                     throw it
                 }
 
-                if (allClasses.size == 0) {
-                    log.w("${inJars.sourceFiles} contains no *.class files.")
-                } else {
-                    log.i("Loaded ${allClasses.size} classes from ${inJars.sourceFiles}.")
-                }
+                log.i("Loaded ${allClasses.size} classes from ${inJars.sourceFiles}.")
             }
             timeCollector?.invoke(time)
             return allClasses

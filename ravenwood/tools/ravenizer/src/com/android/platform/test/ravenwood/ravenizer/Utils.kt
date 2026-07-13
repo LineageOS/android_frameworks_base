@@ -171,8 +171,3 @@ fun String.isMockitoFile(): Boolean {
         "org/mockito/kotlin/", // mockito-kotlin
     )
 }
-
-fun includeUnsupportedMockito(classes: ClassNodes): Boolean {
-    return classes.findClass("com/android/dx/DexMaker") != null
-            || classes.findClass("org/mockito/Matchers") != null
-}
