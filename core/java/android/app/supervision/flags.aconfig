@@ -128,6 +128,17 @@ flag {
 }
 
 flag {
+  name: "fix_supervision_biometric_prompt_crash"
+  is_exported: false
+  namespace: "supervision"
+  description: "Ensure the biometric prompt does not outlive the activity"
+  bug: "534453388"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "enable_static_icon_for_supervising_profile"
   is_exported: false
   namespace: "supervision"
