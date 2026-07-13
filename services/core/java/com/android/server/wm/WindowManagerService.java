@@ -9197,6 +9197,35 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         @Override
+        public void setSensitiveContentProtectionEnabled(@NonNull String displayUniqueId,
+                int displayType, boolean enabled) {
+            final long origId = Binder.clearCallingIdentity();
+            try {
+                synchronized (mGlobalLock) {
+                    final DisplayInfo displayInfo = new DisplayInfo();
+                    displayInfo.uniqueId = displayUniqueId;
+                    displayInfo.type = displayType;
+                    mDisplayWindowSettings.setSensitiveContentProtectionEnabledLocked(
+                            displayInfo, enabled);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(origId);
+            }
+        }
+
+        @Override
+        public boolean isSensitiveContentProtectionEnabled(int displayId) {
+            synchronized (mGlobalLock) {
+                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
+                if (displayContent == null) {
+                    return false;
+                }
+                return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
+                        displayContent);
+            }
+        }
+
+        @Override
         public void setIgnoreActivitySizeRestrictionsOnDisplay(@NonNull String displayUniqueId,
                 int displayType, boolean enabled) {
             final long origId = Binder.clearCallingIdentity();

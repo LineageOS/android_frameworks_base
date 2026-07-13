@@ -2481,6 +2481,17 @@ public final class DisplayManagerService extends SystemService {
                 }
             }
 
+            if (supportSingleAppMirroring()) {
+                VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
+                        virtualDisplayConfig.getMirroringDisplayConfig();
+                if (mirroringConfig != null
+                        && mirroringConfig.isSensitiveContentProtectionEnabled()) {
+                    mWindowManagerInternal.setSensitiveContentProtectionEnabled(
+                            displayUniqueId, Display.TYPE_VIRTUAL, true);
+                    shouldClearDisplayWindowSettings = true;
+                }
+            }
+
             synchronized (mSyncRoot) {
                 displayId =
                         createVirtualDisplayLocked(

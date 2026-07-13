@@ -22,12 +22,17 @@ import static org.junit.Assert.assertThrows;
 import android.app.ActivityOptions;
 import android.graphics.SurfaceTexture;
 import android.os.Parcel;
+import android.companion.virtualdevice.flags.Flags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.DisplayMetrics;
 import android.view.Surface;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -43,6 +48,9 @@ import java.util.Set;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class VirtualDisplayConfigTest {
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final String NAME = "VirtualDisplayConfigTest";
     private static final int WIDTH = 720;
@@ -89,14 +97,14 @@ public class VirtualDisplayConfigTest {
                 buildGenericVirtualDisplay(NAME));
     }
 
-
-
     @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public void testBuilder_setMirroringDisplayConfig_withTask_succeeds() {
         ActivityOptions.LaunchCookie launchCookie = new ActivityOptions.LaunchCookie();
         VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setTaskToMirror(launchCookie)
+                        .setSensitiveContentProtectionEnabled(true)
                         .build();
 
         VirtualDisplayConfig config = new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
@@ -106,6 +114,8 @@ public class VirtualDisplayConfigTest {
 
         assertThat(config.getMirroringDisplayConfig()).isNotNull();
         assertThat(config.getMirroringDisplayConfig().getTaskToMirror()).isEqualTo(launchCookie);
+        assertThat(config.getMirroringDisplayConfig().isSensitiveContentProtectionEnabled())
+                .isTrue();
         assertThat(config.isWindowManagerMirroringEnabled()).isTrue();
     }
 
@@ -131,11 +141,13 @@ public class VirtualDisplayConfigTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public void testParcelAndUnparcel_withMirroringDisplayConfig() {
         VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
                         .setWindowManagerMirroringEnabled(true)
+                        .setSensitiveContentProtectionEnabled(true)
                         .build();
         VirtualDisplayConfig originalConfig =
                 new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
@@ -153,14 +165,19 @@ public class VirtualDisplayConfigTest {
         assertThat(recreatedConfig.getMirroringDisplayConfig()).isNotNull();
         assertThat(recreatedConfig.getMirroringDisplayConfig().getDisplayIdToMirror())
                 .isEqualTo(DISPLAY_ID_TO_MIRROR);
+        assertThat(
+                recreatedConfig.getMirroringDisplayConfig()
+                        .isSensitiveContentProtectionEnabled()).isTrue();
         assertThat(recreatedConfig.isWindowManagerMirroringEnabled()).isTrue();
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public void testEquals_withMirroringDisplayConfig() {
         VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig1 =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
+                        .setSensitiveContentProtectionEnabled(true)
                         .build();
         VirtualDisplayConfig config1 =
                 new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
@@ -172,6 +189,7 @@ public class VirtualDisplayConfigTest {
         VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig2 =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
+                        .setSensitiveContentProtectionEnabled(true)
                         .build();
         VirtualDisplayConfig config2 =
                 new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
@@ -180,6 +198,19 @@ public class VirtualDisplayConfigTest {
                 .setMirroringDisplayConfig(mirroringConfig2)
                 .build();
 
+        VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig3 =
+                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                        .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
+                        .setSensitiveContentProtectionEnabled(false)
+                        .build();
+        VirtualDisplayConfig config3 =
+                new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
+                .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                        | DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                .setMirroringDisplayConfig(mirroringConfig3)
+                .build();
+
         assertThat(config1).isEqualTo(config2);
+        assertThat(config1).isNotEqualTo(config3);
     }
 }
