@@ -16,9 +16,14 @@
 
 package com.android.hardware.hid.test.app
 
+import android.content.Context
 import android.hardware.hid.HidDevice
+import android.hardware.hid.HidEventListener
 import android.hardware.hid.HidManager
+import android.hardware.hid.Report
 import android.os.Bundle
+import android.os.OutcomeReceiver
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,6 +54,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +63,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class HidApiActivity : ComponentActivity() {
@@ -103,6 +113,9 @@ fun HidDeviceList(hidManager: HidManager?) {
     val refreshTrigger = remember { mutableStateOf(0) }
     val deviceStates = remember { mutableStateMapOf<HidDevice, DeviceState>() }
     val deviceErrors = remember { mutableStateMapOf<HidDevice, String?>() }
+    val deviceInputReports = remember { mutableStateMapOf<HidDevice, String?>() }
+    val coroutineScope = rememberCoroutineScope()
+    val clearJobs = remember { mutableMapOf<HidDevice, Job>() }
 
     val context = LocalContext.current
 
@@ -122,6 +135,9 @@ fun HidDeviceList(hidManager: HidManager?) {
                             if (!fetchedDevices.contains(key)) {
                                 deviceStates.remove(key)
                                 deviceErrors.remove(key)
+                                deviceInputReports.remove(key)
+                                clearJobs[key]?.cancel()
+                                clearJobs.remove(key)
                             }
                         }
                         for (device in fetchedDevices) {
@@ -176,12 +192,22 @@ fun HidDeviceList(hidManager: HidManager?) {
                 items(devices) { device ->
                     val state = deviceStates[device] ?: DeviceState.CLOSED
                     val error = deviceErrors[device]
+                    val inputReport = deviceInputReports[device]
                     HidDeviceRow(
                         device = device,
                         state = state,
                         error = error,
+                        inputReport = inputReport,
                         onClick = {
-                            toggleDeviceConnection(context, device, deviceStates, deviceErrors)
+                            toggleDeviceConnection(
+                                context,
+                                device,
+                                deviceStates,
+                                deviceErrors,
+                                deviceInputReports,
+                                coroutineScope,
+                                clearJobs,
+                            )
                         },
                     )
                     HorizontalDivider(
@@ -195,10 +221,13 @@ fun HidDeviceList(hidManager: HidManager?) {
 }
 
 private fun toggleDeviceConnection(
-    context: android.content.Context,
+    context: Context,
     device: HidDevice,
     deviceStates: MutableMap<HidDevice, DeviceState>,
     deviceErrors: MutableMap<HidDevice, String?>,
+    deviceInputReports: MutableMap<HidDevice, String?>,
+    coroutineScope: CoroutineScope,
+    clearJobs: MutableMap<HidDevice, Job>,
 ) {
     val currentState = deviceStates[device] ?: DeviceState.CLOSED
     when (currentState) {
@@ -208,7 +237,7 @@ private fun toggleDeviceConnection(
             try {
                 device.open(
                     context.mainExecutor,
-                    object : android.os.OutcomeReceiver<HidDevice, Exception> {
+                    object : OutcomeReceiver<HidDevice, Exception> {
                         override fun onResult(result: HidDevice) {
                             deviceStates[device] = DeviceState.OPENED
                             Toast.makeText(
@@ -217,6 +246,15 @@ private fun toggleDeviceConnection(
                                     Toast.LENGTH_SHORT,
                                 )
                                 .show()
+                            registerHidListener(
+                                context,
+                                device,
+                                deviceStates,
+                                deviceErrors,
+                                deviceInputReports,
+                                coroutineScope,
+                                clearJobs,
+                            )
                         }
 
                         override fun onError(error: Exception) {
@@ -235,6 +273,10 @@ private fun toggleDeviceConnection(
         }
         DeviceState.OPENED -> {
             try {
+                clearJobs[device]?.cancel()
+                clearJobs.remove(device)
+                deviceInputReports.remove(device)
+
                 device.close()
                 deviceStates[device] = DeviceState.CLOSED
                 deviceErrors[device] = null
@@ -251,15 +293,80 @@ private fun toggleDeviceConnection(
     }
 }
 
+private fun registerHidListener(
+    context: Context,
+    device: HidDevice,
+    deviceStates: MutableMap<HidDevice, DeviceState>,
+    deviceErrors: MutableMap<HidDevice, String?>,
+    deviceInputReports: MutableMap<HidDevice, String?>,
+    coroutineScope: CoroutineScope,
+    clearJobs: MutableMap<HidDevice, Job>,
+) {
+    try {
+        Log.d("HidTestApp", "Calling registerEventListener for ${device.name}")
+        device.registerEventListener(
+            context.mainExecutor,
+            object : HidEventListener {
+                override fun onInputReport(report: Report) {
+                    val buffer = report.data
+                    val bytes = ByteArray(buffer.remaining())
+                    buffer.get(bytes)
+                    val hexString = bytes.joinToString(" ") { "%02x".format(it) }
+                    Log.d("HidTestApp", "onInputReport: received ${bytes.size} bytes: $hexString")
+
+                    deviceInputReports[device] = hexString
+
+                    clearJobs[device]?.cancel()
+                    clearJobs[device] = coroutineScope.launch {
+                        delay(500)
+                        Log.d(
+                            "HidTestApp",
+                            "Clearing input report for ${device.name} after timeout",
+                        )
+                        deviceInputReports[device] = null
+                    }
+                }
+
+                override fun onDisconnected() {
+                    Log.d("HidTestApp", "onDisconnected for ${device.name}")
+                    deviceStates[device] = DeviceState.CLOSED
+                    deviceInputReports.remove(device)
+                    clearJobs[device]?.cancel()
+                    clearJobs.remove(device)
+                    Toast.makeText(context, "Device disconnected", Toast.LENGTH_SHORT).show()
+                }
+
+                override fun onError(cause: Exception) {
+                    Log.e("HidTestApp", "onError for ${device.name}", cause)
+                    deviceErrors[device] = cause.message ?: "Listener error"
+                    Toast.makeText(context, "Listener error: ${cause.message}", Toast.LENGTH_SHORT)
+                        .show()
+                }
+            },
+        )
+        Log.d("HidTestApp", "registerEventListener call finished")
+    } catch (e: Exception) {
+        Log.e("HidTestApp", "Failed to register listener", e)
+        deviceErrors[device] = "Failed to register listener: ${e.message}"
+        Toast.makeText(context, "Failed to register listener", Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
-fun HidDeviceRow(device: HidDevice, state: DeviceState, error: String?, onClick: () -> Unit) {
+fun HidDeviceRow(
+    device: HidDevice,
+    state: DeviceState,
+    error: String?,
+    inputReport: String?,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         StatusIcon(state)
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(3f)) {
             Text(text = "Name: ${device.name}", color = MaterialTheme.colorScheme.onBackground)
             Text(
                 text = "Vendor ID: %04x".format(device.vendorId),
@@ -289,6 +396,14 @@ fun HidDeviceRow(device: HidDevice, state: DeviceState, error: String?, onClick:
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
+        }
+        if (inputReport != null) {
+            Text(
+                text = inputReport,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(2f).padding(end = 8.dp),
+            )
         }
     }
 }
