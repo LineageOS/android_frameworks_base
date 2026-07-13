@@ -44,6 +44,7 @@ import com.android.internal.annotations.GuardedBy;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -364,6 +365,17 @@ public final class AllowlistManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final String METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED =
             "android.allowlist.metadata.key.REGISTERED_STORE_IS_RESTRICTED";
+
+    /**
+     * A set of all allowlist response keys representing allowed packages or package mappings.
+     */
+    @Hide
+    public static final Set<String> ALLOWED_PACKAGES_RESPONSE_KEYS = Set.of(
+            RESPONSE_KEY_ALLOWED_PACKAGES,
+            RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+            RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+            RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP
+    );
 
     @Hide
     public static final String KEY_ALLOWLIST_RESPONSE = "allowlist_response";
