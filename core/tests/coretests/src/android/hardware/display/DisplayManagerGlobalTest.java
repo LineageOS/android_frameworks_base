@@ -253,7 +253,6 @@ public class DisplayManagerGlobalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED)
     public void test_refreshRateRegistration_implicitRRCallbacksEnabled()
             throws RemoteException {
         DisplayManager.DisplayListener displayListener1 =
@@ -314,18 +313,6 @@ public class DisplayManagerGlobalTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED)
-    public void test_refreshRateRegistration_implicitRRCallbacksDisabled()
-            throws RemoteException {
-        mDisplayManagerGlobal.registerDisplayListener(mDisplayListener, mHandler,
-                ALL_DISPLAY_EVENTS, /* packageName= */ null,
-                /* isEventFilterExplicit */ false);
-        Mockito.verify(mDisplayManager)
-                .registerCallbackWithEventMask(mCallbackCaptor.capture(), eq(ALL_DISPLAY_EVENTS
-                        | INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE));
-    }
-
-    @Test
     public void testDisplayListenerIsNotCalled_WhenClientIsNotSubscribed() throws RemoteException {
         // First we subscribe to all events in order to test that the subsequent calls to
         // registerDisplayListener will update the event mask.
@@ -376,7 +363,6 @@ public class DisplayManagerGlobalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED)
     public void test_registerNativeRefreshRateCallbacks_enablesRRImplicitRegistrations()
             throws RemoteException {
         // Registering the display listener without supplied events doesn't subscribe to RR events

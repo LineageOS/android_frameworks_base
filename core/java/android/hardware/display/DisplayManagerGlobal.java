@@ -546,9 +546,6 @@ public final class DisplayManagerGlobal {
      * Registers all the clients to INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE events if qualified
      */
     public void registerForRefreshRateChanges() {
-        if (!Flags.delayImplicitRrRegistrationUntilRrAccessed()) {
-            return;
-        }
         synchronized (mLock) {
             if (!mShouldImplicitlyRegisterRrChanges) {
                 mShouldImplicitlyRegisterRrChanges = true;
@@ -649,8 +646,7 @@ public final class DisplayManagerGlobal {
         final int numListeners = mDisplayListeners.size();
         for (int i = 0; i < numListeners; i++) {
             DisplayListenerDelegate displayListenerDelegate = mDisplayListeners.get(i);
-            if (!Flags.delayImplicitRrRegistrationUntilRrAccessed()
-                    || mShouldImplicitlyRegisterRrChanges) {
+            if (mShouldImplicitlyRegisterRrChanges) {
                 displayListenerDelegate.implicitlyRegisterForRRChanges();
             }
             mask |= displayListenerDelegate.internalEventFlagsMask;
@@ -972,10 +968,8 @@ public final class DisplayManagerGlobal {
      *
      */
     public void resetImplicitRefreshRateCallbackStatus() {
-        if (Flags.delayImplicitRrRegistrationUntilRrAccessed()) {
-            synchronized (mLock) {
-                mShouldImplicitlyRegisterRrChanges = false;
-            }
+        synchronized (mLock) {
+            mShouldImplicitlyRegisterRrChanges = false;
         }
     }
 
@@ -2028,12 +2022,10 @@ public final class DisplayManagerGlobal {
     public void registerNativeChoreographerForRefreshRateCallbacks() {
         synchronized (mLock) {
             mDispatchNativeCallbacks = true;
-            if (Flags.delayImplicitRrRegistrationUntilRrAccessed()) {
-                if (!mShouldImplicitlyRegisterRrChanges) {
-                    Slog.i(TAG, "Choreographer implicitly registered for the refresh rate.");
-                }
-                mShouldImplicitlyRegisterRrChanges = true;
+            if (!mShouldImplicitlyRegisterRrChanges) {
+                Slog.i(TAG, "Choreographer implicitly registered for the refresh rate.");
             }
+            mShouldImplicitlyRegisterRrChanges = true;
             registerCallbackIfNeeded();
             updateCallbackIfNeededLocked();
             DisplayInfo display = getDisplayInfoInternal(Display.DEFAULT_DISPLAY);
