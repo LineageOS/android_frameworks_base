@@ -101,7 +101,7 @@ private fun RetryButton(
         ) {
             Icon(
                 imageVector = ImageVector.vectorResource(id = R.drawable.ic_face_filled),
-                contentDescription = stringResource(R.string.retry_unlock_with_face_button),
+                contentDescription = stringResource(R.string.retry_face),
             )
             if (visualState == VisualState.FACE_AUTH_RUNNING) {
                 CircularProgressIndicator(
@@ -146,7 +146,7 @@ private fun RetryHintText(
         modifier = modifier,
     ) {
         Text(
-            text = stringResource(R.string.retry_unlock_with_face_button),
+            text = stringResource(R.string.retry_face),
             style =
                 MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.SemiBold,
