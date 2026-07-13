@@ -1411,6 +1411,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         mBrightnessClamperController.setAutoBrightnessState(autoBrightnessState);
         mBrightnessClamperController.setIsHbmAllowed(mHbmController.isHbmCurrentlyAllowed());
 
+        boolean updateScreenBrightnessSetting =
+                displayBrightnessState.shouldUpdateScreenBrightnessSetting();
+
         if (!Float.isNaN(brightnessState)) {
             brightnessState = clampScreenBrightness(brightnessState);
         }
@@ -1444,19 +1447,24 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 clampedState.getCustomAnimationDurationMillis());
         mBrightnessReasonTemp.addModifier(clampedState.getBrightnessReason().getModifier());
 
-        if (clampedState.shouldUpdateScreenBrightnessSetting()) {
+        float minBrightness = Math.max(
+                mHbmController.getCurrentBrightnessMin(), clampedState.getMinBrightness());
+        float maxBrightness = Math.min(
+                mHbmController.getCurrentBrightnessMax(), clampedState.getMaxBrightness());
+
+        if (updateScreenBrightnessSetting) {
             // Tell the rest of the system about the new brightness in case we had to change it
             // for things like auto-brightness or high-brightness-mode. Note that we do this
             // only considering maxBrightness (ignoring brightness modifiers like low power or dim)
             // so that the slider accurately represents the full possible range,
             // even if they range changes what it means in absolute terms.
             mDisplayBrightnessController.updateScreenBrightnessSetting(
-                    unthrottledBrightnessState,
-                    Math.max(mHbmController.getCurrentBrightnessMin(),
-                            clampedState.getMinBrightness()),
-                    Math.min(mHbmController.getCurrentBrightnessMax(),
-                            clampedState.getMaxBrightness()));
+                    unthrottledBrightnessState, minBrightness, maxBrightness);
+        } else {
+            mDisplayBrightnessController.updateScreenBrightnessConstraints(
+                    minBrightness, maxBrightness);
         }
+
 
         // The current brightness to use has been calculated at this point, and HbmController should
         // be notified so that it can accurately calculate HDR or HBM levels. We specifically do it
