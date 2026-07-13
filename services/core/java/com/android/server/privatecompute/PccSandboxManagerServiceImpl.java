@@ -491,17 +491,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         @Override
         @RequiresNoPermission
         public int onCommand(String cmd) {
-            if (cmd == null) {
-                return handleDefaultCommands(cmd);
+            if (cmd == null || "help".equals(cmd) || "-h".equals(cmd) || "--help".equals(cmd)) {
+                onHelp();
+                return 0;
             }
             final PrintWriter pw = getOutPrintWriter();
+            if (!checkCallerIsRootOrShell(pw)) {
+                return -1;
+            }
             switch (cmd) {
                 case "add-allowed-package" -> {
-                    final int callingUid = mInjector.getCallingUid();
-                    if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
-                        pw.println("Error: must be root or shell to use this command");
-                        return -1;
-                    }
                     final String packageName = getNextArgRequired();
                     if (mInternal != null) {
                         mInternal.addTestAllowedPackage(packageName);
@@ -510,11 +509,6 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     return 0;
                 }
                 case "remove-allowed-package" -> {
-                    final int callingUid = mInjector.getCallingUid();
-                    if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
-                        pw.println("Error: must be root or shell to use this command");
-                        return -1;
-                    }
                     final String packageName = getNextArgRequired();
                     if (mInternal != null) {
                         mInternal.removeTestAllowedPackage(packageName);
@@ -523,11 +517,6 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     return 0;
                 }
                 case "enable-trust-instrumented-clients" -> {
-                    final int callingUid = mInjector.getCallingUid();
-                    if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
-                        pw.println("Error: must be root or shell to use this command");
-                        return -1;
-                    }
                     if (mInternal != null) {
                         if (Flags.enablePccFrameworkSupportV2()) {
                             if (peekNextArg() == null) {
@@ -545,11 +534,6 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     return 0;
                 }
                 case "disable-trust-instrumented-clients" -> {
-                    final int callingUid = mInjector.getCallingUid();
-                    if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
-                        pw.println("Error: must be root or shell to use this command");
-                        return -1;
-                    }
                     if (mInternal != null) {
                         if (Flags.enablePccFrameworkSupportV2()) {
                             if (peekNextArg() == null) {
@@ -655,6 +639,15 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     return handleDefaultCommands(cmd);
                 }
             }
+        }
+
+        private boolean checkCallerIsRootOrShell(PrintWriter pw) {
+            final int callingUid = mInjector.getCallingUid();
+            if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
+                pw.println("Error: must be root or shell to use this command");
+                return false;
+            }
+            return true;
         }
 
         private void setAuditModeEnabled(PrintWriter pw, boolean enabled) {
