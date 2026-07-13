@@ -279,6 +279,9 @@ public class BackgroundActivityStartController {
     static final int BAL_ALLOW_WALLPAPER =
             FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_WALLPAPER;
 
+    static final int BAL_ALLOW_VISIBLE_SYSTEM_WINDOW =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_VISIBLE_SYSTEM_WINDOW;
+
     static String balCodeToString(@BalCode int balCode) {
         return switch (balCode) {
             case BAL_ALLOW_ALLOWLISTED_COMPONENT -> "BAL_ALLOW_ALLOWLISTED_COMPONENT";
@@ -296,6 +299,7 @@ public class BackgroundActivityStartController {
             case BAL_ALLOW_VISIBLE_WINDOW -> "BAL_ALLOW_VISIBLE_WINDOW";
             case BAL_ALLOW_NOTIFICATION_TOKEN -> "BAL_ALLOW_NOTIFICATION_TOKEN";
             case BAL_ALLOW_WALLPAPER -> "BAL_ALLOW_WALLPAPER";
+            case BAL_ALLOW_VISIBLE_SYSTEM_WINDOW -> "BAL_ALLOW_VISIBLE_SYSTEM_WINDOW";
             case BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW ->
                     "BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW";
             case BAL_BLOCK -> "BAL_BLOCK";
@@ -1314,11 +1318,55 @@ public class BackgroundActivityStartController {
                 }
                 return BalVerdict.BLOCK;
             }
+            if (hasVisibleSystemWindow(uid)) {
+                return new BalVerdict(BAL_ALLOW_VISIBLE_SYSTEM_WINDOW,
+                        "uid has visible system window " + nonAppVisibleWindowDetails)
+                        .allowNewTask().setVisibleOrForeground();
+            }
             return new BalVerdict(BAL_ALLOW_NON_APP_VISIBLE_WINDOW,
                     "uid has non-app visible window " + nonAppVisibleWindowDetails)
                     .allowNewTask().setVisibleOrForeground();
         }
         return BalVerdict.BLOCK;
+    }
+
+    private boolean hasVisibleSystemWindow(int uid) {
+        SparseIntArray windowDetails = getService().mActiveUids.getNonAppVisibleWindowDetails(uid);
+        if (windowDetails == null) {
+            return false;
+        }
+        for (int i = 0; i < windowDetails.size(); i++) {
+            int windowType = windowDetails.keyAt(i);
+            if (isVisibleSystemWindowType(windowType)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isVisibleSystemWindowType(int windowType) {
+        return switch (windowType) {
+            case WindowManager.LayoutParams.TYPE_STATUS_BAR,
+                 WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG,
+                 WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG,
+                 WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY,
+                 WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL,
+                 WindowManager.LayoutParams.TYPE_NAVIGATION_BAR,
+                 WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY,
+                 WindowManager.LayoutParams.TYPE_BOOT_PROGRESS,
+                 WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
+                 WindowManager.LayoutParams.TYPE_DISPLAY_OVERLAY,
+                 WindowManager.LayoutParams.TYPE_SCREENSHOT,
+                 WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE,
+                 WindowManager.LayoutParams.TYPE_STATUS_BAR_ADDITIONAL -> true;
+            // Legacy system alert window types that can be created by non-system apps
+            // targeting SDK < 26 (with SAW permission). We explicitly exclude them from
+            // being classified as system windows, falling back to BAL_ALLOW_NON_APP_VISIBLE_WINDOW.
+            case WindowManager.LayoutParams.TYPE_SYSTEM_ALERT,
+                 WindowManager.LayoutParams.TYPE_SYSTEM_OVERLAY,
+                 WindowManager.LayoutParams.TYPE_SYSTEM_ERROR -> false;
+            default -> false;
+        };
     }
 
     private final BalExemptionCheck mCheckCallerNonAppVisible = state ->
