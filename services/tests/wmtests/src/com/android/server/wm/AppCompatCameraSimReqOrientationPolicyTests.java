@@ -58,7 +58,6 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -856,7 +855,6 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
     @EnableFlags(Flags.FLAG_CAMERA_COMPAT_CONNECTED_DISPLAY_TREATMENT_REENABLE)
     public void testActivityMigration_toExternalDisplay_enablesListener() {
         runTestScenario((robot) -> {
-            robot.disableTransitions();
             robot.configureActivityAndDisplay(SCREEN_ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
                     WINDOWING_MODE_FREEFORM, TYPE_INTERNAL);
 
@@ -883,7 +881,6 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
     @EnableFlags(Flags.FLAG_CAMERA_COMPAT_CONNECTED_DISPLAY_TREATMENT_REENABLE)
     public void testActivityMigration_fromExternalDisplay_disablesListener() {
         runTestScenario((robot) -> {
-            robot.disableTransitions();
             robot.configureActivityAndDisplay(SCREEN_ORIENTATION_PORTRAIT, ORIENTATION_LANDSCAPE,
                     WINDOWING_MODE_FREEFORM, TYPE_EXTERNAL);
 
@@ -954,6 +951,9 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
         void onPostActivityCreation(@NonNull ActivityRecord activity) {
             super.onPostActivityCreation(activity);
             setupCameraManager();
+            // Disable BLASTSyncEngine timeout because setupHandler mocks postDelayed to execute
+            // synchronously, which could trigger BLASTSyncEngine timeout immediately.
+            mWindowTestsBase.disableBLASTSyncEngineTimeout();
             setupHandler();
             setupMockApplicationThread();
         }
@@ -1034,7 +1034,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
         private void setupHandler() {
             final Handler handler = activity().top().mWmService.mH;
             spyOn(handler);
-
+            // Executed synchronously because onCameraOpened/onCameraClosed may post with delay.
             doAnswer(invocation -> {
                 ((Runnable) invocation.getArgument(0)).run();
                 return null;
@@ -1309,15 +1309,6 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
         void checkOrientationEventListenerSetUp(boolean expected) {
             assertEquals(expected, cameraCompatFreeformPolicy()
                     .mCameraDisplayRotationProvider.mOrientationEventListener != null);
-        }
-
-        void disableTransitions() {
-            final TransitionController controller =
-                    mWindowTestsBase.mRootWindowContainer.mTransitionController;
-            spyOn(controller);
-            doReturn(false).when(controller).isShellTransitionsEnabled();
-            doReturn(null).when(controller).requestTransitionIfNeeded(anyInt(), anyInt(),
-                    any(), any(), any());
         }
     }
 }

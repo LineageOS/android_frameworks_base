@@ -747,7 +747,6 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     public void testLockTaskModeTransitionAbortedIfTaskDetached() {
         final TransitionController controller = new TestTransitionController(mAtm);
         spyOn(controller);
-        doReturn(true).when(controller).isShellTransitionsEnabled();
 
         final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
         final Task task = activity.getTask();

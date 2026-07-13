@@ -64,6 +64,7 @@ import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 
 import android.annotation.IntDef;
@@ -1064,6 +1065,14 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                 // Disable timeout.
             }
         };
+    }
+
+    void disableBLASTSyncEngineTimeout() {
+        if (!Mockito.mockingDetails(mWm.mSyncEngine).isSpy()) {
+            spyOn(mWm.mSyncEngine);
+        }
+        doNothing().when(mWm.mSyncEngine).scheduleTimeout(
+                any(BLASTSyncEngine.SyncGroup.class), anyLong());
     }
 
     /** Sets up a simple implementation of transition player for shell transitions. */

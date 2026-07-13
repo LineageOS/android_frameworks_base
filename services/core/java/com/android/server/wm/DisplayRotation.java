@@ -658,13 +658,11 @@ public class DisplayRotation {
             return;
         }
 
-        if (mDisplayContent.mTransitionController.isShellTransitionsEnabled()) {
-            if (!mDisplayContent.mTransitionController.isCollecting()) {
-                // The remote may be too slow to response before transition timeout.
-                Slog.e(TAG, "Trying to continue rotation outside a transition");
-            }
-            mDisplayContent.mTransitionController.collect(mDisplayContent);
+        if (!mDisplayContent.mTransitionController.isCollecting()) {
+            // The remote may be too slow to response before transition timeout.
+            Slog.e(TAG, "Trying to continue rotation outside a transition");
         }
+        mDisplayContent.mTransitionController.collect(mDisplayContent);
         mService.mAtmService.deferWindowLayout();
         try {
             mDisplayContent.sendNewConfiguration();

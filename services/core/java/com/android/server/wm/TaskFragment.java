@@ -2632,14 +2632,9 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         if (mDelayOrganizedTaskFragmentSurfaceUpdate || mTaskFragmentOrganizer == null) {
             return;
         }
-        if (mTransitionController.isShellTransitionsEnabled()
-                && !mTransitionController.isCollecting(this)) {
+        if (!mTransitionController.isCollecting(this)) {
             // TaskFragmentOrganizer doesn't have access to the surface for security reasons, so
             // update the surface here if it is not collected by Shell transition.
-            updateOrganizedTaskFragmentSurfaceUnchecked();
-        } else if (!mTransitionController.isShellTransitionsEnabled() && !isAnimating()) {
-            // Update the surface here instead of in the organizer so that we can make sure
-            // it can be synced with the surface freezer for legacy app transition.
             updateOrganizedTaskFragmentSurfaceUnchecked();
         }
     }
@@ -2777,17 +2772,11 @@ class TaskFragment extends WindowContainer<WindowContainer> {
             return false;
         }
 
-        if (mTransitionController.isShellTransitionsEnabled()) {
-            // For Shell transition, the change will be collected anyway, so only take snapshot when
-            // the bounds are resized.
-            final Rect endBounds = getConfiguration().windowConfiguration.getBounds();
-            return endBounds.width() != absStartBounds.width()
-                    || endBounds.height() != absStartBounds.height();
-        } else {
-            // For legacy transition, we need to trigger a change transition as long as the bounds
-            // is changed, even if it is not resized.
-            return !relStartBounds.equals(mRelativeEmbeddedBounds);
-        }
+        // For Shell transition, the change will be collected anyway, so only take snapshot when
+        // the bounds are resized.
+        final Rect endBounds = getConfiguration().windowConfiguration.getBounds();
+        return endBounds.width() != absStartBounds.width()
+                || endBounds.height() != absStartBounds.height();
     }
 
     @Override

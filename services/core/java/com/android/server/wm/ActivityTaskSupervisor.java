@@ -873,33 +873,28 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
                             && lockTaskController.getLockTaskModeState()
                     == LOCK_TASK_MODE_LOCKED)) {
 
-                if (task.mTransitionController.isShellTransitionsEnabled()) {
-                    final Transition transition = new Transition(TRANSIT_START_LOCK_TASK_MODE,
-                            0 /* flags */,
-                            task.mTransitionController, mWindowManager.mSyncEngine);
-                    task.mTransitionController.startCollectOrQueue(transition,
-                            (deferred) -> {
-                                if (deferred && !task.isAttached()) {
-                                    transition.abort();
-                                    return;
-                                }
-                                final ActionChain chain = mService.mChainTracker.start(
-                                        "realStartActivity",
-                                        transition);
-                                task.mTransitionController.requestStartTransition(transition, task,
-                                        null /* remoteTransition */, null /* displayChange */);
-                                chain.collect(task);
-                                // When starting lock task mode the root task must be in front and
-                                // focused
-                                lockTaskController.startLockTaskMode(task, false,
-                                        0 /* blank UID */);
-                                transition.setReady(task, true);
-                                mService.mChainTracker.end();
-                            });
-                } else {
-                    lockTaskController.startLockTaskMode(task, false,
-                            0 /* blank UID */);
-                }
+                final Transition transition = new Transition(TRANSIT_START_LOCK_TASK_MODE,
+                        0 /* flags */,
+                        task.mTransitionController, mWindowManager.mSyncEngine);
+                task.mTransitionController.startCollectOrQueue(transition,
+                        (deferred) -> {
+                            if (deferred && !task.isAttached()) {
+                                transition.abort();
+                                return;
+                            }
+                            final ActionChain chain = mService.mChainTracker.start(
+                                    "realStartActivity",
+                                    transition);
+                            task.mTransitionController.requestStartTransition(transition, task,
+                                    null /* remoteTransition */, null /* displayChange */);
+                            chain.collect(task);
+                            // When starting lock task mode the root task must be in front and
+                            // focused
+                            lockTaskController.startLockTaskMode(task, false,
+                                    0 /* blank UID */);
+                            transition.setReady(task, true);
+                            mService.mChainTracker.end();
+                        });
             }
 
             final RemoteException e = tryRealStartActivityInner(
@@ -1569,7 +1564,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
 
             mService.deferWindowLayout();
             boolean newTransition = false;
-            if (!chain.isCollecting() && task.mTransitionController.isShellTransitionsEnabled()) {
+            if (!chain.isCollecting()) {
                 chain.attachTransition(
                         task.mTransitionController.createTransition(TRANSIT_TO_FRONT));
                 newTransition = true;

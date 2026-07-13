@@ -581,8 +581,6 @@ public class DisplayContentDeferredUpdateTests extends WindowTestsBase {
     private void mockTransitionsController() {
         spyOn(mDisplayContent.mTransitionController);
         mDisplayContent.mTransitionController.setSyncEngine(mSyncEngine);
-        when(mDisplayContent.mTransitionController.isShellTransitionsEnabled())
-                .thenReturn(true);
         final ITransitionPlayer player = new ITransitionPlayer.Default();
         mDisplayContent.mTransitionController.registerTransitionPlayer(player,
                 /* playerProc= */ null);

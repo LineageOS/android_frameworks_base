@@ -2054,8 +2054,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     /** Wrapper/Helper for tests */
     void moveActivityToPinnedRootTaskForTest(@NonNull ActivityRecord r, String reason) {
         final ActionChain chain = mService.mChainTracker.startTransit("toPinnedTest");
-        Transition newTransit = (chain.isCollecting()
-                || !r.mTransitionController.isShellTransitionsEnabled())
+        final Transition newTransit = chain.isCollecting()
                 ? null : r.mTransitionController.createTransition(TRANSIT_PIP);
         if (newTransit != null) {
             chain.attachTransition(newTransit);
@@ -2209,13 +2208,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     transitionController.collect(rootTask);
                 }
 
-                if (transitionController.isShellTransitionsEnabled()) {
-                    // set mode NOW so that when we reparent the activity, it won't be resumed.
-                    // During recents animations, the original task is "occluded" by launcher but
-                    // it wasn't paused (due to transient-launch). If we reparent to the (top) task
-                    // now, it will take focus briefly which confuses the RecentTasks tracker.
-                    rootTask.setRootTaskWindowingMode(WINDOWING_MODE_PINNED);
-                }
+                // set mode NOW so that when we reparent the activity, it won't be resumed.
+                // During recents animations, the original task is "occluded" by launcher but
+                // it wasn't paused (due to transient-launch). If we reparent to the (top) task
+                // now, it will take focus briefly which confuses the RecentTasks tracker.
+                rootTask.setRootTaskWindowingMode(WINDOWING_MODE_PINNED);
                 // Temporarily disable focus when reparenting to avoid intermediate focus change
                 // (because the task is on top and the activity is resumed), which could cause the
                 // task to be added in recents task list unexpectedly.
@@ -2599,7 +2596,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     }
 
     void scheduleSleepTransition() {
-        if (!mService.getTransitionController().isShellTransitionsEnabled()) return;
         if (mHandler.hasMessages(MSG_SEND_SLEEP_TRANSITION)) return;
         mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_SEND_SLEEP_TRANSITION),
                 SLEEP_TRANSITION_WAIT_MILLIS);

@@ -518,7 +518,6 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
     @DisableFlags(Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES)
     public void testActivityMigration_updatesDisplayMapping() {
         runTestScenario((robot) -> {
-            robot.disableTransitions();
             robot.configureActivity(SCREEN_ORIENTATION_PORTRAIT);
 
             robot.activity().createNewDisplay(TYPE_INTERNAL, true /* asSecondaryDisplay */);
@@ -584,6 +583,9 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
         void onPostActivityCreation(@NonNull ActivityRecord activity) {
             super.onPostActivityCreation(activity);
             setupCameraManager();
+            // Disable BLASTSyncEngine timeout because setupHandler mocks postDelayed to execute
+            // synchronously, which could trigger BLASTSyncEngine timeout immediately.
+            mWindowTestsBase.disableBLASTSyncEngineTimeout();
             setupHandler();
             setupMockApplicationThread();
             setupFakeToasts();
@@ -649,7 +651,7 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
         private void setupHandler() {
             final Handler handler = activity().top().mWmService.mH;
             spyOn(handler);
-
+            // Executed synchronously because onCameraOpened/onCameraClosed may post with delay.
             doAnswer(invocation -> {
                 ((Runnable) invocation.getArgument(0)).run();
                 return null;
@@ -818,15 +820,6 @@ public final class AppCompatCameraDisplayRotationPolicyTests extends WindowTests
 
         AppCompatCameraDisplayRotationPolicy cameraCompatPolicy() {
             return testBase().mWm.mAppCompatCameraPolicy.mDisplayRotationPolicy;
-        }
-
-        void disableTransitions() {
-            final TransitionController controller =
-                    mWindowTestsBase.mRootWindowContainer.mTransitionController;
-            spyOn(controller);
-            doReturn(false).when(controller).isShellTransitionsEnabled();
-            doReturn(null).when(controller).requestTransitionIfNeeded(anyInt(), anyInt(),
-                    any(), any(), any());
         }
     }
 }

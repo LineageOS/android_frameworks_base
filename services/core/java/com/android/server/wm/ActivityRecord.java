@@ -3865,14 +3865,10 @@ final class ActivityRecord extends WindowToken {
 
                 if (wasVisibleRequested || Flags.transitInvisibleExistenceChangeV2()) {
                     // Prepare and execute close transition.
-                    if (mTransitionController.isShellTransitionsEnabled()) {
-                        if (newTransition != null) {
-                            // This is a transition specifically for this close operation, so set
-                            // ready now.
-                            newTransition.setReady(mDisplayContent, true);
-                        }
-                    } else if (wasVisibleRequested) {
-                        prepareActivityHideTransitionAnimation();
+                    if (newTransition != null) {
+                        // This is a transition specifically for this close operation, so set
+                        // ready now.
+                        newTransition.setReady(mDisplayContent, true);
                     }
                 }
 
@@ -5053,8 +5049,7 @@ final class ActivityRecord extends WindowToken {
      * @return Whether we are allowed to show non-starting windows at the moment.
      */
     boolean canShowWindows() {
-        return mTransitionController.isShellTransitionsEnabled()
-                ? mSyncState != SYNC_STATE_WAITING_FOR_DRAW : allDrawn;
+        return mSyncState != SYNC_STATE_WAITING_FOR_DRAW;
     }
 
     @Override
@@ -5691,29 +5686,27 @@ final class ActivityRecord extends WindowToken {
         // Before setting mVisibleRequested so we can track changes.
         boolean isCollecting = false;
         boolean inFinishingTransition = false;
-        if (mTransitionController.isShellTransitionsEnabled()) {
-            if (mTransitionController.isCollecting()) {
-                if (app == null) {
-                    mTransitionController.collectExistenceChange(this);
-                } else {
-                    mTransitionController.collect(this);
-                }
-                isCollecting = true;
+        if (mTransitionController.isCollecting()) {
+            if (app == null) {
+                mTransitionController.collectExistenceChange(this);
             } else {
-                // Failsafe to make sure that we show any activities that were incorrectly hidden
-                // during a transition. If this vis-change is a result of finishing, ignore it.
-                // Finish should only ever commit visibility=false, so we can check full containment
-                // rather than just direct membership.
-                inFinishingTransition = mTransitionController.inFinishingTransition(this);
-                if (!inFinishingTransition) {
-                    if (visible) {
-                        if (!mDisplayContent.isSleeping() || canShowWhenLocked()) {
-                            mTransitionController.onVisibleWithoutCollectingTransition(this,
-                                    Debug.getCallers(1, 1));
-                        }
-                    } else if (!mDisplayContent.isSleeping()) {
-                        Slog.w(TAG, "Set invisible without transition " + this);
+                mTransitionController.collect(this);
+            }
+            isCollecting = true;
+        } else {
+            // Failsafe to make sure that we show any activities that were incorrectly hidden
+            // during a transition. If this vis-change is a result of finishing, ignore it.
+            // Finish should only ever commit visibility=false, so we can check full containment
+            // rather than just direct membership.
+            inFinishingTransition = mTransitionController.inFinishingTransition(this);
+            if (!inFinishingTransition) {
+                if (visible) {
+                    if (!mDisplayContent.isSleeping() || canShowWhenLocked()) {
+                        mTransitionController.onVisibleWithoutCollectingTransition(this,
+                                Debug.getCallers(1, 1));
                     }
+                } else if (!mDisplayContent.isSleeping()) {
+                    Slog.w(TAG, "Set invisible without transition " + this);
                 }
             }
         }
@@ -8496,8 +8489,7 @@ final class ActivityRecord extends WindowToken {
         // dispatch app transition finished event correctly at the end.
         // Check #isVisible() because we don't want to animate for activity that stays invisible.
         // Activity with #isVisibleRequested() changed should be collected when that is requested.
-        if (mTransitionController.isShellTransitionsEnabled() && isVisible()
-                && isVisibleRequested()) {
+        if (isVisible() && isVisibleRequested()) {
             final int projectedWindowingMode =
                     getRequestedOverrideWindowingMode() == WINDOWING_MODE_UNDEFINED
                             ? newParentConfig.windowConfiguration.getWindowingMode()
@@ -9118,34 +9110,27 @@ final class ActivityRecord extends WindowToken {
         // The restarting state avoids removing this record when process is died.
         setState(RESTARTING_PROCESS, "restartActivityProcess");
 
-        if (mTransitionController.isShellTransitionsEnabled()) {
-            final Transition transition = new Transition(TRANSIT_RELAUNCH, 0 /* flags */,
-                    mTransitionController, mWmService.mSyncEngine);
-            mTransitionController.startCollectOrQueue(transition, (deferred) -> {
-                if (killInvisibleProcessOrPrepareForRestart()) {
-                    transition.abort();
-                    return;
-                }
-                if (!attachedToProcess()) {
-                    transition.abort();
-                    return;
-                }
-                final ActionChain chain = mAtmService.mChainTracker.start(
-                        "restartProc", transition);
-                chain.collect(this);
-                // Make sure this will be a change in the transition.
-                transition.setKnownConfigChanges(this, CONFIG_WINDOW_CONFIGURATION);
-                mTransitionController.requestStartTransition(transition, task,
-                        null /* remoteTransition */, null /* displayChange */);
-                scheduleStopForRestartProcess();
-                mAtmService.mChainTracker.end();
-            });
-        } else {
+        final Transition transition = new Transition(TRANSIT_RELAUNCH, 0 /* flags */,
+                mTransitionController, mWmService.mSyncEngine);
+        mTransitionController.startCollectOrQueue(transition, (deferred) -> {
             if (killInvisibleProcessOrPrepareForRestart()) {
+                transition.abort();
                 return;
             }
+            if (!attachedToProcess()) {
+                transition.abort();
+                return;
+            }
+            final ActionChain chain = mAtmService.mChainTracker.start(
+                    "restartProc", transition);
+            chain.collect(this);
+            // Make sure this will be a change in the transition.
+            transition.setKnownConfigChanges(this, CONFIG_WINDOW_CONFIGURATION);
+            mTransitionController.requestStartTransition(transition, task,
+                    null /* remoteTransition */, null /* displayChange */);
             scheduleStopForRestartProcess();
-        }
+            mAtmService.mChainTracker.end();
+        });
     }
 
     /**

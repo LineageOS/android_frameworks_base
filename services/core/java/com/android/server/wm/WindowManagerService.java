@@ -4169,10 +4169,7 @@ public class WindowManagerService extends IWindowManager.Stub
             };
 
             final TransitionController controller = mAtmService.getTransitionController();
-            if (!controller.isShellTransitionsEnabled()) {
-                switchUserRunnable.run();
-                return;
-            }
+
             final Transition transition = new Transition(TRANSIT_OPEN, 0 /* flags */,
                     controller, mAtmService.mWindowManager.mSyncEngine);
             controller.startCollectOrQueue(transition, (deferred) -> {
@@ -9849,14 +9846,10 @@ public class WindowManagerService extends IWindowManager.Stub
             // This could prevent if there is no container animation, we still have to apply the
             // pending transaction and exit waiting.
             mAnimator.mNotifyWhenNoAnimation = true;
-            boolean animateStarting = false;
             while (timeoutRemaining > 0) {
                 // Waiting until all starting windows has finished animating.
-                animateStarting = !mAtmService.getTransitionController().isShellTransitionsEnabled()
-                        && mRoot.forAllActivities(ActivityRecord::hasStartingWindow);
                 boolean isAnimating = mAnimator.isAnimationScheduled()
-                        || mRoot.isAnimating(CHILDREN, ANIMATION_TYPE_ALL)
-                        || animateStarting;
+                        || mRoot.isAnimating(CHILDREN, ANIMATION_TYPE_ALL);
                 if (!isAnimating) {
                     // isAnimating is a legacy transition query and will be removed, so also add
                     // a check for whether this is in a shell-transition when not using legacy.
@@ -9875,14 +9868,13 @@ public class WindowManagerService extends IWindowManager.Stub
 
             WindowContainer animatingContainer;
             animatingContainer = mRoot.getAnimatingContainer(CHILDREN, ANIMATION_TYPE_ALL);
-            if (mAnimator.isAnimationScheduled() || animatingContainer != null || animateStarting) {
+            if (mAnimator.isAnimationScheduled() || animatingContainer != null) {
                 Slog.w(TAG, "Timed out waiting for animations to complete,"
                         + " animatingContainer=" + animatingContainer
                         + " animationType=" + SurfaceAnimator.animationTypeToString(
                         animatingContainer != null
                                 ? animatingContainer.mSurfaceAnimator.getAnimationType()
-                                : SurfaceAnimator.ANIMATION_TYPE_NONE)
-                        + " animateStarting=" + animateStarting);
+                                : SurfaceAnimator.ANIMATION_TYPE_NONE));
             }
         }
     }

@@ -506,13 +506,9 @@ class TransitionController {
         return mTransitionPlayers.size();
     }
 
-    boolean isShellTransitionsEnabled() {
-        return true;
-    }
-
     /** @return {@code true} if using shell-transitions rotation instead of fixed-rotation. */
     boolean useShellTransitionsRotation() {
-        return isShellTransitionsEnabled() && SHELL_TRANSITIONS_ROTATION;
+        return SHELL_TRANSITIONS_ROTATION;
     }
 
     boolean useFullReadyTracking() {

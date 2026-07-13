@@ -166,16 +166,7 @@ public class TaskFragmentTest extends WindowTestsBase {
         mTaskFragment.recomputeConfiguration();
         spyOn(mDisplayContent.mTransitionController);
 
-        // For Shell transition, we don't want to take snapshot when the bounds are not resized
-        doReturn(true).when(mDisplayContent.mTransitionController)
-                .isShellTransitionsEnabled();
         assertFalse(mTaskFragment.shouldStartChangeTransition(startBounds, relStartBounds));
-
-        // For legacy transition, we want to request a change transition even if it is just relative
-        // bounds change.
-        doReturn(false).when(mDisplayContent.mTransitionController)
-                .isShellTransitionsEnabled();
-        assertTrue(mTaskFragment.shouldStartChangeTransition(startBounds, relStartBounds));
     }
 
     @Test

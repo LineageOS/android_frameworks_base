@@ -291,33 +291,12 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                  */
                 final BLASTSyncEngine.SyncGroup syncGroup = prepareSyncWithOrganizer(callback);
                 final int syncId = syncGroup.mSyncId;
-                if (mTransitionController.isShellTransitionsEnabled()) {
-                    mTransitionController.startLegacySyncOrQueue(syncGroup, (deferred) -> {
-                        applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
-                                "applySyncLegacy"), caller, deferred);
-                        mService.mChainTracker.end();
-                        setSyncReady(syncId);
-                    });
-                } else {
-                    if (!mService.mWindowManager.mSyncEngine.hasActiveSync()) {
-                        mService.mWindowManager.mSyncEngine.startSyncSet(syncGroup);
-                        applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
-                                "applySyncLegacy"), caller);
-                        mService.mChainTracker.end();
-                        setSyncReady(syncId);
-                    } else {
-                        // Because the BLAST engine only supports one sync at a time, queue the
-                        // transaction.
-                        mService.mWindowManager.mSyncEngine.queueSyncSet(
-                                () -> mService.mWindowManager.mSyncEngine.startSyncSet(syncGroup),
-                                () -> {
-                                    applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
-                                            "applySyncLegacy"), caller);
-                                    mService.mChainTracker.end();
-                                    setSyncReady(syncId);
-                                });
-                    }
-                }
+                mTransitionController.startLegacySyncOrQueue(syncGroup, (deferred) -> {
+                    applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
+                            "applySyncLegacy"), caller, deferred);
+                    mService.mChainTracker.end();
+                    setSyncReady(syncId);
+                });
                 return syncId;
             }
         } finally {
@@ -564,14 +543,6 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
         final CallerInfo caller = new CallerInfo();
         final long ident = Binder.clearCallingIdentity();
         try {
-            if (!mTransitionController.isShellTransitionsEnabled()) {
-                // No need to worry about transition when Shell transition is not enabled.
-                applyTransaction(wct, -1 /* syncId */,
-                        mService.mChainTracker.startLegacy("legacyTFTransact"), caller);
-                mService.mChainTracker.end();
-                return;
-            }
-
             // Currently, application of wct can span multiple looper loops (ie. waitAsyncStart),
             // so need a condition to ensure that it finishes applying.
             final Transition.ReadyCondition wctApplied = new Transition.ReadyCondition(

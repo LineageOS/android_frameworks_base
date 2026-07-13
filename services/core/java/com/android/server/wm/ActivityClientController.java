@@ -915,8 +915,7 @@ class ActivityClientController extends IActivityClientController.Stub {
                 // won't make the Display to rotate.
                 Transition transition = null;
                 if (!r.handlesOrientationChangeFromDescendant(requestedOrientation)) {
-                    transition = r.mTransitionController.isShellTransitionsEnabled()
-                            && !r.mTransitionController.isCollecting()
+                    transition = !r.mTransitionController.isCollecting()
                             ? r.mTransitionController.createTransition(TRANSIT_CHANGE) : null;
                     if (transition != null) {
                         transition.collect(r);
@@ -975,8 +974,7 @@ class ActivityClientController extends IActivityClientController.Stub {
                 // commit invisible. That's because if any activity below this one has changed its
                 // visibility while playing transition, there won't able to commit visibility until
                 // the running transition finish.
-                final Transition transition = r.mTransitionController.isShellTransitionsEnabled()
-                        && !chain.isCollecting()
+                final Transition transition = !chain.isCollecting()
                         ? r.mTransitionController.createTransition(TRANSIT_TO_BACK) : null;
                 if (transition != null) {
                     chain.attachTransition(transition);
@@ -1023,8 +1021,7 @@ class ActivityClientController extends IActivityClientController.Stub {
                 }
                 final ActionChain chain = mService.mChainTracker.startTransit("toTransluce");
                 // Create a transition to make sure the activity change is collected.
-                final Transition transition = r.mTransitionController.isShellTransitionsEnabled()
-                        && !chain.isCollecting()
+                final Transition transition = !chain.isCollecting()
                         ? r.mTransitionController.createTransition(TRANSIT_TO_FRONT) : null;
                 if (transition != null) {
                     chain.attachTransition(transition);
@@ -1418,30 +1415,6 @@ class ActivityClientController extends IActivityClientController.Stub {
                 ? new ObservedRemoteCallback(callback) : null;
 
         final TransitionController controller = r.mTransitionController;
-        if (!controller.isShellTransitionsEnabled()) {
-            final Task targetTask = getMultiwindowFullscreenTargetTask();
-            final @RequestResult int validationResult = validateMultiwindowFullscreenRequestLocked(
-                    targetTask, fullscreenRequest, r);
-            if (Flags.delegateRequestFullscreenHandlingToShell()) {
-                Slog.w(TAG, "Received fullscreen request but shell transitions are disabled");
-                // Shell transitions is disabled so the request will be rejected immediately
-                // regardless of the validation result. Report the validation failure result if it
-                // failed, or the fallback failure if it passed.
-                if (validationResult != RESULT_APPROVED) {
-                    reportMultiwindowFullscreenRequestValidatingResult(observedCallback,
-                            validationResult);
-                } else {
-                    reportMultiwindowFullscreenRequestFallbackResult(observedCallback);
-                }
-            } else {
-                // Execute and report result without a transition.
-                reportMultiwindowFullscreenRequestValidatingResult(callback, validationResult);
-                if (validationResult == RESULT_APPROVED) {
-                    executeMultiWindowFullscreenRequest(fullscreenRequest, targetTask);
-                }
-            }
-            return;
-        }
         // Initiate the transition.
         final Transition transition = new Transition(TRANSIT_CHANGE, 0 /* flags */, controller,
                 mService.mWindowManager.mSyncEngine);
@@ -1554,32 +1527,28 @@ class ActivityClientController extends IActivityClientController.Stub {
             final ActivityRecord r = ActivityRecord.forTokenLocked(token);
             if (r == null) return;
 
-            if (mService.getTransitionController().isShellTransitionsEnabled()) {
-                final Task task = r.getTask();
+            final Task task = r.getTask();
 
-                if (!mService.canEnterLockTaskMode(task) || !mService.isTopMostTask(task)) {
-                    Slog.w(TAG, "startLockTaskMode: Can't lock due to auth, task: " + task);
-                    throw new IllegalArgumentException(
-                            "startLockTaskMode: Can't lock due to auth, task: " + task);
-                }
-                ActionChain chain = mService.mChainTracker.startTransit("startLockTaskModeByToken");
-                Transition newTransition = chain.isCollecting() ? null
-                        : mService.getTransitionController().createAndStartCollecting(
-                                TRANSIT_START_LOCK_TASK_MODE);
-                if (newTransition != null) {
-                    mService.getTransitionController().requestStartTransition(newTransition,
-                            task,
-                            null /* remoteTransition */, null /* displayChange */);
-                }
-                chain.collect(task);
-                mService.startLockTaskMode(task, false /* isSystemCaller */);
-                if (newTransition != null) {
-                    newTransition.setReady(task, true);
-                }
-                mService.mChainTracker.end();
-            } else {
-                mService.startLockTaskMode(r.getTask(), false /* isSystemCaller */);
+            if (!mService.canEnterLockTaskMode(task) || !mService.isTopMostTask(task)) {
+                Slog.w(TAG, "startLockTaskMode: Can't lock due to auth, task: " + task);
+                throw new IllegalArgumentException(
+                        "startLockTaskMode: Can't lock due to auth, task: " + task);
             }
+            ActionChain chain = mService.mChainTracker.startTransit("startLockTaskModeByToken");
+            Transition newTransition = chain.isCollecting() ? null
+                    : mService.getTransitionController().createAndStartCollecting(
+                            TRANSIT_START_LOCK_TASK_MODE);
+            if (newTransition != null) {
+                mService.getTransitionController().requestStartTransition(newTransition,
+                        task,
+                        null /* remoteTransition */, null /* displayChange */);
+            }
+            chain.collect(task);
+            mService.startLockTaskMode(task, false /* isSystemCaller */);
+            if (newTransition != null) {
+                newTransition.setReady(task, true);
+            }
+            mService.mChainTracker.end();
         }
     }
 

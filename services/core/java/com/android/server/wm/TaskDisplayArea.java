@@ -668,8 +668,7 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
     }
 
     void assignRootTaskOrdering(SurfaceControl.Transaction t) {
-        if (!mTransitionController.mBuildingTransitionLayers
-                && mTransitionController.isShellTransitionsEnabled()) {
+        if (!mTransitionController.mBuildingTransitionLayers) {
             // All root tasks can be organized, so handle them centrally by shell transitions.
             return;
         }

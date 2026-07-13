@@ -357,10 +357,6 @@ class AppTaskImpl extends IAppTask.Stub {
             return RESULT_FAILED_IMMOVABLE_TASK;
         }
 
-        if (!mService.getTransitionController().isShellTransitionsEnabled()) {
-            return RESULT_FAILED_BAD_STATE;
-        }
-
         final WindowProcessController callerApp =
                 mService.getProcessController(origCallingPid, origCallingUid);
         final BackgroundActivityStartController balController =
