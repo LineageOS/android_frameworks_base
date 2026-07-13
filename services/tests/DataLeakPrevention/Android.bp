@@ -30,3 +30,10 @@ android_test {
     platform_apis: true,
     test_suites: ["device-tests"],
 }
+
+android_ravenwood_test {
+    name: "FrameworksDataLeakPreventionTestsRavenwood",
+    import: {
+        name: "FrameworksDataLeakPreventionTests",
+    },
+}

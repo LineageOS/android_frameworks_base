@@ -20,10 +20,12 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /** Represents an 'allow' verdict for a Data Leak Prevention (DLP) check. */
 @Hide
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class DataLeakPreventionVerdictAllow extends DataLeakPreventionVerdict {
 
     @Hide

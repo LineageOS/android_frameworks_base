@@ -22,23 +22,20 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Arrays;
 import java.util.Objects;
 
-/**
- * Defines destination criteria for DLP.
- */
+/** Defines destination criteria for DLP. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class DestinationMatcher implements Parcelable {
 
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({
-        TRUSTED_MANAGED_LEVEL_SELF,
-        TRUSTED_MANAGED_LEVEL_UNTRUSTED
-    })
+    @IntDef({TRUSTED_MANAGED_LEVEL_SELF, TRUSTED_MANAGED_LEVEL_UNTRUSTED})
     public @interface DestinationTrustedManagedLevel {}
 
     // Destination user is the same as the managed source user.
@@ -71,8 +68,7 @@ public final class DestinationMatcher implements Parcelable {
     }
 
     private void checkTrustedLevel(@DestinationTrustedManagedLevel int level) {
-        if (level != TRUSTED_MANAGED_LEVEL_SELF
-                && level != TRUSTED_MANAGED_LEVEL_UNTRUSTED) {
+        if (level != TRUSTED_MANAGED_LEVEL_SELF && level != TRUSTED_MANAGED_LEVEL_UNTRUSTED) {
             throw new IllegalArgumentException("Invalid trusted level: " + level);
         }
     }
