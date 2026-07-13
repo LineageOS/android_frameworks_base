@@ -254,7 +254,7 @@ public final class Looper {
         final Printer logging = me.mLogging;
         if (logging != null) {
             logging.println(">>>>> Dispatching to " + msg.target + " "
-                    + msg.callback + ": " + msg.what);
+                    + callbackToString(msg.callback) + ": " + msg.what);
         }
         // Make sure the observer won't change while processing a transaction.
         final Observer observer = sObserver;
@@ -339,7 +339,8 @@ public final class Looper {
         }
 
         if (logging != null) {
-            logging.println("<<<<< Finished to " + msg.target + " " + msg.callback);
+            logging.println(
+                    "<<<<< Finished to " + msg.target + " " + callbackToString(msg.callback));
         }
 
         // Make sure that during the course of dispatching the
@@ -350,7 +351,7 @@ public final class Looper {
                     + Long.toHexString(ident) + " to 0x"
                     + Long.toHexString(newIdent) + " while dispatching to "
                     + msg.target.getClass().getName() + " "
-                    + msg.callback + " what=" + msg.what);
+                    + callbackToString(msg.callback) + " what=" + msg.what);
         }
         if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
             com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(PerfettoCategories.MQ_CATEGORY)
@@ -473,7 +474,7 @@ public final class Looper {
         Slog.w(TAG, "Slow " + what + " took " + actualTime + "ms "
                 + Thread.currentThread().getName() + " app=" + name
                 + " main=" + isMain + " group=" + threadGroup
-                + " h=" + msg.target.getClass().getName() + " c=" + msg.callback
+                + " h=" + msg.target.getClass().getName() + " c=" + callbackToString(msg.callback)
                 + " m=" + msg.what);
         return true;
     }
@@ -682,6 +683,13 @@ public final class Looper {
     public String toString() {
         return "Looper (" + mThread.getName() + ", tid " + mThread.getId()
                 + ") {" + Integer.toHexString(System.identityHashCode(this)) + "}";
+    }
+
+    private static String callbackToString(Runnable r) {
+        if (r == null) {
+            return "null";
+        }
+        return r.getClass().getName() + "@" + Integer.toHexString(System.identityHashCode(r));
     }
 
     @Hide
