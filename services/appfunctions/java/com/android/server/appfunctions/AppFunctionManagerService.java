@@ -42,6 +42,7 @@ import java.util.Objects;
 /** Service that manages app functions. */
 public class AppFunctionManagerService extends SystemService {
     private final AppFunctionManagerServiceImpl mServiceImpl;
+    private final AppFunctionManagerInternal mLocalService;
 
     @Nullable private AppInteractionService mAppInteractionService = null;
 
@@ -53,6 +54,13 @@ public class AppFunctionManagerService extends SystemService {
         }
         AppFunctionAllowlistReader allowlistReader =
                 SystemAppFunctionAllowlistReader.getInstance(context);
+        AppFunctionMetadataReader metadataReader =
+                new AppFunctionMetadataReader(
+                        MultiUserDynamicAppFunctionRegistry.getInstance(),
+                        new AppFunctionsMetadataCache(context),
+                        new ServiceConfigImpl());
+        mLocalService =
+                new AppFunctionManagerInternalImpl(context, allowlistReader, metadataReader);
         mServiceImpl =
                 new AppFunctionManagerServiceImpl(
                         context,
@@ -62,10 +70,7 @@ public class AppFunctionManagerService extends SystemService {
                         new AppFunctionsLoggerWrapper(context),
                         MultiUserDynamicAppFunctionRegistry.getInstance(),
                         mAppInteractionService,
-                        new AppFunctionMetadataReader(
-                                MultiUserDynamicAppFunctionRegistry.getInstance(),
-                                new AppFunctionsMetadataCache(context),
-                                new ServiceConfigImpl()),
+                        metadataReader,
                         LocalServices.getService(ActivityTaskManagerInternal.class),
                         allowlistReader);
     }
@@ -74,6 +79,9 @@ public class AppFunctionManagerService extends SystemService {
     public void onStart() {
         if (AppFunctionManagerConfiguration.isSupported(getContext())) {
             publishBinderService(Context.APP_FUNCTION_SERVICE, mServiceImpl);
+            if (android.permission.flags.Flags.appInteractionAccessControlEnabled()) {
+                publishLocalService(AppFunctionManagerInternal.class, mLocalService);
+            }
         }
         if (Flags.enableAppInteractionApi()) {
             publishLocalService(

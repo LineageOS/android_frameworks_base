@@ -1,0 +1,162 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.appfunctions;
+
+import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
+import static com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader.WILDCARD_PACKAGE_NAME;
+
+import android.Manifest;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.annotation.WorkerThread;
+import android.app.appsearch.AppSearchManager;
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.UserHandle;
+import android.util.Slog;
+
+import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader;
+import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ExecutionException;
+
+/**
+ * Implementation of {@link AppFunctionManagerInternal}.
+ */
+// Suppress permission check warning since this is a local service running in system server process.
+@SuppressWarnings("AndroidFrameworkRequiresPermission")
+public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
+    private static final String TAG = AppFunctionManagerInternalImpl.class.getSimpleName();
+
+    private final Context mContext;
+    private final AppFunctionAllowlistReader mAllowlistReader;
+    private final AppFunctionMetadataReader mMetadataReader;
+
+    public AppFunctionManagerInternalImpl(
+            @NonNull Context context,
+            @Nullable AppFunctionAllowlistReader allowlistReader,
+            @NonNull AppFunctionMetadataReader metadataReader) {
+        mContext = Objects.requireNonNull(context);
+        mAllowlistReader = allowlistReader;
+        mMetadataReader = Objects.requireNonNull(metadataReader);
+    }
+
+    @Override
+    @NonNull
+    @WorkerThread
+    public List<String> getAgentPackageNames(int userId) {
+        Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+        PackageManager pm = userContext.getPackageManager();
+        List<PackageInfo> packages = pm.getPackagesHoldingPermissions(
+                new String[]{Manifest.permission.EXECUTE_APP_FUNCTIONS}, 0);
+        if (packages == null || packages.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<String> validHolders = new ArrayList<>();
+        for (PackageInfo packageInfo : packages) {
+            String packageName = packageInfo.packageName;
+            if (mAllowlistReader != null) {
+                try {
+                    boolean isAllowlisted = mAllowlistReader
+                            .isAllowlistedAgent(packageName, userId)
+                            .get();
+                    if (isAllowlisted) {
+                        validHolders.add(packageName);
+                    }
+                } catch (InterruptedException e) {
+                    Slog.w(TAG, "Interrupted while checking allowlist for package "
+                            + packageName, e);
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    Slog.w(TAG, "Failed to check allowlist for package " + packageName, e);
+                }
+            }
+        }
+        return validHolders;
+    }
+
+    @Override
+    @Nullable
+    @WorkerThread
+    public List<String> getTargetPackageNamesForAgent(
+            @NonNull String packageName, int userId) {
+        Objects.requireNonNull(packageName);
+        if (mAllowlistReader == null) {
+            return null;
+        }
+        Set<String> allowlistedTargets;
+        try {
+            allowlistedTargets = mAllowlistReader
+                    .getAllowlistedTargetPackages(packageName, userId)
+                    .get();
+        } catch (InterruptedException e) {
+            Slog.w(TAG, "Interrupted while getting allowlisted target packages for "
+                    + packageName, e);
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (ExecutionException e) {
+            Slog.w(TAG, "Failed to get allowlisted target packages for " + packageName, e);
+            return null;
+        }
+        if (allowlistedTargets == null) {
+            return null;
+        }
+        if (allowlistedTargets.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+        AppSearchManager appSearchManager = userContext.getSystemService(AppSearchManager.class);
+        if (appSearchManager == null) {
+            return new ArrayList<>();
+        }
+
+        Set<String> appsWithAppFunctions;
+        try (FutureGlobalSearchSession searchSession =
+                new FutureGlobalSearchSession(appSearchManager, THREAD_POOL_EXECUTOR)) {
+            appsWithAppFunctions =
+                     mMetadataReader.getTargetAppsWithAppFunctions(searchSession).get();
+        } catch (InterruptedException e) {
+            Slog.e(TAG, "Interrupted while querying AppSearch for apps with AppFunctions", e);
+            Thread.currentThread().interrupt();
+            return new ArrayList<>();
+        } catch (ExecutionException e) {
+            Slog.e(TAG, "Failed to query AppSearch for apps with AppFunctions", e);
+            return new ArrayList<>();
+        }
+
+        if (appsWithAppFunctions == null || appsWithAppFunctions.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<String> filteredTargetApps;
+        if (allowlistedTargets.contains(WILDCARD_PACKAGE_NAME)) {
+            filteredTargetApps = new ArrayList<>(appsWithAppFunctions);
+        } else {
+            filteredTargetApps = new ArrayList<>(allowlistedTargets);
+            filteredTargetApps.retainAll(appsWithAppFunctions);
+        }
+
+        return filteredTargetApps;
+    }
+}
