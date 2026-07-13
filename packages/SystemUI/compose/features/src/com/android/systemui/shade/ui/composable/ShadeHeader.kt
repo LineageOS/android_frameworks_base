@@ -356,6 +356,13 @@ fun ContentScope.ExpandedShadeHeader(
 
     val textColor = ShadeHeader.Colors.textColor
 
+    val agentIconSceneViewModel =
+        viewModel.agentIconSceneViewModelFactory
+            .takeIf { StatusBarAgentIcon.isEnabled }
+            ?.let { factory ->
+                rememberViewModel("expanded_header_agent_icon_scene_viewmodel") { factory.create() }
+            }
+
     Box(modifier = modifier.sysuiResTag(ShadeHeader.TestTags.Root)) {
         if (viewModel.isPrivacyChipVisible) {
             Box(
@@ -380,6 +387,21 @@ fun ContentScope.ExpandedShadeHeader(
                 Layout(
                     contents =
                         listOf(
+                            {
+                                if (
+                                    ShadeHeader.AgentIcon.isEnabled &&
+                                        agentIconSceneViewModel != null
+                                ) {
+                                    AgentIcon(
+                                        viewModel = viewModel,
+                                        agentIconSceneViewModel = agentIconSceneViewModel,
+                                        textColor = textColor,
+                                        modifier =
+                                            Modifier.element(ShadeHeader.Elements.AgentIcon)
+                                                .sysuiResTag("expanded_header_agent_icon"),
+                                    )
+                                }
+                            },
                             {
                                 Clock(
                                     viewModel = viewModel,
@@ -411,25 +433,45 @@ fun ContentScope.ExpandedShadeHeader(
                         ),
                     modifier = Modifier.fillMaxWidth(),
                 ) { measurables, constraints ->
-                    val clockMeasurable = measurables[0].first()
-                    val carrierGroupMeasurable = measurables.getOrNull(1)?.firstOrNull()
+                    val agentIconMeasurable = measurables[0].firstOrNull()
+                    val clockMeasurable = measurables[1].first()
+                    val carrierGroupMeasurable = measurables.getOrNull(2)?.firstOrNull()
+
+                    val agentIconPlaceable =
+                        agentIconMeasurable?.measure(constraints.copy(minWidth = 0))
+                    val agentIconWidth = agentIconPlaceable?.width ?: 0
+                    val spacing = if (agentIconWidth > 0) 3.dp.roundToPx() else 0
 
                     val clockPlaceable = clockMeasurable.measure(constraints.copy(minWidth = 0))
                     val clockActualWidth =
                         (clockPlaceable.width * CLOCK_SCALING_FACTOR).roundToInt()
 
+                    val totalStartWidth = agentIconWidth + spacing + clockActualWidth
+
                     val carrierGroupPlaceable =
                         carrierGroupMeasurable?.measure(
                             constraints.copy(
                                 minWidth = 0,
-                                maxWidth = maxOf(0, constraints.maxWidth - clockActualWidth),
+                                maxWidth = maxOf(0, constraints.maxWidth - totalStartWidth),
                             )
                         )
 
-                    val height = maxOf(clockPlaceable.height, carrierGroupPlaceable?.height ?: 0)
+                    val height =
+                        maxOf(
+                            agentIconPlaceable?.height ?: 0,
+                            clockPlaceable.height,
+                            carrierGroupPlaceable?.height ?: 0,
+                        )
 
                     layout(constraints.maxWidth, height) {
-                        clockPlaceable.placeRelative(0, (height - clockPlaceable.height) / 2)
+                        agentIconPlaceable?.placeRelative(
+                            0,
+                            (height - agentIconPlaceable.height) / 2,
+                        )
+                        clockPlaceable.placeRelative(
+                            agentIconWidth + spacing,
+                            (height - clockPlaceable.height) / 2,
+                        )
                         carrierGroupPlaceable?.let {
                             it.placeRelative(
                                 constraints.maxWidth - it.width,
@@ -452,14 +494,6 @@ fun ContentScope.ExpandedShadeHeader(
                             )
                         }
                     }
-                    val agentIconSceneViewModel =
-                        viewModel.agentIconSceneViewModelFactory
-                            .takeIf { StatusBarAgentIcon.isEnabled }
-                            ?.let { factory ->
-                                rememberViewModel("expanded_header_agent_icon_scene_viewmodel") {
-                                    factory.create()
-                                }
-                            }
                     if (ShadeHeader.AgentIcon.isEnabled && agentIconSceneViewModel != null) {
                         // We use defaultMinSize + wrapContentSize modifiers instead of
                         // minimumInteractiveComponentSize because of a known issue in which it
