@@ -14,31 +14,30 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     package="com.android.servicestests.apps.packageparserapp">
     <application>
         <memory-budget
-            androidprv:maxMb="200"
-            androidprv:state="perceptible"
-            androidprv:additionalBytesPerDisplayPixel="10"
-            androidprv:additionalMbPerDensity="4" />
+            android:maxMb="200"
+            android:state="perceptible"
+            android:additionalBytesPerDisplayPixel="10"
+            android:additionalMbPerDensity="4" />
         <memory-budget
-            androidprv:maxMb="100"
-            androidprv:state="perceptible"
-            androidprv:feature="automotive"
-            androidprv:additionalBytesPerDisplayPixel="8"
-            androidprv:additionalMbPerDensity="3" />
+            android:maxMb="100"
+            android:state="perceptible"
+            android:feature="automotive"
+            android:additionalBytesPerDisplayPixel="8"
+            android:additionalMbPerDensity="3" />
         <memory-budget
-            androidprv:maxMb="50"
-            androidprv:state="perceptible"
-            androidprv:feature="leanback"
-            androidprv:additionalBytesPerDisplayPixel="6"
-            androidprv:additionalMbPerDensity="2" />
+            android:maxMb="50"
+            android:state="perceptible"
+            android:feature="leanback"
+            android:additionalBytesPerDisplayPixel="6"
+            android:additionalMbPerDensity="2" />
         <memory-budget
-            androidprv:maxMb="25"
-            androidprv:state="perceptible"
-            androidprv:feature="watch"
-            androidprv:additionalBytesPerDisplayPixel="4"
-            androidprv:additionalMbPerDensity="1" />
+            android:maxMb="25"
+            android:state="perceptible"
+            android:feature="watch"
+            android:additionalBytesPerDisplayPixel="4"
+            android:additionalMbPerDensity="1" />
     </application>
 </manifest>

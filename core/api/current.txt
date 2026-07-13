@@ -507,6 +507,8 @@ package android {
     field @FlaggedApi("android.media.tv.flags.enable_ad_service_fw") public static final int adServiceTypes = 16844452; // 0x10106a4
     field public static final int addPrintersActivity = 16843750; // 0x10103e6
     field public static final int addStatesFromChildren = 16842992; // 0x10100f0
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int additionalBytesPerDisplayPixel;
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int additionalMbPerDensity;
     field public static final int adjustViewBounds = 16843038; // 0x101011e
     field public static final int advancedPrintOptionsActivity = 16843761; // 0x10103f1
     field public static final int alertDialogIcon = 16843605; // 0x1010355
@@ -878,6 +880,7 @@ package android {
     field public static final int fastScrollTextColor = 16843609; // 0x1010359
     field public static final int fastScrollThumbDrawable = 16843574; // 0x1010336
     field public static final int fastScrollTrackDrawable = 16843577; // 0x1010339
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int feature;
     field public static final int fillAfter = 16843197; // 0x10101bd
     field public static final int fillAlpha = 16843980; // 0x10104cc
     field public static final int fillBefore = 16843196; // 0x10101bc
@@ -1236,6 +1239,7 @@ package android {
     field public static final int maxLevel = 16843186; // 0x10101b2
     field public static final int maxLines = 16843091; // 0x1010153
     field public static final int maxLongVersionCode = 16844163; // 0x1010583
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int maxMb;
     field public static final int maxRecents = 16843846; // 0x1010446
     field public static final int maxResizeHeight = 16844339; // 0x1010633
     field public static final int maxResizeWidth = 16844338; // 0x1010632
@@ -1627,6 +1631,7 @@ package android {
     field public static final int startX = 16844048; // 0x1010510
     field public static final int startY = 16844049; // 0x1010511
     field @Deprecated public static final int startYear = 16843132; // 0x101017c
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int state;
     field public static final int stateListAnimator = 16843848; // 0x1010448
     field public static final int stateNotNeeded = 16842774; // 0x1010016
     field public static final int state_above_anchor = 16842922; // 0x10100aa
