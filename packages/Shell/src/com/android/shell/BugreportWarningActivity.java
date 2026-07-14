@@ -49,7 +49,7 @@ public class BugreportWarningActivity extends AlertActivity
         getWindow().addSystemFlags(
                 WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
 
-        mSendIntent = getIntent().getParcelableExtra(Intent.EXTRA_INTENT);
+        mSendIntent = getIntent().getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
 
         if (mSendIntent != null) {
             // We need to touch the extras to unpack them so they get migrated to
