@@ -16978,11 +16978,13 @@ public class AudioService extends IAudioService.Stub
 
 
     /**
-     * @see AudioManager#shouldNotificationSoundPlay(AudioAttributes)
+     * @see AudioManager#shouldSonificationPlay(AudioAttributes)
      */
-    @android.annotation.EnforcePermission(QUERY_AUDIO_STATE)
-    public boolean shouldNotificationSoundPlay(@NonNull final AudioAttributes aa) {
-        super.shouldNotificationSoundPlay_enforcePermission();
+    @android.annotation.EnforcePermission(anyOf = {
+            MODIFY_PHONE_STATE, MODIFY_AUDIO_SETTINGS_PRIVILEGED, QUERY_AUDIO_STATE
+    })
+    public boolean shouldSonificationPlay(@NonNull final AudioAttributes aa) {
+        super.shouldSonificationPlay_enforcePermission();
         Objects.requireNonNull(aa);
 
         // don't play notifications if the stream volume associated with the
@@ -17002,13 +17004,13 @@ public class AudioService extends IAudioService.Stub
                 && (stream == AudioSystem.STREAM_RING)) {
             final boolean hasAlwaysRingDevice = mDeviceBroker.hasAlwaysRingDevice();
             if (hasAlwaysRingDevice) {
-                Slog.i(TAG, "shouldNotificationSoundPlay found always ring device");
+                Slog.i(TAG, "shouldSonificationPlay found always ring device");
             }
             maybeMutingFromVolume = !hasAlwaysRingDevice;
         }
 
         if (maybeMutingFromVolume) {
-            Slog.i(TAG, "shouldNotificationSoundPlay false: muted stream:" + stream
+            Slog.i(TAG, "shouldSonificationPlay false: muted stream:" + stream
                         + " attr:" + aa);
             return false;
         }
@@ -17022,7 +17024,7 @@ public class AudioService extends IAudioService.Stub
         // is the owner of GAIN_TRANSIENT_EXCLUSIVE focus also recording?
         final boolean mutingFromFocusAndRecording = mRecordMonitor.isRecordingActiveForUid(uid);
         if (mutingFromFocusAndRecording) {
-            Slog.i(TAG, "shouldNotificationSoundPlay false: exclusive focus owner recording "
+            Slog.i(TAG, "shouldSonificationPlay false: exclusive focus owner recording "
                         + " uid:" + uid + " attr:" + aa);
             return false;
         }
