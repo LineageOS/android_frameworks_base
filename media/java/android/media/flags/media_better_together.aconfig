@@ -209,6 +209,16 @@ flag {
 }
 
 flag {
+    name: "enable_android_package_name_for_system_provider"
+    namespace: "media_better_together"
+    description: "Use the 'android' package name to secure the component names of the default system media route providers against spoofing."
+    bug: "514740025"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_share_cast_in_media_chooser_dialog"
     namespace: "media_better_together"
     description: "Feature flag for Share Cast in Media Chooser Dialog"
