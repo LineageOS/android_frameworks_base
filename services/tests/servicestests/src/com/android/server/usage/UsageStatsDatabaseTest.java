@@ -790,4 +790,77 @@ public class UsageStatsDatabaseTest {
 
         assertThat(retainedFileNames).containsExactlyElementsIn(expectedFileNames);
     }
+
+    @Test
+    public void testReplaceUsageStats_rollbackOnError() throws Exception {
+        final long oldStats1Time = 1000L;
+        final long oldStats2Time = 2000L;
+
+        // Subclass to inject failure during committing phase rename
+        UsageStatsDatabase db = new UsageStatsDatabase(mTestDir) {
+            private int mRenameTimes = 0;
+
+            @Override
+            void moveFile(File from, File to) throws IOException {
+                // If it is the rename/commit phase (from tmp to final name)
+                if (from.getName().endsWith(".tmp") && !to.getName().endsWith(".tmp")) {
+                    mRenameTimes++;
+                    if (mRenameTimes > 1) { // Fail on the second rename
+                        throw new IOException("Simulated rename failure");
+                    }
+                }
+                super.moveFile(from, to);
+            }
+        };
+
+        db.readMappingsLocked();
+        db.init(mEndTime);
+
+        // Populate initial database state (old stats)
+        IntervalStats oldStats1 = new IntervalStats();
+        oldStats1.beginTime = oldStats1Time;
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, oldStats1);
+
+        IntervalStats oldStats2 = new IntervalStats();
+        oldStats2.beginTime = oldStats2Time;
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, oldStats2);
+        db.writeMappingsLocked();
+
+        // Prepare new stats to write
+        IntervalStats newStats1 = new IntervalStats();
+        newStats1.beginTime = 3000L;
+
+        IntervalStats newStats2 = new IntervalStats();
+        newStats2.beginTime = 4000L;
+
+        List<IntervalStats> newStats = Arrays.asList(newStats1, newStats2);
+        List<Long> oldFilesBeginTimes = Arrays.asList(oldStats1Time, oldStats2Time);
+
+        // Execute replaceUsageStats and expect it to fail and catch the IOException
+        try {
+            db.replaceUsageStats(UsageStatsManager.INTERVAL_DAILY, newStats, oldFilesBeginTimes);
+            assertWithMessage("replaceUsageStats should have thrown IOException").fail();
+        } catch (IOException expected) {
+            // Success
+        }
+
+        // Verify the old files were NOT deleted (rollback preserved them)
+        File dailyDir = new File(mTestDir, "daily");
+        File oldFile1 = new File(dailyDir, Long.toString(oldStats1Time));
+        File oldFile2 = new File(dailyDir, Long.toString(oldStats2Time));
+        assertThat(oldFile1.exists()).isTrue();
+        assertThat(oldFile2.exists()).isTrue();
+
+        // Verify no new files were committed (3000 and 4000 should not exist)
+        File newFile1 = new File(dailyDir, "3000");
+        File newFile2 = new File(dailyDir, "4000");
+        assertThat(newFile1.exists()).isFalse();
+        assertThat(newFile2.exists()).isFalse();
+
+        // Verify no leftover .tmp files exist in dailyDir
+        File newFile1Tmp = new File(dailyDir, "3000.tmp");
+        File newFile2Tmp = new File(dailyDir, "4000.tmp");
+        assertThat(newFile1Tmp.exists()).isFalse();
+        assertThat(newFile2Tmp.exists()).isFalse();
+    }
 }

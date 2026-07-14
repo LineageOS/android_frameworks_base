@@ -23,6 +23,7 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.os.Build;
+import android.os.FileUtils;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.util.ArrayMap;
@@ -117,6 +118,7 @@ public class UsageStatsDatabase {
     private static final String TAG = "UsageStatsDatabase";
     private static final boolean DEBUG = UsageStatsService.DEBUG;
     private static final String BAK_SUFFIX = ".bak";
+    private static final String TMP_SUFFIX = ".tmp";
     private static final String CHECKED_IN_SUFFIX = UsageStatsXml.CHECKED_IN_SUFFIX;
     private static final String RETENTION_LEN_KEY = "ro.usagestats.chooser.retention";
     private static final int SELECTION_LOG_RETENTION_LEN =
@@ -305,7 +307,7 @@ public class UsageStatsDatabase {
         final FilenameFilter backupFileFilter = new FilenameFilter() {
             @Override
             public boolean accept(File dir, String name) {
-                return !name.endsWith(BAK_SUFFIX);
+                return !name.endsWith(BAK_SUFFIX) && !name.endsWith(TMP_SUFFIX);
             }
         };
         // Index the available usage stat files on disk.
@@ -711,7 +713,7 @@ public class UsageStatsDatabase {
         return dataPruned;
     }
 
-    public void onTimeChanged(long timeDiffMillis) {
+    public void onTimeChanged(long timeDiffMillis, boolean isSupervised) {
         synchronized (mLock) {
             StringBuilder logBuilder = new StringBuilder();
             logBuilder.append("Time changed by ");
@@ -721,7 +723,13 @@ public class UsageStatsDatabase {
             int filesDeleted = 0;
             int filesMoved = 0;
 
-            for (LongSparseArray<AtomicFile> files : mSortedStatFiles) {
+            for (int intervalType = 0; intervalType < mSortedStatFiles.length; intervalType++) {
+                if (intervalType == UsageStatsManager.INTERVAL_DAILY
+                        && isSupervised) {
+                    continue; // Skip Daily bins to preserve their midnight-aligned filenames.
+                }
+
+                LongSparseArray<AtomicFile> files = mSortedStatFiles[intervalType];
                 final int fileCount = files.size();
                 for (int i = 0; i < fileCount; i++) {
                     final AtomicFile file = files.valueAt(i);
@@ -779,6 +787,40 @@ public class UsageStatsDatabase {
                 return stats;
             } catch (Exception e) {
                 Slog.e(TAG, "Failed to read usage stats file", e);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Get the latest stats that exist for this interval type strictly before the given time.
+     *
+     * @param intervalType The type of interval. See {@link UsageStatsManager}.
+     * @param beforeTime The time in milliseconds since epoch. The returned stats will have a
+     *                   begin time strictly before this value.
+     */
+    public IntervalStats getLatestUsageStatsBefore(int intervalType, long beforeTime) {
+        synchronized (mLock) {
+            if (intervalType < 0 || intervalType >= mIntervalDirs.length) {
+                throw new IllegalArgumentException("Bad interval type " + intervalType);
+            }
+
+            final LongSparseArray<AtomicFile> files = mSortedStatFiles[intervalType];
+            final int fileCount = files.size();
+            if (fileCount == 0) {
+                return null;
+            }
+
+            int index = files.lastIndexOnOrBefore(beforeTime - 1);
+            if (index >= 0) {
+                try {
+                    final AtomicFile f = files.valueAt(index);
+                    IntervalStats stats = new IntervalStats();
+                    readLocked(f, stats, false);
+                    return stats;
+                } catch (Exception e) {
+                    Slog.e(TAG, "Failed to read usage stats file", e);
+                }
             }
         }
         return null;
@@ -1308,6 +1350,143 @@ public class UsageStatsDatabase {
             writeLocked(f, stats);
             stats.lastTimeSaved = f.getLastModifiedTime();
         }
+    }
+
+    /**
+     * Atomically replaces a set of obsolete UsageStats files with a new list of aligned UsageStats.
+     * This relies on a staging directory within the interval type directory.
+     *
+     * @param intervalType The interval type of the usage stats to replace.
+     *     See {@link UsageStatsManager}.
+     * @param newStats A list of new {@link IntervalStats} to write to disk.
+     * @param oldFilesBeginTimes A list of begin times of the old files to be replaced.
+     */
+    public void replaceUsageStats(int intervalType, List<IntervalStats> newStats,
+            List<Long> oldFilesBeginTimes) throws IOException {
+        if (newStats == null || newStats.isEmpty()) {
+            return;
+        }
+
+        synchronized (mLock) {
+            if (intervalType < 0 || intervalType >= mIntervalDirs.length) {
+                throw new IllegalArgumentException("Bad interval type " + intervalType);
+            }
+
+            final File intervalDir = mIntervalDirs[intervalType];
+            final File stagingDir = new File(intervalDir, "staging");
+
+            // Clear/recreate staging directory
+            deleteStagingDir(stagingDir);
+            stagingDir.mkdirs();
+            if (!stagingDir.exists()) {
+                throw new IOException("Failed to create staging directory: "
+                        + stagingDir.getAbsolutePath());
+            }
+
+            final List<File> tmpFiles = new ArrayList<>();
+            final List<File> successfullyRenamedFiles = new ArrayList<>();
+            try {
+                // Write all new stats into staging directory
+                final List<File> stagedFiles = new ArrayList<>();
+                for (IntervalStats stats : newStats) {
+                    final File stagedFile = new File(stagingDir, Long.toString(stats.beginTime));
+                    final AtomicFile af = new AtomicFile(stagedFile);
+                    writeLocked(af, stats);
+                    stagedFiles.add(stagedFile);
+                }
+
+                // Move staged files into main interval directory with a .tmp extension
+                // This prevents partial writes directly affecting the interval directory if ENOSPC
+                // occurs.
+                for (File stagedFile : stagedFiles) {
+                    final File tmpFile = new File(intervalDir, stagedFile.getName() + TMP_SUFFIX);
+                    try {
+                        moveFile(stagedFile, tmpFile);
+                        tmpFiles.add(tmpFile);
+                    } catch (IOException e) {
+                        Slog.e(
+                                TAG,
+                                "Failed to move staged file: " + stagedFile.getAbsolutePath(),
+                                e);
+                        throw e; // abort transaction
+                    }
+                }
+
+                // Commit phase: Rename tmp files to final names.
+                // We do this BEFORE deleting old files. If any of these renames fail (e.g. system
+                // exception), we must throw immediately, leaving the original files intact.
+                final LongSparseArray<AtomicFile> filesMap = mSortedStatFiles[intervalType];
+                for (File tmpFile : tmpFiles) {
+                    final String name = tmpFile.getName();
+                    if (!name.endsWith(TMP_SUFFIX)) {
+                        throw new IOException(
+                                "Temporary file does not end with " + TMP_SUFFIX + ": " + name);
+                    }
+                    final String finalName = name.substring(0, name.length() - TMP_SUFFIX.length());
+                    final File targetFile = new File(intervalDir, finalName);
+                    try {
+                        moveFile(tmpFile, targetFile);
+                        successfullyRenamedFiles.add(targetFile);
+                    } catch (IOException e) {
+                        Slog.e(TAG, "Failed to rename tmp file: " + tmpFile.getAbsolutePath(), e);
+                        // A rename failed. We shouldn't proceed deleting the old data.
+                        // Throw up and abort the rest of the transaction.
+                        throw e;
+                    }
+                }
+
+                // If we get here, ALL new files have successfully landed in their final locations.
+                // We can now safely delete the old files from the disk and the memory map.
+                if (oldFilesBeginTimes != null) {
+                    for (long oldBeginTime : oldFilesBeginTimes) {
+                        final int idx = filesMap.indexOfKey(oldBeginTime);
+                        if (idx >= 0) {
+                            filesMap.valueAt(idx).delete();
+                            filesMap.removeAt(idx);
+                        }
+                    }
+                }
+
+                // Inject the new properly renamed files into the memory map index
+                for (File renamedFile : successfullyRenamedFiles) {
+                    final AtomicFile af = new AtomicFile(renamedFile);
+                    filesMap.put(parseBeginTime(af), af);
+                }
+            } catch (IOException | RuntimeException e) {
+                // Best-effort rollback: rename successfully renamed files back to tmp
+                for (File targetFile : successfullyRenamedFiles) {
+                    final File tmpFile = new File(intervalDir, targetFile.getName() + TMP_SUFFIX);
+                    try {
+                        moveFile(targetFile, tmpFile);
+                    } catch (IOException rollbackEx) {
+                        Slog.e(TAG, "Failed rollback renaming of "
+                                + targetFile.getAbsolutePath() + " back to temp", rollbackEx);
+                    }
+                }
+
+                // If the transaction fails, re-sync index to match current disk state.
+                indexFilesLocked();
+                throw e;
+            } finally {
+                // Clean up staging directory
+                deleteStagingDir(stagingDir);
+                // Clean up any remaining .tmp files in intervalDir
+                for (File tmpFile : tmpFiles) {
+                    if (tmpFile.exists()) {
+                        tmpFile.delete();
+                    }
+                }
+            }
+        }
+    }
+
+    private void deleteStagingDir(File stagingDir) {
+        FileUtils.deleteContentsAndDir(stagingDir);
+    }
+
+    @VisibleForTesting
+    void moveFile(File from, File to) throws IOException {
+        Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
 
     /* Backup/Restore Code */
