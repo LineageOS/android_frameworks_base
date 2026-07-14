@@ -17,9 +17,9 @@
 package com.android.systemui.screencapture.record.control.shared.model
 
 import android.content.ComponentName
-import android.net.Uri
 import android.os.Parcel
 import android.os.UserHandle
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -66,7 +66,7 @@ class RecordingUiParametersTest : SysuiTestCase() {
                 ),
                 /*defaultRecordingTarget= */ RecordingTarget.SINGLE_APP,
                 /*caller= */ testCaller,
-                /* outputUri= */ Uri.parse("content://media/external/video/media/123"),
+                /* outputUri= */ "content://media/external/video/media/123".toUri(),
             )
         val parcel = Parcel.obtain()
         val parceled =
@@ -93,7 +93,7 @@ class RecordingUiParametersTest : SysuiTestCase() {
             /* recordingTargets= */ setOf(RecordingTarget.ENTIRE_SCREEN),
             /* defaultRecordingTarget= */ RecordingTarget.SINGLE_APP,
             /* caller = */ testCaller,
-            /* outputUri= */ Uri.parse("content://media/external/video/media/123"),
+            /* outputUri= */ "content://media/external/video/media/123".toUri(),
         )
     }
 
@@ -110,7 +110,7 @@ class RecordingUiParametersTest : SysuiTestCase() {
             /* recordingTargets= */ setOf(),
             /* defaultRecordingTarget= */ RecordingTarget.SINGLE_APP,
             /* caller = */ testCaller,
-            /* outputUri= */ Uri.parse("content://media/external/video/media/123"),
+            /* outputUri= */ "content://media/external/video/media/123".toUri(),
         )
     }
 }

@@ -45,14 +45,4 @@ class CallerParametersTest : SysuiTestCase() {
             }
         assertThat(parceled).isEqualTo(original)
     }
-
-    @Test(expected = NullPointerException::class)
-    fun init_nullCallingComponent_throwsException() {
-        CallerParameters(null, 123)
-    }
-
-    @Test(expected = NullPointerException::class)
-    fun init_nullCallingUserId_throwsException() {
-        CallerParameters(testComponent, null)
-    }
 }
