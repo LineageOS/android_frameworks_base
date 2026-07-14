@@ -356,6 +356,11 @@ public class ModeRequestManagerTest {
         // Should return cachedInfo when request is in progress
         mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_DEVICE_INFO);
         assertThat(mManager.getDisplayInfo(displayId, realInfo)).isEqualTo(cachedInfo);
+
+        // Should fall back to realInfo if cachedInfo is null during request in progress
+        int displayIdUncached = 99;
+        mManager.updateStatus(displayIdUncached, RequestStatus.WAITING_FOR_DEVICE_INFO);
+        assertThat(mManager.getDisplayInfo(displayIdUncached, realInfo)).isEqualTo(realInfo);
     }
 
     @Test
