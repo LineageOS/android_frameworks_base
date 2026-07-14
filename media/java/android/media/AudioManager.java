@@ -25,7 +25,6 @@ import static android.media.audio.Flags.FLAG_ASSISTANT_VOLUME_CONTROL;
 import static android.media.audio.Flags.FLAG_AUDIO_FOCUS_DESKTOP;
 import static android.media.audio.Flags.FLAG_DEPRECATE_STREAM_BT_SCO;
 import static android.media.audio.Flags.FLAG_BT_AUDIO_DISCONNECT_API;
-import static android.media.audio.Flags.FLAG_FOCUS_EXCLUSIVE_WITH_RECORDING;
 import static android.media.audio.Flags.FLAG_FOCUS_FREEZE_TEST_API;
 import static android.media.audio.Flags.FLAG_AMSCO_AVAILABLE_API;
 import static android.media.audio.Flags.FLAG_BT_DEVICE_CATEGORY_API;
@@ -7958,50 +7957,74 @@ public class AudioManager {
      * Describes an audio device that has not been categorized with a specific
      * audio type.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_UNKNOWN = 0;
 
     /**
      * Describes an audio device which is categorized as something different.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_OTHER = 1;
 
     /**
      * Describes an audio device which was categorized as speakers.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_SPEAKER = 2;
 
     /**
      * Describes an audio device which was categorized as headphones.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_HEADPHONES = 3;
 
     /**
      * Describes an audio device which was categorized as car-kit.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_CARKIT = 4;
 
     /**
      * Describes an audio device which was categorized as watch.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_WATCH = 5;
 
     /**
      * Describes an audio device which was categorized as hearing aid.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_HEARING_AID = 6;
 
     /**
      * Describes an audio device which was categorized as receiver.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_RECEIVER = 7;
+
+    /**
+     * Describes an audio device which was categorized as glasses.
+     */
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    public static final int AUDIO_DEVICE_CATEGORY_GLASSES = 8;
 
     @Hide
     @IntDef(flag = false, prefix = "AUDIO_DEVICE_CATEGORY", value = {
@@ -8012,7 +8035,8 @@ public class AudioManager {
             AUDIO_DEVICE_CATEGORY_CARKIT,
             AUDIO_DEVICE_CATEGORY_WATCH,
             AUDIO_DEVICE_CATEGORY_HEARING_AID,
-            AUDIO_DEVICE_CATEGORY_RECEIVER }
+            AUDIO_DEVICE_CATEGORY_RECEIVER,
+            AUDIO_DEVICE_CATEGORY_GLASSES }
     )
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioDeviceCategory {}
@@ -8029,6 +8053,7 @@ public class AudioManager {
             case AUDIO_DEVICE_CATEGORY_WATCH: return "AUDIO_DEVICE_CATEGORY_WATCH";
             case AUDIO_DEVICE_CATEGORY_HEARING_AID: return "AUDIO_DEVICE_CATEGORY_HEARING_AID";
             case AUDIO_DEVICE_CATEGORY_RECEIVER: return "AUDIO_DEVICE_CATEGORY_RECEIVER";
+            case AUDIO_DEVICE_CATEGORY_GLASSES: return "AUDIO_DEVICE_CATEGORY_GLASSES";
             default:
                 return new StringBuilder("unknown AudioDeviceCategory ").append(
                         audioDeviceCategory).toString();
@@ -8046,8 +8071,27 @@ public class AudioManager {
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean setBluetoothAudioDeviceCategory(@NonNull String address,
             @AudioDeviceCategory int btAudioDeviceCategory) {
+        return setBluetoothAudioDeviceCategory(address, btAudioDeviceCategory, false);
+    }
+
+    /**
+     * Sets the audio device category of a Bluetooth device given its MAC address.
+     *
+     * @param address the MAC address of the Bluetooth device
+     * @param btAudioDeviceCategory the category to set for the device
+     * @param isFixed whether the audio device category is fixed, determined by a high-confidence
+     *               source, and must not be modified by the user
+     * @return {@code true} if the device type was set successfully, {@code false} otherwise
+     */
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    public boolean setBluetoothAudioDeviceCategory(@NonNull String address,
+            @AudioDeviceCategory int btAudioDeviceCategory, boolean isFixed) {
         try {
-            return getService().setBluetoothAudioDeviceCategory(address, btAudioDeviceCategory);
+            return getService().setBluetoothAudioDeviceCategory(address, btAudioDeviceCategory,
+                    isFixed);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

@@ -169,6 +169,12 @@ public class AudioDeviceInventory {
      */
     void addAudioDeviceInInventoryIfNeeded(int deviceType, String address, String peerAddress,
             @AudioDeviceCategory int category, boolean userDefined) {
+        addAudioDeviceInInventoryIfNeeded(deviceType, address, peerAddress, category, userDefined,
+                /*isFixed=*/false);
+    }
+
+    void addAudioDeviceInInventoryIfNeeded(int deviceType, String address, String peerAddress,
+            @AudioDeviceCategory int category, boolean userDefined, boolean isFixed) {
         if (!isBluetoothOutDevice(deviceType)) {
             return;
         }
@@ -189,6 +195,9 @@ public class AudioDeviceInventory {
                     mDeviceBroker.postUpdatedAdiDeviceState(ads, false /*initSA*/);
                     mDeviceBroker.postPersistAudioDeviceSettings();
                 }
+                if (isFixed) {
+                    ads.setAudioDeviceCategoryFixed(true);
+                }
                 mDeviceBroker.postSynchronizeAdiDevicesInInventory(ads);
                 return;
             }
@@ -196,6 +205,9 @@ public class AudioDeviceInventory {
             ads = new AdiDeviceState(AudioDeviceInfo.convertInternalDeviceToDeviceType(deviceType),
                     deviceType, address);
             ads.setAudioDeviceCategory(category);
+            if (isFixed) {
+                ads.setAudioDeviceCategoryFixed(true);
+            }
 
             mDeviceInventory.put(ads.getDeviceId(), ads);
             checkDeviceInventorySize_l();
@@ -245,11 +257,11 @@ public class AudioDeviceInventory {
     }
 
     void addAudioDeviceWithCategoryInInventoryIfNeeded(@NonNull String address,
-            @AudioDeviceCategory int btAudioDeviceCategory) {
+            @AudioDeviceCategory int btAudioDeviceCategory, boolean isFixed) {
         addAudioDeviceInInventoryIfNeeded(DEVICE_OUT_BLE_HEADSET,
-                address, "", btAudioDeviceCategory, /*userDefined=*/true);
+                address, "", btAudioDeviceCategory, /*userDefined=*/true, isFixed);
         addAudioDeviceInInventoryIfNeeded(DEVICE_OUT_BLUETOOTH_A2DP,
-                address, "", btAudioDeviceCategory, /*userDefined=*/true);
+                address, "", btAudioDeviceCategory, /*userDefined=*/true, isFixed);
 
     }
     @AudioDeviceCategory
