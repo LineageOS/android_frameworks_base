@@ -9330,29 +9330,6 @@ package android.app.admin {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
     method @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> EASTER_EGGS;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_factory_reset") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> FACTORY_RESET;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_factory_reset") public static final int FACTORY_RESET_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_factory_reset") public static final int FACTORY_RESET_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> LOCKSCREEN_MESSAGE;
-    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER;
-    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SCREEN_CAPTURE;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USER_CONFIGURED_VPN;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3; // 0x3
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1; // 0x1
   }
 
   public abstract class PolicyUpdateReceiver extends android.content.BroadcastReceiver {
@@ -9736,21 +9713,9 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CELLULAR_DATA_USAGE;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_DISABLED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_RESET;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_DATA_SIGNALING;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
   @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final class DeviceConnectivityManagement.MobileNetworks {
