@@ -418,6 +418,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
             // Will update settings and input devices.
             updateServiceState();
+
+            // Log adoption rate boot metric
+            mFrameworkStatsLogger.logPrimaryVibratorRoutingBoot(
+                    mVibrationSettings.getPrimaryVibratorId() >= 0);
         } finally {
             synchronized (mLock) {
                 mServiceReady = true;
