@@ -5876,7 +5876,9 @@
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- Allows an application to set the maximum number of (not needed)
-         application processes that can be running.
+         application processes that can be running.  Allows an application
+         to configure the memory limits and budgets of processes other than
+         itself.
          <p>Not for use by third-party applications. -->
     <permission android:name="android.permission.SET_PROCESS_LIMIT"
         android:protectionLevel="signature|privileged|development" />

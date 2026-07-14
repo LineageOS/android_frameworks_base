@@ -69,6 +69,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -1941,6 +1942,24 @@ class MemoryLimiter implements AutoCloseable {
     static native @Nullable long[] testParseCgroup(String file, String data);
 
     /**
+     * This is a test interface for MemoryLimiter-adjacent clients that must write to cgroup
+     * files.  The sole purpose is to use the libprocessgroup APIs that generate cgroup paths.
+     * The order of parameters is the same as in CgroupGetAttributePathForProcess(), which see for
+     * documentation.  The function returns true on success.
+     *
+     * The function writes "value" to the path computed by CgroupGetAttributePathForProcess (pid
+     * not equal to zero) or CgroupGetAttributePathForUser (pid equal to zero).  "file" is the
+     * attr_name consumed by these functions.
+     *
+     * @param attr The attr_name of the file to be written.
+     * @param uid The UID of the cgroup file to write.  This is the application UID.
+     * @param pid The PID of the cgroup file to write.  A zero means write at the group level.
+     * @param value The value to write to the cgroup file.  May not be null.
+     * @return True if the write succeeds.
+     */
+    private static native boolean writeCgroupFile(String attr, int uid, int pid, String value);
+
+    /**
      * A utility function to parse a string like "100MB", "512", or "3GB" into a long
      * representing bytes.  No unit means bytes. MB = 1024*1024, GB = 1024*1024*1024.
      *
@@ -1976,18 +1995,27 @@ class MemoryLimiter implements AutoCloseable {
         return value * multiplier;
     }
 
+    // Enforce that the caller has the SET_PROCESS_LIMIT permission, or that this process is not a
+    // system process.  The service may be null if the current process is not system_server.
+    private void enforcePermission(ActivityManagerService service, @NonNull String what) {
+        if (Process.myUid() == Process.SYSTEM_UID) {
+            service.enforceCallingPermission(android.Manifest.permission.SET_PROCESS_LIMIT, what);
+        }
+    }
+
     /**
      * Process the 'am memory-limiter' command.  The argument is the ShellCommand that launched
      * this method.  Methods that are not functional on a disabled limiter emit a message but
      * do not fail.
      */
-    int shellCommand(ShellCommand shell) {
+    int shellCommand(ActivityManagerService service, ShellCommand shell) {
         final PrintWriter pw = shell.getOutPrintWriter();
         final PrintWriter epw = shell.getErrPrintWriter();
         try {
             String cmd = shell.getNextArgRequired();
             switch (cmd) {
                 case "ignore" -> {
+                    enforcePermission(service, "memory-limiter ignore");
                     if (!mController.isEnabled()) {
                         pw.println("memory-limiter is disabled");
                         return 0;
@@ -2014,6 +2042,8 @@ class MemoryLimiter implements AutoCloseable {
                 }
 
                 case "manual" -> {
+                    enforcePermission(service, "memory-limiter manual");
+
                     if (!mController.isEnabled()) {
                         pw.println("memory-limiter is disabled");
                         return 0;
@@ -2091,6 +2121,48 @@ class MemoryLimiter implements AutoCloseable {
                         epw.println("Error: invalid arguments: " + e.getMessage());
                         return -1;
                     }
+                }
+
+                // This is an internal API meant only to support MemoryLimiter-adjacent CTS tests.
+                // It is not guaranteed to be stable across releases.  Because this is an internal
+                // command, there is limited help for error handling.  Also, this command is not
+                // described in the shell help.
+                case "write-cgroup-file" -> {
+                    enforcePermission(service, "memory-limiter write-cgroup-file");
+
+                    String attr = shell.getNextArgRequired();
+                    if (attr.isEmpty()) {
+                        epw.println("Error: empty attr");
+                        return -1;
+                    }
+                    // The list of legal attr_names.  This is an interactive shell command; so a
+                    // simple array is sufficiently performant.
+                    String[] permitted = { "MemHigh" };
+                    if (!Arrays.asList(permitted).contains(attr)) {
+                        epw.println("Error: invalid attr");
+                        return -1;
+                    }
+
+                    int uid = Integer.parseInt(shell.getNextArgRequired());
+                    if (uid < 0) {
+                        epw.println("Error: invalid uid");
+                        return -1;
+                    }
+                    int pid = Integer.parseInt(shell.getNextArgRequired());
+                    if (pid < 0) {
+                        epw.println("Error: invalid pid");
+                        return -1;
+                    }
+                    String value = shell.getNextArgRequired();
+                    if (value.isEmpty()) {
+                        epw.println("Error: empty value");
+                        return -1;
+                    }
+                    if (!writeCgroupFile(attr, uid, pid, value)) {
+                        epw.println("Error: write failed");
+                        return -1;
+                    }
+                    return 0;
                 }
 
                 case "status" -> {
