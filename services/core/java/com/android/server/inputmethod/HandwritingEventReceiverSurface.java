@@ -70,8 +70,7 @@ final class HandwritingEventReceiverSurface {
                         | InputConfig.INTERCEPTS_STYLUS;
 
         Rect bounds = null;
-        if (Flags.adaptiveHandwritingBounds()
-                && !Flags.inheritImeHandwritingSurfaceBoundsFromParentSurface()) {
+        if (!Flags.inheritImeHandwritingSurfaceBoundsFromParentSurface()) {
             mWindowHandle.setTouchableRegionCrop(mInputSurface);
             // Default touchable area to getMaximumWindowMetrics()
             WindowMetrics windowMetrics =  context.getSystemService(WindowManager.class)
@@ -89,12 +88,8 @@ final class HandwritingEventReceiverSurface {
         t.setInputWindowInfo(mInputSurface, mWindowHandle);
         t.setLayer(mInputSurface, InputManagerService.INPUT_OVERLAY_LAYER_HANDWRITING_SURFACE);
         t.setPosition(mInputSurface, 0, 0);
-        if (Flags.adaptiveHandwritingBounds()) {
-            // crop to parent surface if null, else bounds.
-            t.setCrop(mInputSurface, bounds);
-        } else {
-            t.setCrop(mInputSurface, null /* crop to parent surface */);
-        }
+        // crop to parent surface if null, else bounds.
+        t.setCrop(mInputSurface, bounds);
         t.show(mInputSurface);
         t.apply();
 
@@ -106,10 +101,8 @@ final class HandwritingEventReceiverSurface {
         mWindowHandle.ownerUid = imeUid;
         mWindowHandle.inputConfig &= ~InputConfig.SPY;
 
-        if (Flags.adaptiveHandwritingBounds()) {
-            // watch outside touch to finish handwriting.
-            mWindowHandle.inputConfig |= InputConfig.WATCH_OUTSIDE_TOUCH;
-        }
+        // watch outside touch to finish handwriting.
+        mWindowHandle.inputConfig |= InputConfig.WATCH_OUTSIDE_TOUCH;
         new SurfaceControl.Transaction()
                 .setInputWindowInfo(mInputSurface, mWindowHandle)
                 .apply();

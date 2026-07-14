@@ -3197,7 +3197,6 @@ public class InputMethodService extends AbstractInputMethodService {
      *
      * @param handwritingRegion new stylus handwritable {@link Region} that can accept stylus touch.
      */
-    @FlaggedApi(Flags.FLAG_ADAPTIVE_HANDWRITING_BOUNDS)
     public final void setStylusHandwritingRegion(@NonNull Region handwritingRegion) {
         final Region immutableHandwritingRegion = new Region(handwritingRegion);
         if (immutableHandwritingRegion.equals(mLastHandwritingRegion)) {
