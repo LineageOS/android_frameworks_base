@@ -5316,9 +5316,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     // Both the default and default adjacent groups should be non interactive
     private boolean isReadyToSignalSleep(
             int displayGroupId, boolean anyDefaultOrAdjacentGroupInteractive) {
-        if (!com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            return displayGroupId == Display.DEFAULT_DISPLAY_GROUP;
-        }
 
         // We only care about default and default-adjacent groups
         if (displayGroupId != Display.DEFAULT_DISPLAY_GROUP
@@ -5330,18 +5327,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     }
 
     private boolean shouldFinishSleeping(int displayGroupId) {
-        if (!com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            return displayGroupId == Display.DEFAULT_DISPLAY_GROUP;
-        }
-
         return mPendingSleepingGroup == displayGroupId;
     }
 
     private boolean shouldFinishWakingUp(int displayGroupId) {
-        if (!com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            return displayGroupId == Display.DEFAULT_DISPLAY_GROUP;
-        }
-
         return mPendingWakeupGroup == displayGroupId;
     }
 
@@ -5366,10 +5355,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     // Either of the default or default adjacent groups should be interactive
     private boolean isReadyToSignalWakeup(
             int displayGroupId, boolean anyDefaultOrAdjacentGroupInteractive) {
-        if (!com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            return displayGroupId == Display.DEFAULT_DISPLAY_GROUP;
-        }
-
         // We only care about default and default-adjacent groups
         if (displayGroupId != Display.DEFAULT_DISPLAY_GROUP
                 && !mPowerManagerInternal.isDefaultGroupAdjacent(displayGroupId)) {

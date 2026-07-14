@@ -43,6 +43,7 @@ import static com.android.server.display.brightness.BrightnessUtils.isValidBrigh
 import static com.android.server.power.ScreenTimeoutOverridePolicy.RELEASE_REASON_NOT_ACQUIRED;
 import static com.android.server.power.ScreenTimeoutOverridePolicy.RELEASE_REASON_WAKE_LOCK_DEATH;
 import static com.android.server.power.feature.flags.Flags.interactiveDozeExperience;
+import static com.android.server.power.feature.flags.Flags.tapToWakeCd;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -2450,19 +2451,17 @@ public final class PowerManagerService extends SystemService
             return sleepPowerGroupLocked(powerGroup, eventTime, reason, uid);
         }
 
-        if (com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            // The group should sleep if
-            // 1. It is a default display group, and either:
-            // 2. at least one display adjacent group is interactive [no longer applicable with
-            // tap to wake connected displays flag].
-            // 3. The group is asleep, and no adjacent group exist
-            boolean shouldSleep = (isDefaultAdjacentGroupInteractiveLocked()
-                    && !Flags.tapToWakeCd()) || (
-                    powerGroup.getWakefulnessLocked() == WAKEFULNESS_ASLEEP
-                            && !doAnyAdjacentGroupsExistLocked());
-            if (shouldSleep && powerGroup.isDefaultOrAdjacentGroup()) {
-                return sleepPowerGroupLocked(powerGroup, eventTime, reason, uid);
-            }
+        // The group should sleep if
+        // 1. It is a default display group, and either:
+        // 2. at least one display adjacent group is interactive [no longer applicable with
+        // tap to wake connected displays flag].
+        // 3. The group is asleep, and no adjacent group exist
+        boolean shouldSleep = (isDefaultAdjacentGroupInteractiveLocked()
+                && !tapToWakeCd()) || (
+                powerGroup.getWakefulnessLocked() == WAKEFULNESS_ASLEEP
+                        && !doAnyAdjacentGroupsExistLocked());
+        if (shouldSleep && powerGroup.isDefaultOrAdjacentGroup()) {
+            return sleepPowerGroupLocked(powerGroup, eventTime, reason, uid);
         }
 
         if (DEBUG_SPEW) {
@@ -4025,9 +4024,7 @@ public final class PowerManagerService extends SystemService
     private boolean canDozeLocked(PowerGroup powerGroup) {
         // allow dozing if we have tap to wake flag connected displays compatibility enabled.
         boolean allDefaultAdjacentGroupsNonInteractive =
-                (!com.android.server.display.feature.flags.Flags.separateTimeouts()
-                        || !isDefaultAdjacentGroupInteractiveLocked())
-                        || Flags.tapToWakeCd();
+                (!isDefaultAdjacentGroupInteractiveLocked()) || tapToWakeCd();
         return powerGroup.supportsSandmanLocked()
                 && powerGroup.getWakefulnessLocked() == WAKEFULNESS_DOZING
                 && allDefaultAdjacentGroupsNonInteractive;
@@ -6651,15 +6648,11 @@ public final class PowerManagerService extends SystemService
             try {
                 synchronized (mLock) {
                     IntArray groupIds = new IntArray();
-                    if (com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-                        for (int idx = 0; idx < mPowerGroups.size(); idx++) {
-                            PowerGroup powerGroup = mPowerGroups.valueAt(idx);
-                            if (powerGroup.isDefaultOrAdjacentGroup()) {
-                                groupIds.add(powerGroup.getGroupId());
-                            }
+                    for (int idx = 0; idx < mPowerGroups.size(); idx++) {
+                        PowerGroup powerGroup = mPowerGroups.valueAt(idx);
+                        if (powerGroup.isDefaultOrAdjacentGroup()) {
+                            groupIds.add(powerGroup.getGroupId());
                         }
-                    } else {
-                        groupIds.add(Display.DEFAULT_DISPLAY_GROUP);
                     }
                     wakeupDisplayGroupsLocked(groupIds, eventTime, reason, details, opPackageName,
                             uid);

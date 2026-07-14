@@ -199,7 +199,6 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
         assertFalse(controller.isAnimationPlaying())
     }
 
-    @RequiresFlagsEnabled(displayManagerFlags.FLAG_SEPARATE_TIMEOUTS)
     @Test
     fun testNoAnimationPlaying_whenDefaultDisplayIsOff() {
         `when`(displayStateInteractor.isDefaultDisplayOff).thenReturn(MutableStateFlow(true))

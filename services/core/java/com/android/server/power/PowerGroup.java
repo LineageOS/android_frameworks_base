@@ -241,12 +241,10 @@ public class PowerGroup {
     /**
      * A group can transition from sleep to doze
      * 1. It is a default display
-     * 2. com.android.server.display.feature.flags.Flags.separateTimeouts() is enabled
-     * 3. Is non interactive
+     * 2. Is non interactive
      */
     public boolean canTransitionBetweenNonInteractiveStates() {
-        return (com.android.server.display.feature.flags.Flags.separateTimeouts())
-                && (getGroupId() == Display.DEFAULT_DISPLAY_GROUP)
+        return (getGroupId() == Display.DEFAULT_DISPLAY_GROUP)
                 && !isInteractive(getWakefulnessLocked());
     }
 
@@ -376,10 +374,6 @@ public class PowerGroup {
 
     boolean dozeLocked(long eventTime, int uid, @PowerManager.GoToSleepReason int reason,
             boolean allowSleepToDozeTransition) {
-        if (!com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            allowSleepToDozeTransition = false;
-        }
-
         if (eventTime < getLastWakeTimeLocked() || mWakefulness == WAKEFULNESS_DOZING) {
             return false;
         }
