@@ -9250,7 +9250,7 @@ package android.app.admin {
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
-    ctor public PolicyIdentifier(@NonNull String);
+    method @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1

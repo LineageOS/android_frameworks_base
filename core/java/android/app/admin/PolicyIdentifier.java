@@ -70,11 +70,21 @@ public final class PolicyIdentifier<T> {
      * Create an instance of PolicyIdentifier. Should only be used to create the static definitions
      * below.
      *
-     * <p><b>This API is only public for testing purposes. Real applications should only use the
-     * static instances defined below.</b>
+     * <p><b>This API should only be invoked to create the static policy definitions inside the
+     * android.app.admin.policy namespace. Nobody else should invoke this constructor!</b>
      */
+    @Hide
     public PolicyIdentifier(@NonNull String id) {
         this.mId = id;
+    }
+
+    /**
+     * Create an instance of PolicyIdentifier for testing purposes. This must NOT be used in any
+     * real production code.
+     */
+    @NonNull
+    public static <U> PolicyIdentifier<U> createForTesting(@NonNull String id) {
+        return new PolicyIdentifier<U>(id);
     }
 
     /**
