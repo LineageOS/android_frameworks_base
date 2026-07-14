@@ -215,6 +215,32 @@ public class HandoffShellCommandTest {
     }
 
     @Test
+    public void testEnableHandoffCommand() {
+        doReturn(String.valueOf(USER_ID)).when(mHandoffShellCommand).getNextArgRequired();
+        PrintWriter pw = mock(PrintWriter.class);
+        doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
+
+        mHandoffShellCommand.onCommand(HandoffShellCommand.COMMAND_ENABLE_HANDOFF);
+
+        verify(mMockHandoffControllerCache).getOrCreateResource(USER_ID);
+        verify(mMockHandoffController).enable();
+        verify(pw).println(String.format(HandoffShellCommand.STRING_HANDOFF_ENABLED, USER_ID));
+    }
+
+    @Test
+    public void testDisableHandoffCommand() {
+        doReturn(String.valueOf(USER_ID)).when(mHandoffShellCommand).getNextArgRequired();
+        PrintWriter pw = mock(PrintWriter.class);
+        doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
+
+        mHandoffShellCommand.onCommand(HandoffShellCommand.COMMAND_DISABLE_HANDOFF);
+
+        verify(mMockHandoffControllerCache).getOrCreateResource(USER_ID);
+        verify(mMockHandoffController).disable();
+        verify(pw).println(String.format(HandoffShellCommand.STRING_HANDOFF_DISABLED, USER_ID));
+    }
+
+    @Test
     public void testHelp() {
         PrintWriter pw = mock(PrintWriter.class);
         doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
