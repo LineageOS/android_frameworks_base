@@ -229,7 +229,6 @@ fun ContentScope.Media(
     location: Media.Location,
     expansion: () -> Float = { 0F },
     canShowMediaSettings: () -> Boolean = { true },
-    elementKeyPrefix: String = "media",
     cornerShape: RoundedCornerShape = RoundedCornerShape(26.dp),
 ) {
     Media(
@@ -244,7 +243,6 @@ fun ContentScope.Media(
         expansion = expansion,
         canShowMediaSettings = canShowMediaSettings,
         contentScope = this,
-        elementKeyPrefix = elementKeyPrefix,
         cornerShape = cornerShape,
     )
 }
@@ -269,7 +267,6 @@ fun Media(
     expansion: () -> Float = { 0F },
     canShowMediaSettings: () -> Boolean = { true },
     contentScope: ContentScope? = null,
-    elementKeyPrefix: String = "media",
     cornerShape: RoundedCornerShape = RoundedCornerShape(26.dp),
 ) {
     val context = LocalContext.current
@@ -300,7 +297,6 @@ fun Media(
         mediaSquishiness = mediaSquishiness,
         expansion = expansion,
         contentScope = contentScope,
-        elementKeyPrefix = elementKeyPrefix,
         cornerShape = cornerShape,
     )
 }
@@ -323,7 +319,6 @@ private fun CardCarousel(
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
     contentScope: ContentScope?,
-    elementKeyPrefix: String,
     cornerShape: RoundedCornerShape,
 ) {
     AnimatedVisibility(
@@ -340,7 +335,6 @@ private fun CardCarousel(
             mediaSquishiness = mediaSquishiness,
             expansion = expansion,
             contentScope = contentScope,
-            elementKeyPrefix = elementKeyPrefix,
             cornerShape = cornerShape,
         )
     }
@@ -356,7 +350,6 @@ private fun CardCarouselContent(
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
     contentScope: ContentScope?,
-    elementKeyPrefix: String,
     cornerShape: RoundedCornerShape,
 ) {
     val carouselState =
@@ -402,15 +395,16 @@ private fun CardCarouselContent(
      * Physical anchor for STL shared element transitions.
      * Used to wrap [carouselBox] with [contentScope.Element].
      */
-    val elementKey: ElementKey? = remember(currentCard?.key, elementKeyPrefix) {
-        currentCard?.key?.let { cardKey ->
-            ElementKey(
-                debugName = "${elementKeyPrefix}_$cardKey",
-                identity = Pair(cardKey, elementKeyPrefix),
-                contentPicker = HighestZIndexContentPicker,
-            )
+    val elementKey: ElementKey? =
+        remember(currentCard?.key) {
+            currentCard?.key?.let { cardKey ->
+                ElementKey(
+                    debugName = "media_$cardKey",
+                    identity = cardKey,
+                    contentPicker = HighestZIndexContentPicker,
+                )
+            }
         }
-    }
 
     // Wrap the carousel container in lambda to customize contentScope wrapping.
     val carouselBox = @Composable {
