@@ -41,6 +41,7 @@ import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.biometrics.BiometricStateListener;
 import android.hardware.biometrics.IBiometricContextListener;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
@@ -416,6 +417,21 @@ public class AuthController implements
             receiver.onTryAgainPressed();
         } catch (RemoteException e) {
             Log.e(TAG, "RemoteException when handling try again", e);
+        }
+    }
+
+    @Override
+    public void onStyleUpdated(long requestId, BiometricPromptStyleSpec spec) {
+        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        if (receiver == null) {
+            Log.w(TAG, "Skip onStyleUpdated");
+            return;
+        }
+
+        try {
+            receiver.onStyleUpdated(spec);
+        } catch (RemoteException e) {
+            Log.e(TAG, "RemoteException when handling onStyleUpdated", e);
         }
     }
 

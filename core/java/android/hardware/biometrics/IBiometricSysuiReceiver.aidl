@@ -15,6 +15,8 @@
  */
 package android.hardware.biometrics;
 
+import android.hardware.biometrics.BiometricPromptStyleSpec;
+
 /**
  * Communication channel from AuthController back to BiometricService.
  * @hide
@@ -36,6 +38,8 @@ oneway interface IBiometricSysuiReceiver {
     void onPauseAuthentication();
     // Notifies that authentication should resume
     void onResumeAuthentication();
+    // Notifies that biometric prompt style has changed.
+    void onStyleUpdated(in BiometricPromptStyleSpec styleSpec);
     // Notifies that biometric prompt host token is available
     void onHostTokenAvailable(int hostDisplayId, IBinder hostToken, int maxWidth, int maxHeight);
 }

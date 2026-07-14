@@ -18,6 +18,7 @@ package com.android.systemui.biometrics.prompt.ui;
 
 import android.annotation.Nullable;
 import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.os.IBinder;
 
 /**
@@ -65,6 +66,9 @@ public interface AuthDialogCallback {
 
     /** Notifies that the authentication should be resumed */
     void onResumeAuthentication(long requestId);
+
+    /** Notifies that the biometric prompt style has changed */
+    void onStyleUpdated(long requestId, BiometricPromptStyleSpec spec);
 
     /** Notifies that the host token is available */
     void onHostTokenAvailable(long requestId, int hostDisplayId, IBinder hostToken,

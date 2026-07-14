@@ -99,6 +99,12 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         void onHostTokenAvailable(int hostDisplayId, @NonNull IBinder hostToken, int maxWidth,
                 int maxHeight);
         /**
+         * Called from {@link BiometricPrompt} when SystemUI reports the style specifications for
+         * BiometricPrompt.
+         * @param spec The style specifications for BiometricPrompt.
+         */
+        void onStyleUpdated(@NonNull BiometricPromptStyleSpec spec);
+        /**
          * Called from {@link BiometricPrompt} when authentication is finished and the embedded
          * content should be hidden.
          */
@@ -1135,6 +1141,14 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     mEmbeddedPromptCallback.onSessionStarted(sessionId);
                 }
             });
+        }
+
+        @Override
+        public void onStyleUpdated(BiometricPromptStyleSpec spec) {
+            mBiometricPromptStyleSpec = spec;
+            if (mEmbeddedPromptDelegate != null) {
+                mEmbeddedPromptDelegate.onStyleUpdated(spec);
+            }
         }
 
         @Override
