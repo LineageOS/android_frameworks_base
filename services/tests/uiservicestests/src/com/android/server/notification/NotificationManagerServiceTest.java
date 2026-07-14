@@ -85,6 +85,7 @@ import static android.content.pm.PackageManager.FEATURE_TELECOM;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.content.pm.UserInfo.FLAG_FULL;
 import static android.media.AudioAttributes.USAGE_MEDIA;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.os.PowerManager.PARTIAL_WAKE_LOCK;
@@ -21580,6 +21581,44 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(expectedUnchanged).isEqualTo(rule3);
         expectedUnchanged = mBinderService.getNotificationRule(mUserId, 126);
         assertThat(expectedUnchanged).isEqualTo(rule4);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void updateNotificationRules_fromPackageAdded_notifiesAssistants() throws Exception {
+        // Add two rules with the to-be-added package in each of the unrestored included & excluded
+        // package lists.
+        String pkgDesc = NotificationRule.Filter.unrestoredPackageDescriptor(PKG_O, FLAG_FULL);
+        NotificationRule rule = new NotificationRule.Builder(123,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageWithoutUid(pkgDesc)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+        // add a second to make sure we update all affected
+        NotificationRule rule2 = new NotificationRule.Builder(124,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addIncludedPackageWithoutUid(pkgDesc)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule2, 0);
+
+        String[] pkgs = new String[] {PKG_O};
+        int[] uids = new int[] {UID_O};
+        mService.handleOnPackageChanged(/* removingPackage= */ false, mUserId, pkgs, uids);
+
+        ArgumentCaptor<NotificationRule> captor = ArgumentCaptor.forClass(NotificationRule.class);
+        verify(mAssistants, times(2)).notifyNotificationRuleModified(eq(mUserId), captor.capture());
+
+        List<NotificationRule> capturedRules = captor.getAllValues();
+        assertThat(capturedRules.get(0).getId()).isEqualTo(124);
+        assertThat(capturedRules.get(0).getFilters().getFirst().getIncludedPackageUids())
+                .containsExactly(UID_O);
+        assertThat(capturedRules.get(1).getId()).isEqualTo(123);
+        assertThat(capturedRules.get(1).getFilters().getFirst().getExcludedPackageUids())
+                .containsExactly(UID_O);
     }
 
     @Test

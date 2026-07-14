@@ -143,7 +143,8 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
 
         mUser = new UserInfo(ActivityManager.getCurrentUser(), "current", UserInfo.FLAG_FULL);
         mUserSecondary = new UserInfo(mUser.id + 10, "secondary", UserInfo.FLAG_FULL);
-        mUserProfile = new UserInfo(mUser.id + 1, "profile", UserInfo.FLAG_PROFILE);
+        mUserProfile = new UserInfo(mUser.id + 1, "profile", null, UserInfo.FLAG_PROFILE,
+                UserManager.USER_TYPE_PROFILE_MANAGED);
         mUserSecondaryProfile = new UserInfo(mUserSecondary.id + 10, "managed", null,
                 UserInfo.FLAG_PROFILE, UserManager.USER_TYPE_PROFILE_MANAGED);
 
@@ -951,6 +952,85 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         // custom rule should be disabled as in the backup as well
         NotificationRule actualCustom = underTest.getNotificationRule(mUser.id, 101);
         assertThat(actualCustom.isEnabled()).isFalse();
+    }
+
+    @Test
+    public void testRestore_onPackagesChanged_restoresFromPackagesWithoutUids() throws Exception {
+        // If packages are backed up, but unknown when restored: confirm that the package
+        // information is restored from the "unknown" state after the packages are added.
+
+        // Set up package manager to associate pkgUid & pkgProfileUid with the associated users
+        // and names.
+        int pkgUid = UserHandle.getUid(mUser.id, 1);
+        int pkgProfileUid = UserHandle.getUid(mUserProfile.id, 1);
+        when(mPm.getPackagesForUid(pkgUid)).thenReturn(new String[]{PKG_NAME});
+        when(mPm.getPackagesForUid(pkgProfileUid)).thenReturn(new String[]{PKG_PROFILE_NAME});
+        when(mPm.getPackageUidAsUser(PKG_NAME, mUser.id)).thenReturn(pkgUid);
+        when(mPm.getPackageUidAsUser(PKG_PROFILE_NAME, mUserProfile.id)).thenReturn(
+                pkgProfileUid);
+
+        // Filter contains one of these packages in the included list and one in the excluded list
+        List<NotificationRule.Filter> filterList = new ArrayList<>();
+        filterList.add(new NotificationRule.Filter.Builder()
+                .setIncludedPackageUids(List.of(pkgUid))
+                .setExcludedPackageUids(List.of(pkgProfileUid))
+                .build());
+
+        // Add rule with the filter set up above
+        NotificationRule rule = new NotificationRule.Builder(
+                createFullRule(101, "rule", true))
+                .setFilters(filterList)
+                .build();
+        underTest.setNotificationRules(mUser.id, List.of(rule));
+
+        // Back up; do not restore yet
+        TypedXmlSerializer serializer = Xml.newFastSerializer();
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        serializer.setOutput(new BufferedOutputStream(baos), "utf-8");
+        serializer.startDocument(null, true);
+
+        underTest.writeXml(serializer, /* forBackupRestore= */  true, mUser.id,
+                Flags.backupRestoreLogging() ? mLogger : null);
+        serializer.endDocument();
+        serializer.flush();
+
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        byte[] byteArray = baos.toByteArray();
+        parser.setInput(new BufferedInputStream(new ByteArrayInputStream(byteArray)), null);
+        parser.nextTag();
+
+        // Reset underTest so previously set up data is gone; reset package manager so it no longer
+        // knows about the UID for these packages.
+        underTest = new NotificationRuleManager(mContext, mNmPrivate, mClock);
+        when(mPm.getPackageUidAsUser(anyString(), anyInt())).thenThrow(
+                new PackageManager.NameNotFoundException());
+
+        // Now restore from payload.
+        underTest.readXml(parser, /* forBackupRestore= */ true, mUser.id,
+                Flags.backupRestoreLogging() ? mLogger : null);
+
+        // Expected intermediate state: actual package lists are empty.
+        NotificationRule intermediate = underTest.getNotificationRule(mUser.id, 101);
+        assertThat(intermediate.getFilters().getFirst().getIncludedPackageUids()).isEmpty();
+        assertThat(intermediate.getFilters().getFirst().getExcludedPackageUids()).isEmpty();
+
+        // Now, add packages: (PKG_NAME, pkgUid) and (PKG_PROFILE_NAME, pkgProfileUid)
+        // (Note that we don't need to re-configure the PackageManager because this method directly
+        // uses the provided uids from the broadcast.)
+        underTest.onPackagesChanged(/* removingPackage= */ false,
+                new String[]{PKG_NAME, PKG_PROFILE_NAME}, new int[]{pkgUid, pkgProfileUid});
+
+        // Now, we expect that the final modified notification rules are the same as the original
+        // (meaning that included & excluded package UIDs have now been re-populated), except for
+        // having added a creation time.
+        List<NotificationRule.Filter> expectedFilterList = new ArrayList<>();
+        expectedFilterList.add(new NotificationRule.Filter.Builder(filterList.get(0))
+                .setCreationTime(mClock.millis())
+                .build());
+
+        NotificationRule expectedRule = new NotificationRule.Builder(rule).setFilters(
+                expectedFilterList).build();
+        assertThat(underTest.getNotificationRules(mUser.id)).containsExactly(expectedRule);
     }
 
     @Test
