@@ -109,6 +109,7 @@ import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 import com.android.wm.shell.windowdecor.extension.isDragResizable
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
+import com.android.wm.shell.windowdecor.extension.requestingImmersive
 import java.util.Optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -260,7 +261,6 @@ constructor(
                 layoutMenuController?.closeLayoutMenu()
             }
         }
-
 
     /**
      * Declares whether a real Recents transition is currently active.
@@ -860,6 +860,10 @@ constructor(
                 // input
                 true
             }
+            captionType == CaptionController.CaptionType.FULLSCREEN_HEADER &&
+                taskInfo.requestingImmersive -> {
+                isStatusBarVisible
+            }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
                     ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
@@ -917,8 +921,12 @@ constructor(
             showCaption = false
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
-                (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
+                if (taskInfo.requestingImmersive) {
+                    isStatusBarVisible
+                } else {
+                    (captionController as? FullscreenHeaderController)?.shouldShowCaption()
+                        ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
+                }
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
@@ -1385,6 +1393,7 @@ constructor(
                     appToWebRepository = appToWebRepository,
                     focusTransitionObserver = focusTransitionObserver,
                     statusBarHoverPositionProvider = statusBarHoverPositionProvider,
+                    isStatusBarVisible = { isStatusBarVisible },
                     onCaptionVisibilityChangedListener = {
                         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
                     },

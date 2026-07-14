@@ -87,6 +87,8 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import com.android.wm.shell.windowdecor.extension.isFullscreen
+import com.android.wm.shell.windowdecor.extension.requestingImmersive
 import java.util.Optional
 import kotlin.properties.Delegates
 import kotlinx.coroutines.CoroutineScope
@@ -143,6 +145,7 @@ class FullscreenHeaderController(
     private val appToWebRepository: AppToWebRepository,
     private val focusTransitionObserver: FocusTransitionObserver,
     private val statusBarHoverPositionProvider: (displayId: Int) -> Optional<PointF>,
+    private val isStatusBarVisible: () -> Boolean,
     onCaptionVisibilityChangedListener: () -> Unit,
     initialShowCaption: Boolean,
     private val layoutMenuFactory: LayoutMenuFactory = DefaultLayoutMenuFactory,
@@ -214,6 +217,13 @@ class FullscreenHeaderController(
     private val isInitialPersistenceActive = MutableStateFlow(true)
     private val hasCustomHeader: MutableStateFlow<Boolean> =
         MutableStateFlow(HeaderThemeResolver.isCustomHeader(taskInfo))
+    private val isRequestingImmersive: MutableStateFlow<Boolean> =
+        MutableStateFlow(taskInfo.requestingImmersive)
+    private val inFullImmersive
+        get() =
+            desktopUserRepositories
+                .getProfile(taskInfo.userId)
+                .isTaskInFullImmersiveState(taskInfo.taskId)
 
     private val isTaskAndStatusBarHovered: MutableStateFlow<Boolean> =
         MutableStateFlow(
@@ -261,11 +271,16 @@ class FullscreenHeaderController(
                 visibleByTransientSwipe,
                 isInitialPersistenceActive,
                 hasCustomHeader,
-            ) { hovered, swipe, initialPersistence, customHeader ->
-                customHeader ||
-                    (Flags.enableCustomHeaderInFullscreen() && initialPersistence) ||
-                    hovered ||
-                    (Flags.enableSwipeDownToShowFullscreenHeader() && swipe)
+                isRequestingImmersive,
+            ) { hovered, swipe, initialPersistence, customHeader, requestingImmersive ->
+                if (Flags.enableDelegateShouldShowCaptionToController() && requestingImmersive) {
+                    isStatusBarVisible()
+                } else {
+                    customHeader ||
+                        (Flags.enableCustomHeaderInFullscreen() && initialPersistence) ||
+                        hovered ||
+                        (Flags.enableSwipeDownToShowFullscreenHeader() && swipe)
+                }
             }
             .distinctUntilChanged()
             .stateIn(
@@ -327,6 +342,7 @@ class FullscreenHeaderController(
             }
 
             hasCustomHeader.value = HeaderThemeResolver.isCustomHeader(params.runningTaskInfo)
+            isRequestingImmersive.value = params.runningTaskInfo.requestingImmersive
             val captionLayout =
                 super.relayout(
                     params,
@@ -356,6 +372,9 @@ class FullscreenHeaderController(
     override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
 
     override fun getCaptionTopPadding(): Int {
+        if (!inFullImmersive && !taskInfo.isFullscreen) {
+            return 0
+        }
         val displayInsetsState = displayController.getInsetsState(taskInfo.displayId)
         val taskBounds = taskInfo.configuration.windowConfiguration.bounds
         val systemBarInsets =
@@ -463,8 +482,8 @@ class FullscreenHeaderController(
                 )
                 .apply {
                     show(
-                        isTaskInImmersiveMode = false,
-                        showImmersiveOption = false,
+                        isTaskInImmersiveMode = inFullImmersive,
+                        showImmersiveOption = taskInfo.requestingImmersive,
                         showSnapOptions = false,
                         showSizeToggleOption = false,
                         onHoverListener = { hovered: Boolean ->
@@ -561,22 +580,21 @@ class FullscreenHeaderController(
     /** Updates app info and creates and displays handle menu window. */
     override fun createHandleMenu(minimumInstancesFound: Boolean) {
         if (isHandleMenuActive || handleMenuCreationJob?.isActive == true) return
-        handleMenuCreationJob =
-            mainControllerScopeImmediate.launch {
-                val isBrowserApp = isBrowserApp()
-                val appToWebIntent =
-                    if (canShowAppLinks(display, desktopState)) {
-                        appToWebRepository.getAppToWebIntent(taskInfo, isBrowserApp)
-                    } else {
-                        // Skip request for assist content as it is only used for links, which are
-                        // not supported
-                        null
-                    }
-                createHandleMenu(
-                    appToWebData = HandleMenu.AppToWebData(isBrowserApp, appToWebIntent),
-                    minimumInstancesFound = minimumInstancesFound,
-                )
-            }
+        handleMenuCreationJob = mainControllerScopeImmediate.launch {
+            val isBrowserApp = isBrowserApp()
+            val appToWebIntent =
+                if (canShowAppLinks(display, desktopState)) {
+                    appToWebRepository.getAppToWebIntent(taskInfo, isBrowserApp)
+                } else {
+                    // Skip request for assist content as it is only used for links, which are
+                    // not supported
+                    null
+                }
+            createHandleMenu(
+                appToWebData = HandleMenu.AppToWebData(isBrowserApp, appToWebIntent),
+                minimumInstancesFound = minimumInstancesFound,
+            )
+        }
     }
 
     /** Creates and shows the handle menu. */
@@ -661,7 +679,7 @@ class FullscreenHeaderController(
                             }
                         },
                         onHandleMenuClicked = { closeHandleMenu() },
-                        forceShowSystemBars = false,
+                        forceShowSystemBars = inFullImmersive,
                     )
                 }
         notifyCaptionStateChanged()
@@ -832,6 +850,9 @@ class FullscreenHeaderController(
     }
 
     private fun calculateInitialVisibility(): Boolean {
+        if (Flags.enableDelegateShouldShowCaptionToController() && isRequestingImmersive.value) {
+            return isStatusBarVisible()
+        }
         // Force-show the caption to allow apps to see the insets and request
         // customization.
         // TODO: b/519778856 - remove once insets ignoring visibility are reported.

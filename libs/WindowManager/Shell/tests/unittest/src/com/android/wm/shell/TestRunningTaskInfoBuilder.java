@@ -29,6 +29,7 @@ import android.content.pm.ActivityInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.view.Display;
+import android.view.WindowInsets;
 import android.window.WindowContainerToken;
 
 import com.android.testing.wm.util.MockToken;
@@ -57,6 +58,7 @@ public final class TestRunningTaskInfoBuilder {
     private int mNumActivities = 1;
     private long mLastActiveTime;
     private ActivityInfo mTopActivityInfo = null;
+    private int mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
 
     public TestRunningTaskInfoBuilder() {
         this(null);
@@ -186,6 +188,12 @@ public final class TestRunningTaskInfoBuilder {
         return this;
     }
 
+    /** Sets the task info's requested visible types. */
+    public TestRunningTaskInfoBuilder setRequestedVisibleTypes(int requestedVisibleTypes) {
+        mRequestedVisibleTypes = requestedVisibleTypes;
+        return this;
+    }
+
     public ActivityManager.RunningTaskInfo build() {
         final ActivityManager.RunningTaskInfo info = new ActivityManager.RunningTaskInfo();
         info.taskId = (mTaskId == INVALID_TASK_ID) ? sNextTaskId++ : mTaskId;
@@ -212,6 +220,7 @@ public final class TestRunningTaskInfoBuilder {
         info.lastActiveTime = mLastActiveTime;
         info.userId = mUserId;
         info.baseActivity = mBaseActivity;
+        info.requestedVisibleTypes = mRequestedVisibleTypes;
         return info;
     }
 }
