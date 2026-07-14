@@ -66,6 +66,7 @@ public class NotificationEntryBuilder {
     private long mCreationTime = -1;
     private int mStableIndex = -1;
     private @PriorityBucket int mBucket = BUCKET_UNKNOWN;
+    private boolean mEligibleForAnimatedBackground = false;
 
     public NotificationEntryBuilder() {
         mSbnBuilder = new SbnBuilder();
@@ -83,6 +84,7 @@ public class NotificationEntryBuilder {
 
         mParent = source.getParent();
         mCreationTime = source.getCreationTime();
+        mEligibleForAnimatedBackground = source.isEligibleForAnimatedBackground();
     }
 
     /** Allows the caller to sub-build the ranking */
@@ -139,6 +141,9 @@ public class NotificationEntryBuilder {
         entry.getAttachState().setSection(mNotifSection);
         entry.getAttachState().setStableIndex(mStableIndex);
         entry.setBucket(mBucket);
+
+        entry.setEligibleForAnimatedBackground(mEligibleForAnimatedBackground);
+
         return entry;
     }
 
@@ -365,6 +370,11 @@ public class NotificationEntryBuilder {
 
     public NotificationEntryBuilder setHighestPriorityMatchingRule(int ruleId) {
         mRankingBuilder.setHighestPriorityMatchingRule(ruleId);
+        return this;
+    }
+
+    public NotificationEntryBuilder setEligibleForAnimatedBackground(boolean eligible) {
+        mEligibleForAnimatedBackground = eligible;
         return this;
     }
 }
