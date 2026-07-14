@@ -101,4 +101,45 @@ class CliTest {
     fun missingClasspathArgThrows() {
         Cli().parseArgs(arrayOf("--classpath"))
     }
+
+    @Test
+    fun withPackagesFlagSingle() {
+        val parsed =
+            Cli()
+                .parseArgs(
+                    arrayOf(
+                        "--packages",
+                        "com.android.server.wm",
+                        "--out-srcjar",
+                        "output.srcjar",
+                        "input.srcjar",
+                    )
+                )
+
+        assertThat(parsed.packages).containsExactly("com.android.server.wm")
+    }
+
+    @Test
+    fun withPackagesFlagCommaSeparated() {
+        val parsed =
+            Cli()
+                .parseArgs(
+                    arrayOf(
+                        "--packages",
+                        "com.android.server.wm, com.android.server.display",
+                        "--out-srcjar",
+                        "output.srcjar",
+                        "input.srcjar",
+                    )
+                )
+
+        assertThat(parsed.packages)
+            .containsExactly("com.android.server.wm", "com.android.server.display")
+            .inOrder()
+    }
+
+    @Test(expected = InvalidCliArgsException::class)
+    fun missingPackagesArgThrows() {
+        Cli().parseArgs(arrayOf("--packages"))
+    }
 }

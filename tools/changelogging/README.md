@@ -15,14 +15,15 @@ This automation makes it easy to track and log state changes within complex obje
 The tool can be executed via command line with the following options:
 
 ```bash
-changelogging [--classpath <paths>] --out-srcjar <output.srcjar> [--noop] <input.srcjar>
-changelogging [--classpath <paths>] --out-srcjar <output.srcjar> [--noop] [<input.java>, ...]
+changelogging [--classpath <paths>] --out-srcjar <output.srcjar> [--packages <pkg1,pkg2,...>] [--noop] <input.srcjar>
+changelogging [--classpath <paths>] --out-srcjar <output.srcjar> [--packages <pkg1,pkg2,...>] [--noop] [<input.java>, ...]
 ```
 
 ### Arguments
 
 *   `--classpath <paths>`: A list of paths (jars or directories) containing dependencies of the input files, separated by the system path separator (e.g., `:` on Linux/macOS, `;` on Windows). This is crucial for resolving types during analysis.
 *   `--out-srcjar <output.srcjar>`: The path to the output `.srcjar` file where the transformed source files will be written. This argument is required.
+*   `--packages <pkg1,pkg2,...>`: Optional comma-separated list of packages to instrument. When provided, only `.java` files whose `package ...;` declaration matches one of the specified packages (or any of their subpackages) will undergo AST analysis and transformation; all other `.java` files and non-Java files are copied directly to the output `.srcjar` without modification. As a safety guardrail, if any skipped `.java` file contains `@TrackedType` or `@TrackedField` annotations, the tool will abort with an error.
 *   `--noop`: Optional flag. If provided, the tool runs in "no-operation" mode, simply copying the input files to the output `.srcjar` without applying any transformations.
 *   `<input.srcjar> | <input.java> ...`: The input files to process. This can be a single `.srcjar` file containing Java sources, or a list of individual `.java` files.
 

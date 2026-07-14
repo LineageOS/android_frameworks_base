@@ -54,7 +54,7 @@ object ChangeLoggingTool {
                                 cliArgs.classpathFiles,
                                 javaHome,
                             )
-                        runPipeline(reader, writer, requireNotNull(uastEnv))
+                        runPipeline(reader, writer, requireNotNull(uastEnv), cliArgs.packages)
                     }
                 }
             }
@@ -71,23 +71,24 @@ object ChangeLoggingTool {
         reader: InputFilesReader,
         writer: SrcJarWriter,
         uastEnv: UastEnvironment,
+        allowedPackages: List<String> = emptyList(),
     ) {
+        val allowList = PackageAllowList(allowedPackages)
+        val (filesToInstrument, passthroughFiles) =
+            reader.files.partition { allowList.check(it.fileOnDisk) }
+
         // Find tracked fields/types
         val internalFinder = InternalRawTypeFinder()
         val externalFinder = ExternalRawTypeFinder(uastEnv.ideaProject)
-
         val internalTypes = mutableListOf<RawType>()
-        reader.files
+        filesToInstrument
             .asSequence()
-            .filter { file -> file.path.name.endsWith(".java") }
             .map { javaFile -> PsiUtils.getPsiFile(uastEnv, javaFile.fileOnDisk) }
             .forEach { psiFile ->
                 val types = internalFinder.find(psiFile)
                 internalTypes.addAll(types)
             }
-
         val externalTypes = externalFinder.find(internalTypes)
-
         val allTypes = internalTypes + externalTypes
 
         // Build graph
@@ -97,37 +98,33 @@ object ChangeLoggingTool {
         ImmutabilityAnalyzer().analyze(graph)
         DirtyBitAssigner().assign(graph)
 
-        // Process java files: inject declarations, instrument tracked field mutations
+        // Process Java files to instrument: inject declarations, instrument tracked field mutations
         val declarationsInjector = DeclarationsInjector(graph)
         val mutationInstrumentor = MutationInstrumentor(graph)
         val companionClassGenerator = CompanionClassGenerator(graph)
-        reader.files
-            .asSequence()
-            .filter { file -> file.path.name.endsWith(".java") }
-            .forEach { javaFile ->
-                val psiFile = PsiUtils.getPsiFile(uastEnv, javaFile.fileOnDisk)
+        filesToInstrument.forEach { javaFile ->
+            val psiFile = PsiUtils.getPsiFile(uastEnv, javaFile.fileOnDisk)
 
-                // Process instrumentable types: inject declarations, instrument tracked field
-                // mutations
-                val codeChanges =
-                    declarationsInjector.inject(psiFile) + mutationInstrumentor.instrument(psiFile)
-                val originalCode = javaFile.fileOnDisk.readText()
-                val transformedCode = CodeTransformer().transform(originalCode, codeChanges)
-                writer.write(javaFile.path, transformedCode)
+            // Process instrumentable types: inject declarations, instrument tracked field
+            // mutations
+            val codeChanges =
+                declarationsInjector.inject(psiFile) + mutationInstrumentor.instrument(psiFile)
+            val originalCode = javaFile.fileOnDisk.readText()
+            val transformedCode = CodeTransformer().transform(originalCode, codeChanges)
+            writer.write(javaFile.path, transformedCode)
 
-                // Process non-instrumentable types: generate companion classes
-                val newFiles = companionClassGenerator.generate(psiFile)
-                newFiles.forEach { newFile -> writer.write(newFile.path, newFile.content) }
-            }
+            // Process non-instrumentable types: generate companion classes
+            val newFiles = companionClassGenerator.generate(psiFile)
+            newFiles.forEach { newFile -> writer.write(newFile.path, newFile.content) }
+        }
 
-        // Process non-java files: leave them as they are (pass through)
-        reader.files
-            .asSequence()
-            .filter { file -> !file.path.name.endsWith(".java") }
-            .forEach { file -> writer.write(file.path.path, file.fileOnDisk.readBytes()) }
+        // Process passthrough files: leave them as they are
+        passthroughFiles.forEach { file ->
+            writer.write(file.path.path, file.fileOnDisk.readBytes())
+        }
     }
 
-    internal fun validateFieldProtos(graph: TrackedGraph) {
+    private fun validateFieldProtos(graph: TrackedGraph) {
         graph.types.forEach { type ->
             type.fields.forEach { field ->
                 require(

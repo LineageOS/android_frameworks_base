@@ -88,6 +88,13 @@ class E2eTest {
         assertThat(newFileContent).isEqualTo(originalFileContent)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun packagesAllowListGuardrailThrowsOnSkippedAnnotatedFile() {
+        // originalFileContent in com.example has @TrackedField. If we restrict packages to
+        // com.other, the guardrail must throw.
+        runChangeLoggingTool("--packages", "com.other")
+    }
+
     private fun runChangeLoggingTool(vararg extraArgs: String): String {
         val classpath = System.getProperty("java.class.path")
 
