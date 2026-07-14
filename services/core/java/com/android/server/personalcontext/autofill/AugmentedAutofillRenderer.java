@@ -35,6 +35,7 @@ import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.destination.AugmentedAutofillDestinationSpec;
+import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.server.personalcontext.AccessController;
@@ -69,6 +70,10 @@ public class AugmentedAutofillRenderer
         final String componentNameString =
                 context.getString(
                         com.android.internal.R.string.config_autofillInsightConverterComponent);
+        if (TextUtils.isEmpty(componentNameString)) {
+            Slog.e(TAG, "Configuration for AutofillInsightConverterService is empty or null");
+            return null;
+        }
         final ComponentName componentName = ComponentName.unflattenFromString(componentNameString);
         if (componentName == null) {
             Slog.e(

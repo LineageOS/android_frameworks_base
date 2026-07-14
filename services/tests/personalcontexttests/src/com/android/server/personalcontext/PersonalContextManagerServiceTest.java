@@ -298,7 +298,6 @@ public class PersonalContextManagerServiceTest {
                 .isTrue();
     }
 
-
     @EnableFlags({
             Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
             Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION
@@ -325,6 +324,31 @@ public class PersonalContextManagerServiceTest {
     @Test
     public void testOnUserUnlocked_augmentedAutofillFlagDisabled_doesNotRegisterRenderer() {
         mockAutofillDestinationService();
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager componentManager = mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+
+        // Verify AutofillRenderer is NOT registered.
+        assertThat(
+                componentManager.getRenderers().stream()
+                        .anyMatch(renderer -> renderer instanceof AugmentedAutofillRenderer))
+                .isFalse();
+    }
+
+
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+            Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION
+    })
+    @Test
+    public void testOnUserUnlocked_configEmpty_doesNotRegisterRenderer() {
+        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
+        when(context.getString(
+                        com.android.internal.R.string.config_autofillInsightConverterComponent))
+                .thenReturn("");
 
         mService.onUserStarting(mUser1);
         mService.onUserUnlocked(mUser1);
