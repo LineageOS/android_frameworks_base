@@ -79,9 +79,6 @@ import kotlin.math.roundToInt
  * @param stackScrollView The legacy view that hosts the notification stack.
  * @param viewModel The view model for placeholder state.
  * @param modifier The [Modifier] to be applied to this placeholder.
- * @param onMediaHunPlaced A callback invoked when the Media HUN (`Media` composable) is placed on
- *   the screen, providing its exact measured height (in pixels) to dynamically calculate off-screen
- *   gesture boundaries.
  * @param extraContent Optional extra content (like [MediaCard]) to be composed only when necessary.
  */
 @Composable
@@ -90,76 +87,39 @@ fun ContentScope.HeadsUpPlaceholder(
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
-    onMediaHunPlaced: ((Float) -> Unit)? = null,
     extraContent: @Composable () -> Unit = {},
 ) {
-    val mediaAlertVm = viewModel.headsUpMediaAlertViewModel
-    if (Flags.umoHeadsUp()) {
-        // TODO(b/516870353) Rename elementKey and composable to HeadsUpContent
-        Box(
-            modifier =
-                modifier
-                    .element(Notifications.Elements.HeadsUpPlaceholder)
-                    .onPlaced { coordinates ->
-                        // Note: [boundsInWindow] doesn't scroll off the screen, so use
-                        // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
-                        val rawBounds = coordinates.rawYSpaceInWindow()
-                        viewModel.setHeadsUpBounds(rawBounds)
-                        debugLog(viewModel) {
-                            "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
-                        }
+    // Custom modifier sets a height floor. Box does not propagate min constraints by default,
+    // so dynamic children (extraContent) can still measure themselves independently.
+    Box(
+        modifier =
+            modifier
+                .element(Notifications.Elements.HeadsUpPlaceholder)
+                .fillMaxWidth()
+                .notificationHeadsUpHeight(stackScrollView)
+                .debugBackground(viewModel, DEBUG_HUN_COLOR)
+                .onPlaced { coordinates ->
+                    // Note: [boundsInWindow] doesn't scroll off the screen, so use
+                    // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
+                    val rawBounds = coordinates.rawYSpaceInWindow()
+                    viewModel.setHeadsUpBounds(rawBounds)
+                    debugLog(viewModel) {
+                        "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
                     }
-                    .onUnplaced {
-                        debugLog(viewModel) { "$tag.HUNS onUnplaced" }
-                        viewModel.resetHeadsUpBounds()
-                    }
-        ) {
-            extraContent()
-            // TODO(b/526678846) Remove Box if unneeded for Media transitions.
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .notificationHeadsUpHeight(stackScrollView)
-                        .debugBackground(viewModel, DEBUG_HUN_COLOR)
-            ) {
-                if (viewModel.isVisualDebuggingEnabled) {
-                    Text(
-                        text = "$tag.HUNPlaceholder",
-                        color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
-                        modifier = Modifier.align(Alignment.TopCenter),
-                    )
                 }
-            }
-        }
-    } else { // Flags.umoHeadsUp() is false so we do not need Media here
-        Box(
-            modifier =
-                modifier
-                    .element(Notifications.Elements.HeadsUpPlaceholder)
-                    .fillMaxWidth()
-                    .notificationHeadsUpHeight(stackScrollView)
-                    .debugBackground(viewModel, DEBUG_HUN_COLOR)
-                    .onPlaced { coordinates: LayoutCoordinates ->
-                        // Note: [boundsInWindow] doesn't scroll off the screen, so use
-                        // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
-                        val rawBounds = coordinates.rawYSpaceInWindow()
-                        viewModel.setHeadsUpBounds(rawBounds)
-                        debugLog(viewModel) {
-                            "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
-                        }
-                    }
-                    .onUnplaced {
-                        debugLog(viewModel) { "$tag.HUNS onUnplaced" }
-                        viewModel.resetHeadsUpBounds()
-                    }
-        ) {
-            if (viewModel.isVisualDebuggingEnabled) {
-                Text(
-                    text = "$tag.HUNPlaceholder",
-                    color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-            }
+                .onUnplaced {
+                    debugLog(viewModel) { "$tag.HUNS onUnplaced" }
+                    viewModel.resetHeadsUpBounds()
+                }
+    ) {
+        extraContent()
+
+        if (viewModel.isVisualDebuggingEnabled) {
+            Text(
+                text = "$tag.HUNPlaceholder",
+                color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }
@@ -307,10 +267,9 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                             .scrollable(orientation = Orientation.Vertical, state = scrollableState)
                     }
                 },
-        onMediaHunPlaced = { height -> mediaHunPlacedHeight = height },
     ) {
         val currentMediaAlertVm by rememberUpdatedState(mediaAlertVm)
-        if (mediaAlertVm != null) {
+        if (Flags.umoHeadsUp() && mediaAlertVm != null) {
             MediaCard(
                 viewModelFactory = mediaAlertVm.mediaViewModelFactory,
                 location = Media.Location.STATUS_BAR_POPUP,
