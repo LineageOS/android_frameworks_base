@@ -39,6 +39,7 @@ import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.signalcollector.SignalCollectorManagerInternal;
 
+import java.io.PrintWriter;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -55,7 +56,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     private static final String TAG = "BinderStatsConsumerService";
     private static final boolean DEBUG = false;
     private static final int MAX_STATS_BUFFER_SIZE = 6000;
-    private static final long AGGREGATION_WINDOW_MS = 60_000; // 1 minute
+    static final long AGGREGATION_WINDOW_MS = 60_000; // 1 minute
     private static final int MAX_INCOMING_STATS_ARRAY_LENGTH = 256;
     private static final int MAX_INCOMING_STRING_LENGTH = 256;
     private static final long RATE_LIMIT_TIME_WINDOW_MS = 100;
@@ -86,6 +87,10 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     // Tracks the number of entries in mStatsBuffer.
     // mStatsBufferCount is always equal to mStatsBuffer.size() and mStatsQueue.size().
     private AtomicInteger mStatsBufferCount = new AtomicInteger(0);
+
+    // 5-minute sliding window matrix tracking top 16 spam entries.
+    @VisibleForTesting
+    final BinderSpamRecordsBuffer mSpamRecordsBuffer = new BinderSpamRecordsBuffer();
 
     private long mLastMetadataReportTimeMs = 0;
     private final MetadataTracker mMetadataTracker = new MetadataTracker();
@@ -283,7 +288,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
             }
         }
         if (mStatsBuffer.remove(report.mKey, report.mStats)) {
-            reportStats(report.mKey, report.mStats);
+            reportStats(report.mKey, report.mStats, nowMillis);
             mStatsBufferCount.decrementAndGet();
         } else {
             Slog.wtf(TAG, "Failed to remove stats from buffer for key: " + report.mKey
@@ -292,13 +297,15 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         return true;
     }
 
-    private void reportStats(BinderStatsKey key, AidlTargetStats aggregatedStats) {
+    private void reportStats(BinderStatsKey key, AidlTargetStats aggregatedStats, long nowMillis) {
         if (aggregatedStats.mSecondsWithAtLeast125Calls > 0
                 || aggregatedStats.mSecondsWithAtLeast250Calls > 0) {
             FrameworkStatsLog.write(FrameworkStatsLog.BINDER_SPAM_REPORTED, key.clientUid(),
                     key.callingUid(), key.interfaceDescriptor(), key.aidlMethod(),
                     aggregatedStats.mSecondsWithAtLeast125Calls,
                     aggregatedStats.mSecondsWithAtLeast250Calls);
+            // record spam stats for bug reports
+            mSpamRecordsBuffer.recordSpamEntry(key, aggregatedStats, nowMillis);
         }
 
         if (aggregatedStats.mDurationCount > 0) {
@@ -316,6 +323,25 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     aggregatedStats.mParcelsWithOver100KibData, aggregatedStats.mParcelSizeCount);
             mMetadataTracker.addTotalReported(aggregatedStats.mCallCount);
         }
+    }
+
+    @VisibleForTesting
+    void dumpInternal(PrintWriter pw, String[] args) {
+        if (args != null && args.length > 0 && "--reset".equals(args[0])) {
+            reset();
+            pw.println("binder_stats_consumer reset.");
+            return;
+        }
+
+        mSpamRecordsBuffer.dump(pw);
+    }
+
+    @VisibleForTesting
+    void reset() {
+        mStatsBuffer.clear();
+        mStatsQueue.clear();
+        mStatsBufferCount.set(0);
+        mSpamRecordsBuffer.reset();
     }
 
     /**
@@ -369,7 +395,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
     }
 
     // Key for the aggregation map
-    private record BinderStatsKey(int clientUid, int callingUid, String interfaceDescriptor,
+    record BinderStatsKey(int clientUid, int callingUid, String interfaceDescriptor,
             String aidlMethod, boolean isBlockingMainThread, byte clientProcessState) {
         BinderStatsKey {
             Objects.requireNonNull(interfaceDescriptor);
@@ -421,6 +447,16 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
 
         AidlTargetStats(long creationTimestampMs) {
             mCreationTimestampMs = creationTimestampMs;
+        }
+
+        AidlTargetStats(AidlTargetStats other) {
+            mCreationTimestampMs = other.mCreationTimestampMs;
+            mCallCount = other.mCallCount;
+            mSecondsWithAtLeast125Calls = other.mSecondsWithAtLeast125Calls;
+            mSecondsWithAtLeast250Calls = other.mSecondsWithAtLeast250Calls;
+            mDurationMicrosSum = other.mDurationMicrosSum;
+            mCpuTimeMicrosSum = other.mCpuTimeMicrosSum;
+            mParcelSizeSum = other.mParcelSizeSum;
         }
 
         void add(SingleSecondBinderStats stats) {
