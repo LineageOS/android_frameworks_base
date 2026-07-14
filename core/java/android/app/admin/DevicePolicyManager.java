@@ -19077,7 +19077,7 @@ public class DevicePolicyManager {
 
     // LINT.IfChange(policy_scope)
     /**
-     * Flag used by {@link #setPolicy} to apply the policy to the same user as the context user.
+     * Flag used by {@link #setPolicy} to apply the policy to the same user as the current user.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     public static final int POLICY_SCOPE_USER = 0x0001;
@@ -19089,7 +19089,7 @@ public class DevicePolicyManager {
     public static final int POLICY_SCOPE_DEVICE = 0x0002;
 
     /**
-     * Flag used by {@link #setPolicy} to apply the policy to the parent user of the context user.
+     * Flag used by {@link #setPolicy} to apply the policy to the parent user of the current user.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     public static final int POLICY_SCOPE_PARENT_USER = 0x0003;
@@ -19193,11 +19193,20 @@ public class DevicePolicyManager {
     /**
      * Sets the given policy.
      *
-     * @param id The policy identifier to update. It must be one of the values inside
-     * {@link DevicePolicyIdentifier}.
+     * <p> Use {@link #getPolicy} to read back the value.
+     *
+     * <p> Use {@link #getResolvedDeviceWidePolicy} or {@link #getResolvedPerUserPolicy} to get the
+     * resolved policy value used on the device. The returned value can differ from the value set by
+     * the caller. The resolved value is the value that is currently being enforced on the device
+     * after conflict resolution has been performed between all the policies set by all admins at
+     * all active scopes.
+     *
+     * @param <T> The type of the policy.
+     * @param id The identifier of the policy to set. See {@link android.app.admin.policies} for
+     *           available policy identifiers.
      * @param scope The scope the policy will apply to.
      * @param value The value of the policy. If value is set to null, the policy is cleared.
-     * Check the documentation of individual identifiers for more details about the default.
+     * Check the documentation of individual identifiers for more details.
      * @throws SecurityException If the caller does not have sufficient permissions to set the
      * specified id. Check the documentation of individual identifiers for more details.
      * @throws IllegalArgumentException The passed value failed validation. Check the
@@ -19222,11 +19231,12 @@ public class DevicePolicyManager {
     /**
      * Gets the value of the given policy, as it was set by the caller.
      *
-     * <p>Use {@link #getResolvedDeviceWidePolicy} and {@link #getResolvedPerUserPolicy} to get the
+     * <p> Use {@link #getResolvedDeviceWidePolicy} and {@link #getResolvedPerUserPolicy} to get the
      * resolved policy value used on the device. Instead, this returns the value set by the caller.
      *
-     * @param id The policy identifier to retrieve. It must be one of the values inside {@link
-     *     DevicePolicyIdentifier}.
+     * @see #setPolicy
+     * @param <T> The type of the policy.
+     * @param id The identifier of the policy to get.
      * @param scope The scope with which the policy was set.
      * @throws SecurityException If the caller does not have sufficient permissions to get the
      *     specified id. Check the documentation of individual identifiers for more details.
@@ -19270,23 +19280,25 @@ public class DevicePolicyManager {
     /**
      * Returns the resolved value of the given device-wide policy. The resolved value is the value
      * that is currently being enforced on the device after conflict resolution has been performed
-     * between all the policies set by all admins at both the device and user scope. The value can
+     * between all the policies set by all admins at all active scopes. The value can
      * change when the current user changes or when users log in or out.
      *
      * <p> Use {@link #getPolicy} to get the value set by the caller, which may differ.
      *
-     * <p> Can only applied on a {@link #RESOURCE_DEVICE_WIDE} policy.
+     * <p> Can only be applied on a {@code RESOURCE_DEVICE_WIDE} policy. Use {@link
+     * #getResolvedPerUserPolicy} for per-user policies.
      *
-     * <p> Returns null when the policy is not set and no default value is defined.
+     * <p> Returns null when the policy is not set.
      *
+     * @param <T> The type of the policy.
      * @param id Which policy to retrieve.
-     * @param <T> The type of the policy
      * @return The resolved value of the policy.
      * @throws IllegalArgumentException if the policy is not a device-wide resource.
      * @throws SecurityException If the caller does not have sufficient permissions to get the
-     *      specified policy. Check the documentation of individual identifiers for more details.
-     *      The QUERY_ADMIN_POLICY permission can in most cases be used to replace the per-policy
-     *      permission, but the cros-user permission is still checked.
+     *     specified policy. The QUERY_ADMIN_POLICY permission
+     *     can in most cases be used to replace the per-policy permission, but the cross-user
+     *     permission is still checked. Check the documentation of individual identifiers for more
+     *     details.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     @Nullable
@@ -19308,22 +19320,24 @@ public class DevicePolicyManager {
     /**
      * Returns the resolved value of the given per-user policy. The resolved value is the value that
      * is currently being enforced on the device for the context user after conflict resolution has
-     * been performed between all the policies set by all admins at both the device and user scope.
+     * been performed between all the policies set by all admins at all active scopes.
      *
-     * <p>Use {@link #getPolicy} to get the value set by the caller, which may differ.
+     * <p> Use {@link #getPolicy} to get the value set by the caller, which may differ.
      *
-     * <p>Can only applied on a {@link #RESOURCE_PER_USER} policy.
+     * <p> Can only be applied on a {@code RESOURCE_PER_USER} policy. Use {@link
+     * #getResolvedDeviceWidePolicy} for device-wide policies.
      *
-     * <p>Returns null when the policy is not set and no default value is defined.
+     * <p> Returns null when the policy is not set.
      *
+     * @param <T> The type of the policy.
      * @param id Which policy to retrieve.
-     * @param <T> The type of the policy
      * @return The resolved value of the policy.
      * @throws IllegalArgumentException if the policy is not a per-user resource.
      * @throws SecurityException If the caller does not have sufficient permissions to get the
-     *     specified policy. Check the documentation of individual identifiers for more details. The
-     *     QUERY_ADMIN_POLICY permission can in most cases be used to replace the per-policy
-     *     permission, but the cros-user permission is still checked when querying a different user.
+     *     specified policy. The QUERY_ADMIN_POLICY permission
+     *     can in most cases be used to replace the per-policy permission, but the cross-user
+     *     permission is still checked when querying a different user. Check the documentation of
+     *     individual identifiers for more details.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     @UserHandleAware
