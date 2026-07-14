@@ -19,6 +19,7 @@ package android.service.ondeviceintelligence;
 import static android.app.ondeviceintelligence.OnDeviceIntelligenceManager.AUGMENT_REQUEST_CONTENT_BUNDLE_KEY;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_25Q4;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2;
+import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4;
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
@@ -44,6 +45,8 @@ import android.app.ondeviceintelligence.ITokenInfoCallback;
 import android.app.ondeviceintelligence.InferenceInfo;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.IInferenceInfoListCallback;
+import android.app.ondeviceintelligence.InferenceInfoList;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager.InferenceParams;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager.StateParams;
 import android.app.ondeviceintelligence.ProcessingCallback;
@@ -86,6 +89,7 @@ import java.io.FileNotFoundException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
@@ -442,6 +446,18 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
                                     request,
                                     CancellationSignal.fromTransport(transport),
                                     wrapTokenInfoCallback(tokenInfoCallback)));
+                }
+
+                @Override
+                public void onGetLatestInferenceInfo(int callerUid, long startTimeEpochMillis,
+                        IInferenceInfoListCallback callback) {
+                    Objects.requireNonNull(callback);
+                    mHandler.executeOrSendMessage(
+                            obtainMessage(
+                                    OnDeviceSandboxedInferenceService::onGetLatestInferenceInfo,
+                                    OnDeviceSandboxedInferenceService.this,
+                                    callerUid, startTimeEpochMillis,
+                                    wrapInferenceInfoListCallback(callback)));
                 }
 
                 @Override
@@ -1095,4 +1111,54 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
         };
     }
 
+    private OutcomeReceiver<List<InferenceInfo>, OnDeviceIntelligenceException>
+                    wrapInferenceInfoListCallback(IInferenceInfoListCallback callback) {
+        return new OutcomeReceiver<>() {
+            @Override
+            public void onResult(List<InferenceInfo> result) {
+                try {
+                    callback.onSuccess(new InferenceInfoList(result));
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Error sending result: " + e);
+                }
+            }
+
+            @Override
+            public void onError(OnDeviceIntelligenceException exception) {
+                try {
+                    callback.onFailure(exception.getErrorCode(), exception.getMessage(),
+                            exception.getErrorParams());
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Error sending failure: " + e);
+                }
+            }
+        };
+    }
+
+    /**
+     * Invoked when the system service requests the latest inference info events.
+     * The expectation from the implementation is that it should provide the list of all
+     * {@link InferenceInfo} in the {@link OutcomeReceiver#onResult}, that happened after the
+     * {@code startTimeEpochMillis}.
+     *
+     * <Note> This method is only invoked if the 26Q4 flag is enabled and the service is not running
+     * in an isolated process. Therefore the implementation should be implemented only in cases
+     * where the service is a regular Android Service. The implementation should ensure that all the
+     * required inference info are persisted and can be ideally retrieved even between service
+     * restarts.
+     *
+     *
+     * @param callerUid          UID of the caller that initiated this call chain.
+     * @param startTimeEpochMillis epoch millis used to filter the InferenceInfo events.
+     * @param callback           callback to populate failure or the inference info events.
+     */
+    @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public void onGetLatestInferenceInfo(
+            int callerUid,
+            long startTimeEpochMillis,
+            @NonNull OutcomeReceiver<List<InferenceInfo>, OnDeviceIntelligenceException> callback) {
+        callback.onError(new OnDeviceIntelligenceException(
+                OnDeviceIntelligenceException.PROCESSING_ERROR_SERVICE_UNAVAILABLE,
+                "onGetLatestInferenceInfo is not implemented."));
+    }
 }
