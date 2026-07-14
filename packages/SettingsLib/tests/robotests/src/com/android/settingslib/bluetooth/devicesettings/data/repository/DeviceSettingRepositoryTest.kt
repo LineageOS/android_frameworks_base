@@ -524,6 +524,40 @@ class DeviceSettingRepositoryTest {
             .thenReturn(DeviceSettingsProviderServiceStatus(enabled))
     }
 
+    @Test
+    fun getDeviceSettingsConfig_remoteException_returnNull() {
+        testScope.runTest {
+            `when`(
+                configService.getDeviceSettingsConfigWithOptions(
+                    any(),
+                    any(),
+                    any()
+                )
+            ).thenThrow(android.os.RemoteException("Fake RemoteException"))
+
+            val config = underTest.getDeviceSettingsConfig(cachedDevice)
+
+            assertThat(config).isNull()
+        }
+    }
+
+    @Test
+    fun getDeviceSettingsConfig_securityException_returnNull() {
+        testScope.runTest {
+            `when`(
+                configService.getDeviceSettingsConfigWithOptions(
+                    any(),
+                    any(),
+                    any()
+                )
+            ).thenThrow(SecurityException("Fake SecurityException"))
+
+            val config = underTest.getDeviceSettingsConfig(cachedDevice)
+
+            assertThat(config).isNull()
+        }
+    }
+
     private companion object {
         const val BLUETOOTH_ADDRESS = "12:34:56:78"
         const val CONFIG_SERVICE_PACKAGE_NAME = "com.android.fake.configservice"
