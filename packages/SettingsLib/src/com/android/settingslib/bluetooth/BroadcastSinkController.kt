@@ -88,6 +88,13 @@ constructor(
 
     private val callbacks = CopyOnWriteArraySet<Callback>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val reconcileRunnable = Runnable { reconcileLocalSinkState() }
+
+    private fun postReconcile() {
+        mainHandler.removeCallbacks(reconcileRunnable)
+        mainHandler.post(reconcileRunnable)
+    }
+
     private val backgroundThread =
         takeIf { backgroundHandler == null }
             ?.let { HandlerThread("BroadcastSinkControllerBackground").apply { start() } }
@@ -149,7 +156,7 @@ constructor(
                         "onProfileConnectionStateChanged: " +
                             "BASS disconnected for ${cachedDevice.device}",
                     )
-                    mainHandler.post { reconcileLocalSinkState() }
+                    postReconcile()
                 }
             }
         }
@@ -217,6 +224,7 @@ constructor(
         syncingBroadcastId = null
         mainHandler.removeCallbacks(searchTimeoutRunnable)
         mainHandler.removeCallbacks(retryReconcileRunnable)
+        mainHandler.removeCallbacks(reconcileRunnable)
     }
 
     private val captioningManager: CaptioningManager? =
@@ -226,7 +234,7 @@ constructor(
         object : CaptioningManager.CaptioningChangeListener() {
             override fun onSystemAudioCaptioningChanged(enabled: Boolean) {
                 Log.d(TAG, "onSystemAudioCaptioningChanged: enabled=$enabled")
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
         }
 
@@ -256,7 +264,7 @@ constructor(
 
             override fun onSourceRemoved(sink: BluetoothDevice, sourceId: Int, reason: Int) {
                 Log.d(TAG, "assistantCallback onSourceRemoved: device=$sink, sourceId=$sourceId")
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
 
             override fun onSourceRemoveFailed(sink: BluetoothDevice, sourceId: Int, reason: Int) {}
@@ -271,7 +279,7 @@ constructor(
                     "assistantCallback onReceiveStateChanged: device=$sink, " +
                         "paSyncState=${state.paSyncState}, bisSyncState=${state.bisSyncState}",
                 )
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
         }
 
@@ -335,7 +343,7 @@ constructor(
             }
             if (registeredNow) {
                 Log.d(TAG, "registerAssistantCallback: registered assistant callback")
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
         }
     }
@@ -491,7 +499,7 @@ constructor(
                             "onSourceStreamSyncFailed: target changed, reconciling immediately.",
                         )
                         unregisterAudioPolicyIfNeeded()
-                        reconcileLocalSinkState()
+                        postReconcile()
                     } else {
                         Log.d(TAG, "onSourceStreamSyncFailed: Sync failed, cleanup session.")
                         handleSyncFailureAndNotify(broadcastId, reason)
@@ -505,7 +513,7 @@ constructor(
                     synchronized(lock) { syncedBroadcastId = null }
                     unregisterAudioPolicyIfNeeded()
                     callbacks.forEach { it.onSourceStreamUnsynced(broadcastId) }
-                    reconcileLocalSinkState()
+                    postReconcile()
                 }
             }
 
@@ -598,10 +606,11 @@ constructor(
             return
         }
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { reconcileLocalSinkState() }
+            postReconcile()
             return
         }
 
+        mainHandler.removeCallbacks(reconcileRunnable)
         synchronized(lock) { isRetryScheduled = false }
         mainHandler.removeCallbacks(retryReconcileRunnable)
 
