@@ -62,7 +62,7 @@ public final class VirtualDevice implements Parcelable {
     /**
      * An unknown virtual device profile, indicating an error.
      */
-    @Hide
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
     public static final int DEVICE_PROFILE_UNKNOWN = -1;
 
     /**
