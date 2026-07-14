@@ -288,6 +288,18 @@ class HeadsUpMediaAlertInteractor(
     private val headsUpRepository: HeadsUpRepository,
     private val mediaInteractor: MediaInteractor,
 ) {
+
+    /** Called when the user touches down on the media HUN. */
+    fun onTouchDown() {
+        headsUpRepository.setHeadsUpDismissTimerPaused(mediaAlert.key, /* paused= */ true)
+    }
+
+    /** Called when the user lifts finger after touching the media HUN. */
+    fun onTouchUp() {
+        headsUpRepository.setHeadsUpDismissTimerPaused(mediaAlert.key, /* paused= */ false)
+        headsUpRepository.resetTimeout(mediaAlert.key)
+    }
+
     /**
      * Sets the bounds of the UMO alert on-screen, for use in determining the touchable region. A
      * `null` value means that it is not currently laid out on-screen.
