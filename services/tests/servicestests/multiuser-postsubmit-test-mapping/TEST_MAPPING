@@ -1,0 +1,52 @@
+{
+  "postsubmit": [
+    { "name": "CtsMultiUserHostTestCases" },
+    { "name": "CtsMultiUserTestCases" },
+    { "name": "MultiUserTests" },
+    { "name": "SettingsLibTests_settingslib_users" },
+    {
+      "name": "FrameworksServicesTests",
+      "options": [
+        { "include-filter": "com.android.server.pm.UserJourneyLoggerTest" },
+        { "include-filter": "com.android.server.pm.UserLifecycleStressTest" },
+        { "include-filter": "com.android.server.pm.UserManagerCacheTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceCreateProfileTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceIdRecyclingTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceShellCommandTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceUserInfoTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceUserPropertiesTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceUserTypeTest" },
+        { "include-filter": "com.android.server.pm.UserManagerTest" },
+        { "include-filter": "com.android.server.pm.UserRestrictionsUtilsTest" },
+        { "include-filter": "com.android.server.pm.UserSystemPackageInstallerTest" },
+        { "include-filter": "com.android.server.am.UserControllerTest" }
+      ]
+    },
+    {
+      "name": "FrameworksMockingServicesTests",
+      "options": [
+        { "include-filter": "com.android.server.pm.BackgroundUserSoundNotifierTest" },
+        { "include-filter": "com.android.server.pm.HsumBootUserInitializerCreateInitialUserOnBootTest" },
+        { "include-filter": "com.android.server.pm.HsumBootUserInitializerDesignateMainUserOnBootTest" },
+        { "include-filter": "com.android.server.pm.HsumBootUserInitializerInitMethodTest" },
+        { "include-filter": "com.android.server.pm.HsumBootUserInitializerNonParameterizedTest" },
+        { "include-filter": "com.android.server.pm.HsumBootUserInitializerTest" },
+        { "include-filter": "com.android.server.pm.UserActivitiesAllowlistTest" },
+        { "include-filter": "com.android.server.pm.UserFilterTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceMockedTest" },
+        { "include-filter": "com.android.server.pm.UserVisibilityMediatorMUMDTest" },
+        { "include-filter": "com.android.server.pm.UserVisibilityMediatorMUPANDTest" },
+        { "include-filter": "com.android.server.pm.UserVisibilityMediatorSUSDTest" },
+        { "include-filter": "com.android.server.am.UserControllerMockedTest" }
+      ]
+    },
+    {
+      "name": "FrameworksCoreTests",
+      "options": [
+        { "include-filter": "android.content.ManagedUserContentResolverTest" },
+        { "include-filter": "android.content.SecondaryUserContentResolverTest" }
+      ]
+    }
+  ]
+}
