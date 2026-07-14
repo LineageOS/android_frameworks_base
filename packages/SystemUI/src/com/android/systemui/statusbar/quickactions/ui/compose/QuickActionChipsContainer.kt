@@ -86,16 +86,15 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
 
     val boundsCache = remember { RectF() }
 
-    val positionedModifier =
-        modifier.onGloballyPositioned { coordinates ->
-            val boundsInWindow = coordinates.boundsInWindow()
-            boundsCache.set(
-                boundsInWindow.left,
-                boundsInWindow.top,
-                boundsInWindow.right,
-                boundsInWindow.bottom,
-            )
-        }
+    val positionedModifier = modifier.onGloballyPositioned { coordinates ->
+        val boundsInWindow = coordinates.boundsInWindow()
+        boundsCache.set(
+            boundsInWindow.left,
+            boundsInWindow.top,
+            boundsInWindow.right,
+            boundsInWindow.bottom,
+        )
+    }
 
     if (chip.chipId == QuickActionChipId.ShareScreenPrivacyIndicator) {
         QuickActionPopupChip(
@@ -110,6 +109,10 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
             horizontalPadding = PaddingValues(horizontal = 8.dp),
         )
     } else {
+        val horizontalPadding =
+            if (chip.startPadding != null || chip.endPadding != null) {
+                PaddingValues(start = chip.startPadding ?: 4.dp, end = chip.endPadding ?: 4.dp)
+            } else null
         QuickActionPopupChip(
             modifier = positionedModifier,
             isSelected = chip.isPopupShown,
@@ -120,6 +123,7 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
             onClick = { chip.togglePopup(RectF(boundsCache)) },
             hoverIcons = chip.hoverIcons,
             style = chip.style,
+            horizontalPadding = horizontalPadding,
         )
     }
 }

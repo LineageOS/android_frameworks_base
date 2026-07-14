@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.shared.model
 
 import android.content.Context
 import android.graphics.RectF
+import androidx.compose.ui.unit.Dp
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
@@ -67,7 +68,7 @@ sealed class LaunchChipContent {
 
 /** Content displayed to the right of the PopupChip icons. */
 sealed class PopupChipContent {
-    data class Text(val text: String) : PopupChipContent()
+    data class Text(val text: String, val useTabularDigits: Boolean = false) : PopupChipContent()
 
     data class IconOnly(val icon: Icon) : PopupChipContent()
 
@@ -107,6 +108,8 @@ sealed class QuickActionChipModel {
         val popupViewModelFactory: QuickActionPopupViewModel.Factory? = null,
         val hoverIcons: List<ChipIcon>? = null,
         val style: QuickActionChipStyle = QuickActionChipStyle.Default,
+        val startPadding: Dp? = null,
+        val endPadding: Dp? = null,
     ) : QuickActionChipModel() {
         override val logName = "Shown(id=$chipId, toggled=$isPopupShown)"
     }

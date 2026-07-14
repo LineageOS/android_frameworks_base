@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
 import android.media.projection.StopReason
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.dp
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -92,11 +93,17 @@ constructor(
                 QuickActionChipModel.PopupChip(
                     chipId = QuickActionChipId.ScreenRecording,
                     icons = emptyList(),
-                    chipContent = PopupChipContent.Text((timeValue ?: 0L).toString()),
+                    chipContent =
+                        PopupChipContent.Text(
+                            text = (timeValue ?: 0L).toString(),
+                            useTabularDigits = true,
+                        ),
                     colors = ChipColors.AvControlsTheme,
                     contentDescription =
                         ContentDescription.Resource(R.string.screenrecord_start_description),
                     popupViewModelFactory = popupViewModelFactory,
+                    startPadding = 12.dp,
+                    endPadding = 12.dp,
                 )
             }
             is ScreenRecordingStatus.Started -> {

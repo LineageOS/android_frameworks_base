@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
 import android.media.projection.StopReason
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLogger
@@ -73,7 +74,7 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun chip_stoppedState_isHidden() =
+    fun chip_stoppedState_isHidden() {
         testScope.runTest {
             underTest.activateIn(testScope)
 
@@ -84,9 +85,10 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             assertThat(latest).isInstanceOf(QuickActionChipModel.Hidden::class.java)
             assertThat(latest.chipId).isEqualTo(QuickActionChipId.ScreenRecording)
         }
+    }
 
     @Test
-    fun chip_startingState_isShownAsPopupChipWithCountdown() =
+    fun chip_startingState_isShownAsPopupChipWithCountdown() {
         testScope.runTest {
             underTest.activateIn(testScope)
 
@@ -98,12 +100,16 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             assertThat(latest).isInstanceOf(QuickActionChipModel.PopupChip::class.java)
             val popupChip = latest as QuickActionChipModel.PopupChip
             assertThat(popupChip.chipId).isEqualTo(QuickActionChipId.ScreenRecording)
-            assertThat(popupChip.chipContent).isEqualTo(PopupChipContent.Text("3"))
+            assertThat(popupChip.chipContent)
+                .isEqualTo(PopupChipContent.Text(text = "3", useTabularDigits = true))
             assertThat(popupChip.icons).isEmpty()
+            assertThat(popupChip.startPadding).isEqualTo(12.dp)
+            assertThat(popupChip.endPadding).isEqualTo(12.dp)
         }
+    }
 
     @Test
-    fun chip_startedState_isShownAsPopupChipWithTimer() =
+    fun chip_startedState_isShownAsPopupChipWithTimer() {
         testScope.runTest {
             underTest.activateIn(testScope)
 
@@ -123,9 +129,10 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
                 .isEqualTo(EventTime.ElapsedRealtime(1000L))
             assertThat(popupChip.icons).isNotEmpty()
         }
+    }
 
     @Test
-    fun chip_startedState_iconClick_stopsRecording() =
+    fun chip_startedState_iconClick_stopsRecording() {
         testScope.runTest {
             underTest.activateIn(testScope)
 
@@ -143,9 +150,10 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
                     ScreenRecordEvent.SCREEN_CAPTURE_LARGE_SCREEN_STOP_RECORDING_FROM_CHIP.id
                 )
         }
+    }
 
     @Test
-    fun chip_onDifferentDisplay_isHidden() =
+    fun chip_onDifferentDisplay_isHidden() {
         testScope.runTest {
             val differentDisplayId = 1
             underTest =
@@ -165,4 +173,5 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             val latest = underTest.chip
             assertThat(latest).isInstanceOf(QuickActionChipModel.Hidden::class.java)
         }
+    }
 }

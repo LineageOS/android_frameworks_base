@@ -94,19 +94,21 @@ fun QuickActionPopupChip(
     hoverIcons: List<ChipIcon>? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     cornerRadius: Dp = dimensionResource(id = R.dimen.ongoing_activity_chip_corner_radius),
-    horizontalPadding: PaddingValues =
-        PaddingValues(
-            start = 4.dp,
-            end =
-                if (
-                    (chipContent is PopupChipContent.Text ||
-                        chipContent is PopupChipContent.Timer) && icons.isNotEmpty()
-                )
-                    8.dp
-                else 4.dp,
-        ),
+    horizontalPadding: PaddingValues? = null,
     style: QuickActionChipStyle = QuickActionChipStyle.Default,
 ) {
+    val resolvedHorizontalPadding =
+        horizontalPadding
+            ?: PaddingValues(
+                start = 4.dp,
+                end =
+                    if (
+                        (chipContent is PopupChipContent.Text ||
+                            chipContent is PopupChipContent.Timer) && icons.isNotEmpty()
+                    )
+                        8.dp
+                    else 4.dp,
+            )
     val hoveredState by interactionSource.collectIsHoveredAsState()
     val useUpdatedMediaChip = style == QuickActionChipStyle.DynamicHover
     val displayIcons = if (hoveredState && hoverIcons != null) hoverIcons else icons
@@ -184,7 +186,7 @@ fun QuickActionPopupChip(
                             shape = chipShape,
                         )
                         .indication(interactionSource, indication)
-                        .padding(horizontalPadding),
+                        .padding(resolvedHorizontalPadding),
             ) {
                 ChipIcons(
                     chipIcons = chipIcons,
@@ -202,7 +204,12 @@ fun QuickActionPopupChip(
                             modifier =
                                 if (useUpdatedMediaChip) Modifier.weight(1f, fill = false)
                                 else Modifier,
-                            textStyle = textStyle,
+                            textStyle =
+                                if (chipContent.useTabularDigits) {
+                                    textStyle.copy(fontFeatureSettings = "tnum")
+                                } else {
+                                    textStyle
+                                },
                             isHovered = textIsHovered,
                             useUpdatedMediaChip = useUpdatedMediaChip,
                         )
