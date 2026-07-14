@@ -289,6 +289,9 @@ public class SystemConfig {
     // background while in data-usage save mode, as read from the configuration files.
     final ArraySet<String> mAllowInDataUsageSave = new ArraySet<>();
 
+    // These are the packages that are immutable for background data and data-usage save mode.
+    final ArraySet<String> mImmutableBackgroundAndDataSaver = new ArraySet<>();
+
     // These are the packages that are white-listed to be able to run background location
     // without throttling, as read from the configuration files.
     final ArraySet<String> mAllowUnthrottledLocation = new ArraySet<>();
@@ -504,6 +507,10 @@ public class SystemConfig {
 
     public ArraySet<String> getAllowInDataUsageSave() {
         return mAllowInDataUsageSave;
+    }
+
+    public ArraySet<String> getImmutableBackgroundAndDataSaver() {
+        return mImmutableBackgroundAndDataSaver;
     }
 
     public ArraySet<String> getAllowUnthrottledLocation() {
@@ -989,6 +996,10 @@ public class SystemConfig {
                         readAllowInDataUsageSave(
                                 parser, permFile, allowOverrideAppRestrictions, name);
                         break;
+                    case "immutable-background-and-data-saver":
+                        readImmutableBackgroundAndDataSaver(
+                                parser, permFile, allowOverrideAppRestrictions, name);
+                        break;
                     case "allow-unthrottled-location":
                         readAllowUnthrottledLocation(
                                 parser, permFile, allowOverrideAppRestrictions, name);
@@ -1370,6 +1381,22 @@ public class SystemConfig {
             }
             else {
                 mAllowInDataUsageSave.add(pkgname);
+            }
+        } else {
+            logNotAllowedInPartition(name, permFile, parser);
+        }
+        XmlUtils.skipCurrentTag(parser);
+    }
+
+    private void readImmutableBackgroundAndDataSaver(XmlPullParser parser, File permFile,
+            boolean allow, String name) throws IOException, XmlPullParserException {
+        if (allow) {
+            String pkgname = parser.getAttributeValue(null, "package");
+            if (pkgname == null) {
+                Slog.w(TAG, "<" + name + "> without package in "
+                        + permFile + " at " + parser.getPositionDescription());
+            } else {
+                mImmutableBackgroundAndDataSaver.add(pkgname);
             }
         } else {
             logNotAllowedInPartition(name, permFile, parser);
