@@ -39,6 +39,7 @@ import com.android.wm.shell.compatui.impl.CompatUIEvents.SizeCompatRestartButton
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 
 /**
  * Window manager for the Size Compat restart button and Camera Compat control.
@@ -50,6 +51,9 @@ class CompatUIWindowManager extends CompatUIWindowManagerAbstract {
 
     @NonNull
     private final CompatUIConfiguration mCompatUIConfiguration;
+
+    @NonNull
+    private final IntPredicate mIsAppBubbleRootTask;
 
     @NonNull
     private final Consumer<Pair<TaskInfo, ShellTaskOrganizer.TaskListener>> mOnRestartButtonClicked;
@@ -83,9 +87,11 @@ class CompatUIWindowManager extends CompatUIWindowManagerAbstract {
                           @NonNull CompatUIConfiguration compatUIConfiguration,
                           @NonNull Consumer<Pair<TaskInfo, ShellTaskOrganizer.TaskListener>>
                                   onRestartButtonClicked,
-                          @NonNull DesktopState desktopState) {
+                          @NonNull DesktopState desktopState,
+                          @NonNull IntPredicate isAppBubbleRootTask) {
         super(context, taskInfo, syncQueue, taskListener, displayLayout);
         mCallback = callback;
+        mIsAppBubbleRootTask = isAppBubbleRootTask;
         mHasSizeCompat = taskInfo.appCompatTaskInfo.isTopActivityInSizeCompat();
         if (desktopState.canEnterDesktopMode()) {
             // Don't show the SCM button for freeform tasks
@@ -199,7 +205,8 @@ class CompatUIWindowManager extends CompatUIWindowManagerAbstract {
             return false;
         }
         // Always show button if display is phone sized.
-        if (CompatUIUtils.shouldShowSizeCompatRestartForPhoneScreen(taskInfo)) {
+        if (CompatUIUtils.shouldShowSizeCompatRestartForPhoneScreen(taskInfo,
+                mIsAppBubbleRootTask)) {
             return true;
         }
 

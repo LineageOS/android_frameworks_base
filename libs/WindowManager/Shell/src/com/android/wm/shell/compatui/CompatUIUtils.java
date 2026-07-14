@@ -21,6 +21,8 @@ import static android.view.WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP;
 import android.annotation.NonNull;
 import android.app.TaskInfo;
 
+import java.util.function.IntPredicate;
+
 /**
  * Utility class for Compat UI.
  */
@@ -29,13 +31,14 @@ final class CompatUIUtils {
      * Return whether or not to show size compat mode restart button if the display is phone sized.
      * @param taskInfo The info about the task to apply SCM.
      */
-    public static boolean shouldShowSizeCompatRestartForPhoneScreen(@NonNull TaskInfo taskInfo) {
+    public static boolean shouldShowSizeCompatRestartForPhoneScreen(@NonNull TaskInfo taskInfo,
+            @NonNull IntPredicate isAppBubbleRootTask) {
         // The Task's smallest screen width can't represent display smallest width for a Bubble
         // Task, so we should skip the check for Bubble.
         // TODO(b/384610402): Clean this up once Bubble Anything is launched and re-check logic
         // for other multi-window modes.
         boolean shouldCheckForPhoneScreenWidth = true;
-        if (taskInfo.isAppBubble) {
+        if (isAppBubbleRootTask.test(taskInfo.parentTaskId)) {
             shouldCheckForPhoneScreenWidth = false;
         }
         final int taskSmallestScreenWidthDp = taskInfo.configuration.smallestScreenWidthDp;

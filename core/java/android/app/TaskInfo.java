@@ -444,19 +444,6 @@ public class TaskInfo {
     public boolean parentTaskHasNoContent = false;
 
     /**
-     * Whether the Task should be an App Bubble.
-     * Please use this with caution. This is just a short-term solution which should be migrated
-     * to a more generic model vs. implying the Task is an App Bubble here.
-     *
-     * @deprecated use {@link com.android.wm.shell.bubbles.BubbleHelper#isAppBubbleTask}
-     *
-     * TODO(b/407669465): remove it once migrated to the new approach
-     */
-    @Hide
-    @Deprecated
-    public boolean isAppBubble;
-
-    /**
      * The top activity's main window frame if it doesn't match the top activity bounds.
      * {@code null}, otherwise.
      */
@@ -545,7 +532,6 @@ public class TaskInfo {
         topActivityMainWindowFrame = other.topActivityMainWindowFrame != null
                 ? new Rect(other.topActivityMainWindowFrame)
                 : null;
-        isAppBubble = other.isAppBubble;
         isInteractive = other.isInteractive;
     }
 
@@ -688,7 +674,6 @@ public class TaskInfo {
                     == that.topActivityRequestOpenInBrowserEducationTimestamp
                 && appCompatTaskInfo.equalsForTaskOrganizer(that.appCompatTaskInfo)
                 && Objects.equals(topActivityMainWindowFrame, that.topActivityMainWindowFrame)
-                && isAppBubble == that.isAppBubble
                 && minWidth == that.minWidth && minHeight == that.minHeight;
     }
 
@@ -771,7 +756,6 @@ public class TaskInfo {
         appCompatTaskInfo = source.readTypedObject(AppCompatTaskInfo.CREATOR);
         parentTaskHasNoContent = source.readBoolean();
         topActivityMainWindowFrame = source.readTypedObject(Rect.CREATOR);
-        isAppBubble = source.readBoolean();
         isInteractive = source.readBoolean();
     }
 
@@ -835,7 +819,6 @@ public class TaskInfo {
         dest.writeTypedObject(appCompatTaskInfo, flags);
         dest.writeBoolean(parentTaskHasNoContent);
         dest.writeTypedObject(topActivityMainWindowFrame, flags);
-        dest.writeBoolean(isAppBubble);
         dest.writeBoolean(isInteractive);
     }
 
@@ -891,7 +874,6 @@ public class TaskInfo {
                 + topActivityRequestOpenInBrowserEducationTimestamp
                 + " appCompatTaskInfo=" + appCompatTaskInfo
                 + " topActivityMainWindowFrame=" + topActivityMainWindowFrame
-                + " isAppBubble=" + isAppBubble
                 + "}";
     }
 }

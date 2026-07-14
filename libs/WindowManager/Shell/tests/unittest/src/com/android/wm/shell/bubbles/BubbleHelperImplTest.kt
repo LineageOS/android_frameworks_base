@@ -132,7 +132,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 456
-                isAppBubble = false
             }
         val bubble0 =
             TransitionInfo.Change(taskInfo0.token, mock()).apply {
@@ -146,7 +145,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 123
-                isAppBubble = true
             }
         val bubble1 =
             TransitionInfo.Change(taskInfo1.token, mock()).apply {
@@ -160,7 +158,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 123
-                isAppBubble = true
             }
         val bubble2 =
             TransitionInfo.Change(taskInfo2.token, mock()).apply {
@@ -189,7 +186,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 123
-                isAppBubble = true
             }
         val bubble0 =
             TransitionInfo.Change(taskInfo0.token, mock()).apply {
@@ -203,7 +199,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 123
-                isAppBubble = true
             }
         val bubble1 =
             TransitionInfo.Change(taskInfo1.token, mock()).apply {
@@ -232,7 +227,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 456
-                isAppBubble = false
             }
         val bubble0 =
             TransitionInfo.Change(taskInfo0.token, mock()).apply {
@@ -246,7 +240,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 123
-                isAppBubble = true
             }
         val bubble1 =
             TransitionInfo.Change(taskInfo1.token, mock()).apply {
@@ -260,7 +253,6 @@ class BubbleHelperImplTest : ShellTestCase() {
                 token = MockToken().token()
                 configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
                 parentTaskId = 123
-                isAppBubble = true
             }
         val bubble2 =
             TransitionInfo.Change(taskInfo2.token, mock()).apply {

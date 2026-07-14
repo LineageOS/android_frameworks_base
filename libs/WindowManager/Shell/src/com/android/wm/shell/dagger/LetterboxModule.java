@@ -18,6 +18,7 @@ package com.android.wm.shell.dagger;
 
 import android.annotation.NonNull;
 
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.compatui.letterbox.DelegateLetterboxTransitionObserver;
 import com.android.wm.shell.compatui.letterbox.LetterboxControllerStrategy;
 import com.android.wm.shell.compatui.letterbox.MixedLetterboxController;
@@ -38,6 +39,7 @@ import dagger.Module;
 import dagger.Provides;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Provides Letterbox Shell implementation components to Dagger dependency Graph.
@@ -63,7 +65,8 @@ public abstract class LetterboxModule {
             @NonNull SkipLetterboxLifecycleEventFactory skipLetterboxLifecycleEventFactory,
             @NonNull LetterboxTaskInfoRepository letterboxTaskInfoRepository,
             @NonNull LetterboxDependenciesHelper letterboxDependenciesHelper,
-            @NonNull TaskIdResolver taskIdResolver
+            @NonNull TaskIdResolver taskIdResolver,
+            @NonNull Optional<BubbleHelper> bubbleHelperOptional
     ) {
         // The order of the LetterboxLifecycleEventFactory implementation matters because the
         // first that can handle a Change will be chosen for the LetterboxLifecycleEvent creation.
@@ -75,7 +78,9 @@ public abstract class LetterboxModule {
                         letterboxDependenciesHelper),
                 // Creates a LetterboxLifecycleEvent in case of Task transitions.
                 new TaskInfoLetterboxLifecycleEventFactory(letterboxDependenciesHelper,
-                        letterboxTaskInfoRepository, taskIdResolver)
+                        letterboxTaskInfoRepository, taskIdResolver,
+                        taskId -> bubbleHelperOptional.isPresent()
+                                && bubbleHelperOptional.get().isAppBubbleRootTask(taskId))
         ));
     }
 

@@ -349,7 +349,8 @@ public abstract class WMShellBaseModule {
             CompatUIStatusManager compatUIStatusManager,
             DesktopState desktopState,
             Lazy<ActivityTransitionAnimator> activityTransitionAnimator,
-            Lazy<StartingWindowController> startingWindowController) {
+            Lazy<StartingWindowController> startingWindowController,
+            Lazy<Optional<BubbleHelper>> bubbleHelperLazy) {
         if (!context.getResources().getBoolean(R.bool.config_enableCompatUIController)) {
             return Optional.empty();
         }
@@ -383,7 +384,8 @@ public abstract class WMShellBaseModule {
                         desktopUserRepositories,
                         desktopState,
                         activityTransitionAnimator,
-                        startingWindowController));
+                        startingWindowController,
+                        bubbleHelperLazy));
     }
 
     @WMSingleton

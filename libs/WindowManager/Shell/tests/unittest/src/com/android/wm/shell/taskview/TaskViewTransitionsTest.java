@@ -946,7 +946,6 @@ public class TaskViewTransitionsTest extends ShellTestCase {
     private ActivityManager.RunningTaskInfo createFakeAppBubbleTaskInfo() {
         ActivityManager.RunningTaskInfo appBubble = new ActivityManager.RunningTaskInfo();
         appBubble.token = new MockToken().token();
-        appBubble.isAppBubble = true;
         return appBubble;
     }
 
