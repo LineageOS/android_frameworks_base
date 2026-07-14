@@ -617,7 +617,7 @@ if (( use_ravenrunner )) ; then
     if (( $build_required )) ; then
         # In this case, we need to build ravenrunner too, so let's do a build here explicitly
         # and use `-t` to run the test.
-        run m ravenrunner "${targets[@]}"
+        run m ravenrunner ravenwood-runtime "${targets[@]}"
         core_opts+=(-t)
     fi
     if (( ! test_required )) ; then
