@@ -26,6 +26,7 @@ import static android.app.usage.UsageStatsManager.REASON_MAIN_USAGE;
 import static android.app.usage.UsageStatsManager.REASON_SUB_DEFAULT_APP_RESTORED;
 import static android.app.usage.UsageStatsManager.REASON_SUB_DEFAULT_APP_UPDATE;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY;
+import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_USER_FLAG_INTERACTION;
 import static android.app.usage.UsageStatsManager.REASON_SUB_MASK;
 import static android.app.usage.UsageStatsManager.REASON_SUB_PREDICTED_RESTORED;
@@ -1048,7 +1049,8 @@ public class AppStandbyController
                 }
                 if (newBucket > minBucket) {
                     newBucket = minBucket;
-                    // Leave the reason alone.
+                    reason = REASON_MAIN_FORCED_BY_SYSTEM
+                            | REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET;
                     if (DEBUG) {
                         Slog.d(TAG, "Bringing up from " + standbyBucketToString(newBucket)
                                 + " to " + standbyBucketToString(minBucket)
@@ -1932,7 +1934,12 @@ public class AppStandbyController
             }
 
             // Make sure we don't put the app in a lower bucket than it's supposed to be in.
-            newBucket = Math.min(newBucket, getAppMinBucket(packageName, userId));
+            final int minBucket = getAppMinBucket(packageName, userId);
+            if (newBucket > minBucket) {
+                newBucket = minBucket;
+                reason = REASON_MAIN_FORCED_BY_SYSTEM
+                        | REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET;
+            }
             final boolean previouslyIdle = app.currentBucket >= AppIdleHistory.IDLE_BUCKET_CUTOFF;
             mAppIdleHistory.setAppStandbyBucket(packageName, userId, elapsedRealtime, newBucket,
                     reason, resetTimeout);

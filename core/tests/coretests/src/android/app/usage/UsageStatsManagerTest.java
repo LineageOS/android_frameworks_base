@@ -19,9 +19,6 @@ package android.app.usage;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -152,5 +149,21 @@ public final class UsageStatsManagerTest {
         assertEquals(TEST_USAGE_DURATION_MILLIS, result.get(0).getTotalUsageDurationMillis());
         assertEquals(TEST_START_TIME_MILLIS, result.get(0).getStartTimeMillis());
         assertEquals(TEST_END_TIME_MILLIS, result.get(0).getEndTimeMillis());
+    }
+
+    @Test
+    public void getAppStandbyBucket_serviceReturnsRare_returnsRare() throws Exception {
+        when(mService.getAppStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID))
+                .thenReturn(UsageStatsManager.STANDBY_BUCKET_RARE);
+        int bucket = mUsageStatsManager.getAppStandbyBucket();
+        assertEquals(UsageStatsManager.STANDBY_BUCKET_RARE, bucket);
+    }
+
+    @Test
+    public void getAppStandbyBucket_serviceThrowsException_returnsActiveBucket() throws Exception {
+        when(mService.getAppStandbyBucket(TEST_PKG, TEST_PKG, TEST_USER_ID))
+                .thenThrow(new RemoteException("test exception"));
+        int bucket = mUsageStatsManager.getAppStandbyBucket();
+        assertEquals(UsageStatsManager.STANDBY_BUCKET_ACTIVE, bucket);
     }
 }

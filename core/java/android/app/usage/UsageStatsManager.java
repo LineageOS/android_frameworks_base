@@ -368,6 +368,11 @@ public final class UsageStatsManager {
     public static final int REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY = 1 << 2;
 
     /**
+     * The app was constrained to a minimum bucket by the system.
+     */
+    @Hide
+    public static final int REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET = 1 << 3;
+    /**
      * The app was moved to restricted bucket due to user interaction, i.e., toggling FAS.
      *
      * <p>
@@ -398,6 +403,7 @@ public final class UsageStatsManager {
             REASON_SUB_FORCED_SYSTEM_FLAG_BACKGROUND_RESOURCE_USAGE,
             REASON_SUB_FORCED_SYSTEM_FLAG_ABUSE,
             REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY,
+            REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET,
             REASON_SUB_FORCED_USER_FLAG_INTERACTION,
     })
     @Retention(RetentionPolicy.SOURCE)
@@ -1408,6 +1414,7 @@ public final class UsageStatsManager {
             case REASON_SUB_FORCED_SYSTEM_FLAG_BACKGROUND_RESOURCE_USAGE -> "br";
             case REASON_SUB_FORCED_SYSTEM_FLAG_ABUSE -> "ab";
             case REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY -> "bu";
+            case REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET -> "mb";
             default -> Integer.toBinaryString(subReason);
         };
     }

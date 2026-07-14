@@ -31,6 +31,7 @@ import static android.app.usage.UsageStatsManager.REASON_MAIN_USAGE;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_ABUSE;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_BACKGROUND_RESOURCE_USAGE;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY;
+import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_UNDEFINED;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_USER_FLAG_INTERACTION;
 import static android.app.usage.UsageStatsManager.REASON_SUB_USAGE_EXEMPTED_SYNC_SCHEDULED_NON_DOZE;
@@ -1677,6 +1678,24 @@ public class AppStandbyControllerTests {
     }
 
     @Test
+    public void testMinBucketOverrideReason() throws Exception {
+        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_ACTIVE,
+                REASON_MAIN_DEFAULT);
+
+        // Set minBucket to WORKING_SET (e.g. exact alarm permission)
+        mInjector.mClockApps.add(Pair.create(PACKAGE_1, UID_1));
+
+        // Attempt to demote the app to RARE
+        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_RARE,
+                REASON_MAIN_TIMEOUT);
+
+        // Check that it was overridden/capped to WORKING_SET and the reason is MIN_BUCKET
+        waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_1);
+        assertEquals(REASON_MAIN_FORCED_BY_SYSTEM | REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET,
+                getStandbyBucketReason(PACKAGE_1));
+    }
+
+    @Test
     public void testAddActiveDeviceAdmin() throws Exception {
         assertActiveAdmins(USER_ID, (String[]) null);
         assertActiveAdmins(USER_ID2, (String[]) null);
@@ -1906,12 +1925,15 @@ public class AppStandbyControllerTests {
         mController.setAppStandbyBucket(PACKAGE_SYSTEM_HEADLESS, USER_ID, STANDBY_BUCKET_RARE,
                 REASON_MAIN_TIMEOUT);
         waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_SYSTEM_HEADLESS);
+        assertEquals(REASON_MAIN_FORCED_BY_SYSTEM | REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET,
+                getStandbyBucketReason(PACKAGE_SYSTEM_HEADLESS));
 
         // Package 1 doesn't have activities and is headless, but is not a system app, so it can
         // be lowered.
         mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_RARE,
                 REASON_MAIN_TIMEOUT);
         waitAndAssertBucket(STANDBY_BUCKET_RARE, PACKAGE_1);
+        assertEquals(REASON_MAIN_TIMEOUT, getStandbyBucketReason(PACKAGE_1));
     }
 
     @Test
@@ -1926,11 +1948,14 @@ public class AppStandbyControllerTests {
         mController.setAppStandbyBucket(PACKAGE_WELLBEING, USER_ID, STANDBY_BUCKET_RARE,
                 REASON_MAIN_TIMEOUT);
         waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_WELLBEING);
+        assertEquals(REASON_MAIN_FORCED_BY_SYSTEM | REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET,
+                getStandbyBucketReason(PACKAGE_WELLBEING));
 
         // A non default wellbeing app should be able to fall lower than WORKING_SET.
         mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_RARE,
                 REASON_MAIN_TIMEOUT);
         waitAndAssertBucket(STANDBY_BUCKET_RARE, PACKAGE_1);
+        assertEquals(REASON_MAIN_TIMEOUT, getStandbyBucketReason(PACKAGE_1));
     }
 
     @Test
@@ -1949,11 +1974,14 @@ public class AppStandbyControllerTests {
         mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_RARE,
                 REASON_MAIN_TIMEOUT);
         waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_1);
+        assertEquals(REASON_MAIN_FORCED_BY_SYSTEM | REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET,
+                getStandbyBucketReason(PACKAGE_1));
 
         // A non clock app should be able to fall lower than WORKING_SET.
         mController.setAppStandbyBucket(PACKAGE_2, USER_ID, STANDBY_BUCKET_RARE,
                 REASON_MAIN_TIMEOUT);
         waitAndAssertBucket(STANDBY_BUCKET_RARE, PACKAGE_2);
+        assertEquals(REASON_MAIN_TIMEOUT, getStandbyBucketReason(PACKAGE_2));
     }
 
     @Test
@@ -2099,6 +2127,8 @@ public class AppStandbyControllerTests {
         mController.setAppStandbyBucket(PACKAGE_BACKGROUND_LOCATION, USER_ID, STANDBY_BUCKET_RARE,
                 REASON_MAIN_TIMEOUT);
         waitAndAssertBucket(STANDBY_BUCKET_FREQUENT, PACKAGE_BACKGROUND_LOCATION);
+        assertEquals(REASON_MAIN_FORCED_BY_SYSTEM | REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET,
+                getStandbyBucketReason(PACKAGE_BACKGROUND_LOCATION));
     }
 
     @Test
