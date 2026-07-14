@@ -16,7 +16,10 @@
 
 #include "DominatorTree.h"
 
-#include <algorithm>
+#include <stdint.h>
+
+#include <map>
+#include <unordered_map>
 
 #include "android-base/logging.h"
 #include "androidfw/ConfigDescription.h"
@@ -25,12 +28,47 @@ using ::android::ConfigDescription;
 
 namespace aapt {
 
+static constexpr size_t kBucketingThreshold = 32;
+
 DominatorTree::DominatorTree(
     const std::vector<std::unique_ptr<ResourceConfigValue>>& configs) {
+  // Use single root for entries with a small number of values, which is the
+  // common case.
+  if (configs.size() <= kBucketingThreshold) {
+    for (const auto& config : configs) {
+      product_roots_[config->product].TryAddChild(util::make_unique<Node>(config.get(), nullptr));
+    }
+    return;
+  }
+
+  // The configs are separated into coarse locale buckets where the int32 keys
+  // contain the language+region. This goal of this optimization is to avoid
+  // O(N^2) config diffing for strings translated into many locales.  Note that
+  // the locale bucket keys do not need full locale information, language+region
+  // is sufficient because configs with different language+region values cannot
+  // dominate each other.
+  std::map<std::string, std::unordered_map<uint32_t, Node>> buckets;
   for (const auto& config : configs) {
-    product_roots_[config->product].TryAddChild(
+    buckets[config->product][config->config.locale].TryAddChild(
         util::make_unique<Node>(config.get(), nullptr));
   }
+
+  // Concatenate each product's buckets under its product root.
+  for (auto& [product, locale_buckets] : buckets) {
+    Node& root = product_roots_[product];
+    for (auto& [locale, bucket] : locale_buckets) {
+      root.AdoptChildrenOf(&bucket);
+    }
+  }
+}
+
+void DominatorTree::Node::AdoptChildrenOf(Node* other) {
+  // Note: there is no reserve here, it slows things down a lot.
+  for (auto& child : other->children_) {
+    child->parent_ = this;
+    children_.push_back(std::move(child));
+  }
+  other->children_.clear();
 }
 
 void DominatorTree::Accept(Visitor* visitor) {
