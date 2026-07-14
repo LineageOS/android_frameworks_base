@@ -48,7 +48,7 @@ object MonochromeIconUtil {
         if (drawable == null) return null
         val coreDrawable = unwrapDrawable(drawable) ?: return null
         return when {
-            coreDrawable is AdaptiveIconDrawable && coreDrawable.monochrome != null ->
+            coreDrawable is AdaptiveIconDrawable ->
                 coreDrawable.monochrome
 
             coreDrawable is BitmapDrawable ->
