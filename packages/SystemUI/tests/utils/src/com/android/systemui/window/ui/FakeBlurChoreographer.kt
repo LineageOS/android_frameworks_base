@@ -34,6 +34,10 @@ class FakeBlurChoreographer : BlurChoreographer {
         // Mock implementation for tests
     }
 
+    override fun applyBlurThrottling(throttled: Boolean) {
+        // Mock implementation for tests
+    }
+
     override fun setPersistentEarlyWakeup(persistentEarlyWakeup: Boolean) {
         this.persistentEarlyWakeup = persistentEarlyWakeup
     }

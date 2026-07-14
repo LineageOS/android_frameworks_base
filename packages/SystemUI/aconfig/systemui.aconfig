@@ -1153,6 +1153,16 @@ flag {
 }
 
 flag {
+    name: "lockscreen_blur_throttling"
+    namespace: "systemui"
+    description: "Throttle blur fps on the lockscreen"
+    bug: "530345246"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "lockscreen_gone_visibility_race_fix"
     namespace: "systemui"
     description: "Fixes race condition where lockscreen visibility is prematurely set to false during Lockscreen -> Gone transition."
