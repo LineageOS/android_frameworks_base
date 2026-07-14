@@ -2105,15 +2105,18 @@ class DesktopTasksController(
             } else {
                 null
             }
-        wct.startTask(
-            taskId,
-            createActivityOptionsForStartTask(
+
+        if (activateDesk) {
+            wct.startTask(
+                taskId,
+                createActivityOptionsForStartTask(
                     deskId = deskId,
                     desksOrganizer = desksOrganizer,
                     launchBounds = initialBounds,
                 )
                 .toBundle(),
-        )
+            )
+        }
 
         if (activateDesk && !Flags.desktopScrimAlwaysUseAlteredTaskBoundsBugfix()) {
             desktopScrimController.updateDesktopScrimIfNeeded(
