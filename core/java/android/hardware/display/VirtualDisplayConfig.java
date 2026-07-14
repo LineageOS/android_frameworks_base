@@ -37,13 +37,14 @@ import android.os.Handler;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PowerManager;
+import android.service.notification.NotificationListenerService.Ranking;
 import android.util.ArraySet;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.Surface;
 import android.view.View;
+import android.view.WindowId;
 import android.view.WindowManager;
-import android.service.notification.NotificationListenerService.Ranking;
 
 import java.util.Collections;
 import java.util.Objects;
@@ -798,15 +799,19 @@ public final class VirtualDisplayConfig implements Parcelable {
         private final ActivityOptions.LaunchCookie mTaskToMirror;
         private final boolean mWindowManagerMirroringEnabled;
         private final boolean mSensitiveContentProtectionEnabled;
+        @Nullable
+        private final WindowId mLowestExcludedLayer;
 
         private MirroringDisplayConfig(int displayIdToMirror,
                 @Nullable ActivityOptions.LaunchCookie taskToMirror,
                 boolean windowManagerMirroringEnabled,
-                boolean sensitiveContentProtectionEnabled) {
+                boolean sensitiveContentProtectionEnabled,
+                @Nullable WindowId lowestExcludedLayer) {
             mDisplayIdToMirror = displayIdToMirror;
             mTaskToMirror = taskToMirror;
             mWindowManagerMirroringEnabled = windowManagerMirroringEnabled;
             mSensitiveContentProtectionEnabled = sensitiveContentProtectionEnabled;
+            mLowestExcludedLayer = lowestExcludedLayer;
         }
 
         /**
@@ -841,12 +846,22 @@ public final class VirtualDisplayConfig implements Parcelable {
             return mSensitiveContentProtectionEnabled;
         }
 
+        /**
+         * Returns the window ID of the lowest layer in Z-order excluded from recording,
+         * or {@code null} if not specified.
+         */
+        @Nullable
+        public WindowId getCaptureLayersBelow() {
+            return mLowestExcludedLayer;
+        }
+
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mDisplayIdToMirror);
             dest.writeTypedObject(mTaskToMirror, flags);
             dest.writeBoolean(mWindowManagerMirroringEnabled);
             dest.writeBoolean(mSensitiveContentProtectionEnabled);
+            dest.writeTypedObject(mLowestExcludedLayer, flags);
         }
 
         @Override
@@ -863,13 +878,15 @@ public final class VirtualDisplayConfig implements Parcelable {
                     && Objects.equals(mTaskToMirror, that.mTaskToMirror)
                     && mWindowManagerMirroringEnabled == that.mWindowManagerMirroringEnabled
                     && mSensitiveContentProtectionEnabled
-                            == that.mSensitiveContentProtectionEnabled;
+                            == that.mSensitiveContentProtectionEnabled
+                    && Objects.equals(mLowestExcludedLayer,
+                            that.mLowestExcludedLayer);
         }
 
         @Override
         public int hashCode() {
             return Objects.hash(mDisplayIdToMirror, mTaskToMirror, mWindowManagerMirroringEnabled,
-                    mSensitiveContentProtectionEnabled);
+                    mSensitiveContentProtectionEnabled,mLowestExcludedLayer);
         }
 
         @Override
@@ -879,6 +896,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                     + ", mTaskToMirror=" + mTaskToMirror
                     + ", mWindowManagerMirroringEnabled=" + mWindowManagerMirroringEnabled
                     + ", mSensitiveContentProtectionEnabled=" + mSensitiveContentProtectionEnabled
+                    + ", mLowestExcludedLayer=" + mLowestExcludedLayer
                     + '}';
         }
 
@@ -891,7 +909,8 @@ public final class VirtualDisplayConfig implements Parcelable {
                         in.readInt(),
                         in.readTypedObject(ActivityOptions.LaunchCookie.CREATOR),
                         in.readBoolean(),
-                        in.readBoolean());
+                        in.readBoolean(),
+                        in.readTypedObject(WindowId.CREATOR));
             }
 
             @Override
@@ -909,6 +928,8 @@ public final class VirtualDisplayConfig implements Parcelable {
             private ActivityOptions.LaunchCookie mTaskToMirror = null;
             private boolean mWindowManagerMirroringEnabled = false;
             private boolean mSensitiveContentProtectionEnabled = false;
+            @Nullable
+            private WindowId mLowestExcludedLayer = null;
 
             public Builder() {}
 
@@ -918,6 +939,7 @@ public final class VirtualDisplayConfig implements Parcelable {
                 mTaskToMirror = config.getTaskToMirror();
                 mWindowManagerMirroringEnabled = config.isWindowManagerMirroringEnabled();
                 mSensitiveContentProtectionEnabled = config.isSensitiveContentProtectionEnabled();
+                mLowestExcludedLayer = config.getCaptureLayersBelow();
             }
 
             /**
@@ -937,6 +959,41 @@ public final class VirtualDisplayConfig implements Parcelable {
             @NonNull
             public Builder setTaskToMirror(@NonNull ActivityOptions.LaunchCookie taskToMirror) {
                 mTaskToMirror = Objects.requireNonNull(taskToMirror);
+                return this;
+            }
+
+            /**
+             * Sets the lowest window layer in Z-order that should be excluded from content
+             * recording.
+             *
+             * <p>When specified:
+             * <ul>
+             *   <li>Windows strictly <b>below</b> {@code lowestExcludedLayer} in Z-order are
+             *       <b>included</b> in the mirrored recording stream.
+             *   <li>{@code lowestExcludedLayer} and all windows <b>at or above</b> it in Z-order
+             *       are <b>excluded</b> from the mirrored recording stream.
+             * </ul>
+             *
+             * <p>The window must remain attached for the duration of the recording session. If the
+             * window is removed, the recording session will fall back to recording the entire
+             * display hierarchy (all windows).
+             *
+             * <p>The window must be of type
+             * {@link android.view.WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY} and owned
+             * by the same UID as the package that created the virtual device.
+             *
+             * @param lowestExcludedLayer The window ID of the lowest layer to exclude from
+             *                            recording. Must not be null.
+             * @return This builder.
+             */
+            @NonNull
+            public Builder setCaptureLayersBelow(@NonNull WindowId lowestExcludedLayer) {
+                if (!supportSingleAppMirroring()) {
+                    throw new UnsupportedOperationException(
+                            "Recording overlay stop-at layer support is disabled");
+                }
+                mLowestExcludedLayer = Objects.requireNonNull(lowestExcludedLayer,
+                        "lowestExcludedLayer must not be null");
                 return this;
             }
 
@@ -983,7 +1040,8 @@ public final class VirtualDisplayConfig implements Parcelable {
                     mWindowManagerMirroringEnabled = true;
                 }
                 return new MirroringDisplayConfig(mDisplayIdToMirror, mTaskToMirror,
-                        mWindowManagerMirroringEnabled, mSensitiveContentProtectionEnabled);
+                        mWindowManagerMirroringEnabled, mSensitiveContentProtectionEnabled,
+                        mLowestExcludedLayer);
             }
         }
     }

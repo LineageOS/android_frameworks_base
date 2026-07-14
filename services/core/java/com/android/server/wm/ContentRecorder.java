@@ -46,6 +46,7 @@ import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
+import android.view.IWindowId;
 import android.window.DesktopExperienceFlags;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -145,6 +146,12 @@ final class ContentRecorder implements WindowContainerListener {
             stopRecording();
         }
         mContentRecordingSession = session;
+    }
+
+    @VisibleForTesting
+    @Nullable
+    ContentRecordingSession getContentRecordingSession() {
+        return mContentRecordingSession;
     }
 
     boolean isContentRecordingSessionSet() {
@@ -580,8 +587,8 @@ final class ContentRecorder implements WindowContainerListener {
      *   <li>The window container is a {@link WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY}
      *       window.
      *   <li>The window container has the same owner uid as the recording session.
-     *   <li>If a recording overlay token is set, the window container's client binder is equal to
-     *       the recording overlay token. Otherwise, the topmost overlay window that meets the
+     *   <li>If a recording overlay window ID is set, the window container's window ID is equal to
+     *       the recording overlay window ID. Otherwise, the topmost overlay window that meets the
      *       previous two conditions is used.
      * </ul>
      */
@@ -596,9 +603,9 @@ final class ContentRecorder implements WindowContainerListener {
             return false;
         }
         if (Flags.recordingOverlayStopAtLayer()
-                && mContentRecordingSession.getRecordingOverlayToken() != null
-                && !wc.asWindowState().mClient.asBinder()
-                        .equals(mContentRecordingSession.getRecordingOverlayToken())) {
+                && mContentRecordingSession.getLowestExcludedLayer() != null
+                && !mContentRecordingSession.getLowestExcludedLayer().asBinder()
+                        .equals(((IWindowId) wc.asWindowState().mWindowId).asBinder())) {
             return false;
         }
         return true;
