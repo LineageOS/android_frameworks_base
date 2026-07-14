@@ -24925,6 +24925,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         @Override
+        public boolean isProfileUser(int userId) {
+            return mUserManager.isProfile(userId);
+        }
+
+        @Override
         @NonNull
         public PermissionChecker getPermissionChecker() {
             return DevicePolicyManagerService.this.mPermissions;

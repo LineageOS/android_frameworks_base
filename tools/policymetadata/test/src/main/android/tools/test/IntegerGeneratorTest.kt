@@ -52,6 +52,7 @@ class IntegerGeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* minValue= */ Integer.MIN_VALUE,
                       /* maxValue= */ Integer.MAX_VALUE
@@ -84,6 +85,7 @@ class IntegerGeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* minValue= */ -10,
                       /* maxValue= */ 10
@@ -114,6 +116,7 @@ class IntegerGeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.NotCoexistable(),
                       /* minValue= */ Integer.MIN_VALUE,
                       /* maxValue= */ Integer.MAX_VALUE

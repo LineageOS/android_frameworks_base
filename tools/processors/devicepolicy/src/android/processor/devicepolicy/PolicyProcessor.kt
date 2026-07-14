@@ -304,6 +304,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
                 .setAffectedResource(affectedResource)
                 .addAllAllowedDpcTypes(allowedDpcTypes)
                 .addAllAllowedRoles(allowedRoles)
+                .setApplyOnFullUsersOnly(definition.applyOnFullUsersOnly)
 
         if (!requiredPermission.isEmpty()) {
             builder.setRequiredPermission(requiredPermission)

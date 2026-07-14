@@ -102,6 +102,8 @@ message PolicyMetadata {
 
   repeated Role allowed_roles = 11;
 
+  optional bool apply_on_full_users_only = 13;
+
   reserved 10;
   reserved "flag";
 }

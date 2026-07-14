@@ -80,7 +80,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                     package android.app.admin;
 
-                    ${IMPORTS}
+                    $IMPORTS
 
                     public final class OtherClass {
                         public OtherClass(String id) {}
@@ -127,7 +127,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                     package android.app.admin.policy;
 
-                    ${IMPORTS}
+                    $IMPORTS
 
                     public final class SomeGroup {
                         /**
@@ -475,6 +475,31 @@ class DevicePolicyAnnotationProcessorTest {
     }
 
     @Test
+    fun test_applyOnFullUsersOnlyTrue_generatesCorrectProto() {
+        val generatedProto =
+            compiler.compileExpectSuccess(
+                """
+                /**
+                 * applyOnFullUsersOnly set to true.
+                 */
+                @IntegerPolicyDefinition(
+                        base = @PolicyDefinition(
+                                allowedScopes = { POLICY_SCOPE_USER },
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET,
+                                applyOnFullUsersOnly = true
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                )
+                public static final PolicyIdentifier<Integer> FULL_USERS_ONLY_POLICY =
+                    new PolicyIdentifier<>("FULL_USERS_ONLY_POLICY");
+            """
+            )
+
+        org.junit.Assert.assertTrue(generatedProto.policyMetadataList[0].applyOnFullUsersOnly)
+    }
+
+    @Test
     fun test_missingModifiers_failsToCompile() {
         compiler.compileExpectErrors(
             """
@@ -585,6 +610,7 @@ class DevicePolicyAnnotationProcessorTest {
                   allowed_scopes: POLICY_SCOPE_USER
                   affected_resource: RESOURCE_DEVICE_WIDE
                   feature_flag: "my.flagged.api"
+                  apply_on_full_users_only: false
                 }
             """
 
@@ -639,6 +665,7 @@ class DevicePolicyAnnotationProcessorTest {
                   allowed_scopes: POLICY_SCOPE_USER
                   affected_resource: RESOURCE_DEVICE_WIDE
                   allowed_roles: ROLE_DEVICE_CONTROLLER
+                  apply_on_full_users_only: false
                 }
             """
 
@@ -654,7 +681,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                 package android.app.admin.policy;
 
-                ${IMPORTS}
+                $IMPORTS
 
                 /**
                  * Documenting the file in SomeGroup.
@@ -715,7 +742,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                 package android.app.admin.policy;
 
-                ${IMPORTS}
+                $IMPORTS
 
                 /**
                  * Documenting the second file in OtherGroup.
@@ -801,7 +828,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                 package android.app.admin.policy;
 
-                ${IMPORTS}
+                $IMPORTS
 
                 public final class SomeGroup {
                     public static final int POLICY_SCOPE_LOGIN_SCREEN = 4;
@@ -852,7 +879,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                 package android.app.admin.policy;
 
-                ${IMPORTS}
+                $IMPORTS
 
                 /** javadoc */
                 public final class SomeGroup {

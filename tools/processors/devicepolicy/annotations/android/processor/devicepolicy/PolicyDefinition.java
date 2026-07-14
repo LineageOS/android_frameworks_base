@@ -84,4 +84,10 @@ public @interface PolicyDefinition {
      * DEVICE_CONTROLLER role in packages/modules/Permission/PermissionController/res/xml/roles.xml.
      */
     AllowedRoles allowedRoles();
+
+    /**
+     * When set the policy can only be applied on full users and not on profiles, which most
+     * noticeable prevents the policy from being set on a Work Profile.
+     */
+    boolean applyOnFullUsersOnly() default false;
 }
