@@ -162,7 +162,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     @Test
-    fun testScreenOff_groupAndSectionChangesAllowed() =
+    fun testScreenOff_groupAndSectionChangesAllowed() {
         testScope.runTest {
             // GIVEN screen is off, panel isn't expanded and device isn't pulsing
             setFullyDozed(true)
@@ -177,9 +177,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isTrue()
         }
+    }
 
     @Test
-    fun testScreenTurningOff_groupAndSectionChangesNotAllowed() =
+    fun testScreenTurningOff_groupAndSectionChangesNotAllowed() {
         testScope.runTest {
             // GIVEN the screen is turning off (sleepy but partially dozed)
             setFullyDozed(false)
@@ -194,9 +195,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are NOT allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testScreenTurningOn_groupAndSectionChangesNotAllowed() =
+    fun testScreenTurningOn_groupAndSectionChangesNotAllowed() {
         testScope.runTest {
             // GIVEN the screen is turning on (still fully dozed, not sleepy)
             setFullyDozed(true)
@@ -211,9 +213,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are NOT allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testPanelNotExpanded_groupAndSectionChangesAllowed() =
+    fun testPanelNotExpanded_groupAndSectionChangesAllowed() {
         testScope.runTest {
             // GIVEN screen is on but the panel isn't expanded and device isn't pulsing
             setFullyDozed(false)
@@ -228,9 +231,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isTrue()
         }
+    }
 
     @Test
-    fun testPanelExpanded_groupAndSectionChangesNotAllowed() =
+    fun testPanelExpanded_groupAndSectionChangesNotAllowed() {
         testScope.runTest {
             // GIVEN the panel true expanded and device isn't pulsing
             setFullyDozed(false)
@@ -245,9 +249,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are NOT allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testLockscreenPartlyShowing_groupAndSectionChangesNotAllowed() =
+    fun testLockscreenPartlyShowing_groupAndSectionChangesNotAllowed() {
         testScope.runTest {
             // GIVEN the panel true expanded and device isn't pulsing
             setFullyDozed(false)
@@ -262,9 +267,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are NOT allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testLockscreenFullyShowing_groupAndSectionChangesNotAllowed() =
+    fun testLockscreenFullyShowing_groupAndSectionChangesNotAllowed() {
         testScope.runTest {
             // GIVEN the panel true expanded and device isn't pulsing
             setFullyDozed(false)
@@ -279,9 +285,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are NOT allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testPulsing_screenOff_groupAndSectionChangesNotAllowed() =
+    fun testPulsing_screenOff_groupAndSectionChangesNotAllowed() {
         testScope.runTest {
             // GIVEN the device is pulsing and screen is off
             setFullyDozed(true)
@@ -295,9 +302,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are NOT allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testPulsing_panelNotExpanded_groupAndSectionChangesNotAllowed() =
+    fun testPulsing_panelNotExpanded_groupAndSectionChangesNotAllowed() {
         testScope.runTest {
             // GIVEN the device is pulsing and screen is off with the panel not expanded
             setFullyDozed(true)
@@ -312,9 +320,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes are NOT allowed
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testOverrideReorderingSuppression_onlySectionChangesAllowed() =
+    fun testOverrideReorderingSuppression_onlySectionChangesAllowed() {
         testScope.runTest {
             // GIVEN section changes typically wouldn't be allowed because the panel is expanded and
             // we're not pulsing
@@ -339,9 +348,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
                 )
                 .isFalse()
         }
+    }
 
     @Test
-    fun testTemporarilyAllowSectionChanges_callsInvalidate() =
+    fun testTemporarilyAllowSectionChanges_callsInvalidate() {
         testScope.runTest {
             // GIVEN section changes typically wouldn't be allowed because the panel is expanded
             setFullyDozed(false)
@@ -355,9 +365,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN the notification list is invalidated
             verifyStabilityManagerWasInvalidated(times(1))
         }
+    }
 
     @Test
-    fun testTemporarilyAllowSectionChanges_noInvalidationCalled() =
+    fun testTemporarilyAllowSectionChanges_noInvalidationCalled() {
         testScope.runTest {
             // GIVEN section changes typically WOULD be allowed
             setFullyDozed(true)
@@ -371,9 +382,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN invalidate is not called because this entry was never suppressed from reordering
             verifyStabilityManagerWasInvalidated(never())
         }
+    }
 
     @Test
-    fun testTemporarilyAllowSectionChangesTimeout() =
+    fun testTemporarilyAllowSectionChangesTimeout() {
         testScope.runTest {
             // GIVEN section changes typically WOULD be allowed
             setFullyDozed(true)
@@ -405,9 +417,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN section changes aren't allowed anymore
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testTemporarilyAllowSectionChanges_isPulsingChangeBeforeTimeout() =
+    fun testTemporarilyAllowSectionChanges_isPulsingChangeBeforeTimeout() {
         testScope.runTest {
             // GIVEN section changes typically wouldn't be allowed because the device is pulsing
             setFullyDozed(true)
@@ -426,9 +439,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN invalidate isn't called a second time since reordering was already allowed
             verifyStabilityManagerWasInvalidated(times(1))
         }
+    }
 
     @Test
-    fun testMovingVisibleHeadsUpNotAllowed() =
+    fun testMovingVisibleHeadsUpNotAllowed() {
         testScope.runTest {
             // GIVEN stability enforcing conditions
             setPanelExpanded(true)
@@ -442,9 +456,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isFalse()
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testMovingInvisibleHeadsUpAllowed() =
+    fun testMovingInvisibleHeadsUpAllowed() {
         testScope.runTest {
             // GIVEN stability enforcing conditions
             setPanelExpanded(true)
@@ -458,9 +473,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isTrue()
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isTrue()
         }
+    }
 
     @Test
-    fun testNeverSuppressedChanges_noInvalidationCalled() =
+    fun testNeverSuppressedChanges_noInvalidationCalled() {
         testScope.runTest {
             // GIVEN no notifications are currently being suppressed from grouping nor being sorted
 
@@ -481,9 +497,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // were being suppressed from grouping or section changes
             verifyStabilityManagerWasInvalidated(never())
         }
+    }
 
     @Test
-    fun testNotSuppressingGroupChangesAnymore_invalidationCalled() =
+    fun testNotSuppressingGroupChangesAnymore_invalidationCalled() {
         testScope.runTest {
             // GIVEN visual stability is being maintained b/c panel is expanded
             setPulsing(false)
@@ -500,6 +517,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN invalidate is called because we were previously suppressing a group change
             verifyStabilityManagerWasInvalidated(times(1))
         }
+    }
 
     @Test
     fun testNotLaunchingActivityAnymore_invalidationCalled() {
@@ -548,7 +566,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
 
     @Test
     @EnableSceneContainer
-    fun testNotLockscreenInGoneTransition_invalidationCalled() =
+    fun testNotLockscreenInGoneTransition_invalidationCalled() {
         testScope.runTest {
             // GIVEN visual stability is being maintained b/c animation is playing
             kosmos.setTransition(
@@ -579,6 +597,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // running
             verifyStabilityManagerWasInvalidated(times(1))
         }
+    }
 
     @Test
     fun testNeverSuppressPipelineRunFromPanelCollapse_noInvalidationCalled() {
@@ -605,7 +624,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     @Test
-    fun testNotSuppressingEntryReorderingAnymoreWillInvalidate() =
+    fun testNotSuppressingEntryReorderingAnymoreWillInvalidate() {
         testScope.runTest {
             // GIVEN visual stability is being maintained b/c panel is expanded
             setPulsing(false)
@@ -624,9 +643,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN invalidate is called because we were previously suppressing an entry reorder
             verifyStabilityManagerWasInvalidated(times(1))
         }
+    }
 
     @Test
-    fun testCommunalShowingWillNotSuppressReordering() =
+    fun testCommunalShowingWillNotSuppressReordering() {
         testScope.runTest {
             // GIVEN panel is expanded, communal is showing, and QS is collapsed
             setPulsing(false)
@@ -639,9 +659,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN Reordering should be allowed
             assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isTrue()
         }
+    }
 
     @Test
-    fun testQsExpandedOverCommunalWillSuppressReordering() =
+    fun testQsExpandedOverCommunalWillSuppressReordering() {
         testScope.runTest {
             // GIVEN panel is expanded and communal is showing, but QS is expanded
             setPulsing(false)
@@ -654,9 +675,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN Reordering should not be allowed
             assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isFalse()
         }
+    }
 
     @Test
-    fun testQueryingEntryReorderingButNotReportingReorderSuppressedDoesNotInvalidate() =
+    fun testQueryingEntryReorderingButNotReportingReorderSuppressedDoesNotInvalidate() {
         testScope.runTest {
             // GIVEN visual stability is being maintained b/c panel is expanded
             setPulsing(false)
@@ -673,9 +695,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // suppressed
             verifyStabilityManagerWasInvalidated(never())
         }
+    }
 
     @Test
-    fun testHeadsUp_allowedToChangeGroupAndSection() =
+    fun testHeadsUp_allowedToChangeGroupAndSection() {
         testScope.runTest {
             // GIVEN group + section changes disallowed
             setFullyDozed(false)
@@ -696,9 +719,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // BUT pruning the group for which this is the summary would still NOT be allowed.
             assertThat(notifStabilityManager.isGroupPruneAllowed(groupEntry)).isFalse()
         }
+    }
 
     @Test
-    fun everyChangeAllowed_whenNoActiveHeadsUpGroup() =
+    fun everyChangeAllowed_whenNoActiveHeadsUpGroup() {
         testScope.runTest {
             // GIVEN - reordering is allowed.
             setPulsing(false)
@@ -714,9 +738,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isTrue()
             assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isTrue()
         }
+    }
 
     @Test
-    fun everyChangeDisallowed_whenActiveHeadsUpGroup() =
+    fun everyChangeDisallowed_whenActiveHeadsUpGroup() {
         testScope.runTest {
             // GIVEN - reordering is allowed.
             setPulsing(false)
@@ -728,9 +753,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             // THEN
             assertThat(notifStabilityManager.isEveryChangeAllowed()).isFalse()
         }
+    }
 
     @Test
-    fun nonHeadsUpGroup_changesAllowed_onReorderingEnabled() =
+    fun nonHeadsUpGroup_changesAllowed_onReorderingEnabled() {
         testScope.runTest {
             // GIVEN - reordering is allowed.
             setPulsing(false)
@@ -755,9 +781,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(notifStabilityManager.isEntryReorderingAllowed(nonHeadsUpGroupEntry))
                 .isTrue()
         }
+    }
 
     @Test
-    fun headsUpGroup_changesDisallowed_onReorderingEnabled() =
+    fun headsUpGroup_changesDisallowed_onReorderingEnabled() {
         testScope.runTest {
             // GIVEN - reordering is allowed.
             setPulsing(false)
@@ -788,9 +815,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(notifStabilityManager.isGroupPruneAllowed(headsUpGroupEntry)).isFalse()
             assertThat(notifStabilityManager.isEntryReorderingAllowed(headsUpGroupEntry)).isFalse()
         }
+    }
 
     @Test
-    fun headsUpGroupSummaries_changesDisallowed_onReorderingEnabled() =
+    fun headsUpGroupSummaries_changesDisallowed_onReorderingEnabled() {
         testScope.runTest {
             // GIVEN - reordering is allowed.
             setPulsing(false)
@@ -823,9 +851,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
                 .isFalse()
             assertThat(notifStabilityManager.isSectionChangeAllowed(headsUpGroupSummary)).isFalse()
         }
+    }
 
     @Test
-    fun notificationInNonHUNGroup_changesAllowed_onReorderingEnabled() =
+    fun notificationInNonHUNGroup_changesAllowed_onReorderingEnabled() {
         testScope.runTest {
             // GIVEN - reordering is allowed.
             setPulsing(false)
@@ -858,9 +887,10 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(notifStabilityManager.isEntryReorderingAllowed(nonHeadsUpGroupEntry))
                 .isTrue()
         }
+    }
 
     @Test
-    fun notificationInHUNGroup_changesDisallowed_reorderingEnabled() =
+    fun notificationInHUNGroup_changesDisallowed_reorderingEnabled() {
         testScope.runTest {
             // GIVEN - reordering is allowed.
             setPulsing(false)
@@ -896,6 +926,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             assertThat(notifStabilityManager.isSectionChangeAllowed(childEntry)).isFalse()
             assertThat(notifStabilityManager.isEntryReorderingAllowed(childEntry)).isFalse()
         }
+    }
 
     private fun verifyStabilityManagerWasInvalidated(mode: VerificationMode) {
         verify(invalidateListener, mode).onPluggableInvalidated(eq(notifStabilityManager), any())
@@ -945,7 +976,9 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         }
     }
 
-    private fun setPulsing(pulsing: Boolean) = statusBarStateListener.onPulsingChanged(pulsing)
+    private fun setPulsing(pulsing: Boolean) {
+        statusBarStateListener.onPulsingChanged(pulsing)
+    }
 
     private fun setFullyDozed(fullyDozed: Boolean) {
         val dozeAmount = if (fullyDozed) 1f else 0f
@@ -960,11 +993,13 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         }
     }
 
-    private suspend fun setPanelExpanded(expanded: Boolean) =
+    private suspend fun setPanelExpanded(expanded: Boolean) {
         setPanelExpandedAndLockscreenShowing(expanded, /* lockscreenShowing= */ 0.0f)
+    }
 
-    private suspend fun setLockscreenShowing(lockscreenShowing: Float) =
+    private suspend fun setLockscreenShowing(lockscreenShowing: Float) {
         setPanelExpandedAndLockscreenShowing(/* panelExpanded= */ false, lockscreenShowing)
+    }
 
     private suspend fun setPanelExpandedAndLockscreenShowing(
         panelExpanded: Boolean,
