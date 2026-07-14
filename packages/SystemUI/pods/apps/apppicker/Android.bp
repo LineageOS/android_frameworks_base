@@ -20,10 +20,9 @@ package {
 android_library {
     name: "com.android.systemui.apps.apppicker_main",
     defaults: ["sysui_main"],
-    use_resource_processor: true,
     manifest: "AndroidManifest.xml",
     visibility: [
-        "//frameworks/base/packages/SystemUI",
+        "//frameworks/base/packages/SystemUI/pods/apps/apppicker/quickaffordances",
     ],
     static_libs: [
         // go/keep-sorted start
@@ -60,23 +59,6 @@ android_library {
         "com.android.systemui.lifecycle_api",
         "com.android.systemui_api",
         "kotlinx_coroutines",
-        // go/keep-sorted end
-    ],
-}
-
-android_library {
-    name: "com.android.systemui.apps.apppicker_dagger",
-    defaults: ["sysui_dagger"],
-    manifest: "AndroidManifest.xml",
-    static_libs: [
-        // go/keep-sorted start
-        "androidx.activity_activity",
-        "androidx.core_core",
-        "androidx.lifecycle_lifecycle-common",
-        "androidx.lifecycle_lifecycle-viewmodel",
-        "androidx.navigationevent_navigationevent",
-        "androidx.savedstate_savedstate",
-        "com.android.systemui.apps.apppicker_main",
         // go/keep-sorted end
     ],
 }
