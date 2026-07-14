@@ -113,13 +113,13 @@ public final class ContentRecordingSession implements Parcelable {
     private IBinder mTokenToRecord = null;
 
     /**
-     * The token of the layer where the recording overlay should stop at.
+     * The window ID of the layer where the recording overlay should stop at.
      *
-     * <p>This token is only used if {@link #getContentToRecord()} is
+     * <p>This window ID is only used if {@link #getContentToRecord()} is
      * {@link RecordContent#RECORD_CONTENT_BELOW_OVERLAY}. Otherwise, it is ignored.
      */
     @Nullable
-    private IBinder mRecordingOverlayToken = null;
+    private IWindowId mLowestExcludedLayer = null;
 
     /**
      * When {@code true}, no mirroring should take place until the user has re-granted access to the
@@ -171,12 +171,12 @@ public final class ContentRecordingSession implements Parcelable {
     public static ContentRecordingSession createOverlaySession(
             int displayToMirror,
             int recordingOwnerUid,
-            @Nullable IBinder recordingOverlayWindowToken) {
+            @Nullable IWindowId lowestExcludedLayer) {
         return new ContentRecordingSession()
                 .setDisplayToRecord(displayToMirror)
                 .setContentToRecord(RECORD_CONTENT_BELOW_OVERLAY)
                 .setRecordingOwnerUid(recordingOwnerUid)
-                .setRecordingOverlayToken(recordingOverlayWindowToken);
+                .setLowestExcludedLayer(lowestExcludedLayer);
     }
 
     /**
@@ -286,7 +286,7 @@ public final class ContentRecordingSession implements Parcelable {
             @RecordContent int contentToRecord,
             int displayToRecord,
             @Nullable IBinder tokenToRecord,
-            @Nullable IBinder recordingOverlayToken,
+            @Nullable IWindowId lowestExcludedLayer,
             boolean waitingForConsent,
             int targetUid) {
         this.mTaskId = taskId;
@@ -308,7 +308,7 @@ public final class ContentRecordingSession implements Parcelable {
 
         this.mDisplayToRecord = displayToRecord;
         this.mTokenToRecord = tokenToRecord;
-        this.mRecordingOverlayToken = recordingOverlayToken;
+        this.mLowestExcludedLayer = lowestExcludedLayer;
         this.mWaitingForConsent = waitingForConsent;
         this.mTargetUid = targetUid;
 
@@ -373,14 +373,14 @@ public final class ContentRecordingSession implements Parcelable {
     }
 
     /**
-     * The token of the layer where the recording overlay should stop at.
+     * The window ID of the layer where the recording overlay should stop at.
      *
-     * <p>This token is only used if {@link #getContentToRecord()} is
+     * <p>This window ID is only used if {@link #getContentToRecord()} is
      * {@link RecordContent#RECORD_CONTENT_BELOW_OVERLAY}. Otherwise, it is ignored.
      */
     @DataClass.Generated.Member
-    public @Nullable IBinder getRecordingOverlayToken() {
-        return mRecordingOverlayToken;
+    public @Nullable IWindowId getLowestExcludedLayer() {
+        return mLowestExcludedLayer;
     }
 
     /**
@@ -479,14 +479,14 @@ public final class ContentRecordingSession implements Parcelable {
     }
 
     /**
-     * The token of the layer where the recording overlay should stop at.
+     * The window ID of the layer where the recording overlay should stop at.
      *
-     * <p>This token is only used if {@link #getContentToRecord()} is
+     * <p>This window ID is only used if {@link #getContentToRecord()} is
      * {@link RecordContent#RECORD_CONTENT_BELOW_OVERLAY}. Otherwise, it is ignored.
      */
     @DataClass.Generated.Member
-    public @NonNull ContentRecordingSession setRecordingOverlayToken(@NonNull IBinder value) {
-        mRecordingOverlayToken = value;
+    public @NonNull ContentRecordingSession setLowestExcludedLayer(@NonNull IWindowId value) {
+        mLowestExcludedLayer = value;
         return this;
     }
 
@@ -524,7 +524,7 @@ public final class ContentRecordingSession implements Parcelable {
                 "contentToRecord = " + recordContentToString(mContentToRecord) + ", " +
                 "displayToRecord = " + mDisplayToRecord + ", " +
                 "tokenToRecord = " + mTokenToRecord + ", " +
-                "recordingOverlayToken = " + mRecordingOverlayToken + ", " +
+                "lowestExcludedLayer = " + mLowestExcludedLayer + ", " +
                 "waitingForConsent = " + mWaitingForConsent + ", " +
                 "targetUid = " + mTargetUid +
         " }";
@@ -549,7 +549,7 @@ public final class ContentRecordingSession implements Parcelable {
                 && mContentToRecord == that.mContentToRecord
                 && mDisplayToRecord == that.mDisplayToRecord
                 && java.util.Objects.equals(mTokenToRecord, that.mTokenToRecord)
-                && java.util.Objects.equals(mRecordingOverlayToken, that.mRecordingOverlayToken)
+                && java.util.Objects.equals(mLowestExcludedLayer, that.mLowestExcludedLayer)
                 && mWaitingForConsent == that.mWaitingForConsent
                 && mTargetUid == that.mTargetUid;
     }
@@ -567,7 +567,7 @@ public final class ContentRecordingSession implements Parcelable {
         _hash = 31 * _hash + mContentToRecord;
         _hash = 31 * _hash + mDisplayToRecord;
         _hash = 31 * _hash + java.util.Objects.hashCode(mTokenToRecord);
-        _hash = 31 * _hash + java.util.Objects.hashCode(mRecordingOverlayToken);
+        _hash = 31 * _hash + java.util.Objects.hashCode(mLowestExcludedLayer);
         _hash = 31 * _hash + Boolean.hashCode(mWaitingForConsent);
         _hash = 31 * _hash + mTargetUid;
         return _hash;
@@ -582,7 +582,7 @@ public final class ContentRecordingSession implements Parcelable {
         int flg = 0;
         if (mWaitingForConsent) flg |= 0x80;
         if (mTokenToRecord != null) flg |= 0x20;
-        if (mRecordingOverlayToken != null) flg |= 0x40;
+        if (mLowestExcludedLayer != null) flg |= 0x40;
         dest.writeInt(flg);
         dest.writeInt(mTaskId);
         dest.writeInt(mRecordingOwnerUid);
@@ -590,7 +590,7 @@ public final class ContentRecordingSession implements Parcelable {
         dest.writeInt(mContentToRecord);
         dest.writeInt(mDisplayToRecord);
         if (mTokenToRecord != null) dest.writeStrongBinder(mTokenToRecord);
-        if (mRecordingOverlayToken != null) dest.writeStrongBinder(mRecordingOverlayToken);
+        if (mLowestExcludedLayer != null) dest.writeStrongInterface(mLowestExcludedLayer);
         dest.writeInt(mTargetUid);
     }
 
@@ -613,7 +613,7 @@ public final class ContentRecordingSession implements Parcelable {
         int contentToRecord = in.readInt();
         int displayToRecord = in.readInt();
         IBinder tokenToRecord = (flg & 0x20) == 0 ? null : (IBinder) in.readStrongBinder();
-        IBinder recordingOverlayToken = (flg & 0x40) == 0 ? null : (IBinder) in.readStrongBinder();
+        IWindowId lowestExcludedLayer = (flg & 0x40) == 0 ? null : IWindowId.Stub.asInterface(in.readStrongBinder());
         int targetUid = in.readInt();
 
         this.mTaskId = taskId;
@@ -635,7 +635,7 @@ public final class ContentRecordingSession implements Parcelable {
 
         this.mDisplayToRecord = displayToRecord;
         this.mTokenToRecord = tokenToRecord;
-        this.mRecordingOverlayToken = recordingOverlayToken;
+        this.mLowestExcludedLayer = lowestExcludedLayer;
         this.mWaitingForConsent = waitingForConsent;
         this.mTargetUid = targetUid;
 
@@ -669,7 +669,7 @@ public final class ContentRecordingSession implements Parcelable {
         private @RecordContent int mContentToRecord;
         private int mDisplayToRecord;
         private @Nullable IBinder mTokenToRecord;
-        private @Nullable IBinder mRecordingOverlayToken;
+        private @Nullable IWindowId mLowestExcludedLayer;
         private boolean mWaitingForConsent;
         private int mTargetUid;
 
@@ -763,16 +763,16 @@ public final class ContentRecordingSession implements Parcelable {
         }
 
         /**
-         * The token of the layer where the recording overlay should stop at.
+         * The window ID of the layer where the recording overlay should stop at.
          *
-         * <p>This token is only used if {@link #getContentToRecord()} is
+         * <p>This window ID is only used if {@link #getContentToRecord()} is
          * {@link RecordContent#RECORD_CONTENT_BELOW_OVERLAY}. Otherwise, it is ignored.
          */
         @DataClass.Generated.Member
-        public @NonNull Builder setRecordingOverlayToken(@NonNull IBinder value) {
+        public @NonNull Builder setLowestExcludedLayer(@NonNull IWindowId value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x40;
-            mRecordingOverlayToken = value;
+            mLowestExcludedLayer = value;
             return this;
         }
 
@@ -822,7 +822,7 @@ public final class ContentRecordingSession implements Parcelable {
                 mTokenToRecord = null;
             }
             if ((mBuilderFieldsSet & 0x40) == 0) {
-                mRecordingOverlayToken = null;
+                mLowestExcludedLayer = null;
             }
             if ((mBuilderFieldsSet & 0x80) == 0) {
                 mWaitingForConsent = false;
@@ -837,7 +837,7 @@ public final class ContentRecordingSession implements Parcelable {
                     mContentToRecord,
                     mDisplayToRecord,
                     mTokenToRecord,
-                    mRecordingOverlayToken,
+                    mLowestExcludedLayer,
                     mWaitingForConsent,
                     mTargetUid);
             return o;
@@ -852,10 +852,10 @@ public final class ContentRecordingSession implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1783571623714L,
+            time = 1783982535139L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/ContentRecordingSession.java",
-            inputSignatures = "public static final  int RECORD_CONTENT_DISPLAY\npublic static final  int RECORD_CONTENT_TASK\npublic static final  int RECORD_CONTENT_BELOW_OVERLAY\npublic static final  int RECORD_CONTENT_APP_CONTENT\npublic static final  int TARGET_UID_FULL_SCREEN\npublic static final  int TARGET_UID_UNKNOWN\npublic static final  int TASK_ID_UNKNOWN\nprivate  int mTaskId\nprivate  int mRecordingOwnerUid\nprivate  int mVirtualDisplayId\nprivate @android.view.ContentRecordingSession.RecordContent int mContentToRecord\nprivate  int mDisplayToRecord\nprivate @android.annotation.Nullable android.os.IBinder mTokenToRecord\nprivate @android.annotation.Nullable android.os.IBinder mRecordingOverlayToken\nprivate  boolean mWaitingForConsent\nprivate  int mTargetUid\npublic static  android.view.ContentRecordingSession createDisplaySession(int)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder,int)\npublic static  android.view.ContentRecordingSession createAppContentSession()\npublic static  android.view.ContentRecordingSession createOverlaySession(int,int,android.os.IBinder)\npublic static  boolean isValid(android.view.ContentRecordingSession)\npublic static  boolean isProjectionOnSameDisplay(android.view.ContentRecordingSession,android.view.ContentRecordingSession)\nclass ContentRecordingSession extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genToString=true, genSetters=true, genEqualsHashCode=true)")
+            inputSignatures = "public static final  int RECORD_CONTENT_DISPLAY\npublic static final  int RECORD_CONTENT_TASK\npublic static final  int RECORD_CONTENT_BELOW_OVERLAY\npublic static final  int RECORD_CONTENT_APP_CONTENT\npublic static final  int TARGET_UID_FULL_SCREEN\npublic static final  int TARGET_UID_UNKNOWN\npublic static final  int TASK_ID_UNKNOWN\nprivate  int mTaskId\nprivate  int mRecordingOwnerUid\nprivate  int mVirtualDisplayId\nprivate @android.view.ContentRecordingSession.RecordContent int mContentToRecord\nprivate  int mDisplayToRecord\nprivate @android.annotation.Nullable android.os.IBinder mTokenToRecord\nprivate @android.annotation.Nullable android.view.IWindowId mLowestExcludedLayer\nprivate  boolean mWaitingForConsent\nprivate  int mTargetUid\npublic static  android.view.ContentRecordingSession createDisplaySession(int)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder)\npublic static  android.view.ContentRecordingSession createTaskSession(android.os.IBinder,int)\npublic static  android.view.ContentRecordingSession createAppContentSession()\npublic static  android.view.ContentRecordingSession createOverlaySession(int,int,android.view.IWindowId)\npublic static  boolean isValid(android.view.ContentRecordingSession)\npublic static  boolean isProjectionOnSameDisplay(android.view.ContentRecordingSession,android.view.ContentRecordingSession)\nclass ContentRecordingSession extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genToString=true, genSetters=true, genEqualsHashCode=true)")
     @Deprecated
     private void __metadata() {}
 

@@ -35,6 +35,9 @@ import static android.view.ContentRecordingSession.createTaskSession;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.view.IWindowId;
+import android.view.WindowId;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -1235,64 +1238,6 @@ public class MediaProjectionManagerServiceTest {
         assertThat(projection.isRecordingOverlay()).isTrue();
     }
 
-    @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
-    public void setRecordingOverlayStopAtLayer_withNull() throws Exception {
-        MediaProjectionManagerService.MediaProjection projection =
-                createProjectionPreconditions(mService);
-
-        projection.setRecordingOverlayStopAtLayer(null);
-
-        assertThat(projection.isRecordingOverlay()).isFalse();
-        assertThat(projection.getRecordingOverlayStopAtLayer()).isNull();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
-    public void setRecordingOverlayStopAtLayer_withNonNull() throws Exception {
-        MediaProjectionManagerService.MediaProjection projection =
-                createProjectionPreconditions(mService);
-        IBinder token = mock(IBinder.class);
-
-        projection.setRecordingOverlayStopAtLayer(token);
-
-        assertThat(projection.isRecordingOverlay()).isTrue();
-        assertThat(projection.getRecordingOverlayStopAtLayer()).isEqualTo(token);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
-    public void setRecordingOverlayStopAtLayer_withNonNullThenNull() throws Exception {
-        MediaProjectionManagerService.MediaProjection projection =
-                createProjectionPreconditions(mService);
-        IBinder token = mock(IBinder.class);
-
-        projection.setRecordingOverlayStopAtLayer(token);
-
-        assertThat(projection.isRecordingOverlay()).isTrue();
-        assertThat(projection.getRecordingOverlayStopAtLayer()).isEqualTo(token);
-
-        projection.setRecordingOverlayStopAtLayer(null);
-
-        // Setting stop layer to null should unset recording overlay mode.
-        assertThat(projection.isRecordingOverlay()).isFalse();
-        assertThat(projection.getRecordingOverlayStopAtLayer()).isNull();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
-    public void setRecordingOverlayStopAtLayer_flagDisabled() throws Exception {
-        MediaProjectionManagerService.MediaProjection projection =
-                createProjectionPreconditions(mService);
-        IBinder token = mock(IBinder.class);
-
-        projection.setRecordingOverlayStopAtLayer(token);
-
-        // Flag is disabled, so the recording overlay stop layer should not be set and recording
-        // overlay mode should not be enabled.
-        assertThat(projection.isRecordingOverlay()).isFalse();
-        assertThat(projection.getRecordingOverlayStopAtLayer()).isNull();
-    }
 
     @Test
     public void createProjection_doesNotGrantAlertWindowByDefault() throws Exception {

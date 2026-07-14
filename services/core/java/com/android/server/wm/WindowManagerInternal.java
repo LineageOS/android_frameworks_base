@@ -44,6 +44,7 @@ import android.view.Display;
 import android.view.IInputFilter;
 import android.view.IRemoteAnimationFinishedCallback;
 import android.view.IWindow;
+import android.view.IWindowId;
 import android.view.MagnificationSpec;
 import android.view.RemoteAnimationTarget;
 import android.view.Surface;
@@ -907,6 +908,17 @@ public abstract class WindowManagerInternal {
      */
     public abstract void setHomeSupportedOnDisplay(
             @NonNull String displayUniqueId, int displayType, boolean supported);
+
+    /**
+     * Sets the lowest window layer in Z-order excluded from recording on this display.
+     *
+     * All windows at or above the specified window in the z-order will be excluded from the
+     * mirrored output. Windows below the specified window (even if they share the same window type
+     * or layer) will still be captured.
+     */
+    public abstract void setCaptureLayersBelow(
+            @NonNull String displayUniqueId, int displayType,
+            @Nullable IWindowId lowestExcludedLayer);
 
     /**
      * Checks if this display is configured and allowed to show home activity and wallpaper.

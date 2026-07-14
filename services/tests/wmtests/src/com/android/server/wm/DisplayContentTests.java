@@ -129,6 +129,7 @@ import android.hardware.display.DisplayManagerGlobal;
 import android.metrics.LogMaker;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -136,7 +137,9 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.proto.ProtoOutputStream;
+import android.view.ContentRecordingSession;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.DisplayInfo;
@@ -150,6 +153,8 @@ import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
 import android.view.View;
+import android.view.IWindowId;
+import android.view.WindowId;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams.WindowType;
@@ -2371,6 +2376,74 @@ public class DisplayContentTests extends WindowTestsBase {
             child.migrateToNewSurfaceControl(mTransaction);
             verify(mTransaction).reparent(eq(child.mSurfaceControl), eq(dc2WinLayer));
         }
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testSetDisplayMirroring_withCaptureLayersBelow() {
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        final int displayId = secondaryDisplay.getDisplayId();
+        final IWindowId stopAtLayerWindowId = mock(IWindowId.class);
+        final IBinder stopAtLayerBinder = mock(IBinder.class);
+        doReturn(stopAtLayerBinder).when(stopAtLayerWindowId).asBinder();
+        doReturn(DEFAULT_DISPLAY).when(mWm.mDisplayManagerInternal)
+                .getDisplayIdToMirror(displayId);
+        mWm.mDisplayWindowSettings.setLowestExcludedLayer(
+                secondaryDisplay.getDisplayInfo().uniqueId,
+                secondaryDisplay.getDisplayInfo().type,
+                stopAtLayerWindowId);
+
+        final boolean result = secondaryDisplay.setDisplayMirroring();
+
+        assertTrue(result);
+        final ContentRecordingSession session = secondaryDisplay.getContentRecordingSession();
+        assertNotNull(session);
+        assertEquals(ContentRecordingSession.RECORD_CONTENT_BELOW_OVERLAY,
+                session.getContentToRecord());
+        assertEquals(stopAtLayerWindowId, session.getLowestExcludedLayer());
+    }
+
+    @Test
+    @DisableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testSetDisplayMirroring_flagDisabled_fallbackToDisplaySession() {
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        final int displayId = secondaryDisplay.getDisplayId();
+        final IWindowId stopAtLayerWindowId = mock(IWindowId.class);
+        final IBinder stopAtLayerBinder = mock(IBinder.class);
+        doReturn(stopAtLayerBinder).when(stopAtLayerWindowId).asBinder();
+        doReturn(DEFAULT_DISPLAY).when(mWm.mDisplayManagerInternal)
+                .getDisplayIdToMirror(displayId);
+        mWm.mDisplayWindowSettings.setLowestExcludedLayer(
+                secondaryDisplay.getDisplayInfo().uniqueId,
+                secondaryDisplay.getDisplayInfo().type,
+                stopAtLayerWindowId);
+
+        final boolean result = secondaryDisplay.setDisplayMirroring();
+
+        assertTrue(result);
+        final ContentRecordingSession session = secondaryDisplay.getContentRecordingSession();
+        assertNotNull(session);
+        assertEquals(ContentRecordingSession.RECORD_CONTENT_DISPLAY,
+                session.getContentToRecord());
+        assertNull(session.getLowestExcludedLayer());
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testSetDisplayMirroring_withoutCaptureLayersBelow() {
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        final int displayId = secondaryDisplay.getDisplayId();
+        doReturn(DEFAULT_DISPLAY).when(mWm.mDisplayManagerInternal)
+                .getDisplayIdToMirror(displayId);
+
+        final boolean result = secondaryDisplay.setDisplayMirroring();
+
+        assertTrue(result);
+        final ContentRecordingSession session = secondaryDisplay.getContentRecordingSession();
+        assertNotNull(session);
+        assertEquals(ContentRecordingSession.RECORD_CONTENT_DISPLAY,
+                session.getContentToRecord());
+        assertNull(session.getLowestExcludedLayer());
     }
 
     @Test

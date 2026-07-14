@@ -44,6 +44,7 @@ import android.util.Log;
 import android.util.Slog;
 import android.view.Surface;
 import android.view.View;
+import android.view.WindowId;
 import android.view.WindowManager;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -82,6 +83,8 @@ public final class MediaProjection {
     @NonNull
     private final Map<Callback, CallbackRecord> mCallbacks = new ArrayMap<>();
     private final int mDisplayId;
+    @Nullable
+    private WindowId mLowestExcludedLayer = null;
 
     @Hide
     public MediaProjection(Context context, IMediaProjection impl) {
@@ -181,11 +184,14 @@ public final class MediaProjection {
         if (surface != null) {
             builder.setSurface(surface);
         }
-        builder.setMirroringDisplayConfig(
+        final VirtualDisplayConfig.MirroringDisplayConfig.Builder mirroringBuilder =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(mDisplayId)
-                        .setWindowManagerMirroringEnabled(true)
-                        .build());
+                        .setWindowManagerMirroringEnabled(true);
+        if (mLowestExcludedLayer != null) {
+            mirroringBuilder.setCaptureLayersBelow(mLowestExcludedLayer);
+        }
+        builder.setMirroringDisplayConfig(mirroringBuilder.build());
         return createVirtualDisplay(builder.build(), callback, handler);
     }
 
@@ -264,11 +270,14 @@ public final class MediaProjection {
         if (surface != null) {
             builder.setSurface(surface);
         }
-        builder.setMirroringDisplayConfig(
+        final VirtualDisplayConfig.MirroringDisplayConfig.Builder mirroringBuilder =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(mDisplayId)
-                        .setWindowManagerMirroringEnabled(true)
-                        .build());
+                        .setWindowManagerMirroringEnabled(true);
+        if (mLowestExcludedLayer != null) {
+            mirroringBuilder.setCaptureLayersBelow(mLowestExcludedLayer);
+        }
+        builder.setMirroringDisplayConfig(mirroringBuilder.build());
         return createVirtualDisplay(builder.build(), callback, handler);
     }
 
@@ -348,39 +357,45 @@ public final class MediaProjection {
     }
 
     /**
-     * Sets the provided view's window token as the stop at layer for the recording overlay.
+     * Sets the lowest window layer in Z-order that should be excluded from content recording.
      *
-     * <p>When set, MediaProjection will enable recording overlay mode. When in this mode, instead
-     * of recording all windows on the virtual display, only the windows below the provided view's
-     * window will be recorded. This will stop the recording of the view's window and any windows
-     * above the provided view's window, such as system overlays.
+     * <p>When specified:
+     * <ul>
+     *   <li>Windows strictly <b>below</b> {@code lowestExcludedLayer} in Z-order are
+     *       <b>included</b> in the mirrored recording stream.
+     *   <li>{@code lowestExcludedLayer} and all windows <b>at or above</b> it in Z-order are
+     *       <b>excluded</b> from the mirrored recording stream.
+     * </ul>
      *
-     * <p>The provided view must remain attached to the window for the duration of the
-     * recording session. If the view is removed, the recording session will leave recording
-     * overlay mode and fall back to recording the entire display hierarchy (all windows). If this
-     * method is called before the view is attached to the window, calling this method will have
-     * no effect on the MediaProjection session.
+     * <p>The window must remain attached for the duration of the recording session. If the
+     * window is removed, the recording session will fall back to recording the entire
+     * display hierarchy (all windows).
      *
-     * <p>The view's window must be of type
-     * {@link WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY} and owned by the same uid as the
-     * MediaProjection session.
+     * <p>The window must be of type
+     * {@link WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY} and owned by the same UID
+     * as the package that created the media projection session.
      *
      * <p>This method must be called before {@link #createVirtualDisplay(String, int, int, int, int,
      * Surface, VirtualDisplay.Callback, Handler)}. If called after a virtual display is created,
      * it will have no effect on the current recording session.
-     *
-     * @param view The view to set the recording overlay stop at layer to.
+     * @param lowestExcludedLayer The window ID of the lowest layer to exclude from recording.
+     *                            Must not be null.
      */
     @Hide
     @SystemApi
-    @RequiresPermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER)
+    @RequiresPermission(
+            anyOf = {
+                android.Manifest.permission.MANAGE_MEDIA_PROJECTION,
+                android.Manifest.permission.REMOTE_DISPLAY_PROVIDER
+            })
     @FlaggedApi(FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
-    public void setRecordingOverlayStopAtLayer(@NonNull View view) {
-        Objects.requireNonNull(view, "view must not be null");
+    public void setCaptureLayersBelow(@NonNull WindowId lowestExcludedLayer) {
+        Objects.requireNonNull(lowestExcludedLayer, "lowestExcludedLayer must not be null");
         try {
-            mImpl.setRecordingOverlayStopAtLayer(view.getWindowToken());
+            mImpl.setRecordingOverlay(lowestExcludedLayer != null);
+            mLowestExcludedLayer = lowestExcludedLayer;
         } catch (RemoteException e) {
-            Log.e(TAG, "Unable to set recording overlay stop at layer", e);
+            Log.e(TAG, "Unable to set capture layers below", e);
         }
     }
 

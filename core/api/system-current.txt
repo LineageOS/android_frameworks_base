@@ -6774,6 +6774,7 @@ package android.hardware.display {
 
   @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class VirtualDisplayConfig.MirroringDisplayConfig implements android.os.Parcelable {
     method public int describeContents();
+    method @Nullable public android.view.WindowId getCaptureLayersBelow();
     method @Nullable public android.app.ActivityOptions.LaunchCookie getTaskToMirror();
     method public boolean isSensitiveContentProtectionEnabled();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -6783,6 +6784,7 @@ package android.hardware.display {
   @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class VirtualDisplayConfig.MirroringDisplayConfig.Builder {
     ctor public VirtualDisplayConfig.MirroringDisplayConfig.Builder();
     method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig build();
+    method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig.Builder setCaptureLayersBelow(@NonNull android.view.WindowId);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig.Builder setSensitiveContentProtectionEnabled(boolean);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig.Builder setTaskToMirror(@NonNull android.app.ActivityOptions.LaunchCookie);
   }
@@ -9588,7 +9590,7 @@ package android.media.musicrecognition {
 package android.media.projection {
 
   public final class MediaProjection {
-    method @FlaggedApi("com.android.media.projection.flags.recording_overlay_stop_at_layer") @RequiresPermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER) public void setRecordingOverlayStopAtLayer(@NonNull android.view.View);
+    method @FlaggedApi("com.android.media.projection.flags.recording_overlay_stop_at_layer") @RequiresPermission(anyOf={"android.permission.MANAGE_MEDIA_PROJECTION", android.Manifest.permission.REMOTE_DISPLAY_PROVIDER}) public void setCaptureLayersBelow(@NonNull android.view.WindowId);
   }
 
 }

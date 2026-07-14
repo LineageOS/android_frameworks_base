@@ -24,6 +24,8 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.mock;
+
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Parcel;
@@ -221,10 +223,10 @@ public class ContentRecordingSessionTest {
     }
 
     @Test
-    public void isValid_overlaySession_validWithOverlayToken() {
-        final IBinder recordingOverlayToken = new Binder("RecordingOverlayToken");
+    public void isValid_overlaySession_validWithLowestExcludedLayer() {
+        final IWindowId lowestExcludedLayer = mock(IWindowId.class);
         ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
-                DISPLAY_ID, UID, recordingOverlayToken);
+                DISPLAY_ID, UID, lowestExcludedLayer);
         overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
         assertThat(ContentRecordingSession.isValid(overlaySession)).isTrue();
     }

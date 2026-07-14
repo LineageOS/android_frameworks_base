@@ -9184,6 +9184,20 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         @Override
+        public void setCaptureLayersBelow(String displayUniqueId, int displayType,
+                IWindowId lowestExcludedLayer) {
+            final long origId = Binder.clearCallingIdentity();
+            try {
+                synchronized (mGlobalLock) {
+                    mDisplayWindowSettings.setLowestExcludedLayer(
+                            displayUniqueId, displayType, lowestExcludedLayer);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(origId);
+            }
+        }
+
+        @Override
         public boolean isHomeSupportedOnDisplay(int displayId) {
             synchronized (mGlobalLock) {
                 final DisplayContent displayContent = mRoot.getDisplayContent(displayId);

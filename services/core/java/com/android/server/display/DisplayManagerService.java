@@ -201,6 +201,7 @@ import android.view.DisplayEventReceiver;
 import android.view.DisplayInfo;
 import android.view.Surface;
 import android.view.SurfaceControl;
+import android.view.WindowId;
 import android.view.SurfaceControl.RefreshRateRange;
 import android.window.DisplayWindowPolicyController;
 import android.window.ScreenCapture;
@@ -2492,6 +2493,16 @@ public final class DisplayManagerService extends SystemService {
                 }
             }
 
+            if (virtualDisplayConfig.getMirroringDisplayConfig() != null
+                    && virtualDisplayConfig.getMirroringDisplayConfig()
+                            .getCaptureLayersBelow() != null) {
+                mWindowManagerInternal.setCaptureLayersBelow(displayUniqueId,
+                        Display.TYPE_VIRTUAL,
+                        virtualDisplayConfig.getMirroringDisplayConfig()
+                                .getCaptureLayersBelow().getTarget());
+                shouldClearDisplayWindowSettings = true;
+            }
+
             synchronized (mSyncRoot) {
                 displayId =
                         createVirtualDisplayLocked(
@@ -2532,13 +2543,17 @@ public final class DisplayManagerService extends SystemService {
                         if (projection.isRecordingOverlay()) {
                             // Record an overlay session.
                             int displayIdToMirror = Display.DEFAULT_DISPLAY;
+                            WindowId lowestExcludedLayer = null;
                             if (virtualDisplayConfig.getMirroringDisplayConfig() != null) {
                                 displayIdToMirror = virtualDisplayConfig.getMirroringDisplayConfig()
                                         .getDisplayIdToMirror();
+                                lowestExcludedLayer = virtualDisplayConfig
+                                        .getMirroringDisplayConfig().getCaptureLayersBelow();
                             }
                             session = ContentRecordingSession.createOverlaySession(
                                     displayIdToMirror, ownerUid,
-                                    projection.getRecordingOverlayStopAtLayer());
+                                    lowestExcludedLayer == null ? null
+                                            : lowestExcludedLayer.getTarget());
                         } else {
                             // Record a particular display.
                             int displayIdToMirror = Display.DEFAULT_DISPLAY;
