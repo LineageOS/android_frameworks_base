@@ -159,7 +159,9 @@ constructor(
                                 MediaNavigationViewModel.Showing(
                                     progress =
                                         if (!isCurrentSessionAndScrubbing) {
-                                            session.positionMs.toFloat() / session.durationMs
+                                            if (session.durationMs > 0L)
+                                                session.positionMs.toFloat() / session.durationMs
+                                            else 0f
                                         } else {
                                             seekProgress
                                         },
