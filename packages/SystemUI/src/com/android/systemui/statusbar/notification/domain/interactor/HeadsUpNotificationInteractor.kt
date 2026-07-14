@@ -288,6 +288,9 @@ class HeadsUpMediaAlertInteractor(
     private val headsUpRepository: HeadsUpRepository,
     private val mediaInteractor: MediaInteractor,
 ) {
+    /** Unique id for this media session. */
+    val sessionId: InstanceId
+        get() = mediaAlert.sessionId
 
     /** Called when the user touches down on the media HUN. */
     fun onTouchDown() {

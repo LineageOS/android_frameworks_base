@@ -17,6 +17,7 @@
 package com.android.systemui.media.remedia.ui.viewmodel.factory
 
 import android.content.Context
+import com.android.internal.logging.InstanceId
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.controls.shared.mediaLogger
 import com.android.systemui.media.controls.util.mediaUiEventLogger
@@ -25,21 +26,22 @@ import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.mediaFalsingSystem
 
-val Kosmos.mediaViewModelFactory by
-    Kosmos.Fixture {
-        object : MediaViewModel.Factory {
-            override fun create(
-                context: Context,
-                carouselVisibility: MediaCarouselVisibility,
-            ): MediaViewModel {
-                return MediaViewModel(
-                    interactor = mediaInteractor,
-                    falsingSystem = mediaFalsingSystem,
-                    mediaLogger = mediaLogger,
-                    mediaUiEventLogger = mediaUiEventLogger,
-                    context = context,
-                    carouselVisibility = carouselVisibility,
-                )
-            }
+val Kosmos.mediaViewModelFactory by Kosmos.Fixture {
+    object : MediaViewModel.Factory {
+        override fun create(
+            context: Context,
+            carouselVisibility: MediaCarouselVisibility,
+            showOnlySession: InstanceId?,
+        ): MediaViewModel {
+            return MediaViewModel(
+                interactor = mediaInteractor,
+                falsingSystem = mediaFalsingSystem,
+                mediaLogger = mediaLogger,
+                mediaUiEventLogger = mediaUiEventLogger,
+                context = context,
+                carouselVisibility = carouselVisibility,
+                showOnlySession = showOnlySession,
+            )
         }
     }
+}

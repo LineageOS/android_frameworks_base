@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
 import com.android.systemui.classifier.Classifier
 import com.android.systemui.common.shared.model.ContentDescription
@@ -56,6 +57,7 @@ constructor(
     val mediaUiEventLogger: MediaUiEventLogger,
     @Assisted private val context: Context,
     @Assisted private val carouselVisibility: MediaCarouselVisibility,
+    @Assisted private val showOnlySession: InstanceId?,
 ) : HydratedActivatable() {
 
     /** Whether the user is actively moving the thumb of the seek bar. */
@@ -70,21 +72,37 @@ constructor(
     var canShowMediaSettings: Boolean by mutableStateOf(false)
         private set
 
-    /** The index of the currently-selected card. */
-    private var selectedCardIndex: Int by mutableIntStateOf(interactor.currentCarouselIndex)
-        private set
-
     /** The index of the currently visible card across different locations of media carousel */
     val currentIndex: Int by derivedStateOf {
-        // allow update cards index on locations if the number of cards stays the same.
-        if (isVisible() || interactor.sessions.size == latestVersion.size) {
-            latestCurrentIndex = interactor.currentCarouselIndex
-        }
-        latestCurrentIndex
+        if (showOnlySession == null) indexFromInteractor
+        else maxOf(0, interactor.sessions.indexOfFirst { it.key == showOnlySession })
     }
 
+    /** The index of the currently-selected card. */
+    private var selectedCardIndex: Int by
+        mutableIntStateOf(
+            if (showOnlySession == null) {
+                interactor.currentCarouselIndex
+            } else {
+                maxOf(0, interactor.sessions.indexOfFirst { it.key == showOnlySession }).also {
+                    interactor.storeCurrentCarouselIndex(it)
+                }
+            }
+        )
+
+    private val indexFromInteractor: Int
+        get() {
+            // allow update cards index on locations if the number of cards stays the same.
+            if (isVisible() || interactor.sessions.size == latestVersion.size) {
+                latestCurrentIndex = interactor.currentCarouselIndex
+            }
+            return latestCurrentIndex
+        }
+
     /** Whether media carousel should scroll to the first card in the list after composition */
-    val scrollToFirst: Boolean by derivedStateOf { interactor.shouldScrollToFirst }
+    val scrollToFirst: Boolean by derivedStateOf {
+        showOnlySession == null && interactor.shouldScrollToFirst
+    }
 
     var cardMaxWidth: Int by mutableIntStateOf(0)
 
@@ -540,7 +558,11 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(context: Context, carouselVisibility: MediaCarouselVisibility): MediaViewModel
+        fun create(
+            context: Context,
+            carouselVisibility: MediaCarouselVisibility,
+            showOnlySession: InstanceId? = null,
+        ): MediaViewModel
     }
 
     companion object {
