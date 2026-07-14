@@ -18,11 +18,14 @@ package android.agenticon;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
+import android.os.Parcel;
+import android.text.TextUtils;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -32,6 +35,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -90,5 +94,24 @@ public class AgentTaskEventExtraContentTest {
         event.checkPermissionForIcons(consumer);
 
         assertThat(consumer.mAccepted).containsExactly(leadingIcon, trailingIcon);
+    }
+
+    @Test
+    public void testBadParcel_nullIconInList() {
+        Parcel parcel = Parcel.obtain();
+        TextUtils.writeToParcel("test", parcel, 0); // text
+        ArrayList<Icon> leadingIcons = new ArrayList<>();
+        leadingIcons.add(null);
+        parcel.writeTypedList(leadingIcons, 0); // leading icons
+        ArrayList<Icon> trailingIcons = new ArrayList<>();
+        parcel.writeTypedList(trailingIcons, 0); // trailing icons
+
+        parcel.setDataPosition(0);
+        assertThrows(
+                NullPointerException.class,
+                () -> AgentTaskEvent.ExtraContent.CREATOR.createFromParcel(parcel)
+        );
+
+        parcel.recycle();
     }
 }
