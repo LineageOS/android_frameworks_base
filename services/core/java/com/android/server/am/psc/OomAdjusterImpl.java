@@ -617,22 +617,24 @@ public class OomAdjusterImpl extends OomAdjuster {
             mEdgesToUpdate = new ArrayList<>();
             mAddEdgeToUpdateConsumer = mEdgesToUpdate::add;
             mReachableNodes = new ArrayList<>();
+            mGraphGlobalArgs = new ProcessGraph.GlobalArgs(globalState, oomConstants);
         } else {
             mEdgesToUpdate = null;
             mAddEdgeToUpdateConsumer = null;
             mReachableNodes = null;
+            mGraphGlobalArgs = null;
         }
         if (Flags.enableCapabilityControllerComputation()) {
             mCapabilityController = new CapabilityController(mServiceLock, mProcLock);
         } else {
             mCapabilityController = null;
         }
+        // ProcessGraph.isEnabled() is guaranteed to be true when
+        // enableProcstateControllerComputation() is enabled.
         if (Flags.enableProcstateControllerComputation()) {
-            mGraphGlobalArgs = new ProcessGraph.GlobalArgs(globalState, oomConstants);
             mProcStateController = new ProcStateController(mGraphGlobalArgs,
                     mServiceLock, mProcLock);
         } else {
-            mGraphGlobalArgs = null;
             mProcStateController = null;
         }
     }
@@ -787,9 +789,11 @@ public class OomAdjusterImpl extends OomAdjuster {
         mTmpOomAdjusterArgs.update(topApp, now, UNKNOWN_ADJ, oomAdjReason, null, true);
         computeConnectionsLSP();
 
-        if (Flags.enableProcstateControllerComputation()) {
+        if (ProcessGraph.isEnabled()) {
             mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
                     topApp != null ? topApp.getProcessNode() : null, now);
+        }
+        if (Flags.enableProcstateControllerComputation()) {
 
             final ArrayList<? extends ProcessRecordInternal> processes =
                     mProcessList.getLruProcessesLOSP();
@@ -945,7 +949,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             mReachableNodes.clear();
         }
 
-        if (Flags.enableProcstateControllerComputation()) {
+        if (ProcessGraph.isEnabled()) {
             mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
                     topApp != null ? topApp.getProcessNode() : null, now);
         }

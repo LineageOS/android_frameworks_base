@@ -1859,18 +1859,22 @@ public class ActivityManagerService extends IActivityManager.Stub
     // Encapsulates the global setting "hidden_api_blacklist_exemptions"
     final HiddenApiSettings mHiddenApiBlacklist;
 
+    @Nullable
     final PlatformCompat mPlatformCompat;
 
     private final PlatformCompatInjector mPlatformCompatInjector = new PlatformCompatInjector() {
         @Override
         public boolean isChangeEnabledInternalNoLogging(long changeId,
                 android.content.pm.ApplicationInfo app) {
-            return mPlatformCompat.isChangeEnabledInternalNoLogging(changeId, app);
+            return mPlatformCompat != null &&
+                    mPlatformCompat.isChangeEnabledInternalNoLogging(changeId, app);
         }
 
         @Override
         public void registerListener(long changeId, Consumer<String> listener) {
-            mPlatformCompat.registerListener(changeId, listener::accept);
+            if (mPlatformCompat != null) {
+                mPlatformCompat.registerListener(changeId, listener::accept);
+            }
         }
     };
 
