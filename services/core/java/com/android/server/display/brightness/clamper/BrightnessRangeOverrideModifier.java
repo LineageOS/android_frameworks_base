@@ -18,21 +18,18 @@ package com.android.server.display.brightness.clamper;
 
 import static android.os.PowerManager.BRIGHTNESS_MAX;
 import static android.os.PowerManager.BRIGHTNESS_MIN;
+
+import static com.android.server.display.DisplayBrightnessState.CUSTOM_ANIMATION_DURATION_NOT_SET;
 import static com.android.server.display.brightness.BrightnessReason.MODIFIER_RANGE_OVERRIDE;
 import static com.android.server.display.brightness.BrightnessUtils.isValidBrightnessValue;
 
-import android.annotation.FloatRange;
-import android.hardware.display.BrightnessInfo;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.util.Pair;
+import android.util.MathUtils;
 import android.util.Slog;
 import android.util.SparseArray;
-import android.util.SparseBooleanArray;
-import android.util.SparseDoubleArray;
-import android.util.MathUtils;
 
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.DisplayBrightnessState;
@@ -65,6 +62,9 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
     private float mMinBrightness = BRIGHTNESS_MIN;
     private float mMaxBrightness = BRIGHTNESS_MAX;
 
+    private boolean mOverridePending = false;
+    private long mPendingAnimationDurationMillis = CUSTOM_ANIMATION_DURATION_NOT_SET;
+
     private boolean mApplied = false;
     private boolean mStopped = false;
 
@@ -80,10 +80,25 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
             stateBuilder.setBrightness(
                     MathUtils.constrain(brightness, mMinBrightness, mMaxBrightness));
             stateBuilder.getBrightnessReason().addModifier(MODIFIER_RANGE_OVERRIDE);
+            // set custom or fast change when a pending override is activated, even if the modifier
+            // was already being applied. This allows range updates to also apply custom animations.
+            // Once activated let other strategies/modifiers set animation duration fields.
+            if (mOverridePending) {
+                applyCustomAnimationDuration(stateBuilder);
+            }
             mApplied = true;
         } else {
+            // set custom or fast change only when modifier is first deactivated.
+            // Once deactivated let other strategies/modifiers set animation duration fields.
+            if (mApplied) {
+                applyCustomAnimationDuration(stateBuilder);
+            }
             mApplied = false;
         }
+        // Pending override must be cleared even when it's not applied.
+        // It should only be applied the first time the range override is set/unset.
+        mPendingAnimationDurationMillis = CUSTOM_ANIMATION_DURATION_NOT_SET;
+        mOverridePending = false;
     }
 
     @Override
@@ -98,6 +113,8 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
         writer.println("  mMaxBrightness: " + mMaxBrightness);
         writer.println("  mApplied: " + mApplied);
         writer.println("  mStopped: " + mStopped);
+        writer.println("  mOverridePending: " + mOverridePending);
+        writer.println("  mPendingAnimationDurationMillis: " + mPendingAnimationDurationMillis);
         writer.println("  Overrides:");
         for (int i = 0; i < mOverrides.size(); i++) {
             writer.println("    " + mOverrides.valueAt(i));
@@ -136,7 +153,14 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
         mHandler.post(
                 () -> {
                     putRequest(request);
-                    reconfigureBrightnessRange();
+                    boolean isUpdated = reconfigureBrightnessRange();
+                    if (isUpdated) {
+                        // Always reset the custom duration when a new request updates the range.
+                        mOverridePending = true;
+                        mPendingAnimationDurationMillis = request.hasCustomAnimationDuration()
+                                ? request.animationDurationMillis()
+                                : CUSTOM_ANIMATION_DURATION_NOT_SET;
+                    }
                 });
     }
 
@@ -175,7 +199,7 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
         }
     }
 
-    private void reconfigureBrightnessRange() {
+    private boolean reconfigureBrightnessRange() {
         float lastMin = mMinBrightness;
         float lastMax = mMaxBrightness;
         mMinBrightness = BRIGHTNESS_MIN;
@@ -191,6 +215,16 @@ class BrightnessRangeOverrideModifier implements BrightnessStateModifier, Statef
         if (!BrightnessSynchronizer.floatEquals(lastMin, mMinBrightness)
                 || !BrightnessSynchronizer.floatEquals(lastMax, mMaxBrightness)) {
             mChangeListener.onChanged();
+            return true;
+        }
+        return false;
+    }
+
+    private void applyCustomAnimationDuration(DisplayBrightnessState.Builder stateBuilder) {
+        if (mPendingAnimationDurationMillis == CUSTOM_ANIMATION_DURATION_NOT_SET) {
+            stateBuilder.setIsSlowChange(false);
+        } else {
+            stateBuilder.setCustomAnimationDurationMillis(mPendingAnimationDurationMillis);
         }
     }
 

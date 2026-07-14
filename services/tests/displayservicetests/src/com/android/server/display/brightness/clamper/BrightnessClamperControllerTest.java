@@ -349,12 +349,15 @@ public class BrightnessClamperControllerTest {
     @Test
     @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
     public void setBrightnessRangeOverride_updatesBrightnessRangeOverrideModifier() {
+        float minBrightness = 0.1f;
+        float maxBrightness = 0.8f;
         int reason = 1;
+        long animationDuration = 50L;
         BrightnessRangeOverrideModifier modifier = mock(BrightnessRangeOverrideModifier.class);
         mTestInjector = new TestInjector(List.of(modifier));
         mClamperController = createBrightnessClamperController();
-        BrightnessRangeOverride override =
-                new BrightnessRangeOverride(0.1f, 0.8f, reason, mock(IBinder.class));
+        BrightnessRangeOverride override = new BrightnessRangeOverride(minBrightness, maxBrightness,
+                reason, animationDuration, mock(IBinder.class));
 
         mClamperController.setBrightnessRangeOverride(override);
         verify(modifier).setBrightnessRange(eq(override));

@@ -28,17 +28,29 @@ import com.android.internal.display.BrightnessSynchronizer;
 /**
  * Represents a request to override the display brightness range.
  *
- * @param minBrightness The minimum brightness value in the system scale.
- * @param maxBrightness The maximum brightness value in the system scale.
- * @param reason        The reason for the override.
- * @param token         The caller's token.
+ * @param minBrightness           The minimum brightness value in the system scale.
+ * @param maxBrightness           The maximum brightness value in the system scale.
+ * @param reason                  The reason for the override.
+ * @param animationDurationMillis The duration of the brightness animation in milliseconds.
+ * @param token                   The caller's token.
  */
 public record BrightnessRangeOverride(
         @FloatRange(from = 0f, to = 1f) float minBrightness,
         @FloatRange(from = 0f, to = 1f) float maxBrightness,
         @BrightnessRangeOverrideRequest.Reason int reason,
+        long animationDurationMillis,
         IBinder token) {
 
+    /** Returns true if {@link #animationDurationMillis} is set. */
+    public boolean hasCustomAnimationDuration() {
+        return animationDurationMillis != BrightnessRangeOverrideRequest.ANIMATION_DURATION_UNSET;
+    }
+
+    /**
+     * Returns true if min/max brightness fields are set to
+     * {@link android.os.PowerManager#BRIGHTNESS_MIN} and
+     * {@link android.os.PowerManager#BRIGHTNESS_MAX}.
+     */
     public boolean isFullBrightnessRange() {
         return BrightnessSynchronizer.floatEquals(minBrightness, BRIGHTNESS_MIN)
                 && BrightnessSynchronizer.floatEquals(maxBrightness, BRIGHTNESS_MAX);
@@ -50,6 +62,7 @@ public record BrightnessRangeOverride(
                 + "reason=" + BrightnessRangeOverrideRequest.reasonToString(reason)
                 + ", minBrightness=" + minBrightness
                 + ", maxBrightness=" + maxBrightness
+                + ", animationDurationMillis=" + animationDurationMillis
                 + '}';
     }
 }

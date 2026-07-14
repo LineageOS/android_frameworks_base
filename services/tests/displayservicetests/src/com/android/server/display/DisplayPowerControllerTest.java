@@ -2571,7 +2571,7 @@ public final class DisplayPowerControllerTest {
         BrightnessRangeOverride override =
                 new BrightnessRangeOverride(
                         /* minBrightness= */ 0.1f, /* maxBrightness= */ 0.8f, /* reason= */ 1,
-                        /* token= */ mock(IBinder.class));
+                        /* animationDurationMillis= */ 500L, /* token= */ mock(IBinder.class));
         mHolder.dpc.setBrightnessRangeOverrideRequest(override);
         verify(mHolder.clamperController).setBrightnessRangeOverride(eq(override));
     }
