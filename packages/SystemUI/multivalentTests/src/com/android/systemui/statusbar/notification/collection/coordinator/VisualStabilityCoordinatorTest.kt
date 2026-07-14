@@ -216,6 +216,37 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     @Test
+    fun testSleepyAndDozed_requiresIsDozing() {
+        testScope.runTest {
+            // GIVEN panel is expanded (so !stackShowing is false)
+            // GIVEN device is sleepy and fully dozed
+            setPanelExpanded(true)
+            setFullyDozed(true)
+            setSleepy(true)
+            setPulsing(false)
+            setCommunalShowing(false)
+
+            // WHEN isDozing is true
+            whenever(kosmos.statusBarStateController.isDozing).thenReturn(true)
+            // Trigger update to pick up isDozing change
+            setFullyDozed(true)
+
+            // THEN reordering is allowed
+            assertThat(notifStabilityManager.isParentChangeAllowed(entry)).isTrue()
+            assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isTrue()
+
+            // WHEN isDozing is false
+            whenever(kosmos.statusBarStateController.isDozing).thenReturn(false)
+            // Trigger update to pick up isDozing change
+            setFullyDozed(true)
+
+            // THEN reordering is NOT allowed
+            assertThat(notifStabilityManager.isParentChangeAllowed(entry)).isFalse()
+            assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isFalse()
+        }
+    }
+
+    @Test
     fun testPanelNotExpanded_groupAndSectionChangesAllowed() {
         testScope.runTest {
             // GIVEN screen is on but the panel isn't expanded and device isn't pulsing

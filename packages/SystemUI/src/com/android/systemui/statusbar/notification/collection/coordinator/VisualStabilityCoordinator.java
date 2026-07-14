@@ -478,7 +478,23 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     }
 
     private boolean isReorderingAllowed() {
-        final boolean sleepyAndDozed = mFullyDozed && mSleepy;
+        final boolean isDozing = mStatusBarStateController.isDozing();
+        // We must check isDozing && mFullyDozed because mFullyDozed lags behind isDozing.
+        // Only checking mFullyDozed causes incorrect reordering bugs (b/530491398).
+        //
+        // isDozing changes instantly on device wakeup. mFullyDozed (dozeAmount == 1f)
+        // lags behind because animating dozeAmount takes time.
+        //
+        // Scenario: HUN shows on AOD, user taps reply button, we animate to shade:
+        // - isDozing becomes false instantly.
+        // - mFullyDozed remains true for a few frames.
+        // - mSleepy is still true.
+        //
+        // Comparison of logic outcomes:
+        // - Original: mFullyDozed (true) && mSleepy (true) => true (Reorder allowed -> Bug).
+        // - Alt: (isDozing (false) || mFullyDozed (true)) && mSleepy (true) => true (Bug).
+        // - Current: isDozing (false) && mFullyDozed (true) && mSleepy (true) => false (No Bug).
+        final boolean sleepyAndDozed = isDozing && mFullyDozed && mSleepy;
         final boolean stackShowing = isStackShowing();
         return (sleepyAndDozed || !stackShowing || mCommunalShowing) && !mPulsing;
     }
