@@ -370,7 +370,7 @@ public class WindowOrganizerTests extends WindowTestsBase {
         rootTask.setTaskOrganizer(null);
         mWm.mAtmService.mTaskOrganizerController.dispatchPendingEvents();
 
-        verify(mWm.mAtmService).removeTask(eq(rootTask), any());
+        verify(mWm.mAtmService).removeTask(eq(rootTask), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -388,7 +388,7 @@ public class WindowOrganizerTests extends WindowTestsBase {
         rootTask.setTaskOrganizer(null);
         mWm.mAtmService.mTaskOrganizerController.dispatchPendingEvents();
 
-        verify(mWm.mAtmService, never()).removeTask(eq(rootTask), any());
+        verify(mWm.mAtmService, never()).removeTask(eq(rootTask), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -1510,9 +1510,14 @@ public class WindowOrganizerTests extends WindowTestsBase {
         wct.removeTask(leafTask.mRemoteToken.toWindowContainerToken());
         mWm.mAtmService.mWindowOrganizerController.applyTransaction(wct);
 
-        verify(mWm.mAtmService.mTaskSupervisor).removeTask(leafTask, true, /* removeFromRecents= */
-                true,
-                "remove-task-through-hierarchyOp");
+        verify(mWm.mAtmService.mTaskSupervisor).removeTask(
+                eq(leafTask),
+                /* killProcess= */ eq(true),
+                /* removeFromRecents= */ eq(true),
+                eq("remove-task-through-hierarchyOp"),
+                anyInt(),
+                anyInt(),
+                any());
         assertThat(mWm.mAtmService.getRecentTasks().getRawTasks()).isEmpty();
     }
 
@@ -1531,9 +1536,14 @@ public class WindowOrganizerTests extends WindowTestsBase {
         wct.removeTask(leafTask.mRemoteToken.toWindowContainerToken(), false);
         mWm.mAtmService.mWindowOrganizerController.applyTransaction(wct);
 
-        verify(mWm.mAtmService.mTaskSupervisor).removeTask(leafTask, true, /* removeFromRecents= */
-                false,
-                "remove-task-through-hierarchyOp");
+        verify(mWm.mAtmService.mTaskSupervisor).removeTask(
+                eq(leafTask),
+                /* killProcess= */ eq(true),
+                /* removeFromRecents= */ eq(false),
+                eq("remove-task-through-hierarchyOp"),
+                anyInt(),
+                anyInt(),
+                any());
         assertThat(mWm.mAtmService.getRecentTasks().getRawTasks().get(0).mTaskId).isEqualTo(
                 leafTask.mTaskId);
     }

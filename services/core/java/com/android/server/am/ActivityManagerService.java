@@ -18744,7 +18744,9 @@ public class ActivityManagerService extends IActivityManager.Stub
             ActivityManagerService.this.trimApplications(true, OOM_ADJ_REASON_ACTIVITY);
         }
 
-        public void killProcessesForRemovedTask(ArrayList<Object> procsToKill) {
+        @Override
+        public void killProcessesForRemovedTask(ArrayList<Object> procsToKill, int reasonCode,
+                int subReason, String description) {
             synchronized (mGlobalLock) {
                 for (int i = 0; i < procsToKill.size(); i++) {
                     final WindowProcessController wpc =
@@ -18753,12 +18755,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (ActivityManager.isProcStateBackground(pr.getSetProcState())
                             && !pr.mReceivers.isReceivingBroadcast()
                             && !pr.getHasStartedServices()) {
-                        pr.killLocked("remove task", ApplicationExitInfo.REASON_USER_REQUESTED,
-                                ApplicationExitInfo.SUBREASON_REMOVE_TASK, true);
+                        pr.killLocked(description, reasonCode, subReason, true);
                     } else {
                         // We delay killing processes that are not in the background or running a
                         // receiver.
-                        mProcessStateController.setWaitingToKill(pr, "remove task");
+                        mProcessStateController.setWaitingToKill(pr, description, reasonCode,
+                                subReason);
                     }
 
                     // Send the profiling trigger. This is done both in cases where we kill

@@ -239,6 +239,12 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
     // Used to indicate that a task is removed it should also be removed from recents.
     static final boolean REMOVE_FROM_RECENTS = true;
 
+    /**
+     * Reason string used when a task is removed because it was trimmed from the recents list
+     * (e.g. due to exceeding the maximum number of tasks).
+     */
+    static final String REMOVE_REASON_RECENT_TASK_TRIMMED = "recent-task-trimmed";
+
     // Activity actions an app cannot start if it uses a permission which is not granted.
     private static final ArrayMap<String, String> ACTION_TO_RUNTIME_PERMISSION =
             new ArrayMap<>();
@@ -1810,11 +1816,16 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
      * destroyed, but instead moved back onto the TaskDisplayArea.
      */
     void removeRootTask(Task rootTask) {
+        removeRootTask(rootTask, SYSTEM_UID, INVALID_PID);
+    }
+
+    void removeRootTask(Task rootTask, int callingUid, int callingPid) {
         if (rootTask.getWindowingMode() == WINDOWING_MODE_PINNED) {
             removePinnedRootTaskInSurfaceTransaction(rootTask);
         } else {
             rootTask.forAllLeafTasks(task -> {
-                removeTask(task, true /* killProcess */, REMOVE_FROM_RECENTS, "remove-root-task");
+                removeTask(task, true /* killProcess */, REMOVE_FROM_RECENTS, "remove-root-task",
+                        callingUid, callingPid, null);
             }, true /* traverseTopToBottom */);
         }
     }
@@ -1849,6 +1860,15 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             // Prevent recursion.
             return;
         }
+        int reasonCode = ApplicationExitInfo.REASON_USER_REQUESTED;
+        int subReason = ApplicationExitInfo.SUBREASON_REMOVE_TASK;
+        if (UserHandle.isSameApp(callingUid, SYSTEM_UID)
+                || REMOVE_REASON_RECENT_TASK_TRIMMED.equals(reason)) {
+            reasonCode = ApplicationExitInfo.REASON_OTHER;
+        }
+        task.mRemovingReasonCode = reasonCode;
+        task.mRemovingSubReasonCode = subReason;
+        task.mRemovingDescription = reason;
         final ActionChain chain = mService.mChainTracker.startTransit("removeTask");
         final boolean wasCollecting = chain.isCollecting();
         if (!wasCollecting) {
@@ -2024,7 +2044,8 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         // while calling into AM.
         final Message m = PooledLambda.obtainMessage(
                 ActivityManagerInternal::killProcessesForRemovedTask, mService.mAmInternal,
-                procsToKill);
+                procsToKill, task.mRemovingReasonCode, task.mRemovingSubReasonCode,
+                task.mRemovingDescription);
         mService.mH.sendMessage(m);
     }
 
@@ -2077,7 +2098,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             // Task was trimmed from the recent tasks list -- remove the active task record as well
             // since the user won't really be able to go back to it
             removeTaskById(task.mTaskId, killProcess, false /* removeFromRecents */,
-                    "recent-task-trimmed", SYSTEM_UID, INVALID_PID);
+                    REMOVE_REASON_RECENT_TASK_TRIMMED, SYSTEM_UID, INVALID_PID);
         }
         task.removedFromRecents();
     }

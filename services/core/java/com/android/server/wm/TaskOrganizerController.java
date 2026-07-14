@@ -426,7 +426,8 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
                 t.mTaskAppearedSent = false;
             }
             if (removeFromSystem) {
-                mService.removeTask(t, "remove-by-organizer");
+                mService.removeTask(t, "remove-by-organizer", Binder.getCallingUid(),
+                        Binder.getCallingPid());
             }
             return taskAppearedSent;
         }

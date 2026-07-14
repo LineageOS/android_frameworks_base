@@ -66,6 +66,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.FactoryTest.FACTORY_TEST_LOW_LEVEL;
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 import static android.os.Process.FIRST_APPLICATION_UID;
+import static android.os.Process.INVALID_PID;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.provider.Settings.Global.DEVELOPMENT_ENABLE_FREEFORM_WINDOWS_SUPPORT;
@@ -2340,31 +2341,33 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         mAmInternal.enforceCallingPermission(REMOVE_TASKS, "removeTask()");
         synchronized (mGlobalLock) {
             final int pid = Binder.getCallingPid();
+            final int uid = Binder.getCallingUid();
             final long ident = Binder.clearCallingIdentity();
             try {
-                return removeTask(taskId, "remove-by-pid#" + pid);
+                return removeTask(taskId, "remove-by-pid#" + pid, uid, pid);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
         }
     }
 
-    boolean removeTask(int taskId, @NonNull String reason) {
+    boolean removeTask(int taskId, @NonNull String reason, int callingUid, int callingPid) {
         final Task task = mRootWindowContainer.anyTaskForId(taskId,
                 MATCH_ATTACHED_TASK_OR_RECENT_TASKS);
         if (task == null) {
             Slog.w(TAG, "removeTask: No task remove with id=" + taskId);
             return false;
         }
-        removeTask(task, reason);
+        removeTask(task, reason, callingUid, callingPid);
         return true;
     }
 
-    void removeTask(@NonNull Task task, @NonNull String reason) {
+    void removeTask(@NonNull Task task, @NonNull String reason, int callingUid, int callingPid) {
         if (task.isLeafTask()) {
-            mTaskSupervisor.removeTask(task, true, REMOVE_FROM_RECENTS, reason);
+            mTaskSupervisor.removeTask(task, true, REMOVE_FROM_RECENTS, reason, callingUid,
+                    callingPid, null);
         } else {
-            mTaskSupervisor.removeRootTask(task);
+            mTaskSupervisor.removeRootTask(task, callingUid, callingPid);
         }
     }
 
@@ -8628,7 +8631,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         @Override
         public boolean removeTask(int taskId, @NonNull String reason) {
             synchronized (ActivityTaskManagerService.this.mGlobalLock) {
-                return ActivityTaskManagerService.this.removeTask(taskId, reason);
+                return ActivityTaskManagerService.this.removeTask(taskId, reason,
+                        SYSTEM_UID, INVALID_PID);
             }
         }
 

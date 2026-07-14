@@ -723,6 +723,15 @@ public class ProcessStateController {
     }
 
     /**
+     * Note that the given process is waiting to be killed with reason.
+     */
+    @GuardedBy("mLock")
+    public void setWaitingToKill(@NonNull ProcessRecordInternal proc,
+            @Nullable String waitingToKill, int reasonCode, int subReason) {
+        proc.setWaitingToKill(waitingToKill, reasonCode, subReason);
+    }
+
+    /**
      * Note the render thread TID of the given process.
      */
     @GuardedBy({"mLock", "mProcLock"})

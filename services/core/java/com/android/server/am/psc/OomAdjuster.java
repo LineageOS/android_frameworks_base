@@ -2320,8 +2320,8 @@ public abstract class OomAdjuster {
         if (state.getWaitingToKill() != null && !state.getReceivers().isReceivingBroadcast()
                 && ActivityManager.isProcStateBackground(state.getCurProcState())
                 && !state.getHasStartedServices()) {
-            state.killLocked(state.getWaitingToKill(), ApplicationExitInfo.REASON_USER_REQUESTED,
-                    ApplicationExitInfo.SUBREASON_REMOVE_TASK, true);
+            state.killLocked(state.getWaitingToKill(), state.getWaitingToKillReasonCode(),
+                    state.getWaitingToKillSubReasonCode(), true);
             success = false;
         } else if (state.getSetSchedGroup() != curSchedGroup) {
             int oldSchedGroup = state.getSetSchedGroup();

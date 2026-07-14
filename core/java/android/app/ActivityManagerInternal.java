@@ -370,7 +370,8 @@ public abstract class ActivityManagerInternal {
     public abstract void trimApplications();
 
     /** Kill the processes in the list due to their tasks been removed. */
-    public abstract void killProcessesForRemovedTask(ArrayList<Object> procsToKill);
+    public abstract void killProcessesForRemovedTask(ArrayList<Object> procsToKill,
+            int reasonCode, int subReason, String description);
 
     /**
      * Kill the process immediately.
