@@ -24,6 +24,7 @@ import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
+import android.media.AudioManager;
 import android.os.Binder;
 import android.os.RemoteException;
 import android.os.Trace;
@@ -93,10 +94,12 @@ public class MultisensoryService extends IMultisensoryService.Stub {
         Trace.traceBegin(TRACE_TAG_VIBRATOR, "MultisensoryService#initialize");
         try {
             VibratorManager vibratorManager = mContext.getSystemService(VibratorManager.class);
+            AudioManager audioManager = mContext.getSystemService(AudioManager.class);
             Vibrator defaultVibrator = vibratorManager.getDefaultVibrator();
             int defaultVibratorId = defaultVibrator.getId();
             mServiceScope =
-                    new MultisensoryServiceScope(new MultisensoryRepository(), defaultVibratorId);
+                    new MultisensoryServiceScope(
+                            new MultisensoryRepository(), defaultVibratorId, audioManager);
             mServiceScope.initialize(defaultVibrator, mContext.getContentResolver());
         } finally {
             Trace.traceEnd(TRACE_TAG_VIBRATOR);
