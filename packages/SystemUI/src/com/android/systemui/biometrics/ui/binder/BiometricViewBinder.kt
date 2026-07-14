@@ -113,6 +113,7 @@ object BiometricViewBinder {
         val descriptionView = view.requireViewById<TextView>(R.id.description)
         val customizedViewContainer =
             view.requireViewById<LinearLayout>(R.id.customized_view_container)
+        val scrollView = view.requireViewById<View>(R.id.scrollView)
 
         // set selected to enable marquee unless a screen reader is enabled
         titleView.isSelected =
@@ -134,6 +135,7 @@ object BiometricViewBinder {
         // Positive-side (right) buttons
         val confirmationButton = view.requireViewById<Button>(R.id.button_confirm)
         val retryButton = view.requireViewById<Button>(R.id.button_try_again)
+        val delayedAuthenticationButton = view.requireViewById<Button>(R.id.button_delayed_auth)
 
         val moreOptionsScreen = view.requireViewById<ComposeView>(R.id.fallback_view)
         moreOptionsScreen.setContent {
@@ -243,13 +245,15 @@ object BiometricViewBinder {
                 viewModel.showAuthenticating(isRetry = true)
                 legacyCallback.onButtonTryAgain()
             }
+            delayedAuthenticationButton.setOnClickListener {
+                viewModel.resumeAuthentication()
+                legacyCallback.onResumeAuthentication()
+            }
 
             lifecycleScope.launch {
                 viewModel.isEmbeddedPrompt.collect { isEmbedded ->
                     if (isEmbedded) {
-                        backgroundView.setOnClickListener {
-                            legacyCallback.onTapOutside()
-                        }
+                        backgroundView.setOnClickListener { legacyCallback.onTapOutside() }
                     }
                 }
             }
@@ -269,6 +273,7 @@ object BiometricViewBinder {
                             subtitleView,
                             descriptionView,
                             customizedViewContainer,
+                            scrollView,
                         ),
                     jankListener = jankListener,
                 )
@@ -336,50 +341,72 @@ object BiometricViewBinder {
                     }
                 }
                 launch {
-                    viewModel.negativeButtonState.collect { state ->
-                        // Set all buttons gone to start
-                        negativeButton.visibility = View.GONE
-                        cancelButton.visibility = View.GONE
-                        credentialFallbackButton.visibility = View.GONE
-                        fallbackButton.visibility = View.GONE
+                    combine(
+                            viewModel.negativeButtonState,
+                            viewModel.isAuthenticationDelayed,
+                            ::Pair,
+                        )
+                        .collect { (negState, isDelayed) ->
+                            // Set all buttons gone to start
+                            negativeButton.visibility = View.GONE
+                            cancelButton.visibility = View.GONE
+                            credentialFallbackButton.visibility = View.GONE
+                            fallbackButton.visibility = View.GONE
+                            delayedAuthenticationButton.visibility = View.GONE
 
-                        when (state) {
-                            is NegativeButtonState.Cancel -> {
-                                cancelButton.text = state.text
-                                cancelButton.visibility = View.VISIBLE
-                            }
-                            is NegativeButtonState.SetNegative -> {
-                                negativeButton.text = state.text
-                                negativeButton.visibility = View.VISIBLE
-                                negativeButton.setOnClickListener {
-                                    legacyCallback.onButtonNegative()
+                            if (isDelayed) {
+                                delayedAuthenticationButton.visibility = View.VISIBLE
+                                val arrowDrawable =
+                                    view.context.getDrawable(R.drawable.arrow_pointing_down)
+                                delayedAuthenticationButton.setCompoundDrawablesWithIntrinsicBounds(
+                                    arrowDrawable,
+                                    null,
+                                    null,
+                                    null,
+                                )
+                                delayedAuthenticationButton.gravity = android.view.Gravity.CENTER
+                                delayedAuthenticationButton.text = ""
+                            } else {
+                                delayedAuthenticationButton.setCompoundDrawablesWithIntrinsicBounds(
+                                    null,
+                                    null,
+                                    null,
+                                    null,
+                                )
+
+                                when (negState) {
+                                    is NegativeButtonState.Cancel -> {
+                                        cancelButton.text = negState.text
+                                        cancelButton.visibility = View.VISIBLE
+                                    }
+                                    is NegativeButtonState.SetNegative -> {
+                                        negativeButton.text = negState.text
+                                        negativeButton.visibility = View.VISIBLE
+                                        negativeButton.setOnClickListener {
+                                            legacyCallback.onButtonNegative()
+                                        }
+                                    }
+                                    is NegativeButtonState.SingleFallback -> {
+                                        negativeButton.text = negState.text
+                                        negativeButton.visibility = View.VISIBLE
+                                        negativeButton.setOnClickListener {
+                                            legacyCallback.onFallbackOptionPressed(0)
+                                        }
+                                    }
+                                    is NegativeButtonState.UseCredential -> {
+                                        credentialFallbackButton.text = negState.text
+                                        credentialFallbackButton.visibility = View.VISIBLE
+                                    }
+                                    is NegativeButtonState.FallbackOptions -> {
+                                        fallbackButton.text = negState.text
+                                        fallbackButton.visibility = View.VISIBLE
+                                    }
+                                    is NegativeButtonState.Gone -> {
+                                        // Already set GONE
+                                    }
                                 }
-                            }
-                            is NegativeButtonState.SingleFallback -> {
-                                negativeButton.text = state.text
-                                negativeButton.visibility = View.VISIBLE
-                                // If using the negative button to show a fallback, there's only
-                                // one
-                                negativeButton.setOnClickListener {
-                                    legacyCallback.onFallbackOptionPressed(0)
-                                }
-                            }
-                            is NegativeButtonState.UseCredential -> {
-                                credentialFallbackButton.text = state.text
-                                credentialFallbackButton.visibility = View.VISIBLE
-                            }
-                            is NegativeButtonState.FallbackOptions -> {
-                                fallbackButton.text = state.text
-                                fallbackButton.visibility = View.VISIBLE
-                            }
-                            is NegativeButtonState.Gone -> {
-                                negativeButton.visibility = View.GONE
-                                cancelButton.visibility = View.GONE
-                                credentialFallbackButton.visibility = View.GONE
-                                fallbackButton.visibility = View.GONE
                             }
                         }
-                    }
                 }
 
                 // reuse the icon as a confirm button

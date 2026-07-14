@@ -44,6 +44,7 @@ import android.platform.test.annotations.EnableFlags
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.Surface
+import android.view.SurfaceControlViewHost
 import android.view.accessibility.accessibilityManager
 import androidx.test.filters.SmallTest
 import com.android.app.activityTaskManager
@@ -100,6 +101,7 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito
+import org.mockito.Mockito.mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
@@ -685,6 +687,22 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
                 }
             }
         }
+    }
+
+    @Test
+    fun testSurfacePackageAndLayoutParams_updatesOnSurfacePackageAvailable() = runGenericTest {
+        val surfacePackage by collectLastValue(kosmos.promptViewModel.surfacePackage)
+        val surfaceViewLayoutParams by
+            collectLastValue(kosmos.promptViewModel.surfaceViewLayoutParams)
+
+        assertThat(surfacePackage).isNull()
+        assertThat(surfaceViewLayoutParams).isEqualTo(Pair(0, 0))
+
+        val mockPackage = mock(SurfaceControlViewHost.SurfacePackage::class.java)
+        kosmos.promptViewModel.onSurfacePackageAvailable(mockPackage, 525, 1080)
+
+        assertThat(surfacePackage).isEqualTo(mockPackage)
+        assertThat(surfaceViewLayoutParams).isEqualTo(Pair(525, 1080))
     }
 
     private fun getSfpsAsset_fingerprintAuthenticating(): Int =

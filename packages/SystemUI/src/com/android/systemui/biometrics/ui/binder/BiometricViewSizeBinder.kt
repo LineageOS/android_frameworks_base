@@ -19,17 +19,28 @@ package com.android.systemui.biometrics.ui.binder
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Outline
-import android.transition.AutoTransition
+import android.hardware.biometrics.Flags.embeddedBpApi
+import android.transition.ChangeBounds
+import android.transition.Fade
 import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.util.TypedValue
+import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
+import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.constraintlayout.helper.widget.Flow
+import androidx.constraintlayout.widget.Barrier
+import androidx.constraintlayout.widget.ConstraintHelper
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
+import androidx.constraintlayout.widget.Group
+import androidx.constraintlayout.widget.Guideline
 import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.biometrics.domain.interactor.BiometricPromptView
@@ -43,10 +54,13 @@ import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
 import com.android.systemui.utils.windowmanager.WindowManagerUtils
 import kotlin.math.abs
+import kotlinx.coroutines.flow.combine
 
 /** Helper for [BiometricViewBinder] to handle resize transitions. */
 object BiometricViewSizeBinder {
 
+    private const val LANDSCAPE_SAFETY_MARGIN_DP = 16
+    private const val ANIMATE_DELAYED_DURATION_MS = 250
     private const val ANIMATE_SMALL_TO_MEDIUM_DURATION_MS = 150
 
     // TODO(b/201510778): make private when related misuse is fixed
@@ -78,6 +92,8 @@ object BiometricViewSizeBinder {
         var currentPosition: PromptPosition = PromptPosition.Bottom
         var currentView: BiometricPromptView? = null
         var previousLayoutState: BiometricPromptLayoutState? = null
+        var previousTopBarrierTop: Int? = null
+        panelView.clipToOutline = true
         panelView.outlineProvider =
             object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
@@ -147,323 +163,876 @@ object BiometricViewSizeBinder {
         largeConstraintSet.setGuidelineBegin(R.id.leftGuideline, 0)
         largeConstraintSet.setGuidelineEnd(R.id.rightGuideline, 0)
         largeConstraintSet.setVisibility(R.id.auth_screen, View.GONE)
+        largeConstraintSet.setVisibility(R.id.scrollView, View.GONE)
         largeConstraintSet.setVisibility(R.id.credential_view, View.VISIBLE)
         largeConstraintSet.setVisibility(R.id.fallback_view, View.GONE)
 
         view.repeatWhenAttached {
             lifecycleScope.launch {
-                viewModel.layoutState.collect { currentState ->
-                    val nextConstraintSet = ConstraintSet()
-                    nextConstraintSet.clone(baseConstraintSet)
-
-                    // Handle guidelines
-                    val bottomInset =
-                        windowManager.maximumWindowMetrics.windowInsets
-                            .getInsets(WindowInsets.Type.navigationBars())
-                            .bottom
-                    val topInset =
-                        windowManager.maximumWindowMetrics.windowInsets
-                            .getInsets(WindowInsets.Type.statusBars())
-                            .top
-                    currentState.guidelineBounds.let { bounds ->
-                        nextConstraintSet.setGuidelineEnd(R.id.bottomGuideline, bottomInset)
-
-                        if (bounds.left >= 0) {
-                            nextConstraintSet.setGuidelineBegin(R.id.leftGuideline, bounds.left)
-                        } else if (bounds.left < 0) {
-                            nextConstraintSet.setGuidelineEnd(R.id.leftGuideline, abs(bounds.left))
-                        }
-                        if (bounds.right >= 0) {
-                            nextConstraintSet.setGuidelineEnd(R.id.rightGuideline, bounds.right)
-                        } else if (bounds.right < 0) {
-                            nextConstraintSet.setGuidelineBegin(
-                                R.id.rightGuideline,
-                                abs(bounds.right),
+                var activeGlobalLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
+                try {
+                    combine(
+                            viewModel.layoutState,
+                            viewModel.surfaceViewLayoutParams,
+                            viewModel.isEmbeddedPrompt,
+                            viewModel.contentView,
+                        ) { layoutState, surfaceViewLayoutParams, isEmbedded, contentView ->
+                            LayoutInfo(
+                                layoutState,
+                                surfaceViewLayoutParams,
+                                isEmbedded,
+                                contentView != null,
                             )
                         }
-
-                        if (currentState.position == PromptPosition.Bottom) {
-                            nextConstraintSet.setGuidelineBegin(R.id.topGuideline, topInset)
-                        } else if (bounds.top >= 0) {
-                            nextConstraintSet.setGuidelineBegin(R.id.topGuideline, bounds.top)
-                        } else if (bounds.top < 0) {
-                            nextConstraintSet.setGuidelineEnd(R.id.topGuideline, abs(bounds.top))
-                        }
-
-                        if (view.findViewById<View>(R.id.midGuideline) != null) {
-                            val left =
-                                if (bounds.left >= 0) {
-                                    abs(bounds.left)
-                                } else {
-                                    view.width - abs(bounds.left)
+                        .collect { (currentState, _, isEmbedded, hasContentView) ->
+                            if (activeGlobalLayoutListener != null) {
+                                if (view.viewTreeObserver.isAlive) {
+                                    view.viewTreeObserver.removeOnGlobalLayoutListener(
+                                        activeGlobalLayoutListener
+                                    )
                                 }
-                            val right =
-                                if (bounds.right >= 0) {
-                                    view.width - abs(bounds.right)
-                                } else {
-                                    abs(bounds.right)
+                                activeGlobalLayoutListener = null
+                            }
+                            val nextConstraintSet = ConstraintSet()
+                            nextConstraintSet.clone(baseConstraintSet)
+
+                            val isCredential =
+                                currentState.activeView == BiometricPromptView.CREDENTIAL
+                            val isFallback = currentState.activeView == BiometricPromptView.FALLBACK
+                            val isBiometric =
+                                currentState.activeView == BiometricPromptView.BIOMETRIC
+                            val referencedIds =
+                                when {
+                                    isCredential -> {
+                                        if (isLargeScreen) {
+                                            intArrayOf(R.id.compose_credential_view)
+                                        } else {
+                                            intArrayOf(R.id.credential_view)
+                                        }
+                                    }
+                                    isFallback -> intArrayOf(R.id.fallback_view)
+                                    else ->
+                                        intArrayOf(
+                                            R.id.scrollView,
+                                            R.id.indicator,
+                                            R.id.biometric_icon,
+                                            R.id.button_bar,
+                                        )
                                 }
-                            val mid = (left + right) / 2
-                            nextConstraintSet.setGuidelineBegin(R.id.midGuideline, mid)
-                        }
-                    }
 
-                    // Handle content visibility
-                    val isSmall = currentState.size.isSmall
-                    val isCredential = currentState.activeView == BiometricPromptView.CREDENTIAL
-                    val isFallback = currentState.activeView == BiometricPromptView.FALLBACK
-                    val isBiometric = currentState.activeView == BiometricPromptView.BIOMETRIC
-
-                    // Handle center positioning for large screen
-                    if (currentState.position.isCenter && isLargeScreen) {
-                        val activeViewId =
-                            when {
-                                isFallback -> R.id.fallback_view
-                                isCredential -> R.id.compose_credential_view
-                                else -> R.id.biometric_flow
+                            // Update topBarrier referenced IDs dynamically based on active view
+                            // to prevent GONE views (like credential/fallback when in biometric
+                            // mode)
+                            // from pulling the topBarrier up to the topGuideline.
+                            if (view.findViewById<View>(R.id.topBarrier) != null) {
+                                nextConstraintSet.setReferencedIds(R.id.topBarrier, *referencedIds)
                             }
 
-                        nextConstraintSet.clear(R.id.panel)
-                        nextConstraintSet.clear(activeViewId)
+                            // Handle guidelines
+                            val bottomInset =
+                                windowManager.maximumWindowMetrics.windowInsets
+                                    .getInsets(WindowInsets.Type.navigationBars())
+                                    .bottom
+                            val topInset =
+                                windowManager.maximumWindowMetrics.windowInsets
+                                    .getInsets(WindowInsets.Type.statusBars())
+                                    .top
+                            currentState.guidelineBounds.let { bounds ->
+                                nextConstraintSet.setGuidelineEnd(R.id.bottomGuideline, bottomInset)
 
-                        if (activeViewId == R.id.biometric_flow) {
-                            nextConstraintSet.setVisibility(R.id.biometric_flow, View.VISIBLE)
-                            val flow = view.requireViewById<Flow>(R.id.biometric_flow)
-                            flow.referencedIds =
-                                intArrayOf(
-                                    R.id.scrollView,
-                                    R.id.biometric_icon,
-                                    R.id.indicator,
-                                    R.id.button_bar,
-                                )
-                        }
-
-                        nextConstraintSet.connect(
-                            activeViewId,
-                            ConstraintSet.TOP,
-                            ConstraintSet.PARENT_ID,
-                            ConstraintSet.TOP,
-                        )
-                        nextConstraintSet.connect(
-                            activeViewId,
-                            ConstraintSet.BOTTOM,
-                            ConstraintSet.PARENT_ID,
-                            ConstraintSet.BOTTOM,
-                        )
-                        nextConstraintSet.connect(
-                            activeViewId,
-                            ConstraintSet.START,
-                            ConstraintSet.PARENT_ID,
-                            ConstraintSet.START,
-                        )
-                        nextConstraintSet.connect(
-                            activeViewId,
-                            ConstraintSet.END,
-                            ConstraintSet.PARENT_ID,
-                            ConstraintSet.END,
-                        )
-
-                        nextConstraintSet.constrainHeight(activeViewId, ConstraintSet.WRAP_CONTENT)
-                        nextConstraintSet.constrainWidth(
-                            activeViewId,
-                            ConstraintSet.MATCH_CONSTRAINT,
-                        )
-                        nextConstraintSet.setVerticalBias(activeViewId, 0.5f)
-                        nextConstraintSet.constrainedHeight(activeViewId, true)
-                        nextConstraintSet.constrainedWidth(activeViewId, true)
-
-                        nextConstraintSet.connect(
-                            R.id.panel,
-                            ConstraintSet.TOP,
-                            activeViewId,
-                            ConstraintSet.TOP,
-                        )
-                        nextConstraintSet.connect(
-                            R.id.panel,
-                            ConstraintSet.BOTTOM,
-                            activeViewId,
-                            ConstraintSet.BOTTOM,
-                        )
-                        nextConstraintSet.connect(
-                            R.id.panel,
-                            ConstraintSet.START,
-                            activeViewId,
-                            ConstraintSet.START,
-                        )
-                        nextConstraintSet.connect(
-                            R.id.panel,
-                            ConstraintSet.END,
-                            activeViewId,
-                            ConstraintSet.END,
-                        )
-
-                        // Set the max width and height
-                        val isLandscape =
-                            view.context.resources.configuration.orientation ==
-                                Configuration.ORIENTATION_LANDSCAPE
-                        val maxPanelWidth =
-                            view.resources.getDimensionPixelSize(
-                                if (isDesktop && !isLandscape) {
-                                    R.dimen.biometric_dialog_width
-                                } else {
-                                    R.dimen.biometric_prompt_panel_max_width
+                                if (bounds.left >= 0) {
+                                    nextConstraintSet.setGuidelineBegin(
+                                        R.id.leftGuideline,
+                                        bounds.left,
+                                    )
+                                } else if (bounds.left < 0) {
+                                    nextConstraintSet.setGuidelineEnd(
+                                        R.id.leftGuideline,
+                                        abs(bounds.left),
+                                    )
                                 }
+                                if (bounds.right >= 0) {
+                                    nextConstraintSet.setGuidelineEnd(
+                                        R.id.rightGuideline,
+                                        bounds.right,
+                                    )
+                                } else if (bounds.right < 0) {
+                                    nextConstraintSet.setGuidelineBegin(
+                                        R.id.rightGuideline,
+                                        abs(bounds.right),
+                                    )
+                                }
+
+                                if (currentState.position == PromptPosition.Bottom) {
+                                    nextConstraintSet.setGuidelineBegin(R.id.topGuideline, topInset)
+                                } else if (bounds.top >= 0) {
+                                    nextConstraintSet.setGuidelineBegin(
+                                        R.id.topGuideline,
+                                        bounds.top,
+                                    )
+                                } else if (bounds.top < 0) {
+                                    nextConstraintSet.setGuidelineEnd(
+                                        R.id.topGuideline,
+                                        abs(bounds.top),
+                                    )
+                                }
+
+                                if (view.findViewById<View>(R.id.midGuideline) != null) {
+                                    val left =
+                                        if (bounds.left >= 0) {
+                                            abs(bounds.left)
+                                        } else {
+                                            view.width - abs(bounds.left)
+                                        }
+                                    val right =
+                                        if (bounds.right >= 0) {
+                                            view.width - abs(bounds.right)
+                                        } else {
+                                            abs(bounds.right)
+                                        }
+                                    var mid = (left + right) / 2
+                                    if (
+                                        embeddedBpApi() &&
+                                            isEmbedded &&
+                                            !currentState.position.isCenter
+                                    ) {
+                                        val sensorCenter =
+                                            if (currentState.position == PromptPosition.Left) {
+                                                currentState.iconPosition.left +
+                                                    (currentState.iconSize.first / 2)
+                                            } else {
+                                                view.width -
+                                                    currentState.iconPosition.right -
+                                                    (currentState.iconSize.first / 2)
+                                            }
+                                        val halfIndicatorWidth =
+                                            view.resources.getDimension(
+                                                R.dimen.biometric_dialog_indicator_max_width
+                                            ) / 2
+                                        val safetyMargin =
+                                            (LANDSCAPE_SAFETY_MARGIN_DP * pxToDp).toInt()
+
+                                        if (currentState.position == PromptPosition.Left) {
+                                            // Place mid guideline on the rightmost edge of the
+                                            // indicator
+                                            // text
+                                            mid =
+                                                (sensorCenter + halfIndicatorWidth + safetyMargin)
+                                                    .toInt()
+                                        } else if (currentState.position == PromptPosition.Right) {
+                                            // Place mid guideline on the leftmost edge of the
+                                            // indicator
+                                            // text
+                                            mid =
+                                                (sensorCenter - halfIndicatorWidth - safetyMargin)
+                                                    .toInt()
+                                        }
+                                    }
+                                    nextConstraintSet.setGuidelineBegin(R.id.midGuideline, mid)
+                                }
+                            }
+
+                            if (view.findViewById<View>(R.id.surface_view) != null) {
+                                val position = currentState.position
+                                val surfaceViewVisibility =
+                                    if (embeddedBpApi() && isEmbedded && isBiometric) View.VISIBLE
+                                    else View.GONE
+                                nextConstraintSet.clear(R.id.surface_view, ConstraintSet.START)
+                                nextConstraintSet.clear(R.id.surface_view, ConstraintSet.END)
+                                nextConstraintSet.clear(R.id.surface_view, ConstraintSet.TOP)
+                                nextConstraintSet.clear(R.id.surface_view, ConstraintSet.BOTTOM)
+
+                                if (
+                                    position == PromptPosition.Right ||
+                                        position == PromptPosition.Left
+                                ) {
+                                    nextConstraintSet.connect(
+                                        R.id.surface_view,
+                                        ConstraintSet.TOP,
+                                        ConstraintSet.PARENT_ID,
+                                        ConstraintSet.TOP,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.surface_view,
+                                        ConstraintSet.BOTTOM,
+                                        ConstraintSet.PARENT_ID,
+                                        ConstraintSet.BOTTOM,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.panel,
+                                        ConstraintSet.TOP,
+                                        ConstraintSet.PARENT_ID,
+                                        ConstraintSet.TOP,
+                                    )
+
+                                    if (position == PromptPosition.Right) {
+                                        // Put surface_view in the left column
+                                        nextConstraintSet.connect(
+                                            R.id.surface_view,
+                                            ConstraintSet.START,
+                                            R.id.leftGuideline,
+                                            ConstraintSet.START,
+                                        )
+                                        nextConstraintSet.connect(
+                                            R.id.surface_view,
+                                            ConstraintSet.END,
+                                            R.id.midGuideline,
+                                            ConstraintSet.START,
+                                        )
+                                        nextConstraintSet.setHorizontalBias(R.id.surface_view, 0f)
+                                    } else {
+                                        // Put surface_view in the right column
+                                        nextConstraintSet.connect(
+                                            R.id.surface_view,
+                                            ConstraintSet.START,
+                                            R.id.midGuideline,
+                                            ConstraintSet.START,
+                                        )
+                                        nextConstraintSet.connect(
+                                            R.id.surface_view,
+                                            ConstraintSet.END,
+                                            R.id.rightGuideline,
+                                            ConstraintSet.START,
+                                        )
+                                        nextConstraintSet.setHorizontalBias(R.id.surface_view, 1f)
+                                    }
+                                    val (customWidth, customHeight) =
+                                        viewModel.surfaceViewLayoutParams.value
+                                    val bounds = currentState.guidelineBounds
+                                    val left =
+                                        if (bounds.left >= 0) abs(bounds.left)
+                                        else view.width - abs(bounds.left)
+                                    val right =
+                                        if (bounds.right >= 0) view.width - abs(bounds.right)
+                                        else abs(bounds.right)
+                                    val mid = (left + right) / 2
+                                    var midValue = mid
+                                    if (
+                                        embeddedBpApi() &&
+                                            isEmbedded &&
+                                            !currentState.position.isCenter
+                                    ) {
+                                        val sensorCenter =
+                                            if (currentState.position == PromptPosition.Left) {
+                                                currentState.iconPosition.left +
+                                                    (currentState.iconSize.first / 2)
+                                            } else {
+                                                view.width -
+                                                    currentState.iconPosition.right -
+                                                    (currentState.iconSize.first / 2)
+                                            }
+                                        val halfIndicatorWidth =
+                                            view.resources.getDimension(
+                                                R.dimen.biometric_dialog_indicator_max_width
+                                            ) / 2
+                                        val safetyMargin =
+                                            (LANDSCAPE_SAFETY_MARGIN_DP * pxToDp).toInt()
+
+                                        if (currentState.position == PromptPosition.Left) {
+                                            midValue =
+                                                (sensorCenter + halfIndicatorWidth + safetyMargin)
+                                                    .toInt()
+                                        } else if (currentState.position == PromptPosition.Right) {
+                                            midValue =
+                                                (sensorCenter - halfIndicatorWidth - safetyMargin)
+                                                    .toInt()
+                                        }
+                                    }
+
+                                    val columnWidth =
+                                        if (position == PromptPosition.Right) {
+                                            midValue - left
+                                        } else {
+                                            right - midValue
+                                        }
+
+                                    val (maxWidth, maxHeight) =
+                                        EmbeddedSurfaceViewBinder.calculateAvailableDimensions(view)
+                                    if (customWidth > 0 && customHeight > 0) {
+                                        // Securely bound the client-provided dimensions by the
+                                        // calculated available space
+                                        val resolvedWidth =
+                                            if (columnWidth > 0) minOf(customWidth, columnWidth)
+                                            else 0
+                                        val resolvedHeight =
+                                            if (maxHeight > 0) minOf(customHeight, maxHeight) else 0
+                                        nextConstraintSet.constrainWidth(
+                                            R.id.surface_view,
+                                            resolvedWidth,
+                                        )
+                                        nextConstraintSet.constrainHeight(
+                                            R.id.surface_view,
+                                            resolvedHeight,
+                                        )
+                                        nextConstraintSet.setVisibility(
+                                            R.id.surface_view,
+                                            surfaceViewVisibility,
+                                        )
+                                    } else {
+                                        nextConstraintSet.constrainHeight(
+                                            R.id.surface_view,
+                                            ConstraintSet.MATCH_CONSTRAINT,
+                                        )
+                                        nextConstraintSet.constrainWidth(
+                                            R.id.surface_view,
+                                            ConstraintSet.MATCH_CONSTRAINT,
+                                        )
+                                        nextConstraintSet.setVisibility(
+                                            R.id.surface_view,
+                                            surfaceViewVisibility,
+                                        )
+                                    }
+                                    if (columnWidth > 0) {
+                                        nextConstraintSet.constrainMaxWidth(
+                                            R.id.surface_view,
+                                            columnWidth,
+                                        )
+                                    }
+                                    if (maxHeight > 0) {
+                                        nextConstraintSet.constrainMaxHeight(
+                                            R.id.surface_view,
+                                            maxHeight,
+                                        )
+                                    }
+                                } else {
+                                    nextConstraintSet.connect(
+                                        R.id.surface_view,
+                                        ConstraintSet.START,
+                                        ConstraintSet.PARENT_ID,
+                                        ConstraintSet.START,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.surface_view,
+                                        ConstraintSet.END,
+                                        ConstraintSet.PARENT_ID,
+                                        ConstraintSet.END,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.surface_view,
+                                        ConstraintSet.BOTTOM,
+                                        R.id.topBarrier,
+                                        ConstraintSet.TOP,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.panel,
+                                        ConstraintSet.TOP,
+                                        R.id.topBarrier,
+                                        ConstraintSet.TOP,
+                                    )
+
+                                    val (customWidth, customHeight) =
+                                        viewModel.surfaceViewLayoutParams.value
+                                    val (maxWidth, maxHeight) =
+                                        EmbeddedSurfaceViewBinder.calculateAvailableDimensions(view)
+                                    if (customWidth > 0 && customHeight > 0) {
+                                        // Securely bound the client-provided dimensions by the
+                                        // calculated available space
+                                        val resolvedWidth =
+                                            if (maxWidth > 0) minOf(customWidth, maxWidth) else 0
+                                        val resolvedHeight =
+                                            if (maxHeight > 0) minOf(customHeight, maxHeight) else 0
+                                        nextConstraintSet.constrainWidth(
+                                            R.id.surface_view,
+                                            resolvedWidth,
+                                        )
+                                        nextConstraintSet.constrainHeight(
+                                            R.id.surface_view,
+                                            resolvedHeight,
+                                        )
+                                        nextConstraintSet.setVisibility(
+                                            R.id.surface_view,
+                                            surfaceViewVisibility,
+                                        )
+                                    } else {
+                                        nextConstraintSet.constrainHeight(
+                                            R.id.surface_view,
+                                            ConstraintSet.WRAP_CONTENT,
+                                        )
+                                        nextConstraintSet.constrainWidth(
+                                            R.id.surface_view,
+                                            ConstraintSet.MATCH_CONSTRAINT,
+                                        )
+                                        nextConstraintSet.setVisibility(
+                                            R.id.surface_view,
+                                            surfaceViewVisibility,
+                                        )
+                                    }
+                                    if (maxWidth > 0) {
+                                        nextConstraintSet.constrainMaxWidth(
+                                            R.id.surface_view,
+                                            maxWidth,
+                                        )
+                                    }
+                                    if (maxHeight > 0) {
+                                        nextConstraintSet.constrainMaxHeight(
+                                            R.id.surface_view,
+                                            maxHeight,
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Handle content visibility
+                            val isSmall = currentState.size.isSmall
+
+                            // Handle center positioning for large screen
+                            if (currentState.position.isCenter && isLargeScreen) {
+                                val activeViewId =
+                                    when {
+                                        isFallback -> R.id.fallback_view
+                                        isCredential -> R.id.compose_credential_view
+                                        else -> R.id.biometric_flow
+                                    }
+
+                                nextConstraintSet.clear(R.id.panel)
+                                nextConstraintSet.clear(activeViewId)
+
+                                if (activeViewId == R.id.biometric_flow) {
+                                    nextConstraintSet.setVisibility(
+                                        R.id.biometric_flow,
+                                        View.VISIBLE,
+                                    )
+                                    val flow = view.requireViewById<Flow>(R.id.biometric_flow)
+                                    flow.referencedIds =
+                                        intArrayOf(
+                                            R.id.scrollView,
+                                            R.id.biometric_icon,
+                                            R.id.indicator,
+                                            R.id.button_bar,
+                                        )
+                                }
+
+                                nextConstraintSet.connect(
+                                    activeViewId,
+                                    ConstraintSet.TOP,
+                                    ConstraintSet.PARENT_ID,
+                                    ConstraintSet.TOP,
+                                )
+                                nextConstraintSet.connect(
+                                    activeViewId,
+                                    ConstraintSet.BOTTOM,
+                                    ConstraintSet.PARENT_ID,
+                                    ConstraintSet.BOTTOM,
+                                )
+                                nextConstraintSet.connect(
+                                    activeViewId,
+                                    ConstraintSet.START,
+                                    ConstraintSet.PARENT_ID,
+                                    ConstraintSet.START,
+                                )
+                                nextConstraintSet.connect(
+                                    activeViewId,
+                                    ConstraintSet.END,
+                                    ConstraintSet.PARENT_ID,
+                                    ConstraintSet.END,
+                                )
+
+                                nextConstraintSet.constrainHeight(
+                                    activeViewId,
+                                    ConstraintSet.WRAP_CONTENT,
+                                )
+                                nextConstraintSet.constrainWidth(
+                                    activeViewId,
+                                    ConstraintSet.MATCH_CONSTRAINT,
+                                )
+                                nextConstraintSet.setVerticalBias(activeViewId, 0.5f)
+                                nextConstraintSet.constrainedHeight(activeViewId, true)
+                                nextConstraintSet.constrainedWidth(activeViewId, true)
+
+                                nextConstraintSet.connect(
+                                    R.id.panel,
+                                    ConstraintSet.TOP,
+                                    activeViewId,
+                                    ConstraintSet.TOP,
+                                )
+                                nextConstraintSet.connect(
+                                    R.id.panel,
+                                    ConstraintSet.BOTTOM,
+                                    activeViewId,
+                                    ConstraintSet.BOTTOM,
+                                )
+                                nextConstraintSet.connect(
+                                    R.id.panel,
+                                    ConstraintSet.START,
+                                    activeViewId,
+                                    ConstraintSet.START,
+                                )
+                                nextConstraintSet.connect(
+                                    R.id.panel,
+                                    ConstraintSet.END,
+                                    activeViewId,
+                                    ConstraintSet.END,
+                                )
+
+                                val isLandscape =
+                                    view.context.resources.configuration.orientation ==
+                                        Configuration.ORIENTATION_LANDSCAPE
+                                // Set the max width and height
+                                val maxPanelWidth =
+                                    if (isDesktop && !isLandscape) {
+                                        R.dimen.biometric_dialog_width
+                                    } else {
+                                        R.dimen.biometric_prompt_panel_max_width
+                                    }
+                                val verticalPaddingPx =
+                                    view.resources.getDimensionPixelSize(
+                                        R.dimen.biometric_prompt_center_vertical_padding
+                                    )
+                                val maxPanelHeight =
+                                    view.resources.displayMetrics.heightPixels -
+                                        (verticalPaddingPx * 2)
+                                nextConstraintSet.constrainMaxWidth(activeViewId, maxPanelWidth)
+                                nextConstraintSet.constrainMaxHeight(activeViewId, maxPanelHeight)
+                                nextConstraintSet.constrainHeight(R.id.panel, 0)
+                                nextConstraintSet.constrainWidth(R.id.panel, 0)
+                            }
+
+                            // Handle hidden views for small prompt
+                            viewsToHideWhenSmall.forEach { view ->
+                                view.showContentOrHide(
+                                    isSmall || !isBiometric,
+                                    nextConstraintSet,
+                                    hasContentView,
+                                )
+                            }
+
+                            // Handle fullscreen credential
+                            if (!isLargeScreen && isCredential) {
+                                nextConstraintSet.constrainMaxWidth(R.id.panel, 0)
+                                nextConstraintSet.setGuidelineBegin(R.id.leftGuideline, 0)
+                                nextConstraintSet.setGuidelineBegin(R.id.topGuideline, 0)
+                                nextConstraintSet.setGuidelineEnd(R.id.rightGuideline, 0)
+                            }
+
+                            // Handle fallback or embedded max width
+                            if (
+                                isFallback ||
+                                    (isCredential && isLargeScreen) ||
+                                    (embeddedBpApi() && isEmbedded)
+                            ) {
+                                nextConstraintSet.constrainMaxWidth(
+                                    R.id.panel,
+                                    view.resources.getDimensionPixelSize(
+                                        R.dimen.biometric_prompt_panel_max_width
+                                    ),
+                                )
+                            }
+
+                            // Handle current active view
+                            nextConstraintSet.setVisibility(
+                                if (isLargeScreen) {
+                                    R.id.compose_credential_view
+                                } else {
+                                    R.id.credential_view
+                                },
+                                if (isCredential) View.VISIBLE else View.GONE,
                             )
-                        val verticalPaddingPx =
-                            view.resources.getDimensionPixelSize(
-                                R.dimen.biometric_prompt_center_vertical_padding
+                            nextConstraintSet.setVisibility(
+                                R.id.fallback_view,
+                                if (isFallback) View.VISIBLE else View.GONE,
                             )
-                        val maxPanelHeight =
-                            view.resources.displayMetrics.heightPixels - (verticalPaddingPx * 2)
-                        nextConstraintSet.constrainMaxWidth(activeViewId, maxPanelWidth)
-                        nextConstraintSet.constrainMaxHeight(activeViewId, maxPanelHeight)
-                        nextConstraintSet.constrainHeight(R.id.panel, 0)
-                        nextConstraintSet.constrainWidth(R.id.panel, 0)
-                    }
+                            nextConstraintSet.setVisibility(
+                                R.id.auth_screen,
+                                if (isBiometric) View.VISIBLE else View.GONE,
+                            )
+                            val showCloseButton = isBiometric && !viewModel.isEmbeddedPrompt.value
 
-                    // Handle hidden views for small prompt
-                    viewsToHideWhenSmall.forEach { view -> view.showContentOrHide(isSmall) }
+                            nextConstraintSet.setVisibility(
+                                R.id.close_button,
+                                if (showCloseButton) View.VISIBLE else View.GONE,
+                            )
 
-                    // Handle fullscreen credential
-                    if (!isLargeScreen && isCredential) {
-                        nextConstraintSet.constrainMaxWidth(R.id.panel, 0)
-                        nextConstraintSet.setGuidelineBegin(R.id.leftGuideline, 0)
-                        nextConstraintSet.setGuidelineBegin(R.id.topGuideline, 0)
-                        nextConstraintSet.setGuidelineEnd(R.id.rightGuideline, 0)
-                    }
-
-                    // Handle fallback max width
-                    if (isFallback || (isCredential && isLargeScreen)) {
-                        nextConstraintSet.constrainMaxWidth(
-                            R.id.panel,
-                            view.resources.getDimensionPixelSize(
-                                R.dimen.biometric_prompt_panel_max_width
-                            ),
-                        )
-                    }
-
-                    // Handle current active view
-                    nextConstraintSet.setVisibility(
-                        if (isLargeScreen) {
-                            R.id.compose_credential_view
-                        } else {
-                            R.id.credential_view
-                        },
-                        if (isCredential) View.VISIBLE else View.GONE,
-                    )
-                    nextConstraintSet.setVisibility(
-                        R.id.fallback_view,
-                        if (isFallback) View.VISIBLE else View.GONE,
-                    )
-                    nextConstraintSet.setVisibility(
-                        R.id.auth_screen,
-                        if (isBiometric) View.VISIBLE else View.GONE,
-                    )
-
-                    // Handle icon visibility
-                    val showIcon = isBiometric && !currentState.hideSensorIcon
-                    nextConstraintSet.setVisibility(
-                        R.id.biometric_icon,
-                        if (showIcon) View.VISIBLE else View.GONE,
-                    )
-
-                    // Handle icon position and size - center icon is positioned relative to view
-                    nextConstraintSet.constrainWidth(
-                        R.id.biometric_icon,
-                        currentState.iconSize.first,
-                    )
-                    nextConstraintSet.constrainHeight(
-                        R.id.biometric_icon,
-                        currentState.iconSize.second,
-                    )
-                    if (!currentState.position.isCenter) {
-                        currentState.iconPosition.let { iconPosition ->
-                            nextConstraintSet.applyMarginConstraint(
+                            // Handle icon visibility
+                            val showIcon = isBiometric && !currentState.hideSensorIcon
+                            nextConstraintSet.setVisibility(
                                 R.id.biometric_icon,
-                                ConstraintSet.LEFT,
-                                iconPosition.left,
-                                ConstraintSet.RIGHT,
+                                if (showIcon) View.VISIBLE else View.GONE,
                             )
-                            nextConstraintSet.applyMarginConstraint(
+
+                            // Handle icon position and size - center icon is positioned relative to
+                            // view
+                            nextConstraintSet.constrainWidth(
                                 R.id.biometric_icon,
-                                ConstraintSet.RIGHT,
-                                iconPosition.right,
-                                ConstraintSet.LEFT,
+                                currentState.iconSize.first,
                             )
-                            nextConstraintSet.applyMarginConstraint(
+                            nextConstraintSet.constrainHeight(
                                 R.id.biometric_icon,
-                                ConstraintSet.TOP,
-                                iconPosition.top,
-                                ConstraintSet.BOTTOM,
+                                currentState.iconSize.second,
                             )
-                            nextConstraintSet.applyMarginConstraint(
-                                R.id.biometric_icon,
-                                ConstraintSet.BOTTOM,
-                                iconPosition.bottom,
-                                ConstraintSet.TOP,
+                            if (!currentState.position.isCenter) {
+                                currentState.iconPosition.let { iconPosition ->
+                                    nextConstraintSet.applyMarginConstraint(
+                                        R.id.biometric_icon,
+                                        ConstraintSet.LEFT,
+                                        iconPosition.left,
+                                        ConstraintSet.RIGHT,
+                                    )
+                                    nextConstraintSet.applyMarginConstraint(
+                                        R.id.biometric_icon,
+                                        ConstraintSet.RIGHT,
+                                        iconPosition.right,
+                                        ConstraintSet.LEFT,
+                                    )
+                                    nextConstraintSet.applyMarginConstraint(
+                                        R.id.biometric_icon,
+                                        ConstraintSet.TOP,
+                                        iconPosition.top,
+                                        ConstraintSet.BOTTOM,
+                                    )
+                                    nextConstraintSet.applyMarginConstraint(
+                                        R.id.biometric_icon,
+                                        ConstraintSet.BOTTOM,
+                                        iconPosition.bottom,
+                                        ConstraintSet.TOP,
+                                    )
+                                }
+                            }
+
+                            // Handle landscape flip logic for embedded prompts
+                            if (embeddedBpApi() && isEmbedded) {
+                                if (currentState.position == PromptPosition.Left) {
+                                    nextConstraintSet.setHorizontalBias(R.id.panel, 0.0f)
+                                } else if (currentState.position == PromptPosition.Right) {
+                                    nextConstraintSet.setHorizontalBias(R.id.panel, 1.0f)
+                                } else {
+                                    nextConstraintSet.setHorizontalBias(R.id.panel, 0.5f)
+                                }
+                            }
+
+                            if (currentState.position.isLeft) {
+                                nextConstraintSet.clear(R.id.scrollView, ConstraintSet.LEFT)
+                                nextConstraintSet.clear(R.id.scrollView, ConstraintSet.RIGHT)
+                                nextConstraintSet.connect(
+                                    R.id.scrollView,
+                                    ConstraintSet.LEFT,
+                                    R.id.leftGuideline,
+                                    ConstraintSet.LEFT,
+                                )
+                                nextConstraintSet.connect(
+                                    R.id.scrollView,
+                                    ConstraintSet.RIGHT,
+                                    R.id.midGuideline,
+                                    ConstraintSet.LEFT,
+                                )
+
+                                // Reattach close button
+                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.END)
+                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.RIGHT)
+                                nextConstraintSet.connect(
+                                    R.id.close_button,
+                                    ConstraintSet.END,
+                                    if (embeddedBpApi() && isEmbedded) R.id.panel
+                                    else R.id.scrollView,
+                                    ConstraintSet.END,
+                                    (24 * pxToDp).toInt(),
+                                )
+                            }
+
+                            // Constrain button_bar and close_button to the prompt column in
+                            // landscape
+                            // to avoid overlapping surface_view for embedded prompts
+                            if (
+                                embeddedBpApi() &&
+                                    isEmbedded &&
+                                    (currentState.position == PromptPosition.Left ||
+                                        currentState.position == PromptPosition.Right)
+                            ) {
+                                nextConstraintSet.clear(R.id.button_bar, ConstraintSet.START)
+                                nextConstraintSet.clear(R.id.button_bar, ConstraintSet.END)
+                                if (currentState.position == PromptPosition.Left) {
+                                    nextConstraintSet.connect(
+                                        R.id.button_bar,
+                                        ConstraintSet.START,
+                                        R.id.leftGuideline,
+                                        ConstraintSet.START,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.button_bar,
+                                        ConstraintSet.END,
+                                        R.id.midGuideline,
+                                        ConstraintSet.START,
+                                    )
+                                } else {
+                                    nextConstraintSet.connect(
+                                        R.id.button_bar,
+                                        ConstraintSet.START,
+                                        R.id.midGuideline,
+                                        ConstraintSet.START,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.button_bar,
+                                        ConstraintSet.END,
+                                        R.id.rightGuideline,
+                                        ConstraintSet.START,
+                                    )
+                                }
+                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.END)
+                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.RIGHT)
+                                nextConstraintSet.connect(
+                                    R.id.close_button,
+                                    ConstraintSet.END,
+                                    R.id.panel,
+                                    ConstraintSet.END,
+                                    (24 * pxToDp).toInt(),
+                                )
+                            }
+
+                            // Handle animation
+                            val animate =
+                                previousLayoutState != null && previousLayoutState != currentState
+                            val duration =
+                                if (animate) {
+                                    val previousHide = previousLayoutState?.hideSensorIcon ?: false
+                                    val currentHide = currentState.hideSensorIcon
+                                    if (previousHide || currentHide) {
+                                        ANIMATE_DELAYED_DURATION_MS
+                                    } else {
+                                        ANIMATE_SMALL_TO_MEDIUM_DURATION_MS
+                                    }
+                                } else {
+                                    0
+                                }
+
+                            val surfaceView = view.findViewById<SurfaceView>(R.id.surface_view)
+                            if (surfaceView != null) {
+                                var animationStarted = false
+                                val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
+                                    val topBarrier = view.findViewById<View>(R.id.topBarrier)
+                                    if (topBarrier != null) {
+                                        val isLandscape =
+                                            currentState.position == PromptPosition.Left ||
+                                                currentState.position == PromptPosition.Right
+                                        val currentTop = topBarrier.top
+                                        if (
+                                            animate &&
+                                                !isLandscape &&
+                                                previousTopBarrierTop != null &&
+                                                !animationStarted
+                                        ) {
+                                            animationStarted = true
+                                            val startTranslationY =
+                                                (previousTopBarrierTop!! - currentTop).toFloat()
+                                            surfaceView.translationY = startTranslationY
+                                            surfaceView
+                                                .animate()
+                                                .translationY(0f)
+                                                .setDuration(duration.toLong())
+                                                .setInterpolator(DecelerateInterpolator())
+                                                .start()
+                                        } else if (!animate || isLandscape) {
+                                            surfaceView.translationY = 0f
+                                        }
+                                        previousTopBarrierTop = currentTop
+                                    }
+                                }
+                                view.viewTreeObserver.addOnGlobalLayoutListener(
+                                    globalLayoutListener
+                                )
+                                activeGlobalLayoutListener = globalLayoutListener
+                            }
+
+                            if (animate) {
+                                val changeBounds =
+                                    ChangeBounds().apply { excludeTarget(R.id.surface_view, true) }
+                                val fadeOut =
+                                    Fade(Fade.OUT).apply { excludeTarget(R.id.surface_view, true) }
+                                val fadeIn =
+                                    Fade(Fade.IN).apply { excludeTarget(R.id.surface_view, true) }
+                                val transition =
+                                    TransitionSet().apply {
+                                        ordering = TransitionSet.ORDERING_TOGETHER
+                                        addTransition(fadeOut)
+                                        addTransition(changeBounds)
+                                        addTransition(fadeIn)
+                                        setDuration(duration.toLong())
+                                        setInterpolator(DecelerateInterpolator())
+                                        excludeTarget(R.id.surface_view, true)
+                                    }
+                                TransitionManager.beginDelayedTransition(view, transition)
+                            }
+
+                            nextConstraintSet.applyTo(view)
+
+                            // Explicitly apply the referenced IDs to the actual Barrier view
+                            // to ensure it is correctly re-evaluated by ConstraintLayout
+                            val topBarrier = view.findViewById<Barrier>(R.id.topBarrier)
+                            if (topBarrier != null) {
+                                topBarrier.referencedIds = referencedIds
+                            }
+
+                            previousLayoutState = currentState
+                            currentPosition = currentState.position
+                            currentView = currentState.activeView
+
+                            panelView.visibility = View.VISIBLE
+                            panelView.invalidateOutline()
+                        }
+                } finally {
+                    if (activeGlobalLayoutListener != null) {
+                        if (view.viewTreeObserver.isAlive) {
+                            view.viewTreeObserver.removeOnGlobalLayoutListener(
+                                activeGlobalLayoutListener
                             )
                         }
                     }
-
-                    // Handle landscape flip logic
-                    if (currentState.position.isLeft) {
-                        nextConstraintSet.clear(R.id.scrollView, ConstraintSet.LEFT)
-                        nextConstraintSet.clear(R.id.scrollView, ConstraintSet.RIGHT)
-                        nextConstraintSet.connect(
-                            R.id.scrollView,
-                            ConstraintSet.LEFT,
-                            R.id.midGuideline,
-                            ConstraintSet.LEFT,
-                        )
-                        nextConstraintSet.connect(
-                            R.id.scrollView,
-                            ConstraintSet.RIGHT,
-                            R.id.rightGuideline,
-                            ConstraintSet.RIGHT,
-                        )
-
-                        // Reattach close button
-                        nextConstraintSet.clear(R.id.close_button, ConstraintSet.END)
-                        nextConstraintSet.clear(R.id.close_button, ConstraintSet.RIGHT)
-                        nextConstraintSet.connect(
-                            R.id.close_button,
-                            ConstraintSet.END,
-                            R.id.scrollView,
-                            ConstraintSet.END,
-                            (24 * pxToDp).toInt(),
-                        )
-                    }
-
-                    // Handle animation
-                    if (previousLayoutState != null && previousLayoutState != currentState) {
-                        val duration = ANIMATE_SMALL_TO_MEDIUM_DURATION_MS
-                        val transition = AutoTransition().setDuration(duration.toLong())
-                        TransitionManager.beginDelayedTransition(view, transition)
-                    }
-
-                    nextConstraintSet.applyTo(view)
-
-                    previousLayoutState = currentState
-                    currentPosition = currentState.position
-                    currentView = currentState.activeView
-
-                    panelView.visibility = View.VISIBLE
-                    panelView.invalidateOutline()
                 }
             }
         }
     }
 }
 
-private fun View.showContentOrHide(forceHide: Boolean = false) {
+private data class LayoutInfo(
+    val layoutState: BiometricPromptLayoutState,
+    val surfaceViewLayoutParams: Pair<Int, Int>,
+    val isEmbedded: Boolean,
+    val hasContentView: Boolean,
+)
+
+private fun View.showContentOrHide(
+    forceHide: Boolean = false,
+    constraintSet: ConstraintSet? = null,
+    hasContentView: Boolean = false,
+) {
     val isTextViewWithBlankText = this is TextView && this.text.isBlank()
     val isImageViewWithoutImage = this is ImageView && this.drawable == null
-    visibility =
-        if (forceHide || isTextViewWithBlankText || isImageViewWithoutImage) {
+    val isViewGroupWithoutChildren =
+        this is ViewGroup &&
+            if (id == R.id.customized_view_container) {
+                !hasContentView
+            } else {
+                !this.hasVisibleChildren()
+            }
+    val newVisibility =
+        if (
+            forceHide ||
+                isTextViewWithBlankText ||
+                isImageViewWithoutImage ||
+                isViewGroupWithoutChildren
+        ) {
             View.GONE
         } else {
             View.VISIBLE
         }
+    visibility = newVisibility
+    if (id != View.NO_ID && constraintSet != null) {
+        constraintSet.setVisibility(id, newVisibility)
+    }
+}
+
+private fun ViewGroup.hasVisibleChildren(): Boolean {
+    for (i in 0 until childCount) {
+        val child = getChildAt(i)
+        if (child is ConstraintHelper || child is Guideline || child is Barrier || child is Group) {
+            continue
+        }
+        if (child.visibility == View.VISIBLE) {
+            if (child is ViewGroup && !child.hasVisibleChildren()) {
+                continue
+            }
+            return true
+        }
+    }
+    return false
 }
 
 private fun ConstraintSet.applyMarginConstraint(

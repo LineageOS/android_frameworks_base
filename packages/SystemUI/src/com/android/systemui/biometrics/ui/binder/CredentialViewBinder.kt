@@ -109,8 +109,12 @@ object CredentialViewBinder {
         view.repeatWhenAttached {
             if (animatePanel) {
                 with(panelViewController) {
-                    // Credential view is always full screen.
-                    setUseFullScreen(true)
+                    if (isEmbedded) {
+                        setIsEmbedded(false)
+                        setUseFullScreen(false)
+                    } else {
+                        setUseFullScreen(true)
+                    }
                     updateForContentDimensions(
                         containerWidth,
                         containerHeight,
