@@ -16,11 +16,14 @@
 
 package com.android.systemui.statusbar.notification.row;
 
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Notification.EXTRA_BUILDER_APPLICATION_INFO;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
 import static android.app.NotificationManager.IMPORTANCE_UNSPECIFIED;
+import static android.app.NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS;
 import static android.service.notification.Adjustment.KEY_CONTEXTUAL_ACTIONS;
+import static android.service.notification.Adjustment.KEY_HIGHLIGHT;
 import static android.service.notification.Adjustment.KEY_SUMMARIZATION;
 import static android.service.notification.Adjustment.KEY_TEXT_REPLIES;
 import static android.service.notification.Adjustment.KEY_TYPE;
@@ -411,7 +414,14 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
             intent.setClassName(activityInfo.packageName, activityInfo.name);
 
             intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_KEY, key);
-            if (ranking.getSummarization() != null || ranking.getChannel().isBundleChannel()) {
+            boolean isHighlighted =
+                    nmContextualDisplayLaunch() && (ranking.getHighestPriorityMatchingRule()
+                            == RESERVED_ID_IMPORTANT_NOTIFICATIONS);
+            if (isHighlighted) {
+                intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_ADJUSTMENT,
+                        KEY_HIGHLIGHT);
+            } else if (ranking.getSummarization() != null
+                    || ranking.getChannel().isBundleChannel()) {
                 intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_ADJUSTMENT,
                         ranking.getSummarization() != null
                         ? KEY_SUMMARIZATION
@@ -428,6 +438,11 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
             // Check if it's a reserved system channel type
             if (channel != null && channel.isBundleChannel()) {
                 keys.add(KEY_TYPE);
+            }
+
+            // Check if it's highlighted
+            if (isHighlighted) {
+                keys.add(KEY_HIGHLIGHT);
             }
 
             // Check for animated smart actions
