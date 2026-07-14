@@ -497,7 +497,8 @@ public final class DisplayBrightnessControllerTest {
                 AutomaticBrightnessController.class);
         when(automaticBrightnessController.convertToNits(brightnessValue)).thenReturn(nits);
         mDisplayBrightnessController.mAutomaticBrightnessController = automaticBrightnessController;
-        mDisplayBrightnessController.updateScreenBrightnessSetting(Float.NaN, 0f, maxBrightness);
+        mDisplayBrightnessController.updateScreenBrightnessSetting(
+                Float.NaN, 0f, maxBrightness);
 
         mDisplayBrightnessController.setBrightness(brightnessValue);
 
@@ -516,7 +517,8 @@ public final class DisplayBrightnessControllerTest {
                 AutomaticBrightnessController.class);
         when(automaticBrightnessController.convertToNits(brightnessValue)).thenReturn(nits);
         mDisplayBrightnessController.mAutomaticBrightnessController = automaticBrightnessController;
-        mDisplayBrightnessController.updateScreenBrightnessSetting(Float.NaN, 0f, maxBrightness);
+        mDisplayBrightnessController.updateScreenBrightnessSetting(
+                Float.NaN, 0f, maxBrightness);
 
         mDisplayBrightnessController.setBrightness(brightnessValue);
 
@@ -535,13 +537,38 @@ public final class DisplayBrightnessControllerTest {
                 AutomaticBrightnessController.class);
         when(automaticBrightnessController.convertToNits(brightnessValue)).thenReturn(nits);
         mDisplayBrightnessController.mAutomaticBrightnessController = automaticBrightnessController;
-        mDisplayBrightnessController.updateScreenBrightnessSetting(Float.NaN, 0f, maxBrightness);
+        mDisplayBrightnessController.updateScreenBrightnessSetting(
+                Float.NaN, 0f, maxBrightness);
 
         mDisplayBrightnessController.setBrightness(brightnessValue);
 
         verify(mBrightnessSetting).setBrightnessNitsForDefaultDisplay(nits);
     }
 
+    @Test
+    public void testUpdateScreenBrightnessConstraints() {
+        float currentBrightness = 0.3f;
+        when(mBrightnessSetting.getBrightness()).thenReturn(currentBrightness);
+
+        // no constraints
+        assertEquals(currentBrightness,
+                mDisplayBrightnessController.getScreenBrightnessSettingConstrained(),
+                FLOAT_TOLERANCE);
+
+        // max constraint
+        float maxBrightness = 0.25f;
+        mDisplayBrightnessController.updateScreenBrightnessConstraints(0f, maxBrightness);
+        assertEquals(maxBrightness,
+                mDisplayBrightnessController.getScreenBrightnessSettingConstrained(),
+                FLOAT_TOLERANCE);
+
+        // min constraint
+        float minBrightness = 0.4f;
+        mDisplayBrightnessController.updateScreenBrightnessConstraints(minBrightness, 1f);
+        assertEquals(minBrightness,
+                mDisplayBrightnessController.getScreenBrightnessSettingConstrained(),
+                FLOAT_TOLERANCE);
+    }
 
     @Test
     public void testChangeBrightnessNitsWhenUserChanges() {
@@ -560,7 +587,8 @@ public final class DisplayBrightnessControllerTest {
                 automaticBrightnessController);
         verify(mAutomaticBrightnessStrategy)
                 .setAutomaticBrightnessController(automaticBrightnessController);
-        mDisplayBrightnessController.updateScreenBrightnessSetting(Float.NaN, 0f, maxBrightness);
+        mDisplayBrightnessController.updateScreenBrightnessSetting(
+                Float.NaN, 0f, maxBrightness);
 
         mDisplayBrightnessController.setBrightness(brightnessValue1, userSerial1);
         verify(mBrightnessSetting).setUserSerial(userSerial1);
