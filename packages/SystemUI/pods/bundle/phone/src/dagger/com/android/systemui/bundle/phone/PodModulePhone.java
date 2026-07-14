@@ -16,6 +16,9 @@
 
 package com.android.systemui.bundle.phone;
 
+import com.android.systemui.apps.apppicker.AppPickerModule;
+import com.android.systemui.apps.data.dagger.AppDataModule;
+
 import dagger.Module;
 
 // Do not convert this file to kotlin. For build speed purposes it should remain Java so we can
@@ -24,6 +27,8 @@ import dagger.Module;
 @Module(
         includes = {
             // go/keep-sorted start
+            AppDataModule.class,
+            AppPickerModule.class,
             // go/keep-sorted end
         })
 public interface PodModulePhone {
