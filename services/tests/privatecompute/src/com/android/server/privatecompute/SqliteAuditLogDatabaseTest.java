@@ -297,4 +297,29 @@ public class SqliteAuditLogDatabaseTest {
             return stream.toByteArray();
         }
     }
+
+    @Test
+    public void testGetLastEntryTimestamp() throws Exception {
+        assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(0L);
+
+        PersistableBundle bundle1 = new PersistableBundle();
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle1, new byte[0]);
+        assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(2000L);
+
+        PersistableBundle bundle2 = new PersistableBundle();
+        mDatabase.write(3000L, 4000L, 123, "com.test.pkg", bundle2, new byte[0]);
+        assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(4000L);
+    }
+
+    @Test
+    public void testGetDatabaseFileSize() throws Exception {
+        // File doesn't exist yet
+        assertThat(mDatabase.getDatabaseFileSize()).isEqualTo(0L);
+
+        PersistableBundle bundle = new PersistableBundle();
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+
+        long size = mDatabase.getDatabaseFileSize();
+        assertThat(size).isGreaterThan(0L);
+    }
 }
