@@ -161,7 +161,6 @@ fun ContentScope.QuickSettingsContent(
                                     .isCarouselDismissible &&
                                     !currentIsTransitioningFromQuickSettingsToShade()
                             },
-                            elementKeyPrefix = "media_qs",
                         )
                     } else { // Flags.umoHeadsUp() is false
                         Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
