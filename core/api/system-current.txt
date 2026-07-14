@@ -16517,6 +16517,12 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.RemoteAppFunctionAction build();
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class TextClassificationInsight extends android.service.personalcontext.insight.ContextInsight {
+    ctor public TextClassificationInsight(@NonNull android.service.personalcontext.insight.InsightActionDetails, @NonNull android.service.personalcontext.insight.InsightDisplayDetails);
+    method @NonNull public android.service.personalcontext.insight.InsightActionDetails getActionDetails();
+    method @NonNull public android.service.personalcontext.insight.InsightDisplayDetails getDisplayDetails();
+  }
+
 }
 
 package android.service.personalcontext.insight.interaction {

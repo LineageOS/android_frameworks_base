@@ -98,6 +98,7 @@ public abstract class ContextInsight {
                 INSIGHT_TYPE_HALO_WHISPER,
                 INSIGHT_TYPE_HALO_AUTOFILL,
                 INSIGHT_TYPE_NOTIFICATION,
+                INSIGHT_TYPE_TEXT_CLASSIFICATION,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface InsightType {}
@@ -145,6 +146,8 @@ public abstract class ContextInsight {
     /** Type identifier for {@link NotificationInsight}. */
     static final int INSIGHT_TYPE_NOTIFICATION = 12;
 
+    /** Type identifier for {@link TextClassificationInsight}. */
+    static final int INSIGHT_TYPE_TEXT_CLASSIFICATION = 14;
     /**
      * Object returned when there is an unparcelling error.
      */
@@ -409,6 +412,8 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, src);
                 case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, src);
                 case INSIGHT_TYPE_NOTIFICATION -> new NotificationInsight(constructorParams, src);
+                case INSIGHT_TYPE_TEXT_CLASSIFICATION ->
+                        new TextClassificationInsight(constructorParams, src);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
@@ -505,6 +510,8 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, data);
                 case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, data);
                 case INSIGHT_TYPE_NOTIFICATION -> new NotificationInsight(constructorParams, data);
+                case INSIGHT_TYPE_TEXT_CLASSIFICATION ->
+                        new TextClassificationInsight(constructorParams, data);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
