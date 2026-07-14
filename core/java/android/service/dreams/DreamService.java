@@ -356,6 +356,7 @@ public class DreamService extends Service implements Window.Callback {
     private boolean mRedirectWake;
 
     private boolean mDismissInteractiveDreamOnMouseMove;
+    private boolean mDismissInteractiveDreamOnKey;
 
     private final Injector mInjector;
 
@@ -485,64 +486,24 @@ public class DreamService extends Service implements Window.Callback {
     /** {@inheritDoc} */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (mInteractive && mDismissInteractiveDreamOnKey) {
+            if (handleConfirmKey(event)) {
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                if (mDebug) Slog.v(mTag, "Waking up on key press");
+                wakeUp();
+            }
+            return true; // Consume the event so the interactive dream doesn't receive it
+        }
+
         // In the case of an interactive dream that consumes the event, do not process further.
         if (mInteractive && mWindow.superDispatchKeyEvent(event)) {
             return true;
         }
 
-        if (dreamOverlayTriggerActionsFromKeyEvents()) {
-            // Delegate routing to our Callback and DispatcherState
-            if (KeyEvent.isConfirmKey(event.getKeyCode())) {
-                return event.dispatch(mConfirmKeyEventCallback, mKeyDispatcherState, this);
-            }
-
-        } else {
-            // If the key is a confirm key and on up, either unlock (no auth) or show bouncer.
-            if (KeyEvent.isConfirmKey(event.getKeyCode())) {
-                switch (event.getAction()) {
-                    case KeyEvent.ACTION_DOWN -> {
-                        if (mTrackingConfirmKey != null) {
-                            return true;
-                        }
-
-                        mTrackingConfirmKey = event.getKeyCode();
-                    }
-                    case KeyEvent.ACTION_UP -> {
-                        if (mTrackingConfirmKey == null
-                                || mTrackingConfirmKey != event.getKeyCode()) {
-                            return true;
-                        }
-
-                        mTrackingConfirmKey = null;
-
-                        final KeyguardManager keyguardManager =
-                                getSystemService(KeyguardManager.class);
-
-                        // Simply wake up in the case the device is not locked.
-                        if (!keyguardManager.isKeyguardLocked()) {
-                            wakeUp();
-                            return true;
-                        }
-
-                        keyguardManager.requestDismissKeyguard(getActivity(),
-                                new KeyguardManager.KeyguardDismissCallback() {
-                                    @Override
-                                    public void onDismissError() {
-                                        Log.e(TAG, "Could not dismiss keyguard on confirm key");
-                                    }
-
-                                    @Override
-                                    public void onDismissSucceeded() {
-                                        wakeUp();
-                                    }
-                                });
-                    }
-                }
-
-                // All key events for matching key codes should be consumed to prevent other actions
-                // from triggering.
-                return true;
-            }
+        if (KeyEvent.isConfirmKey(event.getKeyCode())) {
+            return handleConfirmKey(event);
         }
 
         if (!mInteractive) {
@@ -555,6 +516,60 @@ public class DreamService extends Service implements Window.Callback {
             return true;
         }
         return mWindow.superDispatchKeyEvent(event);
+    }
+
+    private boolean handleConfirmKey(KeyEvent event) {
+        if (!KeyEvent.isConfirmKey(event.getKeyCode())) {
+            return false;
+        }
+
+        if (dreamOverlayTriggerActionsFromKeyEvents()) {
+            return event.dispatch(mConfirmKeyEventCallback, mKeyDispatcherState, this);
+        }
+
+        switch (event.getAction()) {
+            case KeyEvent.ACTION_DOWN -> {
+                if (mTrackingConfirmKey != null) {
+                    return true;
+                }
+
+                mTrackingConfirmKey = event.getKeyCode();
+            }
+            case KeyEvent.ACTION_UP -> {
+                if (mTrackingConfirmKey == null
+                        || mTrackingConfirmKey != event.getKeyCode()) {
+                    return true;
+                }
+
+                mTrackingConfirmKey = null;
+
+                final KeyguardManager keyguardManager =
+                        getSystemService(KeyguardManager.class);
+
+                // Simply wake up in the case the device is not locked.
+                if (!keyguardManager.isKeyguardLocked()) {
+                    wakeUp();
+                    return true;
+                }
+
+                keyguardManager.requestDismissKeyguard(getActivity(),
+                        new KeyguardManager.KeyguardDismissCallback() {
+                            @Override
+                            public void onDismissError() {
+                                Log.e(TAG, "Could not dismiss keyguard on confirm key");
+                            }
+
+                            @Override
+                            public void onDismissSucceeded() {
+                                wakeUp();
+                            }
+                        });
+            }
+        }
+
+        // All key events for matching key codes should be consumed to prevent other actions
+        // from triggering.
+        return true;
     }
 
     /** {@inheritDoc} */
@@ -1254,6 +1269,8 @@ public class DreamService extends Service implements Window.Callback {
 
         mDismissInteractiveDreamOnMouseMove = mInjector.getResources().getBoolean(
                 R.bool.config_dismissInteractiveDreamOnMouseMove);
+        mDismissInteractiveDreamOnKey = mInjector.getResources().getBoolean(
+                R.bool.config_dismissInteractiveDreamOnKey);
         mDreamComponent = mInjector.getDreamComponent();
         mShouldShowComplications = fetchShouldShowComplications(mInjector.getPackageManager(),
                 mInjector.getServiceInfo());

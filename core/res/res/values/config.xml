@@ -585,6 +585,9 @@
     <!-- Whether to dismiss interactive dreams on mouse movement. -->
     <bool name="config_dismissInteractiveDreamOnMouseMove">false</bool>
 
+    <!-- Whether to dismiss interactive dreams on key press. -->
+    <bool name="config_dismissInteractiveDreamOnKey">false</bool>
+
     <!-- Auto-rotation behavior -->
 
     <!-- If this is true, then always allow auto-rotation when dreaming, regardless of the user's

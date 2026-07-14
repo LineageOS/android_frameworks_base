@@ -125,6 +125,7 @@ public class TestDreamEnvironment {
         private boolean mOverlayPresent;
         private boolean mWindowless;
         private boolean mDismissInteractiveDreamOnMouseMove;
+        private boolean mDismissInteractiveDreamOnKey;
         private boolean mDreamSwitcherEnabledConfig = true;
 
         public Builder(TestableLooper looper) {
@@ -159,6 +160,14 @@ public class TestDreamEnvironment {
         }
 
         /**
+         * Sets whether the dream is dismissed on key press.
+         */
+        public Builder setDismissInteractiveDreamOnKey(boolean dismiss) {
+            mDismissInteractiveDreamOnKey = dismiss;
+            return this;
+        }
+
+        /**
          * Sets whether the dream should be windowless
          */
         public Builder setWindowless(boolean windowless) {
@@ -182,6 +191,7 @@ public class TestDreamEnvironment {
                     mOverlayPresent,
                     mWindowless,
                     mDismissInteractiveDreamOnMouseMove,
+                    mDismissInteractiveDreamOnKey,
                     mDreamSwitcherEnabledConfig);
         }
     }
@@ -208,6 +218,7 @@ public class TestDreamEnvironment {
                 DreamOverlayConnectionHandler dreamOverlayConnectionHandler,
                 boolean shouldShowComplications,
                 boolean dismissInteractiveDreamOnMouseMove,
+                boolean dismissInteractiveDreamOnKey,
                 boolean dreamSwitcherEnabledConfig) {
             MockitoAnnotations.initMocks(this);
             mHandler = new Handler(looper);
@@ -226,6 +237,9 @@ public class TestDreamEnvironment {
             when(mResources.getBoolean(
                     eq(R.bool.config_dismissInteractiveDreamOnMouseMove)))
                     .thenReturn(dismissInteractiveDreamOnMouseMove);
+            when(mResources.getBoolean(
+                    eq(R.bool.config_dismissInteractiveDreamOnKey)))
+                    .thenReturn(dismissInteractiveDreamOnKey);
             when(mResources.getBoolean(eq(com.android.internal.R.bool.config_dreamSwitcherEnabled)))
                     .thenReturn(dreamSwitcherEnabledConfig);
         }
@@ -319,6 +333,7 @@ public class TestDreamEnvironment {
             boolean overlayPresent,
             boolean windowless,
             boolean dismissInteractiveDreamOnMouseMove,
+            boolean dismissInteractiveDreamOnKey,
             boolean dreamSwitcherEnabledConfig) {
         MockitoAnnotations.initMocks(this);
 
@@ -333,6 +348,7 @@ public class TestDreamEnvironment {
                         mDreamOverlayConnectionHandler,
                         shouldShowComplications,
                         dismissInteractiveDreamOnMouseMove,
+                        dismissInteractiveDreamOnKey,
                         dreamSwitcherEnabledConfig);
 
         when(mDreamActivity.getWindow()).thenReturn(mActivityWindow);

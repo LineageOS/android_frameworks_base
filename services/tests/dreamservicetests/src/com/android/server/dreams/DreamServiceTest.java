@@ -17,6 +17,7 @@
 package com.android.server.dreams;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,10 +50,11 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.WindowManager;
+
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
-import java.lang.ref.WeakReference;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -60,6 +62,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+
+import java.lang.ref.WeakReference;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -493,6 +497,58 @@ public class DreamServiceTest {
         event.setSource(InputDevice.SOURCE_MOUSE);
 
         environment.dispatchGenericMotionEvent(event);
+
+        assertFalse(service.wakeUpCalled());
+    }
+
+    @Test
+    public void testKeyPress_dismissInteractiveDreamOnKeyEnabled_wakesUpOnActionUp()
+            throws Exception {
+        final TestDreamEnvironment environment =
+                new TestDreamEnvironment.Builder(mTestableLooper)
+                        .setDismissInteractiveDreamOnKey(true)
+                        .build();
+        environment.advance(TestDreamEnvironment.DREAM_STATE_STARTED);
+        final TestDreamService service = environment.getService();
+        service.setInteractive(true);
+        service.resetWakeUpCalled();
+
+        environment.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_A));
+
+        assertTrue(service.wakeUpCalled());
+    }
+
+    @Test
+    public void testKeyPress_dismissInteractiveDreamOnKeyEnabled_doesNotWakeUpOnActionDown()
+            throws Exception {
+        final TestDreamEnvironment environment =
+                new TestDreamEnvironment.Builder(mTestableLooper)
+                        .setDismissInteractiveDreamOnKey(true)
+                        .build();
+        environment.advance(TestDreamEnvironment.DREAM_STATE_STARTED);
+        final TestDreamService service = environment.getService();
+        service.setInteractive(true);
+        service.resetWakeUpCalled();
+
+        environment.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A));
+
+        assertFalse(service.wakeUpCalled());
+    }
+
+    @Test
+    public void testKeyPress_dismissInteractiveDreamOnKeyDisabled_doesNotWakeUpOnActionUp()
+            throws Exception {
+        final TestDreamEnvironment environment =
+                new TestDreamEnvironment.Builder(mTestableLooper)
+                        .setDismissInteractiveDreamOnKey(false)
+                        .build();
+        environment.advance(TestDreamEnvironment.DREAM_STATE_STARTED);
+
+        final TestDreamService service = environment.getService();
+        service.setInteractive(true);
+        service.resetWakeUpCalled();
+
+        environment.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_A));
 
         assertFalse(service.wakeUpCalled());
     }
