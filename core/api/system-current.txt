@@ -16375,6 +16375,18 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.InsightFilter build();
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PromptInsight extends android.service.personalcontext.insight.ContextInsight {
+    method public int getCount();
+    method @NonNull public android.service.personalcontext.insight.InsightDisplayDetails getDetails();
+    method public boolean hasCount();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class PromptInsight.Builder {
+    ctor public PromptInsight.Builder(@NonNull android.service.personalcontext.insight.InsightDisplayDetails);
+    method @NonNull public android.service.personalcontext.insight.PromptInsight build();
+    method @NonNull public android.service.personalcontext.insight.PromptInsight.Builder setCount(int);
+  }
+
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextInsight {
     method @NonNull public android.service.personalcontext.insight.ContextInsight getInsight();
     method @NonNull public java.util.UUID getPublisherComponentId();
