@@ -146,6 +146,7 @@ public class RotationLockTileTest extends SysuiTestCase {
 
         when(mBatteryController.isPowerSave()).thenReturn(false);
         when(mPrivacyManager.isSensorPrivacyEnabled(CAMERA)).thenReturn(false);
+        when(mRotationPolicyWrapper.isRotationLockToggleVisible()).thenReturn(true);
         enableAutoRotation();
         enableCameraBasedRotation();
 
@@ -284,6 +285,18 @@ public class RotationLockTileTest extends SysuiTestCase {
 
     private void disableCameraBasedRotation() {
         when(mCameraRotationSettingProvider.isCameraRotationEnabled()).thenReturn(false);
+    }
+
+    @Test
+    public void testIsAvailable_whenRotationLockAffordanceVisible_returnsTrue() {
+        when(mRotationPolicyWrapper.isRotationLockToggleVisible()).thenReturn(true);
+        assertEquals(true, mLockTile.isAvailable());
+    }
+
+    @Test
+    public void testIsAvailable_whenRotationLockAffordanceNotVisible_returnsFalse() {
+        when(mRotationPolicyWrapper.isRotationLockToggleVisible()).thenReturn(false);
+        assertEquals(false, mLockTile.isAvailable());
     }
 
     private QSTile.Icon createExpectedIcon(int resId) {

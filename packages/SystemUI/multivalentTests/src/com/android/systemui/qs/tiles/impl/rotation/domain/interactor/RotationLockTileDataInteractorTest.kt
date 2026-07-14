@@ -86,10 +86,21 @@ class RotationLockTileDataInteractorTest : SysuiTestCase() {
     @Test
     fun availability_isTrue() =
         testScope.runTest {
+            rotationController.setRotationLockAffordanceVisible(true)
             val availability = underTest.availability(testUser).toCollection(mutableListOf())
 
             assertThat(availability).hasSize(1)
             assertThat(availability.last()).isTrue()
+        }
+
+    @Test
+    fun availability_isFalse() =
+        testScope.runTest {
+            rotationController.setRotationLockAffordanceVisible(false)
+            val availability = underTest.availability(testUser).toCollection(mutableListOf())
+
+            assertThat(availability).hasSize(1)
+            assertThat(availability.last()).isFalse()
         }
 
     @Test
