@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import static java.lang.ref.Reference.reachabilityFence;
+
 import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.AssetManager;
@@ -304,7 +306,11 @@ public class FileA3D extends BaseObj {
         long fileId = 0;
         if (is instanceof AssetManager.AssetInputStream) {
             long asset = ((AssetManager.AssetInputStream) is).getNativeAsset();
-            fileId = rs.nFileA3DCreateFromAssetStream(asset);
+            try {
+                fileId = rs.nFileA3DCreateFromAssetStream(asset);
+            } finally {
+                reachabilityFence(is);
+            }
         } else {
             throw new RSRuntimeException("Unsupported asset stream");
         }
