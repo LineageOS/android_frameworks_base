@@ -34,7 +34,6 @@ import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -131,13 +129,13 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
     val accessibilityLabel = stringResource(R.string.keyguard_accessibility_pin_area)
     val focusRequester = remember { FocusRequester() }
     val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
 
     val pinInputModifier =
         modifier
             .then(
                 if (isPinDisplayBorderVisible) {
-                    Modifier.size(pinInputWidth, pinInputHeight)
-                        .pinDisplayFocusBorder(interactionSource)
+                    Modifier.size(pinInputWidth, pinInputHeight).pinDisplayFocusBorder(isFocused)
                 } else {
                     Modifier
                 }
@@ -183,10 +181,9 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
 }
 
 @Composable
-private fun Modifier.pinDisplayFocusBorder(interactionSource: InteractionSource): Modifier {
+private fun Modifier.pinDisplayFocusBorder(isFocused: Boolean): Modifier {
     val borderRadius = 16.dp
     val borderColor = MaterialTheme.colorScheme.secondary
-    val isFocused by interactionSource.collectIsFocusedAsState()
     val borderWidth by
         animateDpAsState(
             targetValue = if (isFocused) 3.dp else 0.dp,
