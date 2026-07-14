@@ -358,4 +358,14 @@ flag {
     is_fixed_read_only: true
     is_exported: true
 }
+
+flag {
+  name: "zero_dup_input_channel"
+  namespace: "input_method"
+  description: "Extracts InputChannel from InputBindResult to enforce single ownership and avoid dup()."
+  bug: "323450804"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
 # go/keep-sorted end
