@@ -40,7 +40,7 @@ class ScreenCaptureAppContentTest : SysuiTestCase() {
                 .build()
 
         // Act
-        val result = ScreenCaptureAppContent("FakePackage", fakeMediaProjectionAppContent)
+        val result = ScreenCaptureAppContent(context, "FakePackage", fakeMediaProjectionAppContent)
 
         // Assert
         with(result) {

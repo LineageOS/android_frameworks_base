@@ -16,7 +16,6 @@
 
 package com.android.systemui.screencapture.common.ui.viewmodel
 
-import android.content.ComponentName
 import android.media.projection.MediaProjectionAppContent
 import android.os.UserHandle
 import androidx.compose.runtime.getValue
@@ -29,13 +28,11 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
-import com.android.systemui.mediaprojection.appselector.data.RecentTask
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureAppContentInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
 import com.android.systemui.screencapture.common.repository.FakeAppContentProjectionCallback
 import com.android.systemui.testKosmosNew
-import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
 import java.lang.ref.WeakReference
 import org.junit.Test
@@ -62,21 +59,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
         }
 
     private val Kosmos.fakeThumbnail by Kosmos.Fixture { createBitmap(200, 100) }
-    private val Kosmos.fakeRecentTask by
-        Kosmos.Fixture {
-            RecentTask(
-                taskId = 1,
-                displayId = 2,
-                userId = 3,
-                topActivityComponent = ComponentName("FakeTopPackage", "FakeTopClass"),
-                baseIntentComponent = ComponentName("FakeBasePackage", "FakeBaseClass"),
-                baseIntent = null,
-                colorBackground = 0x12345699,
-                isForegroundTask = true,
-                userType = UserType.MAIN,
-                splitBounds = null,
-            )
-        }
+
     private val Kosmos.fakeMediaProjectionAppContent by
         Kosmos.Fixture {
             MediaProjectionAppContent.Builder(123)
@@ -85,7 +68,15 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
                 .build()
         }
     private val Kosmos.fakeAppContent by
-        Kosmos.Fixture { ScreenCaptureAppContent("FakeBasePackage", fakeMediaProjectionAppContent) }
+        Kosmos.Fixture {
+            ScreenCaptureAppContent(
+                packageName = "FakeBasePackage",
+                contentId = 123,
+                label = "FakeLabel",
+                thumbnail = fakeThumbnail,
+                icon = null,
+            )
+        }
     private val Kosmos.fakeAppContentViewModel by
         Kosmos.Fixture { appContentViewModelFactory.create(fakeAppContent) }
 
@@ -127,7 +118,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun createViewModelFor_returnsViewModelForRecentTask() =
+    fun createViewModelFor_returnsViewModelForAppContent() =
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
@@ -151,9 +142,6 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
         kosmos.runTest {
             // Arrange
             val fakeCallback = FakeAppContentProjectionCallback(context)
-            val appContent =
-                ScreenCaptureAppContent("FakeBasePackage", fakeMediaProjectionAppContent)
-            val appContentViewModel = appContentViewModelFactory.create(appContent)
 
             viewModel.activateIn(testScope)
 
@@ -169,7 +157,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
             )
 
             // 3. Select the target
-            viewModel.setSelectedTarget(appContentViewModel)
+            viewModel.setSelectedTarget(fakeAppContentViewModel)
             assertThat(viewModel.projectionCallback.value?.get()).isEqualTo(fakeCallback)
 
             // 4. Deselect the target
