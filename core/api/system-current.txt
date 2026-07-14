@@ -16348,6 +16348,22 @@ package android.service.personalcontext.insight {
     method @Deprecated @NonNull public android.service.personalcontext.insight.ActionableInsight build();
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AugmentedAutofillInsight extends android.service.personalcontext.insight.ContextInsight {
+    ctor public AugmentedAutofillInsight(@NonNull java.util.List<android.service.personalcontext.insight.AugmentedAutofillOptionInsight>);
+    method @NonNull public java.util.List<android.service.personalcontext.insight.AugmentedAutofillOptionInsight> getChildInsights();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AugmentedAutofillOptionInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public android.service.personalcontext.insight.InsightDisplayDetails getDetails();
+    method @NonNull public java.util.List<String> getInlineSuggestionHints();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class AugmentedAutofillOptionInsight.Builder {
+    ctor public AugmentedAutofillOptionInsight.Builder(@NonNull android.service.personalcontext.insight.InsightDisplayDetails);
+    method @NonNull public android.service.personalcontext.insight.AugmentedAutofillOptionInsight.Builder addInlineSuggestionHint(@NonNull String);
+    method @NonNull public android.service.personalcontext.insight.AugmentedAutofillOptionInsight build();
+  }
+
   @FlaggedApi("android.service.personalcontext.public_apis") public final class BundleInsight extends android.service.personalcontext.insight.ContextInsight {
     method @NonNull public android.os.Bundle getDataBundle();
   }
