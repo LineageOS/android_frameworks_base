@@ -24,7 +24,6 @@ import android.annotation.SystemApi;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -288,28 +287,29 @@ public class UnderstanderSettings {
                 + " (user " + mContext.getUserId() + ")");
     }
 
+
     /**
-     * Finds the personal context understander component associated with an application and returns
-     * its component name.
+     * Finds the personal context understander component associated with a package and returns
+     * its component name. If multiple understander services are found in the package, the first
+     * one is returned.
      *
      * @param pm A PackageManager from which the services can be queried.
-     * @param applicationInfo The {@link ApplicationInfo} of the application.
+     * @param packageName The package name of the application.
      * @return the ComponentName of the understander service, or {@code null} if none is
      *         specified or query fails.
      */
     @SystemApi
     @FlaggedApi(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @Nullable
-    public static ComponentName getUnderstanderFromApplicationInfo(
-            @NonNull PackageManager pm, @NonNull ApplicationInfo applicationInfo) {
-        Objects.requireNonNull(pm, "pm cannot be null");
-        Objects.requireNonNull(applicationInfo, "applicationInfo cannot be null");
+    public ComponentName getUnderstanderFromPackage(@NonNull String packageName) {
+        Objects.requireNonNull(packageName, "packageName cannot be null");
         if (!android.service.personalcontext.Flags.allowUnderstanderRegistration()) {
             return null;
         }
+        PackageManager pm = mContext.getPackageManager();
         Intent intent = new Intent(
                 ContextUnderstanderService.SERVICE_INTERFACE);
-        intent.setPackage(applicationInfo.packageName);
+        intent.setPackage(packageName);
         List<ResolveInfo> services = pm.queryIntentServices(intent, 0);
         if (services == null || services.isEmpty()) {
             return null;
