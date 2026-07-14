@@ -1179,24 +1179,24 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
         }
         Integer policy =
                 dpm.getResolvedDeviceWidePolicy(
-                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL);
+                        DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL);
         if (policy == null
-                || policy == DeviceConnectivityManagement
+                || policy == DeviceConnectivityManagement.Wifi
                         .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY) {
             return null;
         }
-        if (policy == DeviceConnectivityManagement
+        if (policy == DeviceConnectivityManagement.Wifi
                 .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL) {
             if (securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE) {
                 return getEnforcedAdminForWifiTetheringSecurity(context);
             }
-        } else if (policy == DeviceConnectivityManagement
+        } else if (policy == DeviceConnectivityManagement.Wifi
                 .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL) {
             if (securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE
                     && securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION) {
                 return getEnforcedAdminForWifiTetheringSecurity(context);
             }
-        } else if (policy == DeviceConnectivityManagement
+        } else if (policy == DeviceConnectivityManagement.Wifi
                 .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL) {
             if (securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE
                     && securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION
