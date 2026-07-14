@@ -14130,6 +14130,78 @@ public final class Settings {
          */
         @Hide
         public static final String SEARCH_ENGINE_ROLE_AVAILABLE = "search_engine_role_available";
+
+        /**
+         * Whether the desktop effects portrait relight is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_PORTRAIT_RELIGHT =
+                "desktop-effects-portrait-relight";
+
+        /**
+         * Whether the desktop effects face retouch is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_FACE_RETOUCH =
+                "desktop-effects-face-retouch";
+
+        /**
+         * Whether the desktop effects studio mic is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_STUDIO_MIC =
+                "desktop-effects-studio-mic";
+
+        /**
+         * Whether the desktop effects studio quality mic is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_STUDIO_QUALITY_MIC =
+                "desktop-effects-studio-quality-mic";
+
+        /**
+         * Whether the desktop effects noise cancellation is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_NOISE_CANCELLATION =
+                "desktop-effects-noise-cancellation";
+
+        /**
+         * Whether the desktop effects directional audio isolation is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION =
+                "desktop-effects-directional-audio-isolation";
+
+        /**
+         * The desktop effects blur level.
+         * The value is integer [0-2] inclusive representing different blur levels.
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_BLUR_LEVEL =
+                "desktop-effects-blur-level";
+
+        /**
+         * Whether the desktop effects camera framing is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
+                "desktop-effects-camera-framing";
     }
 
     /**
