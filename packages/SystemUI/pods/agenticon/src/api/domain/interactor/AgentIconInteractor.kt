@@ -21,6 +21,8 @@ import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Interactor for the agent icon state in the status bar, which shows the status of agentic
@@ -56,4 +58,8 @@ interface AgentIconInteractor {
 
     /** Clears the current on-demand agent task state and transitions back to the default icon. */
     fun clearAgentTask()
+
+    companion object {
+        val WHISPER_DURATION: Duration = 5.seconds
+    }
 }
