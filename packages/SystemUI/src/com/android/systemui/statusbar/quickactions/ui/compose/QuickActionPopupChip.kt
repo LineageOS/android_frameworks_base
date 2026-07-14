@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.shared.model.ContentDescription
+import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
@@ -320,11 +321,15 @@ private fun ChipIcons(
                             .padding(2.dp)
                     },
             tint =
-                colors.icon(
-                    isSelected = isSelected,
-                    isHighlighted = chipIcon.isHighlighted,
-                    colorScheme = MaterialTheme.colorScheme,
-                ),
+                if (chipIcon.icon is IconModel.Loaded && chipIcon.onClick == null) {
+                    Color.Unspecified
+                } else {
+                    colors.icon(
+                        isSelected = isSelected,
+                        isHighlighted = chipIcon.isHighlighted,
+                        colorScheme = MaterialTheme.colorScheme,
+                    )
+                },
         )
     }
 }
