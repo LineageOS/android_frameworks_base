@@ -72,6 +72,35 @@ public final class AppFunctionManager {
     private static final String TAG = "AppFunctionManager";
 
     /**
+     * Application level {@link android.content.pm.PackageManager.Property} tag that informs the
+     * system whether the app supports runtime user control when invoking app functions.
+     *
+     * <p>Setting this property to {@code true} indicates that the app supports runtime user
+     * control. Therefore, the system will no longer automatically grant "always allow" access to
+     * the caller at package installation time.
+     *
+     * <p>Setting this property to {@code false} (or leaving it unset) indicates that the app has
+     * not migrated to runtime user control. To maintain compatibility, the system will grant the
+     * caller "always allow" access by default. However, users can still manually adjust the
+     * permission in system settings to restrict or block this access.
+     *
+     * <p>This property will stop being respected in a future Android release.
+     *
+     * <p><b>Syntax:</b>
+     *
+     * <pre>
+     * &lt;application&gt;
+     *   &lt;property
+     *     android:name="android.app.appfunctions.PROPERTY_SUPPORTS_APP_FUNCTION_USER_CONTROL"
+     *     android:value="true|false"/&gt;
+     * &lt;/application&gt;
+     * </pre>
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
+    public static final String PROPERTY_SUPPORT_APP_FUNCTION_USER_CONTROL =
+            "android.app.appfunctions.PROPERTY_SUPPORTS_APP_FUNCTION_USER_CONTROL";
+
+    /**
      * The default state of the app function.
      *
      * <p>To reset the enabled state to the default value, call {@link #setAppFunctionEnabled} with
