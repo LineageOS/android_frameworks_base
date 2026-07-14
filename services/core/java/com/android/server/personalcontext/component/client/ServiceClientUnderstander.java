@@ -31,6 +31,7 @@ import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
+import android.service.personalcontext.understander.ContextUnderstanderService;
 import android.service.personalcontext.understander.IUnderstandCallback;
 import android.service.personalcontext.understander.IUnderstander;
 import android.service.personalcontext.understander.UnderstandCallbackResponse;
@@ -64,6 +65,7 @@ public class ServiceClientUnderstander
             UUID componentId,
             ServiceInfo serviceInfo,
             UserHandle userHandle,
+            boolean allowLegacyUnderstand,
             OperatingModeProvider operatingModeProvider) {
         this(
                 context,
@@ -71,6 +73,7 @@ public class ServiceClientUnderstander
                 componentId,
                 serviceInfo,
                 userHandle,
+                allowLegacyUnderstand,
                 Executors.newSingleThreadExecutor(),
                 new Handler(Looper.getMainLooper()),
                 operatingModeProvider);
@@ -82,11 +85,14 @@ public class ServiceClientUnderstander
             UUID componentId,
             ServiceInfo serviceInfo,
             UserHandle userHandle,
+            boolean allowLegacyUnderstand,
             Executor executor,
             Handler handler,
             OperatingModeProvider operatingModeProvider) {
         super(context, accessController, componentId, serviceInfo, userHandle, executor, handler,
                 operatingModeProvider);
+        getServiceIntent().putExtra(
+                ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, allowLegacyUnderstand);
 
         runWithScopedBinder((binder, opCallback) -> {
             try {

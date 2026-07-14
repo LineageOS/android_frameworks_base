@@ -42,6 +42,7 @@ import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightCollection;
+import android.service.personalcontext.insight.NoResultInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.destination.ContextDestination;
@@ -113,12 +114,21 @@ public abstract class ContextUnderstanderService extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.personalcontext.understander.ContextUnderstanderService";
 
+    /**
+     * Extra containing a boolean indicating whether the service is allowed to delegate
+     * to the legacy {@code onUnderstand(List<PublishedContextHint>)} API.
+     */
+    @Hide
+    public static final String EXTRA_ALLOW_LEGACY_UNDERSTAND =
+            "android.service.personalcontext.extra.ALLOW_LEGACY_UNDERSTAND";
+
     private static final Set<Class<? extends DestinationSpec>> sLegacyDestinationSpecs = Set.of(
             LegacyRenderTokenDestinationSpec.class,
             LegacyCatchAllDestinationSpec.class);
 
     private UUID mComponentId = null;
     private Executor mBinderExecutor = null;
+    private boolean mAllowLegacyUnderstand = false;
 
     private void configure(UUID componentId) {
         if (mComponentId == null) {
@@ -141,6 +151,9 @@ public abstract class ContextUnderstanderService extends Service {
     @Override
     @Nullable
     public final IBinder onBind(@Nullable Intent intent) {
+        if (intent != null) {
+            mAllowLegacyUnderstand = intent.getBooleanExtra(EXTRA_ALLOW_LEGACY_UNDERSTAND, false);
+        }
         final Executor executor = mBinderExecutor != null
                 ? mBinderExecutor
                 : new HandlerExecutor(new Handler(Looper.getMainLooper()));
@@ -213,8 +226,19 @@ public abstract class ContextUnderstanderService extends Service {
     public Map<ContextDestination, ContextInsight> onUnderstand(
             @NonNull Set<ContextHint> hints,
             @NonNull Set<ContextDestination> destinations) {
-        // TODO(b/516534291): Make this public
-        // TODO(b/517297829): Remove the code forwarding to the old implementation.
+        // When restrict legacy understander api flag is enabled,
+        // {@link ContextUnderstanderService} by default will not call the legacy
+        // implementation onUnderstand. As a result, implementations will need to implement
+        // {@link #onUnderstand(Set<ContextHint>, Set<ContextDestination>)} in order to respond to
+        // hints. Otherwise a default result of
+        // {@link android.service.personalcontext.insight.NoResultInsight} for each destination.
+        if (Flags.restrictLegacyUnderstanderApi() && !mAllowLegacyUnderstand) {
+            Map<ContextDestination, ContextInsight> result = new HashMap<>();
+            for (ContextDestination destination : destinations) {
+                result.put(destination, new NoResultInsight.Builder().build());
+            }
+            return result;
+        }
 
         return callLegacyUnderstand(hints, destinations);
     }

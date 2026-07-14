@@ -141,7 +141,8 @@ public class ContextComponentManager
         return mOperatingModeProvider.hasProperties(properties);
     }
 
-    private void registerUnderstanderComponent(ServiceInfo serviceInfo) {
+    private void registerUnderstanderComponent(
+            ServiceInfo serviceInfo, boolean allowLegacyUnderstand) {
         registerComponent(
                 serviceInfo,
                 AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
@@ -152,7 +153,7 @@ public class ContextComponentManager
                         | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
                 new ServiceClientUnderstander(
                         mContext, mAccessController, UUID.randomUUID(),
-                        serviceInfo, mUserHandle, mOperatingModeProvider),
+                        serviceInfo, mUserHandle, allowLegacyUnderstand, mOperatingModeProvider),
                 mUnderstanders,
                 serviceInfo.packageName,
                 mUnderstandersByPackage);
@@ -167,7 +168,7 @@ public class ContextComponentManager
                 ServiceInfo serviceInfo = mContext.getPackageManager().getServiceInfo(
                         componentName, PackageManager.GET_META_DATA);
 
-                registerUnderstanderComponent(serviceInfo);
+                registerUnderstanderComponent(serviceInfo, /* allowLegacyUnderstand= */ false);
 
                 Slog.i(TAG, "Registered additional understander from setting: " + componentName);
             } catch (PackageManager.NameNotFoundException e) {
@@ -218,14 +219,14 @@ public class ContextComponentManager
             // Register OEM/Agent understanders.
             for (ServiceInfo serviceInfo :
                     getServiceInfo(ContextUnderstanderService.SERVICE_INTERFACE, packageName)) {
-                registerUnderstanderComponent(serviceInfo);
+                registerUnderstanderComponent(serviceInfo, /* allowLegacyUnderstand= */ true);
             }
 
             // Register legacy understanders. With the flag on, even legacy understanders return
             // IUnderstander in onBind.
             for (ServiceInfo serviceInfo :
                     getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
-                registerUnderstanderComponent(serviceInfo);
+                registerUnderstanderComponent(serviceInfo, /* allowLegacyUnderstand= */ true);
             }
         } else {
             // Register legacy understanders. With the flag off, understanders return IRefinerLegacy
