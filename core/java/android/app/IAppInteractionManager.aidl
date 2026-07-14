@@ -53,9 +53,16 @@ interface IAppInteractionManager {
         int flags
     );
 
-    List<String> getValidAgents(int userId);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
+    List<String> getAgentPackageNames(int userId);
 
-    List<String> getValidTargets(int targetUserId);
+    @SuppressWarnings(value = {"untyped-collection"})
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
+    Map getAgentAccessFlags(in String packageName, int userId);
+
+    @SuppressWarnings(value = {"untyped-collection"})
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
+    Map getTargetAccessFlags(in String packageName, int userId);
 
     void addOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
 

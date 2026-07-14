@@ -25,6 +25,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SuppressLint;
@@ -41,6 +42,7 @@ import android.util.ArrayMap;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 /**
@@ -360,35 +362,60 @@ public final class AppInteractionManager {
     }
 
     /**
-     * Gets all {@link #getAccessRequestState(String) valid} agents.
+     * Gets all {@link #getAccessRequestState(String) valid} agent package names.
      *
-     * @return A list of all valid agent package names
+     * @return A list of all agent package names
      */
     @SystemApi
     @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
-    public @NonNull List<String> getValidAgents() {
+    public @NonNull List<String> getAgentPackageNames() {
         try {
-            return mService.getValidAgents(mContext.getUserId());
+            return mService.getAgentPackageNames(mContext.getUserId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
     }
 
     /**
-     * Gets all {@link #getAccessRequestState(String) valid} target apps.
+     * Get the package names and access flags for targets of a given agent.
      *
-     * @return A list of all target app package names in the current user that the agent can request
-     *     access for
+     * @param packageName agent package name
+     * @return A map of target package names to their {@link AppInteractionAccessFlags}, or {@code
+     *     null} if the provided {@code packageName} is not a valid agent.
      */
     @SystemApi
-    @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
-    public @NonNull List<String> getValidTargets() {
+    @RequiresPermission(value = MANAGE_APP_INTERACTION_ACCESS)
+    // NullableCollection suppressed to differentiate empty state from absence of value following
+    // API guidelines
+    @SuppressLint("NullableCollection")
+    public @Nullable Map<String, Integer> getAgentAccessFlags(@NonNull String packageName) {
         try {
-            return mService.getValidTargets(mContext.getUserId());
+            return mService.getAgentAccessFlags(packageName, mContext.getUserId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
     }
+
+    /**
+     * Get the package names and access flags for agents of a given target.
+     *
+     * @param packageName target package name
+     * @return A map of agent package names to their {@link AppInteractionAccessFlags}, or {@code
+     *     null} if the provided {@code packageName} is not a valid target.
+     */
+    @SystemApi
+    @RequiresPermission(value = MANAGE_APP_INTERACTION_ACCESS)
+    // NullableCollection suppressed to differentiate empty state from absence of value following
+    // API guidelines
+    @SuppressLint("NullableCollection")
+    public @Nullable Map<String, Integer> getTargetAccessFlags(@NonNull String packageName) {
+        try {
+            return mService.getTargetAccessFlags(packageName, mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
 
     /**
      * Register an {@link OnAppInteractionAccessChangedListener} for changes to app interaction

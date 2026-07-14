@@ -39,7 +39,7 @@ class AppIdAppInteractionAccessUpgrade(private val policy: AppIdAppInteractionAc
                     // AppFunction access
                     return
                 }
-                for (target in getTargets(userId)) {
+                for (target in getTargetPackageNames(userId)) {
                     if (oldState.userStates[userId]?.packageVersions[target] == null) {
                         // This is a new target package, do not grant access to it
                         continue

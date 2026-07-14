@@ -162,15 +162,15 @@ class AppIdAppInteractionAccessPolicy : Policy() {
         }
     }
 
-    fun GetStateScope.getAgents(userId: Int): List<String> = buildList {
+    fun GetStateScope.getAgentPackageNames(userId: Int): List<String> = buildList {
         state.externalState.packageStates.forEach { packageName, packageState ->
-            if (packageState.isInstalledForUser(userId) && isValidAgent(packageState, userId)) {
+            if (isValidAgent(packageState, userId)) {
                 this += packageName
             }
         }
     }
 
-    fun GetStateScope.getTargets(userId: Int): List<String> = buildList {
+    fun GetStateScope.getTargetPackageNames(userId: Int): List<String> = buildList {
         state.externalState.packageStates.forEach { packageName, packageState ->
             if (isValidTarget(packageState, userId)) {
                 this += packageName
@@ -194,6 +194,7 @@ class AppIdAppInteractionAccessPolicy : Policy() {
         }
     }
 
+    // TODO(b/527071556): check the AF and CC allowlists
     fun GetStateScope.isValidAgent(packageState: PackageState, userId: Int): Boolean {
         if (!packageState.isInstalledForUser(userId)) {
             return false
