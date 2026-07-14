@@ -3152,6 +3152,22 @@ public class BubbleController implements ConfigurationChangeListener,
         return mLayerView;
     }
 
+    public BubbleExpandedViewManager getExpandedViewManager() {
+        return mExpandedViewManager;
+    }
+
+    public BubbleTaskViewFactory getBubbleTaskViewFactory() {
+        return mBubbleTaskViewFactory;
+    }
+
+    public BubbleIconFactory getBubbleIconFactory() {
+        return mBubbleIconFactory;
+    }
+
+    public boolean isInflateSynchronously() {
+        return mInflateSynchronously;
+    }
+
     /**
      * Returns the id of the display to which the current Bubble view is attached if it is currently
      * showing, {@link INVALID_DISPLAY} otherwise.

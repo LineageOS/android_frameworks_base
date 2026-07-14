@@ -142,7 +142,7 @@ public class BubbleTransitions {
     final Map<IBinder, TransitionHandler> mEnterTransitions =
             new HashMap<>();
 
-    private BubbleController mBubbleController;
+    BubbleController mBubbleController;
 
     public BubbleTransitions(Context context,
             @NonNull Transitions transitions, @NonNull ShellTaskOrganizer organizer,
@@ -236,9 +236,20 @@ public class BubbleTransitions {
         }
     }
 
-    /**
-     * Handles a startTransition request and amend the necessary operations to the given wct.
-     */
+    /** Handles a startTransition request and amend the necessary operations to the given wct. */
+    @Nullable
+    public Transitions.RequestResult handleSwitchToBubbleRequestOnly(
+            @NonNull WindowContainerTransaction wct,
+            @NonNull IBinder transition,
+            @NonNull TransitionRequestInfo request) {
+        if (mBubbleController == null) {
+            return null;
+        }
+        return new Transitions.RequestResult(
+                wct,
+                Collections.singletonList(new BubbleTaskSwitchPlanner(this, request, transition)));
+    }
+
     @Nullable
     public Transitions.RequestResult handleRequestOnly(@NonNull WindowContainerTransaction wct,
             @NonNull IBinder transition,
@@ -483,7 +494,8 @@ public class BubbleTransitions {
         }
         /** Whether this transition is for switching from one bubble to another using jumpcut. */
         default boolean isJumpcutBubbleSwitching() {
-            return (this instanceof JumpcutBubbleSwitchTransition);
+            return (this instanceof JumpcutBubbleSwitchTransition)
+                    || (this instanceof BubbleTaskSwitchPlanner);
         }
     }
 
@@ -543,7 +555,7 @@ public class BubbleTransitions {
      * Keeps track of internal state of different steps of a BubbleTransition. Serves as a gating
      * mechanism to block animations or updates until necessary states are set.
      */
-    private static class TransitionProgress {
+    static class TransitionProgress {
         private boolean mTransitionReady;
         private boolean mInflated;
         private boolean mSurfaceReady;
