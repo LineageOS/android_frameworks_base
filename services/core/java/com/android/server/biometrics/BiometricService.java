@@ -1634,9 +1634,16 @@ public class BiometricService extends SystemService {
          */
         public SettingObserver getSettingObserver(Context context, Handler handler,
                 List<EnabledOnKeyguardCallback> callbacks) {
-            return new SettingObserver(context, handler, callbacks, context.getSystemService(
-                    UserManager.class), context.getSystemService(FingerprintManager.class),
-                    context.getSystemService(FaceManager.class), getTrustManager());
+            final boolean hasFingerprint = context.getPackageManager()
+                    .hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+            final boolean hasFace = context.getPackageManager()
+                    .hasSystemFeature(PackageManager.FEATURE_FACE);
+
+            return new SettingObserver(context, handler, callbacks,
+                    context.getSystemService(UserManager.class),
+                    hasFingerprint ? context.getSystemService(FingerprintManager.class) : null,
+                    hasFace ? context.getSystemService(FaceManager.class) : null,
+                    getTrustManager());
         }
 
         /**
