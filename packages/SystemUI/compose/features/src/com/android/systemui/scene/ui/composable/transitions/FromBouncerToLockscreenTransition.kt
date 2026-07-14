@@ -30,6 +30,8 @@ fun TransitionBuilder.bouncerToLockscreenTransition(durationScale: Double = 1.0)
     fractionRange(start = 0.95f) { fade(LockscreenElementKeys.StatusBar) }
     fractionRange(start = 0.8f) { fade(LockscreenElementKeys.Root) }
 
+    fade(LockscreenElementKeys.BehindScrim)
+
     translate(LockscreenElementKeys.Notifications.Stack, y = 0.dp)
 }
 

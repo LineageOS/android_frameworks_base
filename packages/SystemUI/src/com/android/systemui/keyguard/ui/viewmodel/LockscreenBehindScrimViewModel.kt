@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.keyguard.domain.interactor.AodDimInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -40,12 +41,8 @@ constructor(
         // scene. This is a small hack in the service of b/454374625 where there was a flicker
         // that would happen when transitioning from the Bouncer overlay (shown on top of the
         // Lockscreen scene) to the Occluded scene. The flicker was caused by the behind scrim
-        // having a non-zero alpha for a frame or two when this would happen; that caused a dim
-        // and undim "flicker". Note that this isn't limited to the bouncer only as the same
-        // would happen also when opening occluding apps directly (for example: lock screen
-        // shortcut or double-press power button to show up the camera app on top of the lock
-        // screen).
-        !sceneInteractor.transitionState.isTransitioning(to = Scenes.Occluded)
+        !sceneInteractor.transitionState.isTransitioning(to = Scenes.Occluded) &&
+            !sceneInteractor.transitionState.isIdle(Overlays.Bouncer)
     }
 
     /**
