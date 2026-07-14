@@ -319,7 +319,7 @@ public class ContextComponentManagerTest {
 
         final ComponentName settingComponent = new ComponentName(packageName, settingServiceName);
 
-        when(mUnderstanderSettings.getEnabledUnderstanders(eq(10)))
+        when(mUnderstanderSettings.getEnabledUnderstanders())
                 .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
                         settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
 
@@ -351,7 +351,7 @@ public class ContextComponentManagerTest {
         final String serviceName = "UnderstanderService";
         final ComponentName component = new ComponentName(packageName, serviceName);
 
-        when(mUnderstanderSettings.getEnabledUnderstanders(eq(10)))
+        when(mUnderstanderSettings.getEnabledUnderstanders())
                 .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
                         component, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
 

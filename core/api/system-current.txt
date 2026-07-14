@@ -15702,7 +15702,7 @@ package android.service.personalcontext {
   @FlaggedApi("android.service.personalcontext.allow_understander_registration") public class UnderstanderSettings {
     ctor public UnderstanderSettings(@NonNull android.content.Context);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @Nullable public static android.content.ComponentName getUnderstanderFromApplicationInfo(@NonNull android.content.pm.PackageManager, @NonNull android.content.pm.ApplicationInfo);
-    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public boolean isUnderstanderEnabled(@NonNull android.content.ComponentName, int);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public boolean isUnderstanderEnabled(@NonNull android.content.ComponentName);
   }
 
 }

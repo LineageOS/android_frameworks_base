@@ -189,7 +189,8 @@ public class LegacyPersonalContextManagerServiceTest {
                                         executor) -> mEmbeddedInsightRenderer,
                                 (context, eventListener, user) -> mAccessController,
                                 mPackageMonitorProxy,
-                                mUnderstanderSettings));
+                                userId -> new UnderstanderSettings(
+                                        mContext.createContextAsUser(UserHandle.of(userId), 0))));
 
         mLocalService = mService.new LocalService();
 

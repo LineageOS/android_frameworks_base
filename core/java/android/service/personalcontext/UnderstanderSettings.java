@@ -21,7 +21,6 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.annotation.UserIdInt;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -91,12 +90,11 @@ public class UnderstanderSettings {
         }
     }
 
-    private List<EnabledUnderstander> getUnderstandersFromSettings(
-            String settingsKey, @UserIdInt int userId) {
+    private List<EnabledUnderstander> getUnderstandersFromSettings(String settingsKey) {
         final String setting = Settings.Secure.getStringForUser(
                 mContext.getContentResolver(),
                 settingsKey,
-                userId);
+                mContext.getUserId());
         return getUnderstandersFromSetting(setting);
     }
 
@@ -152,27 +150,25 @@ public class UnderstanderSettings {
     }
 
     /**
-     * Returns the list of enabled understander components for the given user.
+     * Returns the list of enabled understander components.
      */
     @Hide
     @NonNull
-    public List<EnabledUnderstander> getEnabledUnderstanders(@UserIdInt int userId) {
+    public List<EnabledUnderstander> getEnabledUnderstanders() {
         return getUnderstandersFromSettings(
-                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS, userId);
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS);
     }
 
     /**
-     * Returns whether the given understander component is enabled for the given user.
+     * Returns whether the given understander component is enabled.
      *
      * @param componentName The component name of the understander.
-     * @param userId The user ID.
      * @return {@code true} if the understander is enabled, {@code false} otherwise.
      */
     @SystemApi
     @FlaggedApi(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public boolean isUnderstanderEnabled(
-            @NonNull ComponentName componentName, @UserIdInt int userId) {
-        final List<EnabledUnderstander> enabled = getEnabledUnderstanders(userId);
+    public boolean isUnderstanderEnabled(@NonNull ComponentName componentName) {
+        final List<EnabledUnderstander> enabled = getEnabledUnderstanders();
         for (EnabledUnderstander eu : enabled) {
             if (eu.getComponentName().equals(componentName)) {
                 return true;
@@ -182,7 +178,7 @@ public class UnderstanderSettings {
     }
 
     /**
-     * Sets whether the given understander component is enabled for the given user.
+     * Sets whether the given understander component is enabled.
      *
      * @return {@code true} if the setting was actually changed, {@code false} otherwise.
      */
@@ -190,9 +186,8 @@ public class UnderstanderSettings {
     public boolean setUnderstanderEnabled(
             @NonNull ComponentName componentName,
             @PersonalContextManager.UnderstanderType int type,
-            boolean enabled,
-            @UserIdInt int userId) {
-        final List<EnabledUnderstander> enabledUnderstanders = getEnabledUnderstanders(userId);
+            boolean enabled) {
+        final List<EnabledUnderstander> enabledUnderstanders = getEnabledUnderstanders();
 
         final List<EnabledUnderstander> updatedList = new ArrayList<>(enabledUnderstanders);
         EnabledUnderstander existingEntry = null;
@@ -213,7 +208,7 @@ public class UnderstanderSettings {
                 updatedList.remove(existingEntry);
             }
             updatedList.add(newEntry);
-            addToPreviouslyEnabledUnderstanders(componentName, type, userId);
+            addToPreviouslyEnabledUnderstanders(componentName, type);
         } else {
             if (!isAlreadyEnabled) {
                 return false;
@@ -226,32 +221,30 @@ public class UnderstanderSettings {
                 mContext.getContentResolver(),
                 Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
                 newSetting,
-                userId);
+                mContext.getUserId());
 
         Slog.i(TAG, "Updated enabled understanders: " + newSetting
-                + " (user " + userId + ")");
+                + " (user " + mContext.getUserId() + ")");
         return true;
     }
 
     /**
-     * Returns the list of previously enabled understander components for the given user.
+     * Returns the list of previously enabled understander components.
      */
     @Hide
     @NonNull
-    public List<EnabledUnderstander> getPreviouslyEnabledUnderstanders(@UserIdInt int userId) {
+    public List<EnabledUnderstander> getPreviouslyEnabledUnderstanders() {
         return getUnderstandersFromSettings(
-                Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS,
-                userId);
+                Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS);
     }
 
     /**
-     * Returns whether the given understander component was previously enabled for the given user.
+     * Returns whether the given understander component was previously enabled.
      */
     @Hide
-    public boolean isUnderstanderPreviouslyEnabled(
-            @NonNull ComponentName componentName, @UserIdInt int userId) {
+    public boolean isUnderstanderPreviouslyEnabled(@NonNull ComponentName componentName) {
         final List<EnabledUnderstander> previouslyEnabled =
-                getPreviouslyEnabledUnderstanders(userId);
+                getPreviouslyEnabledUnderstanders();
         for (EnabledUnderstander eu : previouslyEnabled) {
             if (eu.getComponentName().equals(componentName)) {
                 return true;
@@ -262,10 +255,9 @@ public class UnderstanderSettings {
 
     private void addToPreviouslyEnabledUnderstanders(
             @NonNull ComponentName componentName,
-            @PersonalContextManager.UnderstanderType int type,
-            @UserIdInt int userId) {
+            @PersonalContextManager.UnderstanderType int type) {
         final List<EnabledUnderstander> previouslyEnabled =
-                getPreviouslyEnabledUnderstanders(userId);
+                getPreviouslyEnabledUnderstanders();
 
         final List<EnabledUnderstander> updatedList = new ArrayList<>(previouslyEnabled);
         EnabledUnderstander existingEntry = null;
@@ -290,10 +282,10 @@ public class UnderstanderSettings {
                 mContext.getContentResolver(),
                 Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS,
                 newSetting,
-                userId);
+                mContext.getUserId());
 
         Slog.i(TAG, "Updated previously enabled understanders: " + newSetting
-                + " (user " + userId + ")");
+                + " (user " + mContext.getUserId() + ")");
     }
 
     /**
@@ -332,16 +324,16 @@ public class UnderstanderSettings {
     }
 
     /**
-     * Clears the list of enabled understanders for the given user.
+     * Clears the list of enabled understanders.
      *
      * @return {@code true} if the setting was actually changed, {@code false} otherwise.
      */
     @Hide
-    public boolean clearEnabledUnderstanders(@UserIdInt int userId) {
+    public boolean clearEnabledUnderstanders() {
         mContext.enforceCallingOrSelfPermission(
                 android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS,
                 "clearEnabledUnderstanders requires MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS");
-        final List<EnabledUnderstander> enabled = getEnabledUnderstanders(userId);
+        final List<EnabledUnderstander> enabled = getEnabledUnderstanders();
         if (enabled.isEmpty()) {
             return false;
         }
@@ -349,24 +341,24 @@ public class UnderstanderSettings {
                 mContext.getContentResolver(),
                 Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
                 "",
-                userId);
-        Slog.i(TAG, "Cleared enabled understanders (user " + userId + ")");
+                mContext.getUserId());
+        Slog.i(TAG, "Cleared enabled understanders (user " + mContext.getUserId() + ")");
         return true;
     }
 
     /**
-     * Clears the list of previously enabled understanders for the given user.
+     * Clears the list of previously enabled understanders.
      *
      * @return {@code true} if the setting was actually changed, {@code false} otherwise.
      */
     @Hide
-    public boolean clearPreviouslyEnabledUnderstanders(@UserIdInt int userId) {
+    public boolean clearPreviouslyEnabledUnderstanders() {
         mContext.enforceCallingOrSelfPermission(
                 android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS,
                 "clearPreviouslyEnabledUnderstanders requires "
                         + "MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS");
         final List<EnabledUnderstander> previouslyEnabled =
-                getPreviouslyEnabledUnderstanders(userId);
+                getPreviouslyEnabledUnderstanders();
         if (previouslyEnabled.isEmpty()) {
             return false;
         }
@@ -374,8 +366,8 @@ public class UnderstanderSettings {
                 mContext.getContentResolver(),
                 Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS,
                 "",
-                userId);
-        Slog.i(TAG, "Cleared previously enabled understanders (user " + userId + ")");
+                mContext.getUserId());
+        Slog.i(TAG, "Cleared previously enabled understanders (user " + mContext.getUserId() + ")");
         return true;
     }
 }
