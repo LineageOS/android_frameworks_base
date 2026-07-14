@@ -51,6 +51,8 @@ fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewMode
 
     fade(Bouncer.Elements.FaceAuthRetryButton)
     fade(Bouncer.Elements.Background)
+    fade(Bouncer.Elements.FullscreenScrim)
+
     if (viewModel.shouldDelayBouncerContent()) {
         val awaitDelay = viewModel::awaitShowBouncerContents
         val delayFractionOfTransition =
