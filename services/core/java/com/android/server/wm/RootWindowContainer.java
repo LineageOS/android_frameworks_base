@@ -2760,7 +2760,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         startHomeOnDisplay(mCurrentUser, reason, displayContent.getDisplayId());
         displayContent.getDisplayPolicy().notifyDisplayAddSystemDecorations();
-        displayContent.mSystemDecorationsStarted = true;
     }
 
     @Override
