@@ -125,7 +125,6 @@ public abstract class EventDeliveryTestBase {
     protected boolean isAppFreezerEnabled() {
         try {
             return ActivityManager.getService().isAppFreezerEnabled()
-                    && android.os.Flags.binderFrozenStateChangeCallback()
                     && BinderProxy.isFrozenStateChangeCallbackSupported();
         } catch (Exception e) {
             Log.e(getTag(), "isAppFreezerEnabled() failed: " + e);

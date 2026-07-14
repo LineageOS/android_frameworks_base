@@ -17,7 +17,6 @@
 package android.os;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -88,7 +87,6 @@ public class RemoteCallbackList<E extends IInterface> {
      * SDK 35. Starting with SDK 36, clients should set a policy to govern callback invocations when
      * recipients are frozen.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public static final int FROZEN_CALLEE_POLICY_UNSET = 0;
 
     /**
@@ -100,7 +98,6 @@ public class RemoteCallbackList<E extends IInterface> {
      *
      * Queued callbacks are invoked in the order they were originally broadcasted.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public static final int FROZEN_CALLEE_POLICY_ENQUEUE_ALL = 1;
 
     /**
@@ -110,7 +107,6 @@ public class RemoteCallbackList<E extends IInterface> {
      * This can be used when only the most recent state matters, for instance when clients are
      * listening to screen brightness changes.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public static final int FROZEN_CALLEE_POLICY_ENQUEUE_MOST_RECENT = 2;
 
     /**
@@ -123,7 +119,6 @@ public class RemoteCallbackList<E extends IInterface> {
      * another way of getting the latest state once it's unfrozen. Therefore there is no need to
      * save callbacks that happened while the recipient was frozen.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public static final int FROZEN_CALLEE_POLICY_DROP = 3;
 
     @UnsupportedAppUsage
@@ -318,7 +313,6 @@ public class RemoteCallbackList<E extends IInterface> {
      *
      * @param <E> The remote callback interface type.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public static final class Builder<E extends IInterface> {
         private @FrozenCalleePolicy int mFrozenCalleePolicy;
         private int mMaxQueueSize = DEFAULT_MAX_QUEUE_SIZE;
@@ -399,7 +393,6 @@ public class RemoteCallbackList<E extends IInterface> {
          *
          * @param <E> The remote callback interface type.
          */
-        @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
         public interface InterfaceDiedCallback<E extends IInterface> {
             /**
              * Invoked when a callback interface has died.
@@ -470,7 +463,6 @@ public class RemoteCallbackList<E extends IInterface> {
      *
      * @return The frozen callee policy.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public @FrozenCalleePolicy int getFrozenCalleePolicy() {
         return mFrozenCalleePolicy;
     }
@@ -480,7 +472,6 @@ public class RemoteCallbackList<E extends IInterface> {
      *
      * @return The max queue size.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public int getMaxQueueSize() {
         return mMaxQueueSize;
     }
@@ -490,7 +481,6 @@ public class RemoteCallbackList<E extends IInterface> {
      *
      * @return The executor.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public @Nullable Executor getExecutor() {
         return mExecutor;
     }
@@ -802,7 +792,6 @@ public class RemoteCallbackList<E extends IInterface> {
      * #getBroadcastItem and then @finishBroadcast, except that this method supports
      * frozen callee policies.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     public void broadcast(@NonNull Consumer<E> callback) {
         int itemCount = beginBroadcastInternal();
         try {

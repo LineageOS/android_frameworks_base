@@ -33,7 +33,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Process
 import android.platform.test.annotations.AppModeFull
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.util.Log
@@ -267,7 +266,6 @@ class AppOpsLoggingTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.os.Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     fun dropAsyncOpNotedWhenFrozen() {
         // Here's what the test does:
         // 1. AppOpsLoggingTest calls AppOpsUserService
