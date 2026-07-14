@@ -36,6 +36,7 @@ _FAMILY_KEYS = set([
     "fonts",
     "target",
     "priority",
+    "preload",
 ])
 
 
@@ -49,6 +50,7 @@ class Family:
   fallback_for: str | None
   target: str | None
   fonts: [Font]
+  preload: str = "locale"
 
 
 def _validate_family(family):
@@ -86,6 +88,7 @@ def _parse_family(obj, for_sanitization_test=False) -> Family:
       fallback_for=check_str_or_none(obj, "fallbackFor"),
       target=check_str_or_none(obj, "target"),
       fonts=fonts,
+      preload=check_enum_or_none(obj, "preload", ["always", "locale", "none"]) or "locale",
   )
 
   if not for_sanitization_test:

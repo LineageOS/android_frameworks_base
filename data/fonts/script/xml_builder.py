@@ -67,14 +67,19 @@ class XmlFamily:
   lang: str | None
   variant: str | None
   fonts: [XmlFont]
+  preload: str | None = None
 
 
 def family_to_xml_family(family: Family) -> XmlFamily:
+  preload = family.preload
+  if preload == "locale":
+    preload = None
   return XmlFamily(
       name=family.name,
       lang=family.lang,
       variant=family.variant,
       fonts=[font_to_xml_font(f) for f in family.fonts],
+      preload=preload,
   )
 
 
@@ -234,6 +239,8 @@ def write_xml(outfile: str, xml: FallbackXml):
       family_node.set('name', family.name)
     if family.variant:
       family_node.set('variant', family.variant)
+    if family.preload:
+      family_node.set('preload', family.preload)
 
     for font in family.fonts:
       font_node = ElementTree.SubElement(family_node, 'font')
@@ -283,6 +290,8 @@ def write_fonts_xml(outfile: str, xml: FallbackXml):
       family_node.set('name', family.name)
     if family.variant:
       family_node.set('variant', family.variant)
+    if family.preload:
+      family_node.set('preload', family.preload)
 
     for font in family.fonts:
       if font.supported_axes:
