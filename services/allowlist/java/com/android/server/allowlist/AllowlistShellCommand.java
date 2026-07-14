@@ -21,7 +21,9 @@ import static android.permission.flags.Flags.allowlistV2ChangesEnabled;
 import android.annotation.NonNull;
 import android.app.appfunctions.flags.Flags;
 import android.content.pm.SignedPackage;
+import android.content.pm.SignedPackageWithMetadata;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Process;
 import android.os.ShellCommand;
 import android.os.allowlist.AllowlistManager;
@@ -56,8 +58,12 @@ public final class AllowlistShellCommand extends ShellCommand {
         PrintWriter pw = getOutPrintWriter();
         return switch (cmd) {
             case "add-packages" -> runAddPackages(pw);
+            case "add-packages-with-metadata" -> runAddPackagesWithMetadata(pw);
             case "add-package-multimap" -> runAddPackageMultiMap(pw);
+            case "add-package-with-metadata-multimap" -> runAddPackageWithMetadataMultiMap(pw);
             case "remove-package" -> runRemovePackage(pw);
+            case "add-metadata" -> runAddMetadata(pw);
+            case "remove-metadata" -> runRemoveMetadata(pw);
             case "clear-shell-allowlist" -> runClearShellAllowlist(pw);
             case "list-shell-allowlist" -> runListShellAllowlist(pw);
             default -> handleDefaultCommands(cmd);
@@ -98,10 +104,31 @@ public final class AllowlistShellCommand extends ShellCommand {
                         + " allowlist for a given ID. If the package was added with a certificate"
                         + " history, the exact matching history of colon-separated digests must"
                         + " be provided.");
+        pw.println("  add-metadata <ALLOWLIST_ID> <KEY>:<TYPE>:<VALUE>[;"
+                        + "<KEY_2>:<TYPE_2>:<VALUE_2>...]");
+        pw.println("    Add allowlist-level metadata to the shell allowlist for a given ID.");
+        pw.println("    Multiple metadata entries can be separated by semicolons (;).");
+        pw.println("    Supported types: boolean, int, long, float, double, string, "
+                + "boolean-array, int-array, long-array, float-array, double-array, string-array"
+                + " (array elements separated by commas).");
+        pw.println("  remove-metadata <ALLOWLIST_ID> <KEY>");
+        pw.println("    Remove allowlist-level metadata from the shell allowlist for a given ID.");
         pw.println("  clear-shell-allowlist <ALLOWLIST_ID>");
         pw.println("    Clear shell allowlist for a given allowlist ID.");
         pw.println("  list-shell-allowlist <ALLOWLIST_ID>");
         pw.println("    List shell allowlist for a given allowlist ID.");
+        pw.println("  add-packages-with-metadata <ALLOWLIST_ID> "
+                + "<PACKAGE_NAME>:<CERT_DIGEST_1>[:<CERT_DIGEST_2>...] "
+                + "<KEY_1>:<TYPE_1>:<VALUE_1>[;<KEY_2>:<TYPE_2>:<VALUE_2>...]");
+        pw.println("    Add a package with certificate digest and metadata entries (key:type:val"
+                + " separated by semicolons) to the shell allowlist.");
+        pw.println("  add-package-with-metadata-multimap <ALLOWLIST_ID> "
+                + "<PACKAGE_NAME>:<CERT_DIGEST_1>[:<CERT_DIGEST_2>...] "
+                + "<KEY_1>:<TYPE_1>:<VALUE_1>[;...] "
+                + "<TARGET_APP_1>:<CERT_DIGEST_3>[:<CERT_DIGEST_4>...],... "
+                + "<KEY_3>:<TYPE_3>:<VALUE_3>[;...]");
+        pw.println("    Add a package with metadata and target apps with metadata to the shell "
+                + "allowlist multi map.");
     }
 
     private int runAddPackages(PrintWriter pw) {
@@ -123,6 +150,24 @@ public final class AllowlistShellCommand extends ShellCommand {
 
         mService.addPackagesToShellAllowlist(allowlistId, signedPackages);
         pw.println("Added " + signedPackages + " to the Shell allowlist " + allowlistId);
+        return 0;
+    }
+
+    private int runAddPackagesWithMetadata(PrintWriter pw) {
+        int allowlistId = Integer.parseInt(getNextArgRequired());
+        checkShellRequirementForAllowlist(allowlistId);
+
+        String packageArg = getNextArgRequired();
+        String metadataArg = getNextArgRequired();
+
+        SignedPackage signedPackage = getSignedPackageFromShell(packageArg);
+        Bundle metadata = getBundleFromShell(metadataArg);
+
+        ArrayList<SignedPackageWithMetadata> packagesWithMetadata = new ArrayList<>();
+        packagesWithMetadata.add(new SignedPackageWithMetadata(signedPackage, metadata));
+
+        mService.addPackagesWithMetadataToShellAllowlist(allowlistId, packagesWithMetadata);
+        pw.println("Added " + packagesWithMetadata + " to the Shell allowlist " + allowlistId);
         return 0;
     }
 
@@ -159,6 +204,47 @@ public final class AllowlistShellCommand extends ShellCommand {
         return 0;
     }
 
+    private int runAddPackageWithMetadataMultiMap(PrintWriter pw) {
+        int allowlistId = Integer.parseInt(getNextArgRequired());
+        checkShellRequirementForAllowlist(allowlistId);
+
+        String packageArg = getNextArgRequired();
+        String packageMetadataArg = getNextArgRequired();
+        SignedPackage signedPackage;
+        if (Objects.equals(packageArg.trim(), "*")) {
+            signedPackage = new SignedPackage("*", null);
+        } else {
+            signedPackage = getSignedPackageFromShell(packageArg);
+            if (!signedPackage.hasCertificateDigest()) {
+                pw.println("Missing certificate digest.");
+                return -1;
+            }
+        }
+        Bundle packageMetadata = getBundleFromShell(packageMetadataArg);
+        SignedPackageWithMetadata source =
+            new SignedPackageWithMetadata(signedPackage, packageMetadata);
+
+        ArrayList<SignedPackageWithMetadata> targets = new ArrayList<>();
+        String targetAppsStr = getNextArgRequired();
+        String targetMetadataArg = getNextArgRequired();
+        Bundle targetMetadata = getBundleFromShell(targetMetadataArg);
+
+        if (Objects.equals(targetAppsStr.trim(), "*")) {
+            targets.add(new SignedPackageWithMetadata(
+                            new SignedPackage("*", null), targetMetadata));
+        } else {
+            String[] targetApps = targetAppsStr.split(",");
+            for (String targetApp : targetApps) {
+                targets.add(new SignedPackageWithMetadata(
+                                getSignedPackageFromShell(targetApp), targetMetadata));
+            }
+        }
+
+        mService.addPackageWithMetadataMultiMapToShellAllowlist(allowlistId, source, targets);
+        pw.println("Added " + source + " => " + targets + " to the Shell allowlist " + allowlistId);
+        return 0;
+    }
+
     @NonNull
     private SignedPackage getSignedPackageFromShell(@NonNull String packageWithCert) {
         String[] parts = packageWithCert.trim().split(":");
@@ -189,6 +275,88 @@ public final class AllowlistShellCommand extends ShellCommand {
         }
     }
 
+    @NonNull
+    Bundle getBundleFromShell(@NonNull String value) {
+        Bundle bundle = new Bundle();
+        if (value.trim().isEmpty()) {
+            return bundle;
+        }
+        String[] entries = value.split(";");
+        for (String entry : entries) {
+            String[] parts = entry.trim().split(":", 3);
+            if (parts.length == 3) {
+                String k = parts[0].trim();
+                String t = parts[1].trim();
+                String val = parts[2].trim();
+                addMetadataToBundle(bundle, k, t, val);
+            } else {
+                throw new IllegalArgumentException(
+                        "Invalid bundle entry format. Expected key:type:value");
+            }
+        }
+        return bundle;
+    }
+
+    private void addMetadataToBundle(@NonNull Bundle bundle, @NonNull String key,
+            @NonNull String type, @NonNull String value) {
+        switch (type.toLowerCase()) {
+            case "boolean" -> bundle.putBoolean(key, Boolean.parseBoolean(value));
+            case "int" -> bundle.putInt(key, Integer.parseInt(value));
+            case "long" -> bundle.putLong(key, Long.parseLong(value));
+            case "float" -> bundle.putFloat(key, Float.parseFloat(value));
+            case "double" -> bundle.putDouble(key, Double.parseDouble(value));
+            case "string" -> bundle.putString(key, value);
+            case "boolean-array" -> {
+                String[] parts = value.split(",");
+                boolean[] arr = new boolean[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    arr[i] = Boolean.parseBoolean(parts[i].trim());
+                }
+                bundle.putBooleanArray(key, arr);
+            }
+            case "int-array" -> {
+                String[] parts = value.split(",");
+                int[] arr = new int[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    arr[i] = Integer.parseInt(parts[i].trim());
+                }
+                bundle.putIntArray(key, arr);
+            }
+            case "long-array" -> {
+                String[] parts = value.split(",");
+                long[] arr = new long[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    arr[i] = Long.parseLong(parts[i].trim());
+                }
+                bundle.putLongArray(key, arr);
+            }
+            case "float-array" -> {
+                String[] parts = value.split(",");
+                float[] arr = new float[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    arr[i] = Float.parseFloat(parts[i].trim());
+                }
+                bundle.putFloatArray(key, arr);
+            }
+            case "double-array" -> {
+                String[] parts = value.split(",");
+                double[] arr = new double[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    arr[i] = Double.parseDouble(parts[i].trim());
+                }
+                bundle.putDoubleArray(key, arr);
+            }
+            case "string-array" -> {
+                String[] parts = value.split(",");
+                for (int i = 0; i < parts.length; i++) {
+                    parts[i] = parts[i].trim();
+                }
+                bundle.putStringArray(key, parts);
+            }
+            default -> throw new IllegalArgumentException("Unsupported metadata type: " + type);
+        }
+    }
+
     private int runRemovePackage(PrintWriter pw) {
         int allowlistId = Integer.parseInt(getNextArgRequired());
         checkShellRequirementForAllowlist(allowlistId);
@@ -198,6 +366,34 @@ public final class AllowlistShellCommand extends ShellCommand {
 
         mService.removePackageFromShellAllowlist(allowlistId, signedPackage);
         pw.println("Removed " + signedPackage + " from Shell allowlist " + allowlistId);
+        return 0;
+    }
+
+    private int runAddMetadata(PrintWriter pw) {
+        int allowlistId = Integer.parseInt(getNextArgRequired());
+        checkShellRequirementForAllowlist(allowlistId);
+
+        String metadataArg = getNextArgRequired();
+
+        try {
+            Bundle metadata = getBundleFromShell(metadataArg);
+            mService.addMetadataToShellAllowlist(allowlistId, metadata);
+            pw.println("Added metadata " + metadataArg + " to Shell allowlist " + allowlistId);
+            return 0;
+        } catch (IllegalArgumentException e) {
+            getErrPrintWriter().println("Failed to add metadata: " + e.getMessage());
+            return -1;
+        }
+    }
+
+    private int runRemoveMetadata(PrintWriter pw) {
+        int allowlistId = Integer.parseInt(getNextArgRequired());
+        checkShellRequirementForAllowlist(allowlistId);
+
+        String key = getNextArgRequired();
+
+        mService.removeMetadataFromShellAllowlist(allowlistId, key);
+        pw.println("Removed metadata " + key + " from Shell allowlist " + allowlistId);
         return 0;
     }
 
