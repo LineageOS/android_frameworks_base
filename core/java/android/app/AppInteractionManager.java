@@ -419,6 +419,27 @@ public final class AppInteractionManager {
         }
     }
 
+    /**
+     * Get the app interaction access information for an interactor-target app pair, about how and
+     * what access the interactor has for the target app.
+     *
+     * @param interactorPackageName interactor package name
+     * @param targetPackageName target package name
+     * @return {@link AppInteractionAccessInfo}, or {@code null} if provided packages aren't valid
+     * interactors or target apps
+     */
+    @SystemApi
+    @RequiresPermission(value = MANAGE_APP_INTERACTION_ACCESS)
+    public @Nullable AppInteractionAccessInfo getAccessInfo(
+            @NonNull String interactorPackageName,
+            @NonNull String targetPackageName) {
+        try {
+            return mService.getAccessInfo(interactorPackageName, targetPackageName,
+                    mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 
     /**
      * Register an {@link OnAppInteractionAccessChangedListener} for changes to app interaction

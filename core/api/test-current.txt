@@ -210,6 +210,10 @@ package android.app {
     ctor public AppDetailsActivity();
   }
 
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionAccessInfo implements android.os.Parcelable {
+    ctor public AppInteractionAccessInfo(@NonNull String, @NonNull String, boolean, boolean, int);
+  }
+
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
     field public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
     field public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
