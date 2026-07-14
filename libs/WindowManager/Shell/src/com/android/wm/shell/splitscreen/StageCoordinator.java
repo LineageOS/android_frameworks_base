@@ -75,7 +75,9 @@ import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_RETURN_HOME;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_ROOT_TASK_VANISHED;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_SCREEN_LOCKED_SHOW_ON_TOP;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_TRANSITION_CANCELLED;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_UNKNOWN;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM;
 import static com.android.wm.shell.splitscreen.SplitScreenController.exitReasonToString;
 import static com.android.wm.shell.transition.MixedTransitionHelper.getPipReplacingChange;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_SCREEN_OPEN_TO_SIDE;
@@ -725,7 +727,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     final IRemoteAnimationFinishedCallback finishedCallback) {
                 if (isEnteringSplit && mSideStage.getChildCount() == 0) {
                     mMainExecutor.execute(() -> exitSplitScreen(
-                            null /* childrenToTop */, EXIT_REASON_UNKNOWN));
+                            null /* childrenToTop */, EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM));
                     Log.w(TAG, splitFailureMessage("startShortcut",
                             "side stage was not populated"));
                     handleUnsupportedSplitStart();
@@ -750,7 +752,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 if (isEnteringSplit) {
                     mMainExecutor.execute(() -> exitSplitScreen(
                             mSideStage.getChildCount() == 0 ? mMainStage : mSideStage,
-                            EXIT_REASON_UNKNOWN));
+                            EXIT_REASON_TRANSITION_CANCELLED));
                 }
             }
         };
@@ -3773,8 +3775,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                         (sideChild != null ? STAGE_TYPE_SIDE : STAGE_TYPE_UNDEFINED);
                 pendingEnter.cancel(
                         (cancelWct, cancelT) -> {
-                            prepareExitSplitScreen(dismissTop, cancelWct, EXIT_REASON_UNKNOWN);
-                            logExit(EXIT_REASON_UNKNOWN);
+                            prepareExitSplitScreen(dismissTop, cancelWct,
+                                    EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM);
+                            logExit(EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM);
                         });
                 Log.w(TAG, splitFailureMessage("startPendingEnterAnimation", "launched 2 tasks in "
                         + "split, but didn't receive 2 tasks in transition. Possibly one of them "
