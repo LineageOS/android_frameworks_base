@@ -6702,10 +6702,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final CallerIdentity caller = getCallerIdentity(admin, callerPackage);
         Preconditions.checkCallAuthorization(
                 canManageCertificates(caller, alias));
-        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
-                && !caller.hasAdminComponent()) {
-            throw new SecurityException("DPC must specify ComponentName");
-        }
+
         if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
             if (isCredentialManagementApp(caller)) {
                 throw new SecurityException(
