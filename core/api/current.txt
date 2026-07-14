@@ -8158,6 +8158,7 @@ package android.app {
   public class StatusBarManager {
     method @RequiresPermission(android.Manifest.permission.LAUNCH_CAPTURE_CONTENT_ACTIVITY_FOR_NOTE) public boolean canLaunchCaptureContentActivityForNote(@NonNull android.app.Activity);
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean canSetAgentTask();
+    method @FlaggedApi("android.app.status_bar_agent_icon") @Nullable @WorkerThread public android.graphics.Rect getAgentStateScreenLocation(int) throws java.util.concurrent.ExecutionException;
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskFeatureSupported();
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskLaunchSupported();
     method public void requestAddTileService(@NonNull android.content.ComponentName, @NonNull CharSequence, @NonNull android.graphics.drawable.Icon, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);

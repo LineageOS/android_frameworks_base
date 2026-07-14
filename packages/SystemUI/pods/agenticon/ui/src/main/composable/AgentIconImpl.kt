@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.Rect
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +26,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,9 +46,10 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
         viewModel: AgentIconViewModel,
         iconColor: Color,
         onAgentIconWidthChanged: (Dp) -> Unit,
+        onAgentIconBoundsChanged: (Rect?) -> Unit,
         modifier: Modifier,
     ) {
-        AgentUi(viewModel, iconColor, onAgentIconWidthChanged, modifier)
+        AgentUi(viewModel, iconColor, onAgentIconWidthChanged, onAgentIconBoundsChanged, modifier)
     }
 
     @Composable
@@ -109,15 +113,17 @@ private fun AgentUi(
     viewModel: AgentIconViewModel,
     iconColor: Color,
     onAgentIconWidthChanged: (Dp) -> Unit,
+    onAgentIconBoundsChanged: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
 
     // TODO(b/514310130): Move this logic into interactor instead of using callback lambda
     val isIdleOnGone = viewModel.stlState.isIdle(AgentIconStl.Scenes.Gone)
-    LaunchedEffect(isIdleOnGone, onAgentIconWidthChanged) {
+    LaunchedEffect(isIdleOnGone, onAgentIconWidthChanged, onAgentIconBoundsChanged) {
         if (isIdleOnGone) {
             onAgentIconWidthChanged(0.dp)
+            onAgentIconBoundsChanged(null)
         }
     }
 
@@ -138,16 +144,22 @@ private fun AgentUi(
                 viewModel = viewModel.iconSceneViewModel,
                 iconColor = iconColor,
                 modifier =
-                    modifier.onGloballyPositioned { coordinates ->
-                        val agentIconWidthPx = coordinates.size.width
-                        // Note: `onAgentIconWidthChanged` will set a value on a view model, which
-                        // means there could be a 1-frame delay between the agent icon width
-                        // changing and the rest of the status bar updating appropriately. We've
-                        // accepted this delay because `StatusBarRoot` is at a very different level
-                        // of hierarchy from `AgentIcon`, and it's infeasible to write a custom
-                        // `layout` that includes both at the moment.
-                        with(density) { onAgentIconWidthChanged(agentIconWidthPx.toDp()) }
-                    },
+                    modifier
+                        .onGloballyPositioned { coordinates ->
+                            val agentIconWidthPx = coordinates.size.width
+                            // Note: `onAgentIconWidthChanged` will set a value on a view model,
+                            // which
+                            // means there could be a 1-frame delay between the agent icon width
+                            // changing and the rest of the status bar updating appropriately. We've
+                            // accepted this delay because `StatusBarRoot` is at a very different
+                            // level
+                            // of hierarchy from `AgentIcon`, and it's infeasible to write a custom
+                            // `layout` that includes both at the moment.
+                            with(density) { onAgentIconWidthChanged(agentIconWidthPx.toDp()) }
+                        }
+                        .onLayoutRectChanged { bounds ->
+                            onAgentIconBoundsChanged(bounds.boundsInScreen.toAndroidRect())
+                        },
             )
         }
 

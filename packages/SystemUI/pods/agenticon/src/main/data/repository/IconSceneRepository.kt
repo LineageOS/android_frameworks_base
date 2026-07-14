@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.app.PendingIntent
+import android.graphics.Rect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +29,8 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
+import kotlin.collections.getValue
+import kotlin.collections.setValue
 
 @SysUISingleton
 class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer) {
@@ -41,6 +44,28 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
 
     var clickIntent by mutableStateOf<PendingIntent?>(null)
         private set
+
+    private val _iconBounds = mutableMapOf<Int, Rect>()
+
+    /**
+     * On-screen bounds of the agent state icon UI in screen pixels. The key is the display ID, and
+     * the value is the current on-screen Rect.
+     */
+    val iconBounds: Map<Int, Rect>
+        get() = _iconBounds.toMap()
+
+    /**
+     * Updates the on-screen bounds of the agent state icon UI in screen pixels for the given
+     * display. Use `null` for [bounds] if the agent state icon UI is completely disabled on the
+     * given display.
+     */
+    fun updateAgentIconBounds(displayId: Int, bounds: Rect?) {
+        if (bounds != null) {
+            _iconBounds[displayId] = bounds
+        } else {
+            _iconBounds.remove(displayId)
+        }
+    }
 
     fun setToTaskIcon(taskState: AgentTaskStateModel) {
         logger.d({ "Icon changed to task: $str1" }) { str1 = taskState.icon.contentDescription }

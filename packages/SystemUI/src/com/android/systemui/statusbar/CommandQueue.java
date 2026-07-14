@@ -71,6 +71,7 @@ import com.android.internal.annotations.KeepForWeakReference;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.statusbar.DisableStates;
 import com.android.internal.statusbar.IAddTileResultCallback;
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback;
 import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.IStatusBar;
 import com.android.internal.statusbar.IUndoMediaTransferCallback;
@@ -210,6 +211,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_BIOMETRIC_PAUSE_AUTHENTICATION = 95 << MSG_SHIFT;
     private static final int MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE = 96 << MSG_SHIFT;
     private static final int MSG_BIOMETRIC_ON_NEXT_TRANSLATION_OFFSET_UPDATED = 97 << MSG_SHIFT;
+    private static final int MSG_GET_AGENT_STATE_SCREEN_LOCATION = 98 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -1735,6 +1737,18 @@ public class CommandQueue extends IStatusBar.Stub implements
         }
     }
 
+    @Override
+    public void getAgentStateScreenLocation(
+            int displayId,
+            @NonNull IAgentStateScreenLocationCallback callback) {
+        synchronized (mLock) {
+            final SomeArgs args = SomeArgs.obtain();
+            args.argi1 = displayId;
+            args.arg1 = callback;
+            mHandler.obtainMessage(MSG_GET_AGENT_STATE_SCREEN_LOCATION, args).sendToTarget();
+        }
+    }
+
     private final class H extends Handler {
         private H(Looper l) {
             super(l);
@@ -2365,6 +2379,17 @@ public class CommandQueue extends IStatusBar.Stub implements
                     int agentUserId = args.argi1;
                     for (CommandQueuePodCallback cb : mPodCallbacks) {
                         cb.setAgentTask(request, callback, agentPackageName, agentUserId);
+                    }
+                    args.recycle();
+                    break;
+                }
+                case MSG_GET_AGENT_STATE_SCREEN_LOCATION: {
+                    args = (SomeArgs) msg.obj;
+                    int displayId = args.argi1;
+                    IAgentStateScreenLocationCallback callback =
+                            (IAgentStateScreenLocationCallback) args.arg1;
+                    for (CommandQueuePodCallback cb : mPodCallbacks) {
+                        cb.getAgentStateScreenLocation(displayId, callback);
                     }
                     args.recycle();
                     break;

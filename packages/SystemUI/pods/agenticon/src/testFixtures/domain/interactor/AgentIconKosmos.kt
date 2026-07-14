@@ -66,6 +66,7 @@ val Kosmos.agentIconApiInteractor by
     Kosmos.Fixture {
         AgentIconApiInteractor(
             agentIconInteractor = realAgentIconInteractor,
+            iconSceneRepository = iconSceneRepository,
             commandQueue = fakeCommandQueuePodInterface,
             logBuffer = agentIconLogger,
             backgroundScope = backgroundScope,

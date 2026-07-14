@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.graphics.Rect
 import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
@@ -95,6 +96,10 @@ constructor(
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
+
+    override fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?) {
+        iconSceneRepository.updateAgentIconBounds(displayId, bounds)
+    }
 
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {
         StatusBarAgentIcon.expectInNewMode()

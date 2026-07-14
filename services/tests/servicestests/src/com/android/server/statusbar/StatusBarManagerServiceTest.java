@@ -74,6 +74,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
@@ -93,6 +94,7 @@ import androidx.test.InstrumentationRegistry;
 import com.android.internal.R;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.statusbar.IAddTileResultCallback;
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback;
 import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.IStatusBar;
 import com.android.role.RoleManagerLocal;
@@ -122,6 +124,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
@@ -170,6 +173,8 @@ public class StatusBarManagerServiceTest {
     private UriGrantsManagerInternal mUriGrantsManagerInternal;
     @Mock
     private IAgentTaskCallback mMockAgentTaskCallback;
+    @Mock
+    private IAgentStateScreenLocationCallback mMockLocationCallback;
     @Mock
     private RoleManagerLocal mRoleManagerLocal;
 
@@ -1815,6 +1820,144 @@ public class StatusBarManagerServiceTest {
 
         verify(mMockStatusBar)
                 .setAgentTask(isNull(), eq(mMockAgentTaskCallback), eq(TEST_PACKAGE), eq(userId));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testGetAgentStateScreenLocation_eligible_invokesStatusBar() throws RemoteException {
+        int userId = 23;
+        int displayId = 0;
+        mockUidCheck();
+        enableAgentTaskFeature(TEST_PACKAGE, userId);
+
+        AndroidFuture<Rect> future = new AndroidFuture<Rect>();
+        mStatusBarManagerService.getAgentStateScreenLocation(
+                TEST_PACKAGE, userId, displayId, future);
+
+        verify(mMockStatusBar).getAgentStateScreenLocation(
+                eq(displayId), any(IAgentStateScreenLocationCallback.class));
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testGetAgentStateScreenLocation_flagDisabled_throwsException()
+            throws RemoteException {
+        int userId = 23;
+        int displayId = 0;
+        mockUidCheck();
+        enableAgentTaskFeature(TEST_PACKAGE, userId);
+
+        AndroidFuture<Rect> future = new AndroidFuture<Rect>();
+        mStatusBarManagerService.getAgentStateScreenLocation(
+                TEST_PACKAGE, userId, displayId, future);
+
+        ExecutionException e = assertThrows(ExecutionException.class,
+                () -> future.get(1, TimeUnit.SECONDS));
+        assertTrue(e.getCause() instanceof IllegalStateException);
+        verify(mMockStatusBar, never()).getAgentStateScreenLocation(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testGetAgentStateScreenLocation_featureDisabled_throwsException()
+            throws RemoteException {
+        int userId = 23;
+        int displayId = 0;
+        mockUidCheck();
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_isAgentTaskFeatureSupported,
+                false
+        );
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                /* value= */ 1,
+                /* userId= */ userId
+        );
+        mockPackageAsAssistant(TEST_PACKAGE, userId);
+
+        AndroidFuture<Rect> future = new AndroidFuture<Rect>();
+        mStatusBarManagerService.getAgentStateScreenLocation(
+                TEST_PACKAGE, userId, displayId, future);
+
+        ExecutionException e = assertThrows(ExecutionException.class,
+                () -> future.get(1, TimeUnit.SECONDS));
+        assertTrue(e.getCause() instanceof IllegalStateException);
+        verify(mMockStatusBar, never()).getAgentStateScreenLocation(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testGetAgentStateScreenLocation_settingDisabled_throwsException()
+            throws RemoteException {
+        int userId = 23;
+        int displayId = 0;
+        mockUidCheck();
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_isAgentTaskFeatureSupported,
+                true
+        );
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                /* value= */ 0,
+                /* userId= */ userId
+        );
+        mockPackageAsAssistant(TEST_PACKAGE, userId);
+
+        AndroidFuture<Rect> future = new AndroidFuture<Rect>();
+        mStatusBarManagerService.getAgentStateScreenLocation(
+                TEST_PACKAGE, userId, displayId, future);
+
+        ExecutionException e = assertThrows(ExecutionException.class,
+                () -> future.get(1, TimeUnit.SECONDS));
+        assertTrue(e.getCause() instanceof IllegalStateException);
+        verify(mMockStatusBar, never()).getAgentStateScreenLocation(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testGetAgentStateScreenLocation_packageNotSetAsAssistant_throwsException()
+            throws RemoteException {
+        int userId = 23;
+        int displayId = 0;
+        mockUidCheck();
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_isAgentTaskFeatureSupported,
+                true
+        );
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                /* value= */ 1,
+                /* userId= */ userId
+        );
+        // By default in setup, no package is assistant
+
+        AndroidFuture<Rect> future = new AndroidFuture<Rect>();
+        mStatusBarManagerService.getAgentStateScreenLocation(
+                TEST_PACKAGE, userId, displayId, future);
+
+        ExecutionException e = assertThrows(ExecutionException.class,
+                () -> future.get(1, TimeUnit.SECONDS));
+        assertTrue(e.getCause() instanceof IllegalStateException);
+        verify(mMockStatusBar, never()).getAgentStateScreenLocation(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testGetAgentStateScreenLocation_differentDisplayId_invokesStatusBar()
+            throws RemoteException {
+        int userId = 23;
+        mockUidCheck();
+        enableAgentTaskFeature(TEST_PACKAGE, userId);
+
+        AndroidFuture<Rect> future = new AndroidFuture<Rect>();
+        mStatusBarManagerService.getAgentStateScreenLocation(
+                TEST_PACKAGE, userId, SECONDARY_DISPLAY_ID, future);
+
+        verify(mMockStatusBar).getAgentStateScreenLocation(
+                eq(SECONDARY_DISPLAY_ID), any(IAgentStateScreenLocationCallback.class));
     }
 
     private void mockUidCheck() {

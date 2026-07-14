@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 
 /**
@@ -31,6 +32,13 @@ interface AgentIconViewModel {
 
     /** View model for the [AgentIconStl.Scenes.Whisper] scene. */
     val whisperSceneViewModel: WhisperSceneViewModel
+
+    /**
+     * Updates the on-screen bounds of the agent state icon UI in screen pixels for the given
+     * display. Use `null` for [bounds] if the agent state icon UI is completely disabled on the
+     * given display.
+     */
+    fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?)
 
     interface Factory {
         fun create(): AgentIconViewModel
