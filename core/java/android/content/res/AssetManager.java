@@ -158,7 +158,7 @@ public final class AssetManager implements AutoCloseable {
 
         @Override
         public void run() {
-            if (DEBUG_REFS && mNumRefs.get() != 0) {
+            if (DEBUG_REFS && mNumRefs != null && mNumRefs.get() != 0) {
                 Log.w(TAG, "AssetManager " + mAssetManagerString
                         + " finalized with non-zero refs: " + mNumRefs.get());
                 if (mRefStacks != null) {
@@ -181,7 +181,7 @@ public final class AssetManager implements AutoCloseable {
 
     private final Cleaner.Cleanable mCleanable;
 
-    private static final class AppCleanerHolder {
+    private static final class NoPreloadHolder {
         static final Cleaner INSTANCE = Cleaner.create();
     }
 
@@ -189,7 +189,7 @@ public final class AssetManager implements AutoCloseable {
         if (ActivityThread.currentActivityThread() == null) {
             return SystemCleaner.cleaner();
         }
-        return AppCleanerHolder.INSTANCE;
+        return NoPreloadHolder.INSTANCE;
     }
 
     private ResourcesLoader[] mLoaders;
@@ -304,7 +304,10 @@ public final class AssetManager implements AutoCloseable {
             mRefStacks = new LongSparseArray<>();
             incRefsLocked(hashCode());
         }
-        Destroyer destroyer = new Destroyer(mObject, mNumRefs, mRefStacks, toString());
+        Destroyer destroyer = new Destroyer(mObject,
+                DEBUG_REFS ? mNumRefs : null,
+                DEBUG_REFS ? mRefStacks : null,
+                DEBUG_REFS ? toString() : null);
         mCleanable = getCleaner().register(this, destroyer);
 
         // Always set the framework resources.
@@ -323,7 +326,10 @@ public final class AssetManager implements AutoCloseable {
             mRefStacks = new LongSparseArray<>();
             incRefsLocked(hashCode());
         }
-        Destroyer destroyer = new Destroyer(mObject, mNumRefs, mRefStacks, toString());
+        Destroyer destroyer = new Destroyer(mObject,
+                DEBUG_REFS ? mNumRefs : null,
+                DEBUG_REFS ? mRefStacks : null,
+                DEBUG_REFS ? toString() : null);
         mCleanable = getCleaner().register(this, destroyer);
     }
 
