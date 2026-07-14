@@ -32,7 +32,6 @@ sealed interface RecordDetailsTargetModel {
     val canUseMarkup: Boolean
     val canUseCamera: Boolean
     val shouldShowAppSelector: Boolean
-    val warningMessageRes: Int
 
     @RecordingTarget val apiTargetIdentifier: Int
 
@@ -51,8 +50,6 @@ sealed interface RecordDetailsTargetModel {
         override val canUseMarkup: Boolean = true
         override val canUseCamera: Boolean = true
         override val shouldShowAppSelector: Boolean = false
-        override val warningMessageRes: Int =
-            R.string.screenrecord_permission_dialog_warning_entire_screen
         override val apiTargetIdentifier: Int = RecordingTarget.ENTIRE_SCREEN
     }
 
@@ -68,8 +65,6 @@ sealed interface RecordDetailsTargetModel {
         override val canUseMarkup: Boolean = false
         override val canUseCamera: Boolean = false
         override val shouldShowAppSelector: Boolean = true
-        override val warningMessageRes: Int =
-            R.string.screenrecord_permission_dialog_warning_single_app
         override val apiTargetIdentifier: Int = RecordingTarget.SINGLE_APP
     }
 
@@ -82,8 +77,6 @@ sealed interface RecordDetailsTargetModel {
         override val canUseMarkup: Boolean = false
         override val canUseCamera: Boolean = false
         override val shouldShowAppSelector: Boolean = false
-        override val warningMessageRes: Int =
-            R.string.screenrecord_permission_dialog_warning_single_app
         override val apiTargetIdentifier: Int = RecordingTarget.SINGLE_APP
     }
 }

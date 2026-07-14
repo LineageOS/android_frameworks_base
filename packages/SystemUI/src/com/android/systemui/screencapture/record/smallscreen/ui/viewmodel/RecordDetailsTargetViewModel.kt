@@ -18,19 +18,31 @@ package com.android.systemui.screencapture.record.smallscreen.ui.viewmodel
 
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.RecordDetailsTargetInteractor
+import com.android.systemui.screencapture.record.smallscreen.domain.interactor.WarningMessageInteractor
 import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsTargetModel
 import com.android.systemui.screencapture.record.smallscreen.shared.model.currentTargetModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 class RecordDetailsTargetViewModel
 @AssistedInject
-constructor(private val interactor: RecordDetailsTargetInteractor) : HydratedActivatable() {
+constructor(
+    private val warningMessageInteractor: WarningMessageInteractor,
+    private val recordDetailsTargetInteractor: RecordDetailsTargetInteractor,
+) : HydratedActivatable() {
 
-    private val model by interactor.model.hydratedStateOf("RecordDetailsTargetViewModel#model")
+    private val model by
+        recordDetailsTargetInteractor.model.hydratedStateOf("RecordDetailsTargetViewModel#model")
     val items: List<RecordDetailsTargetModel> by derivedStateOf { model.items }
     val selectedIndex: Int by derivedStateOf { model.selectedIndex }
     val shouldShowAppSelector: Boolean by derivedStateOf {
@@ -40,19 +52,27 @@ constructor(private val interactor: RecordDetailsTargetInteractor) : HydratedAct
     val selectedAppLabel: CharSequence? by derivedStateOf {
         (model.currentTargetModel as? RecordDetailsTargetModel.SingleApp)?.appLabel
     }
-    val warningMessageRes: Int by derivedStateOf { model.currentTargetModel.warningMessageRes }
+    var warningMessage: String? by mutableStateOf(null)
+        private set
 
     val canChangeTarget by
-        interactor.canChangeTarget.hydratedStateOf("RecordDetailsTargetViewModel#canChangeTarget")
+        recordDetailsTargetInteractor.canChangeTarget.hydratedStateOf(
+            "RecordDetailsTargetViewModel#canChangeTarget"
+        )
 
-    override suspend fun onActivated() {}
+    override suspend fun onActivated(): Nothing = coroutineScope {
+        snapshotFlow { model.currentTargetModel }
+            .onEach { warningMessage = warningMessageInteractor.getMessage(it) }
+            .launchIn(this)
+        awaitCancellation()
+    }
 
     fun select(index: Int) {
-        interactor.selectItem(index)
+        recordDetailsTargetInteractor.selectItem(index)
     }
 
     fun selectTask(task: ScreenCaptureRecentTask) {
-        interactor.selectTask(task)
+        recordDetailsTargetInteractor.selectTask(task)
     }
 
     @AssistedFactory

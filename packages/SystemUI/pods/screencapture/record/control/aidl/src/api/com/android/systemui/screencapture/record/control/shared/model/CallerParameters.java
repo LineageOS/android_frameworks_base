@@ -28,12 +28,11 @@ import java.util.Objects;
  */
 public record CallerParameters(
         @NonNull ComponentName callingComponent,
-        @NonNull Integer callingUserId
+        int callingUserId
 ) implements Parcelable {
 
     public CallerParameters {
         Objects.requireNonNull(callingComponent, "callingComponent must not be null");
-        Objects.requireNonNull(callingUserId, "callingUserId must not be null");
     }
 
     private CallerParameters(Parcel parcel) {
