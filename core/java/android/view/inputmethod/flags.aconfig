@@ -43,6 +43,7 @@ flag {
   namespace: "input_method"
   description: "Allows the IME animation duration to be configured."
   bug: "517858022"
+  is_exported: true
 }
 
 flag {
