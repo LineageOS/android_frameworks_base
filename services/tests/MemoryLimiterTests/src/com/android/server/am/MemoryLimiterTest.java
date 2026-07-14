@@ -1098,6 +1098,38 @@ public class MemoryLimiterTest {
                 eq("MemoryLimiter:AnonSwap"));
     }
 
+    /**
+     * Regression test for b/531593493#comment9.
+     * Verifies that limits are still set correctly if the process state update
+     * occurs before the PID is set on the limiter (simulating a process restart
+     * where the state is resolved before the PID is registered).
+     */
+    @Test
+    public void testRaceStateUpdateBeforePid() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                TestApp helper = TestApp.createApp();
+                MemoryLimiter.Limiter limiter = controller.newLimiter(
+                        helper.getUid(), TestApp.HELPER,
+                        new ManifestMemoryBudgets(new android.content.pm.ApplicationInfo(), null));
+                helper.mLimiter = limiter;
+
+                // 1. State update happens first (when PID is not set in limiter yet)
+                limiter.onProcStateUpdated(PROCESS_STATE_FG);
+
+                // 2. PID is set later
+                limiter.setPid(helper.getPid());
+
+                // 3. Verify limits are set.
+                helper.expectLimits(MEM_FG, SWAP_FG);
+
+                helper.exit();
+            }
+        }
+    }
+
     static {
         System.loadLibrary("servicestestjni");
     }
