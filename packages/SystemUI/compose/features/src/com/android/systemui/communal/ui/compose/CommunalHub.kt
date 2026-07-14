@@ -534,10 +534,8 @@ fun CommunalHub(
                     viewModel.logFloatingEditMenuError(
                         "Invalid state: widgetConfigurator was null when creating CommunalFloatingBottomToolbar"
                     )
-                } else {
+                } else if (shouldShowEditModeLayout && isCommunalContentVisible) {
                     CommunalFloatingBottomToolbar(
-                        shouldShowEditModeLayout = shouldShowEditModeLayout,
-                        isCommunalContentVisible = isCommunalContentVisible,
                         viewModel = viewModel,
                         contentListState = contentListState,
                         widgetConfigurator = widgetConfigurator,
@@ -2086,21 +2084,22 @@ fun AccessibilityContainer(viewModel: BaseCommunalViewModel, content: @Composabl
 
 @Composable
 private fun BoxScope.CommunalFloatingBottomToolbar(
-    shouldShowEditModeLayout: Boolean,
-    isCommunalContentVisible: Boolean,
     viewModel: BaseCommunalViewModel,
     contentListState: ContentListState,
     widgetConfigurator: WidgetConfigurator,
     gridState: LazyGridState,
 ) {
     val selectedKey by viewModel.selectedKey.collectAsStateWithLifecycle()
-    val selectedIndex =
-        selectedKey?.let { key -> contentListState.list.indexOfFirst { it.key == key } }
-
-    val selectedModel =
-        selectedKey?.let { key ->
-            contentListState.list.firstOrNull { it.key == key }
-                as? CommunalContentModel.WidgetContent.Widget
+    val (selectedIndex, selectedModel) =
+        remember(selectedKey, contentListState.list) {
+            val index =
+                selectedKey
+                    ?.let { key -> contentListState.list.indexOfFirst { it.key == key } }
+                    ?.takeIf { it != -1 }
+            val model = index?.let {
+                contentListState.list.getOrNull(it) as? CommunalContentModel.WidgetContent.Widget
+            }
+            index to model
         }
 
     val scope = rememberCoroutineScope()
@@ -2108,11 +2107,7 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
     val reorderingWidgets by viewModel.reorderingWidgets.collectAsStateWithLifecycle()
 
     AnimatedVisibility(
-        visible =
-            shouldShowEditModeLayout &&
-                isCommunalContentVisible &&
-                selectedKey != null &&
-                !reorderingWidgets,
+        visible = selectedKey != null && !reorderingWidgets,
         enter =
             fadeIn(animationSpec = tween(durationMillis = 250, easing = LinearEasing)) +
                 slideInVertically(
