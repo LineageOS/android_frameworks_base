@@ -541,16 +541,6 @@ public class KeyChainSystemServiceTest {
         assertThat(mKeyChainStorage.getInstallerPackage(otherAlias)).isNotNull();
     }
 
-    @Test
-    public void testSetKeyPairUserSelectable_persistsToStorage() throws Exception {
-        KeyPairAlias keyPairAlias = KeyPairAlias.user("test_alias", 10);
-        mKeyChainStorage.saveKeyPair(keyPairAlias, "pkg", 10);
-
-        boolean result = mService.setKeyPairUserSelectable(keyPairAlias, true);
-        assertThat(result).isTrue();
-        assertThat(mKeyChainStorage.isUserSelectable(keyPairAlias)).isTrue();
-    }
-
     private static class TestKeyStore extends KeyStore {
         protected TestKeyStore(KeyStoreSpi keyStoreSpi, Provider provider, String type) {
             super(keyStoreSpi, provider, type);

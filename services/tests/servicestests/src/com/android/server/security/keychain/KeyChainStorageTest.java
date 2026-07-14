@@ -19,6 +19,7 @@ package com.android.server.security.keychain;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
+import android.util.LongArray;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -110,8 +111,8 @@ public class KeyChainStorageTest {
         assertThat(mStorage.hasGrant(keyPairAlias, uid2)).isTrue();
 
         // Remove grants for key
-        List<Long> result = mStorage.removeGrantsForKey(keyPairAlias);
-        assertThat(result).hasSize(2);
+        LongArray result = mStorage.removeGrantsForKey(keyPairAlias);
+        assertThat(result.size()).isEqualTo(2);
 
         // Both grants should be gone
         assertThat(mStorage.hasGrant(keyPairAlias, uid1)).isFalse();
@@ -128,8 +129,8 @@ public class KeyChainStorageTest {
         assertThat(mStorage.hasGrant(deviceAlias, uid)).isTrue();
 
         // Remove grants for key
-        List<Long> result = mStorage.removeGrantsForKey(deviceAlias);
-        assertThat(result).hasSize(1);
+        LongArray result = mStorage.removeGrantsForKey(deviceAlias);
+        assertThat(result.size()).isEqualTo(1);
 
         // Grant should be gone
         assertThat(mStorage.hasGrant(deviceAlias, uid)).isFalse();
@@ -148,8 +149,8 @@ public class KeyChainStorageTest {
         mStorage.setGrant(alias2, uid, true);
 
         // Clean grants for user 10
-        List<Long> result = mStorage.cleanGrantsForUser(userId1);
-        assertThat(result).hasSize(1);
+        LongArray result = mStorage.cleanGrantsForUser(userId1);
+        assertThat(result.size()).isEqualTo(1);
 
         // User 10 grants should be gone, User 20 grants should remain
         assertThat(mStorage.hasGrant(alias1, uid)).isFalse();
@@ -169,8 +170,8 @@ public class KeyChainStorageTest {
         mStorage.setGrant(deviceAlias, uid2, true);
 
         // Clean grants for user 10
-        List<Long> result = mStorage.cleanGrantsForUser(10);
-        assertThat(result).hasSize(1);
+        LongArray result = mStorage.cleanGrantsForUser(10);
+        assertThat(result.size()).isEqualTo(1);
 
         // User grant should be gone, Device grant should remain (because it is stored as USER_ALL)
         assertThat(mStorage.hasGrant(userAlias, uid1)).isFalse();

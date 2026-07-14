@@ -78,6 +78,11 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     }
 
     @Override
+    public int[] getGranteeUids(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.getGranteeUids(keyPairAlias);
+    }
+
+    @Override
     public boolean removeKeyPair(@NonNull KeyPairAlias keyPairAlias) {
         return mService.removeKeyPair(keyPairAlias);
     }
@@ -91,5 +96,15 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     public boolean setKeyPairUserSelectable(
             @NonNull KeyPairAlias keyPairAlias, boolean isUserSelectable) {
         return mService.setKeyPairUserSelectable(keyPairAlias, isUserSelectable);
+    }
+
+    @Override
+    public String getWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.getWifiKeyGrant(keyPairAlias);
+    }
+
+    @Override
+    public boolean hasWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.hasWifiKeyGrant(keyPairAlias);
     }
 }
