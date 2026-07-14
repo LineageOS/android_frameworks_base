@@ -3359,7 +3359,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE)
     public void testSuspendBlockerHeldDuringBoot() {
         final String suspendBlockerName = "PowerManagerService.Booting";
 
@@ -6301,96 +6300,6 @@ public class PowerManagerServiceTest {
         verify(mWindowManagerInternalMock, never()).lockNow();
     }
 
-    @EnableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE)
-    @Test
-    public void testBootSuspendBlocker_HeldUntilUserBootCompletedBroadcast() {
-        ArgumentCaptor<BroadcastReceiver> bootCompletedCaptor =
-                ArgumentCaptor.forClass(BroadcastReceiver.class);
-        IntentFilter filter = new IntentFilter(Intent.ACTION_BOOT_COMPLETED);
-        filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
-
-        createService();
-        // BootingSuspendBlocker is acquired in the constructor
-        verify(mNativeWrapperMock).nativeAcquireSuspendBlocker("PowerManagerService.Booting");
-        clearInvocations(mNativeWrapperMock);
-
-        // This calls onBootPhase(READY) and onBootPhase(BOOT_COMPLETED)
-        startSystem();
-
-        // Verify the new receiver was registered during systemReady() with the new flag
-        verify(mContextSpy)
-                .registerReceiver(
-                        bootCompletedCaptor.capture(),
-                        argThat(new IntentFilterMatcher(filter)),
-                        isNull(),
-                        isA(Handler.class),
-                        eq(Context.RECEIVER_NOT_EXPORTED));
-
-        // In the OLD code, the blocker would be released by startSystem() (which calls
-        // onBootPhase(BOOT_COMPLETED)).
-        // Verify NEW behavior: the blocker is NOT released, because mUserBootCompleted is still
-        // false.
-        verify(mNativeWrapperMock, never())
-                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
-
-        // Now, simulate the ACTION_BOOT_COMPLETED broadcast being received by our new receiver
-        BroadcastReceiver bootCompletedReceiver = bootCompletedCaptor.getValue();
-        bootCompletedReceiver.onReceive(mContextSpy, new Intent(Intent.ACTION_BOOT_COMPLETED));
-        advanceTime(1); // Allow handler msg (updateSuspendBlockerLocked) to be processed
-
-        // Verify the blocker is NOW released.
-        verify(mNativeWrapperMock, times(1))
-                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
-    }
-
-    @EnableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE)
-    @Test
-    public void testQuiescentBoot_HoldsSuspendBlockerUntilUserBootCompletedBroadcast() {
-        when(mSystemPropertiesMock.get(eq(SYSTEM_PROPERTY_QUIESCENT), anyString()))
-                .thenReturn("1");
-
-        ArgumentCaptor<BroadcastReceiver> bootCompletedCaptor =
-                ArgumentCaptor.forClass(BroadcastReceiver.class);
-        IntentFilter filter = new IntentFilter(Intent.ACTION_BOOT_COMPLETED);
-        filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
-
-        createService();
-        // BootingSuspendBlocker is acquired in constructor
-        verify(mNativeWrapperMock).nativeAcquireSuspendBlocker("PowerManagerService.Booting");
-        clearInvocations(mNativeWrapperMock);
-
-        startSystem();
-
-        // Verify we are in quiescent (asleep) mode
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
-
-        // Verify the new receiver was registered with the new flag
-        verify(mContextSpy)
-                .registerReceiver(
-                        bootCompletedCaptor.capture(),
-                        argThat(new IntentFilterMatcher(filter)),
-                        isNull(),
-                        isA(Handler.class),
-                        eq(Context.RECEIVER_NOT_EXPORTED));
-
-        // Verify blocker is still held, even though boot completed and device wakefulness is ASLEEP
-        // This is the key fix: it prevents the CPU from suspending before the broadcast.
-        verify(mNativeWrapperMock, never())
-                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
-
-        // Simulate the ACTION_BOOT_COMPLETED broadcast
-        BroadcastReceiver bootCompletedReceiver = bootCompletedCaptor.getValue();
-        bootCompletedReceiver.onReceive(mContextSpy, new Intent(Intent.ACTION_BOOT_COMPLETED));
-        advanceTime(1); // Allow handler msg to be processed
-
-        // Verify blocker is NOW released
-        verify(mNativeWrapperMock, times(1))
-                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
-
-        // Device should remain asleep since it was a quiescent boot
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
-    }
-
     // Default adjacent groups that are awake, should prevent the device from locking.
     @DisableFlags(
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT)
@@ -6801,6 +6710,112 @@ public class PowerManagerServiceTest {
                 Display.INVALID_DISPLAY, PowerManager.SCREEN_BRIGHT_WAKE_LOCK)).isTrue();
         assertThat(mService.getLocalServiceInstance().hasWakeLock(
                 Display.DEFAULT_DISPLAY_GROUP, PowerManager.SCREEN_BRIGHT_WAKE_LOCK)).isTrue();
+    }
 
+    @Test
+    @EnableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE_ENABLED)
+    public void testQuiescentBoot_RegistersLockedBootCompletedReceiver() {
+        when(mSystemPropertiesMock.get(eq(SYSTEM_PROPERTY_QUIESCENT), anyString())).thenReturn("1");
+        createService();
+        startSystem();
+
+        ArgumentCaptor<BroadcastReceiver> captor = ArgumentCaptor.forClass(BroadcastReceiver.class);
+        IntentFilter expectedFilter = new IntentFilter(Intent.ACTION_LOCKED_BOOT_COMPLETED);
+        expectedFilter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+
+        verify(mContextSpy)
+                .registerReceiver(
+                        captor.capture(),
+                        argThat(new IntentFilterMatcher(expectedFilter)),
+                        isNull(),
+                        isA(Handler.class),
+                        eq(Context.RECEIVER_NOT_EXPORTED));
+        assertNotNull(captor.getValue());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE_ENABLED)
+    public void testQuiescentBoot_HoldsBootingSuspendBlocker_WhenOnlyBootCompleted() {
+        when(mSystemPropertiesMock.get(eq(SYSTEM_PROPERTY_QUIESCENT), anyString())).thenReturn("1");
+        final String suspendBlockerName = "PowerManagerService.Booting";
+        final boolean[] isBootingBlockerAcquired = new boolean[1];
+
+        doAnswer(
+                        inv -> {
+                            if (suspendBlockerName.equals(inv.getArguments()[0])) {
+                                isBootingBlockerAcquired[0] = true;
+                            }
+                            return null;
+                        })
+                .when(mNativeWrapperMock)
+                .nativeAcquireSuspendBlocker(any());
+
+        doAnswer(
+                        inv -> {
+                            if (suspendBlockerName.equals(inv.getArguments()[0])) {
+                                isBootingBlockerAcquired[0] = false;
+                            }
+                            return null;
+                        })
+                .when(mNativeWrapperMock)
+                .nativeReleaseSuspendBlocker(any());
+
+        createService();
+
+        // mBootCompleted will be true after calling startSystem
+        startSystem();
+        assertTrue("BootingSuspendBlocker should be held", isBootingBlockerAcquired[0]);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE_ENABLED)
+    public void testQuiescentBoot_ReleasesBootingSuspendBlocker_WhenBothCompleted() {
+        when(mSystemPropertiesMock.get(eq(SYSTEM_PROPERTY_QUIESCENT), anyString())).thenReturn("1");
+        final String suspendBlockerName = "PowerManagerService.Booting";
+        final boolean[] isBootingBlockerAcquired = new boolean[1];
+
+        doAnswer(
+                        inv -> {
+                            if (suspendBlockerName.equals(inv.getArguments()[0])) {
+                                isBootingBlockerAcquired[0] = true;
+                            }
+                            return null;
+                        })
+                .when(mNativeWrapperMock)
+                .nativeAcquireSuspendBlocker(any());
+
+        doAnswer(
+                        inv -> {
+                            if (suspendBlockerName.equals(inv.getArguments()[0])) {
+                                isBootingBlockerAcquired[0] = false;
+                            }
+                            return null;
+                        })
+                .when(mNativeWrapperMock)
+                .nativeReleaseSuspendBlocker(any());
+
+        createService();
+
+        // mBootCompleted will be true after calling startSystem
+        startSystem();
+
+        ArgumentCaptor<BroadcastReceiver> captor = ArgumentCaptor.forClass(BroadcastReceiver.class);
+        IntentFilter expectedFilter = new IntentFilter(Intent.ACTION_LOCKED_BOOT_COMPLETED);
+        expectedFilter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+
+        verify(mContextSpy)
+                .registerReceiver(
+                        captor.capture(),
+                        argThat(new IntentFilterMatcher(expectedFilter)),
+                        isNull(),
+                        isA(Handler.class),
+                        eq(Context.RECEIVER_NOT_EXPORTED));
+
+        Intent intent = new Intent(Intent.ACTION_LOCKED_BOOT_COMPLETED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_SYSTEM);
+        captor.getValue().onReceive(mContextSpy, intent);
+        assertFalse(
+                "BootingSuspendBlocker should be released after both conditions are met",
+                isBootingBlockerAcquired[0]);
     }
 }
