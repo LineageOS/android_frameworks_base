@@ -90,9 +90,9 @@ import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.animateContentSizeNoClip
 import com.android.compose.modifiers.height
 import com.android.compose.modifiers.noOpScrollable
+import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
-import com.android.compose.modifiers.onUnplaced
 import com.android.compose.ui.graphics.ContainerState
 import com.android.compose.ui.graphics.container
 import com.android.compose.ui.graphics.drawInContainer
@@ -570,7 +570,30 @@ private fun ContentScope.SingleShade(
                                                         .resetShadeMediaBounds()
                                                 }
                                         }
+
                                 if (Flags.umoHeadsUp()) {
+                                    // Separate width animation from vertical swipe progress.
+                                    val carouselExpansionTarget by
+                                        remember(layoutState.transitionState) {
+                                            derivedStateOf {
+                                                val state = layoutState.transitionState
+                                                val isUserSwiping =
+                                                    (state as? TransitionState.Transition)
+                                                        ?.isUserInputOngoing == true
+
+                                                when {
+                                                    isUserSwiping -> 0f
+                                                    state.currentScene == Scenes.Shade -> 1f
+                                                    else -> 0f
+                                                }
+                                            }
+                                        }
+
+                                    val carouselExpansionAmount by
+                                        animateFloatAsState(
+                                            targetValue = carouselExpansionTarget,
+                                            label = "MediaCarouselWidthAnimation",
+                                        )
                                     contentScope.Media(
                                         viewModelFactory = viewModel.mediaViewModelFactory,
                                         presentationStyle =
@@ -584,6 +607,7 @@ private fun ContentScope.SingleShade(
                                         modifier = mediaModifier,
                                         location = Media.Location.SHADE,
                                         expansion = expansion,
+                                        carouselExpansion = { carouselExpansionAmount },
                                         canShowMediaSettings = { false },
                                     )
                                 } else { // Flags.umoHeadsUp() is false
