@@ -1,0 +1,186 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.usb
+
+import android.app.Instrumentation
+import android.content.Context
+import android.content.Intent
+import android.hardware.usb.UsbAuthorizationStatus
+import android.hardware.usb.UsbDevice
+import android.testing.AndroidTestingRunner
+import android.testing.TestableLooper
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.res.R
+import com.android.systemui.statusbar.phone.DialogDelegate
+import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.statusbar.phone.SystemUIDialogFactory
+import com.android.systemui.statusbar.phone.SystemUIDialogManager
+import com.android.systemui.util.mockito.any
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
+import kotlin.test.assertTrue
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestRule
+import org.junit.runner.RunWith
+import org.mockito.Mock
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when` as whenever
+import org.mockito.MockitoAnnotations
+
+@RunWith(AndroidTestingRunner::class)
+@TestableLooper.RunWithLooper
+@SmallTest
+class UsbAuthorizationActivityTest : SysuiTestCase() {
+
+    @get:Rule val composeTestRule = createEmptyComposeRule()
+
+    private var realInstrumentation: Instrumentation? = null
+
+    @get:Rule
+    val captureInstrumentationRule = TestRule { base, _ ->
+        realInstrumentation = InstrumentationRegistry.getInstrumentation()
+        base
+    }
+
+    @Mock private lateinit var mockHelperFactory: UsbAuthorizationHelper.Factory
+    @Mock private lateinit var mockHelper: UsbAuthorizationHelper
+    @Mock private lateinit var mockDialogFactory: SystemUIDialogFactory
+
+    @Mock private lateinit var mockDialogManager: SystemUIDialogManager
+    @Mock private lateinit var mockDismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory
+    @Mock
+    private lateinit var mockDialogTransitionAnimator:
+        com.android.systemui.animation.DialogTransitionAnimator
+    @Mock private lateinit var mockBlurInteractor: WindowRootViewBlurInteractor
+
+    @Mock private lateinit var usbDevice1: UsbDevice
+    @Mock private lateinit var usbDevice2: UsbDevice
+
+    private lateinit var scenario: ActivityScenario<UsbAuthorizationActivityTestable>
+
+    class UsbAuthorizationActivityTestable :
+        UsbAuthorizationActivity(companionHelperFactory, companionDialogFactory)
+
+    companion object {
+        lateinit var companionHelperFactory: UsbAuthorizationHelper.Factory
+        lateinit var companionDialogFactory: SystemUIDialogFactory
+    }
+
+    @Before
+    fun setUp() {
+        MockitoAnnotations.openMocks(this)
+        realInstrumentation?.let {
+            InstrumentationRegistry.registerInstance(it, InstrumentationRegistry.getArguments())
+        }
+        companionHelperFactory = mockHelperFactory
+        companionDialogFactory = mockDialogFactory
+
+        whenever(mockHelperFactory.create(any(), any())).thenReturn(mockHelper)
+
+        whenever(usbDevice1.deviceName).thenReturn("/dev/bus/usb/001/001")
+        whenever(usbDevice1.productName).thenReturn("Mouse")
+        whenever(usbDevice2.deviceName).thenReturn("/dev/bus/usb/001/002")
+        whenever(usbDevice2.productName).thenReturn("Keyboard")
+
+        whenever(mockHelper.devices).thenReturn(listOf(usbDevice1))
+        whenever(mockHelper.getProductNameString(usbDevice1)).thenReturn("Mock Mouse")
+        whenever(mockHelper.getProductNameString(usbDevice2)).thenReturn("Mock Keyboard")
+        whenever(mockHelper.isUntrusted).thenReturn(false)
+        whenever(mockHelper.title).thenReturn("Test Title")
+        whenever(mockHelper.message).thenReturn("Test Message")
+
+        whenever(mockDialogFactory.create(any(), any(), any(), any(), any(), any())).thenAnswer {
+            invocation ->
+            val context = invocation.getArgument<Context>(0)
+            val theme = invocation.getArgument<Int>(1)
+            val dismissOnDeviceLock = invocation.getArgument<Boolean>(2)
+            val refreshBackgroundOnThemeChange = invocation.getArgument<Boolean>(3)
+            val delegate = invocation.getArgument<DialogDelegate<SystemUIDialog>>(4)
+            val isTransient = invocation.getArgument<Boolean>(5)
+
+            SystemUIDialog(
+                context,
+                theme,
+                dismissOnDeviceLock,
+                refreshBackgroundOnThemeChange,
+                mockDialogManager,
+                mockDismissReceiverFactory,
+                mockDialogTransitionAnimator,
+                mockBlurInteractor,
+                delegate,
+                true,
+                isTransient,
+                true,
+            )
+        }
+    }
+
+    @After
+    fun tearDown() {
+        if (::scenario.isInitialized) {
+            scenario.close()
+        }
+    }
+
+    private fun startActivity(
+        intent: Intent = Intent(context, UsbAuthorizationActivityTestable::class.java)
+    ) {
+        scenario = ActivityScenario.launch(intent)
+    }
+
+    @Test
+    fun testDialogRendersCorrectly() {
+        startActivity()
+
+        composeTestRule.onNodeWithText("Test Title").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Test Message").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Mock Mouse").assertIsDisplayed()
+    }
+
+    @Test
+    fun testClickAllow_triggersAuthorizedAndFinishes() {
+        startActivity()
+
+        val allowText = context.getString(R.string.usb_authorization_allow)
+        composeTestRule.onNodeWithText(allowText).performClick()
+
+        verify(mockHelper).sendResponse(UsbAuthorizationStatus.AUTHORIZED)
+
+        scenario.onActivity { activity -> assertTrue(activity.isFinishing) }
+    }
+
+    @Test
+    fun testClickDeny_triggersDeniedAndFinishes() {
+        startActivity()
+
+        val denyText = context.getString(R.string.usb_authorization_deny)
+        composeTestRule.onNodeWithText(denyText).performClick()
+
+        verify(mockHelper).sendResponse(UsbAuthorizationStatus.DENIED)
+
+        scenario.onActivity { activity -> assertTrue(activity.isFinishing) }
+    }
+}
