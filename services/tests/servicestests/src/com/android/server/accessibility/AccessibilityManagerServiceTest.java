@@ -4407,7 +4407,7 @@ public class AccessibilityManagerServiceTest {
 
         uiAutomationManager2.registerUiTestAutomationServiceLocked(
                 mockOwner, mockClient, mTestableContext, info, 1,
-                new Handler(Looper.getMainLooper()),
+                mHandler,
                 mMockSecurityPolicy, mMockSystemSupport, mA11yms.getTraceManager(),
                 mMockWindowManagerService, mMockSystemActionPerformer, mMockA11yWindowManager, 0);
 
@@ -4423,7 +4423,7 @@ public class AccessibilityManagerServiceTest {
         event.setPackageName(TEST_PACKAGE_NAME);
 
         mA11yms.sendAccessibilityEvent(event, TEST_USER_ID_2);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        mTestableLooper.processAllMessages();
 
         verify(mMockA11yWindowManager).updateActiveAndAccessibilityFocusedWindowLocked(
                 eq(TEST_USER_ID_2), anyInt(), anyLong(), eq(AccessibilityEvent.TYPE_VIEW_CLICKED),
