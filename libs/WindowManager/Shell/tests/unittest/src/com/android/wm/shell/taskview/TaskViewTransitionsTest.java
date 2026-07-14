@@ -143,9 +143,34 @@ public class TaskViewTransitionsTest extends ShellTestCase {
 
     @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
     @Test
-    public void testMoveTaskViewToFullscreen_applyWctToExitBubble() {
+    public void testMoveTaskViewToFullscreen_chatBubble() {
         final Binder captionInsetsOwner = new Binder();
         when(mTaskViewTaskController.getCaptionInsetsOwner()).thenReturn(captionInsetsOwner);
+        when(mBubbleHelper.isAppBubbleTask(mTaskInfo)).thenReturn(false);
+
+        mTaskViewTransitions.moveTaskViewToFullscreen(mTaskViewTaskController);
+
+        final TaskViewTransitions.PendingTransition pending =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_CHANGE);
+        assertThat(pending).isNotNull();
+        final WindowContainerTransaction wct = pending.mWct;
+        assertThat(wct).isNotNull();
+        verifyExitBubbleTransaction(wct, mToken.asBinder(), captionInsetsOwner, true);
+
+        WindowContainerTransaction.Change chg = wct.getChanges().get(mToken.asBinder());
+        assertThat(chg).isNotNull();
+        assertThat(chg.getForceExcludedFromRecents()).isFalse();
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
+    @Test
+    public void testMoveTaskViewToFullscreen_appBubble() {
+        final Binder captionInsetsOwner = new Binder();
+        when(mTaskViewTaskController.getCaptionInsetsOwner()).thenReturn(captionInsetsOwner);
+        when(mBubbleHelper.isAppBubbleTask(mTaskInfo)).thenReturn(true);
+        final WindowContainerToken rootToken = new MockToken().token();
+        when(mBubbleHelper.getAppBubbleRootTaskToken()).thenReturn(rootToken);
+
         mTaskViewTransitions.moveTaskViewToFullscreen(mTaskViewTaskController);
 
         final TaskViewTransitions.PendingTransition pending = mTaskViewTransitions.findPending(

@@ -237,7 +237,8 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
             // setting the bounds for the task.
             final WindowContainerTransaction wct = getExitBubbleTransaction(
                     mBubbleController.getBubbleHelper(), taskInfo.token,
-                    bubble.getTaskView().getCaptionInsetsOwner(), false /* resetBounds */,
+                    bubble.getTaskView().getCaptionInsetsOwner(), bubble.isApp(),
+                    false /* resetBounds */,
                     false /* reparentToTda */);
 
             // Notify the task removal, but block all TaskViewTransitions during removal so we can
