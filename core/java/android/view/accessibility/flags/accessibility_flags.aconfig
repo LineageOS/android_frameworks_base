@@ -116,6 +116,17 @@ flag {
 }
 
 flag {
+    name: "accessibility_child_sort_strategy_api"
+    namespace: "accessibility"
+    is_exported: true
+    description: "Enables public APIs for custom ViewGroup accessibility child sorting strategies."
+    bug: "523285502"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "batch_accessibility_events"
     namespace: "accessibility"
     description: "Batches high-frequency accessibility events in the app process before sending to system_server."
