@@ -880,15 +880,6 @@ public final class BatteryUsageStats implements Parcelable, Closeable {
     }
 
     @Override
-    protected void finalize() throws Throwable {
-        if (mBatteryConsumersCursorWindow != null) {
-            // Do not decrement sOpenCusorWindowCount. All instances should be closed explicitly
-            mBatteryConsumersCursorWindow.close();
-        }
-        super.finalize();
-    }
-
-    @Override
     public String toString() {
         StringWriter sw = new StringWriter();
         PrintWriter pw = new PrintWriter(sw);
