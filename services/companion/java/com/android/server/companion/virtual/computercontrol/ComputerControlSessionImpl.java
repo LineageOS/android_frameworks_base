@@ -122,6 +122,7 @@ import com.android.server.FgThread;
 import com.android.server.LocalServices;
 import com.android.server.UiThread;
 import com.android.server.appinteraction.AppInteractionService;
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.companion.virtual.computercontrol.ComputerControlPowerSynchronizer.InteractionHandle;
 import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
@@ -213,6 +214,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @VisibleForTesting
     static final int PRODUCT_ID_TOUCHSCREEN = 0xCC03;
 
+    @VisibleForTesting
+    static final int[] PRIVACY_RESTRICTED_APP_OPS = {
+            AppOpsManager.OP_RECORD_AUDIO,
+            AppOpsManager.OP_PLAY_AUDIO,
+            AppOpsManager.OP_RECEIVE_SANDBOX_TRIGGER_AUDIO,
+            AppOpsManager.OP_PHONE_CALL_MICROPHONE,
+            AppOpsManager.OP_RECEIVE_AMBIENT_TRIGGER_AUDIO,
+            AppOpsManager.OP_RECEIVE_EXPLICIT_USER_INTERACTION_AUDIO
+    };
+
     private final String mTraceTrack = "ComputerControlSessionImpl#"
             + System.identityHashCode(this);
 
@@ -232,8 +243,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final String mReferenceDisplayAddress;
     private final VirtualTouchscreen mVirtualTouchscreen;
     private final VirtualDpad mVirtualDpad;
+    @Nullable
     private final ComputerControlAudioCapture mAudioCapture;
+    @Nullable
     private final ComputerControlAudioInjector mAudioInjector;
+
+    private boolean mPrivacyStateRestricted = false;
 
     @Nullable
     private final ComputerControlAccessibilityProxy mA11yProxy;
@@ -277,6 +292,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final UserManagerInternal mUserManagerInternal;
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final InputManagerInternal mInputManagerInternal;
+    private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
     private final DisplayManagerGlobal mDisplayManagerGlobal;
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
@@ -348,7 +364,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         hasInteractiveMirrors =
                                 getFirstMirrorThatIsInteractiveLocked() != null;
                     }
-                    updateAudioState(hasInteractiveMirrors);
+                    updatePrivacyState(hasInteractiveMirrors);
                     synchronized (mScreenshotAllowedTaskIds) {
                         updateSurfaceLocked();
                     }
@@ -518,7 +534,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                     WindowManager.DISPLAY_IME_POLICY_HIDE);
                         }
                     }
-                    updateAudioState(hasInteractiveMirrors);
+                    updatePrivacyState(hasInteractiveMirrors);
                     mStatsController.onMirrorViewInteractive(isInteractive);
                 }
 
@@ -608,6 +624,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mActivityTaskManagerInternal = LocalServices.getService(
                 ActivityTaskManagerInternal.class);
         mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
+        mVirtualDeviceManagerInternal = LocalServices.getService(
+                VirtualDeviceManagerInternal.class);
         mDisplayManagerGlobal = displayManagerGlobal;
         mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
         mStatsController = new ComputerControlStatsController(
@@ -634,9 +652,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         .setDevicePolicy(POLICY_TYPE_BLOCKED_ACTIVITY, DEVICE_POLICY_CUSTOM)
                         .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
                                 DEVICE_POLICY_CUSTOM)
-                        .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM)
                         .setScreenOffTimeout(SCREEN_OFF_TIMEOUT)
                         .setClientAttributionSource(request.attributionSource());
+        if (!Flags.vdmAppOps()) {
+            virtualDeviceParamsBuilder.setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM);
+        }
         final VirtualDeviceParams virtualDeviceParams = virtualDeviceParamsBuilder.build();
 
         final VirtualDisplayConfig virtualDisplayConfig = createSessionDisplayConfig(
@@ -719,13 +739,19 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                             .build();
             mVirtualTouchscreen = mVirtualDevice.createVirtualTouchscreen(virtualTouchscreenConfig);
 
-            // Take control of the audio streams
-            VirtualAudioDevice virtualAudioDevice = mVirtualDevice.createVirtualAudioDevice(
-                    mVirtualDisplay, null, null);
-            mAudioInjector = new ComputerControlAudioInjector(virtualAudioDevice);
-            mAudioInjector.startAudioInjection();
-            mAudioCapture = new ComputerControlAudioCapture(virtualAudioDevice);
-            mAudioCapture.startAudioCapture();
+            if (Flags.vdmAppOps()) {
+                mAudioInjector = null;
+                mAudioCapture = null;
+                updatePrivacyState(/* hasInteractiveMirrors= */ false);
+            } else {
+                // Take control of the audio streams
+                VirtualAudioDevice virtualAudioDevice = mVirtualDevice.createVirtualAudioDevice(
+                        mVirtualDisplay, null, null);
+                mAudioInjector = new ComputerControlAudioInjector(virtualAudioDevice);
+                mAudioInjector.startAudioInjection();
+                mAudioCapture = new ComputerControlAudioCapture(virtualAudioDevice);
+                mAudioCapture.startAudioCapture();
+            }
 
             request.appToken().linkToDeath(this, 0);
             mSessionTimeoutTimer = new PausableTimer(mScheduler, globalSessionTimeoutDurationMs,
@@ -1372,17 +1398,38 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return mLifecycle.getCurrentState() instanceof LifecycleState.Active;
     }
 
-    private void updateAudioState(boolean hasInteractiveMirrors) {
+    private void updatePrivacyState(boolean hasInteractiveMirrors) {
         boolean shouldAllowPhysicalDeviceAudioPlayback =
                 mLifecycle.getCurrentState() instanceof LifecycleState.Blocked
                         && hasInteractiveMirrors;
 
-        if (shouldAllowPhysicalDeviceAudioPlayback) {
-            mAudioCapture.stopAudioCapture();
-            mAudioInjector.stopAudioInjection();
+        if (Flags.vdmAppOps()) {
+            boolean shouldBeRestricted = !shouldAllowPhysicalDeviceAudioPlayback;
+            if (mPrivacyStateRestricted != shouldBeRestricted) {
+                Slog.d(TAG, "updatePrivacyState: changing restriction from "
+                        + mPrivacyStateRestricted + " to " + shouldBeRestricted);
+                mPrivacyStateRestricted = shouldBeRestricted;
+                mVirtualDeviceManagerInternal.setAppOpsRestricted(
+                        mVirtualDeviceId,
+                        PRIVACY_RESTRICTED_APP_OPS,
+                        shouldBeRestricted);
+            }
         } else {
-            mAudioCapture.startAudioCapture();
-            mAudioInjector.startAudioInjection();
+            if (shouldAllowPhysicalDeviceAudioPlayback) {
+                if (mAudioCapture != null) {
+                    mAudioCapture.stopAudioCapture();
+                }
+                if (mAudioInjector != null) {
+                    mAudioInjector.stopAudioInjection();
+                }
+            } else {
+                if (mAudioCapture != null) {
+                    mAudioCapture.startAudioCapture();
+                }
+                if (mAudioInjector != null) {
+                    mAudioInjector.startAudioInjection();
+                }
+            }
         }
     }
 
@@ -1932,8 +1979,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         cancelOngoingInputInteraction();
         mSessionTimeoutTimer.close();
         mPowerSync.close();
-        mAudioInjector.close();
-        mAudioCapture.close();
+        if (mAudioInjector != null) {
+            mAudioInjector.close();
+        }
+        if (mAudioCapture != null) {
+            mAudioCapture.close();
+        }
         if (mA11yProxy != null) {
             try {
                 mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);

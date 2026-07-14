@@ -151,6 +151,7 @@ import com.android.internal.os.IResultReceiver;
 import com.android.internal.util.FunctionalUtils;
 import com.android.server.LocalServices;
 import com.android.server.appinteraction.AppInteractionService;
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
@@ -178,6 +179,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
@@ -339,6 +341,8 @@ public class ComputerControlSessionImplTest {
     private ComputerControlAllowlistController mAllowlistController;
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
+    @Mock
+    private VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
     private ComputerControlPendingIntentFactory mPendingIntentFactory;
     @Mock
     private AppInteractionService mAppInteractionService;
@@ -432,6 +436,7 @@ public class ComputerControlSessionImplTest {
         LocalServices.addService(InputManagerInternal.class, mInputManagerInternal);
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
         LocalServices.addService(PermissionManagerServiceInterface.class, mPermissionManager);
+        LocalServices.addService(VirtualDeviceManagerInternal.class, mVirtualDeviceManagerInternal);
         if (android.app.appfunctions.flags.Flags.enableAppInteractionApi()) {
             LocalServices.addService(AppInteractionService.class, mAppInteractionService);
         }
@@ -519,6 +524,7 @@ public class ComputerControlSessionImplTest {
             mSession.close();
             mSession = null;
         }
+        LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
         mMockitoSession.close();
     }
 
@@ -3238,6 +3244,7 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_VDM_APP_OPS)
     public void onActive_startsAudio() throws Exception {
         createComputerControlSession(mDefaultParams);
         waitForIdle();
@@ -3247,6 +3254,7 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_VDM_APP_OPS)
     public void onBlocked_keepsAudioSuppressed() throws Exception {
         createComputerControlSession(mDefaultParams);
 
@@ -3261,6 +3269,7 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_VDM_APP_OPS)
     public void onBlocked_withInteractiveMirror_allowsAudio() throws Exception {
         createComputerControlSession(mDefaultParams);
         setupMockMirror();
@@ -3279,6 +3288,7 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_VDM_APP_OPS)
     public void mirrorBecomesInteractive_allowsAudio() throws Exception {
         createComputerControlSession(mDefaultParams);
         setupMockMirror();
@@ -3304,6 +3314,7 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_VDM_APP_OPS)
     public void mirrorBecomesNonInteractive_suppressesAudio() throws Exception {
         createComputerControlSession(mDefaultParams);
         setupMockMirror();
@@ -3325,6 +3336,117 @@ public class ComputerControlSessionImplTest {
 
             verify(mAudioCapture, timeout(ASYNC_TIMEOUT_MS)).startRecording();
             verify(mAudioInjection, timeout(ASYNC_TIMEOUT_MS)).play();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VDM_APP_OPS)
+    public void onActive_appOpsRestrictsAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        waitForIdle();
+
+        verify(mVirtualDeviceManagerInternal, timeout(ASYNC_TIMEOUT_MS)).setAppOpsRestricted(
+                anyInt(),
+                argThat(ops -> Arrays.equals(ops,
+                        ComputerControlSessionImpl.PRIVACY_RESTRICTED_APP_OPS)),
+                eq(true));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VDM_APP_OPS)
+    public void onBlocked_appOpsKeepsAudioSuppressed() throws Exception {
+        createComputerControlSession(mDefaultParams);
+
+        clearInvocations(mVirtualDeviceManagerInternal);
+
+        mSession.notifyBlocked();
+        waitForIdle();
+
+        verify(mVirtualDeviceManagerInternal, never()).setAppOpsRestricted(
+                anyInt(),
+                argThat(ops -> Arrays.equals(ops,
+                        ComputerControlSessionImpl.PRIVACY_RESTRICTED_APP_OPS)),
+                eq(false));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VDM_APP_OPS)
+    public void onBlocked_withInteractiveMirror_appOpsAllowsAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        mirror.setInteractive(true);
+        waitForIdle();
+
+        clearInvocations(mVirtualDeviceManagerInternal);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            verify(mVirtualDeviceManagerInternal, timeout(ASYNC_TIMEOUT_MS)).setAppOpsRestricted(
+                    anyInt(),
+                    argThat(ops -> Arrays.equals(ops,
+                            ComputerControlSessionImpl.PRIVACY_RESTRICTED_APP_OPS)),
+                    eq(false));
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VDM_APP_OPS)
+    public void mirrorBecomesInteractive_appOpsAllowsAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        mirror.setInteractive(false);
+        waitForIdle();
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            verify(mVirtualDeviceManagerInternal, never()).setAppOpsRestricted(
+                    anyInt(),
+                    argThat(ops -> Arrays.equals(ops,
+                            ComputerControlSessionImpl.PRIVACY_RESTRICTED_APP_OPS)),
+                    eq(false));
+
+            clearInvocations(mVirtualDeviceManagerInternal);
+
+            mirror.setInteractive(true);
+            waitForIdle();
+
+            verify(mVirtualDeviceManagerInternal, timeout(ASYNC_TIMEOUT_MS)).setAppOpsRestricted(
+                    anyInt(),
+                    argThat(ops -> Arrays.equals(ops,
+                            ComputerControlSessionImpl.PRIVACY_RESTRICTED_APP_OPS)),
+                    eq(false));
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VDM_APP_OPS)
+    public void mirrorBecomesNonInteractive_appOpsSuppressesAudio() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        mirror.setInteractive(true);
+        waitForIdle();
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            verify(mVirtualDeviceManagerInternal, timeout(ASYNC_TIMEOUT_MS)).setAppOpsRestricted(
+                    anyInt(),
+                    argThat(ops -> Arrays.equals(ops,
+                            ComputerControlSessionImpl.PRIVACY_RESTRICTED_APP_OPS)),
+                    eq(false));
+
+            clearInvocations(mVirtualDeviceManagerInternal);
+
+            mirror.setInteractive(false);
+            waitForIdle();
+
+            verify(mVirtualDeviceManagerInternal, timeout(ASYNC_TIMEOUT_MS)).setAppOpsRestricted(
+                    anyInt(),
+                    argThat(ops -> Arrays.equals(ops,
+                            ComputerControlSessionImpl.PRIVACY_RESTRICTED_APP_OPS)),
+                    eq(true));
         }
     }
 

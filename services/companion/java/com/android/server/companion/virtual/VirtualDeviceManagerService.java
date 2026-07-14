@@ -1696,6 +1696,19 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             }
             return false;
         }
+
+        @Override
+        public void setAppOpsRestricted(int deviceId, int[] opCodes, boolean restricted) {
+            VirtualDeviceImpl virtualDevice;
+            synchronized (mVirtualDeviceManagerLock) {
+                virtualDevice = mVirtualDevices.get(deviceId);
+            }
+            if (virtualDevice != null) {
+                virtualDevice.setAppOpsRestricted(opCodes, restricted);
+            } else {
+                Slog.w(TAG, "setAppOpsRestricted: Virtual device " + deviceId + " not found");
+            }
+        }
     }
 
     private static final class PendingTrampolineMap {

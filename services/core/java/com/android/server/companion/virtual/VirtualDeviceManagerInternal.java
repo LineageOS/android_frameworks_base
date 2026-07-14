@@ -299,4 +299,12 @@ public abstract class VirtualDeviceManagerInternal {
      *      {@code false} otherwise.
      */
     public abstract boolean isAppOpRestricted(int uid, int deviceId, int opCode);
+
+    /**
+     * Sets whether the given app ops are restricted for the specified device.
+     * @param deviceId The ID of the target device for the resource.
+     * @param opCodes The codes of the app ops to restrict.
+     * @param restricted {@code true} to restrict the ops, {@code false} to allow.
+     */
+    public abstract void setAppOpsRestricted(int deviceId, int[] opCodes, boolean restricted);
 }
