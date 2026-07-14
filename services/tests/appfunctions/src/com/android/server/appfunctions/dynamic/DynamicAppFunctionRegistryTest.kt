@@ -15,6 +15,10 @@
  */
 package com.android.server.appfunctions.dynamic
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
 import android.app.appfunctions.AppFunctionActivityId
 import android.app.appfunctions.AppFunctionActivityState
 import android.app.appfunctions.AppFunctionException
@@ -24,19 +28,21 @@ import android.app.appfunctions.ExecuteAppFunctionResponse
 import android.app.appfunctions.IAppFunctionExecutor
 import android.app.appfunctions.IExecuteAppFunctionCallback
 import android.app.appfunctions.SafeOneTimeExecuteAppFunctionCallback
+import android.app.appfunctions.flags.Flags
 import android.os.IBinder
 import android.os.Binder
 import android.os.ICancellationSignal
 import android.os.RemoteException
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.common.truth.Truth.assertThat
 import android.util.ArraySet
-import com.google.common.util.concurrent.MoreExecutors
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
+
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+
 import org.junit.Assert.assertThrows
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.anyInt
@@ -54,8 +60,13 @@ import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import org.mockito.kotlin.inOrder
 
+import com.google.common.truth.Truth.assertThat
+import com.google.common.util.concurrent.MoreExecutors
+
 @RunWith(AndroidJUnit4::class)
 class DynamicAppFunctionRegistryTest {
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
     private lateinit var registry: DynamicAppFunctionRegistry
     private lateinit var mMockOnRegistrationStateChangedListener:
         OnRegistrationStateChangedListener
@@ -692,7 +703,7 @@ class DynamicAppFunctionRegistryTest {
             .thenReturn(executionCallback)
         val cancellationSignal = mock<ICancellationSignal>()
 
-        registry.executeAppFunction(request, safeCallback, cancellationSignal)
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, mock())
 
         verify(executor).execute(any(), any(), eq(executionCallback))
     }
@@ -709,7 +720,7 @@ class DynamicAppFunctionRegistryTest {
         val safeCallback = mock<SafeOneTimeExecuteAppFunctionCallback>()
         val cancellationSignal = mock<ICancellationSignal>()
 
-        registry.executeAppFunction(request, safeCallback, cancellationSignal)
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, mock())
 
         val exceptionCaptor = argumentCaptor<AppFunctionException>()
         verify(safeCallback).onError(exceptionCaptor.capture())
@@ -730,7 +741,7 @@ class DynamicAppFunctionRegistryTest {
         val cancellationSignal = mock<ICancellationSignal>()
         val exceptionCaptor = argumentCaptor<AppFunctionException>()
 
-        registry.executeAppFunction(request, safeCallback, cancellationSignal)
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, mock())
 
         verify(safeCallback).onError(exceptionCaptor.capture())
         assertThat(exceptionCaptor.firstValue.errorCode)
@@ -749,9 +760,71 @@ class DynamicAppFunctionRegistryTest {
         whenever(safeCallback.wrapToExecutionCallback()).thenReturn(executionCallback)
         val cancellationSignal = mock<ICancellationSignal>()
 
-        registry.executeAppFunction(request, safeCallback, cancellationSignal)
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, mock())
 
         verify(safeCallback).attachOnDeathListener(binder)
+    }
+
+    @EnableFlags(Flags.FLAG_CANCEL_EXECUTION_ON_CALLER_DEATH)
+    @Test
+    fun executeAppFunction_cancelOnCallerDeathEnabled_attachesCallerDeathListener() {
+        val binder = mock<IBinder>()
+        val executor = createExecutorMock(binder)
+        registry.registerAppFunctions(TEST_PACKAGE, listOf(TEST_FUNCTION), executor, globalScope)
+
+        val request = createMockExecutionRequest(TEST_PACKAGE, TEST_FUNCTION)
+        val safeCallback = mock<SafeOneTimeExecuteAppFunctionCallback>()
+        whenever(safeCallback.wrapToExecutionCallback()).thenReturn(mock<IExecuteAppFunctionCallback>())
+        val cancellationSignal = mock<ICancellationSignal>()
+        val callerBinder = mock<IBinder>()
+
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, callerBinder)
+
+        verify(safeCallback).attachCallerOnDeathListener(eq(callerBinder), eq(cancellationSignal))
+    }
+
+    @DisableFlags(Flags.FLAG_CANCEL_EXECUTION_ON_CALLER_DEATH)
+    @Test
+    fun executeAppFunction_cancelOnCallerDeathDisabled_doesNotAttachCallerDeathListener() {
+        val binder = mock<IBinder>()
+        val executor = createExecutorMock(binder)
+        registry.registerAppFunctions(TEST_PACKAGE, listOf(TEST_FUNCTION), executor, globalScope)
+
+        val request = createMockExecutionRequest(TEST_PACKAGE, TEST_FUNCTION)
+        val safeCallback = mock<SafeOneTimeExecuteAppFunctionCallback>()
+        whenever(safeCallback.wrapToExecutionCallback()).thenReturn(mock<IExecuteAppFunctionCallback>())
+        val cancellationSignal = mock<ICancellationSignal>()
+        val callerBinder = mock<IBinder>()
+
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, callerBinder)
+
+        verify(safeCallback, never()).attachCallerOnDeathListener(any(), any())
+    }
+
+    @EnableFlags(Flags.FLAG_CANCEL_EXECUTION_ON_CALLER_DEATH)
+    @Test
+    fun executeAppFunction_callerBinderDied_triggersCancellationSignal() {
+        val binder = mock<IBinder>()
+        val executor = createExecutorMock(binder)
+        registry.registerAppFunctions(TEST_PACKAGE, listOf(TEST_FUNCTION), executor, globalScope)
+
+        val request = createMockExecutionRequest(TEST_PACKAGE, TEST_FUNCTION)
+        // Use real callback wrapper to match existing tests in this file
+        val safeCallback =
+            SafeOneTimeExecuteAppFunctionCallback(mock<IExecuteAppFunctionCallback>())
+        val cancellationSignal = mock<ICancellationSignal>()
+        val callerBinder = mock<IBinder>()
+
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, callerBinder)
+
+        val deathRecipientCaptor = argumentCaptor<IBinder.DeathRecipient>()
+        verify(callerBinder).linkToDeath(deathRecipientCaptor.capture(), eq(0))
+
+        // Simulate the caller process dying
+        deathRecipientCaptor.firstValue.binderDied()
+
+        // Verify cancellation signal is triggered
+        verify(cancellationSignal).cancel()
     }
 
     @Test
@@ -765,7 +838,7 @@ class DynamicAppFunctionRegistryTest {
         whenever(safeCallback.wrapToExecutionCallback())
             .thenReturn(mock<IExecuteAppFunctionCallback>())
         whenever(safeCallback.attachOnDeathListener(binder)).doThrow(RemoteException("Binder died"))
-        registry.executeAppFunction(request, safeCallback, mock<ICancellationSignal>())
+        registry.executeAppFunction(request, safeCallback, mock<ICancellationSignal>(), mock())
 
         val exceptionCaptor = argumentCaptor<AppFunctionException>()
         verify(safeCallback).onError(exceptionCaptor.capture())
@@ -783,7 +856,7 @@ class DynamicAppFunctionRegistryTest {
         val safeCallback =
             SafeOneTimeExecuteAppFunctionCallback(mock<IExecuteAppFunctionCallback>())
 
-        registry.executeAppFunction(request, safeCallback, mock<ICancellationSignal>())
+        registry.executeAppFunction(request, safeCallback, mock<ICancellationSignal>(), mock())
 
         val deathRecipientCaptor = argumentCaptor<IBinder.DeathRecipient>()
         verify(binder, times(2)).linkToDeath(deathRecipientCaptor.capture(), eq(0))
@@ -811,7 +884,7 @@ class DynamicAppFunctionRegistryTest {
         val safeCallback =
             SafeOneTimeExecuteAppFunctionCallback(mock<IExecuteAppFunctionCallback>())
 
-        registry.executeAppFunction(request, safeCallback, mock<ICancellationSignal>())
+        registry.executeAppFunction(request, safeCallback, mock<ICancellationSignal>(), mock())
 
         val deathRecipientCaptor = argumentCaptor<IBinder.DeathRecipient>()
         verify(binder, times(2)).linkToDeath(deathRecipientCaptor.capture(), eq(0))

@@ -79,7 +79,7 @@ class MultiUserDynamicAppFunctionRegistryTest {
         val safeCallback = mock<SafeOneTimeExecuteAppFunctionCallback>()
         val cancellationSignal = mock<ICancellationSignal>()
 
-        registry.executeAppFunction(request, safeCallback, cancellationSignal)
+        registry.executeAppFunction(request, safeCallback, cancellationSignal, mock())
 
         val exceptionCaptor = argumentCaptor<AppFunctionException>()
         verify(safeCallback).onError(exceptionCaptor.capture())
