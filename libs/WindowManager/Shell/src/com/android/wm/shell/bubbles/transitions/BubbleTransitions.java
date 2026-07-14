@@ -1989,7 +1989,8 @@ public class BubbleTransitions {
             final WindowContainerToken token = mTaskInfo.getToken();
             final Binder captionInsetsOwner = mBubble.getTaskView().getCaptionInsetsOwner();
             final WindowContainerTransaction wct =
-                    getExitBubbleTransaction(mBubbleHelper, token, captionInsetsOwner);
+                    getExitBubbleTransaction(
+                            mBubbleHelper, token, captionInsetsOwner, mBubble.isApp());
             mTaskViewTransitions.enqueueExternal(
                     mBubble.getTaskView().getController(),
                     () -> {
@@ -2187,7 +2188,8 @@ public class BubbleTransitions {
             final WindowContainerToken token = bubble.getTaskView().getTaskInfo().getToken();
             final Binder captionInsetsOwner = bubble.getTaskView().getCaptionInsetsOwner();
             final WindowContainerTransaction wct =
-                    getExitBubbleTransaction(mBubbleHelper, token, captionInsetsOwner);
+                    getExitBubbleTransaction(
+                            mBubbleHelper, token, captionInsetsOwner, bubble.isApp());
             wct.reorder(token, /* onTop= */ true);
             mTaskViewTransitions.enqueueExternal(bubble.getTaskView().getController(), () -> {
                 mTransition = mTransitions.startTransition(TRANSIT_TO_FRONT, wct, this);

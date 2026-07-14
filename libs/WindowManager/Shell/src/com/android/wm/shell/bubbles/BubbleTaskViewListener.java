@@ -278,11 +278,14 @@ public class BubbleTaskViewListener implements TaskView.Listener {
                     // this task is being removed and this WCT is not applied in a transition,
                     // so don't reparent the task to TDA, keep it in the root task, otherwise
                     // it may cause a flicker
+                    boolean isApp =
+                            mExpandedViewManager.getBubbleHelper().isAppBubbleTask(taskInfo);
                     final WindowContainerTransaction wct =
                             getExitBubbleTransaction(
                                     mExpandedViewManager.getBubbleHelper(),
                                     taskInfo.token,
                                     mTaskView.getCaptionInsetsOwner(),
+                                    isApp,
                                     /* resetBounds= */ true,
                                     /* reparentToTda= */ false);
                     tvc.getTaskOrganizer().applyTransaction(wct);
