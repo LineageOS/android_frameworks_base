@@ -5196,7 +5196,64 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
                 mRemoveList.add(r.binder);
             }
         }
+
+        if (events.contains(TelephonyCallback.EVENT_CARRIER_ROAMING_NTN_MODE_CHANGED)) {
+            try {
+                if (VDBG) {
+                    log("checkPossibleMissNotify: onCarrierRoamingNtnModeChanged phoneId="
+                            + phoneId + " active=" + mCarrierRoamingNtnMode[phoneId]);
+                }
+                r.callback.onCarrierRoamingNtnModeChanged(mCarrierRoamingNtnMode[phoneId]);
+            } catch (RemoteException ex) {
+                mRemoveList.add(r.binder);
+            }
+        }
+
+        if (events.contains(
+                TelephonyCallback.EVENT_CARRIER_ROAMING_NTN_ELIGIBLE_STATE_CHANGED)) {
+            try {
+                if (VDBG) {
+                    log("checkPossibleMissNotify: onCarrierRoamingNtnEligibleStateChanged phoneId="
+                            + phoneId + " eligible=" + mCarrierRoamingNtnEligible[phoneId]);
+                }
+                r.callback.onCarrierRoamingNtnEligibleStateChanged(
+                        mCarrierRoamingNtnEligible[phoneId]);
+            } catch (RemoteException ex) {
+                mRemoveList.add(r.binder);
+            }
+        }
+
+        if (events.contains(
+                TelephonyCallback.EVENT_CARRIER_ROAMING_NTN_AVAILABLE_SERVICES_CHANGED)) {
+            try {
+                if (VDBG) {
+                    log("checkPossibleMissNotify: onCarrierRoamingNtnAvailableServicesChanged"
+                            + " phoneId=" + phoneId + " services="
+                            + mCarrierRoamingNtnAvailableServices.get(phoneId));
+                }
+                r.callback.onCarrierRoamingNtnAvailableServicesChanged(
+                        mCarrierRoamingNtnAvailableServices.get(phoneId).toArray());
+            } catch (RemoteException ex) {
+                mRemoveList.add(r.binder);
+            }
+        }
+
+        if (events.contains(
+                TelephonyCallback.EVENT_CARRIER_ROAMING_NTN_SIGNAL_STRENGTH_CHANGED)) {
+            try {
+                if (VDBG) {
+                    log("checkPossibleMissNotify: onCarrierRoamingNtnSignalStrengthChanged"
+                            + " phoneId=" + phoneId + " signalStrength="
+                            + mCarrierRoamingNtnSignalStrength[phoneId]);
+                }
+                r.callback.onCarrierRoamingNtnSignalStrengthChanged(
+                        mCarrierRoamingNtnSignalStrength[phoneId]);
+            } catch (RemoteException ex) {
+                mRemoveList.add(r.binder);
+            }
+        }
     }
+
 
     /**
      * Returns a string representation of the radio technology (network type)
