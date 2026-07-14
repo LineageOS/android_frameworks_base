@@ -20,15 +20,19 @@ import android.util.Log
 import android.view.Display
 import com.android.systemui.cursorposition.data.repository.MultiDisplayCursorPositionRepository
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import javax.inject.Inject
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 
 private const val TAG = "ScreenCaptureTargetDisplayInteractor"
 
@@ -40,6 +44,7 @@ constructor(
     private val cursorPositionRepository: MultiDisplayCursorPositionRepository,
     private val focusedDisplayRepository: FocusedDisplayRepository,
     private val displayRepository: DisplayRepository,
+    @Background private val backgroundScope: CoroutineScope,
 ) {
     /**
      * A reactive stream that identifies the target [Display] where screen capture UI should be
@@ -53,7 +58,7 @@ constructor(
      * example, if a user moves their mouse to a secondary monitor, this flow will emit that monitor
      * as the new target.
      */
-    val targetDisplay: Flow<Display> =
+    val targetDisplay: StateFlow<Display?> =
         combine(
                 merge(
                         cursorPositionRepository.cursorPositions
@@ -71,6 +76,6 @@ constructor(
                         displays.firstOrNull()
                     }
             }
-            .filterNotNull()
             .distinctUntilChanged()
+            .stateIn(backgroundScope, SharingStarted.Eagerly, null)
 }
