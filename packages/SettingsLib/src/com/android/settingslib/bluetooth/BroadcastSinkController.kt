@@ -215,6 +215,10 @@ constructor(
     }
 
     private fun clearTargetSessionLocked() {
+        Log.d(
+            TAG,
+            "clearTargetSessionLocked: targetSession cleared (was ${targetSession?.broadcastId})",
+        )
         targetSession = null
         isSearching = false
         targetSourceFound = false
@@ -320,9 +324,12 @@ constructor(
                         isSinkCallbackRegistered = false
                         sinkDisconnected = true
                     }
+                    syncedBroadcastId = null
+                    clearTargetSessionLocked()
                 }
 
                 unregisterAssistantCallback()
+                unregisterAudioPolicy()
 
                 if (sinkDisconnected) {
                     mainHandler.post { callbacks.forEach { it.onSinkProfileDisconnected() } }

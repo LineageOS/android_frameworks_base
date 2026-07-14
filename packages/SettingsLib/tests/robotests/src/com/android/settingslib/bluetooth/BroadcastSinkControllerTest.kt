@@ -356,6 +356,33 @@ class BroadcastSinkControllerTest {
     }
 
     @Test
+    fun onServiceDisconnected_withActiveSync_clearsSyncStateAndUnregistersAudioPolicy() {
+        // 1. Setup active sync state
+        setupSyncConditions(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+        sinkCallback.onSourceStreamSynced(TEST_BROADCAST_ID, BluetoothStatusCodes.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertThat(controller.isLocalSinkSynced).isTrue()
+        verify(audioManager).registerAudioPolicy(any())
+
+        // 2. Trigger disconnect
+        `when`(localLeBroadcastSinkProfile.isProfileReady).thenReturn(false)
+        `when`(localLeBroadcastAssistantProfile.isProfileReady).thenReturn(false)
+        serviceListener.onServiceDisconnected()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // 3. Verify cleanup
+        assertThat(controller.isLocalSinkSynced).isFalse()
+        verify(audioManager).unregisterAudioPolicy(any())
+        verify(callback).onSinkProfileDisconnected()
+    }
+
+    @Test
     fun close_unregistersCallbacksAndClearsSession() {
         controller.close()
 
