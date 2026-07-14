@@ -542,3 +542,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "set_remaining_split_stage_windowing_mode_on_desktop_exit"
+    namespace: "multitasking"
+    description: "Explicitly set target windowing mode on the remaining split stage when exiting split screen to desktop windowing mode"
+    bug: "525263244"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

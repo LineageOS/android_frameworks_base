@@ -29,6 +29,7 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_START_SHORTCUT;
 
+import static com.android.wm.shell.Flags.FLAG_SET_REMAINING_SPLIT_STAGE_WINDOWING_MODE_ON_DESKTOP_EXIT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT;
@@ -656,6 +657,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
+    @EnableFlags(FLAG_SET_REMAINING_SPLIT_STAGE_WINDOWING_MODE_ON_DESKTOP_EXIT)
     public void testDismiss_freeformDisplayToDesktop() {
         mDisplayAreaInfo.configuration.windowConfiguration.setWindowingMode(
                 WINDOWING_MODE_FREEFORM);
@@ -667,6 +669,28 @@ public class StageCoordinatorTests extends ShellTestCase {
         WindowContainerTransaction.Change c =
                 wct.getChanges().get(mMainChildTaskInfo.token.asBinder());
         assertFalse(c != null && c.getWindowingMode() == WINDOWING_MODE_FULLSCREEN);
+        assertEquals(
+                wct.getChanges().get(mSideChildTaskInfo.token.asBinder()).getWindowingMode(),
+                WINDOWING_MODE_FULLSCREEN);
+    }
+
+    @Test
+    @DisableFlags(FLAG_SET_REMAINING_SPLIT_STAGE_WINDOWING_MODE_ON_DESKTOP_EXIT)
+    public void testDismiss_freeformDisplayToDesktop_flagDisabled() {
+        mDisplayAreaInfo.configuration.windowConfiguration.setWindowingMode(
+                WINDOWING_MODE_FREEFORM);
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+
+        WindowContainerTransaction wct = new WindowContainerTransaction();
+        mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_MAIN, wct, EXIT_REASON_DESKTOP_MODE);
+
+        WindowContainerTransaction.Change c =
+                wct.getChanges().get(mMainChildTaskInfo.token.asBinder());
+        assertFalse(c != null && c.getWindowingMode() == WINDOWING_MODE_FULLSCREEN);
+        WindowContainerTransaction.Change sideChange =
+                wct.getChanges().get(mSideChildTaskInfo.token.asBinder());
+        assertFalse(
+                sideChange != null && sideChange.getWindowingMode() == WINDOWING_MODE_FULLSCREEN);
     }
 
     @Test
@@ -681,6 +705,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
+    @EnableFlags(FLAG_SET_REMAINING_SPLIT_STAGE_WINDOWING_MODE_ON_DESKTOP_EXIT)
     public void testDismiss_fullscreenDisplayToDesktop() {
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
 
@@ -690,6 +715,26 @@ public class StageCoordinatorTests extends ShellTestCase {
         WindowContainerTransaction.Change c =
                 wct.getChanges().get(mMainChildTaskInfo.token.asBinder());
         assertFalse(c != null && c.getWindowingMode() == WINDOWING_MODE_FULLSCREEN);
+        assertEquals(
+                wct.getChanges().get(mSideChildTaskInfo.token.asBinder()).getWindowingMode(),
+                WINDOWING_MODE_UNDEFINED);
+    }
+
+    @Test
+    @DisableFlags(FLAG_SET_REMAINING_SPLIT_STAGE_WINDOWING_MODE_ON_DESKTOP_EXIT)
+    public void testDismiss_fullscreenDisplayToDesktop_flagDisabled() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+
+        WindowContainerTransaction wct = new WindowContainerTransaction();
+        mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_MAIN, wct, EXIT_REASON_DESKTOP_MODE);
+
+        WindowContainerTransaction.Change c =
+                wct.getChanges().get(mMainChildTaskInfo.token.asBinder());
+        assertFalse(c != null && c.getWindowingMode() == WINDOWING_MODE_FULLSCREEN);
+        WindowContainerTransaction.Change sideChange =
+                wct.getChanges().get(mSideChildTaskInfo.token.asBinder());
+        assertFalse(
+                sideChange != null && sideChange.getWindowingMode() == WINDOWING_MODE_UNDEFINED);
     }
 
     @Test
