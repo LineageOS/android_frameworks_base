@@ -29,16 +29,19 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 /**
  * An insight that stores arbitrary data in a {@link Bundle}. Should only be used if there is no
  * appropriate insight type already defined.
  *
+ * <p>Publishing a {@link BundleInsight} requires the
+ * {@link android.Manifest.permission#PERSONAL_CONTEXT_PUBLISH_INSIGHTS} permission.
+ *
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that insights play in it.
  */
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@SystemApi
 public final class BundleInsight extends ContextInsight {
     private static final String KEY_DATA = "data";
     private static final String KEY_TYPE = "type";
@@ -169,7 +172,9 @@ public final class BundleInsight extends ContextInsight {
          * to determine how the insight was formulated (attribution).
          *
          * @param hint the origin {@link ContextHint} to add
+         * @deprecated origin hints will be removed in a future release
          */
+        @Deprecated
         @SystemApi
         @NonNull
         public Builder addOriginHint(@NonNull PublishedContextHint hint) {
@@ -188,18 +193,6 @@ public final class BundleInsight extends ContextInsight {
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(requireNonNull(token));
-            return this;
-        }
-
-        /**
-         * Sets the attribution details that can be shown to the user.
-         *
-         * @param attributionDetails Details to show user when they ask for how this insight was
-         *                           generated.
-         */
-        @NonNull
-        Builder setAttributionDetails(@Nullable AttributionDetails attributionDetails) {
-            mBaseBuilder.setAttributionDetails(attributionDetails);
             return this;
         }
 
