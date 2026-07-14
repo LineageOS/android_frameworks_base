@@ -1891,7 +1891,9 @@ public class Typeface {
         final Map<String, FontFamily[]> fallback = SystemFonts.buildSystemFallback(fontConfig);
         final Map<String, Typeface> typefaceMap =
                 SystemFonts.buildSystemTypefaces(fontConfig, fallback);
-        setSystemFontMap(typefaceMap, Collections.emptyList());
+
+        String override = System.getProperty("robolectric.graphics.text.generic_family", "");
+        setSystemFontMap(typefaceMap, List.of(TextUtils.split(override, ",")));
     }
 
     /**
