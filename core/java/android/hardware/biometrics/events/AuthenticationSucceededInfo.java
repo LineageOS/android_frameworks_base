@@ -79,11 +79,8 @@ public final class AuthenticationSucceededInfo implements Parcelable {
             boolean isStrongBiometric,
             int userId) {
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mIsStrongBiometric = isStrongBiometric;
         this.mUserId = userId;
 
@@ -131,12 +128,12 @@ public final class AuthenticationSucceededInfo implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof AuthenticationSucceededInfo)) return false;
         @SuppressWarnings("unchecked")
         AuthenticationSucceededInfo that = (AuthenticationSucceededInfo) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mBiometricSourceType, that.mBiometricSourceType)
+                && mBiometricSourceType.equals(that.mBiometricSourceType)
                 && mRequestReason == that.mRequestReason
                 && mIsStrongBiometric == that.mIsStrongBiometric
                 && mUserId == that.mUserId;
@@ -149,7 +146,7 @@ public final class AuthenticationSucceededInfo implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mBiometricSourceType);
+        _hash = 31 * _hash + mBiometricSourceType.hashCode();
         _hash = 31 * _hash + mRequestReason;
         _hash = 31 * _hash + Boolean.hashCode(mIsStrongBiometric);
         _hash = 31 * _hash + mUserId;
@@ -188,11 +185,8 @@ public final class AuthenticationSucceededInfo implements Parcelable {
         int userId = in.readInt();
 
         this.mBiometricSourceType = biometricSourceType;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mBiometricSourceType);
+        java.util.Objects.requireNonNull(mBiometricSourceType);
         this.mRequestReason = requestReason;
-        com.android.internal.util.AnnotationValidations.validate(
-                BiometricRequestConstants.RequestReason.class, null, mRequestReason);
         this.mIsStrongBiometric = isStrongBiometric;
         this.mUserId = userId;
 
@@ -246,11 +240,8 @@ public final class AuthenticationSucceededInfo implements Parcelable {
                 boolean isStrongBiometric,
                 int userId) {
             mBiometricSourceType = biometricSourceType;
-            com.android.internal.util.AnnotationValidations.validate(
-                    NonNull.class, null, mBiometricSourceType);
+            java.util.Objects.requireNonNull(mBiometricSourceType);
             mRequestReason = requestReason;
-            com.android.internal.util.AnnotationValidations.validate(
-                    BiometricRequestConstants.RequestReason.class, null, mRequestReason);
             mIsStrongBiometric = isStrongBiometric;
             mUserId = userId;
         }
@@ -322,7 +313,7 @@ public final class AuthenticationSucceededInfo implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1713305509212L,
+            time = 1783571600539L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/biometrics/events/AuthenticationSucceededInfo.java",
             inputSignatures = "private final @android.annotation.NonNull android.hardware.biometrics.BiometricSourceType mBiometricSourceType\nprivate final @android.hardware.biometrics.BiometricRequestConstants.RequestReason int mRequestReason\nprivate final  boolean mIsStrongBiometric\nprivate final  int mUserId\nclass AuthenticationSucceededInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genAidl=true, genBuilder=true, genSetters=true, genEqualsHashCode=true)")

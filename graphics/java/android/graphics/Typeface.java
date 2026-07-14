@@ -1812,17 +1812,12 @@ public class Typeface {
 
     @Hide
     public static void init() {
-        // Preload Roboto-Regular.ttf in Zygote for improving app launch performance.
-        preloadFontFile(SystemFonts.SYSTEM_FONT_DIR + "Roboto-Regular.ttf");
-        preloadFontFile(SystemFonts.SYSTEM_FONT_DIR + "RobotoStatic-Regular.ttf");
-
         String locale = SystemProperties.get("persist.sys.locale", "en-US");
         String script = ULocale.addLikelySubtags(ULocale.forLanguageTag(locale)).getScript();
 
         // The feature flag cannot be referred from Zygote. Use legacy fonts.xml for preloading font
         // files.
-        // TODO(nona): Use new XML file once the feature is fully launched.
-        FontConfig config = SystemFonts.getSystemPreinstalledFontConfigFromLegacyXml();
+        FontConfig config = SystemFonts.getSystemPreinstalledFontConfig();
         for (int i = 0; i < config.getFontFamilies().size(); ++i) {
             FontConfig.FontFamily family = config.getFontFamilies().get(i);
             if (!family.getLocaleList().isEmpty()) {
@@ -1840,6 +1835,17 @@ public class Typeface {
             if (loadFamily) {
                 for (int j = 0; j < family.getFontList().size(); ++j) {
                     preloadFontFile(family.getFontList().get(j).getFile().getAbsolutePath());
+                }
+            }
+        }
+        for (int i = 0; i < config.getNamedFamilyLists().size(); ++i) {
+            FontConfig.NamedFamilyList named = config.getNamedFamilyLists().get(i);
+            for (int j = 0; j < named.getFamilies().size(); ++j) {
+                FontConfig.FontFamily family = named.getFamilies().get(j);
+                if (family.getPreloadStrategy() == FontConfig.FontFamily.PRELOAD_STRATEGY_ALWAYS) {
+                    for (int k = 0; k < family.getFontList().size(); ++k) {
+                        preloadFontFile(family.getFontList().get(k).getFile().getAbsolutePath());
+                    }
                 }
             }
         }
@@ -1891,7 +1897,9 @@ public class Typeface {
         final Map<String, FontFamily[]> fallback = SystemFonts.buildSystemFallback(fontConfig);
         final Map<String, Typeface> typefaceMap =
                 SystemFonts.buildSystemTypefaces(fontConfig, fallback);
-        setSystemFontMap(typefaceMap, Collections.emptyList());
+
+        String override = System.getProperty("robolectric.graphics.text.generic_family", "");
+        setSystemFontMap(typefaceMap, List.of(TextUtils.split(override, ",")));
     }
 
     /**

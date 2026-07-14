@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -109,9 +110,10 @@ constructor(
             .flatMapLatest { state ->
                 if (state !is ScreenCaptureUiState.Visible) return@flatMapLatest emptyFlow<Unit>()
                 var currentDisplayId: Int? = null
-                combine(componentFlow, screenCaptureTargetDisplayInteractor.targetDisplay) {
-                        component,
-                        display ->
+                combine(
+                        componentFlow,
+                        screenCaptureTargetDisplayInteractor.targetDisplay.filterNotNull(),
+                    ) { component, display ->
                         if (component != null) component to display else null
                     }
                     .mapLatest { pair ->
@@ -160,7 +162,8 @@ constructor(
             .flatMapLatest { component ->
                 if (component == null) return@flatMapLatest emptyFlow()
                 var currentDisplayId: Int? = null
-                screenCaptureTargetDisplayInteractor.targetDisplay.mapLatest { display ->
+                screenCaptureTargetDisplayInteractor.targetDisplay.filterNotNull().mapLatest {
+                    display ->
                     // If the previous display was disconnected, hide the UI rather than moving
                     // it to the fallback/primary display. (b/459767755)
                     val prevDisplayId = currentDisplayId
@@ -228,7 +231,8 @@ constructor(
         screenRecordingServiceInteractor.screenRecordings
             .filterIsInstance<ScreenRecording.Saved>()
             .onEach { recording ->
-                val display = screenCaptureTargetDisplayInteractor.targetDisplay.first()
+                val display =
+                    screenCaptureTargetDisplayInteractor.targetDisplay.filterNotNull().first()
                 val shelf =
                     postRecordingShelfFactory.create(
                         uri = recording.uri,

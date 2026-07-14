@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import static java.lang.ref.Reference.reachabilityFence;
+
 import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.AssetManager;
@@ -216,7 +218,11 @@ public class Font extends BaseObj {
         long fontId = 0;
         if (is instanceof AssetManager.AssetInputStream) {
             long asset = ((AssetManager.AssetInputStream) is).getNativeAsset();
-            fontId = rs.nFontCreateFromAssetStream(name, pointSize, dpi, asset);
+            try {
+                fontId = rs.nFontCreateFromAssetStream(name, pointSize, dpi, asset);
+            } finally {
+                reachabilityFence(is);
+            }
         } else {
             throw new RSRuntimeException("Unsupported asset stream created");
         }

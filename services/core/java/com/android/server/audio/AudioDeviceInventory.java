@@ -32,6 +32,7 @@ import static android.media.AudioSystem.isBluetoothScoOutDevice;
 import static android.media.audio.Flags.blePeripheralDevices;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -75,7 +76,6 @@ import android.util.Slog;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.utils.EventLogger;
-import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import com.google.android.collect.Sets;
 
@@ -504,10 +504,26 @@ public class AudioDeviceInventory {
         return null;
     }
 
-    /** Clears all cached {@link AdiDeviceState}'s. */
+    /** Clears all cached {@link AdiDeviceState}'s and group membership info. */
     void clearDeviceInventory() {
         synchronized (mDeviceInventoryLock) {
             mDeviceInventory.clear();
+            mGroupsWithMultipleMembers.clear();
+        }
+    }
+
+    // Set of group IDs that have been observed to have multiple members
+    private final Set<Integer> mGroupsWithMultipleMembers = new HashSet<>();
+
+    /*package*/ boolean hasGroupMultipleMembers(int groupId) {
+        synchronized (mDeviceInventoryLock) {
+            return mGroupsWithMultipleMembers.contains(groupId);
+        }
+    }
+
+    /*package*/ void setGroupMultipleMembers(int groupId) {
+        synchronized (mDeviceInventoryLock) {
+            mGroupsWithMultipleMembers.add(groupId);
         }
     }
 
@@ -2916,6 +2932,10 @@ public class AudioDeviceInventory {
             if (groupId != BluetoothLeAudio.GROUP_ID_INVALID) {
                 List<Pair<String, String>> addresses =
                         mDeviceBroker.getLeAudioGroupAddresses(groupId, btInfo.mProfile);
+                if (addresses.size() >= 2
+                        || mDeviceBroker.getLeAudioBondedDevicesCount(groupId) >= 2) {
+                    setGroupMultipleMembers(groupId);
+                }
                 if (addresses.size() >= 1) {
                     for (Pair<String, String> addr : addresses) {
                         if (!addr.first.equals(address)) {
@@ -3659,5 +3679,16 @@ public class AudioDeviceInventory {
             }
         }
         return false;
+    }
+
+    /*package*/ int getLeAudioDeviceGroupId(int deviceType, String address) {
+        synchronized (mDevicesLock) {
+            DeviceInfo di = mConnectedDevices.get(
+                    DeviceInfo.makeDeviceListKey(deviceType, address));
+            if (di != null) {
+                return di.mGroupId;
+            }
+        }
+        return BluetoothLeAudio.GROUP_ID_INVALID;
     }
 }

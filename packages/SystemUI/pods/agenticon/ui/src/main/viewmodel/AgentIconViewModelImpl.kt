@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import dagger.assisted.AssistedFactory
@@ -32,6 +33,10 @@ constructor(
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = interactor.stlState
+
+    override fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?) {
+        interactor.updateAgentStateIconBounds(displayId, bounds)
+    }
 
     @AssistedFactory
     interface Factory : AgentIconViewModel.Factory {

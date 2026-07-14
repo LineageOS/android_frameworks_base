@@ -63,6 +63,7 @@ import com.android.wm.shell.windowdecor.LayoutMenuFactory
 import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestWindowDecorTaskResourceLoader
+import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.createImmersiveFullscreenTask
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionRelayoutResult
 import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionType
@@ -922,6 +923,49 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER,
+    )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun shouldShowCaption_immersiveMode_statusBarVisible_returnsTrue() = runTest {
+        val taskInfo = createImmersiveFullscreenTask()
+        val controller = createFullscreenHeaderController(taskInfo, isStatusBarVisible = { true })
+
+        assertTrue(controller.shouldShowCaption())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER,
+    )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun shouldShowCaption_immersiveMode_statusBarHidden_returnsFalse() = runTest {
+        val taskInfo = createImmersiveFullscreenTask()
+        val controller = createFullscreenHeaderController(taskInfo, isStatusBarVisible = { false })
+
+        assertFalse(controller.shouldShowCaption())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER,
+    )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun shouldShowCaption_immersiveMode_statusBarHidden_hovered_returnsFalse() = runTest {
+        val taskInfo = createImmersiveFullscreenTask()
+        val controller = createFullscreenHeaderController(taskInfo, isStatusBarVisible = { false })
+
+        assertFalse(controller.shouldShowCaption())
+
+        controller.onCaptionHoverChanged()
+
+        assertFalse(controller.shouldShowCaption())
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun shouldShowCaption_customHeaderAndFlagEnabled_returnsTrue() = runTest {
         val taskInfo =
@@ -1153,6 +1197,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     private fun createFullscreenHeaderController(
         taskInfo: RunningTaskInfo,
         statusBarHoverPositionProvider: (Int) -> Optional<PointF> = { Optional.empty() },
+        isStatusBarVisible: () -> Boolean = { false },
         onCaptionVisibilityChangedListener: () -> Unit = {},
         mainScope: CoroutineScope = testScope,
         mainScopeImmediate: CoroutineScope = testScope,
@@ -1193,6 +1238,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             appToWebRepository = appToWebRepository,
             focusTransitionObserver = mock(),
             statusBarHoverPositionProvider = statusBarHoverPositionProvider,
+            isStatusBarVisible = isStatusBarVisible,
             onCaptionVisibilityChangedListener = onCaptionVisibilityChangedListener,
             initialShowCaption = initialShowCaption,
             layoutMenuFactory = mockLayoutMenuFactory,

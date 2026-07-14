@@ -320,8 +320,8 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                 isInstallingRegisteredAppStore =
                     packageInstaller.isInstallingRegisteredAppStore(sessionId)
             } else if (stagedSessionId != SessionInfo.INVALID_ID) {
-                // TODO(b/452944332)
-                // Staged session has not been committed yet. We need to first parse the APK.
+                isInstallingRegisteredAppStore =
+                    packageInstaller.isInstallingRegisteredAppStore(stagedSessionId)
             }
         }
 
@@ -427,8 +427,9 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                 try {
                     context.contentResolver.openAssetFileDescriptor(uri, "r").use { afd ->
                         val pfd: ParcelFileDescriptor? = afd?.parcelFileDescriptor
-                        val params: SessionParams =
+                        val (params, isInstallingRegisteredAppStoreLocal) =
                             createSessionParams(originatingUid, intent, pfd, uri.toString())
+                        isInstallingRegisteredAppStore = isInstallingRegisteredAppStoreLocal
                         stagedSessionId = packageInstaller.createSession(params)
                         piaStagesLatencyTracker.setSessionId(stagedSessionId)
                     }
@@ -491,7 +492,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         intent: Intent,
         pfd: ParcelFileDescriptor?,
         debugPathName: String,
-    ): SessionParams {
+    ): Pair<SessionParams, Boolean> {
         val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
         val referrerUri = intent.getParcelableExtra(Intent.EXTRA_REFERRER, Uri::class.java)
         params.setPackageSource(
@@ -513,12 +514,17 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         params.setPermissionState(
             Manifest.permission.USE_FULL_SCREEN_INTENT, SessionParams.PERMISSION_STATE_DENIED
         )
+        var isInstallingRegisteredAppStore = false
         if (pfd != null) {
             try {
                 val installInfo = packageInstaller.readInstallInfo(pfd, debugPathName, 0)
                 params.setAppPackageName(installInfo.packageName)
                 params.setInstallLocation(installInfo.installLocation)
                 params.setSize(installInfo.calculateInstalledSize(params, pfd))
+                if (isRegisteredAppStoreUIEnabled(context)) {
+                    isInstallingRegisteredAppStore =
+                           packageInstaller.isInstallingRegisteredAppStore(installInfo)
+                }
             } catch (e: PackageInstaller.PackageParsingException) {
                 Log.e(LOG_TAG, "Cannot parse package $debugPathName. Assuming defaults.", e)
                 params.setSize(pfd.statSize)
@@ -531,7 +537,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         } else {
             Log.e(LOG_TAG, "Cannot parse package $debugPathName. Assuming defaults.")
         }
-        return params
+        return Pair(params, isInstallingRegisteredAppStore)
     }
 
     /**
@@ -803,7 +809,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
 
         return InstallUserActionRequired(USER_ACTION_REASON_INSTALL_CONFIRMATION, appSnippet,
             isAppUpdating, existingUpdateOwner, requestedUpdateOwner,
-            null, null, registeredAppStoreInfo)
+            null, null, registeredAppStoreInfo, isInstallingRegisteredAppStore)
     }
 
     /**
@@ -826,7 +832,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             } else null
         return InstallUserActionRequired(USER_ACTION_REASON_INSTALL_CONFIRMATION, appSnippet,
             isAppUpdating, existingUpdateOwner, requestedUpdateOwner,
-            null, null, registeredAppStoreInfo)
+            null, null, registeredAppStoreInfo, isInstallingRegisteredAppStore)
     }
 
     private fun getUpdateOwners(
@@ -982,7 +988,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         // result from the receiver. Don't need to set the aborted.
         if (wasUserConfirmationTriggeredByPia) {
             wasUserConfirmationTriggeredByPia = false
-            return InstallInstalling(appSnippet, isAppUpdating)
+            return InstallInstalling(appSnippet, isAppUpdating, isInstallingRegisteredAppStore)
         } else {
             return InstallAborted(
                 ABORT_REASON_DONE, activityResultCode = Activity.RESULT_OK
@@ -1006,7 +1012,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         // result from the receiver. Don't need to set the aborted.
         if (wasUserConfirmationTriggeredByPia) {
             wasUserConfirmationTriggeredByPia = false
-            return InstallInstalling(appSnippet, isAppUpdating)
+            return InstallInstalling(appSnippet, isAppUpdating, isInstallingRegisteredAppStore)
         } else {
             return InstallAborted(
                 ABORT_REASON_DONE, activityResultCode = Activity.RESULT_OK
@@ -1121,7 +1127,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             // result from the receiver. Don't need to set the aborted.
             if (wasUserConfirmationTriggeredByPia) {
                 wasUserConfirmationTriggeredByPia = false
-                _installResult.value = InstallInstalling(appSnippet, isAppUpdating)
+                _installResult.value = InstallInstalling(appSnippet, isAppUpdating, isInstallingRegisteredAppStore)
             } else {
                 _installResult.value = InstallAborted(
                     ABORT_REASON_DONE, activityResultCode = Activity.RESULT_OK
@@ -1153,7 +1159,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         }
         val installId: Int
         try {
-            _installResult.value = InstallInstalling(appSnippet, isAppUpdating)
+            _installResult.value = InstallInstalling(appSnippet, isAppUpdating, isInstallingRegisteredAppStore)
             installId = InstallEventReceiver.addObserver(
                 context,
                 EventResultPersister.GENERATE_NEW_ID,
@@ -1210,7 +1216,8 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                 appSnippet,
                 shouldReturnResult,
                 isAppUpdating,
-                resultIntent
+                resultIntent,
+                isInstallingRegisteredAppStore
             )
         } else {
             // TODO (b/346655018): Use INSTALL_FAILED_ABORTED legacyCode in the condition
@@ -1230,12 +1237,13 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                     legacyCode = legacyStatus,
                     statusCode = statusCode,
                     shouldReturnResult = true,
-                    resultIntent = resultIntent
+                    resultIntent = resultIntent,
+                    isInstallingRegisteredAppStore = isInstallingRegisteredAppStore
                 )
             } else if (userDenied) {
                 _installResult.value = InstallAborted(ABORT_REASON_INTERNAL_ERROR)
             } else {
-                _installResult.value = InstallFailed(appSnippet, legacyStatus, statusCode, message)
+                _installResult.value = InstallFailed(appSnippet, legacyStatus, statusCode, message, isInstallingRegisteredAppStore = isInstallingRegisteredAppStore)
             }
         }
     }

@@ -20,11 +20,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.UiAutomation;
 import android.content.Context;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
 import android.graphics.fonts.FontFamily;
 import android.graphics.fonts.SystemFonts;
+import android.os.ParcelFileDescriptor;
 import android.os.SharedMemory;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -46,8 +48,13 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -340,5 +347,42 @@ public class TypefaceTest {
         Typeface.overrideDefaultFontForApp("non-existent-font-family");
         assertEquals(Typeface.SANS_SERIF.getNativeInstance(),
                 Typeface.create("sans-serif", Typeface.NORMAL).getNativeInstance());
+    }
+
+    private List<String> readAll(InputStream is) throws Exception {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+        ArrayList<String> out = new ArrayList<>();
+        String line = "";
+        while ((line = reader.readLine()) != null) {
+            String trimmed = line.trim();
+            if (!android.text.TextUtils.isEmpty(trimmed)) {
+                out.add(trimmed);
+            }
+        }
+        return out;
+    }
+
+    @Test
+    @DisabledOnRavenwood(blockedBy = UiAutomation.class)
+    public void testShellCommandDump() throws Exception {
+        UiAutomation ui = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        ParcelFileDescriptor pfd = ui.executeShellCommand("cmd font dump");
+        assertNotNull(pfd);
+
+        List<String> output;
+        try (InputStream is = new ParcelFileDescriptor.AutoCloseInputStream(pfd)) {
+            output = readAll(is);
+        }
+
+        assertTrue(!output.isEmpty());
+
+        boolean hasPreloadAlways = false;
+        for (String line : output) {
+            if (line.contains("preload=always")) {
+                hasPreloadAlways = true;
+                break;
+            }
+        }
+        assertTrue(hasPreloadAlways);
     }
 }

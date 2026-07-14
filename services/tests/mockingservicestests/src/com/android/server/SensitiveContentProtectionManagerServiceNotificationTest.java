@@ -17,6 +17,7 @@
 package com.android.server;
 
 
+import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -850,6 +851,39 @@ public class SensitiveContentProtectionManagerServiceNotificationTest {
                 .onNotificationPosted(mNotification1, mRankingMap);
 
         verify(mWindowManager, never()).addBlockScreenCaptureForApps(mPackageInfoCaptor.capture());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testVdmMirrorDisplay_notificationRedactionEnabled() {
+        int displayId = 5;
+        when(mWindowManager.isSensitiveContentProtectionEnabled(displayId))
+                .thenReturn(true);
+        ArraySet<PackageInfo> expectedBlockedPackages = setupSensitiveNotification();
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayAdded(displayId);
+        Mockito.reset(mWindowManager);
+
+        mSensitiveContentProtectionManagerService.mNotificationListener
+                .onNotificationPosted(mNotification1, mRankingMap);
+
+        verify(mWindowManager).addBlockScreenCaptureForApps(expectedBlockedPackages);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testVdmMirrorDisplay_notificationRedactionDisabledOnRemove() {
+        int displayId = 5;
+        when(mWindowManager.isSensitiveContentProtectionEnabled(displayId))
+                .thenReturn(true);
+        setupSensitiveNotification();
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayAdded(displayId);
+        mSensitiveContentProtectionManagerService.mNotificationListener
+                .onNotificationPosted(mNotification1, mRankingMap);
+
+        mSensitiveContentProtectionManagerService.mDisplayListener.onDisplayRemoved(displayId);
+        verify(mWindowManager).clearBlockedApps();
     }
 
     private void verifyNoBlockOrClearInteractionWithWindowManager() {

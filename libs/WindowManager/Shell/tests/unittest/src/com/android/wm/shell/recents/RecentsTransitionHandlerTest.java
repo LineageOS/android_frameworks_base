@@ -527,8 +527,10 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
                 mergeTransitionInfo, startT, finishT, finishCallback);
         mMainExecutor.flushAll();
 
-        verify(mTransitionLeashManager, never()).setUpLeashes(any(), any(), any(), any());
-        verify(mTransitionLeashManager, never()).detachLeashes(any(), any(), any());
+        verify(mTransitionLeashManager, never())
+                .setUpLeashes(any(), eq(mergeTransitionInfo), any(), any());
+        verify(mTransitionLeashManager, never())
+                .detachLeashes(any(), eq(mergeTransitionInfo), any());
         // Verify that we've merged
         verify(finishCallback).onTransitionFinished(any());
     }
@@ -558,8 +560,10 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
                 mergeTransitionInfo, startT, finishT, finishCallback);
         mMainExecutor.flushAll();
 
-        verify(mTransitionLeashManager, never()).setUpLeashes(any(), any(), any(), any());
-        verify(mTransitionLeashManager, never()).detachLeashes(any(), any(), any());
+        verify(mTransitionLeashManager, never())
+                .setUpLeashes(any(), eq(mergeTransitionInfo), any(), any());
+        verify(mTransitionLeashManager, never())
+                .detachLeashes(any(), eq(mergeTransitionInfo), any());
         // Verify that we've cleaned up the original transition
         assertNull(mRecentsTransitionHandler.findController(transition));
     }
@@ -1091,6 +1095,71 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
         assertNull(mRecentsTransitionHandler.findController(transition));
     }
 
+    @Test
+    @EnableFlags(FLAG_ADD_ONE_OFF_HANDLER_LEASHES)
+    public void testMerge_reparentsWallpapersToTransitionRoot_twice() throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+
+        final SurfaceControl wallpaperLeash1 = mock(SurfaceControl.class);
+        final WindowContainerToken token1 = mock(WindowContainerToken.class);
+        final TransitionInfo.Change wallpaperChange1 =
+                new TransitionInfo.Change(token1, wallpaperLeash1);
+        wallpaperChange1.setFlags(TransitionInfo.FLAG_IS_WALLPAPER);
+
+        final SurfaceControl wallpaperLeash2 = mock(SurfaceControl.class);
+        final WindowContainerToken token2 = mock(WindowContainerToken.class);
+        final TransitionInfo.Change wallpaperChange2 =
+                new TransitionInfo.Change(token2, wallpaperLeash2);
+        wallpaperChange2.setFlags(TransitionInfo.FLAG_IS_WALLPAPER);
+
+        final SurfaceControl wallpaperLeash3 = mock(SurfaceControl.class);
+        final WindowContainerToken token3 = mock(WindowContainerToken.class);
+        final TransitionInfo.Change wallpaperChange3 =
+                new TransitionInfo.Change(token3, wallpaperLeash3);
+        wallpaperChange3.setFlags(TransitionInfo.FLAG_IS_WALLPAPER);
+
+        final TransitionInfo startInfo = createTransitionInfo();
+        mRecentsTransitionHandler.startAnimation(
+                transition, startInfo, new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        // First merge: Wallpapers 1 and 2
+        final TransitionInfo mergeInfo1 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(wallpaperChange1)
+                .addChange(wallpaperChange2)
+                .build();
+        final SurfaceControl.Transaction startT1 = mock(SurfaceControl.Transaction.class);
+        mRecentsTransitionHandler.findController(transition).merge(
+                mergeInfo1, startT1, new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        final TransitionInfo.Change wpChange2_merge2 = new TransitionInfo.Change(
+                token2, wallpaperLeash2);
+        wpChange2_merge2.setFlags(TransitionInfo.FLAG_IS_WALLPAPER);
+        final TransitionInfo.Change wpChange3_merge2 = new TransitionInfo.Change(
+                token3, wallpaperLeash3);
+        wpChange3_merge2.setFlags(TransitionInfo.FLAG_IS_WALLPAPER);
+        final TransitionInfo mergeInfo2 = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(wpChange2_merge2)
+                .addChange(wpChange3_merge2)
+                .build();
+        final SurfaceControl.Transaction startT2 = mock(SurfaceControl.Transaction.class);
+        mRecentsTransitionHandler.findController(transition).merge(
+                mergeInfo2, startT2, new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        // All 3 wallpapers should be reparented to the root leash and assigned unique z-orders
+        final SurfaceControl rootLeash = startInfo.getRoot(0).getLeash();
+        verify(startT2).reparent(wallpaperLeash2, rootLeash);
+        verify(startT2).setLayer(wallpaperLeash2, Integer.MIN_VALUE + 1000);
+
+        verify(startT2).reparent(wallpaperLeash3, rootLeash);
+        verify(startT2).setLayer(wallpaperLeash3, Integer.MIN_VALUE + 1000 - 1);
+
+        verify(startT2).reparent(wallpaperLeash1, rootLeash);
+        verify(startT2).setLayer(wallpaperLeash1, Integer.MIN_VALUE + 1000 - 2);
+    }
     private void startTransitionAndMergeThenVerifyCanceled(
             TransitionInfo mergeTransition, boolean useLeashes)
             throws Exception {
@@ -1116,8 +1185,10 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
             assertThat(excludedCaptor.getValue()).isEmpty();
             verify(mTransitionLeashManager).detachLeashes(transition, mergeTransition, startT);
         } else {
-            verify(mTransitionLeashManager, never()).setUpLeashes(any(), any(), any(), any());
-            verify(mTransitionLeashManager, never()).detachLeashes(any(), any(), any());
+            verify(mTransitionLeashManager,
+                    never()).setUpLeashes(any(), eq(mergeTransition), any(), any());
+            verify(mTransitionLeashManager,
+                    never()).detachLeashes(any(), eq(mergeTransition), any());
         }
         // Verify that the runner was notified and that the cancel immediately took effect (and the
         // transition is finished)

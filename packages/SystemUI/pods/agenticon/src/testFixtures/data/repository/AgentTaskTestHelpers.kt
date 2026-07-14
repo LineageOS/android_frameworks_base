@@ -43,15 +43,24 @@ fun createAgentTaskState(
 
 fun createAgentTaskEvent(
     context: Context,
-    text: CharSequence = "default text",
+    text: CharSequence? = "default text",
     clickAction: PendingIntent = createPendingIntent(context),
     textBackground: Icon? = null,
-    startIcon: Icon? = null,
+    leadingIcons: List<Icon> = emptyList(),
+    trailingIcons: List<Icon> = emptyList(),
 ): AgentTaskEvent {
-    return AgentTaskEvent.Builder(text)
+    val builder =
+        if (text != null) {
+            AgentTaskEvent.Builder(text)
+        } else {
+            AgentTaskEvent.Builder(leadingIcons, trailingIcons)
+        }
+    return builder
+        .setText(text)
+        .setLeadingIcons(leadingIcons)
+        .setTrailingIcons(trailingIcons)
         .setClickAction(clickAction)
-        .setTextBackground(textBackground)
-        .setIcon(startIcon)
+        .setBackground(textBackground)
         .build()
 }
 

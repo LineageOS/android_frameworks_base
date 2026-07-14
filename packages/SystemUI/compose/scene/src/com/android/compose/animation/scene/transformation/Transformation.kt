@@ -42,17 +42,11 @@ sealed interface Transformation {
 
 // Important: SharedElementTransformation must be a data class because we check that we don't
 // provide 2 different transformations for the same element in Element.kt
-internal data class SharedElementTransformation(
-    internal val enabled: Boolean,
-    internal val elevateInContent: ContentKey?,
-) : Transformation {
-    class Factory(
-        internal val matcher: ElementMatcher,
-        internal val enabled: Boolean,
-        internal val elevateInContent: ContentKey?,
-    ) : Transformation.Factory {
+internal data class SharedElementTransformation(internal val enabled: Boolean) : Transformation {
+    class Factory(internal val matcher: ElementMatcher, internal val enabled: Boolean) :
+        Transformation.Factory {
         override fun create(): Transformation {
-            return SharedElementTransformation(enabled, elevateInContent)
+            return SharedElementTransformation(enabled)
         }
     }
 }

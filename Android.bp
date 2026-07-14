@@ -278,8 +278,8 @@ java_defaults {
     defaults: [
         "android-api-contributor-defaults",
         "framework-aidl-export-defaults",
-        "latest_android_hardware_soundtrigger3_java_static",
         "framework-minus-apex-aconfig-libraries",
+        "system_android_hardware_soundtrigger3_java_static",
     ],
     srcs: [
         ":framework-non-updatable-sources",

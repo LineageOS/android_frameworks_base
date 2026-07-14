@@ -24,13 +24,11 @@ import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING;
-import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
 import static com.android.wm.shell.Flags.FLAG_FIX_TASK_VIEW_ROTATION_BOUNDS;
 import static com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyExitBubbleTransaction;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -64,7 +62,6 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
 import com.android.wm.shell.bubbles.BubbleHelper;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.transition.Transitions;
 
 import org.junit.Before;
@@ -143,17 +140,9 @@ public class TaskViewTransitionsTest extends ShellTestCase {
         ArgumentCaptor<WindowContainerTransaction> wctCaptor =
                 ArgumentCaptor.forClass(WindowContainerTransaction.class);
         verify(mTransitions).startTransition(anyInt(), wctCaptor.capture(), any());
-        WindowContainerTransaction.Change chg =
-                wctCaptor.getValue().getChanges().get(mToken.asBinder());
-        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-            assertThat(chg.getInterceptBackPressed()).isFalse();
-        }
     }
 
-    @EnableFlags({
-            FLAG_ENABLE_CREATE_ANY_BUBBLE,
-            FLAG_ENABLE_BUBBLE_ANYTHING,
-    })
+    @EnableFlags(FLAG_ENABLE_BUBBLE_ANYTHING)
     @Test
     public void testMoveTaskViewToFullscreen_applyWctToExitBubble() {
         final Binder captionInsetsOwner = new Binder();
@@ -354,8 +343,6 @@ public class TaskViewTransitionsTest extends ShellTestCase {
 
     @Test
     public void testSetTaskVisibility_reorderNoHiddenVisibilitySync_resetsAlwaysOnTopAndReorder() {
-        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble());
-
         final Rect bounds = new Rect(0, 0, 100, 100);
         mTaskViewRepository.byTaskView(mTaskViewTaskController).mBounds = bounds;
         mTaskViewRepository.byTaskView(mTaskViewTaskController).mVisible = true;
@@ -663,7 +650,6 @@ public class TaskViewTransitionsTest extends ShellTestCase {
         assertThat(finishCalled[0]).isFalse();
     }
 
-    @EnableFlags({FLAG_ENABLE_CREATE_ANY_BUBBLE})
     @Test
     public void testUpdateTaskViewTaskBounds_rootTask() {
         WindowContainerToken rootTaskToken = new MockToken().token();

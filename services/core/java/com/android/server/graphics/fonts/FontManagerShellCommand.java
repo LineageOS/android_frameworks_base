@@ -203,7 +203,15 @@ public class FontManagerShellCommand extends ShellCommand {
             for (int j = 0; j < namedFamilies.size(); ++j) {
                 final FontConfig.FontFamily family = namedFamilies.get(j);
 
-                w.println("Family");
+                StringBuilder sb = new StringBuilder("Family");
+
+                if (family.getPreloadStrategy() != FontConfig.FontFamily.PRELOAD_STRATEGY_LOCALE) {
+                    sb.append(", preload=")
+                            .append(FontConfig.FontFamily.preloadStrategyToString(
+                                    family.getPreloadStrategy()));
+                }
+                w.println(sb);
+
                 final List<FontConfig.Font> fonts = family.getFontList();
                 w.increaseIndent();
                 for (int k = 0; k < fonts.size(); ++k) {
@@ -243,6 +251,11 @@ public class FontManagerShellCommand extends ShellCommand {
                         sb.append("Unknown");
                         break;
                 }
+            }
+            if (family.getPreloadStrategy() != FontConfig.FontFamily.PRELOAD_STRATEGY_LOCALE) {
+                sb.append(", preload=")
+                        .append(FontConfig.FontFamily.preloadStrategyToString(
+                                family.getPreloadStrategy()));
             }
             w.println(sb.toString());
 
@@ -293,7 +306,6 @@ public class FontManagerShellCommand extends ShellCommand {
                     sb.append("UNKNOWN");
                     break;
             }
-
         }
         writer.println(sb.toString());
         for (int i = 0; i < family.getSize(); ++i) {

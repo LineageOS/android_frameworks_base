@@ -21,8 +21,6 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_ADD_INSETS_FRAME_PROVIDER;
 
-import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
@@ -51,7 +49,7 @@ import android.graphics.Region;
 import android.os.Looper;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.UsesFlags;
-import android.platform.test.flag.junit.FlagsParameterization;
+import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.SurfaceControl;
 import android.view.SurfaceHolder;
@@ -68,7 +66,6 @@ import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.HandlerExecutor;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.common.SyncTransactionQueue.TransactionRunnable;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.transition.Transitions;
 
 import org.junit.After;
@@ -81,10 +78,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.invocation.InvocationOnMock;
 
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
-
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -101,16 +94,10 @@ import java.util.Optional;
  *  atest WMShellUnitTests:TaskViewTest
  */
 @SmallTest
-@RunWith(ParameterizedAndroidJunit4.class)
+@RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @UsesFlags({com.android.window.flags.Flags.class, com.android.wm.shell.Flags.class})
 public class TaskViewTest extends ShellTestCase {
-
-    @Parameters(name = "{0}")
-    public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.progressionOf(
-                FLAG_ENABLE_CREATE_ANY_BUBBLE);
-    }
 
     @Mock
     private TaskView.Listener mViewListener;
@@ -143,10 +130,6 @@ public class TaskViewTest extends ShellTestCase {
     private TaskView mTaskView;
     private TaskViewTransitions mTaskViewTransitions;
     private TaskViewTaskController mTaskViewTaskController;
-
-    public TaskViewTest(FlagsParameterization flags) {
-        mSetFlagsRule.setFlagsParameterization(flags);
-    }
 
     @Before
     public void setUp() {
@@ -334,15 +317,9 @@ public class TaskViewTest extends ShellTestCase {
         mTaskViewTaskController.onTaskVanished(newTaskInfo);
 
         verify(mViewListener).onTaskRemovalStarted(taskId);
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            // Verify TaskViewBase and listener updates with new task info.
-            verify(mTaskViewBase).onTaskVanished(same(newTaskInfo));
-            assertThat(capturedTaskInfo[0]).isSameInstanceAs(newTaskInfo);
-        } else {
-            // Verify TaskViewBase and listener updates with old task info.
-            verify(mTaskViewBase).onTaskVanished(same(mTaskInfo));
-            assertThat(capturedTaskInfo[0]).isSameInstanceAs(mTaskInfo);
-        }
+        // Verify TaskViewBase and listener updates with new task info.
+        verify(mTaskViewBase).onTaskVanished(same(newTaskInfo));
+        assertThat(capturedTaskInfo[0]).isSameInstanceAs(newTaskInfo);
     }
 
     @Test

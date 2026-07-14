@@ -24,6 +24,7 @@ import com.android.systemui.dump.DumpManager
 import com.android.systemui.notifications.ui.composable.HeadsUpPlaceholderContentPicker
 import com.android.systemui.notifications.ui.composable.NotificationContentPicker
 import com.android.systemui.notifications.ui.composable.StackPlaceholderContentPicker
+import com.android.systemui.util.state.SynchronouslyObservableState
 import com.android.systemui.util.state.SynchronouslyObservableStateMap
 import java.io.PrintWriter
 import javax.inject.Inject
@@ -90,6 +91,19 @@ constructor(
         hunBounds.remove(contentKey)
     }
 
+    /** Vertical bounds of media player in ShadeScene */
+    val shadeMediaBounds = SynchronouslyObservableState(YSpace.Zero)
+
+    fun setShadeMediaBounds(space: YSpace) {
+        shadeMediaBounds.value = space
+    }
+
+    fun resetShadeMediaBounds() {
+        shadeMediaBounds.value = YSpace.Zero
+    }
+
+    fun getShadeMediaBounds(): YSpace = shadeMediaBounds.value
+
     /** Alpha requested by the StackPlaceholder STL element. */
     val stackAlpha: SynchronouslyObservableStateMap<ContentKey, Float?, Float> =
         SynchronouslyObservableStateMap { contentKeyToValuesMap ->
@@ -126,6 +140,7 @@ constructor(
         pw.println("stackScrollTop: $stackScrollTop")
         pw.println("stackBounds: $stackBounds")
         pw.println("hunBounds: $hunBounds")
+        pw.println("shadeMediaBounds: $shadeMediaBounds")
         pw.println("stackAlpha: $stackAlpha")
         pw.println("stackScale: $stackScale")
     }

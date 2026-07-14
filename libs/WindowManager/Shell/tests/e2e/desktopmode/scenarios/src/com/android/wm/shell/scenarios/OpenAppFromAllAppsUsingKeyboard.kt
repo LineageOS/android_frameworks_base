@@ -25,7 +25,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
-import com.android.server.wm.flicker.helpers.KeyEventHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import org.junit.After
 import org.junit.Before
@@ -39,7 +38,6 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val tapl = LauncherInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
-    private val keyEventHelper = KeyEventHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
     val testApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
     val calculatorApp = CalculatorAppHelper(instrumentation)
@@ -57,8 +55,8 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
             .openAllAppsFromKeyboardShortcut()
             .qsb
             .searchForInput(calculatorApp.appName)
-        keyEventHelper.press(KeyEvent.KEYCODE_DPAD_DOWN)
-        keyEventHelper.press(KeyEvent.KEYCODE_ENTER)
+        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_DOWN)
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
         wmHelper
             .StateSyncBuilder()
             .withFreeformApp(calculatorApp)

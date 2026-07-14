@@ -15,11 +15,15 @@
  */
 package com.android.server.audio;
 
+import static android.media.audio.Flags.FLAG_LEAUDIO_MEMBER_SPATIAL_ENABLE;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -27,7 +31,12 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioFormat;
 import android.media.AudioSystem;
+import android.media.ISpatializer;
+import android.media.Spatializer;
+import android.media.audio.common.Spatialization;
 import android.os.PowerManager;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
 import androidx.test.filters.MediumTest;
@@ -36,6 +45,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -50,6 +60,8 @@ public class SpatializerHelperTest {
 
     private static final String TAG = "SpatializerHelperTest";
 
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     // the actual class under test
     private SpatializerHelper mSpatHelper;
 
@@ -57,10 +69,12 @@ public class SpatializerHelperTest {
     @Mock private PowerManager.WakeLock mMockWakelock;
     @Spy private AudioSystemAdapter mSpyAudioSystem;
     @Spy private AudioDeviceBroker mSpyDeviceBroker;
+    private ISpatializer mMockSpatializer;
 
     @Before
     public void setUp() throws Exception {
         mMockAudioService = mock(AudioService.class);
+        mMockSpatializer = mock(ISpatializer.class);
 
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
@@ -72,6 +86,7 @@ public class SpatializerHelperTest {
         mSpatHelper = new SpatializerHelper(mMockAudioService, mSpyAudioSystem,
                 mSpyDeviceBroker, /*binauralEnabledDefault=*/true, /*transauralEnabledDefault=*/
                 true, /*headTrackingEnabledDefault*/false);
+        mSpatHelper.setSpatializerForTest(mMockSpatializer);
     }
 
     @Test
@@ -156,5 +171,160 @@ public class SpatializerHelperTest {
                 .thenReturn(listWithNull);
         Assert.assertFalse("can be spatialized on null routing",
                 mSpatHelper.canBeSpatialized(media, spatialFormat));
+    }
+
+
+    @Test
+    @EnableFlags(FLAG_LEAUDIO_MEMBER_SPATIAL_ENABLE)
+    public void testHandleCsisConnectionState_GroupSizeTwo_SingleBudConnected_DisablesSpatializer()
+            throws Exception {
+        Log.i(TAG, "Starting testSingleBudConnected_DisablesSpatializer");
+        final String addr1 = "00:11:22:33:44:55";
+        final AudioDeviceAttributes dev =
+                new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLE_HEADSET, addr1);
+
+        doNothing().when(mSpyDeviceBroker).postPersistAudioDeviceSettings();
+        ArrayList<AudioDeviceAttributes> routingList = new ArrayList<>();
+        routingList.add(dev);
+        when(mSpyAudioSystem.getDevicesForAttributes(any(AudioAttributes.class), anyBoolean()))
+                .thenReturn(routingList);
+        when(mMockAudioService.hasGroupMultipleMembers(1)).thenReturn(true);
+
+        mSpatHelper.initForTest(true /*binaural*/, true /*transaural*/);
+        mSpatHelper.addCompatibleAudioDevice(dev);
+
+        clearInvocations(mMockSpatializer);
+
+        // 1 bud connected out of 2 -> level becomes NONE (0)
+        mSpatHelper.handleCsisConnectionState(
+                new AudioDeviceBroker.CsisConnectionState(addr1, 1, true));
+        verify(mMockSpatializer).setLevel((byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE);
+        mSpatHelper.triggerLevelCallbackForTest(Spatialization.Level.NONE);
+        Assert.assertEquals(Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE,
+                mSpatHelper.getSpatLevel());
+        Assert.assertTrue(mSpatHelper.evaluateState(dev).first);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LEAUDIO_MEMBER_SPATIAL_ENABLE)
+    public void testHandleCsisConnectionState_BothBudsConnected_EnablesSpatializer()
+            throws Exception {
+        Log.i(TAG, "Starting testHandleCsisConnectionState_BothBudsConnected_EnablesSpatializer");
+        final String addr1 = "00:11:22:33:44:55";
+        final String addr2 = "00:11:22:33:44:66";
+        final AudioDeviceAttributes dev1 =
+                new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLE_HEADSET, addr1);
+        final AudioDeviceAttributes dev2 =
+                new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLE_HEADSET, addr2);
+
+        doNothing().when(mSpyDeviceBroker).postPersistAudioDeviceSettings();
+        ArrayList<AudioDeviceAttributes> routingList = new ArrayList<>();
+        routingList.add(dev1);
+        when(mSpyAudioSystem.getDevicesForAttributes(any(AudioAttributes.class), anyBoolean()))
+                .thenReturn(routingList);
+        when(mMockAudioService.hasGroupMultipleMembers(1)).thenReturn(true);
+
+        mSpatHelper.initForTest(true /*binaural*/, true /*transaural*/);
+        mSpatHelper.addCompatibleAudioDevice(dev1);
+        mSpatHelper.addCompatibleAudioDevice(dev2);
+
+        clearInvocations(mMockSpatializer);
+
+        // 1 bud connected out of 2 -> level becomes NONE (0)
+        mSpatHelper.handleCsisConnectionState(
+                new AudioDeviceBroker.CsisConnectionState(addr1, 1, true));
+        verify(mMockSpatializer).setLevel((byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE);
+        mSpatHelper.triggerLevelCallbackForTest(Spatialization.Level.NONE);
+        Assert.assertEquals(Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE,
+                mSpatHelper.getSpatLevel());
+        Assert.assertTrue(mSpatHelper.evaluateState(dev1).first);
+
+        clearInvocations(mMockSpatializer);
+
+        // 2nd bud connected -> level becomes MULTICHANNEL (1)
+        mSpatHelper.handleCsisConnectionState(
+                new AudioDeviceBroker.CsisConnectionState(addr2, 1, true));
+        verify(mMockSpatializer).setLevel(
+                (byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL);
+        mSpatHelper.triggerLevelCallbackForTest(Spatialization.Level.MULTICHANNEL);
+        Assert.assertEquals(Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL,
+                mSpatHelper.getSpatLevel());
+        Assert.assertTrue(mSpatHelper.evaluateState(dev1).first);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LEAUDIO_MEMBER_SPATIAL_ENABLE)
+    public void testHandleCsisConnectionState_GroupSizeOne_Connected_DoesNotDisableSpatializer()
+            throws Exception {
+        Log.i(TAG, "Starting testGroupSizeOne_DoesNotDisableSpatializer");
+        final String addr1 = "00:11:22:33:44:55";
+        final AudioDeviceAttributes dev =
+                new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLE_HEADSET, addr1);
+
+        doNothing().when(mSpyDeviceBroker).postPersistAudioDeviceSettings();
+        ArrayList<AudioDeviceAttributes> routingList = new ArrayList<>();
+        routingList.add(dev);
+        when(mSpyAudioSystem.getDevicesForAttributes(any(AudioAttributes.class), anyBoolean()))
+                .thenReturn(routingList);
+        when(mMockAudioService.hasGroupMultipleMembers(1)).thenReturn(false);
+
+        mSpatHelper.initForTest(true /*binaural*/, true /*transaural*/);
+        mSpatHelper.addCompatibleAudioDevice(dev);
+
+        clearInvocations(mMockSpatializer);
+
+        // 1 headset connected out of 1 -> level remains MULTICHANNEL (1)
+        mSpatHelper.handleCsisConnectionState(
+                new AudioDeviceBroker.CsisConnectionState(addr1, 1, true));
+        verify(mMockSpatializer).setLevel(
+                (byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL);
+        mSpatHelper.triggerLevelCallbackForTest(Spatialization.Level.MULTICHANNEL);
+        Assert.assertEquals(Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL,
+                mSpatHelper.getSpatLevel());
+        Assert.assertTrue(mSpatHelper.evaluateState(dev).first);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LEAUDIO_MEMBER_SPATIAL_ENABLE)
+    public void testHandleCsisConnectionState_StaticDisabled_RemainsDisabled()
+            throws Exception {
+        Log.i(TAG, "Starting testHandleCsisConnectionState_StaticDisabled_RemainsDisabled");
+        final String addr1 = "00:11:22:33:44:55";
+        final String addr2 = "00:11:22:33:44:66";
+        final AudioDeviceAttributes dev1 =
+                new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLE_HEADSET, addr1);
+
+        doNothing().when(mSpyDeviceBroker).postPersistAudioDeviceSettings();
+        ArrayList<AudioDeviceAttributes> routingList = new ArrayList<>();
+        routingList.add(dev1);
+        when(mSpyAudioSystem.getDevicesForAttributes(any(AudioAttributes.class), anyBoolean()))
+                .thenReturn(routingList);
+        when(mMockAudioService.hasGroupMultipleMembers(1)).thenReturn(true);
+
+        mSpatHelper.initForTest(true /*binaural*/, true /*transaural*/);
+        mSpatHelper.addCompatibleAudioDevice(dev1);
+        mSpatHelper.removeCompatibleAudioDevice(dev1); // explicitly disable SA
+
+        clearInvocations(mMockSpatializer);
+
+        // 1 bud connected
+        mSpatHelper.handleCsisConnectionState(
+                new AudioDeviceBroker.CsisConnectionState(addr1, 1, true));
+        verify(mMockSpatializer).setLevel((byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE);
+        mSpatHelper.triggerLevelCallbackForTest(Spatialization.Level.NONE);
+        Assert.assertEquals(Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE,
+                mSpatHelper.getSpatLevel());
+        Assert.assertFalse(mSpatHelper.evaluateState(dev1).first);
+
+        clearInvocations(mMockSpatializer);
+
+        // 2nd bud connected -> level is still NONE (0) because static setting is false
+        mSpatHelper.handleCsisConnectionState(
+                new AudioDeviceBroker.CsisConnectionState(addr2, 1, true));
+        verify(mMockSpatializer).setLevel((byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE);
+        mSpatHelper.triggerLevelCallbackForTest(Spatialization.Level.NONE);
+        Assert.assertEquals(Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE,
+                mSpatHelper.getSpatLevel());
+        Assert.assertFalse(mSpatHelper.evaluateState(dev1).first);
     }
 }

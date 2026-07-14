@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.graphics.Rect
 import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
@@ -95,6 +96,10 @@ constructor(
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
+
+    override fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?) {
+        iconSceneRepository.updateAgentIconBounds(displayId, bounds)
+    }
 
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {
         StatusBarAgentIcon.expectInNewMode()
@@ -184,8 +189,10 @@ constructor(
     ): SetAgentTaskResultModel {
         whisperSceneRepository.text = event.text
         whisperSceneRepository.background = event.background
-        whisperSceneRepository.startIcon = event.startIcon
+        whisperSceneRepository.leadingIcons = event.leadingIcons
+        whisperSceneRepository.trailingIcons = event.trailingIcons
         whisperSceneRepository.clickIntent = event.clickAction
+        whisperSceneRepository.contentDescription = event.contentDescription
 
         // If there was a previous whisper showing, cancel it. But since the whisper showed for at
         // least some period of time, cancel it with wasEventShown=true.
@@ -301,7 +308,9 @@ constructor(
     private fun clearTaskWhisper() {
         whisperSceneRepository.text = null
         whisperSceneRepository.background = null
-        whisperSceneRepository.startIcon = null
+        whisperSceneRepository.leadingIcons = null
+        whisperSceneRepository.trailingIcons = null
+        whisperSceneRepository.contentDescription = null
         whisperSceneRepository.clickIntent = null
         whisperTimeoutJob?.cancel(
             WhisperCancellationException(

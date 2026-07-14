@@ -13,7 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.systemui.screencapture.common.shared.model
 
-package android.app.ondeviceintelligence.contentprotection;
+import com.android.systemui.screencapture.record.control.shared.model.BooleanSetting
 
-parcelable ProtectionResponse;
+fun booleanSetting(isAllowed: Boolean = true, isEnabled: Boolean = false): BooleanSetting =
+    BooleanSetting(isAllowed, isEnabled)

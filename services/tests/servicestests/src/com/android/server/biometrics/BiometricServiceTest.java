@@ -568,11 +568,13 @@ public class BiometricServiceTest {
 
         invokeAuthenticate(mBiometricService.mImpl, mReceiver1, false /* requireConfirmation */,
                 null /* authenticators */, true /* useDefaultSubtitle */,
-                false /* deviceCredentialAllowed */);
+                true /* deviceCredentialAllowed */);
         waitForIdle();
 
         assertEquals(FINGERPRINT_SUBTITLE,
                 mBiometricService.mAuthSession.mPromptInfo.getSubtitle());
+        assertEquals(CREDENTIAL_SUBTITLE,
+                mBiometricService.mAuthSession.mPromptInfo.getDeviceCredentialSubtitle());
     }
 
     @Test

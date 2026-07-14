@@ -7895,13 +7895,11 @@ final class ActivityRecord extends WindowToken {
 
         boolean shouldApplyLegacyInsets =
                 !isFloating(newParentConfiguration.windowConfiguration.getWindowingMode());
-        if (com.android.wm.shell.Flags.enableCreateAnyBubble()) {
-            final Task task = getTask();
-            if (task != null) {
-                final Task rootTask = task.getRootTask();
-                if (rootTask != null) {
-                    shouldApplyLegacyInsets &= !rootTask.shouldIgnoreInsets();
-                }
+        final Task task = getTask();
+        if (task != null) {
+            final Task rootTask = task.getRootTask();
+            if (rootTask != null) {
+                shouldApplyLegacyInsets &= !rootTask.shouldIgnoreInsets();
             }
         }
         final AppCompatSandboxingPolicy sandboxPolicy = mAppCompatController.getSandboxingPolicy();

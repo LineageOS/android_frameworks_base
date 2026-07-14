@@ -32,13 +32,10 @@ class BubbleFeatureConfigImpl(
         // Fail fast if this is a low-ram device.
         if (am.isLowRamDevice) return false
 
-        // Fail fast if Bubble Anything is disabled.
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) return false
-
         // Do not allow any app to be bubbled on a display that supports desktop windowing.
         if (Flags.disableBubbleAnythingDesktopWindowing()) {
             val desktopSupported = desktopState.isDesktopModeSupportedOnDisplay(context.displayId)
-            return !desktopSupported && BubbleFlagHelper.enableCreateAnyBubble()
+            return !desktopSupported
         }
         return true
     }

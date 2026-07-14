@@ -24,6 +24,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.content.pm.ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_BEHIND;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_NOSENSOR;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR;
@@ -2036,6 +2037,26 @@ public class DisplayContentTests extends WindowTestsBase {
         mDisplayContent.applyFixedRotationForNonTopVisibleActivityIfNeeded(freeform);
         verify(freeform, never()).linkFixedRotationTransform(any(WindowToken.class));
         assertFalse(freeform.hasFixedRotationTransform());
+    }
+
+    @Test
+    public void testNoFixedRotationForNonTopVisible_whenIgnoreOrientationRequest() {
+        spyOn(mWm.mAppCompatConfiguration);
+        doReturn(false).when(mWm.mAppCompatConfiguration).isTranslucentLetterboxingEnabled();
+        makeDisplayPortrait(mDisplayContent);
+        mDisplayContent.setIgnoreOrientationRequest(true);
+        final ActivityRecord nonTopVisible = new ActivityBuilder(mAtm)
+                .setScreenOrientation(SCREEN_ORIENTATION_LANDSCAPE)
+                .setCreateTask(true).build();
+        new ActivityBuilder(mAtm)
+                .setScreenOrientation(SCREEN_ORIENTATION_LOCKED)
+                .setTask(nonTopVisible.getTask()).setVisible(false)
+                .setActivityTheme(android.R.style.Theme_Translucent).build()
+                .setVisibility(true);
+        mDisplayContent.applyFixedRotationForNonTopVisibleActivityIfNeeded();
+
+        assertFalse("Must not apply fixed rotation when orientation request is ignored",
+                nonTopVisible.hasFixedRotationTransform());
     }
 
     @Test

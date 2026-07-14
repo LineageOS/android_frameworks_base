@@ -27,6 +27,7 @@ import android.util.Slog;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
@@ -70,9 +71,24 @@ public class UniversalClipboardController extends FeatureController {
 
         mOutgoingClipDataTransferManager.sendCurrentClip();
 
+        EncodedClipDescription description =
+                new EncodedClipDescription.Builder()
+                        .setLabel(
+                                clipData.getDescription().getLabel() != null
+                                        ? clipData.getDescription().getLabel().toString()
+                                        : null)
+                        .setIsSensitive(
+                                clipData.getDescription().getExtras() != null
+                                        && clipData.getDescription()
+                                                .getExtras()
+                                                .getBoolean(
+                                                        ClipDescription.EXTRA_IS_SENSITIVE, false))
+                        .setTimestampMs(clipData.getDescription().getTimestamp())
+                        .build();
+
         UniversalClipboardClipChangedMessage clipChangedMessage =
                 new UniversalClipboardClipChangedMessage.Builder()
-                        .setCreationTimestampMs(clipData.getDescription().getTimestamp())
+                        .setDescription(description)
                         .build();
 
         TaskContinuityMessenger.SendMessageResult sendChangedMessageResult =

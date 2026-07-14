@@ -86,17 +86,6 @@ flag {
 }
 
 flag {
-  name: "delete_vpn_profile_when_app_uninstalled"
-  namespace: "android_core_networking"
-  is_exported: false
-  description: "Flag for deleting VPN profile when the provisioning app is uninstalled"
-  bug: "440083803"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "connectivity_service_modify_qdisc_clsact"
   namespace: "android_core_networking"
   is_exported: true

@@ -14,20 +14,19 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     package="com.android.servicestests.apps.packageparserapp">
     <application>
-        <memory-budget androidprv:maxMb="300" />
+        <memory-budget android:maxMb="300" />
         <processes>
             <process android:process=":background">
                 <!-- First foreground budget -->
                 <memory-budget
-                    androidprv:maxMb="100"
-                    androidprv:state="foreground" />
+                    android:maxMb="100"
+                    android:state="foreground" />
                 <!-- Second foreground budget (should override the first one) -->
                 <memory-budget
-                    androidprv:maxMb="200"
-                    androidprv:state="foreground" />
+                    android:maxMb="200"
+                    android:state="foreground" />
             </process>
         </processes>
     </application>

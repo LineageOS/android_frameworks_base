@@ -35,9 +35,11 @@ import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.DownloadCallback;
 import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.FeatureDetails;
+import android.app.ondeviceintelligence.GatewaySessionCallback;
 import android.app.ondeviceintelligence.IDownloadCallback;
 import android.app.ondeviceintelligence.IFeatureCallback;
 import android.app.ondeviceintelligence.IFeatureDetailsCallback;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
 import android.app.ondeviceintelligence.ILifecycleListener;
 import android.app.ondeviceintelligence.IListFeaturesCallback;
 import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
@@ -46,11 +48,13 @@ import android.app.ondeviceintelligence.IResponseCallback;
 import android.app.ondeviceintelligence.IStreamingResponseCallback;
 import android.app.ondeviceintelligence.ITokenInfoCallback;
 import android.app.ondeviceintelligence.InferenceInfo;
+import android.app.ondeviceintelligence.IInferenceInfoListCallback;
+import android.app.ondeviceintelligence.InferenceInfoList;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelCallback;
@@ -59,17 +63,12 @@ import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallba
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
-import android.app.ondeviceintelligence.GatewaySessionCallback;
-import android.app.ondeviceintelligence.IGatewaySession;
-import android.app.ondeviceintelligence.IGatewaySessionCallback;
-import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
-import android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService;
-import android.content.pm.ResolveInfo;
-import android.content.ServiceConnection;
+import android.app.ondeviceintelligence.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.os.Binder;
@@ -95,6 +94,7 @@ import android.service.ondeviceintelligence.IOnDeviceSandboxedInferenceService;
 import android.service.ondeviceintelligence.IProcessingUpdateStatusCallback;
 import android.service.ondeviceintelligence.IRemoteProcessingService;
 import android.service.ondeviceintelligence.IRemoteStorageService;
+import android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService;
 import android.service.ondeviceintelligence.OnDeviceIntelligenceService;
 import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.text.TextUtils;
@@ -104,10 +104,10 @@ import android.util.Slog;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
-import com.android.internal.content.PackageMonitor;
 import com.android.server.FgThread;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.ServiceThread;
@@ -120,7 +120,6 @@ import com.android.server.ondeviceintelligence.executors.IntelligenceServiceExec
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -128,6 +127,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -185,16 +187,18 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     @VisibleForTesting
     final Object mPriorityBindingLock = new Object();
 
-    private final InferenceInfoStore mInferenceInfoStore;
+    @VisibleForTesting
+    final InferenceInfoStore mInferenceInfoStore;
     @VisibleForTesting
     final ServiceThread mServiceThread;
     @GuardedBy("mLock")
-    private RemoteOnDeviceSandboxedInferenceService mRemoteInferenceService;
+    @VisibleForTesting
+    RemoteOnDeviceSandboxedInferenceService mRemoteInferenceService;
     @GuardedBy("mLock")
     private RemoteOnDeviceIntelligenceService mRemoteOnDeviceIntelligenceService;
     volatile boolean mIsServiceEnabled;
-    private final Object mIsolatedProcessLock = new Object();
-    @GuardedBy("mIsolatedProcessLock")
+    private final Object mUseIsolatedProcessLock = new Object();
+    @GuardedBy("mUseIsolatedProcessLock")
     @VisibleForTesting
     Boolean mShouldUseIsolatedProcess = null;
     private volatile boolean mSystemServicesReady = false;
@@ -430,7 +434,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
 
                     @Override
                     public boolean isIsolatedProcessEnabled() {
-                        synchronized (mIsolatedProcessLock) {
+                        synchronized (mUseIsolatedProcessLock) {
                             return computeShouldUseIsolatedProcessLocked();
                         }
                     }
@@ -481,11 +485,13 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             }
 
             @Override
-            public List<InferenceInfo> getLatestInferenceInfo(long startTimeEpochMillis) {
+            public void getLatestInferenceInfoAsync(long startTimeEpochMillis,
+                    IInferenceInfoListCallback callback) {
                 mContext.enforceCallingPermission(
                         Manifest.permission.DUMP, TAG);
-                return OnDeviceIntelligenceManagerService.this.getLatestInferenceInfo(
-                        startTimeEpochMillis);
+                Objects.requireNonNull(callback);
+                OnDeviceIntelligenceManagerService.this.getLatestInferenceInfoAsync(
+                        startTimeEpochMillis, callback);
             }
 
             @Override
@@ -1468,7 +1474,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             @Override
             public void scanContent(
                     Feature feature,
-                    ProtectionRequest request,
+                    ContentProtectionRequest request,
                     AndroidFuture cancellationSignalFuture,
                     IContentProtectionCallback callback)
                     throws RemoteException {
@@ -1520,7 +1526,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                                         try {
                                             request.close();
                                         } catch (Exception e) {
-                                            Slog.w(TAG, "Error closing ProtectionRequest", e);
+                                            Slog.w(
+                                                    TAG,
+                                                    "Error closing ContentProtectionRequest",
+                                                    e);
                                         }
                                     });
                                 }
@@ -1533,7 +1542,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                             try {
                                 request.close();
                             } catch (Exception e) {
-                                Slog.w(TAG, "Error closing ProtectionRequest", e);
+                                Slog.w(TAG, "Error closing ContentProtectionRequest", e);
                             }
                         });
                     }
@@ -1671,7 +1680,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 }
                 String serviceName = expectedComponentName.flattenToString();
                 boolean useIsolated;
-                synchronized (mIsolatedProcessLock) {
+                synchronized (mUseIsolatedProcessLock) {
                     useIsolated = computeShouldUseIsolatedProcessLocked();
                 }
                 Binder.withCleanCallingIdentity(
@@ -1935,8 +1944,72 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         return (serviceInfo.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) != 0
                 && (serviceInfo.flags & ServiceInfo.FLAG_EXTERNAL_SERVICE) == 0;
     }
-    private List<InferenceInfo> getLatestInferenceInfo(long startTimeEpochMillis) {
-        return mInferenceInfoStore.getLatestInferenceInfo(startTimeEpochMillis);
+
+    private void getLatestInferenceInfoAsync(long startTimeEpochMillis,
+            IInferenceInfoListCallback callback) {
+        boolean useIsolatedProcess;
+
+        synchronized (mUseIsolatedProcessLock) {
+            useIsolatedProcess = computeShouldUseIsolatedProcessLocked();
+        }
+        if (!Flags.onDeviceIntelligence26q4() || useIsolatedProcess) {
+            try {
+                List<InferenceInfo> localResult =
+                        mInferenceInfoStore.getLatestInferenceInfo(startTimeEpochMillis);
+                callback.onSuccess(new InferenceInfoList(localResult));
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Error sending local inference info", e);
+            }
+            return;
+        }
+
+        final int callerUid = Binder.getCallingUid();
+        var executor = new InferenceServiceExecutor.Builder()
+                .onFailure(
+                        type -> {
+                            try {
+                                switch (type) {
+                                    case SERVICE_UNAVAILABLE -> callback.onFailure(
+                                            OnDeviceIntelligenceException
+                                                    .ON_DEVICE_INTELLIGENCE_SERVICE_UNAVAILABLE,
+                                            "OnDeviceIntelligenceManagerService is unavailable",
+                                            PersistableBundle.EMPTY);
+                                    case REMOTE_FAILURE -> callback.onFailure(
+                                            OnDeviceIntelligenceException
+                                                    .PROCESSING_ERROR_UNKNOWN,
+                                            "Remote call failed",
+                                            PersistableBundle.EMPTY);
+                                    case TIMEOUT -> callback.onFailure(
+                                            OnDeviceIntelligenceException
+                                                    .PROCESSING_ERROR_CANCELLED,
+                                            "Remote call timed out",
+                                            PersistableBundle.EMPTY);
+                                }
+                            } catch (RemoteException e) {
+                                Slog.e(TAG, "Error calling failure callback", e);
+                            }
+                        })
+                .build();
+        executor.execute(service -> {
+            AndroidFuture<Void> future = new AndroidFuture<>();
+            service.onGetLatestInferenceInfo(callerUid, startTimeEpochMillis,
+                    new IInferenceInfoListCallback.Stub() {
+                @Override
+                public void onSuccess(InferenceInfoList result) throws RemoteException {
+                    callback.onSuccess(result);
+                    future.complete(null);
+                }
+
+                @Override
+                public void onFailure(int errorCode, String errorMessage,
+                        PersistableBundle errorParams)
+                        throws RemoteException {
+                    callback.onFailure(errorCode, errorMessage, errorParams);
+                    future.complete(null);
+                }
+            });
+            return future.orTimeout(getIdleTimeoutMs(), TimeUnit.MILLISECONDS);
+        });
     }
     @Nullable
     public String getRemoteConfiguredPackageName() {
@@ -1964,7 +2037,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             }
         }
         boolean useIsolated;
-        synchronized (mIsolatedProcessLock) {
+        synchronized (mUseIsolatedProcessLock) {
             useIsolated = computeShouldUseIsolatedProcessLocked();
         }
         if (useIsolated) {
@@ -2322,13 +2395,13 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     }
 
     private void recomputeShouldUseIsolatedProcess() {
-        synchronized (mIsolatedProcessLock) {
+        synchronized (mUseIsolatedProcessLock) {
             mShouldUseIsolatedProcess = null;
             computeShouldUseIsolatedProcessLocked();
         }
     }
 
-    @GuardedBy("mIsolatedProcessLock")
+    @GuardedBy("mUseIsolatedProcessLock")
     boolean computeShouldUseIsolatedProcessLocked() {
         if (mShouldUseIsolatedProcess != null) {
             return mShouldUseIsolatedProcess;

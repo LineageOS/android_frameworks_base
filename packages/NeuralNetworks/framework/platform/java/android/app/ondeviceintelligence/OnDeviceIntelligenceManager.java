@@ -33,10 +33,10 @@ import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.app.ondeviceintelligence.contentprotection.ContentProtectionModel;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionResponse;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
-import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
 import android.app.ondeviceintelligence.embedding.EmbeddingModel;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.EmbeddingResponse;
@@ -63,15 +63,14 @@ import android.os.OutcomeReceiver;
 import android.os.PersistableBundle;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
-import android.app.ondeviceintelligence.IGatewaySession;
-import android.app.ondeviceintelligence.IGatewaySessionCallback;
-import android.app.ondeviceintelligence.GatewaySession;
-import android.app.ondeviceintelligence.GatewaySessionCallback;
 import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.system.OsConstants;
 import android.util.Log;
 
 import com.android.internal.infra.AndroidFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.ExecutionException;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -634,14 +633,86 @@ public final class OnDeviceIntelligenceManager {
      * This is primarily intended to be used to attribute/blame on-device intelligence power usage,
      * via the configured remote implementation, to its actual caller.
      *
+     * <p>Note: Because this method is synchronous, it is no longer suitable to implement the new
+     * calling pattern which requires remote operations. Callers should prefer the asynchronous
+     * variant {@link #getLatestInferenceInfo(long, Executor, OutcomeReceiver)} starting 26Q4
+     * release.
      * @param startTimeEpochMillis epoch millis used to filter the InferenceInfo events.
      * @return InferenceInfo events since the passed in startTimeEpochMillis.
      */
     @RequiresPermission(Manifest.permission.DUMP)
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_25Q4)
-    public @NonNull List<InferenceInfo> getLatestInferenceInfo(@CurrentTimeMillisLong long startTimeEpochMillis) {
+    public @NonNull List<InferenceInfo> getLatestInferenceInfo(
+            @CurrentTimeMillisLong long startTimeEpochMillis) {
+        AndroidFuture<List<InferenceInfo>> future = new AndroidFuture<>();
         try {
-            return mService.getLatestInferenceInfo(startTimeEpochMillis);
+            getLatestInferenceInfo(
+                    startTimeEpochMillis,
+                    Runnable::run,
+                    new OutcomeReceiver<List<InferenceInfo>, OnDeviceIntelligenceException>() {
+                        @Override
+                        public void onResult(List<InferenceInfo> result) {
+                            future.complete(result);
+                        }
+
+                        @Override
+                        public void onError(OnDeviceIntelligenceException e) {
+                            future.completeExceptionally(e);
+                        }
+                    });
+            return future.get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            if (e.getCause() instanceof OnDeviceIntelligenceException) {
+                throw new RuntimeException(e.getCause());
+            }
+            throw new RuntimeException("Timeout or interruption while fetching inference info", e);
+        }
+    }
+
+    /**
+     * Asynchronously retrieves the latest inference info events since the passed in
+     * startTimeEpochMillis.
+     *
+     * @param startTimeEpochMillis epoch millis used to filter the InferenceInfo events.
+     * @param callbackExecutor executor on which to invoke the callback.
+     * @param callback receiver to receive the list of {@link InferenceInfo} or an exception.
+     */
+    @RequiresPermission(Manifest.permission.DUMP)
+    @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public void getLatestInferenceInfo(
+            @CurrentTimeMillisLong long startTimeEpochMillis,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<List<InferenceInfo>, OnDeviceIntelligenceException> callback) {
+        Objects.requireNonNull(callbackExecutor);
+        Objects.requireNonNull(callback);
+        try {
+            mService.getLatestInferenceInfoAsync(
+                    startTimeEpochMillis,
+                    new IInferenceInfoListCallback.Stub() {
+                        @Override
+                        public void onSuccess(InferenceInfoList result) {
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () ->
+                                                            callback.onResult(
+                                                                    result.getInferenceInfos())));
+                        }
+
+                        @Override
+                        public void onFailure(
+                                int errorCode, String errorMessage, PersistableBundle errorParams) {
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () ->
+                                                            callback.onError(
+                                                                new OnDeviceIntelligenceException(
+                                                                            errorCode,
+                                                                            errorMessage,
+                                                                            errorParams))));
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1088,16 +1159,18 @@ public final class OnDeviceIntelligenceManager {
      * <pre>{@code
      * onDeviceIntelligenceManager.scanContent(
      *     feature,
-     *     new ProtectionRequest(content),
+     *     new ContentProtectionRequest(content),
      *     cancellationSignal,
      *     executor,
-     *     new OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException>() {
+     *     new OutcomeReceiver<ContentProtectionResponse, OnDeviceIntelligenceException>() {
      *         @Override
-     *         public void onResult(ProtectionResponse response) {
-     *             if (response.getSensitivityStatus() == ProtectionResponse.STATUS_SENSITIVE) {
+     *         public void onResult(ContentProtectionResponse response) {
+     *             if (response.isSensitive()) {
      *                 // Handle sensitive content (e.g. block or warn user)
-     *                 List<String> groups = response.getSensitiveGroups();
-     *                 ...
+     *                 long categories = response.getDetectedCategories();
+     *                 if ((categories & ContentProtectionResponse.FLAG_CATEGORY_HEALTH) != 0L) {
+     *                     // ...
+     *                 }
      *             }
      *         }
      *         @Override
@@ -1118,16 +1191,18 @@ public final class OnDeviceIntelligenceManager {
     @FlaggedApi(FLAG_ENABLE_INTENT_CLASSIFICATION)
     public void scanContent(
             @NonNull Feature feature,
-            @NonNull ProtectionRequest request,
+            @NonNull ContentProtectionRequest request,
             @Nullable CancellationSignal cancellationSignal,
             @NonNull @CallbackExecutor Executor callbackExecutor,
-            @NonNull OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException> callback) {
+            @NonNull
+                    OutcomeReceiver<ContentProtectionResponse, OnDeviceIntelligenceException>
+                            callback) {
         try {
             mService.scanContent(feature, request,
                     configureRemoteCancellationFuture(cancellationSignal, callbackExecutor),
                     new IContentProtectionCallback.Stub() {
                         @Override
-                        public void onSuccess(ProtectionResponse result) {
+                        public void onSuccess(ContentProtectionResponse result) {
                             BinderUtils.withCleanCallingIdentity(() ->
                                     callbackExecutor.execute(() -> callback.onResult(result)));
                         }

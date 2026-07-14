@@ -16,6 +16,13 @@
 
 package com.android.server.allowlist;
 
+import static android.os.allowlist.AllowlistManager.ALLOWED_PACKAGES_RESPONSE_KEYS;
+import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP;
+import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES;
+import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA;
+import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP;
+import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_SUCCESS;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.SignedPackage;
@@ -28,17 +35,21 @@ import android.os.allowlist.SignedPackageMultiMap;
 import android.os.allowlist.SignedPackageWithMetadataMultiMap;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Slog;
 
 import com.android.internal.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Shell command util methods for {@link AllowlistService}.
  */
 final class AllowlistShellUtils {
+    private static final String LOG_TAG = "AllowlistShellUtils";
 
     /**
      * Filter the request if there is a list of allowed packages provided through Shell.
@@ -204,6 +215,66 @@ final class AllowlistShellUtils {
     }
 
     /**
+     * Merge the Shell allowlist with the actual response from the provider in an additive way. If
+     * the original AllowlistResponse status code is not
+     * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}, it will be overridden to
+     * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}.
+     * @param request {@link AllowlistRequest}
+     * @param baseResponse {@link AllowlistResponse}
+     * @param shellAllowlistBundle A {@link Bundle} provided through Shell
+     * @return A {@link AllowlistResponse}
+     */
+    @NonNull
+    public static AllowlistResponse mergeAllowlistWithShellAllowlist(
+            @NonNull AllowlistRequest request,
+            @Nullable AllowlistResponse baseResponse,
+            @Nullable Bundle shellAllowlistBundle) {
+        if (shellAllowlistBundle == null) {
+            return baseResponse;
+        }
+        AllowlistResponse mergedResponse = baseResponse;
+
+        // Merge allowed packages
+        if (shellAllowlistBundle.containsKey(RESPONSE_KEY_ALLOWED_PACKAGES)) {
+            ArrayList<SignedPackage> allowedPackages =
+                    shellAllowlistBundle.getParcelableArrayList(
+                            RESPONSE_KEY_ALLOWED_PACKAGES, SignedPackage.class);
+            mergedResponse = mergeFilteredAllowlistWithResponse(
+                    mergedResponse, filterShellAllowlist(request, allowedPackages));
+        }
+        if (shellAllowlistBundle.containsKey(RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP)) {
+            SignedPackageMultiMap allowedPackageMultiMap =
+                    shellAllowlistBundle.getParcelable(
+                            RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+                            SignedPackageMultiMap.class);
+            mergedResponse = mergeFilteredAllowlistWithResponse(
+                    mergedResponse, filterShellAllowlist(request, allowedPackageMultiMap));
+        }
+        if (shellAllowlistBundle.containsKey(RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA)) {
+            ArrayList<SignedPackageWithMetadata> allowedMetadataPackages =
+                    shellAllowlistBundle.getParcelableArrayList(
+                            RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                            SignedPackageWithMetadata.class);
+            mergedResponse = mergeFilteredAllowlistWithResponse(
+                    mergedResponse, filterShellAllowlistMetadata(request, allowedMetadataPackages));
+        }
+        if (shellAllowlistBundle.containsKey(
+                RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP)) {
+            SignedPackageWithMetadataMultiMap allowedMetadataMultiMap =
+                    shellAllowlistBundle.getParcelable(
+                            RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                            SignedPackageWithMetadataMultiMap.class);
+            mergedResponse = mergeFilteredAllowlistWithResponse(
+                    mergedResponse, filterShellAllowlist(request, allowedMetadataMultiMap));
+        }
+
+        // Merge allowlist-level metadata
+        mergedResponse = mergeAllowlistMetadataWithResponse(mergedResponse, shellAllowlistBundle);
+
+        return mergedResponse;
+    }
+
+    /**
      * Merge the filtered Shell allowlist with the actual response from the provider in an additive
      * way. If the original AllowlistResponse status code is not
      * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}, it will be overridden to
@@ -218,7 +289,7 @@ final class AllowlistShellUtils {
             @NonNull ArrayList<SignedPackage> filteredShellAllowlist) {
         Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
         ArrayList<SignedPackage> allowedPackages = data.getParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES, SignedPackage.class);
+                RESPONSE_KEY_ALLOWED_PACKAGES, SignedPackage.class);
         if (allowedPackages == null) {
             allowedPackages = new ArrayList<>();
         }
@@ -227,9 +298,9 @@ final class AllowlistShellUtils {
         mergedSet.addAll(filteredShellAllowlist);
 
         Bundle newData = new Bundle(data);
-        newData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+        newData.putParcelableArrayList(RESPONSE_KEY_ALLOWED_PACKAGES,
                 new ArrayList<>(mergedSet));
-        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, newData);
+        return new AllowlistResponse(RESPONSE_STATUS_SUCCESS, newData);
     }
 
     /**
@@ -247,7 +318,7 @@ final class AllowlistShellUtils {
             @NonNull SignedPackageMultiMap filteredShellAllowlist) {
         Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
         SignedPackageMultiMap baseMultiMap = data.getParcelable(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+                RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                 SignedPackageMultiMap.class);
 
         Map<SignedPackage, List<SignedPackage>> resultMap = new ArrayMap<>();
@@ -272,10 +343,10 @@ final class AllowlistShellUtils {
         }
 
         Bundle newData = new Bundle(data);
-        newData.putParcelable(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+        newData.putParcelable(RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                 new SignedPackageMultiMap(resultMap));
 
-        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, newData);
+        return new AllowlistResponse(RESPONSE_STATUS_SUCCESS, newData);
     }
 
     /**
@@ -294,21 +365,25 @@ final class AllowlistShellUtils {
         Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
         ArrayList<SignedPackageWithMetadata> allowedMetadataPackages =
                 data.getParcelableArrayList(
-                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                        RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
                         SignedPackageWithMetadata.class);
         if (allowedMetadataPackages == null) {
             allowedMetadataPackages = new ArrayList<>();
         }
 
-        ArraySet<SignedPackageWithMetadata> mergedSet = new ArraySet<>(allowedMetadataPackages);
-        mergedSet.addAll(filteredShellAllowlist);
+        ArrayList<SignedPackageWithMetadata> mergedList = new ArrayList<>(allowedMetadataPackages);
+        for (SignedPackageWithMetadata packageWithMetadata : filteredShellAllowlist) {
+            mergedList.removeIf(existing -> Objects.equals(
+                    existing.getSignedPackage(), packageWithMetadata.getSignedPackage()));
+            mergedList.add(packageWithMetadata);
+        }
 
         Bundle newData = new Bundle(data);
         newData.putParcelableArrayList(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
-                new ArrayList<>(mergedSet));
+                RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                mergedList);
 
-        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, newData);
+        return new AllowlistResponse(RESPONSE_STATUS_SUCCESS, newData);
     }
 
     /**
@@ -327,7 +402,7 @@ final class AllowlistShellUtils {
         Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
         SignedPackageWithMetadataMultiMap baseMetadataMultiMap =
                 data.getParcelable(
-                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                        RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
                         SignedPackageWithMetadataMultiMap.class);
 
         Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>>
@@ -341,23 +416,80 @@ final class AllowlistShellUtils {
             SignedPackageWithMetadata signedPackage = entry.getKey();
             List<SignedPackageWithMetadata> targets = entry.getValue();
 
-            resultMetadataMap.compute(signedPackage, (k, existingTargets) -> {
-                if (existingTargets == null) {
-                    return new ArrayList<>(targets);
-                } else {
-                    ArraySet<SignedPackageWithMetadata> mergedTargets =
-                            new ArraySet<>(existingTargets);
-                    mergedTargets.addAll(targets);
-                    return new ArrayList<>(mergedTargets);
+            SignedPackageWithMetadata existingKey = null;
+            for (SignedPackageWithMetadata k : resultMetadataMap.keySet()) {
+                if (Objects.equals(k.getSignedPackage(), signedPackage.getSignedPackage())) {
+                    existingKey = k;
+                    break;
                 }
-            });
+            }
+            List<SignedPackageWithMetadata> existingTargets =
+                    existingKey != null ? resultMetadataMap.remove(existingKey)
+                            : new ArrayList<>();
+
+            for (SignedPackageWithMetadata target : targets) {
+                existingTargets.removeIf(existing -> Objects.equals(
+                        existing.getSignedPackage(), target.getSignedPackage()));
+                existingTargets.add(target);
+            }
+            resultMetadataMap.put(signedPackage, existingTargets);
         }
 
         Bundle newData = new Bundle(data);
         newData.putParcelable(
-                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
                 new SignedPackageWithMetadataMultiMap(resultMetadataMap));
 
-        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, newData);
+        return new AllowlistResponse(RESPONSE_STATUS_SUCCESS, newData);
+    }
+
+    /**
+     * Merge the Shell allowlist metadata with the actual response from the provider. If the
+     * original AllowlistResponse status code is not {@link
+     * AllowlistManager#RESPONSE_STATUS_SUCCESS}, it will be overridden to {@link
+     * AllowlistManager#RESPONSE_STATUS_SUCCESS}.
+     * @param baseResponse {@link AllowlistResponse}
+     * @param shellAllowlistBundle A {@link Bundle} provided through Shell
+     * @return A {@link AllowlistResponse}, or null if baseResponse is null and there is no metadata
+     */
+    @Nullable
+    public static AllowlistResponse mergeAllowlistMetadataWithResponse(
+            @Nullable AllowlistResponse baseResponse,
+            @NonNull Bundle shellAllowlistBundle) {
+        Bundle data = baseResponse == null ? new Bundle() : baseResponse.getData();
+        Bundle newData = new Bundle(data);
+        for (String key : shellAllowlistBundle.keySet()) {
+            if (!ALLOWED_PACKAGES_RESPONSE_KEYS.contains(key)) {
+                Object value = shellAllowlistBundle.get(key);
+                if (value instanceof Boolean b) {
+                    newData.putBoolean(key, b);
+                } else if (value instanceof Integer i) {
+                    newData.putInt(key, i);
+                } else if (value instanceof Long l) {
+                    newData.putLong(key, l);
+                } else if (value instanceof Float f) {
+                    newData.putFloat(key, f);
+                } else if (value instanceof Double d) {
+                    newData.putDouble(key, d);
+                } else if (value instanceof String s) {
+                    newData.putString(key, s);
+                } else if (value instanceof boolean[] bArray) {
+                    newData.putBooleanArray(key, bArray);
+                } else if (value instanceof int[] iArray) {
+                    newData.putIntArray(key, iArray);
+                } else if (value instanceof long[] lArray) {
+                    newData.putLongArray(key, lArray);
+                } else if (value instanceof float[] fArray) {
+                    newData.putFloatArray(key, fArray);
+                } else if (value instanceof double[] dArray) {
+                    newData.putDoubleArray(key, dArray);
+                } else if (value instanceof String[] sArray) {
+                    newData.putStringArray(key, sArray);
+                } else {
+                    Slog.e(LOG_TAG, "Unsupported metadata type: " + value.getClass().getName());
+                }
+            }
+        }
+        return new AllowlistResponse(RESPONSE_STATUS_SUCCESS, newData);
     }
 }

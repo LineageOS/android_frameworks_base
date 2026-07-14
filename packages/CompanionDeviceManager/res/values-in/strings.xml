@@ -38,17 +38,17 @@
     <string name="profile_name_medical" msgid="2430189417021222794">"perangkat medis"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"perangkat medis Anda"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Izinkan &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; melakukan streaming aplikasi dan fitur sistem antara <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> dan &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> akan diberikan izin berikut:"</string>
+    <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> akan diberi izin berikut:"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> meminta izin atas nama <xliff:g id="DEVICE_NAME">%2$s</xliff:g> untuk melakukan streaming aplikasi dan fitur sistem antar-perangkat Anda"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"Izinkan &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; mengakses informasi ini dari <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> Anda"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> meminta izin atas nama <xliff:g id="DEVICE_NAME">%2$s</xliff:g> untuk mengakses foto, media, dan notifikasi <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> Anda"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Izinkan &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; melakukan streaming aplikasi dan fitur sistem antara <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> dan &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> akan diberikan izin berikut:"</string>
+    <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> akan diberi izin berikut:"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> meminta izin atas nama <xliff:g id="DEVICE_NAME">%2$s</xliff:g> untuk melakukan streaming aplikasi dari <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> Anda"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Izinkan &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; melakukan streaming audio dan fitur sistem antara <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> dan &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> akan diberikan izin berikut:"</string>
+    <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> akan diberi izin berikut:"</string>
     <string name="profile_name_generic" msgid="9037971213437655561">"perangkat"</string>
     <string name="profile_name_generic_possessive" msgid="2842026347988759159">"perangkat Anda"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Aplikasi ini akan dapat menyinkronkan info, seperti nama penelepon, antara ponsel dan perangkat yang dipilih"</string>
@@ -76,7 +76,7 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Mengubah output media"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Foto dan media"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Notifikasi"</string>
-    <string name="permission_app_streaming" msgid="4488910074894929222">"Cerminkan layar &amp; stream apl"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Berbagi layar dan aplikasi"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Streaming data ke <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> Anda"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"Cerminkan layar Anda"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Streaming aplikasi"</string>
@@ -91,9 +91,9 @@
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Menemukan, meng­hu­bung­kan, dan menentukan posisi relatif dari perangkat di sekitar"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Membaca semua notifikasi, termasuk informasi seperti kontak, pesan, dan foto"</string>
     <string name="permission_notifications_summary" msgid="7491920318334824691">"• Membaca semua notifikasi, termasuk informasi seperti kontak, pesan, dan foto&lt;br/&gt;• Mengirimi Anda notifikasi&lt;br/&gt;&lt;br/&gt;Anda dapat mengelola kemampuan aplikasi untuk membaca dan mengirim notifikasi kapan saja di Setelan › Notifikasi."</string>
-    <string name="permission_storage_summary" msgid="3779040306012319942">"Membagikan foto dan media ponsel Anda ke perangkat lain."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"Membagikan foto dan media ponsel ke perangkat Anda yang lain."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Mengirimi Anda notifikasi"</string>
-    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Membagikan layar ponsel Anda, termasuk aplikasi, ke perangkat Anda. Perangkat Anda akan memiliki akses ke apa pun yang ditampilkan di ponsel Anda, termasuk audio, foto, info pembayaran, sandi, dan pesan, bahkan saat ponsel Anda terkunci.&lt;br/&gt;&lt;br/&gt;Memberikan data mikrofon, kamera, dan sensor lainnya dari perangkat Anda kembali ke ponsel Anda, termasuk interaksi seperti gestur sentuh dan klik mouse."</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Membagikan layar ponsel, termasuk aplikasi, ke perangkat Anda yang lain. Perangkat akan dapat mengakses apa pun yang ditampilkan di ponsel, termasuk audio, foto, info pembayaran, sandi, dan pesan, bahkan saat ponsel terkunci.&lt;br/&gt;&lt;br/&gt;Memberikan data mikrofon, kamera, dan sensor lain dari perangkat kembali ke ponsel, termasuk interaksi seperti gestur sentuh dan klik mouse."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"Streaming mikrofon, kamera, dan data sensor lainnya dari &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; ke <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"Merekam, mentransmisikan, atau membagikan layar <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> ke &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> akan memiliki akses ke apa pun yang ditampilkan atau diputar di <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g>, termasuk audio, foto, info pembayaran, sandi, dan pesan."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"Streaming aplikasi dari <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> ke &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> akan memiliki akses ke apa pun yang ditampilkan atau diputar di <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g>, termasuk audio, foto, info pembayaran, sandi, dan pesan, bahkan saat <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> Anda terkunci."</string>

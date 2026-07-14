@@ -24,56 +24,70 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import android.annotation.SuppressLint;
-import android.app.ondeviceintelligence.IGatewaySessionCallback;
-import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
-import android.os.IBinder;
+import android.os.Parcel;
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.ondeviceintelligence.Feature;
+import android.app.ondeviceintelligence.GatewaySessionCallback;
+import android.app.ondeviceintelligence.IGatewaySession;
+import android.app.ondeviceintelligence.IGatewaySessionCallback;
 import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.os.PersistableBundle;
-import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
-import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.PersistableBundle;
 import android.os.UserHandle;
+
+import android.app.ondeviceintelligence.InferenceInfo;
+import android.app.ondeviceintelligence.InferenceInfoList;
+import android.app.ondeviceintelligence.IInferenceInfoListCallback;
+import android.service.ondeviceintelligence.IOnDeviceSandboxedInferenceService;
+import java.util.ArrayList;
+import java.util.List;
 import android.os.RemoteException;
 import android.app.ondeviceintelligence.IGatewaySession;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.app.ondeviceintelligence.GatewaySessionCallback;
+import java.util.concurrent.CompletableFuture;
+
+import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
+import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
 import static org.mockito.Mockito.doThrow;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.FgThread;
 
+import android.app.ondeviceintelligence.flags.Flags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -82,8 +96,6 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -91,6 +103,8 @@ import java.util.concurrent.TimeoutException;
 
 @RunWith(AndroidJUnit4.class)
 public class OnDeviceIntelligenceManagerServiceTest {
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock Context mMockContext;
     @Mock ActivityManager mMockActivityManager;
@@ -110,7 +124,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
+        MockitoAnnotations.openMocks(this);
 
         when(mMockContext.getSystemService(ActivityManager.class)).thenReturn(mMockActivityManager);
         when(mMockContext.getResources()).thenReturn(mMockResources);
@@ -160,7 +174,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mMockContext.bindService(any(), anyInt(), any(), any())).thenReturn(true);
 
         mService = createTestManagerService();
-        mService.ensureRemoteInferenceServiceInitialized(true);
+        assertTrue(mService.ensureRemoteInferenceServiceInitialized(true));
 
         ArgumentCaptor<ActivityManager.OnUidImportanceListener> listenerCaptor =
                 ArgumentCaptor.forClass(ActivityManager.OnUidImportanceListener.class);
@@ -168,6 +182,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         mUidImportanceListener = listenerCaptor.getValue();
         assertNotNull(mUidImportanceListener);
 
+        waitForServiceThread();
         clearInvocations(mMockPackageManager);
         clearInvocations(mMockContext);
     }
@@ -180,6 +195,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testTrackJob_foregroundUid_createsHighPriorityBinding() throws Exception {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
@@ -192,6 +208,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testTrackJob_backgroundUid_doesNotCreateHighPriorityBinding() throws Exception {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
@@ -203,6 +220,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testUntrackJob_lastJob_releasesHighPriorityBinding() throws Exception {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
@@ -217,6 +235,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testMultipleUids_sharedHighPriorityBinding() throws Exception {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
@@ -243,6 +262,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testUidImportanceListener_toForeground_createsBinding() throws Exception {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
@@ -258,6 +278,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testUidImportanceListener_toForeground_noJobs_doesNotCreateBinding()
             throws Exception {
         // Ensure no jobs are tracked for this UID
@@ -274,6 +295,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testUidImportanceListener_toBackground_releasesBinding() throws Exception {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
@@ -568,6 +590,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     @Test
     @SuppressLint("GuardedBy") // only accessing for assertion
     public void testCreateSession_packageNotAvailable_failsCallback() throws Exception {
+        clearInvocations(mMockContext);
         IGatewaySessionCallback mockCallback = mock(IGatewaySessionCallback.class);
 
         IOnDeviceIntelligenceManager service =
@@ -685,7 +708,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         clearInvocations(mMockContext);
 
-        service.ensureRemoteInferenceServiceInitialized(true);
+        assertTrue(service.ensureRemoteInferenceServiceInitialized(true));
 
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
         // DEFAULT_BIND_TIMEOUT_MS is used because ServiceConnector posts binding to a handler
@@ -720,7 +743,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         clearInvocations(mMockContext);
 
-        service.ensureRemoteInferenceServiceInitialized(true);
+        assertTrue(service.ensureRemoteInferenceServiceInitialized(true));
 
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
         // DEFAULT_BIND_TIMEOUT_MS is used because ServiceConnector posts binding to a handler
@@ -832,7 +855,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         Feature feature = new Feature.Builder(1).build();
         android.app.ondeviceintelligence.Content content =
                 new android.app.ondeviceintelligence.Content(java.util.List.of());
-        ProtectionRequest request = new ProtectionRequest(content);
+        ContentProtectionRequest request = new ContentProtectionRequest(content);
         AndroidFuture<Void> cancellationSignalFuture = new AndroidFuture<>();
 
         service.scanContent(
@@ -848,14 +871,230 @@ public class OnDeviceIntelligenceManagerServiceTest {
     }
 
     @Test
+    public void testGetLatestInferenceInfoAsync_q4FlagDisabled_returnsCachedData()
+            throws Exception {
+        mSetFlagsRule.disableFlags(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4);
+        long testStartTime = System.currentTimeMillis();
+
+        InferenceInfo info1 =
+                new InferenceInfo.Builder(1)
+                        .setStartTimeMillis(testStartTime)
+                        .setEndTimeMillis(testStartTime + 500)
+                        .build();
+        InferenceInfo info2 =
+                new InferenceInfo.Builder(2)
+                        .setStartTimeMillis(testStartTime + 1000)
+                        .setEndTimeMillis(testStartTime + 1500)
+                        .build();
+        mService.mInferenceInfoStore.add(info1);
+        mService.mInferenceInfoStore.add(info2);
+
+        IOnDeviceIntelligenceManager manager =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+
+        CountDownLatch latch = new CountDownLatch(1);
+        List<InferenceInfo> receivedInfos = new ArrayList<>();
+        manager.getLatestInferenceInfoAsync(
+                testStartTime - 500,
+                new IInferenceInfoListCallback.Stub() {
+                    @Override
+                    public void onSuccess(InferenceInfoList result) {
+                        receivedInfos.addAll(result.getInferenceInfos());
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onFailure(
+                            int errorCode, String errorMessage, PersistableBundle errorParams) {
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        assertEquals(2, receivedInfos.size());
+        assertEquals(testStartTime, receivedInfos.get(0).getStartTimeMillis());
+        assertEquals(testStartTime + 1000, receivedInfos.get(1).getStartTimeMillis());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testGetLatestInferenceInfoAsync_q4FlagEnabled_routesToRemoteService()
+            throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4);
+            mService.mShouldUseIsolatedProcess = false;
+
+        RemoteOnDeviceSandboxedInferenceService mockRemoteService =
+                mock(RemoteOnDeviceSandboxedInferenceService.class);
+        when(mockRemoteService.getComponentName()).thenReturn(TEST_COMPONENT_NAME);
+            mService.mRemoteInferenceService = mockRemoteService;
+
+        IOnDeviceSandboxedInferenceService mockInferenceService =
+                mock(IOnDeviceSandboxedInferenceService.class);
+
+        // Mock postAsync to run the job immediately
+        doAnswer(
+                        invocation -> {
+                            ServiceConnector.Job<
+                                            IOnDeviceSandboxedInferenceService,
+                                            CompletableFuture<Object>>
+                                    job = invocation.getArgument(0);
+                            CompletableFuture<Object> result = job.run(mockInferenceService);
+                            AndroidFuture<Object> future = new AndroidFuture<>();
+                            result.whenComplete(
+                                    (res, ex) -> {
+                                        if (ex != null) {
+                                            future.completeExceptionally(ex);
+                                        } else {
+                                            future.complete(res);
+                                        }
+                                    });
+                            return future;
+                        })
+                .when(mockRemoteService)
+                .postAsync(any());
+
+        IOnDeviceIntelligenceManager manager =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+
+        InferenceInfo info1 = new InferenceInfo.Builder(1).setStartTimeMillis(3000).build();
+        InferenceInfoList resultList = new InferenceInfoList(List.of(info1));
+
+        // Mock remote service call to return onSuccess
+        doAnswer(
+                        invocation -> {
+                            int callerUid = invocation.getArgument(0);
+                            long timeout = invocation.getArgument(1);
+                            IInferenceInfoListCallback cb = invocation.getArgument(2);
+                            cb.onSuccess(resultList);
+                            return null;
+                        })
+                .when(mockInferenceService)
+                .onGetLatestInferenceInfo(anyInt(), anyLong(), any());
+
+        CountDownLatch latch = new CountDownLatch(1);
+        List<InferenceInfo> receivedInfos = new ArrayList<>();
+        manager.getLatestInferenceInfoAsync(
+                500,
+                new IInferenceInfoListCallback.Stub() {
+                    @Override
+                    public void onSuccess(InferenceInfoList result) {
+                        receivedInfos.addAll(result.getInferenceInfos());
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onFailure(
+                            int errorCode, String errorMessage, PersistableBundle errorParams) {
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        verify(mockInferenceService, times(1)).onGetLatestInferenceInfo(anyInt(), eq(500L), any());
+        assertEquals(1, receivedInfos.size());
+        assertEquals(3000, receivedInfos.get(0).getStartTimeMillis());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testGetLatestInferenceInfoAsync_q4FlagEnabled_isolated_returnsCachedData()
+            throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4);
+        mService.mShouldUseIsolatedProcess = true;
+        long testStartTime = System.currentTimeMillis();
+
+        InferenceInfo info1 =
+                new InferenceInfo.Builder(1)
+                        .setStartTimeMillis(testStartTime)
+                        .setEndTimeMillis(testStartTime + 500)
+                        .build();
+        InferenceInfo info2 =
+                new InferenceInfo.Builder(2)
+                        .setStartTimeMillis(testStartTime + 1000)
+                        .setEndTimeMillis(testStartTime + 1500)
+                        .build();
+        mService.mInferenceInfoStore.add(info1);
+        mService.mInferenceInfoStore.add(info2);
+
+        IOnDeviceIntelligenceManager manager =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+
+        CountDownLatch latch = new CountDownLatch(1);
+        List<InferenceInfo> receivedInfos = new ArrayList<>();
+        manager.getLatestInferenceInfoAsync(
+                testStartTime - 500,
+                new IInferenceInfoListCallback.Stub() {
+                    @Override
+                    public void onSuccess(InferenceInfoList result) {
+                        receivedInfos.addAll(result.getInferenceInfos());
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onFailure(
+                            int errorCode, String errorMessage, PersistableBundle errorParams) {
+                        latch.countDown();
+                    }
+                });
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        assertEquals(2, receivedInfos.size());
+        assertEquals(testStartTime, receivedInfos.get(0).getStartTimeMillis());
+        assertEquals(testStartTime + 1000, receivedInfos.get(1).getStartTimeMillis());
+    }
+
+    @Test
+    public void testInferenceInfoList_smallPayload_parcelsDirectly() {
+        List<InferenceInfo> list = new ArrayList<>();
+        list.add(new InferenceInfo.Builder(1).setStartTimeMillis(100).build());
+        InferenceInfoList infoList = new InferenceInfoList(list);
+
+        Parcel parcel = Parcel.obtain();
+        infoList.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        InferenceInfoList result = InferenceInfoList.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertNotNull(result);
+        assertEquals(1, result.getInferenceInfos().size());
+        assertEquals(100, result.getInferenceInfos().get(0).getStartTimeMillis());
+    }
+
+    @Test
+    public void testInferenceInfoList_largePayload_parcelsViaSharedMemory() {
+        List<InferenceInfo> list = new ArrayList<>();
+        for (int i = 0; i < 2000; i++) {
+            list.add(
+                    new InferenceInfo.Builder(i)
+                            .setStartTimeMillis(i * 10)
+                            .setEndTimeMillis(i * 10 + 5)
+                            .build());
+        }
+        InferenceInfoList infoList = new InferenceInfoList(list);
+
+        Parcel parcel = Parcel.obtain();
+        infoList.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        InferenceInfoList result = InferenceInfoList.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertNotNull(result);
+        assertEquals(2000, result.getInferenceInfos().size());
+        assertEquals(1990, result.getInferenceInfos().get(199).getStartTimeMillis());
+    }
+
+    @Test
     public void testEnsureRemoteInferenceServiceInitialized_sameComponent_reusesService() {
         RemoteOnDeviceSandboxedInferenceService initialService =
                 mService.getRemoteInferenceService();
         assertNotNull(initialService);
 
-        boolean result = mService.ensureRemoteInferenceServiceInitialized(true);
-
-        assertTrue(result);
+        assertTrue(mService.ensureRemoteInferenceServiceInitialized(true));
         assertEquals(initialService, mService.getRemoteInferenceService());
     }
 
@@ -975,7 +1214,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         OnDeviceIntelligenceManagerService testService = createTestManagerService();
 
-        testService.ensureRemoteInferenceServiceInitialized(true);
+        assertTrue(testService.ensureRemoteInferenceServiceInitialized(true));
 
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);

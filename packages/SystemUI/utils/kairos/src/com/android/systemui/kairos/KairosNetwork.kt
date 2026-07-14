@@ -160,8 +160,11 @@ internal class LocalNetwork(
  * network.
  */
 class RootKairosNetwork
-internal constructor(private val network: Network, private val scope: CoroutineScope, job: Job) :
-    Job by job,
+internal constructor(
+    private val network: Network,
+    private val scope: CoroutineScope,
+    val job: Job,
+) :
     KairosNetwork by LocalNetwork(
         FullNameTag(lazyOf("root"), "launchKairosNetwork"),
         network,

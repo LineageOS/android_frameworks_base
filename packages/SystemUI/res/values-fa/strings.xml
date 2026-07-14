@@ -316,6 +316,10 @@
     <string name="delete" msgid="935459247708791140">"حذف"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"نشان‌واره برنامه"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"تأیید کردن"</string>
+    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
+    <skip />
+    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
+    <skip />
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"امتحان مجدد"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"برای لغو راستی‌آزمایی تک‌ضرب بزنید"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"لطفاً دوباره امتحان کنید"</string>
@@ -330,9 +334,9 @@
     <string name="biometric_dialog_content_view_more_options_button" msgid="2663810393874865475">"گزینه‌های بیشتر"</string>
     <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"درستی‌سنجی با روش دیگر"</string>
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"درستی‌سنجی با روشی دیگر"</string>
-    <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"مدیریت «احراز هویت»"</string>
-    <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"درباره «احراز هویت» بیشتر بدانید"</string>
-    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"‏«احراز هویت» روشن است و فقط با اثر انگشت یا چهره شما را تایید می‌کند. %1$s"</string>
+    <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"مدیریت «بررسی هویت»"</string>
+    <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"درباره «بررسی هویت» بیشتر بدانید"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"‏«بررسی هویت» روشن است و فقط با اثر انگشت یا چهره شما را درستی‌سنجی می‌کند. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"درحال ارزیابی مخاطرات…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"دردسترس نیست"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"استفاده از پین"</string>
@@ -349,8 +353,7 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"گذرواژه اشتباه است"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"تلاش‌های نادرست بسیاری انجام شده است.\nپس از <xliff:g id="NUMBER">%d</xliff:g> ثانیه دوباره امتحان کنید."</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"اضطراری"</string>
-    <!-- no translation found for forget_password (1637384486265447431) -->
-    <skip />
+    <string name="forget_password" msgid="1637384486265447431">"گذرواژه را فراموش کرده‌اید؟"</string>
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"دوباره امتحان کنید. تلاش <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> از <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"داده‌هایتان حذف خواهد شد"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"اگر در تلاش بعدی الگوی نادرستی وارد کنید، داده‌های این دستگاه حذف خواهد شد."</string>
@@ -372,6 +375,10 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"برای راه‌اندازی مجدد «قفل‌گشایی با اثر انگشت»، تصاویر و مدل‌های فعلی اثر انگشتتان حذف خواهد شد.\n\nبعداز حذف آن‌ها، اگر بخواهید برای قفل‌گشایی تلفن یا تأیید هویت از اثر انگشتتان استفاده کنید، باید «قفل‌گشایی با اثر انگشت» را دوباره راه‌اندازی کنید."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"«قفل‌گشایی با اثر انگشت» راه‌اندازی نشد. برای امتحان مجدد، به «تنظیمات» بروید."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"حسگر اثر انگشت را لمس کنید"</string>
+    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
+    <skip />
+    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
+    <skip />
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"برای ادامه، نماد قفل‌گشایی را فشار دهید"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"چهره شناسایی نشد، از اثر انگشت استفاده کنید."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->

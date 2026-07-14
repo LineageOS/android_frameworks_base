@@ -20,9 +20,11 @@ import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES;
 import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN;
 import static android.media.AudioSystem.isBluetoothDevice;
 import static android.media.AudioSystem.isBluetoothLeDevice;
+import static android.media.audio.Flags.leaudioMemberSpatialEnable;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.bluetooth.BluetoothCsipSetCoordinator;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
@@ -47,8 +49,9 @@ import android.media.audio.common.Spatialization;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.text.TextUtils;
-import android.util.Slog;
 import android.util.Pair;
+import android.util.Slog;
+import android.util.SparseArray;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -59,8 +62,12 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -170,6 +177,11 @@ public class SpatializerHelper {
      * of the effect.
      */
     private final ArrayList<Integer> mSACapableDeviceTypes = new ArrayList<>(0);
+
+    @GuardedBy("this")
+    private final Map<String, Integer> mDeviceToGroupId = new HashMap<>();
+    @GuardedBy("this")
+    private final SparseArray<Set<String>> mGroupToConnectedDevices = new SparseArray<>();
 
     //------------------------------------------------------
     // initialization
@@ -333,6 +345,8 @@ public class SpatializerHelper {
         mState = STATE_UNINITIALIZED;
         mSpatLevel = Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE;
         mActualHeadTrackingMode = Spatializer.HEAD_TRACKING_MODE_UNSUPPORTED;
+        mDeviceToGroupId.clear();
+        mGroupToConnectedDevices.clear();
         init(/*effectExpected=*/featureEnabled);
         setSpatializerEnabledInt(featureEnabled);
     }
@@ -399,9 +413,35 @@ public class SpatializerHelper {
             loglogi("Disabling Spatial Audio since disabled for media device:"
                     + currentDevice);
         }
+        byte level = enabled ? (byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL
+                : (byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE;
+        if (leaudioMemberSpatialEnable()
+                && currentDevice.getInternalType() == AudioSystem.DEVICE_OUT_BLE_HEADSET) {
+            String address = currentDevice.getAddress();
+            int groupId = mDeviceBroker.getLeAudioDeviceGroupId(currentDevice);
+            if (groupId == BluetoothCsipSetCoordinator.GROUP_ID_INVALID) {
+                Integer trackedGroupId = mDeviceToGroupId.get(address);
+                if (trackedGroupId != null) {
+                    groupId = trackedGroupId;
+                }
+            }
+            if (groupId != BluetoothCsipSetCoordinator.GROUP_ID_INVALID) {
+                int connectedCount = mDeviceBroker.getLeAudioConnectedDevicesCount(groupId);
+                int trackedCount = mGroupToConnectedDevices.get(groupId,
+                        Collections.emptySet()).size();
+                if (connectedCount == 0 || trackedCount > connectedCount) {
+                    connectedCount = trackedCount;
+                }
+                boolean hasMultipleMembers = mAudioService.hasGroupMultipleMembers(groupId);
+                loglogi("onRoutingUpdated CSIS set " + groupId
+                        + ": connectedCount=" + connectedCount
+                        + ", hasMultipleMembers=" + hasMultipleMembers);
+                if (hasMultipleMembers && connectedCount < 2) {
+                    level = (byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE;
+                }
+            }
+        }
         if (mSpat != null) {
-            byte level = enabled ? (byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL
-                    : (byte) Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE;
             loglogi("Setting spatialization level to: " + level);
             try {
                 mSpat.setLevel(level);
@@ -682,7 +722,8 @@ public class SpatializerHelper {
      * @param ada
      * @return a pair of boolean, 1/ enabled? 2/ available?
      */
-    private synchronized Pair<Boolean, Boolean> evaluateState(AudioDeviceAttributes ada) {
+    @VisibleForTesting
+    synchronized Pair<Boolean, Boolean> evaluateState(AudioDeviceAttributes ada) {
         final @AudioDeviceInfo.AudioDeviceType int deviceType = ada.getType();
         // is the device type capable of doing SA?
         if (!mSACapableDeviceTypes.contains(deviceType)) {
@@ -738,6 +779,42 @@ public class SpatializerHelper {
             mDeviceBroker.postPersistAudioDeviceSettings();
             logDeviceState(deviceState, "addWirelessDeviceIfNew"); // may be updated later.
         }
+    }
+
+    synchronized void handleCsisConnectionState(AudioDeviceBroker.CsisConnectionState state) {
+        if (!leaudioMemberSpatialEnable()) {
+            return;
+        }
+        loglogi("handleCsisConnectionState: " + state);
+        String address = state.mAddress;
+        int groupId = state.mGroupId;
+        boolean connected = state.mConnected;
+
+        if (connected) {
+            if (groupId != BluetoothCsipSetCoordinator.GROUP_ID_INVALID) {
+                mDeviceToGroupId.put(address, groupId);
+                Set<String> connectedDevices = mGroupToConnectedDevices.get(groupId);
+                if (connectedDevices == null) {
+                    connectedDevices = new HashSet<>();
+                    mGroupToConnectedDevices.put(groupId, connectedDevices);
+                }
+                connectedDevices.add(address);
+                loglogi("handleCsisConnectionState connected: group " + groupId
+                        + " devices: " + connectedDevices);
+            }
+        } else {
+            Integer trackedGroupId = mDeviceToGroupId.remove(address);
+            if (trackedGroupId != null) {
+                Set<String> connectedDevices = mGroupToConnectedDevices.get(trackedGroupId);
+                if (connectedDevices != null) {
+                    connectedDevices.remove(address);
+                    loglogi("handleCsisConnectionState disconnected: group " + trackedGroupId
+                            + " remaining devices: " + connectedDevices);
+                }
+            }
+        }
+
+        onRoutingUpdated();
     }
 
     //------------------------------------------------------
@@ -803,12 +880,17 @@ public class SpatializerHelper {
         return true;
     }
 
+    @VisibleForTesting boolean mBypassCanBeSpatialized = false;
+
     private synchronized boolean canBeSpatializedOnDevice(@NonNull AudioAttributes attributes,
             @NonNull AudioFormat format, @NonNull ArrayList<AudioDeviceAttributes> devices) {
         if (devices.isEmpty()) {
             return false;
         }
         if (isDeviceCompatibleWithSpatializationModes(devices.get(0))) {
+            if (mBypassCanBeSpatialized) {
+                return true;
+            }
             AudioDeviceAttributes[] devArray = new AudioDeviceAttributes[devices.size()];
             return AudioSystem.canBeSpatialized(attributes, format, devices.toArray(devArray));
         }
@@ -1515,7 +1597,9 @@ public class SpatializerHelper {
     //------------------------------------------------------
     // sensors
     private void postInitSensors() {
-        mAudioService.postInitSpatializerHeadTrackingSensors();
+        if (mSpat != null) {
+            mAudioService.postInitSpatializerHeadTrackingSensors();
+        }
     }
 
     synchronized void onInitSensors() {
@@ -1658,6 +1742,10 @@ public class SpatializerHelper {
                 PackageManager.FEATURE_AUDIO_SPATIAL_HEADTRACKING_LOW_LATENCY));
         pw.println("\tmBinauralEnabledDefault:" + mBinauralEnabledDefault);
         pw.println("\tmTransauralEnabledDefault:" + mTransauralEnabledDefault);
+        synchronized (this) {
+            pw.println("\tmDeviceToGroupId:" + mDeviceToGroupId);
+            pw.println("\tmGroupToConnectedDevices:" + mGroupToConnectedDevices);
+        }
     }
 
     private static String spatStateString(int state) {
@@ -1802,5 +1890,36 @@ public class SpatializerHelper {
     /*package*/ synchronized void initForTest(boolean hasBinaural, boolean hasTransaural) {
         mBinauralSupported = hasBinaural;
         mTransauralSupported = hasTransaural;
+        mFeatureEnabled = true;
+        mBypassCanBeSpatialized = true;
+        mState = STATE_ENABLED_AVAILABLE;
+        mDesiredHeadTrackingMode = Spatializer.HEAD_TRACKING_MODE_DISABLED;
+        mSACapableDeviceTypes.clear();
+        mSpatCallback = new SpatializerCallback();
+        for (int i = 0; i < SPAT_MODE_FOR_DEVICE_TYPE.size(); i++) {
+            int mode = SPAT_MODE_FOR_DEVICE_TYPE.valueAt(i);
+            if ((mode == (int) Spatialization.Mode.BINAURAL && mBinauralSupported)
+                    || (mode == (int) Spatialization.Mode.TRANSAURAL
+                        && mTransauralSupported)) {
+                mSACapableDeviceTypes.add(SPAT_MODE_FOR_DEVICE_TYPE.keyAt(i));
+            }
+        }
+    }
+
+    @VisibleForTesting
+    void setSpatializerForTest(@Nullable ISpatializer spat) {
+        mSpat = spat;
+    }
+
+    @VisibleForTesting
+    void triggerLevelCallbackForTest(byte level) {
+        if (mSpatCallback != null) {
+            mSpatCallback.onLevelChanged(level);
+        }
+    }
+
+    @VisibleForTesting
+    synchronized int getSpatLevel() {
+        return mSpatLevel;
     }
 }

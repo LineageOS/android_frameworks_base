@@ -235,27 +235,26 @@ public class TextAppearanceSpan extends MetricAffectingSpan implements Parcelabl
     }
 
     public TextAppearanceSpan(Parcel src) {
-        this(/* familyName= */ src.readString(),
-                /* style= */ src.readInt(),
-                /* textSize= */ src.readInt(),
-                /* textColor= */ (src.readInt() != 0)
-                        ? ColorStateList.CREATOR.createFromParcel(src) : null,
-                /* textColorLink= */ (src.readInt() != 0)
-                        ? ColorStateList.CREATOR.createFromParcel(src) : null,
-                /* typeface= */ LeakyTypefaceStorage.readTypefaceFromParcel(src),
-                /* textFontWeight= */ src.readInt(),
-                /* textLocales= */
-                src.readParcelable(LocaleList.class.getClassLoader(), LocaleList.class),
-                /* shadowRadius= */ src.readFloat(),
-                /* shadowDx= */ src.readFloat(),
-                /* shadowDy= */ src.readFloat(),
-                /* shadowColor= */ src.readInt(),
-                /* hasElegantTextHeight= */ src.readBoolean(),
-                /* elegantTextHeight= */ src.readBoolean(),
-                /* hasLetterSpacing= */ src.readBoolean(),
-                /* letterSpacing= */ src.readFloat(),
-                /* fontFeatureSettings= */ src.readString(),
-                /* fontVariationSettings= */ src.readString());
+        mFamilyName = src.readString();
+        mStyle = src.readInt();
+        mTextSize = src.readInt();
+        mTextColor = (src.readInt() != 0)
+                ? ColorStateList.CREATOR.createFromParcel(src) : null;
+        mTextColorLink = (src.readInt() != 0)
+                ? ColorStateList.CREATOR.createFromParcel(src) : null;
+        mTypeface = LeakyTypefaceStorage.readTypefaceFromParcel(src);
+        mTextFontWeight = src.readInt();
+        mTextLocales = src.readParcelable(LocaleList.class.getClassLoader(), LocaleList.class);
+        mShadowRadius = src.readFloat();
+        mShadowDx = src.readFloat();
+        mShadowDy = src.readFloat();
+        mShadowColor = src.readInt();
+        mHasElegantTextHeight = src.readBoolean();
+        mElegantTextHeight = src.readBoolean();
+        mHasLetterSpacing = src.readBoolean();
+        mLetterSpacing = src.readFloat();
+        mFontFeatureSettings = src.readString();
+        mFontVariationSettings = src.readString();
     }
 
     @Hide

@@ -27,7 +27,6 @@ import static com.android.window.flags.Flags.FLAG_TRANSIT_MIXPATCHER_BASE;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER;
-import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
 import static com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyEnterBubbleTransaction;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_BUBBLE_CONVERT_FLOATING_TO_BAR;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_CONVERT_TO_BUBBLE;
@@ -101,7 +100,6 @@ import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.bubbles.appinfo.PackageManagerBubbleAppInfoProvider;
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView;
 import com.android.wm.shell.bubbles.bar.BubbleBarLayerView;
-import com.android.wm.shell.bubbles.transitions.BubbleTransitions.BarToFloatingConversion;
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions.DraggedBubbleIconToFullscreen;
 import com.android.wm.shell.bubbles.user.data.BubbleUserResolver;
 import com.android.wm.shell.bubbles.user.model.BubbleUserInfo;
@@ -109,7 +107,6 @@ import com.android.wm.shell.common.HomeIntentProvider;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig;
 import com.android.wm.shell.taskview.TaskView;
 import com.android.wm.shell.taskview.TaskViewRepository;
@@ -259,10 +256,8 @@ public class BubbleTransitionsTest extends ShellTestCase {
         final ActivityManager.RunningTaskInfo taskInfo = setupBubble(
                 bubble, taskView, taskViewTaskController);
         doReturn(true).when(mBubbleHelper).isAppBubbleTask(taskInfo);
-        if (BubbleFlagHelper.enableRootTaskForBubble()) {
-            doReturn(mRootTaskBinder).when(mRootTaskToken).asBinder();
-            doReturn(mRootTaskToken).when(mBubbleHelper).getAppBubbleRootTaskToken();
-        }
+        doReturn(mRootTaskBinder).when(mRootTaskToken).asBinder();
+        doReturn(mRootTaskToken).when(mBubbleHelper).getAppBubbleRootTaskToken();
         return taskInfo;
     }
 
@@ -396,8 +391,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
         // Verify that the WCT has the task force exclude from recents.
         final WindowContainerTransaction wct = wctCaptor.getValue();
         verifyEnterBubbleTransaction(wct, taskInfo.token.asBinder(), true /* isAppBubble */,
-                false /* reparentToTda */,
-                BubbleFlagHelper.enableRootTaskForBubble() ? mRootTaskBinder : null);
+                false /* reparentToTda */, mRootTaskBinder);
     }
 
     @Test
@@ -417,8 +411,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
         // Verify that the WCT has the disallow-launch-adjacent hierarchy op
         final WindowContainerTransaction wct = wctCaptor.getValue();
         verifyEnterBubbleTransaction(wct, taskInfo.token.asBinder(), true /* isAppBubble */,
-                false /* reparentToTda */,
-                BubbleFlagHelper.enableRootTaskForBubble() ? mRootTaskBinder : null);
+                false /* reparentToTda */, mRootTaskBinder);
     }
 
     @Test
@@ -1854,7 +1847,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_CREATE_ANY_BUBBLE})
     public void testStartNewBubbleTaskFromExistingBubble() {
         // Setup a Bubble that's currently expanded
         final Bubble expandedBubble = mock(Bubble.class);
@@ -2006,7 +1998,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     @EnableFlags({
         FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER,
         FLAG_ENABLE_BUBBLE_ANYTHING,
-        FLAG_ENABLE_CREATE_ANY_BUBBLE,
         FLAG_TRANSIT_MIXPATCHER_BASE
     })
     public void startFloatingToBarConversion_withPlanner() {
@@ -2084,7 +2075,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     @EnableFlags({
         FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER,
         FLAG_ENABLE_BUBBLE_ANYTHING,
-        FLAG_ENABLE_CREATE_ANY_BUBBLE,
         FLAG_TRANSIT_MIXPATCHER_BASE
     })
     public void startBarToFloatingConversion_withPlanner() {

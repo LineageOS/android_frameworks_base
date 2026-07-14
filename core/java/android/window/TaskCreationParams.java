@@ -140,16 +140,12 @@ public final class TaskCreationParams implements Parcelable {
         this.mDisplayId = displayId;
         this.mParentContainer = parentContainer;
         this.mWindowingMode = windowingMode;
-        com.android.internal.util.AnnotationValidations.validate(
-                WindowingMode.class, null, mWindowingMode);
         this.mVisibilityBarrier = visibilityBarrier;
         this.mLaunchCookie = launchCookie;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mLaunchCookie);
+        Objects.requireNonNull(mLaunchCookie);
         this.mOnTop = onTop;
         this.mTaskPropertiesRequest = taskPropertiesRequest;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTaskPropertiesRequest);
+        Objects.requireNonNull(mTaskPropertiesRequest);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -268,7 +264,7 @@ public final class TaskCreationParams implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof TaskCreationParams)) return false;
         @SuppressWarnings("unchecked")
         TaskCreationParams that = (TaskCreationParams) o;
         //noinspection PointlessBooleanExpression
@@ -278,9 +274,9 @@ public final class TaskCreationParams implements Parcelable {
                 && Objects.equals(mParentContainer, that.mParentContainer)
                 && mWindowingMode == that.mWindowingMode
                 && mVisibilityBarrier == that.mVisibilityBarrier
-                && Objects.equals(mLaunchCookie, that.mLaunchCookie)
+                && mLaunchCookie.equals(that.mLaunchCookie)
                 && mOnTop == that.mOnTop
-                && Objects.equals(mTaskPropertiesRequest, that.mTaskPropertiesRequest);
+                && mTaskPropertiesRequest.equals(that.mTaskPropertiesRequest);
     }
 
     @Override
@@ -295,9 +291,9 @@ public final class TaskCreationParams implements Parcelable {
         _hash = 31 * _hash + Objects.hashCode(mParentContainer);
         _hash = 31 * _hash + mWindowingMode;
         _hash = 31 * _hash + Boolean.hashCode(mVisibilityBarrier);
-        _hash = 31 * _hash + Objects.hashCode(mLaunchCookie);
+        _hash = 31 * _hash + mLaunchCookie.hashCode();
         _hash = 31 * _hash + Boolean.hashCode(mOnTop);
-        _hash = 31 * _hash + Objects.hashCode(mTaskPropertiesRequest);
+        _hash = 31 * _hash + mTaskPropertiesRequest.hashCode();
         return _hash;
     }
 
@@ -346,16 +342,12 @@ public final class TaskCreationParams implements Parcelable {
         this.mDisplayId = displayId;
         this.mParentContainer = parentContainer;
         this.mWindowingMode = windowingMode;
-        com.android.internal.util.AnnotationValidations.validate(
-                WindowingMode.class, null, mWindowingMode);
         this.mVisibilityBarrier = visibilityBarrier;
         this.mLaunchCookie = launchCookie;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mLaunchCookie);
+        Objects.requireNonNull(mLaunchCookie);
         this.mOnTop = onTop;
         this.mTaskPropertiesRequest = taskPropertiesRequest;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTaskPropertiesRequest);
+        Objects.requireNonNull(mTaskPropertiesRequest);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -545,10 +537,10 @@ public final class TaskCreationParams implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1779257759451L,
+            time = 1783571638102L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/window/TaskCreationParams.java",
-            inputSignatures = "private @android.annotation.Nullable java.lang.String mName\nprivate  int mDisplayId\nprivate @android.annotation.Nullable android.window.WindowContainerToken mParentContainer\nprivate @android.app.WindowConfiguration.WindowingMode int mWindowingMode\nprivate  boolean mVisibilityBarrier\nprivate @android.annotation.NonNull android.os.IBinder mLaunchCookie\nprivate  boolean mOnTop\nprivate @android.annotation.NonNull android.window.TaskPropertiesRequest mTaskPropertiesRequest\nclass TaskCreationParams extends java.lang.Object implements [android.os.Parcelable]\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genParcelable=true, genToString=true, genBuilder=true)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "private @android.annotation.Nullable java.lang.String mName\nprivate  int mDisplayId\nprivate @android.annotation.Nullable android.window.WindowContainerToken mParentContainer\nprivate @android.app.WindowConfiguration.WindowingMode int mWindowingMode\nprivate  boolean mVisibilityBarrier\nprivate @android.annotation.NonNull android.os.IBinder mLaunchCookie\nprivate  boolean mOnTop\nprivate @android.annotation.NonNull android.window.TaskPropertiesRequest mTaskPropertiesRequest\nclass TaskCreationParams extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genEqualsHashCode=true, genParcelable=true, genToString=true, genBuilder=true)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

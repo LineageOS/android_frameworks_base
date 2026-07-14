@@ -1062,6 +1062,20 @@ public final class Settings {
     public static final String ACTION_APP_SEARCH_SETTINGS = "android.settings.APP_SEARCH_SETTINGS";
 
     /**
+     * Activity action: Show default search engine settings UI
+     * <p>
+     * Input: Nothing.
+     * <p>
+     * Output: Nothing.
+     */
+    @SystemApi
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    @RequiresPermission(Manifest.permission.LAUNCH_DEFAULT_SEARCH_ENGINE_SETTINGS)
+    @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public static final String ACTION_DEFAULT_SEARCH_ENGINE_SETTINGS =
+            "android.settings.DEFAULT_SEARCH_ENGINE_SETTINGS";
+
+    /**
      * Activity Action: Show settings to allow configuration of Assist Gesture.
      * <p>
      * In some cases, a matching Activity may not exist, so ensure you
@@ -12198,6 +12212,17 @@ public final class Settings {
                 "on_device_intelligence_idle_timeout_ms";
 
         /**
+         * Timeout to be used to automatically disconnect the configured remote
+         * {@link android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService}
+         * session. A value of -1 represents to never unbind.
+         *
+         * @hide
+         */
+        @Hide
+        public static final String ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS =
+                "on_device_intelligence_gateway_session_timeout_ms";
+
+        /**
          * Timeout to be used for unbinding to the configured remote
          * {@link android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService} if there
          * are no requests in the queue. A value of -1 represents to never unbind.
@@ -14130,6 +14155,78 @@ public final class Settings {
          */
         @Hide
         public static final String SEARCH_ENGINE_ROLE_AVAILABLE = "search_engine_role_available";
+
+        /**
+         * Whether the desktop effects portrait relight is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_PORTRAIT_RELIGHT =
+                "desktop-effects-portrait-relight";
+
+        /**
+         * Whether the desktop effects face retouch is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_FACE_RETOUCH =
+                "desktop-effects-face-retouch";
+
+        /**
+         * Whether the desktop effects studio mic is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_STUDIO_MIC =
+                "desktop-effects-studio-mic";
+
+        /**
+         * Whether the desktop effects studio quality mic is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_STUDIO_QUALITY_MIC =
+                "desktop-effects-studio-quality-mic";
+
+        /**
+         * Whether the desktop effects noise cancellation is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_NOISE_CANCELLATION =
+                "desktop-effects-noise-cancellation";
+
+        /**
+         * Whether the desktop effects directional audio isolation is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION =
+                "desktop-effects-directional-audio-isolation";
+
+        /**
+         * The desktop effects blur level.
+         * The value is integer [0-2] inclusive representing different blur levels.
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_BLUR_LEVEL =
+                "desktop-effects-blur-level";
+
+        /**
+         * Whether the desktop effects camera framing is enabled.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
+                "desktop-effects-camera-framing";
     }
 
     /**

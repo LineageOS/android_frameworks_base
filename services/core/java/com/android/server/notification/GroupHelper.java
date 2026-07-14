@@ -891,13 +891,23 @@ public class GroupHelper {
         final StatusBarNotification sbn = record.getSbn();
         final String pkgName = sbn.getPackageName();
         final int userId = record.getUserId();
-        final FullyQualifiedGroupKey fullAggregateGroupKey = getSectionGroupKeyWithFallback(record);
+
+        FullyQualifiedGroupKey fullAggregateGroupKey = getSectionGroupKeyWithFallback(record);
         if (fullAggregateGroupKey == null) {
             if (DEBUG) {
                 Slog.i(TAG,
                         "Skipping autogroup cleanup for " + record + " no valid section found.");
             }
             return;
+        }
+
+        // The notification was part of a different section => trigger regrouping
+        final FullyQualifiedGroupKey prevSectionKey = getPreviousValidSectionKey(record);
+        if (prevSectionKey != null && !fullAggregateGroupKey.equals(prevSectionKey)) {
+            fullAggregateGroupKey = prevSectionKey;
+            if (DEBUG) {
+                Slog.i(TAG, "Section changed before removing " + record + " " + prevSectionKey);
+            }
         }
 
         synchronized (mAggregatedNotifications) {

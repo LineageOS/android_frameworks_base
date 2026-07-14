@@ -27,7 +27,11 @@ interface WhisperSceneViewModel {
 
     val background: UntrustedIconModel?
 
-    val startIcon: UntrustedIconModel?
+    val leadingIcons: List<UntrustedIconModel>?
+
+    val trailingIcons: List<UntrustedIconModel>?
+
+    val contentDescription: CharSequence?
 
     /**
      * Launches the intent for the whisper, which should show the agent UI.
@@ -43,8 +47,8 @@ interface WhisperSceneViewModel {
     suspend fun loadBackgroundDrawable(context: Context): Drawable?
 
     /**
-     * Loads start/end icon drawables on the background thread. May return null if no icon is set or
-     * if the icon could not be loaded.
+     * Loads the given [icon] on the background thread. May return null if the icon could not be
+     * loaded.
      */
-    suspend fun loadStartIconDrawable(context: Context): Drawable?
+    suspend fun loadIconDrawable(context: Context, icon: UntrustedIconModel): Drawable?
 }

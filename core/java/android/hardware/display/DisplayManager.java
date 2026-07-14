@@ -1678,7 +1678,8 @@ public final class DisplayManager {
      *
      * <p>The display brightness will be adjusted to the closest value within the override range and
      * will not be allowed outside that range while the override is active. If the brightness is
-     * already within the range then nothing will change.
+     * already within the range then nothing will change. If the animation duration is set for the
+     * request then the brightness adjustment will happen with the specified duration.
      *
      * <p>The brightness range can be specified in any supported {@link BrightnessUnit}.
      * If multiple overrides are active the system will enforce the intersection of the ranges.

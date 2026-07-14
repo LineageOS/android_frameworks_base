@@ -40,7 +40,7 @@ constructor(
     private inner class BinderImpl : IScreenRecordingControlService.Stub() {
 
         override fun showScreenRecordingUi(
-            parameters: RecordingUiParameters?,
+            parameters: RecordingUiParameters,
             callback: ICallback?,
         ) {
             enforceSystemOrSelf()

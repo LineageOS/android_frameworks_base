@@ -271,14 +271,11 @@ public final class FieldClassification implements Parcelable {
         Set<String> groupHints = unparcelGroupHints(in);
 
         this.mAutofillId = autofillId;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mAutofillId);
+        java.util.Objects.requireNonNull(mAutofillId);
         this.mHints = hints;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mHints);
+        java.util.Objects.requireNonNull(mHints);
         this.mGroupHints = groupHints;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mGroupHints);
+        java.util.Objects.requireNonNull(mGroupHints);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -298,7 +295,7 @@ public final class FieldClassification implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1675320464097L,
+            time = 1783571607275L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/assist/classification/FieldClassification.java",
             inputSignatures = "private final @android.annotation.NonNull android.view.autofill.AutofillId mAutofillId\nprivate final @android.annotation.NonNull java.util.Set<java.lang.String> mHints\nprivate final @android.annotation.NonNull java.util.Set<java.lang.String> mGroupHints\npublic @android.annotation.NonNull android.view.autofill.AutofillId getAutofillId()\npublic @android.annotation.NonNull java.util.Set<java.lang.String> getHints()\npublic @android.annotation.SystemApi @android.annotation.NonNull java.util.Set<java.lang.String> getGroupHints()\nstatic  java.util.Set<java.lang.String> unparcelHints(android.os.Parcel)\n  void parcelHints(android.os.Parcel,int)\nstatic  java.util.Set<java.lang.String> unparcelGroupHints(android.os.Parcel)\n  void parcelGroupHints(android.os.Parcel,int)\nclass FieldClassification extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genConstructor=false)")

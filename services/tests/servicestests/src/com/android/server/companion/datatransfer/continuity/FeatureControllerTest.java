@@ -17,29 +17,26 @@
 package com.android.server.companion.datatransfer.continuity;
 
 import static com.google.common.truth.Truth.assertThat;
-
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
-
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
-
+import java.util.Collections;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import java.util.Collections;
 
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
@@ -164,7 +161,10 @@ public class FeatureControllerTest {
                 new TaskContinuityMessage.Builder()
                         .setData(
                                 new UniversalClipboardClipChangedMessage.Builder()
-                                        .setCreationTimestampMs(12345L)
+                                        .setDescription(
+                                                new EncodedClipDescription.Builder()
+                                                        .setTimestampMs(12345L)
+                                                        .build())
                                         .build())
                         .build());
         assertThat(mFakeFeatureController.mUniversalClipboardClipChangedMessages).hasSize(1);
@@ -172,7 +172,8 @@ public class FeatureControllerTest {
                         mFakeFeatureController
                                 .mUniversalClipboardClipChangedMessages
                                 .get(0)
-                                .creationTimestampMs())
+                                .description()
+                                .timestampMs())
                 .isEqualTo(12345L);
     }
 }

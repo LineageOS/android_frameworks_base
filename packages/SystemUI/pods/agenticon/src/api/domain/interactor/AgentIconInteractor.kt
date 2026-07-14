@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -28,6 +29,13 @@ import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 interface AgentIconInteractor {
     /** State for the SceneTransitionLayout of the agent icon. */
     val stlState: HoistedSceneTransitionLayoutState
+
+    /**
+     * Updates the on-screen bounds of the agent state icon UI in screen pixels for the given
+     * display. Use `null` for [bounds] if the agent state icon UI is completely disabled on the
+     * given display.
+     */
+    fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?)
 
     /**
      * Sets the default state that should be used if no on-demand agent tasks have been sent.

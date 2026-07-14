@@ -20,11 +20,9 @@ import android.app.ActivityManager
 import android.app.WindowConfiguration
 import android.graphics.Rect
 import android.os.Binder
-import android.platform.test.annotations.EnableFlags
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleHelper
@@ -59,7 +57,6 @@ class BubbleUtilsTest : ShellTestCase() {
     private val bounds = Rect(0, 0, 100, 100)
     private val captionInsetsOwner = Binder()
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testRootBubbleGetEnterBubbleTransaction() {
         val isAppBubble = true
@@ -73,7 +70,6 @@ class BubbleUtilsTest : ShellTestCase() {
         )
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testGetExitBubbleTransaction() {
         val wct = getExitBubbleTransaction(bubbleHelper, token, captionInsetsOwner)

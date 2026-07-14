@@ -42,6 +42,7 @@ import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderInfo;
 import android.media.MediaRoute2ProviderService;
 import android.media.MediaRoute2ProviderService.Reason;
+import android.media.MediaRouter2;
 import android.media.MediaRouter2Utils;
 import android.media.RouteDiscoveryPreference;
 import android.media.RoutingSessionInfo;
@@ -55,6 +56,7 @@ import android.util.ArraySet;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.media.flags.Flags;
 import com.android.server.media.MediaRoute2ProviderServiceProxy.PrivilegedRoutingSessionCallback;
 
 import java.util.Collections;
@@ -167,22 +169,31 @@ import java.util.stream.Stream;
     @Nullable
     private String mRecentRecipientOfVolumeKeyPressOriginalId = null;
 
-    private static final ComponentName COMPONENT_NAME =
+    private static final ComponentName LEGACY_COMPONENT_NAME =
             new ComponentName(
                     SystemMediaRoute2Provider2.class.getPackage().getName(),
                     SystemMediaRoute2Provider2.class.getName());
 
+    private static final ComponentName PRIVILEGED_COMPONENT_NAME =
+            new ComponentName(
+                    MediaRouter2.PACKAGE_NAME_SYSTEM, SystemMediaRoute2Provider.class.getName());
+
     public static SystemMediaRoute2Provider2 create(
             Context context, UserHandle user, Looper looper) {
-        var instance = new SystemMediaRoute2Provider2(context, user, looper);
+        ComponentName componentName =
+                Flags.enableAndroidPackageNameForSystemProvider()
+                        ? PRIVILEGED_COMPONENT_NAME
+                        : LEGACY_COMPONENT_NAME;
+        var instance = new SystemMediaRoute2Provider2(context, componentName, user, looper);
         instance.updateProviderState();
         instance.updateSessionInfosIfNeeded();
         return instance;
     }
 
     @SuppressLint("MissingPermission") // We are running within the system_server.
-    private SystemMediaRoute2Provider2(Context context, UserHandle user, Looper looper) {
-        super(context, COMPONENT_NAME, user, looper);
+    private SystemMediaRoute2Provider2(
+            Context context, ComponentName componentName, UserHandle user, Looper looper) {
+        super(context, componentName, user, looper);
         mPackageManager = context.getPackageManager();
         mActivityManager = Objects.requireNonNull(context.getSystemService(ActivityManager.class));
         mActivityManager.addOnUidImportanceListener(

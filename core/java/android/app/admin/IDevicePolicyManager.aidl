@@ -561,9 +561,15 @@ interface IDevicePolicyManager {
     boolean startViewCalendarEventInManagedProfile(String packageName, long eventId, long start, long end, boolean allDay, int flags);
 
     boolean setKeyGrantForApp(in ComponentName admin, String callerPackage, String alias, String packageName, boolean hasGrant);
+    boolean setKeyGrantForAppWithScope(in ComponentName admin, String callerPackage, String alias, String packageName, boolean hasGrant, int scope);
     ParcelableGranteeMap getKeyPairGrants(in String callerPackage, in String alias);
+    ParcelableGranteeMap getKeyPairGrantsWithScope(in String callerPackage, in String alias, int scope);
     boolean setKeyGrantToWifiAuth(String callerPackage, String alias, boolean hasGrant);
+    boolean setKeyGrantToWifiAuthWithScope(String callerPackage, String alias, boolean hasGrant, int scope);
     boolean isKeyPairGrantedToWifiAuth(String callerPackage, String alias);
+    boolean isKeyPairGrantedToWifiAuthWithScope(String callerPackage, String alias, int scope);
+
+
 
     void setUserControlDisabledPackages(in ComponentName admin, String callerPackageName, in List<String> packages);
 

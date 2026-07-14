@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,14 +14,16 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.ui;
+package android.app.ondeviceintelligence;
 
-import android.content.ComponentName;
+import android.app.ondeviceintelligence.InferenceInfoList;
+import android.os.PersistableBundle;
 
 /**
- * Interface for UI service.
+ * Interface for receiving a list of inference info from OnDeviceIntelligenceManager asynchronously.
  * @hide
  */
-interface IUserInterface {
-    oneway void showUnderstanderRegistrationConsent(in ComponentName componentName, int understanderType);
+oneway interface IInferenceInfoListCallback {
+    void onSuccess(in InferenceInfoList result);
+    void onFailure(int errorCode, in String errorMessage, in PersistableBundle errorParams);
 }

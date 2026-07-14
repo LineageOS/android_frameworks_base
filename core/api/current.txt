@@ -507,6 +507,8 @@ package android {
     field @FlaggedApi("android.media.tv.flags.enable_ad_service_fw") public static final int adServiceTypes = 16844452; // 0x10106a4
     field public static final int addPrintersActivity = 16843750; // 0x10103e6
     field public static final int addStatesFromChildren = 16842992; // 0x10100f0
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int additionalBytesPerDisplayPixel;
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int additionalMbPerDensity;
     field public static final int adjustViewBounds = 16843038; // 0x101011e
     field public static final int advancedPrintOptionsActivity = 16843761; // 0x10103f1
     field public static final int alertDialogIcon = 16843605; // 0x1010355
@@ -878,6 +880,7 @@ package android {
     field public static final int fastScrollTextColor = 16843609; // 0x1010359
     field public static final int fastScrollThumbDrawable = 16843574; // 0x1010336
     field public static final int fastScrollTrackDrawable = 16843577; // 0x1010339
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int feature;
     field public static final int fillAfter = 16843197; // 0x10101bd
     field public static final int fillAlpha = 16843980; // 0x10104cc
     field public static final int fillBefore = 16843196; // 0x10101bc
@@ -1236,6 +1239,7 @@ package android {
     field public static final int maxLevel = 16843186; // 0x10101b2
     field public static final int maxLines = 16843091; // 0x1010153
     field public static final int maxLongVersionCode = 16844163; // 0x1010583
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int maxMb;
     field public static final int maxRecents = 16843846; // 0x1010446
     field public static final int maxResizeHeight = 16844339; // 0x1010633
     field public static final int maxResizeWidth = 16844338; // 0x1010632
@@ -1627,6 +1631,7 @@ package android {
     field public static final int startX = 16844048; // 0x1010510
     field public static final int startY = 16844049; // 0x1010511
     field @Deprecated public static final int startYear = 16843132; // 0x101017c
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final int state;
     field public static final int stateListAnimator = 16843848; // 0x1010448
     field public static final int stateNotNeeded = 16842774; // 0x1010016
     field public static final int state_above_anchor = 16842922; // 0x10100aa
@@ -4084,10 +4089,16 @@ package android.agenticon {
 
   @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskEvent implements android.os.Parcelable {
     method public int describeContents();
+    method @Nullable public android.graphics.drawable.Icon getBackground();
     method @Nullable public android.app.PendingIntent getClickAction();
-    method @Nullable public android.graphics.drawable.Icon getIcon();
-    method @NonNull public CharSequence getText();
-    method @Nullable public android.graphics.drawable.Icon getTextBackground();
+    method @Nullable public CharSequence getContentDescription();
+    method @Deprecated @Nullable public android.graphics.drawable.Icon getIcon();
+    method @NonNull public java.util.List<android.graphics.drawable.Icon> getLeadingIcons();
+    method @IntRange(from=1) public static int getMaxAllowedLeadingIcons();
+    method @IntRange(from=1) public static int getMaxAllowedTrailingIcons();
+    method @Nullable public CharSequence getText();
+    method @Deprecated @Nullable public android.graphics.drawable.Icon getTextBackground();
+    method @NonNull public java.util.List<android.graphics.drawable.Icon> getTrailingIcons();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskEvent> CREATOR;
   }
@@ -4095,11 +4106,16 @@ package android.agenticon {
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.Builder {
     ctor public AgentTaskEvent.Builder(@NonNull android.agenticon.AgentTaskEvent.Builder);
     ctor public AgentTaskEvent.Builder(@NonNull CharSequence);
+    ctor public AgentTaskEvent.Builder(@NonNull java.util.List<android.graphics.drawable.Icon>, @NonNull java.util.List<android.graphics.drawable.Icon>);
     method @NonNull public android.agenticon.AgentTaskEvent build();
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setBackground(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setClickAction(@Nullable android.app.PendingIntent);
-    method @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
-    method @NonNull public android.agenticon.AgentTaskEvent.Builder setText(@NonNull CharSequence);
-    method @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setContentDescription(@Nullable CharSequence);
+    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setLeadingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setText(@Nullable CharSequence);
+    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setTrailingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
   }
 
   @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskOutcome implements android.os.Parcelable {
@@ -8142,6 +8158,7 @@ package android.app {
   public class StatusBarManager {
     method @RequiresPermission(android.Manifest.permission.LAUNCH_CAPTURE_CONTENT_ACTIVITY_FOR_NOTE) public boolean canLaunchCaptureContentActivityForNote(@NonNull android.app.Activity);
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean canSetAgentTask();
+    method @FlaggedApi("android.app.status_bar_agent_icon") @Nullable @WorkerThread public android.graphics.Rect getAgentStateScreenLocation(int) throws java.util.concurrent.ExecutionException;
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskFeatureSupported();
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskLaunchSupported();
     method public void requestAddTileService(@NonNull android.content.ComponentName, @NonNull CharSequence, @NonNull android.graphics.drawable.Icon, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
@@ -8689,7 +8706,8 @@ package android.app.admin {
     method public int getGlobalPrivateDnsMode(@NonNull android.content.ComponentName);
     method @NonNull public java.util.List<byte[]> getInstalledCaCerts(@Nullable android.content.ComponentName);
     method @Nullable public java.util.List<String> getKeepUninstalledPackages(@Nullable android.content.ComponentName);
-    method @NonNull public java.util.Map<Integer, java.util.Set<String>> getKeyPairGrants(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @NonNull @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public java.util.Map<Integer, java.util.Set<String>> getKeyPairGrants(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @NonNull @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public java.util.Map<Integer, java.util.Set<String>> getKeyPairGrants(@NonNull String, int);
     method public int getKeyguardDisabledFeatures(@Nullable android.content.ComponentName);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK, conditional=true) public int getLockTaskFeatures(@Nullable android.content.ComponentName);
     method @NonNull @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK, conditional=true) public String[] getLockTaskPackages(@Nullable android.content.ComponentName);
@@ -8751,8 +8769,10 @@ package android.app.admin {
     method @NonNull public android.os.Bundle getUserRestrictionsGlobally();
     method @Nullable public String getWifiMacAddress(@Nullable android.content.ComponentName);
     method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI, conditional=true) public android.app.admin.WifiSsidPolicy getWifiSsidPolicy();
-    method public boolean grantKeyPairToApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
-    method public boolean grantKeyPairToWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToApp(@NonNull String, @NonNull String, int);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToWifiAuth(@NonNull String, int);
     method public boolean hasCaCertInstalled(@Nullable android.content.ComponentName, byte[]);
     method public boolean hasGrantedPolicy(@NonNull android.content.ComponentName, int);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean hasKeyPair(@NonNull String);
@@ -8778,7 +8798,8 @@ package android.app.admin {
     method public boolean isDeviceIdAttestationSupported();
     method public boolean isDeviceOwnerApp(String);
     method public boolean isEphemeralUser(@NonNull android.content.ComponentName);
-    method public boolean isKeyPairGrantedToWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean isKeyPairGrantedToWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean isKeyPairGrantedToWifiAuth(@NonNull String, int);
     method public boolean isLockTaskPermitted(String);
     method public boolean isLogoutEnabled();
     method public boolean isManagedProfile(@NonNull android.content.ComponentName);
@@ -8818,8 +8839,10 @@ package android.app.admin {
     method @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, conditional=true) public java.util.List<android.app.admin.NetworkEvent> retrieveNetworkLogs(@Nullable android.content.ComponentName, long);
     method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrievePreRebootSecurityLogs(@Nullable android.content.ComponentName);
     method @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING", "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"}, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrieveSecurityLogs(@Nullable android.content.ComponentName);
-    method public boolean revokeKeyPairFromApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
-    method public boolean revokeKeyPairFromWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromApp(@NonNull String, @NonNull String, int);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromWifiAuth(@NonNull String, int);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT, conditional=true) public void setAccountManagementDisabled(@Nullable android.content.ComponentName, String, boolean);
     method public void setAffiliationIds(@NonNull android.content.ComponentName, @NonNull java.util.Set<String>);
     method public void setAlwaysOnVpnPackage(@NonNull android.content.ComponentName, @Nullable String, boolean) throws android.content.pm.PackageManager.NameNotFoundException;
@@ -9228,7 +9251,7 @@ package android.app.admin {
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
-    ctor public PolicyIdentifier(@NonNull String);
+    method @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
@@ -40819,6 +40842,7 @@ package android.provider {
     field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_persons";
     field @NonNull public static final android.net.Uri CONTENT_URI;
     field public static final String DISPLAY_NAME = "display_name";
+    field public static final String IS_KNOWN = "is_known";
     field public static final String LOOKUP_KEY = "lookup_key";
     field public static final String PHOTO_URI = "photo_uri";
   }
@@ -43757,7 +43781,7 @@ package android.service.autofill {
     method @NonNull public android.view.autofill.AutofillId getFocusedId();
     method public int getRequestId();
     method @NonNull public android.app.assist.AssistStructure getStructure();
-    method public void writeToParcel(android.os.Parcel, int);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.autofill.FillContext> CREATOR;
   }
 
@@ -46674,7 +46698,7 @@ package android.telephony {
     field public static final String KEY_IS_IMS_CONFERENCE_SIZE_ENFORCED_BOOL = "is_ims_conference_size_enforced_bool";
     field public static final String KEY_IS_OPPORTUNISTIC_SUBSCRIPTION_BOOL = "is_opportunistic_subscription_bool";
     field @FlaggedApi("com.android.internal.telephony.flags.enable_is_private_network_api") public static final String KEY_IS_PRIVATE_NETWORK_BOOL = "is_private_network_bool";
-    field @FlaggedApi("com.android.internal.telephony.flags.log_calls_answered_elsewhere") public static final String KEY_LOG_CALLS_ANSWERED_ELSEWHERE_BOOL = "log_calls_answered_elsewhere_bool";
+    field public static final String KEY_LOG_CALLS_ANSWERED_ELSEWHERE_BOOL = "log_calls_answered_elsewhere_bool";
     field @FlaggedApi("com.android.internal.telephony.flags.support_low_battery_alert") public static final String KEY_LOW_BATTERY_ALERT_INTERVAL_INT = "low_battery_alert_interval_int";
     field @FlaggedApi("com.android.internal.telephony.flags.support_low_battery_alert") public static final String KEY_LOW_BATTERY_ALERT_THRESHOLD_INT = "low_battery_alert_threshold_int";
     field public static final String KEY_LTE_ENABLED_BOOL = "lte_enabled_bool";

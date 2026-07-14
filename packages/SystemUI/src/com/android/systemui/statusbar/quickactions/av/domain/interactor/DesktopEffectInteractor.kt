@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.av.domain.interactor
 
+import android.provider.Settings
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.Flags
 import com.android.systemui.accessibility.domain.interactor.CaptioningInteractor
@@ -353,19 +354,25 @@ constructor(
 
     companion object {
         @VisibleForTesting
-        const val DESKTOP_EFFECTS_PORTRAIT_RELIGHT_KEY = "desktop-effects-portrait-relight"
+        const val DESKTOP_EFFECTS_PORTRAIT_RELIGHT_KEY =
+            Settings.Secure.DESKTOP_EFFECTS_PORTRAIT_RELIGHT
         @VisibleForTesting
-        const val DESKTOP_EFFECTS_FACE_RETOUCH_KEY = "desktop-effects-face-retouch"
-        @VisibleForTesting const val DESKTOP_EFFECTS_STUDIO_MIC_KEY = "desktop-effects-studio-mic"
+        const val DESKTOP_EFFECTS_FACE_RETOUCH_KEY = Settings.Secure.DESKTOP_EFFECTS_FACE_RETOUCH
         @VisibleForTesting
-        const val DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY = "desktop-effects-studio-quality-mic"
+        const val DESKTOP_EFFECTS_STUDIO_MIC_KEY = Settings.Secure.DESKTOP_EFFECTS_STUDIO_MIC
         @VisibleForTesting
-        const val DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY = "desktop-effects-noise-cancellation"
+        const val DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY =
+            Settings.Secure.DESKTOP_EFFECTS_STUDIO_QUALITY_MIC
+        @VisibleForTesting
+        const val DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY =
+            Settings.Secure.DESKTOP_EFFECTS_NOISE_CANCELLATION
         @VisibleForTesting
         const val DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION_KEY =
-            "desktop-effects-directional-audio-isolation"
-        @VisibleForTesting const val DESKTOP_EFFECTS_BLUR_LEVEL_KEY = "desktop-effects-blur-level"
+            Settings.Secure.DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION
         @VisibleForTesting
-        const val DESKTOP_EFFECTS_CAMERA_FRAMING_KEY = "desktop-effects-camera-framing"
+        const val DESKTOP_EFFECTS_BLUR_LEVEL_KEY = Settings.Secure.DESKTOP_EFFECTS_BLUR_LEVEL
+        @VisibleForTesting
+        const val DESKTOP_EFFECTS_CAMERA_FRAMING_KEY =
+            Settings.Secure.DESKTOP_EFFECTS_CAMERA_FRAMING
     }
 }

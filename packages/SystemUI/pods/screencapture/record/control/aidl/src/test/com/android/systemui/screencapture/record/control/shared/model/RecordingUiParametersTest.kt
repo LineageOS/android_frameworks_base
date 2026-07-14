@@ -16,7 +16,10 @@
 
 package com.android.systemui.screencapture.record.control.shared.model
 
+import android.content.ComponentName
+import android.net.Uri
 import android.os.Parcel
+import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -24,22 +27,46 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private val testCaller =
+    CallerParameters(ComponentName("pkg.test", "cls.test"), UserHandle.USER_CURRENT)
+
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class RecordingUiParametersTest : SysuiTestCase() {
 
     @Test
+    fun parcelAndUnparcel_defaultRecordingUiParameters_isEqual() {
+        val original = RecordingUiParameters()
+        val parcel = Parcel.obtain()
+        val parceled =
+            try {
+                original.writeToParcel(parcel, 0)
+                parcel.setDataPosition(0)
+                RecordingUiParameters.CREATOR.createFromParcel(parcel)
+            } finally {
+                parcel.recycle()
+            }
+        assertThat(parceled).isEqualTo(original)
+    }
+
+    @Test
     fun parcelAndUnparcel_recordingUiParameters_isEqual() {
         val original =
             RecordingUiParameters(
-                selfie = BooleanSetting(isAllowed = false, isEnabled = false),
-                markup = BooleanSetting(isAllowed = true, isEnabled = false),
-                touches = BooleanSetting(isAllowed = true, isEnabled = true),
-                micAudio = BooleanSetting(isAllowed = false, isEnabled = false),
-                deviceAudio = BooleanSetting(isAllowed = true, isEnabled = true),
-                isScreenshotAllowed = false,
-                shouldShowPostRecording = false,
-                defaultRecordingTarget = RecordingTarget.SINGLE_APP,
+                /* selfie= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
+                /* markup= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ false),
+                /*touches= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+                /*  micAudio= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
+                /* deviceAudio= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+                /* isScreenshotAllowed= */ false,
+                /* shouldShowPostRecording= */ false,
+                /* recordingTargets= */ setOf(
+                    RecordingTarget.SINGLE_APP,
+                    RecordingTarget.SCREEN_REGION,
+                ),
+                /*defaultRecordingTarget= */ RecordingTarget.SINGLE_APP,
+                /*caller= */ testCaller,
+                /* outputUri= */ Uri.parse("content://media/external/video/media/123"),
             )
         val parcel = Parcel.obtain()
         val parceled =
@@ -56,13 +83,34 @@ class RecordingUiParametersTest : SysuiTestCase() {
     @Test(expected = IllegalArgumentException::class)
     fun init_defaultTargetNotInRecordingTargets_throwsException() {
         RecordingUiParameters(
-            recordingTargets = setOf(RecordingTarget.ENTIRE_SCREEN),
-            defaultRecordingTarget = RecordingTarget.SINGLE_APP,
+            /* selfie= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
+            /* markup= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ false),
+            /* touches= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+            /* micAudio= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
+            /* deviceAudio= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+            /* isScreenshotAllowed= */ false,
+            /* shouldShowPostRecording= */ false,
+            /* recordingTargets= */ setOf(RecordingTarget.ENTIRE_SCREEN),
+            /* defaultRecordingTarget= */ RecordingTarget.SINGLE_APP,
+            /* caller = */ testCaller,
+            /* outputUri= */ Uri.parse("content://media/external/video/media/123"),
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun init_emptyRecordingTargets_throwsException() {
-        RecordingUiParameters(recordingTargets = setOf())
+        RecordingUiParameters(
+            /* selfie= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
+            /* markup= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ false),
+            /* touches= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+            /* micAudio= */ BooleanSetting(/* isAllowed= */ false, /* isEnabled= */ false),
+            /* deviceAudio= */ BooleanSetting(/* isAllowed= */ true, /* isEnabled= */ true),
+            /* isScreenshotAllowed= */ false,
+            /* shouldShowPostRecording= */ false,
+            /* recordingTargets= */ setOf(),
+            /* defaultRecordingTarget= */ RecordingTarget.SINGLE_APP,
+            /* caller = */ testCaller,
+            /* outputUri= */ Uri.parse("content://media/external/video/media/123"),
+        )
     }
 }

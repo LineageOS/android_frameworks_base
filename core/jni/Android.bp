@@ -130,7 +130,7 @@ cc_defaults_for_libandroid_runtime {
 
     defaults: [
         "aconfig_lib_cc_shared_link.defaults",
-        "latest_android_media_audio_common_types_cpp_target_shared",
+        "system_android_media_audio_common_types_cpp_target_shared",
     ],
 
     target: {
@@ -406,7 +406,7 @@ cc_defaults_for_libandroid_runtime {
                 "libaudiobase",
                 "libaudioclient",
                 "libaudioclient_aidl_conversion",
-                "libaudiofoundation",
+                "libaudiofoundation_system",
                 "libaudiopolicy",
                 "libusbhost",
                 "libpdfium",

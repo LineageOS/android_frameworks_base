@@ -17,6 +17,7 @@
 package com.android.internal.statusbar;
 
 import android.agenticon.AgentTaskUpdate;
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback;
 import com.android.internal.statusbar.IAgentTaskCallback;
 import android.app.ITransientNotificationCallback;
 import android.app.motioncues.MotionCuesSettings;
@@ -469,5 +470,11 @@ oneway interface IStatusBar
         in IAgentTaskCallback callback,
         in String packageName,
         int userId
+    );
+
+    /** Called to get the agent state screen location for the given display */
+    void getAgentStateScreenLocation(
+        int displayId,
+        in IAgentStateScreenLocationCallback callback
     );
 }

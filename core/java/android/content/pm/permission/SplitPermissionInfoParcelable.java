@@ -106,11 +106,9 @@ public class SplitPermissionInfoParcelable implements Parcelable {
             @Nullable String featureFlag,
             boolean featureFlagNegated) {
         this.mSplitPermission = splitPermission;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mSplitPermission);
+        Objects.requireNonNull(mSplitPermission);
         this.mNewPermissions = newPermissions;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mNewPermissions);
+        Objects.requireNonNull(mNewPermissions);
         this.mTargetSdk = targetSdk;
         com.android.internal.util.AnnotationValidations.validate(
                 IntRange.class, null, mTargetSdk,
@@ -169,13 +167,13 @@ public class SplitPermissionInfoParcelable implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof SplitPermissionInfoParcelable)) return false;
         @SuppressWarnings("unchecked")
         SplitPermissionInfoParcelable that = (SplitPermissionInfoParcelable) o;
         //noinspection PointlessBooleanExpression
         return true
-                && Objects.equals(mSplitPermission, that.mSplitPermission)
-                && Objects.equals(mNewPermissions, that.mNewPermissions)
+                && mSplitPermission.equals(that.mSplitPermission)
+                && mNewPermissions.equals(that.mNewPermissions)
                 && mTargetSdk == that.mTargetSdk
                 && Objects.equals(mFeatureFlag, that.mFeatureFlag)
                 && mFeatureFlagNegated == that.mFeatureFlagNegated;
@@ -188,8 +186,8 @@ public class SplitPermissionInfoParcelable implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + Objects.hashCode(mSplitPermission);
-        _hash = 31 * _hash + Objects.hashCode(mNewPermissions);
+        _hash = 31 * _hash + mSplitPermission.hashCode();
+        _hash = 31 * _hash + mNewPermissions.hashCode();
         _hash = 31 * _hash + mTargetSdk;
         _hash = 31 * _hash + Objects.hashCode(mFeatureFlag);
         _hash = 31 * _hash + Boolean.hashCode(mFeatureFlagNegated);
@@ -232,11 +230,9 @@ public class SplitPermissionInfoParcelable implements Parcelable {
         String featureFlag = (flg & 0x8) == 0 ? null : in.readString();
 
         this.mSplitPermission = splitPermission;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mSplitPermission);
+        Objects.requireNonNull(mSplitPermission);
         this.mNewPermissions = newPermissions;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mNewPermissions);
+        Objects.requireNonNull(mNewPermissions);
         this.mTargetSdk = targetSdk;
         com.android.internal.util.AnnotationValidations.validate(
                 IntRange.class, null, mTargetSdk,
@@ -262,7 +258,7 @@ public class SplitPermissionInfoParcelable implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1773090895565L,
+            time = 1783571589337L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/permission/SplitPermissionInfoParcelable.java",
             inputSignatures = "private final @android.annotation.NonNull java.lang.String mSplitPermission\nprivate final @android.annotation.NonNull java.util.List<java.lang.String> mNewPermissions\nprivate final @android.annotation.IntRange int mTargetSdk\nprivate final @android.annotation.Nullable java.lang.String mFeatureFlag\nprivate final  boolean mFeatureFlagNegated\nprivate  void onConstructed()\nclass SplitPermissionInfoParcelable extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genEqualsHashCode=true)")

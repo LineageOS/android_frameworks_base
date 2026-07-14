@@ -26,12 +26,12 @@ import android.app.IOnAppInteractionAccessChangeListener;
 import android.content.Context;
 import android.content.Intent;
 import android.os.RemoteException;
-import android.util.ArraySet;
 
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /** Service that manages app interactions access control. */
@@ -100,23 +100,22 @@ public class AppInteractionManagerService extends SystemService {
 
         @Override
         @PermissionManuallyEnforced
-        public List<String> getValidAgents(int userId) throws RemoteException {
-            return mAppInteractionAccessService.getValidAgents(userId);
+        public List<String> getAgentPackageNames(int userId) throws RemoteException {
+            return mAppInteractionAccessService.getAgentPackageNames(userId);
         }
 
         @Override
         @PermissionManuallyEnforced
-        public List<String> getValidTargets(int userId) throws RemoteException {
-            final List<String> validTargets = mAppInteractionAccessService.getValidTargets(userId);
-            final ArraySet<String> validPermissionOwnerTargets = new ArraySet<>();
+        public Map<String, Integer> getAgentAccessFlags(String packageName, int userId)
+                throws RemoteException {
+            return mAppInteractionAccessService.getAgentAccessFlags(packageName, userId);
+        }
 
-            final int validTargetSize = validTargets.size();
-            for (int i = 0; i < validTargetSize; i++) {
-                final String target = validTargets.get(i);
-                validPermissionOwnerTargets.add(target);
-            }
-
-            return List.copyOf(validPermissionOwnerTargets);
+        @Override
+        @PermissionManuallyEnforced
+        public Map<String, Integer> getTargetAccessFlags(String packageName, int userId)
+                throws RemoteException {
+            return mAppInteractionAccessService.getTargetAccessFlags(packageName, userId);
         }
 
         @Override

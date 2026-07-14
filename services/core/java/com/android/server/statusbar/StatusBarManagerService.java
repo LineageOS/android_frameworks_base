@@ -44,6 +44,7 @@ import android.annotation.EnforcePermission;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.annotation.TestApi;
 import android.app.ActivityManager;
@@ -70,6 +71,7 @@ import android.content.om.IOverlayManager;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
+import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.IBiometricContextListener;
@@ -124,6 +126,7 @@ import com.android.internal.logging.InstanceId;
 import com.android.internal.os.TransferPipe;
 import com.android.internal.statusbar.DisableStates;
 import com.android.internal.statusbar.IAddTileResultCallback;
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback;
 import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.ISessionListener;
 import com.android.internal.statusbar.IStatusBar;
@@ -3011,6 +3014,63 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         return isAgentTaskFeatureSupported() && mContext.getResources().getBoolean(
                 com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching
         );
+    }
+
+    @Override
+    public void getAgentStateScreenLocation(
+            @NonNull String packageName,
+            int userId,
+            int displayId,
+            @NonNull AndroidFuture future) {
+        Objects.requireNonNull(packageName);
+        Objects.requireNonNull(future);
+
+        @SuppressWarnings("unchecked") final AndroidFuture<Rect> typedFuture = future;
+
+        if (!Flags.statusBarAgentIcon()) {
+            typedFuture.completeExceptionally(
+                    new IllegalStateException("Feature flag not enabled."));
+            return;
+        }
+
+        // Check calling user can act on behalf of target user
+        int callingUid = Binder.getCallingUid();
+        int resolvedUserId = mActivityManagerInternal.handleIncomingUser(
+                Binder.getCallingPid(),
+                callingUid,
+                userId,
+                false, /* allowAll */
+                ActivityManagerInternal.ALLOW_NON_FULL,
+                "getAgentStateScreenLocation",
+                packageName
+        );
+        checkCallingUidPackage(packageName, callingUid, resolvedUserId);
+
+        if (!canSetAgentTask(packageName, userId)) {
+            typedFuture.completeExceptionally(
+                    new IllegalStateException("Provided package cannot set agent task."));
+            return;
+        }
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            IAgentStateScreenLocationCallback callback =
+                    new IAgentStateScreenLocationCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onResult(Rect bounds) {
+                            typedFuture.complete(bounds);
+                        }
+                    };
+            boolean sent = runWithStatusBarIfPresent(
+                    bar -> bar.getAgentStateScreenLocation(displayId, callback)
+            );
+            if (!sent) {
+                typedFuture.completeExceptionally(new RuntimeException("No StatusBar available"));
+            }
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
     }
 
     private void checkUriPermission(@Nullable Uri uri, int sourceUid, int resolvedUserId) {

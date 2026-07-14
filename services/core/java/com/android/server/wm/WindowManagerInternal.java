@@ -1409,4 +1409,22 @@ public abstract class WindowManagerInternal {
      * Returns {@code true} if the display is currently recording a task.
      */
     public abstract boolean isRecordingContentTask(int displayId);
+
+    /**
+     * Sets whether sensitive content protection is enabled for a display.
+     *
+     * @param displayUniqueId The unique ID of the display.
+     * @param displayType The type of the display, e.g. {@link Display#TYPE_VIRTUAL}.
+     * @param enabled Whether sensitive content protection is enabled.
+     */
+    public abstract void setSensitiveContentProtectionEnabled(@NonNull String displayUniqueId,
+            int displayType, boolean enabled);
+
+    /**
+     * Checks if sensitive content protection is enabled for a display.
+     *
+     * @param displayId The ID of the display.
+     * @return {@code true} if sensitive content protection is enabled.
+     */
+    public abstract boolean isSensitiveContentProtectionEnabled(int displayId);
 }

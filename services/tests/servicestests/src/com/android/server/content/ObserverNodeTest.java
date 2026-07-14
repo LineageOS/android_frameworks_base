@@ -26,6 +26,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.content.ContentResolver;
@@ -179,5 +181,24 @@ public class ObserverNodeTest {
             final ArraySet<Uri> test = new ArraySet<>(Arrays.asList(uris));
             return this.uris.equals(test);
         }
+    }
+
+    @Test
+    public void testRemoveObserver_multipleRegistrations() throws Exception {
+        final int myUserHandle = UserHandle.myUserId();
+        final IContentObserver observer = mock(IContentObserver.class);
+        when(observer.asBinder()).thenReturn(new Binder());
+
+        final ObserverNode root = new ObserverNode("");
+        final Object lock = new Object();
+
+        // Add the same observer twice
+        root.addObserverLocked(Uri.parse("content://authority/"), observer,
+                false, lock, 0, 0, myUserHandle);
+        root.addObserverLocked(Uri.parse("content://authority/"), observer,
+                false, lock, 0, 0, myUserHandle);
+
+        // Remove the observer and verify it is now empty
+        assertThat(root.removeObserverLocked(observer)).isTrue();
     }
 }

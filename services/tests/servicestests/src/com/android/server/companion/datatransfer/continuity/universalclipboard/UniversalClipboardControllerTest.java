@@ -107,9 +107,12 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         verify(mMockTaskContinuityMessenger).sendMessage(messageCaptor.capture());
         TaskContinuityMessage sentMessage = messageCaptor.getValue();
         assertThat(sentMessage.data()).isInstanceOf(UniversalClipboardClipChangedMessage.class);
+        UniversalClipboardClipChangedMessage changedMessage =
+                (UniversalClipboardClipChangedMessage) sentMessage.data();
         assertEquals(
                 clipData.getDescription().getTimestamp(),
-                ((UniversalClipboardClipChangedMessage) sentMessage.data()).creationTimestampMs());
+                changedMessage.description().timestampMs());
+        assertEquals("label", changedMessage.description().label());
     }
 
     @Test

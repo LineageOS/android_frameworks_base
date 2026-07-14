@@ -505,20 +505,22 @@ public class GraphicsEnvironment {
                         + " choice as a fallback");
             return ANGLE_GL_DRIVER_CHOICE_DEFAULT;
         }
-        final String[] angleAllowListPackages =
-                contextResource.getStringArray(R.array.config_angleAllowList);
-        final String allowListPackageList = String.join(" ", angleAllowListPackages);
-        if (DEBUG) {
-            Log.v(TAG, "ANGLE allowlist from config: " + allowListPackageList);
-        }
-        for (String allowedPackage : angleAllowListPackages) {
-            if (allowedPackage.equals(packageName)) {
-                Log.v(
-                        TAG,
-                        "Package name "
-                                + packageName
-                                + " is listed in config_angleAllowList, enabling ANGLE");
-                return ANGLE_GL_DRIVER_CHOICE_ANGLE;
+        if (SystemProperties.getInt("ro.vendor.api_level", 0) >= 202504) {
+            final String[] angleAllowListPackages =
+                    contextResource.getStringArray(R.array.config_angleAllowList);
+            final String allowListPackageList = String.join(" ", angleAllowListPackages);
+            if (DEBUG) {
+                Log.v(TAG, "ANGLE allowlist from config: " + allowListPackageList);
+            }
+            for (String allowedPackage : angleAllowListPackages) {
+                if (allowedPackage.equals(packageName)) {
+                    Log.v(
+                            TAG,
+                            "Package name "
+                                    + packageName
+                                    + " is listed in config_angleAllowList, enabling ANGLE");
+                    return ANGLE_GL_DRIVER_CHOICE_ANGLE;
+                }
             }
         }
 

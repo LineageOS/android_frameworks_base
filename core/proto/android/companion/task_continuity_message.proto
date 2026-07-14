@@ -87,7 +87,7 @@ message UniversalClipboardClipTransferChunkMessage {
 }
 
 message UniversalClipboardClipChangedMessage {
-  int64 creation_timestamp_ms = 1;
+  EncodedClipDescription description = 1;
 }
 
 message EncodedClipDescription {

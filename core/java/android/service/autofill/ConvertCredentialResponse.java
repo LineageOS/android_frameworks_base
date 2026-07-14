@@ -55,6 +55,7 @@ public final class ConvertCredentialResponse implements Parcelable {
 
     /**
      * Creates a new ConvertCredentialResponse.
+     *
      */
     @Hide
     @DataClass.Generated.Member
@@ -62,8 +63,7 @@ public final class ConvertCredentialResponse implements Parcelable {
             @NonNull Dataset dataset,
             @Nullable Bundle clientState) {
         this.mDataset = dataset;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mDataset);
+        java.util.Objects.requireNonNull(mDataset);
         this.mClientState = clientState;
 
         // onConstructed(); // You can define this method to get a callback
@@ -120,8 +120,7 @@ public final class ConvertCredentialResponse implements Parcelable {
         Bundle clientState = (flg & 0x2) == 0 ? null : in.readBundle();
 
         this.mDataset = dataset;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mDataset);
+        java.util.Objects.requireNonNull(mDataset);
         this.mClientState = clientState;
 
         // onConstructed(); // You can define this method to get a callback
@@ -142,7 +141,7 @@ public final class ConvertCredentialResponse implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1706132669373L,
+            time = 1783571610776L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/autofill/ConvertCredentialResponse.java",
             inputSignatures = "private final @android.annotation.NonNull android.service.autofill.Dataset mDataset\nprivate final @android.annotation.Nullable android.os.Bundle mClientState\nclass ConvertCredentialResponse extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genHiddenConstructor=true, genHiddenConstDefs=true)")

@@ -94,6 +94,14 @@ public abstract class KeyChainManagerInternal {
             boolean granted);
 
     /**
+     * Returns the UIDs that have been granted access to the key pair for the specified scope.
+     *
+     * @param keyPairAlias The identity and scope of the key pair.
+     * @return An array of UIDs that have access to the key pair.
+     */
+    public abstract int[] getGranteeUids(@NonNull KeyPairAlias keyPairAlias);
+
+    /**
      * Removes a key pair and certificate chain from KeyChain for the specified scope.
      *
      * @param keyPairAlias The identity and scope of the key pair to remove.
@@ -102,7 +110,7 @@ public abstract class KeyChainManagerInternal {
     public abstract boolean removeKeyPair(@NonNull KeyPairAlias keyPairAlias);
 
     /**
-     * Checks whether a key pair exists in the keychain for the specified scope.
+     * Checks if a key pair exists for the specified scope.
      *
      * @param keyPairAlias The identity and scope of the key pair.
      * @return true if the key pair exists, false otherwise.
@@ -119,4 +127,16 @@ public abstract class KeyChainManagerInternal {
     public abstract boolean setKeyPairUserSelectable(
             @NonNull KeyPairAlias keyPairAlias,
             boolean isUserSelectable);
+
+    /**
+     * Returns the WiFi key grant string for the specified key alias and scope.
+     * Only for use within the system server.
+     */
+    public abstract String getWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias);
+
+    /**
+     * Returns whether the WiFi key grant exists for the specified key alias and scope.
+     * Only for use within the system server.
+     */
+    public abstract boolean hasWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias);
 }

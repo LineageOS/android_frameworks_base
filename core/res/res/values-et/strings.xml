@@ -2749,19 +2749,15 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Puudutage, et vaadata üle nõuanded lukust avamise kogemuse täiustamiseks"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Vilkumise keelamine"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Teleri väljalülitamiseks vajutage pikalt toitenuppu"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Värskendus sinu vanemalt"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Rakendus <xliff:g id="APP_NAME">%1$s</xliff:g> on praeguseks eemaldatud"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> on nüüd saadaval"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Rakendus on peatatud"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Jõudsid täna selles seadmes rakenduse <xliff:g id="APP_NAME">%1$s</xliff:g> ajalimiidini. Selle limiidi määras sinu vanem ja see lähtestatakse homme."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Kuva rakenduste piirangud"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Rakendusele <xliff:g id="APP_NAME">%2$s</xliff:g> on määratud <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min piirang."</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> peatatakse varsti"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Jäänud on <xliff:g id="TIME_LEFT">%1$d</xliff:g> min."</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Kanna üle teistele"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB kaudu jagamise seade ei tööta"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"Ühendatud seade kasutab USB kaudu jagamise standardit, mida ei toetata. Kaaluge selle asemel WiFi kasutamist."</string>

@@ -15,6 +15,8 @@
 
 package android.graphics;
 
+import static java.lang.ref.Reference.reachabilityFence;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -157,8 +159,12 @@ public final class BitmapRegionDecoder {
     @Nullable
     public static BitmapRegionDecoder newInstance(@NonNull InputStream is) throws IOException {
         if (is instanceof AssetManager.AssetInputStream) {
-            return nativeNewInstance(
-                    ((AssetManager.AssetInputStream) is).getNativeAsset());
+            try {
+                return nativeNewInstance(
+                        ((AssetManager.AssetInputStream) is).getNativeAsset());
+            } finally {
+                reachabilityFence(is);
+            }
         } else {
             // pass some temp storage down to the native code. 1024 is made up,
             // but should be large enough to avoid too many small calls back

@@ -43,7 +43,6 @@ import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 
 import static com.android.server.deviceidle.Flags.FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE;
-import static com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_ADDED;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_REMOVED;
 import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED;
@@ -1199,7 +1198,6 @@ public class PowerManagerServiceTest {
         mService.getBinderServiceInstance().releaseWakeLock(token, /* flags= */ 0);
     }
 
-    @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
     @Test
     public void testWakeup_multiplePowerGroups_wakesupAdjacentGroups() {
         // setup
@@ -1572,7 +1570,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE, FLAG_SEPARATE_TIMEOUTS})
+    @EnableFlags({Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE})
     public void testWakeUpDelegate_delegateImpactsOnlyPrimaryPowerGroup() {
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
                 new AtomicReference<>();
@@ -1608,7 +1606,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS})
     @RequiresFlagsDisabled({Flags.FLAG_TAP_TO_WAKE_CD})
     public void testDisplaySleepsIfOtherActiveGroupPresent() {
         // Setup the default and the non default power groups
@@ -2105,7 +2102,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
     public void testWakefulnessDoze_goToSleep_withAdjacentAndNonAdjacentGroups() {
         when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
@@ -6141,7 +6137,6 @@ public class PowerManagerServiceTest {
         verify(mNativeWrapperMock, never()).nativeSetAutoSuspend(true);
     }
 
-    @EnableFlags({FLAG_SEPARATE_TIMEOUTS})
     @DisableFlags({Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
     @Test
     public void testLocksWhenAdjacentSleepingAndUnplug_shouldLock() {
@@ -6230,7 +6225,6 @@ public class PowerManagerServiceTest {
         verify(mWindowManagerInternalMock).lockNow();
     }
 
-    @EnableFlags({FLAG_SEPARATE_TIMEOUTS})
     @DisableFlags({
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
     @Test
@@ -6398,7 +6392,6 @@ public class PowerManagerServiceTest {
     }
 
     // Default adjacent groups that are awake, should prevent the device from locking.
-    @EnableFlags({FLAG_SEPARATE_TIMEOUTS})
     @DisableFlags(
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT)
     @Test
@@ -6500,7 +6493,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(FLAG_SEPARATE_TIMEOUTS)
     @DisableFlags(Flags.FLAG_TAP_TO_WAKE_CD)
     public void testDefaultPowerGroupSleepsWhenGroup2IsOn_tapToWakeCdFlagIsOff() {
         // Setup the default and the non default power groups
@@ -6538,7 +6530,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_TAP_TO_WAKE_CD, FLAG_SEPARATE_TIMEOUTS})
+    @EnableFlags({Flags.FLAG_TAP_TO_WAKE_CD})
     public void testDefaultPowerGroupDozesWhenGroup2IsOn_tapToWakeCdFlagIsOn() {
         // Setup the default and the non default power groups
         final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;

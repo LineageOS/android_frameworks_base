@@ -16,10 +16,12 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import android.agenticon.AgentTaskOutcome
+import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.createAgentTaskEvent
@@ -59,6 +61,16 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
         override fun onError(message: String?) {
             this.error = message
+        }
+    }
+
+    private class FakeAgentStateScreenLocationCallback : IAgentStateScreenLocationCallback.Stub() {
+        var bounds: Rect? = null
+        var isCalled: Boolean = false
+
+        override fun onResult(bounds: Rect?) {
+            this.bounds = bounds
+            this.isCalled = true
         }
     }
 
@@ -269,14 +281,14 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withStartIcon() =
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withLeadingIcon() =
         kosmos.runTest {
             enableAgentIconSetting()
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             val whisperStartIcon = createIcon(context)
-            val event = createAgentTaskEvent(context, startIcon = whisperStartIcon)
+            val event = createAgentTaskEvent(context, leadingIcons = listOf(whisperStartIcon))
             val update = createAgentTaskUpdate(event = event)
             val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
@@ -286,11 +298,78 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
                 userId = 0,
             )
 
-            assertThat(whisperSceneRepository.startIcon).isNotNull()
-            val receivedStartIcon = whisperSceneRepository.startIcon!!
+            assertThat(whisperSceneRepository.leadingIcons).isNotEmpty()
+            val receivedStartIcon = whisperSceneRepository.leadingIcons!!.first()
             assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
             assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
             assertThat(receivedStartIcon.contentDescription).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withTrailingIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            val whisperEndIcon = createIcon(context)
+            val event = createAgentTaskEvent(context, trailingIcons = listOf(whisperEndIcon))
+            val update = createAgentTaskUpdate(event = event)
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.trailingIcons).isNotEmpty()
+            val receivedEndIcon = whisperSceneRepository.trailingIcons!!.first()
+            assertThat(receivedEndIcon.icon).isEqualTo(whisperEndIcon)
+            assertThat(receivedEndIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedEndIcon.contentDescription).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_noText_withLeadingAndTrailingIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            val whisperStartIcon = createIcon(context)
+            val whisperEndIcon = createIcon(context)
+            val event =
+                createAgentTaskEvent(
+                    context,
+                    text = null,
+                    leadingIcons = listOf(whisperStartIcon),
+                    trailingIcons = listOf(whisperEndIcon),
+                )
+            val update = createAgentTaskUpdate(event = event)
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.leadingIcons).isNotEmpty()
+            val receivedStartIcon = whisperSceneRepository.leadingIcons!!.first()
+            assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
+            assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedStartIcon.contentDescription).isNull()
+
+            assertThat(whisperSceneRepository.trailingIcons).isNotEmpty()
+            val receivedEndIcon = whisperSceneRepository.trailingIcons!!.first()
+            assertThat(receivedEndIcon.icon).isEqualTo(whisperEndIcon)
+            assertThat(receivedEndIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedEndIcon.contentDescription).isNull()
+
+            assertThat(whisperSceneRepository.text).isNull()
         }
 
     @Test
@@ -385,5 +464,67 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isTrue()
             assertThat(callback.outcome!!.isEventShown).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun getAgentStateScreenLocation_returnsBoundsFromRepo() =
+        kosmos.runTest {
+            underTest.start()
+            val bounds = Rect(10, 20, 30, 40)
+            iconSceneRepository.updateAgentIconBounds(displayId = 0, bounds = bounds)
+
+            val callback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 0,
+                callback = callback,
+            )
+
+            assertThat(callback.isCalled).isTrue()
+            assertThat(callback.bounds).isEqualTo(bounds)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun getAgentStateScreenLocation_unmappedDisplay_returnsNull() =
+        kosmos.runTest {
+            underTest.start()
+            iconSceneRepository.updateAgentIconBounds(displayId = 0, bounds = Rect(10, 20, 30, 40))
+
+            val callback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 2,
+                callback = callback,
+            )
+
+            assertThat(callback.isCalled).isTrue()
+            assertThat(callback.bounds).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun getAgentStateScreenLocation_multipleDisplays_returnsCorrectBounds() =
+        kosmos.runTest {
+            underTest.start()
+            val primaryBounds = Rect(0, 0, 100, 100)
+            val secondaryBounds = Rect(200, 200, 300, 300)
+            iconSceneRepository.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
+            iconSceneRepository.updateAgentIconBounds(displayId = 2, bounds = secondaryBounds)
+
+            val primaryCallback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 0,
+                callback = primaryCallback,
+            )
+            val secondaryCallback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 2,
+                callback = secondaryCallback,
+            )
+
+            assertThat(primaryCallback.isCalled).isTrue()
+            assertThat(primaryCallback.bounds).isEqualTo(primaryBounds)
+            assertThat(secondaryCallback.isCalled).isTrue()
+            assertThat(secondaryCallback.bounds).isEqualTo(secondaryBounds)
         }
 }

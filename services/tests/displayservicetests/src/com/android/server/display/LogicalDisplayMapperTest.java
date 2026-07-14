@@ -984,11 +984,9 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_SEPARATE_TIMEOUTS)
     public void testProjectedModeDifferentDisplayGroups() {
         assumeTrue(DesktopModeHelper.canEnterDesktopMode(mContextMock));
 
-        doReturn(true).when(mFlagsMock).isSeparateTimeoutsEnabled();
         setDisplayGroupAllocator(false);
         initLogicalDisplayMapper();
 
@@ -1000,7 +998,6 @@ public class LogicalDisplayMapperTest {
                 /* flags= */ 0);
         LogicalDisplay logicalDisplay2 = add(device2);
 
-        doReturn(true).when(mFlagsMock).isSeparateTimeoutsEnabled();
         doReturn("secondary_mode")
                 .when(mDisplayGroupAllocatorSpy)
                 .decideRequiredGroupTypeLocked(logicalDisplay2, TYPE_EXTERNAL);
@@ -1034,7 +1031,6 @@ public class LogicalDisplayMapperTest {
     @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
     public void testVirtualDisplay_ProjectedMode_AdjacentFlag() {
         setDisplayGroupAllocator(true);
-        doReturn(true).when(mFlagsMock).isSeparateTimeoutsEnabled();
         initLogicalDisplayMapper();
         DisplayDevice device = createDisplayDevice(TYPE_VIRTUAL, 600, 800, 0);
 
@@ -1077,8 +1073,6 @@ public class LogicalDisplayMapperTest {
                             }
                         }));
         mDisplayGroupAllocatorSpy.initLater(mContextMock);
-
-        doReturn(true).when(mFlagsMock).isSeparateTimeoutsEnabled();
 
         initLogicalDisplayMapper();
 

@@ -35,9 +35,11 @@ java_library {
     ],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.agenticon.ui_main",
     defaults: ["sysui_main"],
+    package_name: "com.android.systemui.agenticon.ui",
+    resource_dirs: ["src/res"],
     libs: [
         // go/keep-sorted start
         "androidx.compose.ui_ui",
@@ -67,9 +69,10 @@ java_library {
     ],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.agenticon.ui_dagger",
     defaults: ["sysui_dagger"],
+    package_name: "com.android.systemui.agenticon.ui",
     static_libs: [
         // go/keep-sorted start
         "com.android.systemui.agenticon.ui_api",

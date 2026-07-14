@@ -100,6 +100,23 @@ class FamilyBuilderTest(unittest.TestCase):
         """{ "variant": "default" }""",
     )
 
+  def test_parse_family_invalid_preload(self):
+    self.assertRaises(
+        AssertionError,
+        parse_family_from_json_for_sanitization_test,
+        """{ "preload": [] }""",
+    )
+    self.assertRaises(
+        AssertionError,
+        parse_family_from_json_for_sanitization_test,
+        """{ "preload": 1 }""",
+    )
+    self.assertRaises(
+        AssertionError,
+        parse_family_from_json_for_sanitization_test,
+        """{ "preload": "invalid" }""",
+    )
+
   def test_parse_family_invalid_fallback_for(self):
     self.assertRaises(
         AssertionError,
@@ -235,6 +252,24 @@ class FamilyBuilderTest(unittest.TestCase):
     self.assertIsNone(family.fallback_for)
     self.assertIsNone(family.target)
     self.assertIsNone(family.variant)
+
+  def test_parse_family_preload(self):
+    family = parse_family_from_json("""
+    {
+      "name": "sans-serif",
+      "preload": "always",
+      "fonts": [{ "file": "Roboto-Regular.ttf", "weight": 400, "style": "normal" }]
+    }
+    """)
+    self.assertEqual("always", family.preload)
+
+    family_default = parse_family_from_json("""
+    {
+      "name": "sans-serif",
+      "fonts": [{ "file": "Roboto-Regular.ttf", "weight": 400, "style": "normal" }]
+    }
+    """)
+    self.assertEqual("locale", family_default.preload)
 
 
 if __name__ == "__main__":

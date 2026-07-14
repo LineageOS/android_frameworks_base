@@ -18,14 +18,12 @@ package com.android.wm.shell.bubbles
 
 import android.app.ActivityManager
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
-import android.platform.test.annotations.EnableFlags
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TaskAppearedInfo
 import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.bubbles.BubbleRootTaskTest.Companion.prepareRootTaskForTest
@@ -100,7 +98,6 @@ class BubbleHelperImplTest : ShellTestCase() {
             .isFalse()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun isAppBubble_parentTaskMatchesBubbleRootTask_returnsTrue() {
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 777)
@@ -110,7 +107,6 @@ class BubbleHelperImplTest : ShellTestCase() {
         assertThat(bubbleHelper.isAppBubbleTask(taskInfo)).isTrue()
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun isAppBubble_parentTaskDoesNotMatchesBubbleRootTask_returnsFalse() {
         bubbleRootTask.prepareRootTaskForTest(bubbleRootTaskId = 123)

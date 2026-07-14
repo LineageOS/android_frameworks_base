@@ -122,6 +122,11 @@ public class RotationLockTile extends QSTileImpl<BooleanState> implements
     }
 
     @Override
+    public boolean isAvailable() {
+        return mController.isRotationLockAffordanceVisible();
+    }
+
+    @Override
     public BooleanState newTileState() {
         return new BooleanState();
     }

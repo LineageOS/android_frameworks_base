@@ -151,8 +151,7 @@ public final class ApkChecksum implements Parcelable {
             @Nullable byte[] installerCertificate) {
         this.mSplitName = splitName;
         this.mChecksum = checksum;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mChecksum);
+        java.util.Objects.requireNonNull(mChecksum);
         this.mInstallerPackageName = installerPackageName;
         this.mInstallerCertificate = installerCertificate;
 
@@ -198,12 +197,11 @@ public final class ApkChecksum implements Parcelable {
         byte flg = 0;
         if (mSplitName != null) flg |= 0x1;
         if (mInstallerPackageName != null) flg |= 0x4;
-        if (mInstallerCertificate != null) flg |= 0x8;
         dest.writeByte(flg);
         if (mSplitName != null) dest.writeString(mSplitName);
         dest.writeTypedObject(mChecksum, flags);
         if (mInstallerPackageName != null) dest.writeString(mInstallerPackageName);
-        if (mInstallerCertificate != null) dest.writeByteArray(mInstallerCertificate);
+        dest.writeByteArray(mInstallerCertificate);
     }
 
     @Override
@@ -221,12 +219,11 @@ public final class ApkChecksum implements Parcelable {
         String splitName = (flg & 0x1) == 0 ? null : in.readString();
         Checksum checksum = (Checksum) in.readTypedObject(Checksum.CREATOR);
         String installerPackageName = (flg & 0x4) == 0 ? null : in.readString();
-        byte[] installerCertificate = (flg & 0x8) == 0 ? null : in.createByteArray();
+        byte[] installerCertificate = in.createByteArray();
 
         this.mSplitName = splitName;
         this.mChecksum = checksum;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mChecksum);
+        java.util.Objects.requireNonNull(mChecksum);
         this.mInstallerPackageName = installerPackageName;
         this.mInstallerCertificate = installerCertificate;
 
@@ -248,7 +245,7 @@ public final class ApkChecksum implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1674080488372L,
+            time = 1783571502400L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/ApkChecksum.java",
             inputSignatures = "private final @android.annotation.Nullable java.lang.String mSplitName\nprivate final @android.annotation.NonNull android.content.pm.Checksum mChecksum\nprivate final @android.annotation.Nullable java.lang.String mInstallerPackageName\nprivate final @android.annotation.Nullable byte[] mInstallerCertificate\npublic @android.content.pm.Checksum.Type int getType()\npublic @android.annotation.NonNull byte[] getValue()\npublic @android.annotation.Nullable byte[] getInstallerCertificateBytes()\npublic @android.annotation.Nullable java.security.cert.Certificate getInstallerCertificate()\nclass ApkChecksum extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genHiddenConstructor=true, genToString=true)")

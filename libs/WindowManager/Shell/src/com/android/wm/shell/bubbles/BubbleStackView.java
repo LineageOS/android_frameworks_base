@@ -2665,15 +2665,13 @@ public class BubbleStackView extends FrameLayout
     }
 
     private void showNewlySelectedBubble(BubbleViewProvider bubbleToSelect) {
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            // if the bubble is already selected, then we're converting this bubble and we can
-            // return, otherwise we'll be removing the bubble we're trying to convert from the view
-            // hierarchy
-            final boolean alreadySelected = mExpandedBubble != null
-                    && bubbleToSelect.getKey().equals(mExpandedBubble.getKey());
-            if (alreadySelected) {
-                return;
-            }
+        // if the bubble is already selected, then we're converting this bubble and we can
+        // return, otherwise we'll be removing the bubble we're trying to convert from the view
+        // hierarchy
+        final boolean alreadySelected = mExpandedBubble != null
+                && bubbleToSelect.getKey().equals(mExpandedBubble.getKey());
+        if (alreadySelected) {
+            return;
         }
         final BubbleViewProvider previouslySelected = mExpandedBubble;
         mExpandedBubble = bubbleToSelect;

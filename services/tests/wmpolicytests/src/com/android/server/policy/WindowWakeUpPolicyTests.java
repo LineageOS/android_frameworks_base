@@ -152,17 +152,8 @@ public final class WindowWakeUpPolicyTests {
                 .isTrue();
         verify(mInputWakeUpDelegate)
                 .wakeUpFromMotion(DEFAULT_DISPLAY, 300, SOURCE_ROTARY_ENCODER, false, false);
-        if (com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            verify(mPowerManager)
-                    .wakeUp(300, WAKE_REASON_WAKE_MOTION, "android.policy:MOTION");
-        } else {
-            verify(mPowerManager)
-                    .wakeUp(
-                            300,
-                            WAKE_REASON_WAKE_MOTION,
-                            "android.policy:MOTION",
-                            DEFAULT_DISPLAY);
-        }
+        verify(mPowerManager)
+                .wakeUp(300, WAKE_REASON_WAKE_MOTION, "android.policy:MOTION");
     }
 
     @Test
@@ -208,17 +199,9 @@ public final class WindowWakeUpPolicyTests {
                         KEYCODE_STEM_PRIMARY,
                         /* isDown= */ false,
                         /* keyEventFlags= */ 0);
-        if (com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-            verify(mPowerManager)
-                    .wakeUp(300, WAKE_REASON_WAKE_KEY, "android.policy:KEY");
-        } else {
-            verify(mPowerManager)
-                    .wakeUp(
-                            300,
-                            WAKE_REASON_WAKE_KEY,
-                            "android.policy:KEY",
-                            DEFAULT_DISPLAY);
-        }
+
+        verify(mPowerManager)
+                .wakeUp(300, WAKE_REASON_WAKE_KEY, "android.policy:KEY");
     }
 
     @Test
@@ -267,27 +250,6 @@ public final class WindowWakeUpPolicyTests {
     }
 
     @Test
-    @DisableFlags({com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS})
-    public void testWakeUpFromKey_invalidDisplay_wakesDefaultDisplay() {
-        final int displayId = Display.INVALID_DISPLAY;
-        mPolicy = new WindowWakeUpPolicy(mContextSpy, mClock);
-
-        boolean displayWokeUp =
-                mPolicy.wakeUpFromKey(
-                        displayId,
-                        mClock.uptimeMillis(),
-                        KEYCODE_POWER,
-                        /* isDown= */ false,
-                        FLAG_FROM_SYSTEM);
-
-        // Verify that default display is woken up
-        assertThat(displayWokeUp).isTrue();
-        verify(mPowerManager).wakeUp(anyLong(), eq(WAKE_REASON_POWER_BUTTON),
-                eq("android.policy:POWER"), eq(DEFAULT_DISPLAY));
-    }
-
-    @Test
-    @EnableFlags({com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS})
     public void testWakeUpFromKey_invalidDisplay_makesDisplayIdIndependentWakeupCall() {
         final int displayId = Display.INVALID_DISPLAY;
         mPolicy = new WindowWakeUpPolicy(mContextSpy, mClock);
@@ -357,13 +319,7 @@ public final class WindowWakeUpPolicyTests {
             // Global events always trigger the 3-argument global wakeup
             verify(mPowerManager).wakeUp(300L, expectedWakeReason, expectedWakeDetails);
         } else {
-            // Localized events to DEFAULT_DISPLAY dynamically adapt based on separateTimeouts logic
-            if (com.android.server.display.feature.flags.Flags.separateTimeouts()) {
-                verify(mPowerManager).wakeUp(300L, expectedWakeReason, expectedWakeDetails);
-            } else {
-                verify(mPowerManager)
-                        .wakeUp(300L, expectedWakeReason, expectedWakeDetails, DEFAULT_DISPLAY);
-            }
+            verify(mPowerManager).wakeUp(300L, expectedWakeReason, expectedWakeDetails);
         }
     }
 

@@ -317,6 +317,7 @@ public class SecureSettings {
         Settings.Secure.CHARGE_OPTIMIZATION_MODE,
         Settings.Secure.ON_DEVICE_INTELLIGENCE_UNBIND_TIMEOUT_MS,
         Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+        Settings.Secure.ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS,
         Settings.Secure.ON_DEVICE_INTELLIGENCE_IDLE_TIMEOUT_MS,
         Settings.Secure.FIRST_ON_DEVICE_MODELS_DOWNLOADED_TIME,
         Settings.Secure.CONTENT_SAFETY_IDLE_TIMEOUT_MS,
@@ -361,5 +362,13 @@ public class SecureSettings {
         Settings.Secure.IME_SWITCHER_BUTTON_IN_NAVBAR_ENABLED,
         Settings.Secure.RAISE_TRIGGER_DEFAULT_ASSISTANT,
         Settings.Secure.LSKF_RECOVERY_ENABLED,
+        Settings.Secure.DESKTOP_EFFECTS_PORTRAIT_RELIGHT,
+        Settings.Secure.DESKTOP_EFFECTS_FACE_RETOUCH,
+        Settings.Secure.DESKTOP_EFFECTS_STUDIO_MIC,
+        Settings.Secure.DESKTOP_EFFECTS_STUDIO_QUALITY_MIC,
+        Settings.Secure.DESKTOP_EFFECTS_NOISE_CANCELLATION,
+        Settings.Secure.DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION,
+        Settings.Secure.DESKTOP_EFFECTS_BLUR_LEVEL,
+        Settings.Secure.DESKTOP_EFFECTS_CAMERA_FRAMING,
     };
 }

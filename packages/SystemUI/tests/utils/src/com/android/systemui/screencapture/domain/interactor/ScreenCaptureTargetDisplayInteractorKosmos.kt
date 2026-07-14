@@ -19,13 +19,15 @@ package com.android.systemui.screencapture.domain.interactor
 import com.android.systemui.cursorposition.domain.data.repository.multiDisplayCursorPositionRepository
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.shade.data.repository.fakeFocusedDisplayRepository
 
-val Kosmos.screenCaptureTargetDisplayInteractor: ScreenCaptureTargetDisplayInteractor by
-    Kosmos.Fixture {
+val Kosmos.screenCaptureTargetDisplayInteractor: ScreenCaptureTargetDisplayInteractor by Kosmos
+    .Fixture {
         ScreenCaptureTargetDisplayInteractor(
             cursorPositionRepository = multiDisplayCursorPositionRepository,
             focusedDisplayRepository = fakeFocusedDisplayRepository,
             displayRepository = displayRepository,
+            backgroundScope = testScope.backgroundScope,
         )
     }

@@ -2750,28 +2750,24 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Toca per revisar consells i millorar l\'experiència de desbloqueig"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"No parpellegis"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Mantén premut el botó d\'engegada per apagar la TV"</string>
-    <!-- no translation found for supervision_policy_update_title (2830968628290430982) -->
-    <skip />
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Actualització del teu pare o mare"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Per ara, s\'ha suprimit <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ja està disponible"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplicació en pausa"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Has arribat al límit de temps d\'avui per a <xliff:g id="APP_NAME">%1$s</xliff:g> en aquest dispositiu. El teu pare o mare ha definit aquest límit, que es tornarà a iniciar demà."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Mostra els límits d\'aplicacions"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content (5042852017471133347) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_title (5671402052323218939) -->
-    <skip />
-    <!-- no translation found for supervision_app_time_limit_warning_content (6291401493077231670) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"S\'ha definit un límit de <xliff:g id="TIME_LIMIT">%1$d</xliff:g> minuts per a <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> es posarà en pausa aviat"</string>
+    <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Temps restant: <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Emet a altres"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"El dispositiu de compartició de xarxa per USB no funcionarà"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"El dispositiu connectat utilitza un estàndard de compartició de xarxa per USB no admès. Et recomanem que utilitzis la Wi‑Fi."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"separador arrossegable"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"La brillantor no es pot ajustar perquè està controlada per l\'aplicació superior"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"No es pot ajustar la brillantor en aquesta pantalla"</string>
-    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sincronització en mode d\'avió"</string>
-    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Mode d\'avió"</string>
-    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Ara el mode d\'avió se sincronitzarà entre el telèfon i el rellotge.\n\nGestiona les preferències de sincronització de modes a la configuració del rellotge i del telèfon."</string>
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sincronització en mode avió"</string>
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Mode avió"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Ara el mode avió se sincronitzarà entre el telèfon i el rellotge.\n\nGestiona les preferències de sincronització de modes a la configuració del rellotge i del telèfon."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Gestiona la configuració"</string>
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronització de No molestis"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"No molestis"</string>

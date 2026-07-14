@@ -9,6 +9,13 @@ flag {
 }
 
 flag {
+    name: "memory_limiter_sets_memory_budget"
+    namespace: "system_performance"
+    description: "When enabled, the memory limiter sets app memory budgets if specified."
+    bug: "504140421"
+}
+
+flag {
     name: "memory_limiter_swap"
     namespace: "system_performance"
     description: "The memory limiter configures swap max."

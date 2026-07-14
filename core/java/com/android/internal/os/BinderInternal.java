@@ -87,6 +87,8 @@ public class BinderInternal {
         boolean exceptionThrown;
         // Detailed information should be recorded for this call when it ends.
         public boolean recordedCall;
+        // True if this call was sampled for latency tracking.
+        public boolean latencySampled;
     }
 
     /**

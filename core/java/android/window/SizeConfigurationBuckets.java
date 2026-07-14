@@ -340,15 +340,11 @@ public final class SizeConfigurationBuckets implements Parcelable {
 
         byte flg = 0;
         if (mScreenLayoutLongSet) flg |= 0x10;
-        if (mHorizontal != null) flg |= 0x1;
-        if (mVertical != null) flg |= 0x2;
-        if (mSmallest != null) flg |= 0x4;
-        if (mScreenLayoutSize != null) flg |= 0x8;
         dest.writeByte(flg);
-        if (mHorizontal != null) dest.writeIntArray(mHorizontal);
-        if (mVertical != null) dest.writeIntArray(mVertical);
-        if (mSmallest != null) dest.writeIntArray(mSmallest);
-        if (mScreenLayoutSize != null) dest.writeIntArray(mScreenLayoutSize);
+        dest.writeIntArray(mHorizontal);
+        dest.writeIntArray(mVertical);
+        dest.writeIntArray(mSmallest);
+        dest.writeIntArray(mScreenLayoutSize);
     }
 
     @Override
@@ -364,10 +360,10 @@ public final class SizeConfigurationBuckets implements Parcelable {
 
         byte flg = in.readByte();
         boolean screenLayoutLongSet = (flg & 0x10) != 0;
-        int[] horizontal = (flg & 0x1) == 0 ? null : in.createIntArray();
-        int[] vertical = (flg & 0x2) == 0 ? null : in.createIntArray();
-        int[] smallest = (flg & 0x4) == 0 ? null : in.createIntArray();
-        int[] screenLayoutSize = (flg & 0x8) == 0 ? null : in.createIntArray();
+        int[] horizontal = in.createIntArray();
+        int[] vertical = in.createIntArray();
+        int[] smallest = in.createIntArray();
+        int[] screenLayoutSize = in.createIntArray();
 
         this.mHorizontal = horizontal;
         this.mVertical = vertical;
@@ -393,7 +389,7 @@ public final class SizeConfigurationBuckets implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1628273704583L,
+            time = 1783571637473L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/window/SizeConfigurationBuckets.java",
             inputSignatures = "private final @android.annotation.Nullable int[] mHorizontal\nprivate final @android.annotation.Nullable int[] mVertical\nprivate final @android.annotation.Nullable int[] mSmallest\nprivate final @android.annotation.Nullable int[] mScreenLayoutSize\nprivate final  boolean mScreenLayoutLongSet\npublic static  int filterDiff(int,android.content.res.Configuration,android.content.res.Configuration,android.window.SizeConfigurationBuckets)\nprivate  boolean crossesHorizontalSizeThreshold(int,int)\nprivate  boolean crossesVerticalSizeThreshold(int,int)\nprivate  boolean crossesSmallestSizeThreshold(int,int)\npublic @com.android.internal.annotations.VisibleForTesting boolean crossesScreenLayoutSizeThreshold(android.content.res.Configuration,android.content.res.Configuration)\nprivate  boolean crossesScreenLayoutLongThreshold(int,int)\npublic static @com.android.internal.annotations.VisibleForTesting boolean areNonSizeLayoutFieldsUnchanged(int,int)\npublic static @com.android.internal.annotations.VisibleForTesting boolean crossesSizeThreshold(int[],int,int)\npublic @java.lang.Override java.lang.String toString()\nclass SizeConfigurationBuckets extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genAidl=true)")

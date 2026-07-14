@@ -198,7 +198,6 @@ public class DragAndDropControllerTest extends ShellTestCase {
         verify(mDragAndDropListener, never()).onDragStarted();
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     public void testOnInit_addBubblesListener_enabled() {
         when(mBubbleFeatureConfig.areAppBubblesSupported()).thenReturn(true);
@@ -213,7 +212,6 @@ public class DragAndDropControllerTest extends ShellTestCase {
         verify(mController).addListener(mDragToBubbleController);
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     public void testOnInit_addBubblesListener_disabled() {
         when(mBubbleFeatureConfig.areAppBubblesSupported()).thenReturn(false);

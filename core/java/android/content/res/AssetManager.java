@@ -29,6 +29,7 @@ import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
 import android.annotation.TestApi;
+import android.app.ActivityThread;
 import android.app.ResourcesManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.ActivityInfo;
@@ -40,9 +41,11 @@ import android.os.ParcelFileDescriptor;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodReplace;
 import android.ravenwood.annotation.RavenwoodThrow;
+import android.system.SystemCleaner;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
+import android.util.LongSparseArray;
 import android.util.SparseArray;
 import android.util.TypedValue;
 
@@ -56,11 +59,11 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
+import java.lang.ref.Cleaner;
 import java.lang.ref.Reference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -137,7 +140,57 @@ public final class AssetManager implements AutoCloseable {
     // Debug/reference counting implementation.
     @GuardedBy("this") private boolean mOpen = true;
     private AtomicInteger mNumRefs = new AtomicInteger(1);
-    @GuardedBy("this") private HashMap<Long, RuntimeException> mRefStacks;
+    @GuardedBy("mRefStacks") private LongSparseArray<RuntimeException> mRefStacks;
+
+    private static final class Destroyer implements Runnable {
+        private long mNativePtr;
+        private final AtomicInteger mNumRefs;
+        private final LongSparseArray<RuntimeException> mRefStacks;
+        private final String mAssetManagerString;
+
+        Destroyer(long nativePtr, AtomicInteger numRefs,
+                LongSparseArray<RuntimeException> refStacks, String assetManagerString) {
+            mNativePtr = nativePtr;
+            mNumRefs = numRefs;
+            mRefStacks = refStacks;
+            mAssetManagerString = assetManagerString;
+        }
+
+        @Override
+        public void run() {
+            if (DEBUG_REFS && mNumRefs.get() != 0) {
+                Log.w(TAG, "AssetManager " + mAssetManagerString
+                        + " finalized with non-zero refs: " + mNumRefs.get());
+                if (mRefStacks != null) {
+                    synchronized (mRefStacks) {
+                        for (int i = 0; i < mRefStacks.size(); i++) {
+                            RuntimeException e = mRefStacks.valueAt(i);
+                            Log.w(TAG, "Reference from here", e);
+                        }
+                    }
+                }
+            }
+
+            if (mNativePtr != 0) {
+                final long nativePtr = mNativePtr;
+                mNativePtr = 0;
+                nativeDestroy(nativePtr);
+            }
+        }
+    }
+
+    private final Cleaner.Cleanable mCleanable;
+
+    private static final class AppCleanerHolder {
+        static final Cleaner INSTANCE = Cleaner.create();
+    }
+
+    private static Cleaner getCleaner() {
+        if (ActivityThread.currentActivityThread() == null) {
+            return SystemCleaner.cleaner();
+        }
+        return AppCleanerHolder.INSTANCE;
+    }
 
     private ResourcesLoader[] mLoaders;
 
@@ -149,7 +202,7 @@ public final class AssetManager implements AutoCloseable {
      * {@link AssetManager#setApkAssets(ApkAssets[], boolean)}.
      */
     @Hide
-    public static class Builder {
+    public static final class Builder {
         private final ArrayList<ApkAssets> mUserApkAssets = new ArrayList<>();
         private final ArrayList<ResourcesLoader> mLoaders = new ArrayList<>();
 
@@ -248,8 +301,11 @@ public final class AssetManager implements AutoCloseable {
         mObject = nativeCreate();
         if (DEBUG_REFS) {
             mNumRefs.set(0);
+            mRefStacks = new LongSparseArray<>();
             incRefsLocked(hashCode());
         }
+        Destroyer destroyer = new Destroyer(mObject, mNumRefs, mRefStacks, toString());
+        mCleanable = getCleaner().register(this, destroyer);
 
         // Always set the framework resources.
         setApkAssets(assets, false /*invalidateCaches*/);
@@ -264,8 +320,11 @@ public final class AssetManager implements AutoCloseable {
         mObject = nativeCreate();
         if (DEBUG_REFS) {
             mNumRefs.set(0);
+            mRefStacks = new LongSparseArray<>();
             incRefsLocked(hashCode());
         }
+        Destroyer destroyer = new Destroyer(mObject, mNumRefs, mRefStacks, toString());
+        mCleanable = getCleaner().register(this, destroyer);
     }
 
     /**
@@ -1368,25 +1427,6 @@ public final class AssetManager implements AutoCloseable {
         }
     }
 
-    @Override
-    protected void finalize() throws Throwable {
-        if (DEBUG_REFS && mNumRefs.get() != 0) {
-            Log.w(TAG, "AssetManager " + this + " finalized with non-zero refs: " + mNumRefs.get());
-            if (mRefStacks != null) {
-                for (RuntimeException e : mRefStacks.values()) {
-                    Log.w(TAG, "Reference from here", e);
-                }
-            }
-        }
-
-        synchronized (this) {
-            if (mObject != 0) {
-                nativeDestroy(mObject);
-                mObject = 0;
-            }
-        }
-    }
-
     /* No Locking is needed for AssetInputStream because an AssetInputStream is not-thread
     safe and it does not rely on AssetManager once it has been created. It completely owns the
     underlying Asset. */
@@ -1396,6 +1436,31 @@ public final class AssetManager implements AutoCloseable {
                 AtomicLongFieldUpdater.newUpdater(AssetInputStream.class, "mAssetNativePtr");
         private long mLength;
         private long mMarkPos;
+
+        private static final class InputStreamDestroyer implements Runnable {
+            private long mAssetNativePtr;
+            private final AssetManager mAssetManager;
+            private final int mStreamHashCode;
+
+            InputStreamDestroyer(long assetNativePtr, AssetManager assetManager,
+                    int streamHashCode) {
+                mAssetNativePtr = assetNativePtr;
+                mAssetManager = assetManager;
+                mStreamHashCode = streamHashCode;
+            }
+
+            @Override
+            public void run() {
+                if (mAssetNativePtr != 0) {
+                    final long nativePtr = mAssetNativePtr;
+                    mAssetNativePtr = 0;
+                    nativeAssetDestroy(nativePtr);
+                    mAssetManager.decRefs(mStreamHashCode);
+                }
+            }
+        }
+
+        private final Cleaner.Cleanable mCleanable;
 
         @Hide
         @UnsupportedAppUsage
@@ -1412,46 +1477,69 @@ public final class AssetManager implements AutoCloseable {
         private AssetInputStream(long assetNativePtr) {
             mAssetNativePtr = assetNativePtr;
             mLength = nativeAssetGetLength(assetNativePtr);
+            InputStreamDestroyer destroyer = new InputStreamDestroyer(mAssetNativePtr,
+                    AssetManager.this, hashCode());
+            mCleanable = getCleaner().register(this, destroyer);
         }
 
         @Override
         public final int read() throws IOException {
-            ensureOpen();
-            return nativeAssetReadChar(mAssetNativePtr);
+            try {
+                ensureOpen();
+                return nativeAssetReadChar(mAssetNativePtr);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         @Override
         public final int read(@NonNull byte[] b) throws IOException {
-            ensureOpen();
-            Objects.requireNonNull(b, "b");
-            return nativeAssetRead(mAssetNativePtr, b, 0, b.length);
+            try {
+                ensureOpen();
+                Objects.requireNonNull(b, "b");
+                return nativeAssetRead(mAssetNativePtr, b, 0, b.length);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         @Override
         public final int read(@NonNull byte[] b, int off, int len) throws IOException {
-            ensureOpen();
-            Objects.requireNonNull(b, "b");
-            return nativeAssetRead(mAssetNativePtr, b, off, len);
+            try {
+                ensureOpen();
+                Objects.requireNonNull(b, "b");
+                return nativeAssetRead(mAssetNativePtr, b, off, len);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         @Override
         public final long skip(long n) throws IOException {
-            ensureOpen();
-            long pos = nativeAssetSeek(mAssetNativePtr, 0, 0);
-            if ((pos + n) > mLength) {
-                n = mLength - pos;
+            try {
+                ensureOpen();
+                long pos = nativeAssetSeek(mAssetNativePtr, 0, 0);
+                if ((pos + n) > mLength) {
+                    n = mLength - pos;
+                }
+                if (n > 0) {
+                    nativeAssetSeek(mAssetNativePtr, n, 0);
+                }
+                return n;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            if (n > 0) {
-                nativeAssetSeek(mAssetNativePtr, n, 0);
-            }
-            return n;
         }
 
         @Override
         public final int available() throws IOException {
-            ensureOpen();
-            final long len = nativeAssetGetRemainingLength(mAssetNativePtr);
-            return len > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) len;
+            try {
+                ensureOpen();
+                final long len = nativeAssetGetRemainingLength(mAssetNativePtr);
+                return len > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) len;
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         @Override
@@ -1461,28 +1549,29 @@ public final class AssetManager implements AutoCloseable {
 
         @Override
         public final void mark(int readlimit) {
-            ensureOpen();
-            mMarkPos = nativeAssetSeek(mAssetNativePtr, 0, 0);
-        }
-
-        @Override
-        public final void reset() throws IOException {
-            ensureOpen();
-            nativeAssetSeek(mAssetNativePtr, mMarkPos, -1);
-        }
-
-        @Override
-        public final void close() throws IOException {
-            long ptr = sNativePtrUpdater.getAndSet(this, 0);
-            if (ptr != 0) {
-                nativeAssetDestroy(ptr);
-                decRefs(hashCode());
+            try {
+                ensureOpen();
+                mMarkPos = nativeAssetSeek(mAssetNativePtr, 0, 0);
+            } finally {
+                Reference.reachabilityFence(this);
             }
         }
 
         @Override
-        protected void finalize() throws Throwable {
-            close();
+        public final void reset() throws IOException {
+            try {
+                ensureOpen();
+                nativeAssetSeek(mAssetNativePtr, mMarkPos, -1);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
+        }
+
+        @Override
+        public final void close() throws IOException {
+            if (sNativePtrUpdater.getAndSet(this, 0) != 0) {
+                mCleanable.clean();
+            }
         }
 
         private void ensureOpen() {
@@ -1656,27 +1745,24 @@ public final class AssetManager implements AutoCloseable {
     @GuardedBy("this")
     private void incRefsLocked(long id) {
         if (DEBUG_REFS) {
-            if (mRefStacks == null) {
-                mRefStacks = new HashMap<>();
-            }
             RuntimeException ex = new RuntimeException();
-            mRefStacks.put(id, ex);
+            synchronized (mRefStacks) {
+                mRefStacks.put(id, ex);
+            }
         }
         mNumRefs.incrementAndGet();
     }
 
     private void decRefs(long id) {
         if (DEBUG_REFS) {
-            synchronized (this) {
-                if (mRefStacks != null) {
-                    mRefStacks.remove(id);
-                }
+            synchronized (mRefStacks) {
+                mRefStacks.remove(id);
             }
         }
         if (mNumRefs.decrementAndGet() == 0) {
             synchronized (this) {
                 if (mNumRefs.get() == 0 && mObject != 0) {
-                    nativeDestroy(mObject);
+                    mCleanable.clean();
                     mObject = 0;
                     mApkAssets = sEmptyApkAssets;
                 }

@@ -60,6 +60,7 @@ import androidx.annotation.NonNull;
 import androidx.media3.common.MimeTypes;
 
 import com.android.internal.R;
+import com.android.systemui.Flags;
 import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget;
 
 import java.io.Closeable;
@@ -89,6 +90,7 @@ public class ScreenMediaRecorder {
 
     private File mTempVideoFile;
     private File mTempAudioFile;
+    private File mTempAudioFileMic;
     private MediaProjection mMediaProjection;
     private Surface mInputSurface;
     private VirtualDisplay mVirtualDisplay;
@@ -159,7 +161,7 @@ public class ScreenMediaRecorder {
         mMediaRecorder = new MediaRecorder(mContext);
 
         // Set up audio source
-        if (mAudioSource == MIC) {
+        if (mAudioSource == MIC && !Flags.screenRecordingMicTrack()) {
             mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.DEFAULT);
         }
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
@@ -186,7 +188,7 @@ public class ScreenMediaRecorder {
         mMediaRecorder.setMaxFileSize(MAX_FILESIZE_BYTES);
 
         // Set up audio
-        if (mAudioSource == MIC) {
+        if (mAudioSource == MIC && !Flags.screenRecordingMicTrack()) {
             mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.HE_AAC);
             mMediaRecorder.setAudioChannels(TOTAL_NUM_TRACKS);
             mMediaRecorder.setAudioEncodingBitRate(AUDIO_BIT_RATE);
@@ -213,12 +215,23 @@ public class ScreenMediaRecorder {
                 mHandler);
 
         mMediaRecorder.setOnInfoListener((mr, what, extra) -> mListener.onInfo(mr, what, extra));
-        if (mAudioSource == INTERNAL ||
-                mAudioSource == MIC_AND_INTERNAL) {
+        if (mAudioSource == INTERNAL
+                || mAudioSource == MIC_AND_INTERNAL
+                || (mAudioSource == MIC && Flags.screenRecordingMicTrack())) {
             mTempAudioFile = File.createTempFile("temp", ".aac",
                     mContext.getCacheDir());
+            String outFileMic = null;
+            if ((mAudioSource == MIC_AND_INTERNAL || mAudioSource == MIC)
+                    && Flags.screenRecordingMicTrack()) {
+                mTempAudioFileMic = File.createTempFile("tempMic", ".aac",
+                        mContext.getCacheDir());
+                outFileMic = mTempAudioFileMic.getAbsolutePath();
+            }
             mAudio = new ScreenInternalAudioRecorder(mTempAudioFile.getAbsolutePath(),
-                    mMediaProjection, mAudioSource == MIC_AND_INTERNAL,
+                    outFileMic,
+                    mMediaProjection,
+                    mAudioSource == INTERNAL || mAudioSource == MIC_AND_INTERNAL,
+                    mAudioSource == MIC || mAudioSource == MIC_AND_INTERNAL,
                     mAudioHelper);
         }
 
@@ -363,14 +376,14 @@ public class ScreenMediaRecorder {
     }
 
     private void stopInternalAudioRecording() {
-        if (mAudioSource == INTERNAL || mAudioSource == MIC_AND_INTERNAL) {
+        if (mAudio != null) {
             mAudio.end();
             mAudio = null;
         }
     }
 
     private void recordInternalAudio() throws IllegalStateException {
-        if (mAudioSource == INTERNAL || mAudioSource == MIC_AND_INTERNAL) {
+        if (mAudio != null) {
             mAudio.start();
         }
     }
@@ -411,16 +424,26 @@ public class ScreenMediaRecorder {
             throw new IllegalArgumentException("Only content URIs are allowed");
         }
         ContentResolver resolver = mContext.getContentResolver();
-        if (mAudioSource == MIC_AND_INTERNAL || mAudioSource == INTERNAL) {
+        if (mTempAudioFile != null) {
             try {
                 Log.d(TAG, "muxing recording");
                 File file = File.createTempFile("temp", ".mp4",
                         mContext.getCacheDir());
-                ScreenRecordingMuxer muxer = new ScreenRecordingMuxer(
-                        MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
-                        file.getAbsolutePath(),
-                        mTempVideoFile.getAbsolutePath(),
-                        mTempAudioFile.getAbsolutePath());
+                ScreenRecordingMuxer muxer;
+                if (mTempAudioFileMic != null) {
+                    muxer = new ScreenRecordingMuxer(
+                            MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+                            file.getAbsolutePath(),
+                            mTempVideoFile.getAbsolutePath(),
+                            mTempAudioFile.getAbsolutePath(),
+                            mTempAudioFileMic.getAbsolutePath());
+                } else {
+                    muxer = new ScreenRecordingMuxer(
+                            MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+                            file.getAbsolutePath(),
+                            mTempVideoFile.getAbsolutePath(),
+                            mTempAudioFile.getAbsolutePath());
+                }
                 muxer.mux();
                 mTempVideoFile.delete();
                 mTempVideoFile = file;
@@ -435,6 +458,7 @@ public class ScreenMediaRecorder {
         Files.copy(mTempVideoFile.toPath(), os);
         os.close();
         if (mTempAudioFile != null) mTempAudioFile.delete();
+        if (mTempAudioFileMic != null) mTempAudioFileMic.delete();
         SavedRecording recording = new SavedRecording(
                 itemUri, mTempVideoFile, getRequiredThumbnailSize());
         mTempVideoFile.delete();
@@ -461,6 +485,9 @@ public class ScreenMediaRecorder {
         }
         if (mTempAudioFile != null) {
             mTempAudioFile.delete();
+        }
+        if (mTempAudioFileMic != null) {
+            mTempAudioFileMic.delete();
         }
     }
 

@@ -248,9 +248,6 @@ public class PersonalContextManagerService extends SystemService {
     private final ScheduledExecutorService mExecutor;
     private final SparseArray<UserState> mUserStates = new SparseArray<>();
     private final ContextLogger mLogger;
-
-    private final UserInterfaceConnectionManager mUserInterfaceConnectionManager;
-
     private final RoleManager mRoleManager;
     private final PackageManagerInternal mPackageManager;
     private final ContentCaptureManagerInternal mContentCaptureManagerInternal;
@@ -299,7 +296,6 @@ public class PersonalContextManagerService extends SystemService {
         mAccessControllerFactory = accessControllerFactory;
         mPackageMonitorProxy = packageMonitorProxy;
         mUnderstanderSettings = understanderSettings;
-        mUserInterfaceConnectionManager = new UserInterfaceConnectionManager(context, mExecutor);
     }
 
     private boolean areOperatingModePropertyFlagsPresentForUser(int userId,
@@ -501,9 +497,6 @@ public class PersonalContextManagerService extends SystemService {
             }
             mUserStates.remove(userId);
             mOperatingModeProviders.remove(userId);
-        }
-        if (Flags.allowUnderstanderRegistration()) {
-            mUserInterfaceConnectionManager.onUserStopping(userId);
         }
     }
 
@@ -1206,24 +1199,6 @@ public class PersonalContextManagerService extends SystemService {
                 0, userId) == 1;
     }
 
-    private void registerUserInterfaceService(
-            final ComponentName serviceComponent, final int userId) {
-        if (!Flags.allowUnderstanderRegistration()) {
-            return;
-        }
-        mUserInterfaceConnectionManager.registerUserInterfaceService(serviceComponent, userId);
-    }
-
-    private void showUnderstanderRegistrationConsent(ComponentName componentName,
-            @PersonalContextManager.UnderstanderType int type, int userId) {
-        if (!Flags.allowUnderstanderRegistration()) {
-            return;
-        }
-        mUserInterfaceConnectionManager.enqueueRequest(
-                binder -> binder.showUnderstanderRegistrationConsent(componentName, type),
-                userId);
-    }
-
     private void setUnderstanderEnabled(
             ComponentName componentName,
             @PersonalContextManager.UnderstanderType int type,
@@ -1241,6 +1216,35 @@ public class PersonalContextManagerService extends SystemService {
         });
     }
 
+    private void requestUnderstanderEnabled(
+            ComponentName componentName,
+            @PersonalContextManager.UnderstanderType int type,
+            int userId) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        mExecutor.execute(
+                () -> {
+                    if (mUnderstanderSettings.isUnderstanderPreviouslyEnabled(
+                            componentName, userId)) {
+                        if (mUnderstanderSettings.setUnderstanderEnabled(
+                                componentName, type, true, userId)) {
+                            reloadComponentsFromPackage(componentName.getPackageName(), userId);
+                        }
+                    } else {
+                        final String systemUiPackage = getContext().getString(
+                                com.android.internal.R.string.config_systemUi);
+                        final Intent intent =
+                                PersonalContextManager.createRequestEnableUnderstanderIntent(
+                                        componentName,
+                                        type);
+                        intent.setPackage(systemUiPackage);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        getContext().startActivityAsUser(intent, UserHandle.of(userId));
+                    }
+                });
+    }
+
     private void reloadComponentsFromPackage(String packageName, int userId) {
         // Reload components for this package to apply new filter
         final UserState userState = getUserStateSynchronized(userId);
@@ -1249,6 +1253,22 @@ public class PersonalContextManagerService extends SystemService {
             userState.componentManager().registerComponentsForPackage(packageName);
         }
     }
+
+    void clearEnabledUnderstandersAndReload(int userId) {
+        mExecutor.execute(() -> {
+            if (mUnderstanderSettings.clearEnabledUnderstanders(userId)) {
+                unregisterComponentsForCurrentUser(userId, "clear-enabled-understanders");
+                registerComponentsForCurrentUser(userId, "clear-enabled-understanders");
+            }
+        });
+    }
+
+    void clearPreviouslyEnabledUnderstanders(int userId) {
+        mExecutor.execute(() -> {
+            mUnderstanderSettings.clearPreviouslyEnabledUnderstanders(userId);
+        });
+    }
+
     @VisibleForTesting
     static final class BinderService extends IPersonalContextManager.Stub {
         private final WeakReference<PersonalContextManagerService> mService;
@@ -1906,26 +1926,6 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         @SuppressWarnings("MissingEnforcePermissionHelper")
-        @EnforcePermission(android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE)
-        @Override
-        public void registerUserInterfaceService(
-                PersonalContextManagerMetadata metadata,
-                ComponentName serviceComponent) {
-            if (!Flags.allowUnderstanderRegistration()) {
-                throw new UnsupportedOperationException(
-                        "UserInterfaceService registration is disabled");
-            }
-            verifyMetadata(metadata);
-            if (enforcePermissions(metadata.getUserId())) {
-                registerUserInterfaceService_enforcePermission();
-            }
-            Binder.withCleanCallingIdentity(() ->
-                    getService().registerUserInterfaceService(
-                            serviceComponent, metadata.getUserId())
-            );
-        }
-
-        @SuppressWarnings("MissingEnforcePermissionHelper")
         @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
         @Override
         public void setUnderstanderEnabled(
@@ -1947,7 +1947,6 @@ public class PersonalContextManagerService extends SystemService {
                             metadata.getPackageName())
             );
         }
-
         @RequiresNoPermission
         @Override
         public int getPersonalContextModeEnabledDefault(
@@ -1988,7 +1987,6 @@ public class PersonalContextManagerService extends SystemService {
                                 value, metadata.getUserId()));
             }
         }
-
         @RequiresNoPermission
         @Override
         public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
@@ -2042,9 +2040,10 @@ public class PersonalContextManagerService extends SystemService {
                         }
                         return 0;
                     }
-                    case "show-consent" -> {
+                    case "request-enable-understander" -> {
                         if (!Flags.allowUnderstanderRegistration()) {
-                            pw.println("Error: PersonalContext UserInterface is disabled");
+                            pw.println("Error: PersonalContext understander "
+                                    + "registration is disabled");
                             return -1;
                         }
                         final String componentStr = getNextArgRequired();
@@ -2054,11 +2053,44 @@ public class PersonalContextManagerService extends SystemService {
                             pw.println("Error: invalid component name: " + componentStr);
                             return -1;
                         }
+                        final String typeStr = getNextArgRequired();
+                        final int type;
+                        if (TextUtils.equals(typeStr, "agent")) {
+                            type = PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
+                        } else if (TextUtils.equals(typeStr, "oem")) {
+                            type = PersonalContextManager.UNDERSTANDER_TYPE_OEM;
+                        } else {
+                            pw.println("Error: invalid type: " + typeStr
+                                    + ". Must be 'agent' or 'oem'.");
+                            return -1;
+                        }
 
-                        pw.println("Sending consent request for "
-                                + componentName.flattenToShortString() + "...");
-                        getService().showUnderstanderRegistrationConsent(
-                                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                        pw.println("Requesting enable understander for "
+                                + componentName.flattenToShortString()
+                                + " with type " + typeStr + "...");
+                        getService().requestUnderstanderEnabled(
+                                componentName, type, UserHandle.getCallingUserId());
+                        return 0;
+                    }
+                    case "clear-enabled-understanders" -> {
+                        if (!Flags.allowUnderstanderRegistration()) {
+                            pw.println("Error: PersonalContext understander "
+                                    + "registration is disabled");
+                            return -1;
+                        }
+                        pw.println("Clearing all enabled understanders...");
+                        getService().clearEnabledUnderstandersAndReload(
+                                UserHandle.getCallingUserId());
+                        return 0;
+                    }
+                    case "clear-previously-enabled-understanders" -> {
+                        if (!Flags.allowUnderstanderRegistration()) {
+                            pw.println("Error: PersonalContext understander "
+                                    + "registration is disabled");
+                            return -1;
+                        }
+                        pw.println("Clearing all previously enabled understanders...");
+                        getService().clearPreviouslyEnabledUnderstanders(
                                 UserHandle.getCallingUserId());
                         return 0;
                     }
@@ -2079,8 +2111,14 @@ public class PersonalContextManagerService extends SystemService {
                 pw.println("  get-test-mode");
                 pw.println("    Gets the current test mode status");
                 if (Flags.allowUnderstanderRegistration()) {
-                    pw.println("  show-consent <component_name>");
-                    pw.println("    Shows the understander consent dialog for the component");
+                    pw.println("  request-enable-understander <component_name> "
+                            + "[agent/oem]");
+                    pw.println("    Requests enabling the understander "
+                            + "component of the specified type");
+                    pw.println("  clear-enabled-understanders");
+                    pw.println("    Clears all enabled understanders");
+                    pw.println("  clear-previously-enabled-understanders");
+                    pw.println("    Clears all previously enabled understanders");
                 }
             }
         }

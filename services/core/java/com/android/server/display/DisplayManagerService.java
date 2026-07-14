@@ -1812,8 +1812,11 @@ public final class DisplayManagerService extends SystemService {
                 int displayId = display.getDisplayIdLocked();
                 final DisplayInfo baseDisplayInfo = new DisplayInfo();
                 display.getNonOverrideDisplayInfoLocked(baseDisplayInfo);
-                infos.put(displayId, mModeRequestManager.getDisplayInfo(displayId,
-                        baseDisplayInfo));
+                DisplayInfo info = mModeRequestManager.getDisplayInfo(displayId,
+                        baseDisplayInfo);
+                if (info != null) {
+                    infos.put(displayId, info);
+                }
             }, /* includeDisabled= */ false);
             return new DisplayInfos(infos);
         }
@@ -2476,6 +2479,17 @@ public final class DisplayManagerService extends SystemService {
                             + "but lacks VIRTUAL_DISPLAY_FLAG_TRUSTED, ignoring the request.");
                 } else {
                     mWindowManagerInternal.setIgnoreActivitySizeRestrictionsOnDisplay(
+                            displayUniqueId, Display.TYPE_VIRTUAL, true);
+                    shouldClearDisplayWindowSettings = true;
+                }
+            }
+
+            if (supportSingleAppMirroring()) {
+                VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
+                        virtualDisplayConfig.getMirroringDisplayConfig();
+                if (mirroringConfig != null
+                        && mirroringConfig.isSensitiveContentProtectionEnabled()) {
+                    mWindowManagerInternal.setSensitiveContentProtectionEnabled(
                             displayUniqueId, Display.TYPE_VIRTUAL, true);
                     shouldClearDisplayWindowSettings = true;
                 }
@@ -5046,7 +5060,11 @@ public final class DisplayManagerService extends SystemService {
                     "Invalid brightness range: [" + minBrightness + ", " + maxBrightness + "] unit="
                             + brightnessUnitToString(brightnessUnit));
         }
-        return new BrightnessRangeOverride(rawMinBrightness, rawMaxBrightness, request.getReason(),
+        return new BrightnessRangeOverride(
+                rawMinBrightness,
+                rawMaxBrightness,
+                request.getReason(),
+                request.getAnimationDurationMillis(),
                 token);
     }
 
@@ -5383,8 +5401,7 @@ public final class DisplayManagerService extends SystemService {
         }
 
         public boolean shouldReceiveRefreshRateWithChangeUpdate(int eventMask) {
-            if (mFlags.isRefreshRateEventForForegroundAppsEnabled()
-                    && (eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0) {
+            if ((eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0) {
                 if (Flags.deferRefreshRateEventsForSleepingApps2()) {
                     return mImportance <= mMaxImportanceForRRCallbacks
                             || mUid <= Process.SYSTEM_UID;

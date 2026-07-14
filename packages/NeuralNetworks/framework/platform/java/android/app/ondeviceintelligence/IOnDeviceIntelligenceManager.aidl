@@ -46,9 +46,10 @@ import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
 import android.app.ondeviceintelligence.IGatewaySessionCallback;
 import android.content.ComponentName;
+import android.app.ondeviceintelligence.IInferenceInfoListCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
-import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 
 
 /**
@@ -56,7 +57,7 @@ import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
   *
   * @hide
   */
-// Next available field id: 25
+// Next available field id: 26
 interface IOnDeviceIntelligenceManager {
       @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
       void getVersion(in RemoteCallback remoteCallback) = 1;
@@ -95,8 +96,6 @@ interface IOnDeviceIntelligenceManager {
                     in IStreamingResponseCallback streamingCallback) = 8;
 
       String getRemoteServicePackageName() = 9;
-
-      List<InferenceInfo> getLatestInferenceInfo(long startTimeEpochMillis) = 10;
 
       @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
       @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_25Q4)")
@@ -149,6 +148,10 @@ interface IOnDeviceIntelligenceManager {
 
       @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
       @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)")
-      void scanContent(in Feature feature, in ProtectionRequest request, in AndroidFuture cancellationSignalFuture, in IContentProtectionCallback callback) = 22;
+      void scanContent(in Feature feature, in ContentProtectionRequest request, in AndroidFuture cancellationSignalFuture, in IContentProtectionCallback callback) = 22;
+
+      @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
+      @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)")
+      void getLatestInferenceInfoAsync(long startTimeEpochMillis, in IInferenceInfoListCallback callback) = 25;
  }
 

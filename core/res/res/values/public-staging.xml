@@ -129,6 +129,16 @@
     <public name="removed_inlineSuggestion"/>
     <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
     <public name="actionModeLookUpDrawable"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="maxMb"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="state"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="feature"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="additionalBytesPerDisplayPixel"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="additionalMbPerDensity"/>
   </staging-public-group>
 
   <staging-public-group type="id" first-id="0x019a0000">

@@ -23,6 +23,8 @@ import android.util.Spline;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.display.BrightnessUtils;
+
 import org.junit.Before;
 import org.junit.Test;
 
@@ -205,6 +207,82 @@ public class RampAnimatorTest {
         // new_linear = convertGammaToLinear(0.94419179203)^3 = 0.40242147243
         mRampAnimator.performNextAnimationStep(2_000_000_000);
         assertEquals(0.40242147f, mTestObject.mValue, 0.000001f);
+    }
+
+    @Test
+    public void testCalculateAnimationRate_durationNonPositive_returnsZero() {
+        float brighteningGamma = 2.0f;
+        float darkeningGamma = 3.0f;
+        float targetBrightness = 0.8f;
+        mRampAnimator.setRampGammaValues(brighteningGamma, darkeningGamma);
+        assertEquals(0f,
+                mRampAnimator.calculateAnimationRate(targetBrightness, /* durationMillis= */ -1),
+                FLOAT_TOLERANCE);
+        assertEquals(0f,
+                mRampAnimator.calculateAnimationRate(targetBrightness, /* durationMillis= */ 0),
+                FLOAT_TOLERANCE);
+    }
+
+    @Test
+    public void testCalculateAnimationRate_currentValueUnset_calculateFromZero() {
+        float brighteningGamma = 2.0f;
+        float darkeningGamma = 3.0f;
+        float targetBrightness = 0.8f;
+        long durationMillis = 300L;
+        float expectedRate = calculateExpectedRate(
+                convertLinearToGamma(0f, brighteningGamma),
+                convertLinearToGamma(targetBrightness, brighteningGamma),
+                durationMillis);
+        mRampAnimator.setRampGammaValues(brighteningGamma, darkeningGamma);
+        assertEquals(expectedRate,
+                mRampAnimator.calculateAnimationRate(targetBrightness, durationMillis),
+                FLOAT_TOLERANCE);
+    }
+
+    @Test
+    public void testCalculateAnimationRate_brighteningTarget_usesBrighteningRamp() {
+        float brighteningGamma = 2.0f;
+        float darkeningGamma = 3.0f;
+        float startBrightness = 0.2f;
+        float targetBrightness = 0.8f;
+        long durationMillis = 500L;
+        float expectedRate = calculateExpectedRate(
+                convertLinearToGamma(startBrightness, brighteningGamma),
+                convertLinearToGamma(targetBrightness, brighteningGamma),
+                durationMillis);
+        mRampAnimator.setRampGammaValues(brighteningGamma, darkeningGamma);
+        mRampAnimator.setAnimationTarget(startBrightness, /* rate= */ 0.0f,
+                /* ignoreAnimationLimits= */ false, /* luxDelta= */ 0.0f);
+        assertEquals(expectedRate,
+                mRampAnimator.calculateAnimationRate(targetBrightness, durationMillis),
+                FLOAT_TOLERANCE);
+    }
+
+    @Test
+    public void testCalculateAnimationRate_darkeningTarget_usesDarkeningRamp() {
+        float brighteningGamma = 2.0f;
+        float darkeningGamma = 3.0f;
+        float startBrightness = 0.5f;
+        float targetBrightness = 0.3f;
+        long durationMillis = 200L;
+        float expectedRate = calculateExpectedRate(
+                convertLinearToGamma(startBrightness, brighteningGamma),
+                convertLinearToGamma(targetBrightness, darkeningGamma),
+                durationMillis);
+        mRampAnimator.setRampGammaValues(brighteningGamma, darkeningGamma);
+        mRampAnimator.setAnimationTarget(startBrightness, /* rate= */ 0.0f,
+                /* ignoreAnimationLimits= */ false, /* luxDelta= */ 0.0f);
+        assertEquals(expectedRate,
+                mRampAnimator.calculateAnimationRate(targetBrightness, durationMillis),
+                FLOAT_TOLERANCE);
+    }
+
+    private static float convertLinearToGamma(float linear, float rampGamma) {
+        return BrightnessUtils.convertLinearToGamma((float) Math.pow(linear, 1.0f / rampGamma));
+    }
+
+    private static float calculateExpectedRate(float start, float end, long durationMillis) {
+        return Math.abs(end - start) / (durationMillis / 1000f);
     }
 
     private static class TestObject {

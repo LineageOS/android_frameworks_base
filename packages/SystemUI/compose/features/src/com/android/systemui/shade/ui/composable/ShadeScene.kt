@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -91,6 +92,7 @@ import com.android.compose.modifiers.height
 import com.android.compose.modifiers.noOpScrollable
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
+import com.android.compose.modifiers.onUnplaced
 import com.android.compose.ui.graphics.ContainerState
 import com.android.compose.ui.graphics.container
 import com.android.compose.ui.graphics.drawInContainer
@@ -116,6 +118,7 @@ import com.android.systemui.notifications.ui.composable.NotificationRulesEntryPo
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
+import com.android.systemui.notifications.ui.composable.rawYSpaceInWindow
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
@@ -554,6 +557,18 @@ private fun ContentScope.SingleShade(
                                                         }
                                                     )
                                             }
+                                        }
+                                        .thenIf(Flags.umoHeadsUp()) {
+                                            Modifier.onPlaced { coordinates ->
+                                                    notificationsPlaceholderViewModel
+                                                        .setShadeMediaBounds(
+                                                            coordinates.rawYSpaceInWindow()
+                                                        )
+                                                }
+                                                .onUnplaced {
+                                                    notificationsPlaceholderViewModel
+                                                        .resetShadeMediaBounds()
+                                                }
                                         }
                                 if (Flags.umoHeadsUp()) {
                                     contentScope.Media(

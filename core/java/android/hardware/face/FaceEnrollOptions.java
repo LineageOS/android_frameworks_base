@@ -74,7 +74,7 @@ public class FaceEnrollOptions implements Parcelable {
     public @interface EnrollReason {}
 
     @DataClass.Generated.Member
-    public static String enrollReasonToString(@EnrollReason int value) {
+    public static @android.annotation.NonNull String enrollReasonToString(@EnrollReason int value) {
         switch (value) {
             case ENROLL_REASON_UNKNOWN:
                     return "ENROLL_REASON_UNKNOWN";
@@ -125,7 +125,7 @@ public class FaceEnrollOptions implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof FaceEnrollOptions)) return false;
         @SuppressWarnings("unchecked")
         FaceEnrollOptions that = (FaceEnrollOptions) o;
         //noinspection PointlessBooleanExpression
@@ -245,7 +245,7 @@ public class FaceEnrollOptions implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1707949032303L,
+            time = 1783571601808L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/hardware/face/FaceEnrollOptions.java",
             inputSignatures = "public static final  int ENROLL_REASON_UNKNOWN\npublic static final  int ENROLL_REASON_RE_ENROLL_NOTIFICATION\npublic static final  int ENROLL_REASON_SETTINGS\npublic static final  int ENROLL_REASON_SUW\nprivate final @android.hardware.face.FaceEnrollOptions.EnrollReason int mEnrollReason\nprivate static  int defaultEnrollReason()\nclass FaceEnrollOptions extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genAidl=true, genBuilder=true, genSetters=true, genEqualsHashCode=true)")

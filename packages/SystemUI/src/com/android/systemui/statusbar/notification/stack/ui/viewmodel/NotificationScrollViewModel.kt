@@ -550,6 +550,9 @@ constructor(
     /** Vertical bounds for the user visible area of the notification stack. */
     val stackBounds: ObservableState<YSpace> = placeholderStateStorage.stackBounds
 
+    /** Vertical bounds of the media player in ShadeScene. */
+    val shadeMediaBounds: ObservableState<YSpace> = placeholderStateStorage.shadeMediaBounds
+
     /** Vertical bounds of the top HUN. */
     val headsUpBounds: ObservableState<YSpace> = placeholderStateStorage.hunBounds
 

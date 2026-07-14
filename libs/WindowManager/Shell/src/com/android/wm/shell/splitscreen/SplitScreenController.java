@@ -24,7 +24,6 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
-import static com.android.wm.shell.Flags.resolveTrampolineDestinationPackages;
 import static com.android.wm.shell.Flags.enable2x1Split;
 import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.MultiInstanceHelper.getComponent;
@@ -81,6 +80,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.IconProvider;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
@@ -161,6 +161,9 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public static final int EXIT_REASON_FULLSCREEN_REQUEST = 13;
     public static final int EXIT_REASON_CHILD_TASK_ENTER_BUBBLE = 14;
     public static final int EXIT_REASON_DRAG_TO_FULLSCREEN = 15;
+    public static final int EXIT_REASON_SHELL_COMMAND = 16;
+    public static final int EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM = 18;
+    public static final int EXIT_REASON_TRANSITION_CANCELLED = 19;
 
     @IntDef(value = {
             EXIT_REASON_UNKNOWN,
@@ -178,7 +181,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             EXIT_REASON_DESKTOP_MODE,
             EXIT_REASON_FULLSCREEN_REQUEST,
             EXIT_REASON_CHILD_TASK_ENTER_BUBBLE,
-            EXIT_REASON_DRAG_TO_FULLSCREEN
+            EXIT_REASON_DRAG_TO_FULLSCREEN,
+            EXIT_REASON_SHELL_COMMAND,
+            EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM,
+            EXIT_REASON_TRANSITION_CANCELLED
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface ExitReason{}
@@ -187,11 +193,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public static final int ENTER_REASON_MULTI_INSTANCE = 1;
     public static final int ENTER_REASON_DRAG = 2;
     public static final int ENTER_REASON_LAUNCHER = 3;
+    public static final int ENTER_REASON_NOTIFICATIONS = 4;
     /** Acts as a mapping to the actual EnterReasons as defined in the logging proto */
     @IntDef(value = {
             ENTER_REASON_MULTI_INSTANCE,
             ENTER_REASON_DRAG,
             ENTER_REASON_LAUNCHER,
+            ENTER_REASON_NOTIFICATIONS,
             ENTER_REASON_UNKNOWN
     })
     public @interface SplitEnterReason {
@@ -440,11 +448,6 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         return mStageCoordinator.getCurrentStageTypeOfTask(taskId) != STAGE_TYPE_UNDEFINED;
     }
 
-    /** Check task is under App Handle immersive split or not by taskId. */
-    public boolean isTaskInAppHandleImmersiveSplitScreen(int taskId) {
-        return mStageCoordinator.isAppHandleImmersive() && isTaskInSplitScreen(taskId);
-    }
-
     /** Get the split stage of task is under it. */
     public @StageType int getStageOfTask(int taskId) {
         return mStageCoordinator.getCurrentStageTypeOfTask(taskId);
@@ -471,11 +474,6 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     /** Returns true if a divider fling animation is currently playing. */
     public boolean isDividerFlinging() {
         return mStageCoordinator.isDividerFlinging();
-    }
-
-    /** Returns true if a divider bar in split screen is currently moving or flinging. */
-    public boolean isDividerMoving() {
-        return mStageCoordinator.isDividerMoving();
     }
 
     public @SplitPosition int getSplitPosition(int taskId) {
@@ -1057,7 +1055,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             return false;
         }
 
-        if (!resolveTrampolineDestinationPackages()) {
+        if (!Flags.resolveTrampolineDestinationPackages()) {
             return false;
         }
 
@@ -1089,7 +1087,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
 
     @NonNull
     private String getDestinationPackageName(@NonNull String originalPackageName) {
-        if (!resolveTrampolineDestinationPackages()) {
+        if (!Flags.resolveTrampolineDestinationPackages()) {
             return originalPackageName;
         }
         try {
@@ -1224,6 +1222,12 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 return "EXIT_REASON_DRAG_TO_FULLSCREEN";
             case EXIT_REASON_CHILD_TASK_ENTER_BUBBLE:
                 return "CHILD_TASK_ENTER_BUBBLE";
+            case EXIT_REASON_SHELL_COMMAND:
+                return "SHELL_COMMAND";
+            case EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM:
+                return "APP_LAUNCH_ABORTED_BY_SYSTEM";
+            case EXIT_REASON_TRANSITION_CANCELLED:
+                return "TRANSITION_CANCELLED";
             default:
                 return "unknown reason, reason int = " + exitReason;
         }

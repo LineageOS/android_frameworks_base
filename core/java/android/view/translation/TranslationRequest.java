@@ -151,7 +151,7 @@ public final class TranslationRequest implements Parcelable {
 
     @Hide
     @DataClass.Generated.Member
-    public static String requestFlagsToString(@RequestFlags int value) {
+    public static @NonNull String requestFlagsToString(@RequestFlags int value) {
         return com.android.internal.util.BitUtils.flagsToString(
                 value, TranslationRequest::singleRequestFlagsToString);
     }
@@ -185,11 +185,9 @@ public final class TranslationRequest implements Parcelable {
                         | FLAG_TRANSLITERATION_RESULT
                         | FLAG_PARTIAL_RESPONSES);
         this.mTranslationRequestValues = translationRequestValues;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTranslationRequestValues);
+        java.util.Objects.requireNonNull(mTranslationRequestValues);
         this.mViewTranslationRequests = viewTranslationRequests;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mViewTranslationRequests);
+        java.util.Objects.requireNonNull(mViewTranslationRequests);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -259,9 +257,9 @@ public final class TranslationRequest implements Parcelable {
 
         int flags = in.readInt();
         List<TranslationRequestValue> translationRequestValues = new ArrayList<>();
-        in.readParcelableList(translationRequestValues, TranslationRequestValue.class.getClassLoader(), android.view.translation.TranslationRequestValue.class);
+        in.readParcelableList(translationRequestValues, TranslationRequestValue.class.getClassLoader(), TranslationRequestValue.class);
         List<ViewTranslationRequest> viewTranslationRequests = new ArrayList<>();
-        in.readParcelableList(viewTranslationRequests, ViewTranslationRequest.class.getClassLoader(), android.view.translation.ViewTranslationRequest.class);
+        in.readParcelableList(viewTranslationRequests, ViewTranslationRequest.class.getClassLoader(), ViewTranslationRequest.class);
 
         this.mFlags = flags;
 
@@ -272,11 +270,9 @@ public final class TranslationRequest implements Parcelable {
                         | FLAG_TRANSLITERATION_RESULT
                         | FLAG_PARTIAL_RESPONSES);
         this.mTranslationRequestValues = translationRequestValues;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mTranslationRequestValues);
+        java.util.Objects.requireNonNull(mTranslationRequestValues);
         this.mViewTranslationRequests = viewTranslationRequests;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mViewTranslationRequests);
+        java.util.Objects.requireNonNull(mViewTranslationRequests);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -335,12 +331,10 @@ public final class TranslationRequest implements Parcelable {
             return this;
         }
 
-        /**
-         * @see #setTranslationRequestValues
-         */
-        @RemovedFromApi
+        /** @see #setTranslationRequestValues */
         @DataClass.Generated.Member
         @Override
+        @RemovedFromApi
         @Deprecated
         public @NonNull Builder addTranslationRequestValue(@NonNull TranslationRequestValue value) {
             if (mTranslationRequestValues == null) setTranslationRequestValues(new ArrayList<>());
@@ -361,12 +355,10 @@ public final class TranslationRequest implements Parcelable {
             return this;
         }
 
-        /**
-         * @see #setViewTranslationRequests
-         */
-        @RemovedFromApi
+        /** @see #setViewTranslationRequests */
         @DataClass.Generated.Member
         @Override
+        @RemovedFromApi
         @Deprecated
         public @NonNull Builder addViewTranslationRequest(@NonNull ViewTranslationRequest value) {
             if (mViewTranslationRequests == null) setViewTranslationRequests(new ArrayList<>());
@@ -404,10 +396,10 @@ public final class TranslationRequest implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1629159107226L,
+            time = 1783571630709L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/translation/TranslationRequest.java",
-            inputSignatures = "public static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_TRANSLATION_RESULT\npublic static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_DICTIONARY_RESULT\npublic static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_TRANSLITERATION_RESULT\npublic static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_PARTIAL_RESPONSES\nprivate final @android.view.translation.TranslationRequest.RequestFlags int mFlags\nprivate final @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"translationRequestValue\") java.util.List<android.view.translation.TranslationRequestValue> mTranslationRequestValues\nprivate final @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"viewTranslationRequest\") java.util.List<android.view.translation.ViewTranslationRequest> mViewTranslationRequests\nprivate static  int defaultFlags()\nprivate static  java.util.List<android.view.translation.TranslationRequestValue> defaultTranslationRequestValues()\nprivate static  java.util.List<android.view.translation.ViewTranslationRequest> defaultViewTranslationRequests()\nclass TranslationRequest extends java.lang.Object implements [android.os.Parcelable]\npublic abstract @java.lang.Deprecated android.view.translation.TranslationRequest.Builder addTranslationRequestValue(android.view.translation.TranslationRequestValue)\npublic abstract @java.lang.Deprecated android.view.translation.TranslationRequest.Builder addViewTranslationRequest(android.view.translation.ViewTranslationRequest)\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genToString=true, genHiddenConstDefs=true, genBuilder=true)\npublic abstract @java.lang.Deprecated android.view.translation.TranslationRequest.Builder addTranslationRequestValue(android.view.translation.TranslationRequestValue)\npublic abstract @java.lang.Deprecated android.view.translation.TranslationRequest.Builder addViewTranslationRequest(android.view.translation.ViewTranslationRequest)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "public static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_TRANSLATION_RESULT\npublic static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_DICTIONARY_RESULT\npublic static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_TRANSLITERATION_RESULT\npublic static final @android.view.translation.TranslationRequest.RequestFlags int FLAG_PARTIAL_RESPONSES\nprivate final @android.view.translation.TranslationRequest.RequestFlags int mFlags\nprivate final @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"translationRequestValue\") java.util.List<android.view.translation.TranslationRequestValue> mTranslationRequestValues\nprivate final @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"viewTranslationRequest\") java.util.List<android.view.translation.ViewTranslationRequest> mViewTranslationRequests\nprivate static  int defaultFlags()\nprivate static  java.util.List<android.view.translation.TranslationRequestValue> defaultTranslationRequestValues()\nprivate static  java.util.List<android.view.translation.ViewTranslationRequest> defaultViewTranslationRequests()\nclass TranslationRequest extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genHiddenConstDefs=true, genBuilder=true)\npublic abstract @java.lang.Deprecated android.view.translation.TranslationRequest.Builder addTranslationRequestValue(android.view.translation.TranslationRequestValue)\npublic abstract @java.lang.Deprecated android.view.translation.TranslationRequest.Builder addViewTranslationRequest(android.view.translation.ViewTranslationRequest)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

@@ -119,6 +119,28 @@ public class AmbientVolumeControllerTest {
     }
 
     @Test
+    public void isAmbientControlAvailable_nullVolumeControlProfile_assertFalse() {
+        // Setup profile manager to return null for VolumeControlProfile
+        when(mProfileManager.getVolumeControlProfile()).thenReturn(null);
+        AmbientVolumeController volumeController = new AmbientVolumeController(
+                mProfileManager, mCallback);
+
+        // Verify that it returns false when VolumeControlProfile is null, avoiding NPE
+        assertThat(volumeController.isAmbientControlAvailable(mDevice)).isFalse();
+    }
+
+    @Test
+    public void isAmbientControlAvailable_vcpNotConnected_assertFalse() {
+        prepareValidAmbientControls();
+        // Setup VolumeControlProfile to be disconnected
+        when(mVolumeControlProfile.getConnectionStatus(mDevice)).thenReturn(
+                BluetoothProfile.STATE_DISCONNECTED);
+
+        // Verify that it returns false when VCP is not connected
+        assertThat(mVolumeController.isAmbientControlAvailable(mDevice)).isFalse();
+    }
+
+    @Test
     public void registerCallback_verifyRegisterOnAllControls() {
         List<AudioInputControl> controls = prepareValidAmbientControls();
 

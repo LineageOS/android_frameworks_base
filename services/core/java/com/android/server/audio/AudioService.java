@@ -9027,6 +9027,10 @@ public class AudioService extends IAudioService.Stub
 
     private static void sendMsg(Handler handler, int msg,
             int existingMsgPolicy, int arg1, int arg2, Object obj, int delay) {
+        if (handler == null) {
+            Slog.w(TAG, "sendMsg: null handler for msg " + msg);
+            return;
+        }
         if (existingMsgPolicy == SENDMSG_REPLACE) {
             handler.removeMessages(msg);
         } else if (existingMsgPolicy == SENDMSG_NOOP && handler.hasMessages(msg)) {
@@ -9039,6 +9043,10 @@ public class AudioService extends IAudioService.Stub
 
     private static void sendBundleMsg(Handler handler, int msg,
             int existingMsgPolicy, int arg1, int arg2, Object obj, Bundle bundle, int delay) {
+        if (handler == null) {
+            Slog.w(TAG, "sendBundleMsg: null handler for msg " + msg);
+            return;
+        }
         if (existingMsgPolicy == SENDMSG_REPLACE) {
             handler.removeMessages(msg);
         } else if (existingMsgPolicy == SENDMSG_NOOP && handler.hasMessages(msg)) {
@@ -13180,34 +13188,6 @@ public class AudioService extends IAudioService.Stub
                 .set(MediaMetrics.Property.EVENT, "abandonAudioFocus");
         mmi.record();
 
-        //delay abandon focus requests from Telecom if an audio mode reset from Telecom
-        // is still being processed
-        synchronized (mAudioModeResetLock) {
-            final long start = java.lang.System.currentTimeMillis();
-            long elapsed = 0;
-            while (mAudioModeResetCount > 0) {
-                if (DEBUG_MODE) {
-                    Slog.i(TAG, "Abandon focus from Telecom, waiting for mode change");
-                }
-                try {
-                    mAudioModeResetLock.wait(
-                            AUDIO_MODE_RESET_TIMEOUT_MS - elapsed);
-                } catch (InterruptedException e) {
-                    Slog.w(TAG, "Interrupted while waiting for audio mode reset");
-                }
-                elapsed = java.lang.System.currentTimeMillis() - start;
-                if (elapsed >= AUDIO_MODE_RESET_TIMEOUT_MS) {
-                    Slog.e(TAG, "Timeout waiting for audio mode reset");
-                    // reset count to avoid sticky out of sync state.
-                    resetAudioModeResetCount();
-                    break;
-                }
-            }
-            if (DEBUG_MODE && elapsed != 0) {
-                Slog.i(TAG, "Abandon focus from Telecom done waiting");
-            }
-        }
-
         return getMediaFocusControlForEnvironment(null)
                 .abandonAudioFocus(fd, clientId, aa, attrSource.getPackageName(), true);
     }
@@ -14370,6 +14350,20 @@ public class AudioService extends IAudioService.Stub
         mSoundDoseHelper.setAudioDeviceCategory(deviceState.getDeviceAddress(),
                 deviceState.getInternalDeviceType(),
                 deviceState.getAudioDeviceCategory() == AUDIO_DEVICE_CATEGORY_HEADPHONES);
+    }
+
+    /**
+     * Returns whether the LE Audio group has multiple members.
+     * @param groupId the LE Audio group ID
+     * @return true if the group has been observed to have multiple members, false otherwise
+     */
+    @VisibleForTesting(visibility = PACKAGE)
+    public boolean hasGroupMultipleMembers(int groupId) {
+        return mDeviceBroker.hasGroupMultipleMembers(groupId);
+    }
+
+    /*package*/ void handleCsisConnectionState(AudioDeviceBroker.CsisConnectionState state) {
+        mSpatializerHelper.handleCsisConnectionState(state);
     }
 
     //==========================================================================================

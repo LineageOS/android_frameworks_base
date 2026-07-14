@@ -479,6 +479,13 @@ class FakeStatusBarService : IStatusBarService.Stub() {
         return true
     }
 
+    override fun getAgentStateScreenLocation(
+        packageName: String,
+        userId: Int,
+        displayId: Int,
+        future: AndroidFuture<*>,
+    ) {}
+
     override fun onSurfacePackageAvailable(
         requestId: Long,
         surfacePackage: SurfaceControlViewHost.SurfacePackage?,

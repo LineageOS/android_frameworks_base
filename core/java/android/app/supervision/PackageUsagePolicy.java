@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.supervision.flags.Flags;
+import android.os.BadParcelableException;
 import android.os.Parcel;
 
 import java.lang.annotation.Retention;
@@ -156,8 +157,11 @@ public final class PackageUsagePolicy extends Policy {
             new Creator<PackageUsagePolicy>() {
                 @Override
                 public PackageUsagePolicy createFromParcel(@NonNull Parcel in) {
-                    // drop the identifier since we know it's a package policy
-                    in.readString8();
+                    String identifier = in.readString8();
+                    if (!Policy.PACKAGE_POLICY_IDENTIFIER.equals(identifier)) {
+                        throw new BadParcelableException(
+                                "Unsupported policy identifier value for PackageUsagePolicy");
+                    }
                     return new PackageUsagePolicy(in);
                 }
 

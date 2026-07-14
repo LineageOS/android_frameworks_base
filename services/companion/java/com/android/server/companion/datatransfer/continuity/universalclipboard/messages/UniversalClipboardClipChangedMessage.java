@@ -21,15 +21,17 @@ import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAG
 import android.annotation.NonNull;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
-
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-
 import java.io.IOException;
 import java.util.Objects;
 
-public record UniversalClipboardClipChangedMessage(long creationTimestampMs)
+public record UniversalClipboardClipChangedMessage(@NonNull EncodedClipDescription description)
         implements TaskContinuityMessage.Data {
+
+    public UniversalClipboardClipChangedMessage {
+        Objects.requireNonNull(description);
+    }
 
     @Override
     public long getDataField() {
@@ -42,11 +44,11 @@ public record UniversalClipboardClipChangedMessage(long creationTimestampMs)
     }
 
     public static class Builder extends Proto.Builder<UniversalClipboardClipChangedMessage> {
-        private long creationTimestampMs = 0L;
+        private EncodedClipDescription description = new EncodedClipDescription.Builder().build();
 
-        public UniversalClipboardClipChangedMessage.Builder setCreationTimestampMs(
-                long creationTimestampMs) {
-            this.creationTimestampMs = creationTimestampMs;
+        public UniversalClipboardClipChangedMessage.Builder setDescription(
+                @NonNull EncodedClipDescription description) {
+            this.description = Objects.requireNonNull(description);
             return this;
         }
 
@@ -54,20 +56,21 @@ public record UniversalClipboardClipChangedMessage(long creationTimestampMs)
         protected void processField(@NonNull ProtoInputStream pis, int fieldNumber)
                 throws IOException {
             switch (fieldNumber) {
-                case (int)
-                                android.companion.UniversalClipboardClipChangedMessage
-                                        .CREATION_TIMESTAMP_MS -> {
-                    setCreationTimestampMs(
-                            pis.readLong(
-                                    android.companion.UniversalClipboardClipChangedMessage
-                                            .CREATION_TIMESTAMP_MS));
+                case (int) android.companion.UniversalClipboardClipChangedMessage.DESCRIPTION -> {
+                    setDescription(
+                            new EncodedClipDescription.Builder()
+                                    .readFromField(
+                                            pis,
+                                            android.companion.UniversalClipboardClipChangedMessage
+                                                    .DESCRIPTION)
+                                    .build());
                 }
             }
         }
 
         @Override
         public UniversalClipboardClipChangedMessage build() {
-            return new UniversalClipboardClipChangedMessage(creationTimestampMs);
+            return new UniversalClipboardClipChangedMessage(description);
         }
     }
 
@@ -75,8 +78,9 @@ public record UniversalClipboardClipChangedMessage(long creationTimestampMs)
     public void write(@NonNull ProtoOutputStream pos) throws IOException {
         Objects.requireNonNull(pos);
 
-        pos.write(
-                android.companion.UniversalClipboardClipChangedMessage.CREATION_TIMESTAMP_MS,
-                creationTimestampMs());
+        Proto.writeField(
+                pos,
+                android.companion.UniversalClipboardClipChangedMessage.DESCRIPTION,
+                description);
     }
 }

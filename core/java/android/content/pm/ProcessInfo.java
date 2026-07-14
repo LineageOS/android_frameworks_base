@@ -154,37 +154,21 @@ public class ProcessInfo implements Parcelable {
             boolean singleUser,
             @NonNull List<MemoryBudget> memoryBudgets) {
         this.name = name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         this.deniedPermissions = deniedPermissions;
         this.gwpAsanMode = gwpAsanMode;
-        com.android.internal.util.AnnotationValidations.validate(
-                ApplicationInfo.GwpAsanMode.class, null, gwpAsanMode);
         this.memtagMode = memtagMode;
-        com.android.internal.util.AnnotationValidations.validate(
-                ApplicationInfo.MemtagMode.class, null, memtagMode);
         this.nativeHeapZeroInitialized = nativeHeapZeroInitialized;
-        com.android.internal.util.AnnotationValidations.validate(
-                ApplicationInfo.NativeHeapZeroInitialized.class, null, nativeHeapZeroInitialized);
         this.useEmbeddedDex = useEmbeddedDex;
         this.singleUser = singleUser;
         this.memoryBudgets = memoryBudgets;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, memoryBudgets);
+        java.util.Objects.requireNonNull(memoryBudgets);
 
         // onConstructed(); // You can define this method to get a callback
     }
 
     @DataClass.Generated.Member
-    static Parcelling<ArraySet<String>> sParcellingForDeniedPermissions =
-            Parcelling.Cache.get(
-                    Parcelling.BuiltIn.ForInternedStringArraySet.class);
-    static {
-        if (sParcellingForDeniedPermissions == null) {
-            sParcellingForDeniedPermissions = Parcelling.Cache.put(
-                    new Parcelling.BuiltIn.ForInternedStringArraySet());
-        }
-    }
+    static Parcelling<ArraySet<String>> sParcellingForDeniedPermissions = new Parcelling.BuiltIn.ForInternedStringArraySet();
 
     @Override
     @DataClass.Generated.Member
@@ -228,23 +212,15 @@ public class ProcessInfo implements Parcelable {
         in.readParcelableList(_memoryBudgets, MemoryBudget.class.getClassLoader(), MemoryBudget.class);
 
         this.name = _name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, name);
+        java.util.Objects.requireNonNull(name);
         this.deniedPermissions = _deniedPermissions;
         this.gwpAsanMode = _gwpAsanMode;
-        com.android.internal.util.AnnotationValidations.validate(
-                ApplicationInfo.GwpAsanMode.class, null, gwpAsanMode);
         this.memtagMode = _memtagMode;
-        com.android.internal.util.AnnotationValidations.validate(
-                ApplicationInfo.MemtagMode.class, null, memtagMode);
         this.nativeHeapZeroInitialized = _nativeHeapZeroInitialized;
-        com.android.internal.util.AnnotationValidations.validate(
-                ApplicationInfo.NativeHeapZeroInitialized.class, null, nativeHeapZeroInitialized);
         this.useEmbeddedDex = _useEmbeddedDex;
         this.singleUser = _singleUser;
         this.memoryBudgets = _memoryBudgets;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, memoryBudgets);
+        java.util.Objects.requireNonNull(memoryBudgets);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -264,7 +240,7 @@ public class ProcessInfo implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1782831269302L,
+            time = 1783571589939L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/ProcessInfo.java",
             inputSignatures = "public @android.annotation.NonNull java.lang.String name\npublic @android.annotation.Nullable @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedStringArraySet.class) android.util.ArraySet<java.lang.String> deniedPermissions\npublic @android.content.pm.ApplicationInfo.GwpAsanMode int gwpAsanMode\npublic @android.content.pm.ApplicationInfo.MemtagMode int memtagMode\npublic @android.content.pm.ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized\npublic  boolean useEmbeddedDex\npublic  boolean singleUser\npublic final @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudget> memoryBudgets\npublic @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudget> getMemoryBudgets()\nclass ProcessInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=false, genParcelable=true, genAidl=false, genBuilder=false)")

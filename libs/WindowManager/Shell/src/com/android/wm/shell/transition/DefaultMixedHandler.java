@@ -20,7 +20,6 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
-import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_PIP;
@@ -358,9 +357,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
          * handler cannot actually animate the transition when {@link #startAnimation}.
          */
         boolean canAnimateTransition(@NonNull IBinder transition, @NonNull TransitionInfo info) {
-            if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-                return true;
-            }
+
             if (MixedTransition.isAppBubbleTypeTransition(mType)) {
                 return mBubbleTransitions.canAnimateTransition(transition, info);
             } else {
@@ -519,18 +516,6 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Got a Bubble-enter request "
                         + "from an app bubble or for an existing bubble");
                 WindowContainerTransaction out = new WindowContainerTransaction();
-                if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-                    if (task != null && mBubbleHelper.isAppBubbleTask(task)) {
-                        int currentWindowingMode = task.getWindowingMode();
-                        if (currentWindowingMode != WINDOWING_MODE_MULTI_WINDOW) {
-                            ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
-                                    " Task windowingMode=%d when launching in bubble, update to %d",
-                                    currentWindowingMode, WINDOWING_MODE_MULTI_WINDOW);
-                            // Make sure the task launching in a bubble is uses multi-window
-                            out.setWindowingMode(task.token, WINDOWING_MODE_MULTI_WINDOW);
-                        }
-                    }
-                }
 
                 mActiveTransitions.add(createDefaultMixedTransition(
                         MixedTransition.TYPE_LAUNCH_OR_CONVERT_TO_BUBBLE_FROM_EXISTING_BUBBLE,
@@ -852,26 +837,24 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             mixed = null;
         }
 
-        if (BubbleFlagHelper.enableRootTaskForBubble()) {
-            if (mixed == null) {
-                // If there was no requested transition but the transition includes an opening
-                // bubble task, then handle it here now.
-                final List<Integer> openingAppBubbleChangeIndexes =
-                        getOpeningAppBubbleChangeIndexes(mBubbleHelper, info);
-                if (!openingAppBubbleChangeIndexes.isEmpty()) {
-                    if (mSplitHandler != null && mSplitHandler.requestImpliesSplitToBubble(
-                            info.getChanges().get(
-                                    openingAppBubbleChangeIndexes.getFirst()).getTaskInfo())) {
-                        // TODO: Handle from split
-                    } else {
-                        // Add a mixed transition
-                        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Got a Bubble-enter "
-                                + "transition from an app bubble or for an existing bubble");
-                        mixed = createDefaultMixedTransition(MixedTransition
-                                        .TYPE_LAUNCH_OR_CONVERT_TO_BUBBLE_FROM_EXISTING_BUBBLE,
-                                transition);
-                        mActiveTransitions.add(mixed);
-                    }
+        if (mixed == null) {
+            // If there was no requested transition but the transition includes an opening
+            // bubble task, then handle it here now.
+            final List<Integer> openingAppBubbleChangeIndexes =
+                    getOpeningAppBubbleChangeIndexes(mBubbleHelper, info);
+            if (!openingAppBubbleChangeIndexes.isEmpty()) {
+                if (mSplitHandler != null && mSplitHandler.requestImpliesSplitToBubble(
+                        info.getChanges().get(
+                                openingAppBubbleChangeIndexes.getFirst()).getTaskInfo())) {
+                    // TODO: Handle from split
+                } else {
+                    // Add a mixed transition
+                    ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Got a Bubble-enter "
+                            + "transition from an app bubble or for an existing bubble");
+                    mixed = createDefaultMixedTransition(MixedTransition
+                                    .TYPE_LAUNCH_OR_CONVERT_TO_BUBBLE_FROM_EXISTING_BUBBLE,
+                            transition);
+                    mActiveTransitions.add(mixed);
                 }
             }
         } else {
@@ -1248,8 +1231,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
      * bubbles transition.
      */
     public boolean requestHasBubbleEnter(@NonNull TransitionRequestInfo request) {
-        return BubbleFlagHelper.enableCreateAnyBubble()
-                && request.getTriggerTask() != null
+        return request.getTriggerTask() != null
                 && mBubbleTransitions.hasPendingEnterTransition(request);
     }
 
@@ -1259,8 +1241,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
      */
     public boolean requestHasBubbleEnterFromAppBubbleOrExistingBubble(
             @NonNull TransitionRequestInfo request) {
-        return BubbleFlagHelper.enableCreateAnyBubble()
-                && request.getTriggerTask() != null
+        return request.getTriggerTask() != null
                 && mBubbleHelper.isAppBubbleTask(request.getTriggerTask());
     }
 
@@ -1298,9 +1279,6 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
      */
     public TransitionInfo.Change transitionHasBubbleEnterFromAppBubbleOrExistingBubble(
             @NonNull TransitionInfo info) {
-        if (!BubbleFlagHelper.enableCreateAnyBubble()) {
-            return null;
-        }
         final TransitionInfo.Change change = mBubbleHelper.getEnterBubbleTask(info);
         return change != null && TransitionUtil.isOpeningMode(change.getMode()) ? change : null;
     }

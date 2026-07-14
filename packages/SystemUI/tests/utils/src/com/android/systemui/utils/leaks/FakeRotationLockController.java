@@ -51,9 +51,15 @@ public class FakeRotationLockController extends BaseLeakChecker<RotationLockCont
         return 0;
     }
 
+    private boolean mIsRotationLockAffordanceVisible = true;
+
     @Override
     public boolean isRotationLockAffordanceVisible() {
-        return false;
+        return mIsRotationLockAffordanceVisible;
+    }
+
+    public void setRotationLockAffordanceVisible(boolean visible) {
+        mIsRotationLockAffordanceVisible = visible;
     }
 
     @Override

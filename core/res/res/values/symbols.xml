@@ -2194,6 +2194,7 @@
   <java-symbol type="bool" name="config_allowTheaterModeWakeFromWindowLayout" />
   <java-symbol type="bool" name="config_keepDreamingWhenUnplugging" />
   <java-symbol type="bool" name="config_dismissInteractiveDreamOnMouseMove" />
+  <java-symbol type="bool" name="config_dismissInteractiveDreamOnKey" />
   <java-symbol type="bool" name="config_alwaysAllowDreamRotation" />
   <java-symbol type="bool" name="config_glanceableHubEnabled" />
   <java-symbol type="bool" name="config_glanceableHubEnabledByDefault" />
@@ -6762,13 +6763,6 @@
 
   <!-- Whether to allow extended shutdown timeout -->
   <java-symbol type="bool" name="config_allowExtendedShutdownBroadcastTimeout" />
-
-  <!-- Memory budget attributes -->
-  <java-symbol type="attr" name="maxMb" />
-  <java-symbol type="attr" name="state" />
-  <java-symbol type="attr" name="additionalBytesPerDisplayPixel" />
-  <java-symbol type="attr" name="additionalMbPerDensity" />
-  <java-symbol type="attr" name="feature" />
 
   <java-symbol type="bool" name="config_supportsExtendedModesBehaviors" />
 

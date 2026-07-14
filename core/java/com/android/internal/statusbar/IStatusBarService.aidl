@@ -17,12 +17,14 @@
 package com.android.internal.statusbar;
 
 import android.agenticon.AgentTaskUpdate;
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback;
 import com.android.internal.statusbar.IAgentTaskCallback;
 import android.app.motioncues.MotionCuesSettings;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.graphics.drawable.Icon;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.hardware.biometrics.IBiometricContextListener;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
 import android.hardware.biometrics.PromptInfo;
@@ -289,4 +291,7 @@ interface IStatusBarService
 
     /** Returns whether the agent task feature supports clicks on it by users to launch activities */
     boolean doesAgentTaskSupportLaunching();
+
+    /** Requests the current on-screen bounds of the agent state icon for the given display via callback. */
+    void getAgentStateScreenLocation(String packageName, int userId, int displayId, in AndroidFuture future /* T=Rect */);
 }

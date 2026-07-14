@@ -2700,6 +2700,16 @@
         android:protectionLevel="dangerous"
         android:featureFlag="android.permission.flags.ranging_permission_enabled"/>
 
+    <!-- Required by a {@link android.ranging.sensorfusion.SensorFusionService}
+         to ensure that only the system can bind to it.
+         <p>Protection level: signature
+         @SystemApi
+         @FlaggedApi(com.android.ranging.flags.Flags.FLAG_RANGING_STACK_UPDATES_26_Q_4)
+         @hide -->
+    <permission android:name="android.permission.BIND_SENSOR_FUSION_SERVICE"
+        android:protectionLevel="signature"
+        android:featureFlag="com.android.ranging.flags.ranging_stack_updates_26_q_4" />
+
     <!-- @SystemApi Allows an application to suspend other apps, which will prevent the
          user from using them until they are unsuspended.
          @hide
@@ -7257,6 +7267,13 @@
         android:featureFlag="android.permission.flags.search_engine_role_enabled"
         android:protectionLevel="signature|privileged" />
 
+    <!-- @SystemApi Allows an application to launch the default search engine settings.
+         @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+         @hide -->
+    <permission android:name="android.permission.LAUNCH_DEFAULT_SEARCH_ENGINE_SETTINGS"
+        android:featureFlag="android.permission.flags.search_engine_role_enabled"
+        android:protectionLevel="signature|recents" />
+
     <!-- @SystemApi Allows an application to manage the holders of a role.
          @hide -->
     <permission android:name="android.permission.MANAGE_ROLE_HOLDERS"
@@ -10581,12 +10598,13 @@
         android:protectionLevel="signature|privileged|recents"
         android:featureFlag="android.service.personalcontext.enable_personal_context_service" />
 
-    <!-- Allows an application to manage the personal context user interface.
-         <p>Protection level: signature|privileged
+    <!-- Necessary for any behavior that modifies the set of participating personal context
+         understanders, including the display of any related user consent activity.
+         <p>Protection level: signature
          @hide
     -->
-    <permission android:name="android.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE"
-        android:protectionLevel="signature|privileged"
+    <permission android:name="android.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS"
+        android:protectionLevel="signature"
         android:featureFlag="android.service.personalcontext.allow_understander_registration" />
 
     <!-- Sets the allowlist for content protection.

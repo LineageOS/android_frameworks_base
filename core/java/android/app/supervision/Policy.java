@@ -23,6 +23,7 @@ import android.annotation.StringDef;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.supervision.flags.Flags;
+import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.Parcelable.Creator;
@@ -134,7 +135,7 @@ public abstract class Policy implements Parcelable {
                     return switch (policyIdentifier) {
                         case PACKAGE_POLICY_IDENTIFIER -> new PackageUsagePolicy(in);
                         default ->
-                                throw new IllegalArgumentException(
+                                throw new BadParcelableException(
                                         "Unsupported policy identifier value: " + policyIdentifier);
                     };
                 }

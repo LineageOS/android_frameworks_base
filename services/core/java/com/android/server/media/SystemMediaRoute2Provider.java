@@ -59,9 +59,14 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
     /* package */ static final String TAG = "MR2SystemProvider";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
-    private static final ComponentName COMPONENT_NAME = new ComponentName(
-            SystemMediaRoute2Provider.class.getPackage().getName(),
-            SystemMediaRoute2Provider.class.getName());
+    private static final ComponentName LEGACY_COMPONENT_NAME =
+            new ComponentName(
+                    SystemMediaRoute2Provider.class.getPackage().getName(),
+                    SystemMediaRoute2Provider.class.getName());
+
+    private static final ComponentName PRIVILEGED_COMPONENT_NAME =
+            new ComponentName(
+                    MediaRouter2.PACKAGE_NAME_SYSTEM, SystemMediaRoute2Provider.class.getName());
 
     static final String SYSTEM_SESSION_ID = "SYSTEM_SESSION";
 
@@ -107,7 +112,11 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
 
     public static SystemMediaRoute2Provider create(
             Context context, UserHandle user, Looper looper) {
-        var instance = new SystemMediaRoute2Provider(context, COMPONENT_NAME, user, looper);
+        ComponentName componentName =
+                Flags.enableAndroidPackageNameForSystemProvider()
+                        ? PRIVILEGED_COMPONENT_NAME
+                        : LEGACY_COMPONENT_NAME;
+        var instance = new SystemMediaRoute2Provider(context, componentName, user, looper);
         instance.updateProviderState();
         instance.updateSessionInfosIfNeeded();
         return instance;

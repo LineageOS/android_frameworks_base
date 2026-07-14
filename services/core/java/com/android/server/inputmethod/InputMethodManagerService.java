@@ -515,7 +515,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         SessionState(@NonNull ClientState client, @NonNull IInputMethodInvoker ime,
-                @Nullable IInputMethodSession session, @NonNull InputChannel channel,
+                @Nullable IInputMethodSession session, @Nullable InputChannel channel,
                 @UserIdInt int userId) {
             mClient = client;
             mIme = ime;
@@ -2019,10 +2019,15 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         if (bindingController.getSupportsStylusHandwriting() && hasSupportedStylusLocked()) {
             mHwController.setInkWindowInitializer(new InkWindowInitializer());
         }
+        final InputChannel channelToReturn;
+        if (Flags.zeroDupInputChannel()) {
+            channelToReturn = null;
+        } else {
+            channelToReturn = session.mChannel != null ? session.mChannel.dup() : null;
+        }
         return new InputBindResult(InputBindResult.ResultCode.SUCCESS_WITH_IME_SESSION,
-                session.mSession, accessibilityInputMethodSessions,
-                (session.mChannel != null ? session.mChannel.dup() : null),
-                curImeId, bindingController.getSequenceNumber(), suppressesSpellChecker);
+                session.mSession, accessibilityInputMethodSessions, channelToReturn, curImeId,
+                bindingController.getSequenceNumber(), suppressesSpellChecker);
     }
 
     @GuardedBy("ImfLock.class")
@@ -2413,13 +2418,22 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                         if (userData.mCurClient != null) {
                             clearClientSessionLocked(userData.mCurClient);
                             userData.mCurClient.mCurSession = new SessionState(
-                                    userData.mCurClient, ime, session, channel, userId);
+                                    userData.mCurClient, ime, session,
+                                    Flags.zeroDupInputChannel() ? null : channel, userId);
                             InputBindResult res = attachNewInputLocked(
                                     StartInputReason.SESSION_CREATED_BY_IME, true, userId);
                             attachNewAccessibilityLocked(
                                     StartInputReason.SESSION_CREATED_BY_IME, true, userId);
                             if (res.method != null) {
-                                userData.mCurClient.mClient.onBindMethod(res);
+                                if (Flags.zeroDupInputChannel()) {
+                                    userData.mCurClient.mClient.onBindMethod(channel, res);
+                                } else {
+                                    userData.mCurClient.mClient.onBindMethod(null, res);
+                                }
+                            } else {
+                                if (Flags.zeroDupInputChannel()) {
+                                    channel.dispose();
+                                }
                             }
                             return;
                         }

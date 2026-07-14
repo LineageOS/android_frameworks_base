@@ -644,7 +644,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE})
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     public void testDragTaskToBubbleOverHome_notifiesHomeIsVisible() throws RemoteException {
         ActivityManager.RunningTaskInfo homeTask = createTaskInfo(1, ACTIVITY_TYPE_HOME);
         ActivityManager.RunningTaskInfo bubbleTask = createTaskInfo(2, ACTIVITY_TYPE_STANDARD);
@@ -680,7 +680,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE})
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     public void testDragTaskToBubbleOverOtherTask_notifiesHomeIsNotVisible()
             throws RemoteException {
         ActivityManager.RunningTaskInfo homeTask = createTaskInfo(1, ACTIVITY_TYPE_HOME);

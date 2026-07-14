@@ -1418,13 +1418,8 @@ public class LocationManagerService extends ILocationManager.Stub implements
         }
     }
 
-    @SuppressWarnings("MissingEnforcePermissionHelper")
-    @android.annotation.EnforcePermission(android.Manifest.permission.LOCATION_HARDWARE)
     @Override
     public String getExtraLocationControllerPackage() {
-        if (Flags.preventExtraLocationControllerSandboxEscape()) {
-            super.getExtraLocationControllerPackage_enforcePermission();
-        }
         synchronized (mLock) {
             return mExtraLocationControllerPackage;
         }
@@ -1448,13 +1443,8 @@ public class LocationManagerService extends ILocationManager.Stub implements
         }
     }
 
-    @SuppressWarnings("MissingEnforcePermissionHelper")
-    @android.annotation.EnforcePermission(android.Manifest.permission.LOCATION_HARDWARE)
     @Override
     public boolean isExtraLocationControllerPackageEnabled() {
-        if (Flags.preventExtraLocationControllerSandboxEscape()) {
-            super.isExtraLocationControllerPackageEnabled_enforcePermission();
-        }
         synchronized (mLock) {
             return mExtraLocationControllerPackageEnabled
                     && (mExtraLocationControllerPackage != null);

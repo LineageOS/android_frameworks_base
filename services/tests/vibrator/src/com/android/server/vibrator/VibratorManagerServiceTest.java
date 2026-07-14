@@ -5428,4 +5428,32 @@ public class VibratorManagerServiceTest {
         assertFalse(mHalHelper.getVibratorHelper(0).getEffectSegments().isEmpty());
         assertFalse(mHalHelper.getVibratorHelper(1).getEffectSegments().isEmpty());
     }
+
+    @Test
+    public void systemReady_withPrimaryVibratorConfigured_logsBootMetric() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = 0;
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        createSystemReadyService();
+        verify(mVibratorFrameworkStatsLoggerMock).logPrimaryVibratorRoutingBoot(true);
+    }
+
+    @Test
+    public void systemReady_withNoPrimaryVibratorConfigured_logsBootMetricAsFalse() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_MULTI_MOTOR_PRIMARY_ROUTING);
+        int primaryId = -1; // Unconfigured
+        Resources resourcesSpy = spy(mContextSpy.getResources());
+        when(mContextSpy.getResources()).thenReturn(resourcesSpy);
+        doReturn(primaryId)
+                .when(resourcesSpy)
+                .getInteger(com.android.internal.R.integer.config_primaryVibratorId);
+
+        createSystemReadyService();
+        verify(mVibratorFrameworkStatsLoggerMock).logPrimaryVibratorRoutingBoot(false);
+    }
 }

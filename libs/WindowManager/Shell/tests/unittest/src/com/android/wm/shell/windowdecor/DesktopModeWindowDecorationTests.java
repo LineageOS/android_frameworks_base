@@ -1449,8 +1449,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-            com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN})
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     public void capturedLink_desktopNotAvailable_linkNotUsed() {
         mDesktopState.getOverrideDesktopModeSupportPerDisplay().put(Display.DEFAULT_DISPLAY, false);
         final ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(true /* visible */);

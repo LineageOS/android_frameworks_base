@@ -32,6 +32,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
+import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -603,6 +604,36 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
 
         verify(mWm.mDisplayWindowSettings).clearDisplaySettings(info.uniqueId, info.type);
         verify(mWm.mDisplayWindowSettingsProvider).clearDisplaySettings(info);
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testMirroredDisplaySensitiveContentProtectionTransient() {
+        final DisplayInfo info = mSecondaryDisplay.getDisplayInfo();
+
+        // Default is false
+        assertFalse(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(mSecondaryDisplay));
+
+        // Enable it
+        mDisplayWindowSettings.setSensitiveContentProtectionEnabledLocked(info, true);
+        assertTrue(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(mSecondaryDisplay));
+
+        // Disable it
+        mDisplayWindowSettings.setSensitiveContentProtectionEnabledLocked(info, false);
+        assertFalse(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(mSecondaryDisplay));
+
+        // Enable again to test clearing on remove
+        mDisplayWindowSettings.setSensitiveContentProtectionEnabledLocked(info, true);
+        assertTrue(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(mSecondaryDisplay));
+
+        // Remove display should clear it
+        mDisplayWindowSettings.onDisplayRemoved(mSecondaryDisplay);
+        assertFalse(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(mSecondaryDisplay));
     }
 
     public final class TestSettingsProvider implements DisplayWindowSettings.SettingsProvider {

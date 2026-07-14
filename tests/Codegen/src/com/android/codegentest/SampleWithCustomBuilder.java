@@ -105,8 +105,7 @@ public class SampleWithCustomBuilder implements Parcelable {
             long creationTimestamp) {
         this.delayAmount = delayAmount;
         this.delayUnit = delayUnit;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, delayUnit);
+        java.util.Objects.requireNonNull(delayUnit);
         this.creationTimestamp = creationTimestamp;
 
         // onConstructed(); // You can define this method to get a callback
@@ -168,8 +167,7 @@ public class SampleWithCustomBuilder implements Parcelable {
 
         this.delayAmount = _delayAmount;
         this.delayUnit = _delayUnit;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, delayUnit);
+        java.util.Objects.requireNonNull(delayUnit);
         this.creationTimestamp = _creationTimestamp;
 
         // onConstructed(); // You can define this method to get a callback
@@ -216,6 +214,7 @@ public class SampleWithCustomBuilder implements Parcelable {
 
         @DataClass.Generated.Member
         @Override
+        @Hide
         public @NonNull Builder setDelayUnit(@NonNull TimeUnit value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x2;
@@ -253,10 +252,10 @@ public class SampleWithCustomBuilder implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1616541540898L,
+            time = 1783571662785L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/SampleWithCustomBuilder.java",
-            inputSignatures = "  long delayAmount\n @android.annotation.NonNull java.util.concurrent.TimeUnit delayUnit\n  long creationTimestamp\nprivate static  java.util.concurrent.TimeUnit unparcelDelayUnit(android.os.Parcel)\nprivate  void parcelDelayUnit(android.os.Parcel,int)\nclass SampleWithCustomBuilder extends java.lang.Object implements [android.os.Parcelable]\nabstract  com.android.codegentest.SampleWithCustomBuilder.Builder setDelayAmount(long)\npublic abstract  com.android.codegentest.SampleWithCustomBuilder.Builder setDelayUnit(java.util.concurrent.TimeUnit)\npublic  com.android.codegentest.SampleWithCustomBuilder.Builder setDelay(long,java.util.concurrent.TimeUnit)\nclass BaseBuilder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genBuilder=true, genAidl=false, genToString=true)\nabstract  com.android.codegentest.SampleWithCustomBuilder.Builder setDelayAmount(long)\npublic abstract  com.android.codegentest.SampleWithCustomBuilder.Builder setDelayUnit(java.util.concurrent.TimeUnit)\npublic  com.android.codegentest.SampleWithCustomBuilder.Builder setDelay(long,java.util.concurrent.TimeUnit)\nclass BaseBuilder extends java.lang.Object implements []")
+            inputSignatures = "  long delayAmount\n @android.annotation.NonNull java.util.concurrent.TimeUnit delayUnit\n  long creationTimestamp\nprivate static  java.util.concurrent.TimeUnit unparcelDelayUnit(android.os.Parcel)\nprivate  void parcelDelayUnit(android.os.Parcel,int)\nclass SampleWithCustomBuilder extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genAidl=false, genToString=true)\nabstract  com.android.codegentest.SampleWithCustomBuilder.Builder setDelayAmount(long)\npublic abstract  com.android.codegentest.SampleWithCustomBuilder.Builder setDelayUnit(java.util.concurrent.TimeUnit)\npublic  com.android.codegentest.SampleWithCustomBuilder.Builder setDelay(long,java.util.concurrent.TimeUnit)\nclass BaseBuilder extends java.lang.Object implements []")
     @Deprecated
     private void __metadata() {}
 

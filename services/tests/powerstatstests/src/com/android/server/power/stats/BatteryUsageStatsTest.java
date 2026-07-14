@@ -846,4 +846,47 @@ public class BatteryUsageStatsTest {
         BatteryUsageStats stats = builder.build();
         assertThat(stats.getDischargeDurationMs()).isEqualTo(1000);
     }
+
+    @Test
+    public void testWriteXml_earlyFinalization() throws Exception {
+        // Warm up JIT to encourage optimization of writeXml
+        for (int i = 0; i < 1000; i++) {
+            try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                TypedXmlSerializer serializer = Xml.newBinarySerializer();
+                serializer.setOutput(out, StandardCharsets.UTF_8.name());
+                serializer.startDocument(null, true);
+                try (BatteryUsageStats stats = buildBatteryUsageStats1(true).build()) {
+                    stats.writeXml(serializer);
+                }
+                serializer.endDocument();
+            }
+        }
+
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            TypedXmlSerializer serializer = Xml.newBinarySerializer();
+            serializer.setOutput(out, StandardCharsets.UTF_8.name());
+            serializer.startDocument(null, true);
+
+            TypedXmlSerializer proxySerializer = (TypedXmlSerializer)
+                    java.lang.reflect.Proxy.newProxyInstance(
+                            TypedXmlSerializer.class.getClassLoader(),
+                            new Class<?>[]{TypedXmlSerializer.class},
+                            (proxy, method, args) -> {
+                                System.gc();
+                                System.runFinalization();
+                                try {
+                                    return method.invoke(serializer, args);
+                                } catch (java.lang.reflect.InvocationTargetException e) {
+                                    throw e.getCause();
+                                }
+                            });
+
+            // close() is intentionally omitted here to allow the BatteryUsageStats object
+            // to be garbage collected during the writeXml call, which is necessary to reproduce
+            // the reported race condition and early finalization behavior.
+            buildBatteryUsageStats1(true).build().writeXml(proxySerializer);
+
+            serializer.endDocument();
+        }
+    }
 }

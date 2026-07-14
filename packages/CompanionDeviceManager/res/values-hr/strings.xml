@@ -37,7 +37,7 @@
     <string name="summary_glasses" msgid="5469208629679579157">"Aplikacija će moći pristupati ovim dopuštenjima za <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="profile_name_medical" msgid="2430189417021222794">"medicinski uređaj"</string>
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"medicinski uređaj"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"Želite li dopustiti aplikaciji &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; streaming aplikacija i značajki sustava između vašeg <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>a i &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"Želite li aplikaciji &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; dopustiti streaming aplikacija i značajki sustava između vašeg <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>a i &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"Aplikaciji <xliff:g id="APP_NAME">%1$s</xliff:g> dodijelit će se sljedeća dopuštenja:"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> zahtijeva dopuštenje u ime uređaja <xliff:g id="DEVICE_NAME">%2$s</xliff:g> za streaming aplikacija i značajki sustava između vaših uređaja."</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>

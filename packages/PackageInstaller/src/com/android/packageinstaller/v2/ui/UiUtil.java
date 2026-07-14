@@ -236,7 +236,8 @@ public class UiUtil {
      */
     public static BottomSheetDialog getBottomSheetDialog(@NonNull Context context,
             @NonNull String title, @NonNull View contentView) {
-        BottomSheetDialog dialog = new BottomSheetDialog(context);
+        BottomSheetDialog dialog = new BottomSheetDialog(
+                context, R.style.Theme_PackageInstaller_BottomSheetDialog);
         dialog.setTitle(title);
         dialog.setContentView(contentView);
 
@@ -282,6 +283,8 @@ public class UiUtil {
                     ColorStateList.valueOf(context.getColor(R.color.primaryColor)));
             materialButton.setStrokeColor(
                     ColorStateList.valueOf(context.getColor(R.color.outlineVariantColor)));
+            materialButton.setStrokeWidth(
+                    (int) (1 * context.getResources().getDisplayMetrics().density));
             materialButton.setRippleColor(ColorStateList.valueOf(
                     context.getColor(R.color.m3_button_ripple_color_selector)));
         }

@@ -237,6 +237,12 @@ public class VibratorFrameworkStatsLogger {
         sVibrationVendorSessionVibrationsHistogram.logSampleWithUid(uid, vibrationCount);
     }
 
+    /** Logs the primary vibrator routing configuration status at boot. */
+    public void logPrimaryVibratorRoutingBoot(boolean isConfigured) {
+        FrameworkStatsLog.write(
+                FrameworkStatsLog.PRIMARY_VIBRATOR_ROUTING_BOOT_REPORTED, isConfigured);
+    }
+
     /**
      * Logs if given vibration contains at least one {@link VibrationEffect.VendorEffect}.
      *

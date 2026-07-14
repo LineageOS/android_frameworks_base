@@ -26,7 +26,6 @@ import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleHelper
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 
 object BubbleUtils {
 
@@ -44,7 +43,7 @@ object BubbleUtils {
         captionInsetsOwner: Binder?,
     ): WindowContainerTransaction {
         val wct = WindowContainerTransaction()
-        if (BubbleFlagHelper.enableRootTaskForBubble() && isAppBubble) {
+        if (isAppBubble) {
             val rootToken = bubbleHelper.getAppBubbleRootTaskToken()
             if (toBubble && rootToken != null) {
                 wct.setWindowingMode(token, WindowConfiguration.WINDOWING_MODE_UNDEFINED)
@@ -75,7 +74,7 @@ object BubbleUtils {
             wct.setInterceptBackPressedOnTaskRoot(token, toBubble)
             wct.setTaskForceExcludedFromRecents(token, toBubble /* forceExcluded */)
             wct.setDisablePip(token, toBubble /* disablePip */)
-            if (!isAppBubble || !BubbleFlagHelper.enableRootTaskForBubble()) {
+            if (!isAppBubble) {
                 wct.setAlwaysOnTop(token, toBubble /* alwaysOnTop */)
             }
             if (!toBubble || isAppBubble) {
@@ -84,25 +83,19 @@ object BubbleUtils {
                 // Always reset everything when exit bubble.
                 wct.setLaunchNextToBubble(token, toBubble /* launchNextToBubble */)
             }
-            if (BubbleFlagHelper.enableCreateAnyBubble()) {
-                wct.setDisableLaunchAdjacent(token, toBubble /* disableLaunchAdjacent */)
-            }
+            wct.setDisableLaunchAdjacent(token, toBubble /* disableLaunchAdjacent */)
         }
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            if (!toBubble && bounds != null) {
-                // Clear bounds if moving out of Bubble.
-                wct.setBounds(token, bounds)
-            }
+        if (!toBubble && bounds != null) {
+            // Clear bounds if moving out of Bubble.
+            wct.setBounds(token, bounds)
         }
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            if (!toBubble && captionInsetsOwner != null) {
-                wct.removeInsetsSource(
-                    token,
-                    captionInsetsOwner,
-                    0 /* index */,
-                    WindowInsets.Type.captionBar(),
-                )
-            }
+        if (!toBubble && captionInsetsOwner != null) {
+            wct.removeInsetsSource(
+                token,
+                captionInsetsOwner,
+                0 /* index */,
+                WindowInsets.Type.captionBar(),
+            )
         }
         return wct
     }
@@ -146,7 +139,7 @@ object BubbleUtils {
         token: WindowContainerToken,
         captionInsetsOwner: Binder?,
         resetBounds: Boolean = true,
-        reparentToTda: Boolean = BubbleFlagHelper.enableRootTaskForBubble(),
+        reparentToTda: Boolean = true,
     ): WindowContainerTransaction {
         return getBubbleTransaction(
             bubbleHelper,
@@ -163,8 +156,7 @@ object BubbleUtils {
     /** Determines if a bubble task is moving to fullscreen based on its windowing mode. */
     @JvmStatic
     fun ActivityManager.RunningTaskInfo?.isBubbleToFullscreen(): Boolean {
-        return BubbleFlagHelper.enableCreateAnyBubble() &&
-            this?.windowingMode == WINDOWING_MODE_FULLSCREEN
+        return this?.windowingMode == WINDOWING_MODE_FULLSCREEN
     }
 
     /** Determines if a bubble task is moving to another organized parent task. */

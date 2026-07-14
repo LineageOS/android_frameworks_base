@@ -28,6 +28,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSET;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -2222,12 +2223,16 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * different fixed orientations will still keep their original appearances.
      */
     void applyFixedRotationForNonTopVisibleActivityIfNeeded() {
+        if (getIgnoreOrientationRequest()) {
+            return;
+        }
         final ActivityRecord orientationSrcApp = getLastOrientationSourceApp();
         if (orientationSrcApp == null || orientationSrcApp.fillsParent()) {
             return;
         }
         final int topOrientation = orientationSrcApp.getRequestedOrientation();
-        if (topOrientation == SCREEN_ORIENTATION_UNSPECIFIED) {
+        if (topOrientation == SCREEN_ORIENTATION_UNSPECIFIED
+                || topOrientation == SCREEN_ORIENTATION_LOCKED) {
             return;
         }
         forAllActivities(ar -> {
@@ -2245,8 +2250,15 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * then the bottom one will apply the fixed rotation transform for its orientation.
      */
     void applyFixedRotationForNonTopVisibleActivityIfNeeded(@NonNull ActivityRecord ar) {
+        if (getIgnoreOrientationRequest()) {
+            return;
+        }
         final ActivityRecord orientationSrcApp = getLastOrientationSourceApp();
-        if (orientationSrcApp != null) {
+        if (orientationSrcApp == null) {
+            return;
+        }
+        final int topOrientation = orientationSrcApp.getRequestedOrientation();
+        if (topOrientation != SCREEN_ORIENTATION_LOCKED) {
             applyFixedRotationForNonTopVisibleActivityIfNeeded(ar,
                     orientationSrcApp.getRequestedOrientation());
         }

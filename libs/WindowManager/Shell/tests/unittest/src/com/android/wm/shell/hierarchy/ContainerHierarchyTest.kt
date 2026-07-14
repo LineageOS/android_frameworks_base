@@ -27,7 +27,6 @@ import com.android.wm.shell.hierarchy.containers.StubContainer
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,8 +35,7 @@ import org.mockito.Mockito.mock
 /**
  * Tests for [ContainerHierarchy].
  *
- * Build/Install/Run:
- *  atest WMShellUnitTests:ContainerHierarchyTest
+ * Build/Install/Run: atest WMShellUnitTests:ContainerHierarchyTest
  */
 @EnableFlags(FLAG_ENABLE_SHELL_MODES)
 @SmallTest
@@ -111,37 +109,31 @@ class ContainerHierarchyTest : ShellTestCase() {
         tda.parent = display
         task.parent = tda
 
-        assertThat(HierarchyUtils.getAncestorDisplay(task)).isEqualTo(display)
-        assertThat(HierarchyUtils.getAncestorDisplay(display)).isEqualTo(display)
-        assertThat(HierarchyUtils.getAncestorDisplay(orphan)).isNull()
+        assertThat(task.findParent(Container::isDisplay)).isEqualTo(display)
+        assertThat(display.findParent(Container::isDisplay)).isEqualTo(display)
+        assertThat(orphan.findParent(Container::isDisplay)).isNull()
     }
 
     private fun createDisplayContainer(displayId: Int) =
-        Container(
-            WindowContainerToken.createProxy("test"),
-            DisplayContainerProperties(displayId),
-        ).apply {
-            parent = hierarchy.root
-        }
+        Container(WindowContainerToken.createProxy("test"), DisplayContainerProperties(displayId))
+            .apply { parent = hierarchy.root }
 
-    private fun createDisplayAreaContainer(
-        parentDisplay: Container,
-        featureId: Int
-    ) = Container(
-            WindowContainerToken.createProxy("test"),
-            DisplayAreaContainerProperties(featureId),
-        ).apply { parent = parentDisplay }
+    private fun createDisplayAreaContainer(parentDisplay: Container, featureId: Int) =
+        Container(
+                WindowContainerToken.createProxy("test"),
+                DisplayAreaContainerProperties(featureId),
+            )
+            .apply { parent = parentDisplay }
 
     private fun createTaskContainer(
         parentTda: Container,
         taskId: Int,
-        windowToken: WindowContainerToken = mock(WindowContainerToken::class.java)
-    ) : Container {
+        windowToken: WindowContainerToken = mock(WindowContainerToken::class.java),
+    ): Container {
         val taskInfo = ActivityManager.RunningTaskInfo()
         taskInfo.taskId = taskId
-        return Container(
-            windowToken,
-            TaskContainerProperties(taskInfo),
-        ).apply { parent = parentTda }
+        return Container(windowToken, TaskContainerProperties(taskInfo)).apply {
+            parent = parentTda
+        }
     }
 }

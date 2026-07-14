@@ -20,6 +20,7 @@ import static android.Manifest.permission.DUMP;
 import static android.Manifest.permission.QUERY_ALLOWLIST;
 import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA;
 import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP;
+import static android.permission.flags.Flags.allowlistV2ChangesEnabled;
 
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
@@ -35,6 +36,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
+import android.os.Parcelable;
 import android.os.PermissionEnforcer;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
@@ -65,6 +67,7 @@ import com.android.server.appbinding.finders.AllowlistProviderServiceFinder;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -213,7 +216,10 @@ public final class AllowlistService extends SystemService {
                 int allowlistId = request.getAllowlistId();
                 Bundle shellAllowlistBundle = mShellAllowlists.get(allowlistId);
 
-                if (shellAllowlistBundle != null) {
+                if (allowlistV2ChangesEnabled()) {
+                    mergedResponse = AllowlistShellUtils.mergeAllowlistWithShellAllowlist(
+                            request, response, shellAllowlistBundle);
+                } else if (shellAllowlistBundle != null) {
                     ArrayList<SignedPackage> allowedPackages =
                             shellAllowlistBundle.getParcelableArrayList(
                                     AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
@@ -239,41 +245,6 @@ public final class AllowlistService extends SystemService {
                         if (!filteredMultiMap.getMap().isEmpty()) {
                             mergedResponse = AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
                                     mergedResponse, filteredMultiMap);
-                        }
-                    }
-
-                    if (android.permission.flags.Flags.allowlistV2ChangesEnabled()) {
-                        ArrayList<SignedPackageWithMetadata> allowedPackagesWithMetadata =
-                                shellAllowlistBundle.getParcelableArrayList(
-                                        RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
-                                        SignedPackageWithMetadata.class);
-
-                        if (allowedPackagesWithMetadata != null) {
-                            ArrayList<SignedPackageWithMetadata> filteredPackagesWithMetadata =
-                                    AllowlistShellUtils.filterShellAllowlistMetadata(
-                                            request, allowedPackagesWithMetadata);
-                            if (!filteredPackagesWithMetadata.isEmpty()) {
-                                mergedResponse =
-                                        AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
-                                                mergedResponse, filteredPackagesWithMetadata);
-                            }
-                        }
-
-                        SignedPackageWithMetadataMultiMap allowedPackageMultiMapWithMetadata =
-                                shellAllowlistBundle.getParcelable(
-                                        RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
-                                        SignedPackageWithMetadataMultiMap.class);
-
-                        if (allowedPackageMultiMapWithMetadata != null) {
-                            SignedPackageWithMetadataMultiMap filteredMultiMapWithMetadata = null;
-                            filteredMultiMapWithMetadata =
-                                    AllowlistShellUtils.filterShellAllowlist(request,
-                                            allowedPackageMultiMapWithMetadata);
-                            if (!filteredMultiMapWithMetadata.getMap().isEmpty()) {
-                                mergedResponse =
-                                        AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
-                                                mergedResponse, filteredMultiMapWithMetadata);
-                            }
                         }
                     }
                 }
@@ -547,6 +518,36 @@ public final class AllowlistService extends SystemService {
         }
     }
 
+    void addPackagesWithMetadataToShellAllowlist(int allowlistId,
+            @NonNull List<SignedPackageWithMetadata> packagesWithMetadata) {
+        synchronized (mLock) {
+            Bundle shellAllowlist = mShellAllowlists.get(allowlistId);
+            if (shellAllowlist == null) {
+                shellAllowlist = new Bundle();
+                mShellAllowlists.put(allowlistId, shellAllowlist);
+            }
+
+            ArrayList<SignedPackageWithMetadata> allowedPackages =
+                    shellAllowlist.getParcelableArrayList(
+                            AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                            SignedPackageWithMetadata.class);
+            if (allowedPackages == null) {
+                allowedPackages = new ArrayList<>();
+            }
+
+            for (SignedPackageWithMetadata packageWithMetadata : packagesWithMetadata) {
+                allowedPackages.removeIf(existing -> Objects.equals(
+                        existing.getSignedPackage(), packageWithMetadata.getSignedPackage()));
+                allowedPackages.add(packageWithMetadata);
+            }
+
+            shellAllowlist.putParcelableArrayList(
+                    AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                    allowedPackages);
+            dispatchShellAllowlistChangedLocked(allowlistId);
+        }
+    }
+
     void addPackageMultiMapToShellAllowlist(int allowlistId, @NonNull SignedPackage signedPackage,
             @NonNull List<SignedPackage> targetPackages) {
         synchronized (mLock) {
@@ -568,6 +569,47 @@ public final class AllowlistService extends SystemService {
             shellAllowlist.putParcelable(
                     AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                     new SignedPackageMultiMap(multiMap));
+            dispatchShellAllowlistChangedLocked(allowlistId);
+        }
+    }
+
+    void addPackageWithMetadataMultiMapToShellAllowlist(int allowlistId,
+            @NonNull SignedPackageWithMetadata signedPackage,
+            @NonNull List<SignedPackageWithMetadata> targetPackages) {
+        synchronized (mLock) {
+            Bundle shellAllowlist = mShellAllowlists.get(allowlistId);
+            if (shellAllowlist == null) {
+                shellAllowlist = new Bundle();
+                mShellAllowlists.put(allowlistId, shellAllowlist);
+            }
+
+            SignedPackageWithMetadataMultiMap packageMultiMap = shellAllowlist.getParcelable(
+                    AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                    SignedPackageWithMetadataMultiMap.class);
+
+            Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>> multiMap =
+                    packageMultiMap == null ? new ArrayMap<>() : packageMultiMap.getMap();
+
+            SignedPackageWithMetadata existingKey = null;
+            for (SignedPackageWithMetadata k : multiMap.keySet()) {
+                if (Objects.equals(k.getSignedPackage(), signedPackage.getSignedPackage())) {
+                    existingKey = k;
+                    break;
+                }
+            }
+            List<SignedPackageWithMetadata> targets =
+                    existingKey != null ? multiMap.remove(existingKey) : new ArrayList<>();
+
+            for (SignedPackageWithMetadata target : targetPackages) {
+                targets.removeIf(existing -> Objects.equals(
+                        existing.getSignedPackage(), target.getSignedPackage()));
+                targets.add(target);
+            }
+            multiMap.put(signedPackage, targets);
+
+            shellAllowlist.putParcelable(
+                    AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                    new SignedPackageWithMetadataMultiMap(multiMap));
             dispatchShellAllowlistChangedLocked(allowlistId);
         }
     }
@@ -598,6 +640,32 @@ public final class AllowlistService extends SystemService {
                                 AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP);
                     }
                 }
+                ArrayList<SignedPackageWithMetadata> allowedMetadataPackages =
+                        shellAllowlist.getParcelableArrayList(
+                                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                                SignedPackageWithMetadata.class);
+                if (allowedMetadataPackages != null) {
+                    allowedMetadataPackages.removeIf(
+                            p -> Objects.equals(p.getSignedPackage(), signedPackage));
+                    if (allowedMetadataPackages.isEmpty()) {
+                        shellAllowlist.remove(
+                                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA);
+                    }
+                }
+                SignedPackageWithMetadataMultiMap allowedMetadataMultiMap =
+                        shellAllowlist.getParcelable(
+                                RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                                SignedPackageWithMetadataMultiMap.class);
+                if (allowedMetadataMultiMap != null) {
+                    allowedMetadataMultiMap.getMap().entrySet().removeIf(
+                            entry -> Objects.equals(
+                                    entry.getKey().getSignedPackage(), signedPackage)
+                    );
+                    if (allowedMetadataMultiMap.getMap().isEmpty()) {
+                        shellAllowlist.remove(
+                                RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP);
+                    }
+                }
                 if (shellAllowlist.isEmpty()) {
                     mShellAllowlists.remove(allowlistId);
                 }
@@ -609,6 +677,32 @@ public final class AllowlistService extends SystemService {
     void clearShellAllowlist(int allowlistId) {
         synchronized (mLock) {
             mShellAllowlists.remove(allowlistId);
+            dispatchShellAllowlistChangedLocked(allowlistId);
+        }
+    }
+
+    void addMetadataToShellAllowlist(int allowlistId, @NonNull Bundle metadata) {
+        synchronized (mLock) {
+            Bundle shellAllowlist = mShellAllowlists.get(allowlistId);
+            if (shellAllowlist == null) {
+                shellAllowlist = new Bundle();
+                mShellAllowlists.put(allowlistId, shellAllowlist);
+            }
+
+            shellAllowlist.putAll(metadata);
+            dispatchShellAllowlistChangedLocked(allowlistId);
+        }
+    }
+
+    void removeMetadataFromShellAllowlist(int allowlistId, @NonNull String key) {
+        synchronized (mLock) {
+            Bundle shellAllowlist = mShellAllowlists.get(allowlistId);
+            if (shellAllowlist != null) {
+                shellAllowlist.remove(key);
+                if (shellAllowlist.isEmpty()) {
+                    mShellAllowlists.remove(allowlistId);
+                }
+            }
             dispatchShellAllowlistChangedLocked(allowlistId);
         }
     }
@@ -643,6 +737,45 @@ public final class AllowlistService extends SystemService {
                     for (SignedPackage target : entry.getValue()) {
                         pw.println("    " + target);
                     }
+                }
+            }
+
+            ArrayList<SignedPackageWithMetadata> allowedMetadataPackages =
+                    shellAllowlist.getParcelableArrayList(
+                            AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                            SignedPackageWithMetadata.class);
+            if (allowedMetadataPackages != null) {
+                pw.println("Allowed packages with metadata from Shell allowlist "
+                        + allowlistId + ":");
+                for (SignedPackageWithMetadata p : allowedMetadataPackages) {
+                    pw.println("  " + p);
+                }
+            }
+
+            SignedPackageWithMetadataMultiMap metadataMultiMap = shellAllowlist.getParcelable(
+                    AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                    SignedPackageWithMetadataMultiMap.class);
+            if (metadataMultiMap != null) {
+                pw.println("Allowed package and target apps with metadata from Shell allowlist "
+                        + allowlistId + ":");
+                for (Map.Entry<SignedPackageWithMetadata, List<SignedPackageWithMetadata>> entry :
+                        metadataMultiMap.getMap().entrySet()) {
+                    pw.println("  " + entry.getKey());
+                    for (SignedPackageWithMetadata target : entry.getValue()) {
+                        pw.println("    " + target);
+                    }
+                }
+            }
+
+            boolean hasMetadata = false;
+            for (String key : shellAllowlist.keySet()) {
+                if (!AllowlistManager.ALLOWED_PACKAGES_RESPONSE_KEYS.contains(key)) {
+                    if (!hasMetadata) {
+                        pw.println("Allowlist-level metadata from Shell allowlist "
+                                       + allowlistId + ":");
+                        hasMetadata = true;
+                    }
+                    pw.println("  " + key + ": " + shellAllowlist.get(key));
                 }
             }
         }

@@ -20,8 +20,11 @@ import android.agenticon.AgentTaskEvent
 import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
+import android.os.RemoteException
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
 import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
@@ -44,6 +47,7 @@ class AgentIconApiInteractor
 @Inject
 constructor(
     private val agentIconInteractor: AgentIconInteractor,
+    private val iconSceneRepository: IconSceneRepository,
     private val commandQueue: CommandQueuePodInterface,
     @AgentIconLog logBuffer: LogBuffer,
     @Background private val backgroundScope: CoroutineScope,
@@ -59,6 +63,20 @@ constructor(
                 userId: Int,
             ) {
                 updateAgentState(request, callback, packageName, userId)
+            }
+
+            override fun getAgentStateScreenLocation(
+                displayId: Int,
+                callback: IAgentStateScreenLocationCallback,
+            ) {
+                try {
+                    callback.onResult(iconSceneRepository.iconBounds[displayId])
+                } catch (e: RemoteException) {
+                    logger.e({ "Failed to send agent icon bounds for display $str1: $str2" }, e) {
+                        str1 = displayId.toString()
+                        str2 = e.message
+                    }
+                }
             }
         }
 
@@ -124,25 +142,33 @@ constructor(
 
     private fun AgentTaskEvent.toInternalModel(packageName: String): AgentTaskEventModel {
         return AgentTaskEventModel(
-            text = text.toString(),
+            text = text?.toString(),
             background =
-                textBackground?.let {
+                background?.let {
                     UntrustedIconModel(
                         icon = it,
                         contentDescription = null,
                         appPackageName = packageName,
                     )
                 },
-            startIcon =
-                icon?.let {
+            leadingIcons =
+                leadingIcons.map {
                     UntrustedIconModel(
                         icon = it,
-                        // TODO: b/525214677 - Fill in content description from API.
+                        contentDescription = null,
+                        appPackageName = packageName,
+                    )
+                },
+            trailingIcons =
+                trailingIcons.map {
+                    UntrustedIconModel(
+                        icon = it,
                         contentDescription = null,
                         appPackageName = packageName,
                     )
                 },
             clickAction = clickAction,
+            contentDescription = contentDescription,
         )
     }
 

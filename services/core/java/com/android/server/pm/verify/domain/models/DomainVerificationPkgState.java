@@ -188,22 +188,17 @@ public class DomainVerificationPkgState {
             @Nullable String backupSignatureHash,
             @NonNull ArrayMap<String,List<UriRelativeFilterGroup>> uriRelativeFilterGroupMap) {
         this.mPackageName = packageName;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mPackageName);
+        Objects.requireNonNull(mPackageName);
         this.mId = id;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mId);
+        Objects.requireNonNull(mId);
         this.mHasAutoVerifyDomains = hasAutoVerifyDomains;
         this.mStateMap = stateMap;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mStateMap);
+        Objects.requireNonNull(mStateMap);
         this.mUserStates = userStates;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mUserStates);
+        Objects.requireNonNull(mUserStates);
         this.mBackupSignatureHash = backupSignatureHash;
         this.mUriRelativeFilterGroupMap = uriRelativeFilterGroupMap;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mUriRelativeFilterGroupMap);
+        Objects.requireNonNull(mUriRelativeFilterGroupMap);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -295,18 +290,18 @@ public class DomainVerificationPkgState {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof DomainVerificationPkgState)) return false;
         @SuppressWarnings("unchecked")
         DomainVerificationPkgState that = (DomainVerificationPkgState) o;
         //noinspection PointlessBooleanExpression
         return true
-                && Objects.equals(mPackageName, that.mPackageName)
-                && Objects.equals(mId, that.mId)
+                && mPackageName.equals(that.mPackageName)
+                && mId.equals(that.mId)
                 && mHasAutoVerifyDomains == that.mHasAutoVerifyDomains
-                && Objects.equals(mStateMap, that.mStateMap)
+                && mStateMap.equals(that.mStateMap)
                 && userStatesEquals(that.mUserStates)
                 && Objects.equals(mBackupSignatureHash, that.mBackupSignatureHash)
-                && Objects.equals(mUriRelativeFilterGroupMap, that.mUriRelativeFilterGroupMap);
+                && mUriRelativeFilterGroupMap.equals(that.mUriRelativeFilterGroupMap);
     }
 
     @Override
@@ -316,18 +311,18 @@ public class DomainVerificationPkgState {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + Objects.hashCode(mPackageName);
-        _hash = 31 * _hash + Objects.hashCode(mId);
+        _hash = 31 * _hash + mPackageName.hashCode();
+        _hash = 31 * _hash + mId.hashCode();
         _hash = 31 * _hash + Boolean.hashCode(mHasAutoVerifyDomains);
-        _hash = 31 * _hash + Objects.hashCode(mStateMap);
+        _hash = 31 * _hash + mStateMap.hashCode();
         _hash = 31 * _hash + userStatesHashCode();
         _hash = 31 * _hash + Objects.hashCode(mBackupSignatureHash);
-        _hash = 31 * _hash + Objects.hashCode(mUriRelativeFilterGroupMap);
+        _hash = 31 * _hash + mUriRelativeFilterGroupMap.hashCode();
         return _hash;
     }
 
     @DataClass.Generated(
-            time = 1707351734724L,
+            time = 1783571657798L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/services/core/java/com/android/server/pm/verify/domain/models/DomainVerificationPkgState.java",
             inputSignatures = "private final @android.annotation.NonNull java.lang.String mPackageName\nprivate final @android.annotation.NonNull java.util.UUID mId\nprivate final  boolean mHasAutoVerifyDomains\nprivate final @android.annotation.NonNull android.util.ArrayMap<java.lang.String,java.lang.Integer> mStateMap\nprivate final @android.annotation.NonNull android.util.SparseArray<com.android.server.pm.verify.domain.models.DomainVerificationInternalUserState> mUserStates\nprivate final @android.annotation.Nullable java.lang.String mBackupSignatureHash\nprivate final @android.annotation.NonNull android.util.ArrayMap<java.lang.String,java.util.List<android.content.UriRelativeFilterGroup>> mUriRelativeFilterGroupMap\npublic @android.annotation.Nullable com.android.server.pm.verify.domain.models.DomainVerificationInternalUserState getUserState(int)\npublic @android.annotation.Nullable com.android.server.pm.verify.domain.models.DomainVerificationInternalUserState getOrCreateUserState(int)\npublic  void removeUser(int)\npublic  void removeAllUsers()\nprivate  int userStatesHashCode()\nprivate  boolean userStatesEquals(android.util.SparseArray<com.android.server.pm.verify.domain.models.DomainVerificationInternalUserState>)\nclass DomainVerificationPkgState extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genToString=true, genEqualsHashCode=true)")

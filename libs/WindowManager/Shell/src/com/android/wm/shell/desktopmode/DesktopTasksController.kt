@@ -175,7 +175,6 @@ import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellDesktopThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
@@ -1642,11 +1641,14 @@ class DesktopTasksController(
                     // TODO(b/495354558): In the event no non-emptied desk is found, we may want
                     //  to return home rather than leave the empty desk active.
                     if (newActiveDeskId != null) {
-                        addDeskActivationChanges(
-                            deskId = newActiveDeskId,
-                            wct = wct,
-                            userId = userId,
-                            enterReason = EnterReason.DISPLAY_CONNECT,
+                        runOnTransitStartList.add(
+                            addDeskActivationChanges(
+                                deskId = newActiveDeskId,
+                                wct = wct,
+                                userId = userId,
+                                enterReason = EnterReason.DISPLAY_CONNECT,
+                                shouldDeactivateCurrentDesk = false,
+                            )
                         )
                         val runOnTransitStart =
                             performDesktopExitCleanUp(
@@ -6197,14 +6199,9 @@ class DesktopTasksController(
         if (desktopConfig.useDesktopOverrideDensity) {
             wct.setDensityDpi(task.token, getDefaultDensityDpi())
         }
-        val tdaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)!!
-        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
-            wct.reparent(task.token, tdaInfo.token, /* onTop= */ true)
-        } else {
-            // We still want to reorder the task to top so that if the task is not on top we can
-            // still switch to it using Alt+Tab.
-            wct.reorder(task.token, /* onTop= */ true)
-        }
+        // We still want to reorder the task to top so that if the task is not on top we can
+        // still switch to it using Alt+Tab.
+        wct.reorder(task.token, /* onTop= */ true)
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         val deskId =
@@ -6407,6 +6404,7 @@ class DesktopTasksController(
         displayId: Int = userRepositories.getProfile(userId).getDisplayForDesk(deskId),
         enterReason: EnterReason,
         isDeskSwitch: Boolean = false,
+        shouldDeactivateCurrentDesk: Boolean = true,
     ): RunOnTransitStart {
         val repository = userRepositories.getProfile(userId)
         val newTaskIdInFront = newTask?.taskId
@@ -6478,14 +6476,16 @@ class DesktopTasksController(
             }
         val deactivatingDesk = repository.getActiveDeskId(displayId)?.takeIf { it != deskId }
         val deactivationRunnable =
-            addDeskDeactivationChanges(
-                wct = wct,
-                deskId = deactivatingDesk,
-                userId = userId,
-                displayId = displayId,
-                switchingUser = switchingUser,
-                ExitReason.RETURN_HOME_OR_OVERVIEW,
-            )
+            if (shouldDeactivateCurrentDesk) {
+                addDeskDeactivationChanges(
+                    wct = wct,
+                    deskId = deactivatingDesk,
+                    userId = userId,
+                    displayId = displayId,
+                    switchingUser = switchingUser,
+                    ExitReason.RETURN_HOME_OR_OVERVIEW,
+                )
+            } else null
         return RunOnTransitStart { transition ->
             val activateDeskTransition =
                 if (newTaskIdInFront != null) {

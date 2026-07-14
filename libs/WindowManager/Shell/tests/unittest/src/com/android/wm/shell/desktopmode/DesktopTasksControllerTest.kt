@@ -13409,6 +13409,42 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .trackTransitionToUpdateScrim(eq(transition), anyBoolean())
     }
 
+    @Test
+    fun addDeskActivationChanges_shouldDeactivateCurrentDeskIsTrue_deactivatesCurrentDesk() {
+        val wct = WindowContainerTransaction()
+        val newDeskId = 1
+
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = newDeskId)
+
+        controller.addDeskActivationChanges(
+            deskId = newDeskId,
+            wct = wct,
+            userId = DEFAULT_USER_ID,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+            shouldDeactivateCurrentDesk = true
+        )
+
+        verify(desksOrganizer).deactivateDesk(eq(wct), eq(DEFAULT_DESK_ID), eq(false))
+    }
+
+    @Test
+    fun addDeskActivationChanges_shouldDeactivateCurrentDeskIsFalse_doesNotDeactivateCurrentDesk() {
+        val wct = WindowContainerTransaction()
+        val newDeskId = 1
+
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = newDeskId)
+
+        controller.addDeskActivationChanges(
+            deskId = newDeskId,
+            wct = wct,
+            userId = DEFAULT_USER_ID,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+            shouldDeactivateCurrentDesk = false
+        )
+
+        verify(desksOrganizer, never()).deactivateDesk(any(), anyInt(), anyBoolean())
+    }
+
     private companion object {
         const val SECOND_DISPLAY = 2
         const val SECOND_DISPLAY_ON_RECONNECT = 3

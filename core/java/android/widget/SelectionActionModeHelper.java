@@ -193,8 +193,10 @@ public class SelectionActionModeHelper {
 
     public void invalidateActionModeAsync() {
         cancelAsyncTask();
-        if (skipTextClassification() || shouldForwardTextSelectionToRemote()) {
+        if (skipTextClassification()) {
             invalidateActionMode(null);
+        } else if (shouldForwardTextSelectionToRemote()) {
+            invalidateActionMode(null, /* clearAllowReset= */ false);
         } else {
             resetTextClassificationHelper();
             mTextClassificationAsyncTask = new TextClassificationAsyncTask(
@@ -500,6 +502,10 @@ public class SelectionActionModeHelper {
     }
 
     private void invalidateActionMode(@Nullable SelectionResult result) {
+        invalidateActionMode(result, /* clearAllowReset= */ true);
+    }
+
+    private void invalidateActionMode(@Nullable SelectionResult result, boolean clearAllowReset) {
         cancelSmartSelectAnimation();
         mTextClassification = result != null ? result.mClassification : null;
         final ActionMode actionMode = mEditor.getTextActionMode();
@@ -508,7 +514,8 @@ public class SelectionActionModeHelper {
         }
         final int[] sortedSelectionIndices = sortSelectionIndicesFromTextView(mTextView);
         mSelectionTracker.onSelectionUpdated(
-                sortedSelectionIndices[0], sortedSelectionIndices[1], mTextClassification);
+                sortedSelectionIndices[0], sortedSelectionIndices[1], mTextClassification,
+                clearAllowReset);
         mTextClassificationAsyncTask = null;
     }
 
@@ -611,10 +618,20 @@ public class SelectionActionModeHelper {
         public void onSelectionUpdated(
                 int selectionStart, int selectionEnd,
                 @Nullable TextClassification classification) {
+            onSelectionUpdated(
+                    selectionStart, selectionEnd, classification, /* clearAllowReset= */ true);
+        }
+
+        public void onSelectionUpdated(
+                int selectionStart, int selectionEnd,
+                @Nullable TextClassification classification,
+                boolean clearAllowReset) {
             if (isSelectionStarted()) {
                 mSelectionStart = selectionStart;
                 mSelectionEnd = selectionEnd;
-                mAllowReset = false;
+                if (clearAllowReset) {
+                    mAllowReset = false;
+                }
                 mTextView.notifyContentCaptureTextChanged();
                 mLogger.logSelectionModified(selectionStart, selectionEnd, classification, null);
             }

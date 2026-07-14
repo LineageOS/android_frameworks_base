@@ -41,7 +41,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.SyncTransactionQueue;
-import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 
 import java.io.PrintWriter;
 import java.util.concurrent.Executor;
@@ -263,12 +262,7 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
 
         if (!mTaskToken.equals(taskInfo.token)) return;
 
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            handleAndNotifyTaskRemoval(taskInfo);
-        } else {
-            handleAndNotifyTaskRemoval(mTaskInfo);
-        }
-
+        handleAndNotifyTaskRemoval(taskInfo);
         resetTaskInfo();
     }
 
@@ -276,12 +270,10 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
     public void onTaskInfoChanged(ActivityManager.RunningTaskInfo taskInfo) {
         mTaskInfo = taskInfo;
         mTaskViewBase.onTaskInfoChanged(taskInfo);
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            if (mListener != null) {
-                mListenerExecutor.execute(() -> {
-                    mListener.onTaskInfoChanged(taskInfo);
-                });
-            }
+        if (mListener != null) {
+            mListenerExecutor.execute(() -> {
+                mListener.onTaskInfoChanged(taskInfo);
+            });
         }
     }
 
@@ -306,20 +298,16 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
 
     @Override
     public void attachChildSurfaceToTask(int taskId, SurfaceControl.Builder b) {
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            // TODO(b/419342398): Add a notifier when the surface is ready for this to be called.
-            if (mTaskLeash == null) return;
-        }
+        // TODO(b/419342398): Add a notifier when the surface is ready for this to be called.
+        if (mTaskLeash == null) return;
         b.setParent(findTaskSurface(taskId));
     }
 
     @Override
     public void reparentChildSurfaceToTask(int taskId, SurfaceControl sc,
             SurfaceControl.Transaction t) {
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            // TODO(b/419342398): Add a notifier when the surface is ready for this to be called.
-            if (mTaskLeash == null) return;
-        }
+        // TODO(b/419342398): Add a notifier when the surface is ready for this to be called.
+        if (mTaskLeash == null) return;
         t.reparent(sc, findTaskSurface(taskId));
     }
 
@@ -397,12 +385,9 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
         if (mTaskToken == null) return;
         WindowContainerTransaction wct = new WindowContainerTransaction();
         if (mCaptionInsets != null) {
-            int flags = 0;
-            if (BubbleFlagHelper.enableCreateAnyBubble()) {
-                // When the bubble bar app handle is visible, the caption insets will be set and
-                // should always be consumed, otherwise the handle may block app content.
-                flags = FLAG_FORCE_CONSUMING | FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR;
-            }
+            // When the bubble bar app handle is visible, the caption insets will be set and
+            // should always be consumed, otherwise the handle may block app content.
+            int flags = FLAG_FORCE_CONSUMING | FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR;
             if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
                 wct.addInsetsSource(mTaskToken, mCaptionInsetsOwner, 0,
                         WindowInsets.Type.captionBar(),
@@ -462,18 +447,16 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "TaskController.notifyTaskRemovalStarted(): taskView=%d "
                 + "task=%s", hashCode(), taskInfo);
 
-        if (BubbleFlagHelper.enableCreateAnyBubble()) {
-            // Update mTaskInfo to reflect the latest task state before notifying the listener, as
-            // it may have been changed by ShellTaskOrganizer#onTaskInfoChanged(), which triggers
-            // task listener updates via ShellTaskOrganizer#updateTaskListenerIfNeeded() when a
-            // task's info changes, resulting in onTaskVanished() being called on the old listener;
-            // without updating mTaskInfo here would leave it with outdated information (e.g.,
-            // windowing mode), potentially causing incorrect state checks and unintended cleanup
-            // actions in consumers of TaskViewTaskController, such as task removal in
-            // BubbleTaskView#cleanup.
-            mTaskInfo = taskInfo;
-            mTaskToken = mTaskInfo.token;
-        }
+        // Update mTaskInfo to reflect the latest task state before notifying the listener, as
+        // it may have been changed by ShellTaskOrganizer#onTaskInfoChanged(), which triggers
+        // task listener updates via ShellTaskOrganizer#updateTaskListenerIfNeeded() when a
+        // task's info changes, resulting in onTaskVanished() being called on the old listener;
+        // without updating mTaskInfo here would leave it with outdated information (e.g.,
+        // windowing mode), potentially causing incorrect state checks and unintended cleanup
+        // actions in consumers of TaskViewTaskController, such as task removal in
+        // BubbleTaskView#cleanup.
+        mTaskInfo = taskInfo;
+        mTaskToken = mTaskInfo.token;
 
         final int taskId = taskInfo.taskId;
         mListenerExecutor.execute(() -> mListener.onTaskRemovalStarted(taskId));

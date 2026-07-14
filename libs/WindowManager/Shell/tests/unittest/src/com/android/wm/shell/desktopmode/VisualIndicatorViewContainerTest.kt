@@ -374,20 +374,14 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testCreateView_bubblesEnabled_indicatorIsFrameLayout() {
         val spyViewContainer = setupSpyViewContainer()
         assertThat(spyViewContainer.indicatorView).isInstanceOf(FrameLayout::class.java)
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testFadeInOutBubbleIndicator_addAndRemoveBarIndicator() {
         setUpBubbleBoundsProvider()
         val spyViewContainer = setupSpyViewContainer()
@@ -413,10 +407,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testTransitionIndicator_fullscreenToBubble_addBarIndicator() {
         setUpBubbleBoundsProvider()
         val spyViewContainer = setupSpyViewContainer()
@@ -434,10 +425,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN,
-        com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    )
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     fun testTransitionIndicator_bubbleToFullscreen_removeBarIndicator() {
         setUpBubbleBoundsProvider()
         val spyViewContainer = setupSpyViewContainer()

@@ -36,6 +36,7 @@ import static android.media.AudioSystem.DEVICE_OUT_USB_HEADSET;
 import static android.media.AudioSystem.DEVICE_OUT_WIRED_HEADSET;
 import static android.media.AudioSystem.isBluetoothScoOutDevice;
 
+import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
 import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
@@ -50,6 +51,7 @@ import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_BLE_SP
 import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_HA;
 import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_SCO;
 import static com.android.server.audio.RouteSelectionStack.RouteClient;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 import static com.android.server.utils.EventLogger.Event.ALOGW;
 
 import android.annotation.Hide;
@@ -99,10 +101,10 @@ import android.util.PrintWriterPrinter;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.media.audio.metrics.AudioAtomsLog;
 import com.android.server.audio.AudioService.BtCommDeviceActiveType;
 import com.android.server.utils.EventLogger;
-import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -1252,6 +1254,10 @@ public class AudioDeviceBroker {
         sendLMsgNoDelay(MSG_L_BT_ACTIVE_DEVICE_CHANGE_EXT, SENDMSG_QUEUE, data);
     }
 
+    /*package*/ void postCsisConnectionState(@NonNull CsisConnectionState state) {
+        sendLMsgNoDelay(MSG_IL_CSIS_CONNECTION_STATE, SENDMSG_QUEUE, state);
+    }
+
     /*package*/ void postBluetoothHfpAudioDisconnected(BluetoothDevice device, int reason) {
         sendILMsgNoDelay(MSG_IL_BT_HFP_AUDIO_DISCONNECTED, SENDMSG_QUEUE, reason, device);
     }
@@ -1695,6 +1701,19 @@ public class AudioDeviceBroker {
 
     /*package*/ int getLeAudioDeviceGroupId(BluetoothDevice device, int profile) {
         return mBtHelper.getLeAudioDeviceGroupId(device, profile);
+    }
+
+    /*package*/ int getLeAudioDeviceGroupId(AudioDeviceAttributes ada) {
+        return mDeviceInventory.getLeAudioDeviceGroupId(ada.getInternalType(), ada.getAddress());
+    }
+
+
+    /*package*/ int getLeAudioConnectedDevicesCount(int groupId) {
+        return mBtHelper.getLeAudioConnectedDevicesCount(groupId);
+    }
+
+    /*package*/ int getLeAudioBondedDevicesCount(int groupId) {
+        return mBtHelper.getLeAudioBondedDevicesCount(groupId);
     }
 
     /*package*/ List<Pair<String, String>> getLeAudioGroupAddresses(int groupId, int profile) {
@@ -2153,6 +2172,9 @@ public class AudioDeviceBroker {
                 case MSG_L_CONNECTED_DEVICES_CHANGED:
                     onConnectedDevicesChanged();
                     break;
+                case MSG_IL_CSIS_CONNECTION_STATE:
+                    mAudioService.handleCsisConnectionState((CsisConnectionState) msg.obj);
+                    break;
 
                 default:
                     Slog.wtf(TAG, "Invalid message " + msg.what);
@@ -2232,6 +2254,7 @@ public class AudioDeviceBroker {
 
     private static final int MSG_I_MUTE_CALL = 62;
     private static final int MSG_L_CONNECTED_DEVICES_CHANGED = 63;
+    private static final int MSG_IL_CSIS_CONNECTION_STATE = 64;
 
 
     private static boolean isMessageHandledUnderWakelock(int msgId) {
@@ -2944,6 +2967,44 @@ public class AudioDeviceBroker {
             for (AudioModeSession session : mAudioModeSessions) {
                 session.onAvailableDevicesChanged(devices);
             }
+        }
+    }
+
+    /**
+     * Returns whether the LE Audio group has multiple members.
+     * @param groupId the LE Audio group ID
+     * @return true if the group has been observed to have multiple members, false otherwise
+     */
+    @VisibleForTesting(visibility = PACKAGE)
+    public boolean hasGroupMultipleMembers(int groupId) {
+        return mDeviceInventory.hasGroupMultipleMembers(groupId);
+    }
+
+    /*package*/ void setGroupMultipleMembers(int groupId) {
+        mDeviceInventory.setGroupMultipleMembers(groupId);
+    }
+
+    /**
+     * Represents the connection state of a Bluetooth CSIS (Coordinated Set Identification Profile)
+     * member device. Used to track if all members of a coordinated set (e.g. left and right buds)
+     * are connected.
+     */
+    static final class CsisConnectionState {
+        final @NonNull String mAddress;
+        /** The CSIS group ID, which identifies the coordinated set the device belongs to. */
+        final int mGroupId;
+        final boolean mConnected;
+
+        CsisConnectionState(@NonNull String address, int groupId, boolean connected) {
+            mAddress = address;
+            mGroupId = groupId;
+            mConnected = connected;
+        }
+
+        @Override
+        public String toString() {
+            return "CsisConnectionState{" + "address=" + mAddress + ", groupId=" + mGroupId
+                    + ", connected=" + mConnected + '}';
         }
     }
 

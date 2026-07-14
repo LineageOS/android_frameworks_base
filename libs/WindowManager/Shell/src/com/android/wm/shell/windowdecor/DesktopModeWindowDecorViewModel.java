@@ -143,7 +143,6 @@ import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
-import com.android.wm.shell.splitscreen.SplitScreen;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.sysui.KeyguardChangeListener;
 import com.android.wm.shell.sysui.ShellCommandHandler;
@@ -273,7 +272,6 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             mActivityOrientationChangeHandler;
 
     private SplitScreenController mSplitScreenController;
-    private @Nullable SplitScreen.SplitScreenListener mSplitScreenListener;
 
     private MoveToDesktopAnimator mMoveToDesktopAnimator;
     private final Rect mDragToDesktopAnimationStartBounds = new Rect();
@@ -685,43 +683,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
     @Override
     public void setSplitScreenController(SplitScreenController splitScreenController) {
-        if (mSplitScreenController != null && mSplitScreenListener != null) {
-            mSplitScreenController.unregisterSplitScreenListener(mSplitScreenListener);
-            mSplitScreenListener = null;
-        }
         mSplitScreenController = splitScreenController;
         mCaptionVisibilityHelper.setSplitScreenController(splitScreenController);
-        if (mSplitScreenController != null) {
-            mSplitScreenListener = new SplitScreen.SplitScreenListener() {
-                @Override
-                public void onSplitBoundsChanged(
-                        Rect rootBounds, Rect mainBounds, Rect sideBounds) {
-                    relayoutSplitScreenWindowDecorations("onSplitBoundsChanged");
-                }
-
-                @Override
-                public void onSplitBoundsChanging() {
-                    relayoutSplitScreenWindowDecorations("onSplitBoundsChanging");
-                }
-            };
-            mSplitScreenController.registerSplitScreenListener(mSplitScreenListener);
-        }
-    }
-
-    private void relayoutSplitScreenWindowDecorations(String reason) {
-        if (mSplitScreenController == null) return;
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE,
-                "relayoutSplitScreenWindowDecorations called by %s", reason);
-        for (int i = 0; i < mWindowDecorByTaskId.size(); ++i) {
-            final WindowDecorationWrapper decor = mWindowDecorByTaskId.valueAt(i);
-            final int taskId = decor.getTaskInfo().taskId;
-            if (mSplitScreenController.isTaskInAppHandleImmersiveSplitScreen(taskId)) {
-                decor.relayout(
-                        decor.getTaskInfo(),
-                        decor.getHasGlobalFocus(),
-                        decor.getExclusionRegion());
-            }
-        }
     }
 
     @Override
@@ -2027,7 +1990,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {
-        if (mBubbleController.isEmpty() || !BubbleFlagHelper.enableCreateAnyBubble()) {
+        if (mBubbleController.isEmpty()) {
             return false;
         }
         // The app bubbles that are organized by the bubble root task are not alwaysOnTop, and
@@ -2036,8 +1999,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         // showing app handles for bubbles.
         final BubbleController controller = mBubbleController.get();
         return controller.hasStableBubbleForTask(taskInfo.taskId)
-                || (BubbleFlagHelper.enableRootTaskForBubble()
-                && controller.getBubbleHelper().isAppBubbleTask(taskInfo));
+                || controller.getBubbleHelper().isAppBubbleTask(taskInfo);
     }
 
     private void createWindowDecoration(

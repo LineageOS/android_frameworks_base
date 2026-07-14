@@ -16,7 +16,6 @@
 
 package android.app.ondeviceintelligence.contentprotection;
 
-import com.android.internal.annotations.VisibleForTesting;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -24,15 +23,14 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
+import android.app.ondeviceintelligence.BaseOnDeviceModel;
 import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.DownloadCallback;
 import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.FeatureDetails;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
-import android.app.ondeviceintelligence.BaseOnDeviceModel;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
-import android.app.ondeviceintelligence.OnDeviceModel;
 import android.app.ondeviceintelligence.TokenInfo;
 import android.app.privatecompute.flags.Flags;
 import android.os.CancellationSignal;
@@ -40,6 +38,8 @@ import android.os.OutcomeReceiver;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
+
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -53,7 +53,7 @@ public final class ContentProtectionModel extends BaseOnDeviceModel implements P
 
     private final Feature mFeature;
     private final String mModelSignature;
-    private final int[] mSupportedSensitivityCategories;
+    private final long mSupportedSensitivityCategories;
     private final long mMaxTokenLimit;
     private OnDeviceIntelligenceManager mManager;
 
@@ -66,30 +66,30 @@ public final class ContentProtectionModel extends BaseOnDeviceModel implements P
      * {@link android.service.ondeviceintelligence.OnDeviceIntelligenceService#onFetchContentProtectionModel}.
      *
      * <p>The service should populate {@code supportedSensitivityCategories} with a subset of
-     * categories defined in {@link ProtectionResponse} (e.g.,
-     * {@link ProtectionResponse#CATEGORY_HEALTH}) that reflect the actual capabilities of the
+     * categories defined in {@link ContentProtectionResponse} (e.g.,
+     * {@link ContentProtectionResponse#FLAG_CATEGORY_HEALTH}) that reflect the actual capabilities of the
      * underlying model implementation. Not all categories may be supported by a single model
      * depending on its training and configuration.
      *
      * @param feature The underlying feature associated with this model.
      * @param modelSignature A unique signature representing the model build/version.
-     * @param supportedSensitivityCategories The list of sensitivity categories that this model
-     *                                       is capable of detecting.
+     * @param supportedSensitivityCategories The sensitivity categories that this model
+     *                                       is capable of detecting, represented as a bitmask.
      * @param maxTokenLimit The maximum context length (in tokens) supported by this model for
      *                      scanning.
      * @throws IllegalArgumentException if {@code supportedSensitivityCategories} contains invalid
      *                                  category values.
      */
     public ContentProtectionModel(@NonNull Feature feature, @NonNull String modelSignature,
-            @NonNull @ProtectionResponse.SensitivityCategory int[] supportedSensitivityCategories,
+            @ContentProtectionResponse.SensitivityCategory long supportedSensitivityCategories,
             long maxTokenLimit) {
         mFeature = Objects.requireNonNull(feature);
         mModelSignature = Objects.requireNonNull(modelSignature);
-        mSupportedSensitivityCategories = Objects.requireNonNull(supportedSensitivityCategories);
-        for (int category : mSupportedSensitivityCategories) {
-            if (!isValidCategory(category)) {
-                throw new IllegalArgumentException("Invalid sensitivity category: " + category);
-            }
+        mSupportedSensitivityCategories = supportedSensitivityCategories;
+        if ((mSupportedSensitivityCategories
+                & ~ContentProtectionResponse.VALID_CATEGORIES_MASK) != 0L) {
+            throw new IllegalArgumentException(
+                    "Invalid sensitivity category mask: " + supportedSensitivityCategories);
         }
         mMaxTokenLimit = maxTokenLimit;
     }
@@ -119,36 +119,19 @@ public final class ContentProtectionModel extends BaseOnDeviceModel implements P
     }
 
     /**
-     * Returns the list of supported sensitivity categories.
+     * Returns the supported sensitivity categories as a bitmask.
      *
      * <p>The supported categories depend on the specific model implementation and configuration
      * of the underlying service. Clients should query this to know what categories the model
      * is capable of detecting.
      *
-     * @return an array of sensitivity category constants defined in {@link ProtectionResponse}
-     *         (e.g. {@link ProtectionResponse#CATEGORY_HEALTH}) supported by this model.
+     * @return a bitmask of sensitivity category constants defined in
+     *         (e.g.
+     *         {@link ContentProtectionResponse#FLAG_CATEGORY_HEALTH}) supported by this model.
      */
-    @NonNull
-    @ProtectionResponse.SensitivityCategory
-    public int[] getSupportedSensitivityCategories() {
+    @ContentProtectionResponse.SensitivityCategory
+    public long getSupportedSensitivityCategories() {
         return mSupportedSensitivityCategories;
-    }
-
-    private static boolean isValidCategory(int category) {
-        switch (category) {
-            case ProtectionResponse.CATEGORY_UNKNOWN:
-            case ProtectionResponse.CATEGORY_HEALTH:
-            case ProtectionResponse.CATEGORY_POLITICS:
-            case ProtectionResponse.CATEGORY_RELIGION:
-            case ProtectionResponse.CATEGORY_FINANCE:
-            case ProtectionResponse.CATEGORY_RACE:
-            case ProtectionResponse.CATEGORY_SEXUAL_ORIENTATION:
-            case ProtectionResponse.CATEGORY_BIOMETRICS:
-            case ProtectionResponse.CATEGORY_TRADE_UNIONS:
-                return true;
-            default:
-                return false;
-        }
     }
 
     @Override
@@ -254,10 +237,12 @@ public final class ContentProtectionModel extends BaseOnDeviceModel implements P
      */
     @RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     public void scanContent(
-            @NonNull ProtectionRequest request,
+            @NonNull ContentProtectionRequest request,
             @Nullable CancellationSignal signal,
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException> callback) {
+            @NonNull
+                    OutcomeReceiver<ContentProtectionResponse, OnDeviceIntelligenceException>
+                            callback) {
         Objects.requireNonNull(mManager,
                 "OnDeviceIntelligenceManager instance not attached to this Model.");
         mManager.scanContent(mFeature, request, signal, executor, callback);
@@ -272,7 +257,7 @@ public final class ContentProtectionModel extends BaseOnDeviceModel implements P
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mFeature, flags);
         dest.writeString8(mModelSignature);
-        dest.writeIntArray(mSupportedSensitivityCategories);
+        dest.writeLong(mSupportedSensitivityCategories);
         dest.writeLong(mMaxTokenLimit);
     }
 
@@ -292,7 +277,7 @@ public final class ContentProtectionModel extends BaseOnDeviceModel implements P
     private ContentProtectionModel(Parcel in) {
         mFeature = in.readTypedObject(Feature.CREATOR);
         mModelSignature = in.readString8();
-        mSupportedSensitivityCategories = in.createIntArray();
+        mSupportedSensitivityCategories = in.readLong();
         mMaxTokenLimit = in.readLong();
     }
 }

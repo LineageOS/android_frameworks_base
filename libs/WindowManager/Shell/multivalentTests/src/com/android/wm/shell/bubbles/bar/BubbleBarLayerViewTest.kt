@@ -41,7 +41,6 @@ import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.statusbar.IStatusBarService
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN
-import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.bubbles.Bubble
@@ -485,7 +484,7 @@ class BubbleBarLayerViewTest {
         assertThat(uiEventLoggerFake.logs[0]).hasBubbleInfo(bubble)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @Test
     fun testEventLogging_moveToFullscreen() {
         val bubble = createBubble("first")
@@ -596,7 +595,7 @@ class BubbleBarLayerViewTest {
         assertThat(bubbleStateListener.bubbleBarLocation).isNull()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN, FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @Test
     fun dragExpandedViewToRight_thenToFullscreen_shouldNotUpdateBubbleBarLocation() {
         val bubble = createBubble("bubble")

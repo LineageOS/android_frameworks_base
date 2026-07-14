@@ -522,8 +522,25 @@ fun StatusBarRoot(
                     viewModel = agentIconViewModel,
                     iconColor = tint,
                     onAgentIconWidthChanged = statusBarViewModel::onAgentIconWidthChanged,
+                    onAgentIconBoundsChanged = { bounds ->
+                        agentIconViewModel?.updateAgentStateIconBounds(
+                            displayId = displayId,
+                            bounds = bounds,
+                        )
+                    },
                     modifier = Modifier,
                 )
+            }
+
+            // Clear the agent icon sizes when this composable is disposed
+            DisposableEffect(agentIconViewModel) {
+                onDispose {
+                    statusBarViewModel.onAgentIconWidthChanged(0.dp)
+                    agentIconViewModel?.updateAgentStateIconBounds(
+                        displayId = displayId,
+                        bounds = null,
+                    )
+                }
             }
         }
 

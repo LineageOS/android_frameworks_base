@@ -105,16 +105,14 @@ public class ScrollCaptureResponse implements Parcelable {
             @Nullable String packageName,
             @NonNull ArrayList<String> messages) {
         this.mDescription = description;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mDescription);
+        java.util.Objects.requireNonNull(mDescription);
         this.mConnection = connection;
         this.mWindowBounds = windowBounds;
         this.mBoundsInWindow = boundsInWindow;
         this.mWindowTitle = windowTitle;
         this.mPackageName = packageName;
         this.mMessages = messages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMessages);
+        java.util.Objects.requireNonNull(mMessages);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -160,7 +158,7 @@ public class ScrollCaptureResponse implements Parcelable {
     }
 
     /**
-     * The package name of the process the window is owned by.
+     * The package which owns the window.
      */
     @DataClass.Generated.Member
     public @Nullable String getPackageName() {
@@ -236,16 +234,14 @@ public class ScrollCaptureResponse implements Parcelable {
         in.readStringList(messages);
 
         this.mDescription = description;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mDescription);
+        java.util.Objects.requireNonNull(mDescription);
         this.mConnection = connection;
         this.mWindowBounds = windowBounds;
         this.mBoundsInWindow = boundsInWindow;
         this.mWindowTitle = windowTitle;
         this.mPackageName = packageName;
         this.mMessages = messages;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mMessages);
+        java.util.Objects.requireNonNull(mMessages);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -340,7 +336,7 @@ public class ScrollCaptureResponse implements Parcelable {
         }
 
         /**
-         * The package name of the process the window is owned by.
+         * The package which owns the window.
          */
         @DataClass.Generated.Member
         public @NonNull Builder setPackageName(@NonNull String value) {
@@ -415,7 +411,7 @@ public class ScrollCaptureResponse implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1628630366187L,
+            time = 1783571628745L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/view/ScrollCaptureResponse.java",
             inputSignatures = "private @android.annotation.NonNull java.lang.String mDescription\nprivate @android.annotation.Nullable @com.android.internal.util.DataClass.MaySetToNull android.view.IScrollCaptureConnection mConnection\nprivate @android.annotation.Nullable android.graphics.Rect mWindowBounds\nprivate @android.annotation.Nullable android.graphics.Rect mBoundsInWindow\nprivate @android.annotation.Nullable java.lang.String mWindowTitle\nprivate @android.annotation.Nullable java.lang.String mPackageName\nprivate @android.annotation.NonNull @com.android.internal.util.DataClass.PluralOf(\"message\") java.util.ArrayList<java.lang.String> mMessages\npublic  boolean isConnected()\npublic  void close()\nclass ScrollCaptureResponse extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genToString=true, genGetters=true)")

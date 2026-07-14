@@ -70,7 +70,7 @@
     <string name="usb_authorization_allow" msgid="5517449937301874244">"允許"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"不允許"</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」存取人機介面裝置 (HID) 嗎？"</string>
-    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」需要直接存取下列人機介面裝置 (HID)。請確認這是你信任的應用程式。另外請留意，一次只能有一個應用程式存取 HID。"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」需要直接存取下列 HID。請確認這是你信任的應用程式。另外請留意，一次只能有一個應用程式存取 HID。"</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"拒絕"</string>
     <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"僅允許這一次"</string>
     <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"一律允許"</string>
@@ -316,6 +316,10 @@
     <string name="delete" msgid="935459247708791140">"刪除"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"應用程式標誌"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"確認"</string>
+    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
+    <skip />
+    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
+    <skip />
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"再試一次"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"輕觸即可取消驗證"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"請再試一次"</string>
@@ -349,8 +353,7 @@
     <string name="biometric_dialog_wrong_password" msgid="69477929306843790">"密碼錯誤"</string>
     <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"錯誤次數過多，\n請於 <xliff:g id="NUMBER">%d</xliff:g> 秒後再試。"</string>
     <string name="work_challenge_emergency_button_text" msgid="8946588434515599288">"緊急"</string>
-    <!-- no translation found for forget_password (1637384486265447431) -->
-    <skip />
+    <string name="forget_password" msgid="1637384486265447431">"忘記密碼？"</string>
     <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"請再試一次。你目前已嘗試 <xliff:g id="ATTEMPTS_0">%1$d</xliff:g> 次，最多可試 <xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g> 次。"</string>
     <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"你的資料將遭到刪除"</string>
     <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"如果下次輸入的解鎖圖案仍不正確，系統將刪除這部裝置中的資料。"</string>
@@ -372,6 +375,10 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"如要重新設定指紋解鎖功能，必須刪除目前的指紋圖像及模型。\n\n刪除後，你必須重新設定指紋解鎖功能，才能使用自己的指紋解鎖手機或驗證身分。"</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"無法設定指紋解鎖，請前往「設定」再試一次。"</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"請輕觸指紋感應器"</string>
+    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
+    <skip />
+    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
+    <skip />
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"按下「解鎖」圖示即可繼續操作"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"無法辨識臉孔，請改用指紋完成驗證。"</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->

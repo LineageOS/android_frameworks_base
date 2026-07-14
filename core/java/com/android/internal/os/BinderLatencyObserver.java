@@ -196,13 +196,7 @@ public class BinderLatencyObserver {
 
     /** Should be called when a Binder call completes, will store latency data. */
     public void callEnded(@Nullable CallSession s) {
-        if (s == null || s.exceptionThrown || !shouldKeepSample()) {
-            return;
-        }
-
-        LatencyDims dims = LatencyDims.create(s.binderClass, s.transactionCode);
-
-        if (!shouldCollect(dims)) {
+        if (s == null || s.exceptionThrown || !s.latencySampled) {
             return;
         }
 
@@ -212,6 +206,8 @@ public class BinderLatencyObserver {
         // Find the bucket this sample should go to.
         int bucketIdx = mLatencyBuckets.sampleToBucket(
                 callDuration > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) callDuration);
+
+        LatencyDims dims = LatencyDims.create(s.binderClass, s.transactionCode);
 
         synchronized (mLock) {
             int[] buckets = mLatencyHistograms.get(dims);
@@ -231,8 +227,21 @@ public class BinderLatencyObserver {
         return SystemClock.elapsedRealtimeNanos() / 1000;
     }
 
+    /** Returns true if this call should be sampled for latency tracking. */
+    public boolean shouldSample(Class<? extends Binder> binderClass, int transactionCode) {
+        if (!shouldCollect(binderClass, transactionCode)) {
+            return false;
+        }
+        return shouldKeepSample();
+    }
+
+    protected boolean shouldCollect(Class<? extends Binder> binderClass, int transactionCode) {
+        int hash = LatencyDims.getHashCode(binderClass, transactionCode);
+        return (hash + mShardingOffset) % mShardingModulo == 0;
+    }
+
     protected boolean shouldCollect(LatencyDims dims) {
-        return (dims.hashCode() + mShardingOffset) % mShardingModulo == 0;
+        return shouldCollect(dims.getBinderClass(), dims.getTransactionCode());
     }
 
     protected boolean shouldKeepSample() {
@@ -348,15 +357,19 @@ public class BinderLatencyObserver {
             return mTransactionCode == o.getTransactionCode() && mBinderClass == o.getBinderClass();
         }
 
+        public static int getHashCode(Class<? extends Binder> binderClass, int transactionCode) {
+            int hash = transactionCode;
+            hash = 31 * hash + binderClass.getName().hashCode();
+            return hash;
+        }
+
         @Override
         public int hashCode() {
             if (mHashCode != 0) {
                 return mHashCode;
             }
-            int hash = mTransactionCode;
-            hash = 31 * hash + mBinderClass.getName().hashCode();
-            mHashCode = hash;
-            return hash;
+            mHashCode = getHashCode(mBinderClass, mTransactionCode);
+            return mHashCode;
         }
     }
 

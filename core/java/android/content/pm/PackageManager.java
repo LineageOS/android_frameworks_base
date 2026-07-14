@@ -852,11 +852,7 @@ public abstract class PackageManager {
             this.mPackageName = packageName;
             this.mComponentName = componentName;
             this.mEnabledState = enabledState;
-            com.android.internal.util.AnnotationValidations.validate(
-                    EnabledState.class, null, mEnabledState);
             this.mEnabledFlags = enabledFlags;
-            com.android.internal.util.AnnotationValidations.validate(
-                    EnabledFlags.class, null, mEnabledFlags);
 
             // onConstructed(); // You can define this method to get a callback
         }
@@ -876,12 +872,13 @@ public abstract class PackageManager {
         };
 
         @DataClass.Generated(
-                time = 1628668290863L,
+                time = 1783571587405L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/content/pm/PackageManager.java",
                 inputSignatures = "private final @android.annotation.Nullable java.lang.String mPackageName\nprivate final @android.annotation.Nullable android.content.ComponentName mComponentName\nprivate final @android.content.pm.PackageManager.EnabledState int mEnabledState\nprivate final @android.content.pm.PackageManager.EnabledFlags int mEnabledFlags\npublic @android.annotation.NonNull java.lang.String getPackageName()\npublic @android.annotation.Nullable java.lang.String getClassName()\npublic  boolean isComponent()\nclass ComponentEnabledSetting extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false)")
         @Deprecated
         private void __metadata() {}
+
 
         //@formatter:on
         // End of generated code

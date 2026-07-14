@@ -110,6 +110,8 @@ public final class MediaRouter2 {
      * support proxy routers that target the system, and not proxy routers that target an app.
      * Conversely, some routing types like {@link MediaRoute2Info#ROUTING_TYPE_APP_PROJECTION} only
      * support proxy routers that target a specific app.
+     *
+     * <p>This is also the package name used by the system route provider.
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)

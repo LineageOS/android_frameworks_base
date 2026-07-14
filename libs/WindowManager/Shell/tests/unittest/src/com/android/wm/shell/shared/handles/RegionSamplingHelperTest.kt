@@ -46,7 +46,7 @@ import org.mockito.kotlin.argumentCaptor
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
-@RunWithLooper
+@RunWithLooper(setAsMainLooper = true)
 class RegionSamplingHelperTest : ShellTestCase() {
 
     @Mock lateinit var sampledView: View

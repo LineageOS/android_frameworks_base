@@ -16,7 +16,6 @@
 
 package com.android.compose.animation.scene
 
-import android.util.Log
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.Easing
@@ -254,34 +253,9 @@ internal class TransitionBuilderImpl(override val transition: TransitionState.Tr
         reversed = false
     }
 
-    override fun sharedElement(
-        matcher: ElementMatcher,
-        enabled: Boolean,
-        elevateInContent: ContentKey?,
-    ) {
-        check(
-            elevateInContent == null ||
-                elevateInContent == transition.fromContent ||
-                elevateInContent == transition.toContent
-        ) {
-            "elevateInContent (${elevateInContent?.debugName}) should be either fromContent " +
-                "(${transition.fromContent.debugName}) or toContent " +
-                "(${transition.toContent.debugName})"
-        }
-
+    override fun sharedElement(matcher: ElementMatcher, enabled: Boolean) {
         check(range == null) { "sharedElement() transformation can not be applied inside a range" }
-        if (elevateInContent != null) {
-            Log.w(
-                TAG,
-                "sharedElement() was used with elevateInContent=${elevateInContent.debugName}, " +
-                    "but it currently is a no-op (see b/502135657 for details)",
-            )
-        }
-
-        addTransformation(
-            matcher,
-            SharedElementTransformation.Factory(matcher, enabled, elevateInContent),
-        )
+        addTransformation(matcher, SharedElementTransformation.Factory(matcher, enabled))
     }
 
     override fun timestampRange(

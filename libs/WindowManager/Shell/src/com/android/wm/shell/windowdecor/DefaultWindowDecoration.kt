@@ -109,6 +109,7 @@ import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 import com.android.wm.shell.windowdecor.extension.isDragResizable
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
+import com.android.wm.shell.windowdecor.extension.requestingImmersive
 import java.util.Optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -658,14 +659,13 @@ constructor(
         val shouldSetBackground = desktopConfig.shouldSetBackground(taskInfo)
 
         val isCaptionVisible =
-            when {
-                Flags.enableDelegateShouldShowCaptionToController() -> {
-                    // Caption visibility is delegated to the caption controller themselves
-                    false
-                }
-                DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue ->
-                    shouldShowCaption(captionType)
-                else -> shouldShowCaption(captionType, lockTaskChangeListener.isTaskLocked)
+            if (Flags.enableDelegateShouldShowCaptionToController()) {
+                // Caption visibility is delegated to the caption controller themselves
+                false
+            } else if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+                shouldShowCaption(captionType)
+            } else {
+                shouldShowCaption(captionType, lockTaskChangeListener.isTaskLocked)
             }
 
         // Task outline (i.e. corner radius and shadows) should update when a task is in desktop
@@ -836,54 +836,64 @@ constructor(
         )
     }
 
-    /** Returns `true` if the app handle caption should be hidden based on current state. */
-    private fun shouldHideAppHandleCaption(): Boolean {
-        if (captionType != CaptionController.CaptionType.APP_HANDLE) {
-            return false
-        }
-        val inImmersiveSplit =
-            splitScreenController.isTaskInAppHandleImmersiveSplitScreen(taskInfo.taskId) &&
-                (isStatusBarVisible || splitScreenController.isDividerMoving)
-        val inSplitPortrait =
-            shouldHideAppHandleInSplitPortrait(
-                splitScreenController,
-                taskInfo.taskId,
-                displayController.getDisplayContext(taskInfo.displayId)?.resources?.configuration,
-                context?.resources,
-            )
-        return inImmersiveSplit || inSplitPortrait
-    }
-
     private fun shouldShowCaption(captionType: CaptionController.CaptionType) =
         when {
-            // If caption is not created for this task, return false
-            captionType == CaptionController.CaptionType.NO_CAPTION -> false
+            captionType == CaptionController.CaptionType.NO_CAPTION -> {
+                // If caption is not created for this task, return false
+                false
+            }
             captionType == CaptionController.CaptionType.APP_HANDLE &&
-                shouldHideAppHandleCaption() -> false
-            // If task is being dragged by caption, force caption to show to prevent loss of
-            // drag input
-            isDragging -> true
+                shouldHideAppHandleInSplitPortrait(
+                    splitScreenController,
+                    taskInfo.taskId,
+                    displayController
+                        .getDisplayContext(taskInfo.displayId)
+                        ?.resources
+                        ?.configuration,
+                    context?.resources,
+                ) -> {
+                false
+            }
+            isDragging -> {
+                // If task is being dragged by caption, force caption to show to prevent loss of
+                // drag
+                // input
+                true
+            }
+            captionType == CaptionController.CaptionType.FULLSCREEN_HEADER &&
+                taskInfo.requestingImmersive -> {
+                isStatusBarVisible
+            }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
                     ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
             }
-            // Always show the caption when status bar is visible, regardless of the mode
-            isStatusBarVisible -> true
-            // The status bar is not visible, so fullscreen windows, whether due to a task being
-            // in
-            // WINDOWING_MODE_FULLSCREEN or full-immersive, should follow the status bar
-            inFullImmersive || taskInfo.isFullscreen -> false
-            // Caption should always be visible in freeform mode.
-            //  TODO: b/447166117 - Investigate how it's possible for the status bar visibility
-            // to be false while a freeform window is open if the status bar is always
-            // forcibly-shown. It may be that the InsetsState (from which
-            // |mIsStatusBarVisible|
-            //   is set) still contains an invisible insets source in immersive cases even if
-            // the
-            //   status bar is shown?
-            taskInfo.isFreeform -> true
-            // Return true by default
-            else -> true
+            isStatusBarVisible -> {
+                // Always show the caption when status bar is visible, regardless of the mode
+                true
+            }
+            inFullImmersive || taskInfo.isFullscreen -> {
+                // The status bar is not visible, so fullscreen windows, whether due to a task being
+                // in
+                // WINDOWING_MODE_FULLSCREEN or full-immersive, should follow the status bar
+                false
+            }
+            taskInfo.isFreeform -> {
+                // Caption should always be visible in freeform mode.
+                //  TODO: b/447166117 - Investigate how it's possible for the status bar visibility
+                // to
+                //   be false while a freeform window is open if the status bar is always
+                //   forcibly-shown. It may be that the InsetsState (from which
+                // |mIsStatusBarVisible|
+                //   is set) still contains an invisible insets source in immersive cases even if
+                // the
+                //   status bar is shown?
+                true
+            }
+            else -> {
+                // Return true by default
+                true
+            }
         }
 
     @Deprecated("Use shouldShowCaption(captionType)")
@@ -897,13 +907,26 @@ constructor(
             // receiving input
             showCaption = true
         } else if (
-            captionType == CaptionController.CaptionType.APP_HANDLE && shouldHideAppHandleCaption()
+            captionType == CaptionController.CaptionType.APP_HANDLE &&
+                shouldHideAppHandleInSplitPortrait(
+                    splitScreenController,
+                    taskInfo.taskId,
+                    displayController
+                        .getDisplayContext(taskInfo.displayId)
+                        ?.resources
+                        ?.configuration,
+                    context?.resources,
+                )
         ) {
             showCaption = false
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
-                (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
+                if (taskInfo.requestingImmersive) {
+                    isStatusBarVisible
+                } else {
+                    (captionController as? FullscreenHeaderController)?.shouldShowCaption()
+                        ?: calculateDefaultFullscreenHeaderVisibility(taskInfo)
+                }
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
@@ -1370,6 +1393,7 @@ constructor(
                     appToWebRepository = appToWebRepository,
                     focusTransitionObserver = focusTransitionObserver,
                     statusBarHoverPositionProvider = statusBarHoverPositionProvider,
+                    isStatusBarVisible = { isStatusBarVisible },
                     onCaptionVisibilityChangedListener = {
                         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
                     },

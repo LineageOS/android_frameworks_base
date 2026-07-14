@@ -30,7 +30,7 @@ sealed interface ScreenRecording {
     /** Screen recording is being saved and will be available with the [uri]. */
     data class Saving(override val uri: Uri, override val notificationId: Int) : ScreenRecording {
 
-        override val apiStatus: Status = Status.Stopped
+        override val apiStatus: Status = Status.stopped()
     }
 
     /**
@@ -43,13 +43,13 @@ sealed interface ScreenRecording {
         override val notificationId: Int,
     ) : ScreenRecording {
 
-        override val apiStatus: Status = Status.Saved(uri)
+        override val apiStatus: Status = Status.saved(uri)
     }
 
     /** Couldn't save the screen recording with the [uri]. */
     data class NotSaved(override val uri: Uri?, override val notificationId: Int) :
         ScreenRecording {
 
-        override val apiStatus: Status = Status.NotSaved
+        override val apiStatus: Status = Status.notSaved()
     }
 }

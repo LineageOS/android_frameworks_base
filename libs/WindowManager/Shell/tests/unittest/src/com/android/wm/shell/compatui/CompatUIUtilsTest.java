@@ -19,17 +19,13 @@ package com.android.wm.shell.compatui;
 import static android.view.WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP;
 
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 import android.app.ActivityManager;
 import android.app.TaskInfo;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.testing.AndroidTestingRunner;
 
 import androidx.test.filters.SmallTest;
 
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTestCase;
 
 import org.junit.Test;
@@ -46,43 +42,10 @@ import org.junit.runner.RunWith;
 public class CompatUIUtilsTest extends ShellTestCase {
 
     private static final int SMALL_SCREEN_WIDTH_DP = LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP - 1;
-    private static final int LARGE_SCREEN_WIDTH_DP = LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP + 1;
-    private static final int THRESHOLD_SCREEN_WIDTH_DP = LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP;
 
     private static final int TASK_ID = 1;
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    public void shouldShowSizeCompatForPhoneSizedDisplay_NonBubbleSmallScreenWidth() {
-        TaskInfo taskInfo =
-                createTaskInfo(
-                        /* isAppBubble= */ false,
-                        /* smallestScreenWidthDp= */ SMALL_SCREEN_WIDTH_DP);
-        assertTrue(CompatUIUtils.shouldShowSizeCompatRestartForPhoneScreen(taskInfo));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    public void shouldShowSizeCompatForPhoneSizedDisplay_NonBubbleLargeScreenWidth() {
-        TaskInfo taskInfo =
-                createTaskInfo(
-                        /* isAppBubble= */ false,
-                        /* smallestScreenWidthDp= */ LARGE_SCREEN_WIDTH_DP);
-        assertFalse(CompatUIUtils.shouldShowSizeCompatRestartForPhoneScreen(taskInfo));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
-    public void shouldShowSizeCompatForPhoneSizedDisplay_NonBubbleThresholdScreenWidth() {
-        TaskInfo taskInfo =
-                createTaskInfo(
-                        /* isAppBubble= */ false,
-                        /* smallestScreenWidthDp= */ THRESHOLD_SCREEN_WIDTH_DP);
-        assertFalse(CompatUIUtils.shouldShowSizeCompatRestartForPhoneScreen(taskInfo));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
     public void shouldShowSizeCompatForPhoneSizedDisplay_BubbleSmallScreenWidth() {
         TaskInfo taskInfo =
                 createTaskInfo(

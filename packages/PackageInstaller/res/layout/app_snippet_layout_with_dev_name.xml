@@ -36,7 +36,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:layout_marginTop="@dimen/app_snippet_layout_vertical_margin"
         android:orientation="vertical"
         >
         <TextView
@@ -49,6 +48,7 @@
             android:id="@+id/dev_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:textAlignment="viewStart"
             style="?attr/textAppearanceInstallerAppDevName"/>
     </LinearLayout>

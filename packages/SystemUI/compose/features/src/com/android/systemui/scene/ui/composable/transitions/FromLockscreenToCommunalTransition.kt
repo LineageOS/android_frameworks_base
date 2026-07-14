@@ -27,7 +27,6 @@ import com.android.systemui.communal.ui.compose.Communal
 import com.android.systemui.communal.ui.compose.TransitionDuration
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
-import com.android.systemui.scene.shared.model.Scenes
 
 /** Scene transition from lockscreen to communal when triggered by a user interaction. */
 fun TransitionBuilder.lockscreenToCommunalUserTransition() {
@@ -53,8 +52,7 @@ fun TransitionBuilder.lockscreenToCommunalSystemTransition() {
 private fun TransitionBuilder.lockscreenToCommunalTransition() {
     spec = tween(durationMillis = TransitionDuration.TO_GLANCEABLE_HUB_DURATION_MS)
 
-    // Elevate the status bar so that it doesn't scale down during the transition.
-    sharedElement(LockscreenElementKeys.StatusBar, elevateInContent = Scenes.Lockscreen)
+    sharedElement(LockscreenElementKeys.StatusBar)
 
     timestampRange(
         endMillis = (TransitionDuration.TO_GLANCEABLE_HUB_DURATION_MS * 0.8f).toInt(),

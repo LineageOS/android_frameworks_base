@@ -27,9 +27,11 @@ import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN;
 import static android.media.AudioManager.AUDIO_DEVICE_CATEGORY_WATCH;
 import static android.media.audio.Flags.bleHearingAidDevice;
 import static android.media.audio.Flags.blePeripheralDevices;
+import static android.media.audio.Flags.leaudioMemberSpatialEnable;
 
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -40,6 +42,7 @@ import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothCodecConfig;
 import android.bluetooth.BluetoothCodecStatus;
 import android.bluetooth.BluetoothCodecType;
+import android.bluetooth.BluetoothCsipSetCoordinator;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothHapClient;
 import android.bluetooth.BluetoothHeadset;
@@ -50,7 +53,10 @@ import android.bluetooth.BluetoothLeAudioCodecStatus;
 import android.bluetooth.BluetoothLeAudioPeripheral;
 import android.bluetooth.BluetoothProfile;
 import android.content.AttributionSource;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioManager;
 import android.media.AudioManager.AudioDeviceCategory;
@@ -58,16 +64,16 @@ import android.media.AudioSystem;
 import android.media.BluetoothProfileConnectionInfo;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.ParcelUuid;
 import android.os.Process;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.IntArray;
-import android.util.Slog;
 import android.util.Pair;
+import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.utils.EventLogger;
-import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -110,6 +116,12 @@ public class BtHelper {
     private @Nullable BluetoothLeAudio mLeAudio = null;
 
     @GuardedBy("BtHelper.this")
+    private final Map<BluetoothDevice, Integer> mLeAudioDeviceToGroupId = new HashMap<>();
+
+    @GuardedBy("BtHelper.this")
+    private @Nullable BluetoothCsipSetCoordinator mCsip = null;
+
+    @GuardedBy("BtHelper.this")
     private @Nullable BluetoothLeAudioCodecConfig mLeAudioCodecConfig;
 
     // Reference to BluetoothA2dp to query for AbsoluteVolume.
@@ -125,6 +137,9 @@ public class BtHelper {
     // bitmask of BLE peripheral profile stream types currently active as reported by the
     // BLE peripheral profile proxy
     private int mLeAudioPeripheralStreamTypes = 0;
+
+    @GuardedBy("BtHelper.this")
+    private @Nullable BroadcastReceiver mCsisReceiver = null;
 
     static final int LE_PERIPHERAL_INPUT_STREAM_TYPES =
             BluetoothLeAudioPeripheral.STREAM_TYPE_CALL
@@ -733,6 +748,48 @@ public class BtHelper {
                 adapter.getProfileProxy(mDeviceBroker.getContext(),
                         mBluetoothProfileServiceListener, BluetoothProfile.LE_AUDIO_PERIPHERAL);
             }
+            if (leaudioMemberSpatialEnable()) {
+                adapter.getProfileProxy(mDeviceBroker.getContext(),
+                        mBluetoothProfileServiceListener, BluetoothProfile.CSIP_SET_COORDINATOR);
+            }
+        }
+
+        if (leaudioMemberSpatialEnable()) {
+            if (mCsisReceiver == null) {
+                mCsisReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        final String action = intent.getAction();
+                        BluetoothDevice device = intent.getParcelableExtra(
+                                BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
+                        if (device == null) {
+                            return;
+                        }
+                        Slog.i(TAG, action + " intent received for " + device);
+
+                        if (BluetoothCsipSetCoordinator.ACTION_CSIS_CONNECTION_STATE_CHANGED.equals(
+                                action)) {
+                            int state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE,
+                                    BluetoothProfile.STATE_DISCONNECTED);
+                            int groupId = getCsipGroupId(device);
+                            boolean connected = state == BluetoothProfile.STATE_CONNECTED;
+                            if (connected
+                                    && groupId != BluetoothCsipSetCoordinator.GROUP_ID_INVALID) {
+                                if (getLeAudioBondedDevicesCount(groupId) >= 2) {
+                                    mDeviceBroker.setGroupMultipleMembers(groupId);
+                                }
+                            }
+                            mDeviceBroker.postCsisConnectionState(
+                                    new AudioDeviceBroker.CsisConnectionState(
+                                            device.getAddress(), groupId, connected));
+                        }
+                    }
+                };
+                IntentFilter filter = new IntentFilter(
+                        BluetoothCsipSetCoordinator.ACTION_CSIS_CONNECTION_STATE_CHANGED);
+                mDeviceBroker.getContext().registerReceiver(mCsisReceiver, filter,
+                        Context.RECEIVER_EXPORTED);
+            }
         }
     }
 
@@ -1041,6 +1098,7 @@ public class BtHelper {
                 mLeAudio = null;
                 mLeAudioCallback = null;
                 mLeAudioCodecConfig = null;
+                mLeAudioDeviceToGroupId.clear();
                 break;
             case BluetoothProfile.LE_AUDIO_BROADCAST:
             case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
@@ -1055,6 +1113,9 @@ public class BtHelper {
                 if (mSupportsBleHearingAids) {
                     mHapClient = null;
                 }
+                break;
+            case BluetoothProfile.CSIP_SET_COORDINATOR:
+                mCsip = null;
                 break;
             default:
                 if (blePeripheralDevices() && profile == BluetoothProfile.LE_AUDIO_PERIPHERAL) {
@@ -1178,6 +1239,9 @@ public class BtHelper {
                     }
                     mHapClient = (BluetoothHapClient) proxy;
                 }
+                return;
+            case BluetoothProfile.CSIP_SET_COORDINATOR:
+                mCsip = (BluetoothCsipSetCoordinator) proxy;
                 return;
             default:
                 if (blePeripheralDevices() && profile == BluetoothProfile.LE_AUDIO_PERIPHERAL) {
@@ -1570,12 +1634,34 @@ public class BtHelper {
             Binder.restoreCallingIdentity(ident);
         }
     }
+    private synchronized int getCsipGroupId(BluetoothDevice device) {
+        if (mCsip != null) {
+            Map<Integer, ParcelUuid> groups = mCsip.getGroupUuidMapByDevice(device);
+            if (groups != null && !groups.isEmpty()) {
+                int groupId = groups.keySet().iterator().next();
+                if (groupId != BluetoothCsipSetCoordinator.GROUP_ID_INVALID) {
+                    mLeAudioDeviceToGroupId.put(device, groupId);
+                }
+                return groupId;
+            }
+        }
+        return getLeAudioDeviceGroupId(device, BluetoothProfile.LE_AUDIO);
+    }
+
     /*package*/ synchronized int getLeAudioDeviceGroupId(BluetoothDevice device, int profile) {
         if (mLeAudio == null || device == null) {
             return BluetoothLeAudio.GROUP_ID_INVALID;
         }
         if (profile == BluetoothProfile.LE_AUDIO) {
-            return mLeAudio.getGroupId(device);
+            Integer cachedGroupId = mLeAudioDeviceToGroupId.get(device);
+            if (cachedGroupId != null) {
+                return cachedGroupId;
+            }
+            int groupId = mLeAudio.getGroupId(device);
+            if (groupId != BluetoothLeAudio.GROUP_ID_INVALID) {
+                mLeAudioDeviceToGroupId.put(device, groupId);
+            }
+            return groupId;
         } else {
             return mLeAudio.getBroadcastToUnicastFallbackGroup();
         }
@@ -1609,6 +1695,36 @@ public class BtHelper {
             }
         }
         return addresses;
+    }
+
+    /*package*/ synchronized int getLeAudioConnectedDevicesCount(int groupId) {
+        if (mLeAudio == null) {
+            return 0;
+        }
+        int count = 0;
+        for (BluetoothDevice device : mLeAudio.getConnectedDevices()) {
+            if (device != null && mLeAudio.getGroupId(device) == groupId) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /*package*/ synchronized int getLeAudioBondedDevicesCount(int groupId) {
+        if (mLeAudio == null) {
+            return 0;
+        }
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        if (adapter == null) {
+            return 0;
+        }
+        int count = 0;
+        for (BluetoothDevice device : adapter.getBondedDevices()) {
+            if (device != null && mLeAudio.getGroupId(device) == groupId) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /**

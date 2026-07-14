@@ -26,35 +26,17 @@ public class BubbleFlagHelper {
     private BubbleFlagHelper() {}
 
     /**
-     * Whether creating any bubble or the overall bubble anything feature is enabled.
-     * <br>
-     * If evaluating an entry point to Bubble Anything, use
-     * {@link BubbleFeatureConfig#areAppBubblesSupported()} instead.
-     */
-    public static boolean enableCreateAnyBubble() {
-        return enableBubbleAnything() || Flags.enableCreateAnyBubble();
-    }
-
-    /**
      * Whether creating any bubble and transforming to fullscreen, or the overall bubble anything
      * feature is enabled.
      */
     public static boolean enableBubbleToFullscreen() {
-        return enableBubbleAnything()
-                || (Flags.enableBubbleToFullscreen()
-                && Flags.enableCreateAnyBubble());
-    }
-
-    /** Whether creating a root task to manage the bubble tasks in the Core. */
-    public static boolean enableRootTaskForBubble() {
-        return Flags.enableCreateAnyBubble();
+        return enableBubbleAnything() || Flags.enableBubbleToFullscreen();
     }
 
     /** Whether bubble transitions planner feature is enabled. */
     public static boolean isBubbleTransitionPlannerEnabled() {
-        return BubbleFlagHelper.enableCreateAnyBubble() &&
-                Flags.enableBubbleTransitionPlanner() &&
-                com.android.window.flags.Flags.transitMixpatcherBase();
+        return Flags.enableBubbleTransitionPlanner()
+                && com.android.window.flags.Flags.transitMixpatcherBase();
     }
 
     /** Whether the overall bubble anything feature is enabled. */

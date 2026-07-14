@@ -19,6 +19,7 @@ package android.os.allowlist;
 import static android.Manifest.permission.QUERY_ALLOWLIST;
 import static android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED;
 
+import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -43,6 +44,7 @@ import com.android.internal.annotations.GuardedBy;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -89,6 +91,12 @@ public final class AllowlistManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
     public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7;
 
+    /**
+     * An allowlist ID representing companion cross device authentication allowlist
+     */
+    @FlaggedApi(android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public static final int ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION = 8;
+
     @Hide
     @IntDef(prefix = { "ALLOWLIST_ID" }, value = {
             ALLOWLIST_ID_TEST,
@@ -98,6 +106,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
+            ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AllowlistId {}
@@ -133,6 +142,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
+            ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION,
     };
 
     @Hide
@@ -150,6 +160,7 @@ public final class AllowlistManager {
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL, true);
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, true);
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS, true);
+        ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION, true);
     }
 
     @Hide
@@ -323,6 +334,15 @@ public final class AllowlistManager {
 
     /**
      * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * long} indicating the expiration time of an allowlist entry in milliseconds since epoch.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    @CurrentTimeMillisLong
+    public static final String METADATA_KEY_COMPUTER_CONTROL_EXPIRATION_TIME_MILLIS =
+            "android.allowlist.metadata.key.COMPUTER_CONTROL_EXPIRATION_TIME_MILLIS";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
      * String} indicating the developer name for the Registered Store allowlist.
      */
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
@@ -345,6 +365,17 @@ public final class AllowlistManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final String METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED =
             "android.allowlist.metadata.key.REGISTERED_STORE_IS_RESTRICTED";
+
+    /**
+     * A set of all allowlist response keys representing allowed packages or package mappings.
+     */
+    @Hide
+    public static final Set<String> ALLOWED_PACKAGES_RESPONSE_KEYS = Set.of(
+            RESPONSE_KEY_ALLOWED_PACKAGES,
+            RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+            RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+            RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP
+    );
 
     @Hide
     public static final String KEY_ALLOWLIST_RESPONSE = "allowlist_response";

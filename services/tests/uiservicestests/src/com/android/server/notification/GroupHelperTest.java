@@ -4977,4 +4977,102 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(numChildNotif)).removeAppProvidedSummaryOnClassification(
                 anyString(), eq(originalAppGroupKey));
     }
+
+    @Test
+    public void testNotificationRemoved_sectionChanged() {
+        final String pkg = "package";
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final NotificationChannel alertingChannel =
+                new NotificationChannel("alerting", "alerting", IMPORTANCE_DEFAULT);
+        // Post notifications that will be autogrouped in AlertingSection
+        for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
+            NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
+                    UserHandle.SYSTEM, null, false, alertingChannel);
+            notificationList.add(r);
+            mGroupHelper.onNotificationPosted(r, false);
+        }
+
+        // Verify they are autogrouped in AlertingSection
+        final String alertingGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "AlertingSection", UserHandle.SYSTEM.getIdentifier());
+        verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
+                eq(alertingGroupKey), anyInt(), any());
+        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                eq(alertingGroupKey), anyBoolean(), eq(true));
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(),
+                    eq(alertingGroupKey), anyBoolean(), eq(false));
+        }
+
+        // Now, update one notification's channel to change its section to Silent
+        Mockito.reset(mCallback);
+        NotificationRecord rToRemove = notificationList.get(0);
+        NotificationChannel silentChannel =
+                new NotificationChannel("silent", "silent", IMPORTANCE_LOW);
+        rToRemove.updateSystemNotificationChannel(silentChannel);
+
+        // Remove the notification.
+        // Since we didn't call onNotificationPosted or onChannelUpdated for the update,
+        // GroupHelper's internal state still has it in AlertingSection.
+        // But the record itself now reports it is in SilentSection (due to the channel change).
+        // The fix should ensure it is removed from AlertingSection.
+        mGroupHelper.onNotificationRemoved(rToRemove, notificationList, false);
+
+        // Verify that the summary of the OLD autogroup is updated (since there are still children)
+        verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), eq(pkg),
+                eq(alertingGroupKey), any());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
+        verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
+    }
+
+    @Test
+    public void testUngroupedNotificationRemoved_sectionChanged_notAutogrouped() {
+        final String pkg = "package";
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final NotificationChannel alertingChannel =
+                new NotificationChannel("alerting", "alerting", IMPORTANCE_DEFAULT);
+        // Post notifications that will be not be autogrouped in AlertingSection (+1 needed)
+        for (int i = 0; i < AUTOGROUP_AT_COUNT - 1; i++) {
+            NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
+                    UserHandle.SYSTEM, null, false, alertingChannel);
+            notificationList.add(r);
+            mGroupHelper.onNotificationPosted(r, false);
+        }
+
+        // Verify they are not autogrouped in AlertingSection
+        final String alertingGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "AlertingSection", UserHandle.SYSTEM.getIdentifier());
+        verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
+                anyString(), anyInt(), any());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(),
+                anyBoolean());
+
+        // Now, update one notification's channel to change its section to Silent
+        Mockito.reset(mCallback);
+        NotificationRecord rToRemove = notificationList.get(0);
+        NotificationChannel silentChannel =
+                new NotificationChannel("silent", "silent", IMPORTANCE_LOW);
+        rToRemove.updateSystemNotificationChannel(silentChannel);
+
+        // Remove the notification.
+        // Since we didn't call onNotificationPosted or onChannelUpdated for the update,
+        // GroupHelper's internal state still has it in AlertingSection.
+        // But the record itself now reports it is in SilentSection (due to the channel change).
+        // The fix should ensure it is removed from AlertingSection.
+        mGroupHelper.onNotificationRemoved(rToRemove, notificationList, false);
+
+        // Post notifications that will be added to the pending list:
+        //  mUngroupedAbuseNotifications in AlertingSection
+        final int notifId  = AUTOGROUP_AT_COUNT;
+        NotificationRecord r = getNotificationRecord(pkg, notifId, String.valueOf(notifId),
+                UserHandle.SYSTEM, null, false, alertingChannel);
+        notificationList.add(r);
+        mGroupHelper.onNotificationPosted(r, false);
+
+        // Verify they are not autogrouped in AlertingSection
+        verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
+                anyString(), anyInt(), any());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(),
+                anyBoolean());
+    }
 }

@@ -84,7 +84,7 @@ class OverviewToDesktopTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
-    fun moveToDesk_onTransitionEnd_aborted_invokesCallbackWithFailure() {
+    fun moveToDesk_onTransitionEnd_aborted_invokesCallbackWithSuccess() {
         val minimizedTaskIds = intArrayOf()
         transitionObserver.addPendingMoveToDeskTransition(
             token,
@@ -97,7 +97,7 @@ class OverviewToDesktopTransitionObserverTest : ShellTestCase() {
         val captor = argumentCaptor<MoveToDeskResult>()
         verify(moveToDeskCallback).onMoveToDeskResult(captor.capture())
         val result = captor.firstValue
-        assertEquals(MoveToDeskResultType.FAILURE, result.type)
+        assertEquals(MoveToDeskResultType.SUCCESS, result.type)
         assertArrayEquals(minimizedTaskIds, result.minimizedTaskIds)
     }
 

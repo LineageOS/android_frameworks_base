@@ -18,6 +18,8 @@ package android.graphics;
 
 import static android.graphics.BitmapFactory.Options.validate;
 
+import static java.lang.ref.Reference.reachabilityFence;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -789,6 +791,7 @@ public class BitmapFactory {
             setDensityFromOptions(bm, opts);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_GRAPHICS);
+            reachabilityFence(is);
         }
 
         return bm;

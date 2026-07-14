@@ -23,10 +23,10 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.util.IntArray;
+import android.util.LongArray;
 
 import java.io.PrintWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Persistent storage for KeyChainSystemService using SQLite.
@@ -151,6 +151,35 @@ public class KeyChainStorage {
     }
 
     /**
+     * Retrieves all UIDs that have been granted access to the specified key pair.
+     *
+     * @param keyPairAlias The key pair alias.
+     * @return An array of grantee UIDs.
+     */
+    public int[] getGranteeUids(@NonNull KeyPairAlias keyPairAlias) {
+        SQLiteDatabase db = mDbHelper.getReadableDatabase();
+        IntArray uids = new IntArray();
+        try (Cursor cursor =
+                db.query(
+                        TABLE_GRANTS,
+                        new String[] {COL_GRANTEE_UID},
+                        COL_ALIAS + "=? AND " + COL_ALIAS_SCOPE + "=? AND " + COL_USER_ID + "=?",
+                        new String[] {
+                            keyPairAlias.alias,
+                            String.valueOf(keyPairAlias.scope),
+                            String.valueOf(keyPairAlias.userId)
+                        },
+                        null,
+                        null,
+                        null)) {
+            while (cursor.moveToNext()) {
+                uids.add(cursor.getInt(0));
+            }
+        }
+        return uids.toArray();
+    }
+
+    /**
      * Retrieves the key ID of the granted key.
      *
      * @param keyPairAlias The key pair alias.
@@ -208,9 +237,9 @@ public class KeyChainStorage {
      * @param keyPairAlias The key pair alias.
      * @return A list of key IDs whose grants were removed.
      */
-    public List<Long> removeGrantsForKey(@NonNull KeyPairAlias keyPairAlias) {
+    public LongArray removeGrantsForKey(@NonNull KeyPairAlias keyPairAlias) {
         SQLiteDatabase db = mDbHelper.getWritableDatabase();
-        List<Long> removedIds = new ArrayList<>();
+        LongArray removedIds = new LongArray();
         String selection = COL_ALIAS + "=? AND " + COL_ALIAS_SCOPE + "=? AND " + COL_USER_ID + "=?";
         String[] selectionArgs = new String[]{keyPairAlias.alias, String.valueOf(keyPairAlias.scope),
                 String.valueOf(keyPairAlias.userId)};
@@ -230,9 +259,9 @@ public class KeyChainStorage {
      * @param userId The ID of the user to clean up.
      * @return A list of key IDs whose grants were removed.
      */
-    public List<Long> cleanGrantsForUser(int userId) {
+    public LongArray cleanGrantsForUser(int userId) {
         SQLiteDatabase db = mDbHelper.getWritableDatabase();
-        List<Long> removedIds = new ArrayList<>();
+        LongArray removedIds = new LongArray();
         String selection = COL_USER_ID + "=?";
         String[] selectionArgs = new String[]{String.valueOf(userId)};
         try (Cursor cursor = db.query(TABLE_GRANTS, new String[]{COL_KEY_ID},

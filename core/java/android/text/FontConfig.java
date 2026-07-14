@@ -26,7 +26,6 @@ import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.fonts.FontStyle;
 import android.graphics.fonts.FontVariationAxis;
@@ -582,6 +581,54 @@ public final class FontConfig implements Parcelable {
         private final @Variant int mVariant;
         private final int mPriority;
         private final boolean mIsSupplemental;
+        private final @PreloadStrategy int mPreloadStrategy;
+
+        @Hide
+        @Retention(SOURCE)
+        @IntDef(prefix = { "PRELOAD_STRATEGY_" }, value = {
+                PRELOAD_STRATEGY_LOCALE,
+                PRELOAD_STRATEGY_ALWAYS,
+                PRELOAD_STRATEGY_NONE
+        })
+        public @interface PreloadStrategy {}
+
+        /**
+         * Preload strategy value.
+         *
+         * Indicates the font family is preloaded only when the locale matches.
+         */
+        @Hide
+        public static final int PRELOAD_STRATEGY_LOCALE = 0;
+
+        /**
+         * Preload strategy value.
+         *
+         * Indicates the font family is always preloaded.
+         */
+        @Hide
+        public static final int PRELOAD_STRATEGY_ALWAYS = 1;
+
+        /**
+         * Preload strategy value.
+         *
+         * Indicates the font family is never preloaded.
+         */
+        @Hide
+        public static final int PRELOAD_STRATEGY_NONE = 2;
+
+        /**
+         * Returns a string representation of the preload strategy.
+         * @hide
+         */
+        @Hide
+        public static String preloadStrategyToString(@PreloadStrategy int preloadStrategy) {
+            return switch (preloadStrategy) {
+                case PRELOAD_STRATEGY_NONE -> "none";
+                case PRELOAD_STRATEGY_ALWAYS -> "always";
+                case PRELOAD_STRATEGY_LOCALE -> "locale";
+                default -> "unknown";
+            };
+        }
 
         @Hide
         @Retention(SOURCE)
@@ -615,17 +662,10 @@ public final class FontConfig implements Parcelable {
          */
         public static final int VARIANT_ELEGANT = 2;
 
-        /**
-         * Construct a family instance.
-         */
         @Hide
         public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
                 @Variant int variant) {
-            mFonts = fonts;
-            mLocaleList = localeList;
-            mVariant = variant;
-            mPriority = -1;
-            mIsSupplemental = false;
+            this(fonts, localeList, variant, -1, false, PRELOAD_STRATEGY_LOCALE);
         }
 
         /**
@@ -634,11 +674,7 @@ public final class FontConfig implements Parcelable {
         @Hide
         public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
                 @Variant int variant, int priority) {
-            mFonts = fonts;
-            mLocaleList = localeList;
-            mVariant = variant;
-            mPriority = priority;
-            mIsSupplemental = false;
+            this(fonts, localeList, variant, priority, false, PRELOAD_STRATEGY_LOCALE);
         }
 
         /**
@@ -647,11 +683,22 @@ public final class FontConfig implements Parcelable {
         @Hide
         public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
                 @Variant int variant, boolean isSupplemental) {
+            this(fonts, localeList, variant, -1, isSupplemental, PRELOAD_STRATEGY_LOCALE);
+        }
+
+        /**
+         * Construct a family instance.
+         */
+        @Hide
+        public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
+                @Variant int variant, int priority, boolean isSupplemental,
+                @PreloadStrategy int preloadStrategy) {
             mFonts = fonts;
             mLocaleList = localeList;
             mVariant = variant;
-            mPriority = -1;
+            mPriority = priority;
             mIsSupplemental = isSupplemental;
+            mPreloadStrategy = preloadStrategy;
         }
 
         /**
@@ -718,6 +765,14 @@ public final class FontConfig implements Parcelable {
             return mIsSupplemental;
         }
 
+        /**
+         * Returns the preload strategy.
+         */
+        @Hide
+        public @PreloadStrategy int getPreloadStrategy() {
+            return mPreloadStrategy;
+        }
+
         @Override
         public int describeContents() {
             return 0;
@@ -730,6 +785,7 @@ public final class FontConfig implements Parcelable {
             dest.writeInt(mVariant);
             dest.writeInt(mPriority);
             dest.writeBoolean(mIsSupplemental);
+            dest.writeInt(mPreloadStrategy);
         }
 
         public static final @NonNull Creator<FontFamily> CREATOR = new Creator<FontFamily>() {
@@ -742,12 +798,9 @@ public final class FontConfig implements Parcelable {
                 int variant = source.readInt();
                 int priority = source.readInt();
                 boolean isSupplemental = source.readBoolean();
-                if (isSupplemental) {
-                    return new FontFamily(fonts, LocaleList.forLanguageTags(langTags),
-                            variant, isSupplemental);
-                }
+                int preloadStrategy = source.readInt();
                 return new FontFamily(fonts, LocaleList.forLanguageTags(langTags),
-                        variant, priority);
+                        variant, priority, isSupplemental, preloadStrategy);
             }
 
             @Override
@@ -787,20 +840,23 @@ public final class FontConfig implements Parcelable {
                         && mPriority == that.mPriority
                         && Objects.equals(mFonts, that.mFonts)
                         && Objects.equals(mLocaleList, that.mLocaleList)
-                        && mIsSupplemental == that.mIsSupplemental;
+                        && mIsSupplemental == that.mIsSupplemental
+                        && mPreloadStrategy == that.mPreloadStrategy;
             }
             return mVariant == that.mVariant
                     && Objects.equals(mFonts, that.mFonts)
                     && Objects.equals(mLocaleList, that.mLocaleList)
-                    && mIsSupplemental == that.mIsSupplemental;
+                    && mIsSupplemental == that.mIsSupplemental
+                    && mPreloadStrategy == that.mPreloadStrategy;
         }
 
         @Override
         public int hashCode() {
             if (com.android.text.flags.Flags.insertFontFamily()) {
-                return Objects.hash(mFonts, mLocaleList, mVariant, mPriority, mIsSupplemental);
+                return Objects.hash(mFonts, mLocaleList, mVariant, mPriority, mIsSupplemental,
+                        mPreloadStrategy);
             }
-            return Objects.hash(mFonts, mLocaleList, mVariant, mIsSupplemental);
+            return Objects.hash(mFonts, mLocaleList, mVariant, mIsSupplemental, mPreloadStrategy);
         }
 
         @Override
@@ -812,6 +868,7 @@ public final class FontConfig implements Parcelable {
                         + ", mVariant=" + mVariant
                         + ", mPriority=" + mPriority
                         + ", mIsSupplemental=" + mIsSupplemental
+                        + ", mPreloadStrategy=" + mPreloadStrategy
                         + '}';
             }
             return "FontFamily{"
@@ -819,6 +876,7 @@ public final class FontConfig implements Parcelable {
                     + ", mLocaleList=" + mLocaleList
                     + ", mVariant=" + mVariant
                     + ", mIsSupplemental=" + mIsSupplemental
+                    + ", mPreloadStrategy=" + mPreloadStrategy
                     + '}';
         }
     }

@@ -29,6 +29,8 @@ class WhisperSceneRepository @Inject constructor() {
     // TODO(b/514310130): Should this be a single object instead?
     var text by mutableStateOf<String?>(null)
     var background by mutableStateOf<UntrustedIconModel?>(null)
-    var startIcon by mutableStateOf<UntrustedIconModel?>(null)
+    var leadingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
+    var trailingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
     var clickIntent by mutableStateOf<PendingIntent?>(null)
+    var contentDescription by mutableStateOf<CharSequence?>(null)
 }

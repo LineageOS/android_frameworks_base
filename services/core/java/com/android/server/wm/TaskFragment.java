@@ -2490,13 +2490,11 @@ class TaskFragment extends WindowContainer<WindowContainer> {
                 // For floating tasks and app bubbles, calculate the smallest width from the bounds
                 // of the task, because they should not be affected by insets.
                 boolean shouldUseTaskBounds = WindowConfiguration.isFloating(windowingMode);
-                if (com.android.wm.shell.Flags.enableCreateAnyBubble()) {
-                    final Task task = getTask();
-                    if (task != null) {
-                        final Task rootTask = task.getRootTask();
-                        if (rootTask != null) {
-                            shouldUseTaskBounds |= rootTask.shouldIgnoreInsets();
-                        }
+                final Task task = getTask();
+                if (task != null) {
+                    final Task rootTask = task.getRootTask();
+                    if (rootTask != null) {
+                        shouldUseTaskBounds |= rootTask.shouldIgnoreInsets();
                     }
                 }
                 if (shouldUseTaskBounds && !inPipTransition) {

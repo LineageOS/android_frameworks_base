@@ -121,8 +121,8 @@ public final class VisualQueryAttentionResult implements Parcelable {
 
     @Hide
     @IntDef(prefix = "INTERACTION_INTENTION_", value = {
-            INTERACTION_INTENTION_AUDIO_VISUAL,
-            INTERACTION_INTENTION_VISUAL_ACCESSIBILITY
+        INTERACTION_INTENTION_AUDIO_VISUAL,
+        INTERACTION_INTENTION_VISUAL_ACCESSIBILITY
     })
     @Retention(RetentionPolicy.SOURCE)
     @DataClass.Generated.Member
@@ -130,18 +130,18 @@ public final class VisualQueryAttentionResult implements Parcelable {
 
     @Hide
     @DataClass.Generated.Member
-    public static String interactionIntentionToString(@InteractionIntention int value) {
+    public static @NonNull String interactionIntentionToString(@InteractionIntention int value) {
         switch (value) {
             case INTERACTION_INTENTION_AUDIO_VISUAL:
-                return "INTERACTION_INTENTION_AUDIO_VISUAL";
+                    return "INTERACTION_INTENTION_AUDIO_VISUAL";
             case INTERACTION_INTENTION_VISUAL_ACCESSIBILITY:
-                return "INTERACTION_INTENTION_VISUAL_ACCESSIBILITY";
+                    return "INTERACTION_INTENTION_VISUAL_ACCESSIBILITY";
             default: return Integer.toHexString(value);
         }
     }
 
     @DataClass.Generated.Member
-        /* package-private */ VisualQueryAttentionResult(
+    /* package-private */ VisualQueryAttentionResult(
             @InteractionIntention int interactionIntention,
             @IntRange(from = 1, to = 100) int engagementLevel) {
         this.mInteractionIntention = interactionIntention;
@@ -168,7 +168,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
      * to after the attention signal is gained.
      */
     @DataClass.Generated.Member
-    @SuppressLint("UnflaggedApi")
     public @InteractionIntention int getInteractionIntention() {
         return mInteractionIntention;
     }
@@ -186,7 +185,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
      * presentation of the device attention UI.
      */
     @DataClass.Generated.Member
-    @SuppressLint("UnflaggedApi")
     public @IntRange(from = 1, to = 100) int getEngagementLevel() {
         return mEngagementLevel;
     }
@@ -198,7 +196,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
         // String fieldNameToString() { ... }
 
         return "VisualQueryAttentionResult { " +
-                "interactionIntention = " + mInteractionIntention + ", " +
+                "interactionIntention = " + interactionIntentionToString(mInteractionIntention) + ", " +
                 "engagementLevel = " + mEngagementLevel +
         " }";
     }
@@ -211,7 +209,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof VisualQueryAttentionResult)) return false;
         @SuppressWarnings("unchecked")
         VisualQueryAttentionResult that = (VisualQueryAttentionResult) o;
         //noinspection PointlessBooleanExpression
@@ -234,7 +232,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
 
     @Override
     @DataClass.Generated.Member
-    @SuppressLint("UnflaggedApi")
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         // You can override field parcelling by defining methods like:
         // void parcelFieldName(Parcel dest, int flags) { ... }
@@ -245,7 +242,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
 
     @Override
     @DataClass.Generated.Member
-    @SuppressLint("UnflaggedApi")
     public int describeContents() { return 0; }
 
     @Hide
@@ -259,6 +255,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
         int engagementLevel = in.readInt();
 
         this.mInteractionIntention = interactionIntention;
+
         if (!(mInteractionIntention == INTERACTION_INTENTION_AUDIO_VISUAL)
                 && !(mInteractionIntention == INTERACTION_INTENTION_VISUAL_ACCESSIBILITY)) {
             throw new java.lang.IllegalArgumentException(
@@ -266,6 +263,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
                             + "INTERACTION_INTENTION_AUDIO_VISUAL(" + INTERACTION_INTENTION_AUDIO_VISUAL + "), "
                             + "INTERACTION_INTENTION_VISUAL_ACCESSIBILITY(" + INTERACTION_INTENTION_VISUAL_ACCESSIBILITY + ")");
         }
+
         this.mEngagementLevel = engagementLevel;
         com.android.internal.util.AnnotationValidations.validate(
                 IntRange.class, null, mEngagementLevel,
@@ -276,7 +274,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
     }
 
     @DataClass.Generated.Member
-    @SuppressLint("UnflaggedApi")
     public static final @NonNull Parcelable.Creator<VisualQueryAttentionResult> CREATOR
             = new Parcelable.Creator<VisualQueryAttentionResult>() {
         @Override
@@ -295,7 +292,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
      */
     @SuppressWarnings("WeakerAccess")
     @DataClass.Generated.Member
-    @SuppressLint("UnflaggedApi")
     public static final class Builder {
 
         private @InteractionIntention int mInteractionIntention;
@@ -303,7 +299,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
 
         private long mBuilderFieldsSet = 0L;
 
-        @SuppressLint("UnflaggedApi")
         public Builder() {
         }
 
@@ -312,7 +307,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
          * to after the attention signal is gained.
          */
         @DataClass.Generated.Member
-        @SuppressLint("UnflaggedApi")
         public @NonNull Builder setInteractionIntention(@InteractionIntention int value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x1;
@@ -333,7 +327,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
          * presentation of the device attention UI.
          */
         @DataClass.Generated.Member
-        @SuppressLint("UnflaggedApi")
         public @NonNull Builder setEngagementLevel(@IntRange(from = 1, to = 100) int value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x2;
@@ -342,7 +335,6 @@ public final class VisualQueryAttentionResult implements Parcelable {
         }
 
         /** Builds the instance. This builder should not be touched after calling this! */
-        @SuppressLint("UnflaggedApi")
         public @NonNull VisualQueryAttentionResult build() {
             checkNotUsed();
             mBuilderFieldsSet |= 0x4; // Mark builder used
@@ -368,7 +360,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1710979945907L,
+            time = 1783571618858L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/service/voice/VisualQueryAttentionResult.java",
             inputSignatures = "public static final @android.annotation.SuppressLint int INTERACTION_INTENTION_AUDIO_VISUAL\npublic static final @android.annotation.SuppressLint int INTERACTION_INTENTION_VISUAL_ACCESSIBILITY\nprivate final @android.service.voice.VisualQueryAttentionResult.InteractionIntention int mInteractionIntention\nprivate final @android.annotation.IntRange int mEngagementLevel\nprivate static @android.service.voice.VisualQueryAttentionResult.InteractionIntention int defaultInteractionIntention()\nprivate static  int defaultEngagementLevel()\npublic  android.service.voice.VisualQueryAttentionResult.Builder buildUpon()\nclass VisualQueryAttentionResult extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genBuilder=true, genEqualsHashCode=true, genHiddenConstDefs=true, genParcelable=true, genToString=true)")

@@ -34,7 +34,6 @@ import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER;
 
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
-import static com.android.wm.shell.Flags.enableAppHandleOnFoldable;
 import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_ALIGN_CENTER;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_FLEX_HYBRID;
@@ -76,7 +75,9 @@ import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_RETURN_HOME;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_ROOT_TASK_VANISHED;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_SCREEN_LOCKED_SHOW_ON_TOP;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_TRANSITION_CANCELLED;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_UNKNOWN;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM;
 import static com.android.wm.shell.splitscreen.SplitScreenController.exitReasonToString;
 import static com.android.wm.shell.transition.MixedTransitionHelper.getPipReplacingChange;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_SCREEN_OPEN_TO_SIDE;
@@ -207,10 +208,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     // The duration in ms to prevent launch-adjacent from working after split screen is first
     // entered
     private static final int DISABLE_LAUNCH_ADJACENT_AFTER_ENTER_TIMEOUT_MS = 1000;
-
-    public static final boolean isAppHandleOnFoldableEnabled =
-            com.android.window.flags.Flags.showAppHandleLargeScreens()
-                    || enableAppHandleOnFoldable();
 
     private StageTaskListener mMainStage;
     private StageTaskListener mSideStage;
@@ -362,11 +359,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         return mSplitLayout.isCurrentlyDividerFlinging();
     }
 
-    /** Returns true if the split screen divider is currently moving or flinging. */
-    public boolean isDividerMoving() {
-        return mSplitLayout != null && mSplitLayout.isDividerMoving();
-    }
-
     class SplitRequest {
         @SplitPosition
         int mActivatePosition;
@@ -515,7 +507,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mFoldLockSettingsObserver = new FoldLockSettingsObserver(mainHandler, context);
         mFoldLockSettingsObserver.register();
         mStatusBarHider = new SplitStatusBarHider(taskOrganizer, splitState,
-                rootDisplayAreaOrganizer, isAppHandleOnFoldableEnabled);
+                rootDisplayAreaOrganizer);
         mSplitTransitionModifier = new SplitTransitionModifier();
         mActivityTaskManager = activityTaskManager;
         mSplitAnimationStatusNotifier = new SplitAnimationStatusNotifier(mainExecutor);
@@ -576,7 +568,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mFoldLockSettingsObserver.register();
         mRootDisplayAreaOrganizer = rootDisplayAreaOrganizer;
         mStatusBarHider = new SplitStatusBarHider(taskOrganizer, splitState,
-                rootDisplayAreaOrganizer, isAppHandleOnFoldableEnabled);
+                rootDisplayAreaOrganizer);
         mSplitTransitionModifier = new SplitTransitionModifier();
         mSplitAnimationStatusNotifier = new SplitAnimationStatusNotifier(mainExecutor);
     }
@@ -735,7 +727,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     final IRemoteAnimationFinishedCallback finishedCallback) {
                 if (isEnteringSplit && mSideStage.getChildCount() == 0) {
                     mMainExecutor.execute(() -> exitSplitScreen(
-                            null /* childrenToTop */, EXIT_REASON_UNKNOWN));
+                            null /* childrenToTop */, EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM));
                     Log.w(TAG, splitFailureMessage("startShortcut",
                             "side stage was not populated"));
                     handleUnsupportedSplitStart();
@@ -760,7 +752,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 if (isEnteringSplit) {
                     mMainExecutor.execute(() -> exitSplitScreen(
                             mSideStage.getChildCount() == 0 ? mMainStage : mSideStage,
-                            EXIT_REASON_UNKNOWN));
+                            EXIT_REASON_TRANSITION_CANCELLED));
                 }
             }
         };
@@ -2206,13 +2198,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
     }
 
-    private void sendOnBoundsChanging() {
-        if (mSplitLayout == null) return;
-        for (int i = mListeners.size() - 1; i >= 0; --i) {
-            mListeners.get(i).onSplitBoundsChanging();
-        }
-    }
-
     @Override
     public void onChildTaskStatusChanged(StageTaskListener stageListener, int taskId,
             boolean present, boolean visible) {
@@ -2714,7 +2699,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 mShowDecorImmediately);
         t.apply();
         mTransactionPool.release(t);
-        sendOnBoundsChanging();
     }
 
     @Override
@@ -2771,9 +2755,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         return mSplitLayout != null && mSplitLayout.isLeftRightSplit();
     }
 
-    boolean isAppHandleImmersive() {
-        return mStatusBarHider.getShouldUseAppHandleImmersive();
-    }
     /**
      * Populates `wct` with operations that match the split windows to the current layout.
      * To match relevant surfaces, make sure to call updateSurfaceBounds after `wct` is applied
@@ -3794,8 +3775,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                         (sideChild != null ? STAGE_TYPE_SIDE : STAGE_TYPE_UNDEFINED);
                 pendingEnter.cancel(
                         (cancelWct, cancelT) -> {
-                            prepareExitSplitScreen(dismissTop, cancelWct, EXIT_REASON_UNKNOWN);
-                            logExit(EXIT_REASON_UNKNOWN);
+                            prepareExitSplitScreen(dismissTop, cancelWct,
+                                    EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM);
+                            logExit(EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM);
                         });
                 Log.w(TAG, splitFailureMessage("startPendingEnterAnimation", "launched 2 tasks in "
                         + "split, but didn't receive 2 tasks in transition. Possibly one of them "

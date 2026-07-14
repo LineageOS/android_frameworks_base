@@ -100,12 +100,12 @@ public final class ValidGeneralPurposeInfo implements Parcelable {
         // boolean fieldNameEquals(FieldType otherValue) { ... }
 
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof ValidGeneralPurposeInfo)) return false;
         @SuppressWarnings("unchecked")
         ValidGeneralPurposeInfo that = (ValidGeneralPurposeInfo) o;
         //noinspection PointlessBooleanExpression
         return true
-                && java.util.Objects.equals(mName, that.mName)
+                && mName.equals(that.mName)
                 && mMaxTargetSdkVersion == that.mMaxTargetSdkVersion;
     }
 
@@ -116,7 +116,7 @@ public final class ValidGeneralPurposeInfo implements Parcelable {
         // int fieldNameHashCode() { ... }
 
         int _hash = 1;
-        _hash = 31 * _hash + java.util.Objects.hashCode(mName);
+        _hash = 31 * _hash + mName.hashCode();
         _hash = 31 * _hash + mMaxTargetSdkVersion;
         return _hash;
     }
@@ -146,8 +146,7 @@ public final class ValidGeneralPurposeInfo implements Parcelable {
         int maxTargetSdkVersion = in.readInt();
 
         this.mName = name;
-        com.android.internal.util.AnnotationValidations.validate(
-                NonNull.class, null, mName);
+        java.util.Objects.requireNonNull(mName);
         this.mMaxTargetSdkVersion = maxTargetSdkVersion;
 
         // onConstructed(); // You can define this method to get a callback
@@ -168,7 +167,7 @@ public final class ValidGeneralPurposeInfo implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1759938053722L,
+            time = 1783571592479L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/ValidGeneralPurposeInfo.java",
             inputSignatures = "private final @android.annotation.NonNull java.lang.String mName\nprivate final  int mMaxTargetSdkVersion\nclass ValidGeneralPurposeInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genConstructor=false, genParcelable=true, genEqualsHashCode=true)")

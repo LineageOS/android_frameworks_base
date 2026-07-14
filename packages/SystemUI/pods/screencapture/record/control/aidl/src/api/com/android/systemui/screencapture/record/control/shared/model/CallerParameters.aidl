@@ -14,6 +14,6 @@
  * limitations under the License.
  */
 
-package android.app.ondeviceintelligence.contentprotection;
+package com.android.systemui.screencapture.record.control.shared.model;
 
-parcelable ProtectionRequest;
+parcelable CallerParameters;
