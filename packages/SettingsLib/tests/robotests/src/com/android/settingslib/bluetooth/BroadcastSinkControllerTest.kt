@@ -16,12 +16,14 @@
 
 package com.android.settingslib.bluetooth
 
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothLeBroadcastAssistant
 import android.bluetooth.BluetoothLeBroadcastMetadata
 import android.bluetooth.BluetoothLeBroadcastReceiveState
 import android.bluetooth.BluetoothLeBroadcastSink
 import android.bluetooth.BluetoothLeBroadcastSinkSettings
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -81,8 +83,31 @@ class ShadowAudioPolicy {
     }
 }
 
+@Implements(LocalBluetoothManager::class)
+class ShadowLocalBluetoothManager {
+    companion object {
+        var mockInstance: LocalBluetoothManager? = null
+
+        @Implementation
+        @JvmStatic
+        fun getInstance(
+            context: Context,
+            onInitCallback: LocalBluetoothManager.BluetoothManagerCallback?,
+        ): LocalBluetoothManager? {
+            return mockInstance
+        }
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [ShadowBluetoothAdapter::class, ShadowAudioPolicy::class])
+@Config(
+    shadows =
+        [
+            ShadowBluetoothAdapter::class,
+            ShadowAudioPolicy::class,
+            ShadowLocalBluetoothManager::class,
+        ]
+)
 class BroadcastSinkControllerTest {
 
     private lateinit var context: Context
@@ -99,6 +124,8 @@ class BroadcastSinkControllerTest {
     @Mock lateinit var packageManager: PackageManager
     @Mock lateinit var audioRecord: AudioRecord
     @Mock lateinit var callback: BroadcastSinkController.Callback
+    @Mock lateinit var eventManager: BluetoothEventManager
+    private lateinit var bluetoothCallback: BluetoothCallback
 
     private lateinit var controller: BroadcastSinkController
     private lateinit var sinkCallback: BluetoothLeBroadcastSink.Callback
@@ -197,6 +224,8 @@ class BroadcastSinkControllerTest {
     @Before
     fun setUp() {
         mockitoSession = MockitoAnnotations.openMocks(this)
+        ShadowLocalBluetoothManager.mockInstance = localBtManager
+        `when`(localBtManager.eventManager).thenReturn(eventManager)
         `when`(audioRecord.read(any<ByteArray>(), anyInt(), anyInt())).thenReturn(AudioRecord.ERROR)
         ShadowAudioPolicy.mockAudioRecord = audioRecord
         val realContext =
@@ -265,11 +294,16 @@ class BroadcastSinkControllerTest {
                 captureAssistantCallback(assistantCallbackCaptor),
             )
         assistantCallback = assistantCallbackCaptor.value
+
+        val bluetoothCallbackCaptor = ArgumentCaptor.forClass(BluetoothCallback::class.java)
+        verify(eventManager).registerCallback(bluetoothCallbackCaptor.capture())
+        bluetoothCallback = bluetoothCallbackCaptor.value
     }
 
     @After
     fun tearDown() {
         ShadowAudioPolicy.mockAudioRecord = null
+        ShadowLocalBluetoothManager.mockInstance = null
         mockitoSession?.close()
     }
 
@@ -290,6 +324,38 @@ class BroadcastSinkControllerTest {
     }
 
     @Test
+    fun onBluetoothAssistantDisconnected_triggersReconcile() {
+        // Setup: Synced state
+        setupSyncConditions(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+        sinkCallback.onSourceStreamSynced(TEST_BROADCAST_ID, BluetoothStatusCodes.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(controller.isLocalSinkSynced).isTrue()
+
+        // Mock assistant disconnected when we query it next time in reconcile
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(emptyList())
+        `when`(localLeBroadcastSinkProfile.unsyncSourceStream(TEST_BROADCAST_ID))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        // Trigger BASS disconnect callback
+        val mockDevice = mock(BluetoothDevice::class.java)
+        val cachedDevice = mock(CachedBluetoothDevice::class.java)
+        `when`(cachedDevice.device).thenReturn(mockDevice)
+        bluetoothCallback.onProfileConnectionStateChanged(
+            cachedDevice,
+            BluetoothAdapter.STATE_DISCONNECTED,
+            BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT,
+        )
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify that reconcile was triggered and it initiated unsync
+        verify(localLeBroadcastSinkProfile).unsyncSourceStream(TEST_BROADCAST_ID)
+    }
+
+    @Test
     fun close_unregistersCallbacksAndClearsSession() {
         controller.close()
 
@@ -297,6 +363,7 @@ class BroadcastSinkControllerTest {
         verify(localLeBroadcastSinkProfile).unregisterCallback(sinkCallback)
         verify(localLeBroadcastAssistantProfile).unregisterServiceCallBack(assistantCallback)
         verify(captioningManager).removeCaptioningChangeListener(any())
+        verify(eventManager).unregisterCallback(bluetoothCallback)
     }
 
     @Test

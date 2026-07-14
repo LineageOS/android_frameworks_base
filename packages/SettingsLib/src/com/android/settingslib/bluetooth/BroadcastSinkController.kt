@@ -16,12 +16,14 @@
 
 package com.android.settingslib.bluetooth
 
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothLeBroadcastAssistant
 import android.bluetooth.BluetoothLeBroadcastMetadata
 import android.bluetooth.BluetoothLeBroadcastReceiveState
 import android.bluetooth.BluetoothLeBroadcastSink
 import android.bluetooth.BluetoothLeBroadcastSinkSettings
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.content.pm.PackageManager
@@ -130,6 +132,27 @@ constructor(
     private var audioRecord: AudioRecord? = null
     private var audioRecordReadThread: Thread? = null
     private var useAudioPolicyForCurrentSync = false
+
+    private val bluetoothCallback =
+        object : BluetoothCallback {
+            override fun onProfileConnectionStateChanged(
+                cachedDevice: CachedBluetoothDevice,
+                state: Int,
+                bluetoothProfile: Int,
+            ) {
+                if (
+                    bluetoothProfile == BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT &&
+                        state == BluetoothAdapter.STATE_DISCONNECTED
+                ) {
+                    Log.d(
+                        TAG,
+                        "onProfileConnectionStateChanged: " +
+                            "BASS disconnected for ${cachedDevice.device}",
+                    )
+                    mainHandler.post { reconcileLocalSinkState() }
+                }
+            }
+        }
 
     private val searchTimeoutRunnable = Runnable {
         Log.w(TAG, "Search timeout reached, stopping search")
@@ -522,6 +545,9 @@ constructor(
             isMonitoring = true
             captioningManager?.addCaptioningChangeListener(captioningListener)
             registerAssistantCallback()
+            LocalBluetoothManager.getInstance(context, null)
+                ?.eventManager
+                ?.registerCallback(bluetoothCallback)
         }
     }
 
@@ -533,6 +559,9 @@ constructor(
             isMonitoring = false
             captioningManager?.removeCaptioningChangeListener(captioningListener)
             unregisterAssistantCallback()
+            LocalBluetoothManager.getInstance(context, null)
+                ?.eventManager
+                ?.unregisterCallback(bluetoothCallback)
             clearTargetSessionLocked()
         }
     }
