@@ -20,6 +20,7 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
@@ -57,7 +58,7 @@ public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> 
                 .build());
         verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
                 new UniversalClipboardClipChangedMessage.Builder()
-                        .setCreationTimestampMs(1)
+                        .setDescription(new EncodedClipDescription.Builder().setTimestampMs(1).build())
                         .build())
                 .build());
     }
