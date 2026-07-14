@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.os.RemoteException;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.IInsightSurfaceClient;
@@ -178,6 +179,7 @@ public class EmbeddedInsightRendererTest {
                 Resources.ID_NULL,
                 "package.name",
                 new Configuration(),
+                Bundle.EMPTY,
                 client);
     }
 }

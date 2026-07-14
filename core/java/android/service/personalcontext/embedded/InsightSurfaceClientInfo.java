@@ -24,6 +24,7 @@ import android.annotation.StyleRes;
 import android.annotation.SystemApi;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.os.DeadObjectException;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -62,6 +63,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     private final int mThemeResourceId;
     private final String mPackageName;
     private final Configuration mConfiguration;
+    private final Bundle mExtras;
     private final IInsightSurfaceClient mClient;
 
     /**
@@ -78,12 +80,13 @@ public final class InsightSurfaceClientInfo implements Parcelable {
      * @param themeResourceId the name of a theme resource specifying client styling
      * @param packageName the package name of the client application
      * @param configuration resource configuration from the client's local context
+     * @param extras extra data bundle from the client application
      * @param client interface used to pass sessions and insights back to the client
      */
     @Hide
     @VisibleForTesting
     public InsightSurfaceClientInfo(
-            UUID id,
+            @NonNull UUID id,
             int displayId,
             int measureSpecWidth,
             int measureSpecHeight,
@@ -94,6 +97,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             @StyleRes int themeResourceId,
             @NonNull String packageName,
             @NonNull Configuration configuration,
+            @NonNull Bundle extras,
             @NonNull IInsightSurfaceClient client) {
         mId = id;
         mDisplayId = displayId;
@@ -106,6 +110,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
         mPackageName = packageName;
         mThemeResourceId = themeResourceId;
         mConfiguration = configuration;
+        mExtras = extras;
         mClient = client;
     }
 
@@ -122,6 +127,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
         mPackageName = in.readString8();
         mConfiguration =
                 in.readParcelable(Configuration.class.getClassLoader(), Configuration.class);
+        mExtras = in.readBundle(Bundle.class.getClassLoader());
         mClient = IInsightSurfaceClient.Stub.asInterface(in.readStrongBinder());
     }
 
@@ -256,6 +262,17 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     @NonNull
     public Configuration getConfiguration() {
         return mConfiguration;
+    }
+
+    /**
+     * Get the client's extra data {@link Bundle}.
+     *
+     * @return the client's extra data {@link Bundle}
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @NonNull
+    public Bundle getExtras() {
+        return mExtras;
     }
 
     /**
@@ -404,6 +421,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
         dest.writeInt(mThemeResourceId);
         dest.writeString8(mPackageName);
         dest.writeParcelable(mConfiguration, flags);
+        dest.writeBundle(mExtras);
         dest.writeStrongInterface(mClient);
     }
 
@@ -434,6 +452,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
                 mPackageName,
                 update.hasUpdate(InsightSurfaceClientUpdate.KEY_CONFIGURATION)
                         ? update.getConfiguration() : mConfiguration,
+                update.hasUpdate(InsightSurfaceClientUpdate.KEY_BUNDLE)
+                        ? update.getExtras() : mExtras,
                 mClient);
     }
 

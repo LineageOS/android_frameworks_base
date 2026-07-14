@@ -15861,6 +15861,7 @@ package android.service.personalcontext.embedded {
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public class InsightSurfaceClient implements AutoCloseable {
     method public void close();
     method @NonNull public android.graphics.Color getBackgroundColor();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.os.Bundle getExtras();
     method public int getMeasureSpecHeight();
     method public int getMeasureSpecWidth();
     method public int getNestedScrollAxes();
@@ -15878,6 +15879,7 @@ package android.service.personalcontext.embedded {
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder addReceiver(@NonNull android.service.personalcontext.embedded.InsightSurfaceClient.InsightReceiver);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient build();
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setBackgroundColor(@NonNull android.graphics.Color);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setExtras(@NonNull android.os.Bundle);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setMeasureSpecs(int, int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setNestedScrollAxes(int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setNestedScrollAxisLocked(boolean);
@@ -15902,6 +15904,7 @@ package android.service.personalcontext.embedded {
     method @NonNull public android.graphics.Color getBackgroundColor();
     method @NonNull public android.content.res.Configuration getConfiguration();
     method public int getDisplayId();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.os.Bundle getExtras();
     method @NonNull public java.util.UUID getId();
     method public int getMeasureSpecHeight();
     method public int getMeasureSpecWidth();
@@ -15920,6 +15923,7 @@ package android.service.personalcontext.embedded {
     method public int describeContents();
     method @Nullable public android.graphics.Color getBackgroundColor();
     method @Nullable public android.content.res.Configuration getConfiguration();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.os.Bundle getExtras();
     method public int getMeasureSpecHeight();
     method public int getMeasureSpecWidth();
     method public int getNestedScrollAxes();
@@ -15930,6 +15934,7 @@ package android.service.personalcontext.embedded {
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.embedded.InsightSurfaceClientUpdate> CREATOR;
     field public static final String KEY_BACKGROUND_COLOR = "key_background_color";
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final String KEY_BUNDLE = "key_bundle";
     field public static final String KEY_CONFIGURATION = "key_configuration";
     field public static final String KEY_MEASURE_SPEC_HEIGHT = "key_measure_spec_height";
     field public static final String KEY_MEASURE_SPEC_WIDTH = "key_measure_spec_width";
@@ -15944,6 +15949,7 @@ package android.service.personalcontext.embedded {
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate build();
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setBackgroundColor(@NonNull android.graphics.Color);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setConfiguration(@NonNull android.content.res.Configuration);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setExtras(@NonNull android.os.Bundle);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setMeasureSpecHeight(int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setMeasureSpecWidth(int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setNestedScrollAxes(int);

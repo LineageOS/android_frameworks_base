@@ -47,7 +47,9 @@ public class InsightVisualizerClientConfigTest {
     @Test
     public void testConstructorAndGetters() {
         final Bundle extras = new Bundle();
-        extras.putString("key", "value");
+        final String extraKey = "key";
+        final String extraValue = "value";
+        extras.putString(extraKey, extraValue);
         final Color bgColor = Color.valueOf(Color.RED);
         final int width = 800;
         final int height = 500;
@@ -57,14 +59,16 @@ public class InsightVisualizerClientConfigTest {
         assertThat(clientConfig.getMaximumWidth()).isEqualTo(width);
         assertThat(clientConfig.getMaximumHeight()).isEqualTo(height);
         assertThat(clientConfig.getBackgroundColor()).isEqualTo(bgColor);
-        assertThat(clientConfig.getExtras()).isSameInstanceAs(extras);
+        assertThat(clientConfig.getExtras().getString(extraKey)).isEqualTo(extraValue);
     }
 
     @Test
     public void testFromInsightSurfaceClientInfo() {
         final Configuration config = new Configuration();
         final Bundle testExtras = new Bundle();
-        testExtras.putString("foo", "bar");
+        final String extraKey = "key";
+        final String extraValue = "value";
+        testExtras.putString(extraKey, extraValue);
         final Color bgColor = Color.valueOf(Color.BLUE);
         final int width = 800;
         final int height = 500;
@@ -81,12 +85,13 @@ public class InsightVisualizerClientConfigTest {
                         /* themeResourceId= */ 0,
                         "com.test.client",
                         config,
+                        testExtras,
                         mClient);
         final InsightVisualizerClientConfig clientConfig = InsightVisualizerClientConfig.from(info);
 
         assertThat(clientConfig.getMaximumWidth()).isEqualTo(width);
         assertThat(clientConfig.getMaximumHeight()).isEqualTo(height);
         assertThat(clientConfig.getBackgroundColor()).isEqualTo(bgColor);
-        assertThat(clientConfig.getExtras()).isEqualTo(Bundle.EMPTY);
+        assertThat(clientConfig.getExtras().getString(extraKey)).isEqualTo(extraValue);
     }
 }

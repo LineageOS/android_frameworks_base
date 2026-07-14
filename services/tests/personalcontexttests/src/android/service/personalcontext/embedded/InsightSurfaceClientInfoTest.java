@@ -93,11 +93,13 @@ public class InsightSurfaceClientInfoTest {
                         themeResourceId,
                         packageName,
                         configuration,
+                        Bundle.EMPTY,
                         mClient);
 
         assertThat(clientInfo.getId()).isEqualTo(clientId);
         assertThat(clientInfo.getMeasureSpecWidth()).isEqualTo(widthMeasureSpec);
         assertThat(clientInfo.getMeasureSpecHeight()).isEqualTo(heightMeasureSpec);
+        assertThat(clientInfo.getExtras()).isEqualTo(Bundle.EMPTY);
         assertThat(clientInfo.getDisplayId()).isEqualTo(displayId);
         assertThat(clientInfo.getConfiguration()).isEqualTo(configuration);
         assertThat(clientInfo.getBackgroundColor()).isEqualTo(backgroundColor);
@@ -196,6 +198,19 @@ public class InsightSurfaceClientInfoTest {
                 .build();
         final InsightSurfaceClientInfo updatedInfo = clientInfo.createInfoFromUpdate(update);
         assertThat(updatedInfo.shouldBlur()).isTrue();
+    }
+
+    @Test
+    public void testExtrasUpdate() {
+        final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
+        assertThat(clientInfo.getExtras()).isEqualTo(Bundle.EMPTY);
+        final Bundle newExtras = new Bundle();
+        newExtras.putString("foo", "bar");
+        final InsightSurfaceClientUpdate update = new InsightSurfaceClientUpdate.Builder()
+                .setExtras(newExtras)
+                .build();
+        final InsightSurfaceClientInfo updatedInfo = clientInfo.createInfoFromUpdate(update);
+        assertThat(updatedInfo.getExtras()).isEqualTo(newExtras);
     }
 
     @Test
@@ -340,6 +355,7 @@ public class InsightSurfaceClientInfoTest {
                 Resources.ID_NULL,
                 "package.name",
                 new Configuration(),
+                Bundle.EMPTY,
                 client);
     }
 

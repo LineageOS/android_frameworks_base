@@ -63,7 +63,7 @@ public final class InsightVisualizerClientConfig {
                         ? 0
                         : View.MeasureSpec.getSize(info.getMeasureSpecHeight());
         return new InsightVisualizerClientConfig(
-                maxWidth, maxHeight, info.getBackgroundColor(), Bundle.EMPTY);
+                maxWidth, maxHeight, info.getBackgroundColor(), info.getExtras());
     }
 
     /**

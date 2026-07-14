@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.view.View;
 
 import androidx.test.filters.SmallTest;
@@ -47,6 +48,8 @@ public class InsightSurfaceClientUpdateTest {
         final boolean shouldBlur = true;
         final int themeResourceId = 7;
         final Configuration configuration = mock(Configuration.class);
+        final Bundle extras = new Bundle();
+        extras.putString("key", "val");
 
         final InsightSurfaceClientUpdate update =
                 new InsightSurfaceClientUpdate.Builder()
@@ -58,6 +61,7 @@ public class InsightSurfaceClientUpdateTest {
                         .setShouldBlur(shouldBlur)
                         .setThemeResourceId(themeResourceId)
                         .setConfiguration(configuration)
+                        .setExtras(extras)
                         .build();
 
         assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_MEASURE_SPEC_WIDTH)).isTrue();
@@ -69,6 +73,7 @@ public class InsightSurfaceClientUpdateTest {
         assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_SHOULD_BLUR)).isTrue();
         assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_THEME_RESOURCE_NAME)).isTrue();
         assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_CONFIGURATION)).isTrue();
+        assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_BUNDLE)).isTrue();
 
         assertThat(update.getMeasureSpecWidth()).isEqualTo(measureSpecWidth);
         assertThat(update.getMeasureSpecHeight()).isEqualTo(measureSpecHeight);
@@ -77,6 +82,8 @@ public class InsightSurfaceClientUpdateTest {
         assertThat(update.shouldBlur()).isEqualTo(shouldBlur);
         assertThat(update.getThemeResourceId()).isEqualTo(themeResourceId);
         assertThat(update.getBackgroundColor()).isEqualTo(backgroundColor);
+        assertThat(update.getConfiguration()).isEqualTo(configuration);
+        assertThat(update.getExtras()).isEqualTo(extras);
     }
 
     @Test
@@ -90,6 +97,7 @@ public class InsightSurfaceClientUpdateTest {
                 .isFalse();
         assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_THEME_RESOURCE_NAME)).isFalse();
         assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_CONFIGURATION)).isFalse();
+        assertThat(update.hasUpdate(InsightSurfaceClientUpdate.KEY_BUNDLE)).isFalse();
 
         assertThat(update.getMeasureSpecWidth()).isEqualTo(View.MeasureSpec.UNSPECIFIED);
         assertThat(update.getMeasureSpecHeight()).isEqualTo(View.MeasureSpec.UNSPECIFIED);
@@ -98,5 +106,7 @@ public class InsightSurfaceClientUpdateTest {
         assertThat(update.shouldBlur()).isEqualTo(false);
         assertThat(update.getThemeResourceId()).isEqualTo(Resources.ID_NULL);
         assertThat(update.getBackgroundColor()).isNull();
+        assertThat(update.getConfiguration()).isNull();
+        assertThat(update.getExtras()).isEqualTo(Bundle.EMPTY);
     }
 }
