@@ -1161,7 +1161,8 @@ public abstract class WindowManagerInternal {
      * {@link RootWindowContainer#onDisplayChanged} is invoked for the new {@link VirtualDisplay}.
      * Must be invoked for a valid MediaProjection session.
      *
-     * @param incomingSession the nullable incoming content recording session
+     * @param incomingSession the nullable incoming content recording session; requires
+     *                        {@code recordingOwnerUid} to be set for app-targeting policy checks.
      * @return {@code true} if successfully set the session, or {@code false} if the session
      * could not be prepared and the session needs to be torn down.
      */
