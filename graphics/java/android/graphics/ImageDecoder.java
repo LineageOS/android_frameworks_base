@@ -1284,6 +1284,8 @@ public final class ImageDecoder implements AutoCloseable {
     private static IImageDecoderService sSandboxService = null;
     @GuardedBy("sSandboxLock")
     private static boolean sSandboxEnabled = false;
+    @GuardedBy("sSandboxLock")
+    private static boolean sForceUntrusted = false;
 
     private ParcelFileDescriptor mPfd = null;
     private IImageDecoder mRemoteDecoder = null;
@@ -2916,11 +2918,11 @@ public final class ImageDecoder implements AutoCloseable {
 
 
     private static boolean shouldSandbox(@Nullable Source source) throws IOException {
-        if (source != null && source.isTrusted()) {
-            return false;
-        }
-
         synchronized (sSandboxLock) {
+            if (source != null && source.isTrusted() && !sForceUntrusted) {
+                return false;
+            }
+
             if (sSandboxEnabled) {
                 return true;
             }
@@ -3026,6 +3028,22 @@ public final class ImageDecoder implements AutoCloseable {
 
         throw new IllegalStateException("Failed to crash sandbox");
     }
+
+    /**
+     * Override to force everything through the sandbox for testing
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_SANDBOX)
+    public static void setForceUntrusted(boolean untrusted) {
+        synchronized (sSandboxLock) {
+            if (untrusted) {
+                sForceUntrusted = true;
+            } else {
+                sForceUntrusted = false;
+            }
+        }
+    }
+
 
     /**
      * Private method called by JNI.
