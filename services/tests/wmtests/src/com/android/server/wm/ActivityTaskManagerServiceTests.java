@@ -22,6 +22,8 @@ import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_AP
 import static android.content.pm.ActivityInfo.PERSIST_ACROSS_REBOOTS;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_RESIZEABLE;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_UNRESIZEABLE;
+import static android.content.pm.PackageManager.PERMISSION_DENIED;
+import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
@@ -70,6 +72,7 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityManager.TaskDescription;
 import android.app.ActivityManagerInternal;
+import android.app.ActivityOptions;
 import android.app.AppGlobals;
 import android.app.ApplicationExitInfo;
 import android.app.HandoffActivityData;
@@ -94,6 +97,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.LocaleList;
 import android.os.PowerManagerInternal;
@@ -2522,5 +2526,56 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         mAtm.getAtmInternal().moveRecordedTask(dc.getDisplayId(),
                 android.os.Process.myPid(), android.os.Process.myUid());
         verify(mAtm.mWindowOrganizerController, never()).startNewTransition(anyInt(), any());
+    }
+
+    @Test
+    public void testMoveTaskToFront_demotesToUntrustedDisplay_throwsSecurityException() {
+        // Create a virtual display (untrusted) owned by the calling UID
+        final DisplayContent virtualDisplay = new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                .setType(Display.TYPE_VIRTUAL)
+                .removeFlags(Display.FLAG_TRUSTED)
+                .setOwnerUid(Binder.getCallingUid())
+                .build();
+
+        // Create a task with two activities: one allowed to be embedded/moved to the display,
+        // and one disallowed.
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final ActivityRecord allowedActivity = task.getTopNonFinishingActivity();
+        assertNotNull(allowedActivity);
+        allowedActivity.info.flags |= ActivityInfo.FLAG_ALLOW_EMBEDDED;
+
+        final ActivityRecord disallowedActivity = new ActivityBuilder(mAtm).setTask(task).build();
+        disallowedActivity.info.flags &= ~ActivityInfo.FLAG_ALLOW_EMBEDDED;
+
+        // Prepare options targeting the virtual display
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchDisplayId(virtualDisplay.mDisplayId);
+        final Bundle bOptions = options.toBundle();
+
+        // Run with mocked permissions
+        final MockitoSession session =
+                mockitoSession().strictness(Strictness.LENIENT)
+                        .spyStatic(ActivityTaskManagerService.class)
+                        .startMocking();
+        try {
+            // Grant REORDER_TASKS to allow entering the API
+            doReturn(PERMISSION_GRANTED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(android.Manifest.permission.REORDER_TASKS), anyInt(), anyInt()));
+            // Grant ACTIVITY_EMBEDDING so the allowedActivity can pass embedding permission checks
+            doReturn(PERMISSION_GRANTED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(android.Manifest.permission.ACTIVITY_EMBEDDING), anyInt(), anyInt()));
+            // Deny INTERNAL_SYSTEM_WINDOW to ensure display checks are enforced
+            doReturn(PERMISSION_DENIED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(android.Manifest.permission.INTERNAL_SYSTEM_WINDOW), anyInt(), anyInt()));
+
+            // Verify that calling moveTaskToFront throws SecurityException due to the disallowed
+            // activity
+            assertThrows(SecurityException.class, () -> {
+                mAtm.moveTaskToFront(null /* appThread */, DEFAULT_PACKAGE_NAME, task.mTaskId,
+                        0 /* flags */, bOptions);
+            });
+        } finally {
+            session.finishMocking();
+        }
     }
 }
