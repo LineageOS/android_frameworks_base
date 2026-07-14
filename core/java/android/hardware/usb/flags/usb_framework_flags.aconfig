@@ -103,16 +103,6 @@ flag {
 }
 
 flag {
-    name: "mtp_ffs_handle_close_concurrency_fix"
-    namespace: "usb"
-    description: "Fix a race condition when shutting down MtpFfsHandle while new events are being added."
-    bug: "372823688"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_aoa_connection_encapsulation"
     namespace: "usb"
     description: "Feature flag to enable encapsulation of AOA connection parameters"
