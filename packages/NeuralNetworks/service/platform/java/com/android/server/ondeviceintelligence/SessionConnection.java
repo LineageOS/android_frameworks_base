@@ -28,6 +28,7 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.PersistableBundle;
+import android.provider.Settings;
 import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
 import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
 import android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService;
@@ -187,7 +188,10 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
 
     @Override
     protected long getAutoDisconnectTimeoutMs() {
-        return TimeUnit.MINUTES.toMillis(30);
+        return Settings.Secure.getLongForUser(mContext.getContentResolver(),
+                Settings.Secure.ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS,
+                TimeUnit.MINUTES.toMillis(30),
+                mContext.getUserId());
     }
 
     @FunctionalInterface
