@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.avControlsChipInteractor
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.desktopEffectInteractor
@@ -39,6 +40,7 @@ val Kosmos.avControlsPanelContentViewModelFactory: AvControlsPanelContentViewMod
                     liveCaptionsViewModelFactory = liveCaptionsViewModelFactory,
                     cameraFramingViewModelFactory = cameraFramingViewModelFactory,
                     privacyButtonsViewModelFactory = privacyButtonsViewModelFactory,
+                    context = testableContext,
                     setCurrentPage = setCurrentPage,
                 )
             }

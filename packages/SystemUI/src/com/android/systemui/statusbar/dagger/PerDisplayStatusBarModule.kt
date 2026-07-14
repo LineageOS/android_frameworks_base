@@ -294,13 +294,8 @@ interface PerDisplayStatusBarModule {
             factory: AvControlsChipInteractorImpl.Factory,
             @DisplayAware scope: CoroutineScope,
             @DisplayAware statusBarModeRepo: StatusBarModePerDisplayRepository,
-            @DisplayAwareStatusBar context: Context,
         ): AvControlsChipInteractor {
-            val isEnabled =
-                context.resources.getBoolean(
-                    com.android.systemui.res.R.bool.config_enableDesktopVCEffects
-                )
-            return if (isEnabled && Flags.expandedPrivacyIndicatorsOnLargeScreen()) {
+            return if (Flags.expandedPrivacyIndicatorsOnLargeScreen()) {
                 factory.create(scope, statusBarModeRepo)
             } else {
                 avControlsChipNotSupported.get()
