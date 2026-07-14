@@ -181,15 +181,8 @@ public final class AssetManager implements AutoCloseable {
 
     private final Cleaner.Cleanable mCleanable;
 
-    private static final class NoPreloadHolder {
-        static final Cleaner INSTANCE = Cleaner.create();
-    }
-
     private static Cleaner getCleaner() {
-        if (ActivityThread.currentActivityThread() == null) {
-            return SystemCleaner.cleaner();
-        }
-        return NoPreloadHolder.INSTANCE;
+        return SystemCleaner.cleaner();
     }
 
     private ResourcesLoader[] mLoaders;
