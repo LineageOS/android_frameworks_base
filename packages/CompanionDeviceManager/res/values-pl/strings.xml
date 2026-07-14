@@ -113,4 +113,8 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Wyświetlaj zawartość ekranu aplikacji, które mogą go udostępniać, i wchodź z nią w interakcje, aby łatwiej wykonywać zadania, nawet gdy ekran jest zablokowany."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktywna pomoc"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Używa zawartości ekranu aplikacji, aby wyświetlać sugestie."</string>
+    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
+    <skip />
+    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
+    <skip />
 </resources>

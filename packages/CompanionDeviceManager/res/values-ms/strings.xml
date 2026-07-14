@@ -39,7 +39,7 @@
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"peranti perubatan anda"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Benarkan &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; menstrim apl dan ciri sistem antara <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> anda dengan &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> akan diberi kebenaran yang berikut:"</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> meminta kebenaran bagi pihak <xliff:g id="DEVICE_NAME">%2$s</xliff:g> untuk menstrim apl dan ciri sistem antara peranti anda"</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> meminta kebenaran bagi pihak <xliff:g id="DEVICE_NAME">%2$s</xliff:g> untuk menstrim apl dan ciri sistem di antara peranti anda"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"Benarkan &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; untuk mengakses maklumat ini daripada <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> anda"</string>
@@ -113,4 +113,8 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Melihat dan berinteraksi dengan kandungan skrin apl yang telah anda benarkan untuk membantu anda menyelesaikan tugasan walaupun skrin dikunci."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Bantuan proaktif"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Menggunakan kandungan skrin apl supaya anda boleh melihat cadangan."</string>
+    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
+    <skip />
+    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
+    <skip />
 </resources>

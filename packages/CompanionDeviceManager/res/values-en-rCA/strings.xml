@@ -113,4 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"See and interact with the screen content of apps you’ve allowed to help you complete tasks even if the screen is locked."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proactive assistance"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Uses an app’s screen content so you can see suggestions."</string>
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Cross-device authentication"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Allow a trusted device to authenticate and unlock this device."</string>
 </resources>

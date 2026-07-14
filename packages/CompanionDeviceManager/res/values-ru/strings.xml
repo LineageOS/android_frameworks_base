@@ -113,4 +113,8 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Просматривать контент на экране и взаимодействовать с ним в приложениях, где вы разрешили помогать вам выполнять задачи, даже если экран заблокирован"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Проактивная помощь"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Использовать контент с экрана приложения, чтобы показывать вам подсказки"</string>
+    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
+    <skip />
+    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
+    <skip />
 </resources>
