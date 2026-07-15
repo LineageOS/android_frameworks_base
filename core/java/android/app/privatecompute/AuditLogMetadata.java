@@ -26,7 +26,12 @@ import android.os.Parcelable;
 
 import java.util.Objects;
 
-/** Metadata about the Private Compute Core audit log database. */
+/**
+ * Metadata about the Private Compute Core audit log database.
+ *
+ * <p>This metadata represents a snapshot in time of the audit log database, and can change even
+ * during the request.
+ */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
 public final class AuditLogMetadata implements Parcelable {
