@@ -2429,10 +2429,22 @@ public final class DisplayManagerService extends SystemService {
 
         if (supportSingleAppMirroring()
                 && virtualDisplayConfig.getMirroringDisplayConfig() != null
-                && virtualDisplayConfig.getMirroringDisplayConfig().getTaskToMirror() != null
                 && (flags & VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR) == 0) {
-            throw new IllegalArgumentException(
-                    "Task to mirror can only be set on auto-mirror virtual displays.");
+            VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
+                    virtualDisplayConfig.getMirroringDisplayConfig();
+            // Ideally we could simply check if someone set a MirroringDisplayConfig without the
+            // VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR flag. Unfortunately, for compatibility with legacy
+            // displays, we need to allow setting just displayIdToMirror to ensure that displays
+            // created via DisplayManager.createVirtualDisplay remain compatible.
+            // To maintain backward compatibility for non-auto-mirroring legacy displays, we have
+            // to check each mirroring configuration field separately.
+            if (mirroringConfig.getTaskToMirror() != null
+                    || mirroringConfig.isSensitiveContentProtectionEnabled()
+                    || mirroringConfig.getCaptureLayersBelow() != null) {
+                throw new IllegalArgumentException(
+                        "Mirroring configurations can only be set on "
+                        + "auto-mirror virtual displays.");
+            }
         }
 
         // Sometimes users can have sensitive information in system decoration windows. An app
