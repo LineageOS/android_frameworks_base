@@ -25,12 +25,14 @@ import static com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_BAR_EXP
 import static com.android.wm.shell.shared.bubbles.ContextUtils.isRtl;
 
 import android.annotation.Nullable;
+import android.app.ActivityTaskManager;
 import android.content.Context;
 import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.Region;
 import android.graphics.drawable.ColorDrawable;
+import android.os.RemoteException;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.SurfaceControl;
@@ -53,6 +55,7 @@ import com.android.wm.shell.bubbles.BubbleData;
 import com.android.wm.shell.bubbles.BubbleExpandedViewTransitionAnimator;
 import com.android.wm.shell.bubbles.BubbleOverflow;
 import com.android.wm.shell.bubbles.BubblePositioner;
+import com.android.wm.shell.bubbles.BubbleTaskView;
 import com.android.wm.shell.bubbles.BubbleViewProvider;
 import com.android.wm.shell.bubbles.DismissViewUtils;
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedViewDragController.DragListener;
@@ -313,6 +316,32 @@ public class BubbleBarLayerView extends FrameLayout
         inoutInfo.touchableRegion.set(mTouchableRegion);
     }
 
+    private void onAnimationFinished() {
+        if (!Flags.enableBubbleToFullscreen()) {
+            return;
+        }
+        BubbleTaskView bubbleTaskView =
+                mExpandedView != null ? mExpandedView.getBubbleTaskView() : null;
+        if (bubbleTaskView != null) {
+            View taskView = bubbleTaskView.getTaskView();
+            // Configure focusability
+            taskView.setFocusable(true);
+            taskView.setFocusableInTouchMode(true);
+            // Force focus via ActivityTaskManager
+            int taskId = bubbleTaskView.getTaskId();
+            if (taskId != ActivityTaskManager.INVALID_TASK_ID) {
+                try {
+                    ActivityTaskManager.getService().setFocusedTask(taskId);
+                } catch (RemoteException e) {
+                    BubbleLog.w("BubbleBarLayerView.onAnimationFinished() Failed to set focused"
+                            + " task %s", e);
+                }
+            }
+        }
+        // Make the window non-focusable so it doesn't intercept Back presses intended for the app.
+        mBubbleController.updateWindowFlagsForBackpress(false);
+    }
+
     /** Updates the sizes of any displaying expanded view. */
     public void onDisplaySizeChanged() {
         if (mIsExpanded && mExpandedView != null) {
@@ -503,6 +532,11 @@ public class BubbleBarLayerView extends FrameLayout
         }
 
         mIsExpanded = true;
+        if (Flags.enableBubbleToFullscreen()) {
+            // Make the window focusable and modal so it can receive Back press and capture
+            // touches outside the expanded view to collapse it.
+            mBubbleController.updateWindowFlagsForBackpress(true);
+        }
         mBubbleController.getSysuiProxy().onStackExpandChanged(true);
 
         logMsg.append(" maybe show scrim, scrimEnabled=").append(
@@ -539,23 +573,25 @@ public class BubbleBarLayerView extends FrameLayout
         }
         final BubbleViewProvider expandedBubble = mExpandedBubble;
         mAnimatingBubbleTracker.increment(previousBubble, expandedBubble);
-        final Runnable endRunnable = () -> {
-            mAnimatingBubbleTracker.decrement(previousBubble, expandedBubble);
-            ensureAnimationEndingState();
-            if (mExpandedView == null) return;
-            // Touch delegate for the menu
-            BubbleBarHandleView view = mExpandedView.getHandleView();
-            view.getBoundsOnScreen(mHandleTouchBounds);
-            // Move top value up to ensure touch target is large enough
-            mHandleTouchBounds.top -= mPositioner.getBubblePaddingTop();
-            mHandleTouchDelegate = new TouchDelegate(mHandleTouchBounds,
-                    mExpandedView.getHandleView());
-            setTouchDelegate(mHandleTouchDelegate);
+        final Runnable endRunnable =
+                () -> {
+                    mAnimatingBubbleTracker.decrement(previousBubble, expandedBubble);
+                    ensureAnimationEndingState();
+                    if (mExpandedView == null) return;
+                    // Touch delegate for the menu
+                    BubbleBarHandleView view = mExpandedView.getHandleView();
+                    view.getBoundsOnScreen(mHandleTouchBounds);
+                    // Move top value up to ensure touch target is large enough
+                    mHandleTouchBounds.top -= mPositioner.getBubblePaddingTop();
+                    mHandleTouchDelegate =
+                            new TouchDelegate(mHandleTouchBounds, mExpandedView.getHandleView());
+                    setTouchDelegate(mHandleTouchDelegate);
 
-            if (animFinish != null) {
-                animFinish.run();
-            }
-        };
+                    onAnimationFinished();
+                    if (animFinish != null) {
+                        animFinish.run();
+                    }
+                };
 
         if (previousBubble != null) {
             final boolean shouldApplyAsJumpcut = (expandedBubble instanceof Bubble bubble)
@@ -604,11 +640,14 @@ public class BubbleBarLayerView extends FrameLayout
         }
         final BubbleViewProvider expandedBubble = mExpandedBubble;
         mAnimatingBubbleTracker.increment(expandedBubble);
-        final Runnable endRunnable = () -> {
-            mAnimatingBubbleTracker.decrement(expandedBubble);
-            ensureAnimationEndingState();
-            animFinish.run();
-        };
+        final Runnable endRunnable =
+                () -> {
+                    mAnimatingBubbleTracker.decrement(expandedBubble);
+                    ensureAnimationEndingState();
+
+                    onAnimationFinished();
+                    animFinish.run();
+                };
         mAnimationHelper.animateConvert(mExpandedBubble, startT, startBounds, startScale, snapshot,
                 taskLeash, endRunnable);
     }
@@ -656,6 +695,10 @@ public class BubbleBarLayerView extends FrameLayout
             return;
         }
         mIsExpanded = false;
+        if (Flags.enableBubbleToFullscreen()) {
+            // Make the window non-focusable so focus and touches pass through to the Launcher.
+            mBubbleController.updateWindowFlagsForBackpress(false);
+        }
         final BubbleViewProvider bubbleToCollapse = mExpandedBubble;
         mEducationViewController.hideEducation(/* animated = */ true);
         mAnimatingBubbleTracker.increment(bubbleToCollapse);

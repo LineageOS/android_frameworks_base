@@ -640,6 +640,9 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mBubble = bubble;
         mBubbleTaskViewListener.setBubble(bubble);
         mMenuViewController.updateMenu(bubble);
+        if (mBubble != null) {
+            getHandleView().setContentDescription(mBubble.getAppName());
+        }
     }
 
     /** Handle locale changes.*/
@@ -741,7 +744,6 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         return mTaskView != null && mTaskView.isZOrderedOnTop();
     }
 
-    @VisibleForTesting
     @Nullable
     BubbleTaskView getBubbleTaskView() {
         return mBubbleTaskView;

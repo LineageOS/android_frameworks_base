@@ -890,7 +890,9 @@ class BubbleControllerTest {
         }
         val layerView = bubbleController.layerView
         assertThat(layerView).isNotNull()
-        verify(windowManager).addView(eq(layerView), any())
+        val lpCaptor = argumentCaptor<WindowManager.LayoutParams>()
+        verify(windowManager).addView(eq(layerView), lpCaptor.capture())
+        assertThat(lpCaptor.lastValue.accessibilityTitle).isNull()
 
         // WHEN the last bubble is dismissed
         getInstrumentation().runOnMainSync {
