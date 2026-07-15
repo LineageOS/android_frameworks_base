@@ -16,6 +16,8 @@
 
 package com.android.server.devicepolicy.handlers;
 
+import static android.app.admin.DevicePolicyManager.DEVICE_OWNER;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PolicyIdentifier;
@@ -26,6 +28,7 @@ import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.os.UserManager;
 
+import com.android.internal.util.Preconditions;
 import com.android.server.devicepolicy.CallerIdentity;
 import com.android.server.devicepolicy.PolicyDefinition;
 
@@ -185,6 +188,15 @@ public class PolicyHandlerFactory {
                         }
                         if (!delegate.isMteSupported()) {
                             throw new UnsupportedHardwareException("device does not support MTE");
+                        }
+                        // DISABLED setting is restricted to device owner. If we want to allow this
+                        // in the future, it should be done with a separate permission.
+                        if (value == AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION_DISABLED) {
+                            Preconditions.checkCallAuthorization(
+                                    getDpcType(caller) == DEVICE_OWNER,
+                                    "Setting MEMORY_TAGGING_EXTENSION to"
+                                            + " MEMORY_TAGGING_EXTENSION_DISABLED is restricted to"
+                                            + " device owner admins only.");
                         }
                     }
                 });
