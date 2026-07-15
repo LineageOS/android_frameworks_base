@@ -105,7 +105,7 @@ public final class ContentCaptureProcessingService {
 
                 @RequiresNoPermission
                 @Override
-                public void onContentCaptureFrameCommit(String contextName, int sessionId) {
+                public void onContentCaptureFrameCommit(int sessionId) {
                     // No-op for processing service
                 }
             };

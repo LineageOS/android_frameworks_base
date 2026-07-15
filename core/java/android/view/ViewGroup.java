@@ -6501,6 +6501,9 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             final View v = children[i];
             v.mTop += offset;
             v.mBottom += offset;
+            if (mAttachInfo != null) {
+                mAttachInfo.contentCapture2MarkViewForUpdate(v);
+            }
             if (v.mRenderNode != null) {
                 invalidate = true;
                 v.mRenderNode.offsetTopAndBottom(offset);

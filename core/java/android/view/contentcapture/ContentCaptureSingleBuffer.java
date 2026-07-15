@@ -73,8 +73,6 @@ import java.util.Objects;
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @Hide
 public final class ContentCaptureSingleBuffer {
-    private static final String TAG = "CCSingleBuffer";
-    private static final boolean DEBUG = false;
 
     final ByteBuffer mBuffer;
     final long mNativeAddress;
@@ -136,7 +134,7 @@ public final class ContentCaptureSingleBuffer {
     public static final int CHANGE_BOUNDS = 4;
     public static final int CHANGE_TEXT = 8;
     public static final int CHANGE_CONTENT_DESCRIPTION = 16;
-    public static final int CHANGE_ROLE = 32;
+    static final int CHANGE_ROLE = 32;
 
     /** Mask containing all transient change flags that should be cleared at the end of a frame. */
     private static final int TRANSIENT_FLAGS_MASK = CHANGE_INSERTED | CHANGE_REMOVED | CHANGE_BOUNDS
@@ -185,7 +183,6 @@ public final class ContentCaptureSingleBuffer {
     /**
      * @return The underlying shared memory buffer.
      */
-    @VisibleForTesting
     public ByteBuffer getBuffer() {
         return mBuffer;
     }
@@ -194,7 +191,7 @@ public final class ContentCaptureSingleBuffer {
      * @return The offset in the buffer where miscellaneous headers (like NodeOffsetList heads)
      *         start.
      */
-    private int getMiscHeaderOffset() {
+    int getMiscHeaderOffset() {
         return ContentCaptureSingleBufferMemoryManager.ALLOCATOR_HEADER_SIZE;
     }
 

@@ -56149,6 +56149,7 @@ package android.view {
     method public boolean isAttachedToWindow();
     method public boolean isAutoHandwritingEnabled();
     method public boolean isClickable();
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public boolean isContentCaptureSelfReportingEnabled();
     method @FlaggedApi("android.view.flags.sensitive_content_app_protection_api") public final boolean isContentSensitive();
     method public boolean isContextClickable();
     method @Deprecated @FlaggedApi("android.view.flags.deprecate_is_credential_api") public boolean isCredential();
@@ -56248,6 +56249,7 @@ package android.view {
     method @CallSuper public void onPopulateAccessibilityEvent(android.view.accessibility.AccessibilityEvent);
     method public void onProvideAutofillStructure(android.view.ViewStructure, int);
     method public void onProvideAutofillVirtualStructure(android.view.ViewStructure, int);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public void onProvideContentCaptureNodeProperties(@NonNull android.view.contentcapture.ContentCaptureNodeProperties);
     method public void onProvideContentCaptureStructure(@NonNull android.view.ViewStructure, int);
     method public void onProvideStructure(android.view.ViewStructure);
     method public void onProvideVirtualStructure(android.view.ViewStructure);

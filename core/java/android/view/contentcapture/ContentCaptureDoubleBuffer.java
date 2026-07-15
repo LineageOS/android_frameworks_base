@@ -18,19 +18,15 @@ package android.view.contentcapture;
 import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.SharedMemory;
-import android.util.Log;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.view.autofill.AutofillId;
 
 import androidx.annotation.NonNull;
 
-import com.android.internal.annotations.VisibleForTesting;
-
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Objects;
-import java.util.function.Consumer;
 
 /**
  * Manages a shared memory buffer for Content Capture data using a double-buffering mechanism.
@@ -66,7 +62,6 @@ import java.util.function.Consumer;
  *   <li>Byte 8+: Buffer data for sections A and B</li>
  * </ul>
  */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @Hide
 public final class ContentCaptureDoubleBuffer {
     private static final String TAG = "CCDoubleBuffer";
@@ -176,6 +171,15 @@ public final class ContentCaptureDoubleBuffer {
      */
     public static ContentCaptureDoubleBuffer attach(@NonNull ByteBuffer buffer) {
         return new ContentCaptureDoubleBuffer(buffer, null, null, null, null, false);
+    }
+
+    /**
+     * Returns the backing {@link ByteBuffer} of the double buffer.
+     * @return The backing ByteBuffer.
+     */
+    @NonNull
+    public ByteBuffer getBuffer() {
+        return mMainBuffer;
     }
 
     /**
@@ -376,11 +380,6 @@ public final class ContentCaptureDoubleBuffer {
         ContentCaptureNativeHelpers.unlock(mMainBufferAddress, 0);
     }
 
-    /** Logs a debug message if debugging is enabled. */
-    private void logDebug(String msg) {
-        if (ContentCaptureHelper.sDebug) Log.d(TAG, msg);
-    }
-
     /**
      * Unmaps the shared memory buffer.
      */
@@ -427,8 +426,6 @@ public final class ContentCaptureDoubleBuffer {
             ContentCaptureSingleBuffer destination = (newWriteSection == SECTION_A)
                     ? mSectionA : mSectionB;
 
-            logDebug("Making buffer switch from " + availableSection + " to " + newWriteSection);
-
             destination.copyStateFrom(source);
         }
 
@@ -473,8 +470,6 @@ public final class ContentCaptureDoubleBuffer {
             int newState = updateStateAndVersion(readSection, SECTION_NONE, writtenSection,
                     newVersion, oom);
             mMainBuffer.putInt(STATE_AND_VERSION_REGION_OFFSET, newState);
-
-            logDebug("commitFrame: version=" + newVersion + " section=" + writtenSection);
         } finally {
             nativeUnlock();
         }
@@ -549,31 +544,28 @@ public final class ContentCaptureDoubleBuffer {
     }
 
     /**
-     * Executes an action with a safe-to-read buffer.
+     * Attempts to acquire a read lock on the latest available frame.
+     * This method safely checks the state and versions inside the shared memory Header.
+     * If a readable section is found, it is marked as being read, locking it from being
+     * overwritten by the producer.
      *
-     * <p>This method implements the consumer-side logic of double-buffering. It acquires the
-     * lock, determines which section is available for reading, marks it as being read,
-     * and executes the provided {@code readerAction}.
+     * <p>If this method returns a non-null {@link SharedContentCaptureFrame}, the caller
+     * MUST ensure that {@link SharedContentCaptureFrame#close()} is eventually called to
+     * release the read lock.
      *
-     * <p>The consumer MUST NOT hold a reference to the {@link ContentCaptureSingleBuffer}
-     * outside the {@code readerAction} callback, as the buffer may be reused for writing
-     * once the action completes.
-     *
-     * @param readerAction A {@link Consumer} that receives the readable
-     *                     single buffer (if one is available). The single buffer must NOT be
-     *                     cached or used outside the scope of this lambda.
-     * @return true if a readable frame was acquired and the consumer invoked; false otherwise.
+     * @return the readable {@link SharedContentCaptureFrame} if one is available, or null.
      */
-    public boolean readFrame(Consumer<ContentCaptureSingleBuffer> readerAction) {
+    @Nullable
+    public SharedContentCaptureFrame beginRead() {
         ContentCaptureSingleBuffer readableBuffer;
+        int currentVersion;
 
         nativeLock();
         try {
             int stateAndVersion = mMainBuffer.getInt(STATE_AND_VERSION_REGION_OFFSET);
             int availableSection = getAvailableSection(stateAndVersion);
             int writeSection = getWriteSection(stateAndVersion);
-            int currentVersion = getVersion(stateAndVersion);
-            int readSection = getReadSection(stateAndVersion);
+            currentVersion = getVersion(stateAndVersion);
 
             if (availableSection == writeSection) {
                 // Producer is writing to the available section (overflow/catch-up scenario).
@@ -585,10 +577,10 @@ public final class ContentCaptureDoubleBuffer {
                         currentVersion, oom);
                 mMainBuffer.putInt(STATE_AND_VERSION_REGION_OFFSET, newState);
                 // We cannot read safely now.
-                return false;
+                return null;
             } else {
                 // Safe to read
-                readSection = availableSection;
+                int readSection = availableSection;
                 readableBuffer = (readSection == SECTION_A) ? mSectionA : mSectionB;
 
                 boolean oom = getOom(stateAndVersion);
@@ -600,12 +592,20 @@ public final class ContentCaptureDoubleBuffer {
             nativeUnlock();
         }
 
-        if (readableBuffer == null) return false;
+        if (readableBuffer != null) {
+            return new SharedContentCaptureFrame(this, readableBuffer, currentVersion);
+        }
+        return null;
+    }
 
+    /**
+     * Releases the read lock that was previously acquired by {@link #beginRead()}.
+     * This marks the currently read section as available for future writing if needed.
+     * Package-private, only meant to be called by {@link SharedContentCaptureFrame#close()}.
+     */
+    void endRead() {
+        nativeLock();
         try {
-            readerAction.accept(readableBuffer);
-        } finally {
-            nativeLock();
             int stateAndVersion = mMainBuffer.getInt(STATE_AND_VERSION_REGION_OFFSET);
             int writeSection = getWriteSection(stateAndVersion);
             int availableSection = getAvailableSection(stateAndVersion);
@@ -616,8 +616,8 @@ public final class ContentCaptureDoubleBuffer {
             int newState = updateStateAndVersion(SECTION_NONE, writeSection, availableSection,
                     currentVersion, oom);
             mMainBuffer.putInt(STATE_AND_VERSION_REGION_OFFSET, newState);
+        } finally {
             nativeUnlock();
         }
-        return true;
     }
 }

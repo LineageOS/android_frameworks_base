@@ -205,6 +205,7 @@ import android.view.animation.AnimationUtils;
 import android.view.autofill.AutofillManager;
 import android.view.autofill.AutofillValue;
 import android.view.contentcapture.ContentCaptureManager;
+import android.view.contentcapture.ContentCaptureNodeProperties;
 import android.view.contentcapture.ContentCaptureSession;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.CompletionInfo;
@@ -12917,6 +12918,28 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                     session.notifyViewTextChanged(getAutofillId(), getText());
                 }
             }
+        }
+
+        final boolean isPassword = isAnyPasswordInputType() || hasPasswordTransformationMethod();
+        if (!isPassword && isLaidOut() && isImportantForContentCapture()) {
+            final ContentCaptureSession session = getContentCaptureSession();
+            if (session != null) {
+                ContentCaptureNodeProperties properties = getContentCaptureNodeProperties();
+                if (properties != null) {
+                    properties.clear();
+                    properties.setText(getText());
+                    session.notifyNodeAppearedOrChanged(getAutofillId(), properties);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onProvideContentCaptureNodeProperties(
+            @NonNull ContentCaptureNodeProperties properties) {
+        super.onProvideContentCaptureNodeProperties(properties);
+        if (!isAnyPasswordInputType() && !hasPasswordTransformationMethod()) {
+            properties.setText(mLayout != null ? mLayout.getText() : getText());
         }
     }
 
