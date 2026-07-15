@@ -20,8 +20,6 @@ import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
-import android.provider.DeviceConfig
-import android.provider.Settings
 import android.view.Display
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -32,9 +30,7 @@ import android.view.layoutInflater
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS
-import com.android.internal.config.sysui.SystemUiDeviceConfigFlags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.cursorposition.domain.data.repository.multiDisplayCursorPositionRepository
 import com.android.systemui.cursorposition.domain.interactor.multiDisplayCursorPositionInteractor
@@ -45,18 +41,13 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.fakeDeviceConfigProxy
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.android.systemui.contextualcursor.data.repository.gestureDetectionRepository
-import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -71,6 +62,13 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
+/**
+ * Tests for [GestureDetectionInteractor].
+ *
+ * NOTE: These tests verify the interactor's harness logic (cooldowns, ignore periods, listener
+ * management, and coordinate reporting) using a mock detector. They do NOT test the actual gesture
+ * detection algorithms, which are covered by detector-specific tests.
+ */
 @SmallTest
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -88,6 +86,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     private val windowManager: WindowManager = mock<WindowManager>()
     private val repository = kosmos.gestureDetectionRepository
     @Mock lateinit var mockListener: GestureDetectionInteractor.OnShakeGestureListener
+    private val mockDetector = mock<GestureDetectionInteractor.Detector>()
 
     private val Kosmos.underTest by
         Kosmos.Fixture {
@@ -105,73 +104,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     fun setup() {
         whenever(windowManager.currentWindowMetrics).thenReturn(metrics)
         displayRepository.insert(createDisplayWindowProperties())
+
+        // Inject mock detector
+        kosmos.underTest.detector = mockDetector
+
+        // Default to never triggering
+        whenever(mockDetector.addSample(any(), any(), any(), any())).thenReturn(false)
     }
 
-    // Tests for processNewPosition - Cached Kinematics
-
-    // Kinematics: simple case with 2 points.
-    @Test
-    fun processNewPosition_secondPointKinematicsCalculated() =
-        kosmos.runTest {
-            val density = underTest.getDisplayDensity(Display.DEFAULT_DISPLAY)
-            val pos1 = CursorPosition(0f, 0f, 0)
-            val time1 = 100L
-            val tp1 = underTest.processNewPosition(pos1, time1, null)
-
-            val pos2 = CursorPosition(30f, 40f, 0)
-            val time2 = 110L
-            val tp2 = underTest.processNewPosition(pos2, time2, tp1)
-
-            assertEquals(pos2, tp2.pos)
-            assertEquals(time2, tp2.timestamp)
-            assertEquals(30f / density, tp2.dx, 0.001f)
-            assertEquals(40f / density, tp2.dy, 0.001f)
-            assertEquals(10L, tp2.dt)
-            assertEquals(50f / density, tp2.dMag, 0.001f) // hypot(30, 40) / density
-            assertEquals((30f / 10L) / density, tp2.vx, 0.001f) // (30 / 10) / density
-            assertEquals((40f / 10L) / density, tp2.vy, 0.001f) // (40 / 10) / density
-            assertEquals((50f / 10L) / density, tp2.vMag, 0.001f) // (50 / 10) / density
-            assertFalse(
-                tp2.isSharpTurn
-            ) // Cannot be a sharp turn with only two points (one segment)
-        }
-
-    // Kinematics: 3 points, 1 sharp turn
-    @Test
-    fun processNewPosition_sharpTurnDetected() =
-        kosmos.runTest {
-            // P0 at (0,0) T=100
-            val tp0 = underTest.processNewPosition(CursorPosition(0f, 0f, 0), 100L, null)
-            // P1 at (100,0) T=110 -> vx=10, vy=0
-            val tp1 = underTest.processNewPosition(CursorPosition(100f, 0f, 0), 110L, tp0)
-            // P2 at (100,100) T=120 -> vx=0, vy=10  (90 degree turn)
-            val tp2 = underTest.processNewPosition(CursorPosition(100f, 100f, 0), 120L, tp1)
-            assertFalse(tp2.isSharpTurn) // Cos is 0, not <= -0.1
-
-            // P3 at (0,100) T=130 -> vx=-10, vy=0 (90 degree turn)
-            val tp3 = underTest.processNewPosition(CursorPosition(0f, 100f, 0), 130L, tp2)
-            assertFalse(tp3.isSharpTurn)
-
-            // P1 at (100,0) T=110
-            // P2 at (0,0) T=120 -> vx=-10, vy=0 (180 degree turn from tp1's segment)
-            val tp2Reverse = underTest.processNewPosition(CursorPosition(0f, 0f, 0), 120L, tp1)
-            assertTrue(tp2Reverse.isSharpTurn) // Cos should be -1
-        }
-
-    // Kinematics: 3 points, not a turn.
-    @Test
-    fun processNewPosition_notSharpTurn_angleTooSmall() =
-        kosmos.runTest {
-            val tp0 = underTest.processNewPosition(CursorPosition(0f, 0f, 0), 100L, null)
-            val tp1 = underTest.processNewPosition(CursorPosition(100f, 0f, 0), 110L, tp0) // vx=10
-            // Slight angle change
-            val tp2 =
-                underTest.processNewPosition(CursorPosition(200f, 10f, 0), 120L, tp1) // vx=10, vy=1
-
-            assertFalse(tp2.isSharpTurn) // Cosine will be close to 1
-        }
-
-    // Negative case: initial state.
+    // Test Pattern: Initial state, no samples added.
+    // Expected Behaviour: No gesture detected.
     @Test
     fun isShakeGestureDetected_initialStateIsFalse() =
         kosmos.runTest {
@@ -179,428 +121,147 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
-    // Negative case: still cursor.
+    // Test Pattern: Custom zig-zag ending at specific position.
+    // Expected Behaviour: Gesture detected at the exact same position.
     @Test
-    fun isShakeGestureDetected_standingStill() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-            simulateCursorMovement(pointsStill)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
+    fun isShakeGestureDetected_reportsCorrectPosition() = kosmos.runTest {
+        underTest.addShakeGestureListener(mockListener)
 
-    // Negative case: small movements.
+        // Make detector return true on the second sample
+        whenever(mockDetector.addSample(any(), any(), any(), any()))
+            .thenReturn(false)
+            .thenReturn(true)
+
+        newCursorPosition(10f, 10f)
+        newCursorPosition(20f, 30f) // This one should trigger
+
+        verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), eq(20f), eq(30f))
+    }
+
+    // Test Pattern: Simple trigger on secondary display.
+    // Expected Behaviour: Gesture detected with secondary display ID.
     @Test
-    fun isShakeGestureDetected_smallMovements_remainsFalse() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-            simulateCursorMovement(pointsSmall)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
+    fun isShakeGestureDetected_secondaryDisplay_reportsSecondaryDisplayId() = kosmos.runTest {
+        val secondaryDisplayId = 1
+        displayRepository.insert(createDisplayWindowProperties(secondaryDisplayId))
+        underTest.addShakeGestureListener(mockListener)
 
-    // Positive case: simple shaking pattern.
-    @Test
-    fun isShakeGestureDetected_validShake_becomesTrue() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-            simulateCursorMovement(pointsSimple)
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
-        }
+        whenever(mockDetector.addSample(any(), any(), any(), any())).thenReturn(true)
 
-    // Positive case: pencil scribble pattern.
-    @Test
-    fun isShakeGestureDetected_twistMotion_becomesTrue() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
+        newCursorPosition(0f, 0f, displayId = secondaryDisplayId)
 
-            // Configure parameters for scribble pattern to be detected as a gesture
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP,
-                "50",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-
-            simulateCursorMovement(pointsScribble)
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
-        }
-
-    @Test
-    fun isShakeGestureDetected_reportsCorrectPosition() =
-        kosmos.runTest {
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
-            underTest.addShakeGestureListener(mockListener)
-            val x = 10f
-            val y = 20f
-            val points =
-                listOf(
-                    Pair(0f, 0f), // T=0
-                    Pair(100f, 100f), // T=150
-                    Pair(0f, 0f), // T=300, Turn 1. Freq = 1/300 = 0.0033 < 0.005.
-                    Pair(100f, 100f), // T=450, Turn 2. Freq = 2/450 = 0.0044 < 0.005.
-                    Pair(x, y), // T=600, Turn 3. Freq = 3/600 = 0.005. Trigger!
-                )
-
-            simulateCursorMovement(points, timeStepMs = 150)
-
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), eq(x), eq(y))
-        }
-
-    @Test
-    fun isShakeGestureDetected_secondaryDisplay_reportsSecondaryDisplayId() =
-        kosmos.runTest {
-            val secondaryDisplayId = 1
-            displayRepository.insert(createDisplayWindowProperties(secondaryDisplayId))
-            underTest.addShakeGestureListener(mockListener)
-
-            simulateCursorMovement(pointsSimple, displayId = secondaryDisplayId)
-
-            verify(mockListener).onShakeGestureDetected(eq(secondaryDisplayId), any(), any())
-        }
-
-    // Negative case: pattern similar to positive simple shaking case, except it's too slow.
-    @Test
-    fun isShakeGestureDetected_shakeTooLong_remainsFalse() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-            simulateCursorMovement(pointsSimple, timeStepMs = 300)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
+        verify(mockListener).onShakeGestureDetected(eq(secondaryDisplayId), any(), any())
+    }
 
     // Once a trigger is detected, there is a cooldown before detection starts again.
+    // Test Pattern: Valid shake, followed by short wait, followed by valid shake.
+    // Expected Behaviour: First shake triggers, second ignored (cooldown), third triggers.
     @Test
-    fun isShakeGestureDetected_cooldownPeriod_preventsImmediateReshake() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
+    fun isShakeGestureDetected_cooldownPeriod_preventsImmediateReshake() = kosmos.runTest {
+        underTest.addShakeGestureListener(mockListener)
 
-            // First shake: Should be detected
-            simulateCursorMovement(pointsSimple)
+        // Assume detector behaviour is correct, so we can test the harness cooldown handling.
+        // During cooldown (flag is true), mock returns false, otherwise true.
+        whenever(mockDetector.addSample(any(), any(), any(), eq(false))).thenReturn(true)
+        whenever(mockDetector.addSample(any(), any(), any(), eq(true))).thenReturn(false)
 
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
-            clearInvocations(mockListener)
+        // First trigger
+        newCursorPosition(0f, 0f)
+        verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
+        clearInvocations(mockListener)
 
-            // Make a non-shake move
-            systemClock.advanceTime(10)
-            newCursorPosition(200f, 200f)
+        // Advance time less than cooldown (default 1000ms)
+        systemClock.advanceTime(500)
 
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        // Second attempt - should be ignored by cooldown in Interactor
+        newCursorPosition(10f, 10f)
+        verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
-            // Second shake: Advance time by less than COOLDOWN_MS, shake not detected.
-            systemClock.advanceTime(underTest.getCooldownParameter() / 2)
-            simulateCursorMovement(pointsSimple)
+        // Advance time past cooldown
+        systemClock.advanceTime(600) // Total 1100 > 1000
 
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-
-            // Third shake attempt: Should be detected as cooldown has passed
-            systemClock.advanceTime(underTest.getCooldownParameter() * 2)
-            simulateCursorMovement(pointsSimple)
-
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
-        }
+        // Third attempt - should be detected
+        newCursorPosition(20f, 20f)
+        verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
+    }
 
     // After a long idle period, initial movement should be ignored for WINDOW_SIZE_MS.
+    // Test Pattern: Long idle, then valid shake within ignore window.
+    // Expected Behaviour: Shake within ignore window ignored.
     @Test
-    fun isShakeGestureDetected_afterLongIdle_ignoresInitialMovement() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
+    fun isShakeGestureDetected_afterLongIdle_ignoresInitialMovement() = kosmos.runTest {
+        underTest.addShakeGestureListener(mockListener)
 
-            // Initial movement
-            simulateCursorMovement(pointsSmall)
+        whenever(mockDetector.addSample(any(), any(), any(), any())).thenReturn(true)
 
-            // Wait for more than IDLE_THRESHOLD_MS
-            systemClock.advanceTime(70_000L)
+        // Make an initial move to establish lastPositionTime
+        newCursorPosition(0f, 0f)
+        verify(mockListener)
+            .onShakeGestureDetected(
+                any(),
+                any(),
+                any(),
+            ) // Should trigger initially as not suppressed
+        clearInvocations(mockListener)
 
-            // First point after idle at T=70000. This should trigger ignore window until 70000 +
-            // 400.
-            newCursorPosition(0f, 0f)
+        // Wait for more than IDLE_THRESHOLD_MS (default usually 60s, using 70s here)
+        systemClock.advanceTime(70_000L)
 
-            // Movement within ignore window (400ms)
-            systemClock.advanceTime(100)
-            // This shake happens within [70100, 70160], which is < 70400
-            simulateCursorMovement(pointsSimple)
+        // First point after idle. This sets the ignore interval.
+        // UnderTest should ignore this point.
+        newCursorPosition(10f, 10f)
+        verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        // Movement within ignore window (e.g. 100ms later)
+        systemClock.advanceTime(100)
+        newCursorPosition(20f, 20f)
+        verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
-            // Movement after ignore window
-            systemClock.advanceTime(
-                underTest.getIdleIgnoreForwardParameter() + 100
-            ) // Now T = 70160 + 10 + 2100 = 72270 > 72000
-            simulateCursorMovement(pointsSimple)
+        // Movement after ignore window (advance past ignore duration)
+        systemClock.advanceTime(2000) // Ensure we are well past the ignore window
+        newCursorPosition(30f, 30f)
+        verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
+    }
 
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
-        }
-
+    // Test Pattern: Shake while dragging (ACTION_MOVE after BUTTON_PRESS).
+    // Expected Behaviour: No gesture detected.
     @Test
-    fun isShakeGestureDetected_duringDrag_isFalse() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
+    fun isShakeGestureDetected_duringDrag_isFalse() = kosmos.runTest {
+        underTest.addShakeGestureListener(mockListener)
 
-            // ACTION_BUTTON_PRESS
-            newCursorPosition(0f, 0f, action = MotionEvent.ACTION_BUTTON_PRESS)
+        whenever(mockDetector.addSample(any(), any(), any(), any())).thenReturn(true)
 
-            // ACTION_MOVE (drag) shaking
-            simulateCursorMovement(pointsSimple, action = MotionEvent.ACTION_MOVE)
+        // ACTION_BUTTON_PRESS
+        newCursorPosition(0f, 0f, action = MotionEvent.ACTION_BUTTON_PRESS)
+        verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
+        // ACTION_MOVE (drag) shaking
+        newCursorPosition(10f, 10f, action = MotionEvent.ACTION_MOVE)
+        verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+    }
 
+    // Test Pattern: Button release, then valid shake within ignore window.
+    // Expected Behaviour: Shake within ignore window ignored.
     @Test
-    fun isShakeGestureDetected_afterButtonRelease_ignoresInitialMovement() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
+    fun isShakeGestureDetected_afterButtonRelease_ignoresInitialMovement() = kosmos.runTest {
+        underTest.addShakeGestureListener(mockListener)
 
-            // ACTION_BUTTON_RELEASE
-            newCursorPosition(0f, 0f, action = MotionEvent.ACTION_BUTTON_RELEASE)
+        whenever(mockDetector.addSample(any(), any(), any(), any())).thenReturn(true)
 
-            // Movement within 300ms
-            systemClock.advanceTime(100)
-            simulateCursorMovement(pointsSimple)
+        // ACTION_BUTTON_RELEASE
+        newCursorPosition(0f, 0f, action = MotionEvent.ACTION_BUTTON_RELEASE)
+        verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        // Movement within ignore window (e.g. 100ms later)
+        systemClock.advanceTime(100)
+        newCursorPosition(10f, 10f)
+        verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
-            // Movement after 300ms
-            systemClock.advanceTime(300)
-            simulateCursorMovement(pointsSimple)
-
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
-        }
-
-    @Test
-    fun deviceConfig_windowSizeMs_affectsDetection() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            // Reduce window size so pointsSimple cannot accumulate enough movement history.
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_WINDOW_SIZE_MS,
-                "20",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level1.windowSizeMs).isEqualTo(20)
-
-            // Default sensitivity is level_1.
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-
-            simulateCursorMovement(pointsSimple)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
-
-    @Test
-    fun deviceConfig_maxTurnCosine_affectsDetection() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            // Set max turn angle cos to an unachievable value to prevent sharp turns.
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MAX_TURN_COSINE,
-                "-1.1",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level1.maxTurnCosine).isEqualTo(-1.1f)
-
-            // Default sensitivity is level_1.
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-
-            simulateCursorMovement(pointsSimple)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
-
-    @Test
-    fun deviceConfig_minTurnCount_affectsDetection() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            // Change the required turn count such that the test data should no longer pass.
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_COUNT,
-                "6",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level1.minTurnCount).isEqualTo(6)
-
-            // Default sensitivity is level_1.
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-
-            // Verify that the test data doesn't pass with the new thresholds.
-            simulateCursorMovement(pointsSimple)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
-
-    @Test
-    fun deviceConfig_minPathLengthDip_affectsDetection() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            // Reduce sensitivity by increasing required path length above what pointsSimple
-            // provides.
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP,
-                "1000",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level1.minPathLengthDip).isEqualTo(1000)
-
-            // Default sensitivity is level_1.
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-
-            simulateCursorMovement(pointsSimple)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
-
-    @Test
-    fun isShakeGestureDetected_tremor_rejected() =
-        kosmos.runTest {
-            // Set sensitivity to Level 2 so we can test on it.
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
-            underTest.addShakeGestureListener(mockListener)
-
-            // Isolation: set other thresholds low so they don't cause rejection.
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP,
-                "1",
-                /* makeDefault= */ false,
-            )
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS,
-                "0.01",
-                /* makeDefault= */ false,
-            )
-            // Explicitly set min turn segment length to 1.0 DIP.
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags
-                    .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_SEGMENT_LENGTH_DIP,
-                "1.0",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-
-            // Small tremor: 0.4px displacement.
-            // density = 2.0.
-            // segmentLengthDip = hypot(0.4, 0.4) / 2.0 = 0.565 / 2.0 = 0.282dip.
-            // Threshold = 1.0dip. Rejected!
-            val tremorPoints =
-                listOf(
-                    Pair(0f, 0f),
-                    Pair(0.4f, 0.4f),
-                    Pair(0f, 0f),
-                    Pair(0.4f, 0.4f),
-                    Pair(0f, 0f),
-                    Pair(0.4f, 0.4f),
-                    Pair(0f, 0f),
-                )
-
-            simulateCursorMovement(tremorPoints)
-
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
-
-    @Test
-    fun deviceConfig_minPeakSpeedDipms_affectsDetection() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            // Reduce sensitivity by increasing required peak speed above what pointsSimple
-            // provides.
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PEAK_SPEED_DIPMS,
-                "50.0",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level1.minPeakSpeedDipms).isEqualTo(50.0f)
-
-            // Default sensitivity is level_1.
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-
-            simulateCursorMovement(pointsSimple)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
-
-    @Test
-    fun sensitivitySetting_updatesCurrentLevelV2Parameters() =
-        kosmos.runTest {
-            // Default speed is 1 (level 1)
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-
-            // Set speed to 2
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level2)
-
-            // Set speed to 3
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 3)
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level3)
-
-            // Set speed to 0
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 0)
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level0)
-
-            // Set speed to an invalid value, should default to level 1
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, -1)
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 4)
-            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
-                .isEqualTo(repository.parameters.v2.level1)
-        }
-
-    @Test
-    fun deviceConfig_mouseParameters_updatesRepository() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MOUSE_WINDOW_SIZE_MS,
-                "500",
-                /* makeDefault= */ false,
-            )
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags
-                    .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MOUSE_MIN_PATH_LENGTH_DIP,
-                "90",
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-
-            assertThat(repository.parameters.v2.level2_mouse.windowSizeMs).isEqualTo(500)
-            assertThat(repository.parameters.v2.level2_mouse.minPathLengthDip).isEqualTo(90)
-        }
-
-    @Test
-    fun getCurrentParametersForDevice_mouseSource_returnsMouseParameters() =
-        kosmos.runTest {
-            // Verify default sensitivity (level 1)
-            val mouseParams = underTest.getCurrentParametersForDevice(InputDevice.SOURCE_MOUSE)
-            assertThat(mouseParams).isEqualTo(repository.parameters.v2.level1_mouse)
-
-            // Verify another sensitivity (level 2)
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
-            val mouseParamsLevel2 =
-                underTest.getCurrentParametersForDevice(InputDevice.SOURCE_MOUSE)
-            assertThat(mouseParamsLevel2).isEqualTo(repository.parameters.v2.level2_mouse)
-        }
+        // Movement after ignore window (e.g. 500ms later)
+        systemClock.advanceTime(500)
+        newCursorPosition(20f, 20f)
+        verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
+    }
 
     private fun createDisplayWindowProperties(
         displayId: Int = Display.DEFAULT_DISPLAY
@@ -631,53 +292,6 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             CursorPosition(x, y, displayId, source = source, action = action)
         )
     }
-
-    fun simulateCursorMovement(
-        points: List<Pair<Float, Float>>,
-        timeStepMs: Long = 10,
-        displayId: Int = Display.DEFAULT_DISPLAY,
-        action: Int = MotionEvent.ACTION_HOVER_MOVE,
-        source: Int = InputDevice.SOURCE_UNKNOWN,
-    ) {
-        points.forEach { point ->
-            newCursorPosition(point.first, point.second, displayId, action, source)
-            systemClock.advanceTime(timeStepMs)
-        }
-    }
-
-    // Cursor standing still.
-    // This case should not actually generate any cursor events, but we test it here to ensure that
-    // this pattern does not break the detection.
-    val pointsStill = listOf(Pair(10f, 10f), Pair(10f, 10f), Pair(10f, 10f))
-
-    // Cursor moves in very small displacements.
-    val pointsSmall = listOf(Pair(0f, 0f), Pair(5f, 5f), Pair(10f, 10f))
-
-    // Simple shake pattern.
-    val pointsSimple =
-        listOf(
-            Pair(0f, 0f), // T=0
-            Pair(30f, 30f), // T=10, DeltaX=30
-            Pair(0f, 0f), // T=20, DeltaX=-30, Change=1
-            Pair(30f, 30f), // T=30, DeltaX=30, Change=2
-            Pair(0f, 0f), // T=40, DeltaX=-30, Change=3
-            Pair(30f, 30f), // T=50, DeltaX=30, Change=4
-            Pair(0f, 0f), // T=60, DeltaX=-30, Change=5
-        )
-
-    // Pencil scribble motion.
-    val pointsScribble =
-        listOf(
-            Pair(10f, 45f),
-            Pair(30f, 60f),
-            Pair(50f, 70f),
-            Pair(35f, 50f),
-            Pair(30f, 40f),
-            Pair(50f, 55f),
-            Pair(40f, 35f),
-            Pair(60f, 45f),
-            Pair(50f, 30f),
-        )
 
     companion object {
         private val metrics = WindowMetrics(Rect(0, 0, 2560, 1600), mock<WindowInsets>(), 2f)

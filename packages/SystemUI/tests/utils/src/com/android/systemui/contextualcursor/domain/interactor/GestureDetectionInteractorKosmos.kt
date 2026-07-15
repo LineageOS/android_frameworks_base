@@ -16,6 +16,7 @@
 
 package com.android.systemui.contextualcursor.domain.interactor
 
+import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.cursorposition.domain.interactor.multiDisplayCursorPositionInteractor
 import com.android.systemui.display.domain.interactor.displayWindowPropertiesInteractor
 import com.android.systemui.kosmos.Kosmos
@@ -27,11 +28,28 @@ import com.google.android.systemui.contextualcursor.data.repository.gestureDetec
 
 val Kosmos.gestureDetectionInteractor by Fixture {
     GestureDetectionInteractor(
-        multiDisplayCursorPositionInteractor,
-        displayWindowPropertiesInteractor,
-        fakeSystemClock,
-        backgroundScope,
-        gestureDetectionRepository,
-        secureSettingsRepository,
-    )
+            multiDisplayCursorPositionInteractor,
+            displayWindowPropertiesInteractor,
+            fakeSystemClock,
+            backgroundScope,
+            gestureDetectionRepository,
+            secureSettingsRepository,
+        )
+        .apply {
+            detector =
+                object : GestureDetectionInteractor.Detector {
+                    override fun addSample(
+                        pos: CursorPosition,
+                        timestamp: Long,
+                        density: Float,
+                        inCooldownState: Boolean,
+                    ): Boolean {
+                        if (inCooldownState) return false
+                        // Trigger on any sample for testing simplicity in integration tests.
+                        return true
+                    }
+
+                    override fun reset() {}
+                }
+        }
 }
