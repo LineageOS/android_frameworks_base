@@ -27,7 +27,7 @@ class RavenizerOptions(
     val outJar: SetOnce<String> = SetOnce(""),
 
     /** Whether to remove mockito and dexmaker classes. */
-    val stripMockito: SetOnce<Boolean> = SetOnce(false),
+    val stripMockito: SetOnce<Boolean> = SetOnce(true),
 
     val numShards: IntSetOnce = IntSetOnce(DEFAULT_SHARD_COUNT),
 ) : HostStubGenClassProcessorOptions() {

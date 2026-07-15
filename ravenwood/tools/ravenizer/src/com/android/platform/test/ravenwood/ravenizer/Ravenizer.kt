@@ -97,10 +97,6 @@ class Ravenizer {
         allClasses: ClassNodes,
         stats: RavenizerStats,
     ) {
-        if (includeUnsupportedMockito(allClasses)) {
-            log.w("Unsupported Mockito detected in ${inJars.sourceFiles}!")
-        }
-
         stats.totalProcessTime = log.vTime("$executableName processing ${inJars.sourceFiles}") {
             inJars.forEachThread { entries ->
                 val processor = RavenizerProcessor(options, allClasses)
@@ -119,7 +115,7 @@ class Ravenizer {
                     }
 
                     if (options.stripMockito.get && entry.name.isMockitoFile()) {
-                        // Remove this entry
+                        // Remove unsupported Mockito and dexmaker files
                         return@process null
                     }
 

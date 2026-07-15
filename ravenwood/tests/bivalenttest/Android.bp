@@ -121,6 +121,7 @@ android_test {
     defaults: ["ravenwood-bivalent-device-defaults"],
     ravenizer: {
         enabled: true,
+        strip_mockito: false,
         flags: ["--no-jdk-patch"],
     },
 }
