@@ -19,7 +19,6 @@ package android.view;
 import static android.view.flags.Flags.bufferStuffingMultiRecovery;
 import static android.view.flags.Flags.noMoreResync;
 import static android.view.flags.Flags.FLAG_EXPECTED_PRESENTATION_TIME_API;
-import static android.view.flags.Flags.FLAG_NO_MORE_RESYNC;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -1343,8 +1342,8 @@ public final class Choreographer {
                 mLastFrameIntervalNanos = frameIntervalNanos;
                 mLastVsyncEventData.copyFrom(vsyncEventData);
 
-                mFrameData.mAnimationTime = mAnimationTime.getCurrentNanos();
-                mFrameData.mFrameTimeNanos = frameTimeNanos;
+                mFrameData.mFrameTimeNanos = mAnimationTime.getCurrentNanos();
+                mFrameData.mFrameTimeNanosForInput = frameTimeNanos;
             }
 
             if (resynced && Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
@@ -1377,6 +1376,7 @@ public final class Choreographer {
 
     void doCallbacks(int callbackType) {
         CallbackRecord callbacks;
+        long frameTimeNanos = mFrameData.mFrameTimeNanos;
         synchronized (mLock) {
             // We use "now" to determine when callbacks become due because it's possible
             // for earlier processing phases in a frame to post callbacks that should run
@@ -1483,24 +1483,29 @@ public final class Choreographer {
      * Implement this interface to receive a callback when a new display frame is
      * being rendered.  The callback is invoked on the {@link Looper} thread to
      * which the {@link Choreographer} is attached.
-     * <p>
-     * If you require timing information, e.g. for animations, use {@link VsyncCallback} instead.
-     * </p>
      */
     public interface FrameCallback {
         /**
          * Called when a new display frame is being rendered.
          * <p>
-         * This method provides an adjusted timestamp in nanoseconds when the frame started being
-         * rendered. In the past it was recommended to use this timestamp for animations. However,
-         * using this timestamp for animations, causes animations to skip forward after late frames,
-         * which introduces undesired jank. Instead, use {@link FrameData#getAnimationTimeNanos()}
-         * from the {@link VsyncCallback} for smoother animations. Only use this timestamps for
-         * frame timing information (e.g. comparing to current time, frame deadlines, etc.).
+         * This method provides the time in nanoseconds when the frame started being rendered.
+         * The frame time provides a stable time base for synchronizing animations
+         * and drawing.  It should be used instead of {@link SystemClock#uptimeMillis()}
+         * or {@link System#nanoTime()} for animations and drawing in the UI.  Using the frame
+         * time helps to reduce inter-frame jitter because the frame time is fixed at the time
+         * the frame was scheduled to start, regardless of when the animations or drawing
+         * callback actually runs.  All callbacks that run as part of rendering a frame will
+         * observe the same frame time so using the frame time also helps to synchronize effects
+         * that are performed by different callbacks.
+         * </p><p>
+         * Please note that the framework already takes care to process animations and
+         * drawing using the frame time as a stable time base.  Most applications should
+         * not need to use the frame time information directly.
          * </p>
          *
-         * @param frameTimeNanos The time in nanoseconds when the frame started being rendered.
-         * Deprecated for use in animations in favor of {@link FrameData#getAnimationTimeNanos()}.
+         * @param frameTimeNanos The time in nanoseconds when the frame started being rendered,
+         * in the {@link System#nanoTime()} timebase.  Divide this value by {@code 1000000}
+         * to convert it to the {@link SystemClock#uptimeMillis()} time base.
          */
         public void doFrame(long frameTimeNanos);
     }
@@ -1567,7 +1572,7 @@ public final class Choreographer {
      */
     public static class FrameData {
         private long mFrameTimeNanos;
-        private long mAnimationTime;
+        private long mFrameTimeNanosForInput;
         private FrameTimeline[] mFrameTimelines;
         private int mPreferredFrameTimelineIndex;
         private boolean mInCallback = false;
@@ -1581,55 +1586,20 @@ public final class Choreographer {
         public FrameData(long frameTimeNanos) {
             this();
             mFrameTimeNanos = frameTimeNanos;
-            mAnimationTime = frameTimeNanos;
+            mFrameTimeNanosForInput = frameTimeNanos;
             setInCallback(true);
         }
 
-        /**
-         * The time in nanoseconds when the frame started being rendered.
-         * <p>
-         * This method provides an adjusted timestamp in nanoseconds when the frame started being
-         * rendered. In the past it was recommended to use this timestamp for animations. However,
-         * using this timestamp for animations, causes animations to skip forward after late frames,
-         * which introduces undesired jank. Instead, use {@link #getAnimationTimeNanos()} for
-         * smoother animations. Only use this timestamps for frame timing information (e.g.
-         * comparing to current time, frame deadlines, etc.).
-         * </p>
-         */
+        /** The time in nanoseconds when the frame started being rendered. */
         public long getFrameTimeNanos() {
             checkInCallback();
-            return noMoreResync() ? mAnimationTime : mFrameTimeNanos;
+            return mFrameTimeNanos;
         }
 
         @Hide
         public long getFrameTimeNanosForInput() {
             checkInCallback();
-            return mFrameTimeNanos;
-        }
-
-        /**
-         * Timestamp to use for updating animations.
-         * <p>
-         * This method provides a timestamp in nanoseconds that can be used for synchronizing
-         * animations and drawing. It should be used instead of SystemClock.uptimeMillis(),
-         * System.nanoTime(), or {@link #getFrameTimeNanos()} for animation start time and
-         * calculating animation progress, as well as drawing in the UI. Using animation time helps
-         * to reduce inter-frame jitter because all callbacks that run as part of rendering a frame
-         * will observe the same animation time.
-         * </p><p>
-         * Animation time consistently advances by the frame interval to ensure smooth animation
-         * progress and can therefore lag significantly behind System.nanoTime() during long running
-         * animations, when frame deadlines are missed.
-         * </p><p>
-         * Please note that the framework already takes care to process animations and drawing using
-         * the animation time as a stable time base. Most applications should not need to use the
-         * animation or frame time information directly.
-         * </p>
-         */
-        @FlaggedApi(FLAG_NO_MORE_RESYNC)
-        public long getAnimationTimeNanos() {
-            checkInCallback();
-            return mAnimationTime;
+            return mFrameTimeNanosForInput;
         }
 
         /** The possible frame timelines, sorted chronologically. */
