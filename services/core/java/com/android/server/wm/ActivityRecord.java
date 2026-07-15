@@ -3289,7 +3289,7 @@ final class ActivityRecord extends WindowToken {
         return orientation != ActivityInfo.SCREEN_ORIENTATION_LOCKED
                 && ActivityInfo.isFixedOrientation(orientation)
                 && !mAppCompatController.getOrientationOverrides()
-                        .mOrientationOverridesState.mIsOverrideAnyOrientationEnabled
+                        .mOrientationOverridesState.mIsOptOutUniversalResizableOrientationEnabled
                 && isUniversalResizeable();
     }
 
