@@ -2348,8 +2348,6 @@ public class BackgroundActivityStartController {
             strictModeLaunchAborted(state.mRealCallingUid, abortDebugMessage);
         }
         logIfOnlyAllowedBy(finalVerdict, state, BAL_ALLOW_NON_APP_VISIBLE_WINDOW);
-        logIfOnlyAllowedBy(finalVerdict, state, BAL_ALLOW_NOTIFICATION_TOKEN);
-        logIfOnlyAllowedBy(finalVerdict, state, BAL_ALLOW_WALLPAPER);
 
         if (shouldLogStats(finalVerdict, state)) {
             String activityName;
