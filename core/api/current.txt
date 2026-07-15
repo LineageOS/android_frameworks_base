@@ -54723,6 +54723,7 @@ package android.view {
     field public static final int KEYCODE_STEM_1 = 265; // 0x109
     field public static final int KEYCODE_STEM_2 = 266; // 0x10a
     field public static final int KEYCODE_STEM_3 = 267; // 0x10b
+    field @FlaggedApi("com.android.hardware.input.enable_new_26q4_keycodes") public static final int KEYCODE_STEM_CROWN = 342; // 0x156
     field public static final int KEYCODE_STEM_PRIMARY = 264; // 0x108
     field public static final int KEYCODE_STYLUS_BUTTON_PRIMARY = 308; // 0x134
     field public static final int KEYCODE_STYLUS_BUTTON_SECONDARY = 309; // 0x135

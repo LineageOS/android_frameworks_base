@@ -2059,6 +2059,7 @@
         <enum name="KEYCODE_CONTEXTUAL_SEARCH" value="339" />
         <enum name="KEYCODE_CONTEXTUAL_INSERT" value="340" />
         <enum name="KEYCODE_CONTEXTUAL_QUERY" value="341" />
+        <enum name="KEYCODE_STEM_CROWN" value="342" />
     </attr>
 
     <!-- @hide same as keycode enum defined above, but to be used to define keycode output.
@@ -2406,6 +2407,7 @@
         <enum name="KEYCODE_CONTEXTUAL_SEARCH" value="339" />
         <enum name="KEYCODE_CONTEXTUAL_INSERT" value="340" />
         <enum name="KEYCODE_CONTEXTUAL_QUERY" value="341" />
+        <enum name="KEYCODE_STEM_CROWN" value="342" />
     </attr>
 
     <!-- ***************************************************************** -->

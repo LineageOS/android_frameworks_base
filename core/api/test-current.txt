@@ -4224,7 +4224,7 @@ package android.view {
     method public final int getDisplayId();
     method public final void setDisplayId(int);
     field public static final int FLAG_IS_ACCESSIBILITY_EVENT = 2048; // 0x800
-    field public static final int LAST_KEYCODE = 341; // 0x155
+    field public static final int LAST_KEYCODE = 342; // 0x156
   }
 
   public final class KeyboardShortcutGroup implements android.os.Parcelable {
