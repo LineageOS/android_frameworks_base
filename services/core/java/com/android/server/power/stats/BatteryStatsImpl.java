@@ -1493,7 +1493,7 @@ public class BatteryStatsImpl extends BatteryStats {
     StopwatchTimer mWifiActiveTimer;
 
     int mBluetoothScanNesting;
-    StopwatchTimer mBluetoothScanTimer;
+    StopwatchTimer mGlobalBluetoothScanTimer;
 
     int mMobileRadioPowerState = DataConnectionRealTimeInfo.DC_POWER_STATE_LOW;
     long mMobileRadioActiveStartTimeMs;
@@ -6319,7 +6319,7 @@ public class BatteryStatsImpl extends BatteryStats {
         if (mBluetoothScanNesting == 0) {
             mHistory.recordState2StartEvent(elapsedRealtimeMs, uptimeMs,
                     HistoryItem.STATE2_BLUETOOTH_SCAN_FLAG);
-            mBluetoothScanTimer.startRunningLocked(elapsedRealtimeMs);
+            mGlobalBluetoothScanTimer.startRunningLocked(elapsedRealtimeMs);
         }
         mBluetoothScanNesting++;
         getUidStatsLocked(uid, elapsedRealtimeMs, uptimeMs)
@@ -6361,7 +6361,7 @@ public class BatteryStatsImpl extends BatteryStats {
         if (mBluetoothScanNesting == 0) {
             mHistory.recordState2StopEvent(elapsedRealtimeMs, uptimeMs,
                     HistoryItem.STATE2_BLUETOOTH_SCAN_FLAG);
-            mBluetoothScanTimer.stopRunningLocked(elapsedRealtimeMs);
+            mGlobalBluetoothScanTimer.stopRunningLocked(elapsedRealtimeMs);
         }
         getUidStatsLocked(uid, elapsedRealtimeMs, uptimeMs)
                 .noteBluetoothScanStoppedLocked(elapsedRealtimeMs, isUnoptimized);
@@ -6397,7 +6397,7 @@ public class BatteryStatsImpl extends BatteryStats {
             mBluetoothScanNesting = 0;
             mHistory.recordState2StopEvent(elapsedRealtimeMs, uptimeMs,
                     HistoryItem.STATE2_BLUETOOTH_SCAN_FLAG);
-            mBluetoothScanTimer.stopAllRunningLocked(elapsedRealtimeMs);
+            mGlobalBluetoothScanTimer.stopAllRunningLocked(elapsedRealtimeMs);
             for (int i=0; i<mUidStats.size(); i++) {
                 BatteryStatsImpl.Uid uid = mUidStats.valueAt(i);
                 uid.noteResetBluetoothScanLocked(elapsedRealtimeMs);
@@ -6444,7 +6444,7 @@ public class BatteryStatsImpl extends BatteryStats {
 
             Timer timer = Flags.batteryStatsBluetoothScanTimerFix()
                     ? uidStats.mBluetoothScanTimer
-                    : mBluetoothScanTimer;
+                    : mGlobalBluetoothScanTimer;
             long scanTimeUs = timer.getTotalTimeLocked(elapsedTimeUs, STATS_SINCE_CHARGED);
             if (scanTimeUs != 0) {
                 int uid = mUidStats.keyAt(i);
@@ -7337,7 +7337,7 @@ public class BatteryStatsImpl extends BatteryStats {
 
     @Override
     public long getBluetoothScanTime(long elapsedRealtimeUs, int which) {
-        return mBluetoothScanTimer.getTotalTimeLocked(elapsedRealtimeUs, which);
+        return mGlobalBluetoothScanTimer.getTotalTimeLocked(elapsedRealtimeUs, which);
     }
 
     @Override
@@ -10531,7 +10531,7 @@ public class BatteryStatsImpl extends BatteryStats {
         mVideoOnTimer = new StopwatchTimer(mClock, null, -8, null, mOnBatteryTimeBase);
         mFlashlightOnTimer = new StopwatchTimer(mClock, null, -9, null, mOnBatteryTimeBase);
         mCameraOnTimer = new StopwatchTimer(mClock, null, -13, null, mOnBatteryTimeBase);
-        mBluetoothScanTimer = new StopwatchTimer(mClock, null, -14, null, mOnBatteryTimeBase);
+        mGlobalBluetoothScanTimer = new StopwatchTimer(mClock, null, -14, null, mOnBatteryTimeBase);
         mDischargeScreenOffCounter = new LongSamplingCounter(mOnBatteryScreenOffTimeBase);
         mDischargeScreenDozeCounter = new LongSamplingCounter(mOnBatteryTimeBase);
         mDischargeLightDozeCounter = new LongSamplingCounter(mOnBatteryTimeBase);
@@ -11116,7 +11116,7 @@ public class BatteryStatsImpl extends BatteryStats {
         mVideoOnTimer.reset(false, elapsedRealtimeUs);
         mFlashlightOnTimer.reset(false, elapsedRealtimeUs);
         mCameraOnTimer.reset(false, elapsedRealtimeUs);
-        mBluetoothScanTimer.reset(false, elapsedRealtimeUs);
+        mGlobalBluetoothScanTimer.reset(false, elapsedRealtimeUs);
         for (int i = 0; i < CELL_SIGNAL_STRENGTH_LEVEL_COUNT; i++) {
             mPhoneSignalStrengthsTimer[i].reset(false, elapsedRealtimeUs);
         }
@@ -14793,7 +14793,7 @@ public class BatteryStatsImpl extends BatteryStats {
         mCameraOnNesting = 0;
         mCameraOnTimer.readSummaryFromParcelLocked(in);
         mBluetoothScanNesting = 0;
-        mBluetoothScanTimer.readSummaryFromParcelLocked(in);
+        mGlobalBluetoothScanTimer.readSummaryFromParcelLocked(in);
 
         int NRPMS = in.readInt();
         if (NRPMS > 10000) {
@@ -15291,7 +15291,7 @@ public class BatteryStatsImpl extends BatteryStats {
         out.writeInt(mNumConnectivityChange);
         mFlashlightOnTimer.writeSummaryFromParcelLocked(out, nowRealtime);
         mCameraOnTimer.writeSummaryFromParcelLocked(out, nowRealtime);
-        mBluetoothScanTimer.writeSummaryFromParcelLocked(out, nowRealtime);
+        mGlobalBluetoothScanTimer.writeSummaryFromParcelLocked(out, nowRealtime);
 
         out.writeInt(mRpmStats.size());
         for (Map.Entry<String, SamplingTimer> ent : mRpmStats.entrySet()) {
