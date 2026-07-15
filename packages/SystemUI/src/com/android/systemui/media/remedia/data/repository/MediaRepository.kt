@@ -674,30 +674,33 @@ constructor(
             metadataDebounceJobs[instanceId] =
                 applicationScope.launch(backgroundDispatcher) {
                     delay(POSITION_UPDATE_INTERVAL_MILLIS)
-                    currentMedia
-                        .find { it.instanceId == instanceId }
-                        ?.let { latestModel ->
-                            updateMediaModelInStateLocked(latestModel) { model ->
-                                val latestMetadata = controller?.metadata
-                                val latestDuration =
-                                    latestMetadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
-                                        ?: 0L
-                                val playbackState = controller?.playbackState
-                                val durationDesc = formatTimeContentDescription(latestDuration)
-                                model.copy(
-                                    canBeScrubbed = isSeekAvailable(playbackState),
-                                    canShowSeekbar = canShowSeekbar(playbackState, latestDuration),
-                                    durationMs = latestDuration,
-                                    seekbarContentDescription =
-                                        getSeekbarContentDescription(
-                                            latestModel.positionMs,
-                                            durationDesc,
-                                        ),
-                                    cachedDurationDescription = durationDesc,
-                                )
+                    val latestMetadata = controller?.metadata
+                    val latestDuration =
+                        latestMetadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
+                            ?: 0L
+                    val playbackState = controller?.playbackState
+                    val durationDesc = formatTimeContentDescription(latestDuration)
+                    mediaMutex.withLock {
+                        currentMedia
+                            .find { it.instanceId == instanceId }
+                            ?.let { latestModel ->
+                                updateMediaModelInStateLocked(latestModel) { model ->
+                                    model.copy(
+                                        canBeScrubbed = isSeekAvailable(playbackState),
+                                        canShowSeekbar =
+                                            canShowSeekbar(playbackState, latestDuration),
+                                        durationMs = latestDuration,
+                                        seekbarContentDescription =
+                                            getSeekbarContentDescription(
+                                                latestModel.positionMs,
+                                                durationDesc,
+                                            ),
+                                        cachedDurationDescription = durationDesc,
+                                    )
+                                }
+                                metadataDebounceJobs.remove(instanceId)
                             }
-                            metadataDebounceJobs.remove(instanceId)
-                        }
+                    }
                 }
         }
     }
