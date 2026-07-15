@@ -1105,24 +1105,17 @@ public class BluetoothUtils {
 
     /**
      * Get primary device group id in broadcast.
-     *
-     * If Flags.adoptPrimaryGroupManagementApiV2 is enabled, get group id by API,
-     * Otherwise, still get value from SettingsProvider.
      */
     @WorkerThread
     public static int getPrimaryGroupIdForBroadcast(@NonNull ContentResolver contentResolver,
             @Nullable LocalBluetoothManager manager) {
-        if (Flags.adoptPrimaryGroupManagementApiV2()) {
-            LeAudioProfile leaProfile = manager == null ? null :
-                    manager.getProfileManager().getLeAudioProfile();
-            if (leaProfile == null) {
-                Log.d(TAG, "getPrimaryGroupIdForBroadcast: profile is null");
-                return BluetoothCsipSetCoordinator.GROUP_ID_INVALID;
-            }
-            return leaProfile.getBroadcastToUnicastFallbackGroup();
-        } else {
-            return getPrimaryGroupIdForBroadcast(contentResolver);
+        LeAudioProfile leaProfile = manager == null ? null :
+                manager.getProfileManager().getLeAudioProfile();
+        if (leaProfile == null) {
+            Log.d(TAG, "getPrimaryGroupIdForBroadcast: profile is null");
+            return BluetoothCsipSetCoordinator.GROUP_ID_INVALID;
         }
+        return leaProfile.getBroadcastToUnicastFallbackGroup();
     }
 
     /** Get develop option value for audio sharing preview. */
