@@ -372,7 +372,7 @@ public abstract class VibrationEffect implements Parcelable {
      *
      * @param inputStream The input stream containing the XML.
      * @return Parsed {@link VibrationEffect}.
-     * @throws java.io.IOException If there's an I/O error or parser error.
+     * @throws VibrationParseException If there's a parsing error.
      */
     @NonNull
     @WorkerThread
