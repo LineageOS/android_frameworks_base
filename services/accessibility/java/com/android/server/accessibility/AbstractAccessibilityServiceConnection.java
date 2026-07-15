@@ -296,8 +296,9 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
          * Called back to notify system that the client has changed
          *
          * @param serviceInfoChanged True if the client's AccessibilityServiceInfo changed.
+         * @param userId The user id associated with the client.
          */
-        void onClientChangeLocked(boolean serviceInfoChanged);
+        void onClientChangeLocked(boolean serviceInfoChanged, @UserIdInt int userId);
 
         /**
          * Called back to notify the system the proxy client for a device has changed.
@@ -560,7 +561,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                 } else {
                     setDynamicallyConfigurableProperties(info);
                 }
-                mSystemSupport.onClientChangeLocked(true);
+                mSystemSupport.onClientChangeLocked(true, mAssignedUserId);
                 if (!oldRequestIme && mRequestImeApis) {
                     mSystemSupport.requestImeLocked(this);
                 } else if (oldRequestIme && !mRequestImeApis) {
@@ -2300,7 +2301,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
         // we may have to register one but it didn't happen yet.
         if (!mA11yWindowManager.isTrackingWindowsLocked(displayId)) {
             // Invokes client change to make sure tracking window enabled.
-            mSystemSupport.onClientChangeLocked(false);
+            mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
         }
         // We have no windows but do not care about them, done.
         if (!mA11yWindowManager.isTrackingWindowsLocked(displayId)) {
@@ -2695,7 +2696,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
         try {
             synchronized (mLock) {
                 mUsesAccessibilityCache = enabled;
-                mSystemSupport.onClientChangeLocked(true);
+                mSystemSupport.onClientChangeLocked(true, mAssignedUserId);
             }
         } finally {
             Binder.restoreCallingIdentity(identity);

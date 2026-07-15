@@ -456,7 +456,7 @@ public class AccessibilityServiceConnectionTest {
         mConnection.bindLocked();
         mConnection.onServiceConnected(COMPONENT_NAME, mMockIBinder);
         mHandler.sendAllMessages();
-        verify(mMockSystemSupport, times(2)).onClientChangeLocked(false);
+        verify(mMockSystemSupport, times(2)).onClientChangeLocked(false, USER_ID);
         verify(mMockServiceClient, times(0)).init(any(), anyInt(), any());
     }
 

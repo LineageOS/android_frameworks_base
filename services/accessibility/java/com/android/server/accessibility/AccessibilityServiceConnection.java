@@ -264,7 +264,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
                             userState.getEnabledServicesLocked(), userState.mUserId);
 
-                    mSystemSupport.onClientChangeLocked(false);
+                    mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
                 } finally {
                     Binder.restoreCallingIdentity(identity);
                 }
@@ -327,7 +327,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                     }
                     mClient = IAccessibilityServiceClient.Stub.asInterface(service);
                     userState.addServiceLocked(this);
-                    mSystemSupport.onClientChangeLocked(false);
+                    mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
                     if (android.view.accessibility.Flags.newShortcutLifecycle()) {
                         shouldLogLatency = true;
                     }
@@ -356,7 +356,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                 mClient = IAccessibilityServiceClient.Stub.asInterface(service);
                 if (userState == null) return;
                 userState.addServiceLocked(this);
-                mSystemSupport.onClientChangeLocked(false);
+                mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
                 if (android.view.accessibility.Flags.newShortcutLifecycle()) {
                     shouldLogLatency = true;
                 }
@@ -417,7 +417,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
             // key, but skip unbinding because of it's in binding state. Unbinds it if it's
             // not in enabled service list.
             if (client != null && !userState.getEnabledServicesLocked().contains(mComponentName)) {
-                mSystemSupport.onClientChangeLocked(false);
+                mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
                 return;
             }
 
@@ -623,7 +623,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
             mSystemSupport.getKeyEventDispatcher().flush(this);
             resetLocked();
             mSystemSupport.getMagnificationProcessor().resetAllIfNeeded(mId);
-            mSystemSupport.onClientChangeLocked(false);
+            mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
         }
     }
 
@@ -765,7 +765,7 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                 // Sets the appearance data in the A11yUserState.
                 userState.setFocusAppearanceLocked(strokeWidth, color);
                 // Updates the appearance data in the A11yManager.
-                mSystemSupport.onClientChangeLocked(false);
+                mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }

@@ -259,7 +259,7 @@ class UiAutomationManager {
             }
             mUiAutomationFlags = 0;
             mServiceClient = null;
-            mSystemSupport.onClientChangeLocked(false);
+            mSystemSupport.onClientChangeLocked(false, mAssignedUserId);
         }
     }
 
