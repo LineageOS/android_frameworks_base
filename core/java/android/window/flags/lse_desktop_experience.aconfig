@@ -1216,6 +1216,16 @@ flag {
 }
 
 flag {
+    name: "enable_task_lpm_explicit_launch_root_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Respects explicit launch root in TaskLaunchParamsModifier to fix split screen abort on trampoline launches."
+    bug: "527131871"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_task_positioner_refactor"
     namespace: "lse_desktop_experience"
     description: "Enables refactoring the TaskPositioner to separate task move and resize."

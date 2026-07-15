@@ -53,6 +53,7 @@ import android.view.Gravity;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.wm.LaunchParamsController.DefaultLaunchParamsModifier;
 import com.android.server.wm.LaunchParamsController.LaunchParams;
+import com.android.window.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -152,6 +153,18 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
         // some cases as a suggestion for future resolution.
         int launchMode = options != null ? options.getLaunchWindowingMode()
                 : WINDOWING_MODE_UNDEFINED;
+        // If the launch is targeting an explicit launch root (e.g. adjacent split stage container
+        // set via ActivityOptions or inherited from source activity on the same
+        // display), set windowing mode to match the explicit launch root task.
+        if (Flags.enableTaskLpmExplicitLaunchRootBugfix()
+                && launchMode == WINDOWING_MODE_UNDEFINED) {
+            final Task launchRootTask = getLaunchRootTask(options, source, display);
+            if (launchRootTask != null) {
+                launchMode = launchRootTask.getWindowingMode();
+                appendLog("inherit-from-launch-root="
+                        + WindowConfiguration.windowingModeToString(launchMode));
+            }
+        }
         // In some cases we want to use the source's windowing mode as the default value, e.g. when
         // source is a freeform window in a fullscreen display launching an activity on the same
         // display.
@@ -254,13 +267,17 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
                 && (currentParams.mPreferredTaskDisplayArea == null
                     || currentParams.mPreferredTaskDisplayArea.getDisplayId()
                         == display.getDisplayId())) {
-            // Only set windowing mode if display is in freeform. If the display is in fullscreen
-            // mode we should only launch a task in fullscreen mode.
-            if (currentParams.hasWindowingMode()
+            // Only inherit windowing mode from currentParams if launch mode is still
+            // undefined and display is in freeform. If launch mode is already resolved
+            // (e.g. from explicit launch root or options), we should not overwrite it with
+            // persisted state in currentParams.
+            if (launchMode == WINDOWING_MODE_UNDEFINED
+                    && currentParams.hasWindowingMode()
                     && suggestedDisplayArea.inFreeformWindowingMode()) {
                 launchMode = currentParams.mWindowingMode;
                 fullyResolvedCurrentParam = launchMode != WINDOWING_MODE_FREEFORM;
-                appendLog("inherit-" + WindowConfiguration.windowingModeToString(launchMode));
+                appendLog("inherit-"
+                        + WindowConfiguration.windowingModeToString(launchMode));
             }
 
             if (!currentParams.mBounds.isEmpty()) {
@@ -417,6 +434,22 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
                 && task.getRequestedOverrideWindowingMode() != WINDOWING_MODE_UNDEFINED
                 && task.getRequestedOverrideWindowingMode() != WINDOWING_MODE_PINNED
                 && launchMode != task.getRequestedOverrideWindowingMode();
+    }
+
+    @Nullable
+    private Task getLaunchRootTask(@Nullable ActivityOptions options,
+            @Nullable ActivityRecord source, @NonNull DisplayContent display) {
+        if (options != null && options.getLaunchRootTask() != null) {
+            final Task launchRootTask = Task.fromWindowContainerToken(options.getLaunchRootTask());
+            if (launchRootTask != null) {
+                return launchRootTask;
+            }
+        }
+        if (source != null && source.mLaunchRootTask != null
+                && source.getDisplayId() == display.getDisplayId()) {
+            return Task.fromWindowContainerToken(source.mLaunchRootTask);
+        }
+        return null;
     }
 
     /**
