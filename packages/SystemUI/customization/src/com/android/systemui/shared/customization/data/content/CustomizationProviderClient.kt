@@ -17,6 +17,7 @@
 
 package com.android.systemui.shared.customization.data.content
 
+import android.app.PendingIntent
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -204,6 +205,12 @@ interface CustomizationProviderClient {
         val enablementCancelIntent: Intent? = null,
         /** Optional [Intent] to use to start an activity to configure this affordance. */
         val configureIntent: Intent? = null,
+        /** Optional title for deletion confirmation dialog. */
+        val deleteTitle: String? = null,
+        /** Optional description for deletion confirmation dialog. */
+        val deleteDescription: String? = null,
+        /** Optional [PendingIntent] to execute when deletion is confirmed. */
+        val deleteConfirmationActionIntent: PendingIntent? = null,
     )
 
     /** Models a selection of a quick affordance on a slot. */
@@ -401,6 +408,22 @@ class CustomizationProviderClientImpl(
                                 Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                                     .ICON_PACKAGE_NAME
                             )
+                        val deleteTitleColumnIndex =
+                            cursor.getColumnIndex(
+                                Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                    .DELETE_TITLE
+                            )
+                        val deleteDescriptionColumnIndex =
+                            cursor.getColumnIndex(
+                                Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                    .DELETE_DESCRIPTION
+                            )
+                        val deleteConfirmationActionIntentColumnIndex =
+                            cursor.getColumnIndex(
+                                Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                    .DELETE_CONFIRMATION_ACTION_INTENT
+                            )
+
                         if (
                             idColumnIndex == -1 ||
                                 nameColumnIndex == -1 ||
@@ -412,7 +435,10 @@ class CustomizationProviderClientImpl(
                                 enablementCancelIntentColumnIndex == -1 ||
                                 configureIntentColumnIndex == -1 ||
                                 enablementTitleColumnIndex == -1 ||
-                                iconPackageNameColumnIndex == -1
+                                iconPackageNameColumnIndex == -1 ||
+                                deleteTitleColumnIndex == -1 ||
+                                deleteDescriptionColumnIndex == -1 ||
+                                deleteConfirmationActionIntentColumnIndex == -1
                         ) {
                             return@buildList
                         }
@@ -463,6 +489,28 @@ class CustomizationProviderClientImpl(
                                         cursor
                                             .getString(configureIntentColumnIndex)
                                             ?.toIntent(affordanceId = affordanceId),
+                                    deleteTitle =
+                                        if (Flags.appLaunchQuickAffordances()) {
+                                            cursor.getString(deleteTitleColumnIndex)
+                                        } else {
+                                            null
+                                        },
+                                    deleteDescription =
+                                        if (Flags.appLaunchQuickAffordances()) {
+                                            cursor.getString(deleteDescriptionColumnIndex)
+                                        } else {
+                                            null
+                                        },
+                                    deleteConfirmationActionIntent =
+                                        if (Flags.appLaunchQuickAffordances()) {
+                                            cursor
+                                                .getString(
+                                                    deleteConfirmationActionIntentColumnIndex
+                                                )
+                                                ?.toPendingIntent(affordanceId)
+                                        } else {
+                                            null
+                                        },
                                 )
                             )
                         }
@@ -644,6 +692,24 @@ class CustomizationProviderClientImpl(
             Intent.parseUri(this, Intent.URI_INTENT_SCHEME)
         } catch (e: URISyntaxException) {
             Log.w(TAG, "Cannot parse Uri into Intent for affordance with ID \"$affordanceId\"!")
+            null
+        }
+    }
+
+    private fun String.toPendingIntent(affordanceId: String): PendingIntent? {
+        return try {
+            val intent = Intent.parseUri(this, Intent.URI_INTENT_SCHEME)
+            PendingIntent.getBroadcast(
+                context,
+                affordanceId.hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        } catch (e: Exception) {
+            Log.w(
+                TAG,
+                "Cannot parse Uri into PendingIntent for affordance with ID \"$affordanceId\"!",
+            )
             null
         }
     }

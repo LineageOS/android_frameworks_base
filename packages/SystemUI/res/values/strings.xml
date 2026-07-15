@@ -4513,6 +4513,15 @@
     <!-- App Launch Builder Quick Affordance enablement dialog action button text [CHAR LIMIT=NONE] -->
     <string name="app_launch_quick_affordance_setup_enablement_action">Select App</string>
 
+    <!-- App Launch Quick Affordance delete confirmation dialog title [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_delete_title">Delete shortcut?</string>
+
+    <!-- App Launch Quick Affordance delete confirmation dialog description with app label [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_delete_description_with_label">Are you sure you want to delete \u201c%1$s\u201d?</string>
+
+    <!-- App Launch Quick Affordance delete confirmation dialog description fallback [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_delete_description">Are you sure you want to delete this shortcut?</string>
+
     <!--
     Explains the privacy implications of allowing note taking from the lock screen.
     This is shown as part of the lock screen shortcut picker in settings as an explanation for why

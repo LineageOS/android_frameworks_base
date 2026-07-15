@@ -17,6 +17,7 @@
 
 package com.android.systemui.keyguard.shared.model
 
+import android.app.PendingIntent
 import android.content.Intent
 import androidx.annotation.DrawableRes
 
@@ -58,4 +59,13 @@ data class KeyguardQuickAffordancePickerRepresentation(
 
     /** Optional [Intent] to use to start an activity to configure this affordance. */
     val configureIntent: Intent? = null,
+
+    /** Optional title for deletion confirmation dialog. */
+    val deleteTitle: String? = null,
+
+    /** Optional description for deletion confirmation dialog. */
+    val deleteDescription: String? = null,
+
+    /** Optional [PendingIntent] to execute when deletion is confirmed. */
+    val deleteConfirmationActionIntent: PendingIntent? = null,
 )

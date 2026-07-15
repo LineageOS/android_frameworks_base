@@ -218,6 +218,10 @@ constructor(
                                 }
                             }
                         },
+                    deleteTitle = defaultPickerState?.deleteTitle,
+                    deleteDescription = defaultPickerState?.deleteDescription,
+                    deleteConfirmationActionIntent =
+                        defaultPickerState?.deleteConfirmationActionIntent,
                 )
             }
             .sortedBy { it.name }
