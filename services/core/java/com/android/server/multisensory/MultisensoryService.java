@@ -28,6 +28,7 @@ import android.media.AudioManager;
 import android.os.Binder;
 import android.os.RemoteException;
 import android.os.Trace;
+import android.os.VibrationAttributes;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.os.multisensory.IMultisensoryPlayer;
@@ -113,11 +114,13 @@ public class MultisensoryService extends IMultisensoryService.Stub {
 
     @Override
     @RequiresNoPermission
-    public void playToken(int tokenConstant, boolean withAudio) throws RemoteException {
+    public void playToken(
+            int tokenConstant, boolean withAudio, VibrationAttributes tokenVibrationAttributes)
+            throws RemoteException {
         Trace.traceBegin(TRACE_TAG_VIBRATOR, "MultisensoryService#playToken");
         try {
             if (isInitialized()) {
-                mServiceScope.playToken(tokenConstant, withAudio);
+                mServiceScope.playToken(tokenConstant, withAudio, tokenVibrationAttributes);
             } else {
                 Slog.w(
                         TAG,

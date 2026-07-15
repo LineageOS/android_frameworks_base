@@ -157,8 +157,11 @@ public final class MultisensoryPlayerDefault {
     }
 
     private int getMultisensoryVibrationUsageFilter() {
-        return MultisensoryServiceScope.sHardwareVibrationAttributes.getUsage()
-                | MultisensoryServiceScope.sTouchVibrationAttributes.getUsage();
+        int filter = 0;
+        for (int usage : MultisensoryServiceScope.sVibrationUsagesAllowed) {
+            filter = filter | usage;
+        }
+        return filter;
     }
 
     /** Dump player state. */
