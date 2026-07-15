@@ -37,7 +37,7 @@ constructor(
 ) : QSTileDataToStateMapper<ScreenRecordTileModel> {
     override fun map(config: QSTileConfig, data: ScreenRecordTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            label = getLabel(data.isLargeScreenRecordingEnabled)
+            label = getLabel(data.isLargeScreen)
             supportedActions = setOf(QSTileState.UserAction.CLICK)
             val iconResId: Int
             when (val state = data.screenRecordModel) {
@@ -62,7 +62,7 @@ constructor(
                     secondaryLabel =
                         resources
                             .getString(R.string.quick_settings_screen_record_start)
-                            .takeUnless { data.isLargeScreenRecordingEnabled }
+                            .takeUnless { data.isLargeScreen }
                 }
             }
             if (iconResId != config.uiConfig.iconRes) {
@@ -74,8 +74,8 @@ constructor(
                 else TextUtils.concat(label, ", ", secondaryLabel)
         }
 
-    private fun getLabel(isLargeScreenRecordingEnabled: Boolean): String {
-        if (isLargeScreenRecordingEnabled) {
+    private fun getLabel(isLargeScreen: Boolean): String {
+        if (isLargeScreen) {
             return resources.getString(R.string.quick_settings_screen_capture_label)
         }
         return resources.getString(R.string.quick_settings_screen_record_label)

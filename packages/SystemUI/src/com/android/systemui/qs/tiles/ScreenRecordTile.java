@@ -136,7 +136,7 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
         BooleanState state = new BooleanState();
         state.label = mContext.getString(
                 mScreenCaptureRecordFeaturesInteractor != null
-                        && mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                        && mScreenCaptureRecordFeaturesInteractor.isLargeScreen()
                         ? R.string.quick_settings_screen_capture_label
                         : R.string.quick_settings_screen_record_label);
         state.handlesLongClick = false;
@@ -247,7 +247,7 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
         state.value = isRecording || isStarting;
         state.state = (isRecording || isStarting) ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE;
         state.label = mContext.getString(
-                mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                mScreenCaptureRecordFeaturesInteractor.isLargeScreen()
                         ? R.string.quick_settings_screen_capture_label
                         : R.string.quick_settings_screen_record_label);
         state.icon = maybeLoadResourceIcon(state.value
@@ -266,7 +266,7 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
             state.secondaryLabel = String.format("%d...", countdown);
         } else {
             state.secondaryLabel =
-                    mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                    mScreenCaptureRecordFeaturesInteractor.isLargeScreen()
                             ? null
                             : mContext.getString(R.string.quick_settings_screen_record_start);
         }
@@ -289,7 +289,7 @@ public class ScreenRecordTile extends QSTileImpl<QSTile.BooleanState>
     @Override
     public CharSequence getTileLabel() {
         return mContext.getString(
-                mScreenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled()
+                mScreenCaptureRecordFeaturesInteractor.isLargeScreen()
                         ? R.string.quick_settings_screen_capture_label
                         : R.string.quick_settings_screen_record_label);
     }

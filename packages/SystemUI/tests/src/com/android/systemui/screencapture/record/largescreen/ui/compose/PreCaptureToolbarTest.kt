@@ -16,7 +16,6 @@
 
 package com.android.systemui.screencapture.record.largescreen.ui.compose
 
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -92,8 +91,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
-    fun recordButton_whenFlagIsEnabled_isDisplayed_andHasCorrectContentDescription() =
+    fun recordButton_isDisplayed_andHasCorrectContentDescription() =
         kosmos.runTest {
             composeTestRule.setContent {
                 PreCaptureToolbar(
@@ -115,27 +113,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
-    fun recordButton_whenFlagIsDisabled_isNotDisplayed() =
-        kosmos.runTest {
-            composeTestRule.setContent {
-                PreCaptureToolbar(
-                    viewModel = viewModel,
-                    selectedCaptureType = ScreenCaptureType.SCREENSHOT,
-                    selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeClicked = {},
-                    onCaptureRegionSelected = {},
-                    onCloseClick = {},
-                )
-            }
-
-            val buttonDescription = context.getString(R.string.screen_capture_toolbar_record_button)
-            composeTestRule.onNodeWithContentDescription(buttonDescription).assertIsNotDisplayed()
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
-    fun settingsButton_whenFlagIsEnabled_isDisplayed_andHasCorrectContentDescription() =
+    fun settingsButton_isDisplayed_andHasCorrectContentDescription() =
         kosmos.runTest {
             composeTestRule.setContent {
                 PreCaptureToolbar(
@@ -158,27 +136,6 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
-    fun settingsButton_whenFlagIsDisabled_isNotDisplayed() =
-        kosmos.runTest {
-            composeTestRule.setContent {
-                PreCaptureToolbar(
-                    viewModel = viewModel,
-                    selectedCaptureType = ScreenCaptureType.SCREENSHOT,
-                    selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeClicked = {},
-                    onCaptureRegionSelected = {},
-                    onCloseClick = {},
-                )
-            }
-
-            val buttonDescription =
-                context.getString(R.string.screen_capture_toolbar_settings_button_a11y)
-            composeTestRule.onNodeWithContentDescription(buttonDescription).assertDoesNotExist()
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun regionScreenShotButton_whenScreenCaptureTypeIsScreenshot_andHasCorrectContentDescription() =
         kosmos.runTest {
             composeTestRule.setContent {
@@ -198,7 +155,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING, Flags.FLAG_LARGE_SCREEN_REGION_RECORDING)
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_REGION_RECORDING)
     fun regionRecordButton_whenScreenCaptureTypeIsRecord_andHasCorrectContentDescription() =
         kosmos.runTest {
             composeTestRule.setContent {
@@ -218,7 +175,6 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun regionRecordButton_whenScreenCaptureTypeIsRecord_isNotDisplayed() =
         kosmos.runTest {
             composeTestRule.setContent {
@@ -240,7 +196,6 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun captureTypeButtons_whenScreenshotButtonClicked_firesCallback() =
         kosmos.runTest {
             composeTestRule.setContent {
@@ -261,7 +216,6 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun captureTypeButtons_whenRecordButtonClicked_firesCallback() =
         kosmos.runTest {
             composeTestRule.setContent {

@@ -107,12 +107,12 @@ class ScreenRecordTileUserActionInteractorTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        // Default to large screen.
-        kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+        // Default to small screen.
+        kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(false)
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
     fun handleClick_whenStarting_cancelCountdown() = runTest {
         val startingModel = ScreenRecordTileModel(ScreenRecordModel.Starting(0))
 
@@ -122,35 +122,28 @@ class ScreenRecordTileUserActionInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
-    fun handleClick_withLargeScreenCaptureFlagEnabled_doesNotOpenDialog() = runTest {
+    fun handleClick_onLargeScreen_doesNotOpenDialog() = runTest {
+        kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
         val recordingModel =
-            ScreenRecordTileModel(
-                ScreenRecordModel.DoingNothing,
-                isLargeScreenRecordingEnabled = true,
-            )
+            ScreenRecordTileModel(ScreenRecordModel.DoingNothing, isLargeScreen = true)
 
         underTest.handleInput(QSTileInputTestKtx.click(recordingModel))
         verify(screenRecordUxController, never()).createScreenRecordDialog(any())
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @EnableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
     fun handleClick_withNewScreenRecordFlagEnabled_doesNotOpenDialog() = runTest {
-        kosmos.fakeScreenCaptureDeviceStateRepository.setLargeScreen(false)
         val recordingModel =
-            ScreenRecordTileModel(
-                ScreenRecordModel.DoingNothing,
-                isLargeScreenRecordingEnabled = true,
-            )
+            ScreenRecordTileModel(ScreenRecordModel.DoingNothing, isLargeScreen = false)
 
         underTest.handleInput(QSTileInputTestKtx.click(recordingModel))
         verify(screenRecordUxController, never()).createScreenRecordDialog(any())
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
     fun handleClick_newScreenRecordingFlagsDisabled_opensRecordingDialog() = runTest {
         val recordingModel = ScreenRecordTileModel(ScreenRecordModel.DoingNothing)
 
@@ -159,7 +152,7 @@ class ScreenRecordTileUserActionInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
     fun handleClick_whenRecording_stopRecordingLegacy() = runTest {
         val recordingModel = ScreenRecordTileModel(ScreenRecordModel.Recording)
 
@@ -183,10 +176,7 @@ class ScreenRecordTileUserActionInteractorTest : SysuiTestCase() {
 
         underTest.handleInput(
             QSTileInputTestKtx.click(
-                ScreenRecordTileModel(
-                    ScreenRecordModel.Recording,
-                    isLargeScreenRecordingEnabled = true,
-                )
+                ScreenRecordTileModel(ScreenRecordModel.Recording, isLargeScreen = false)
             )
         )
 
@@ -195,7 +185,7 @@ class ScreenRecordTileUserActionInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
     fun handleClick_whenDoingNothing_createDialogDismissPanelShowDialog() = runTest {
         val recordingModel = ScreenRecordTileModel(ScreenRecordModel.DoingNothing)
 
@@ -222,7 +212,6 @@ class ScreenRecordTileUserActionInteractorTest : SysuiTestCase() {
     @Test
     @DisableFlags(
         Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
         Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
     )
     fun handleClickFromView_whenDoingNothing_whenKeyguardNotShowing_showDialogFromView() = runTest {
@@ -250,7 +239,7 @@ class ScreenRecordTileUserActionInteractorTest : SysuiTestCase() {
      * When the input view is not null and keyguard is not showing, dialog should animate and show
      */
     @Test
-    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
     @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
     fun handleClickFromView_whenDoingNothing_whenKeyguardNotShowing_showDialogFromView_withDynamicTargetResolution() =
         runTest {
