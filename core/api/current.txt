@@ -41000,6 +41000,7 @@ package android.provider {
     field @FlaggedApi("android.media.audio.manage_assistant_audio_permission_special") public static final String ACTION_MANAGE_ASSISTANT_AUDIO = "android.settings.MANAGE_ASSISTANT_AUDIO";
     field public static final String ACTION_MANAGE_DEFAULT_APPS_SETTINGS = "android.settings.MANAGE_DEFAULT_APPS_SETTINGS";
     field public static final String ACTION_MANAGE_OVERLAY_PERMISSION = "android.settings.action.MANAGE_OVERLAY_PERMISSION";
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization_api_v2") public static final String ACTION_MANAGE_PERIPHERAL_CUSTOMIZATION = "android.settings.MANAGE_PERIPHERAL_CUSTOMIZATION";
     field public static final String ACTION_MANAGE_SUPERVISOR_RESTRICTED_SETTING = "android.settings.MANAGE_SUPERVISOR_RESTRICTED_SETTING";
     field public static final String ACTION_MANAGE_UNKNOWN_APP_SOURCES = "android.settings.MANAGE_UNKNOWN_APP_SOURCES";
     field public static final String ACTION_MANAGE_WRITE_SETTINGS = "android.settings.action.MANAGE_WRITE_SETTINGS";
