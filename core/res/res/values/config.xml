@@ -3516,6 +3516,11 @@
          with admin privileges and admin privileges can be granted/revoked from existing users. -->
     <bool name="config_enableMultipleAdmins">false</bool>
 
+    <!-- Enables or disables single-user device management modes, i.e. device owner (DO) and
+         organization owned managed profile (COPE). If set to true, provisioning into these modes
+         will fail. -->
+    <bool name="config_disableSingleUserDeviceManagementModes">false</bool>
+
     <!-- Enables or disables multiuser management capabilities.
          This is checked by DevicePolicyManager during provisioning. If set to false, provisioning
          for multiuser managed device and users will fail.
