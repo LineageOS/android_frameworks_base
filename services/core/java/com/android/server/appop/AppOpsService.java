@@ -4726,7 +4726,7 @@ public class AppOpsService extends IAppOpsService.Stub {
     }
 
     private void verifyIncomingProxyUid(@NonNull AttributionSource attributionSource) {
-        if (attributionSource.getUid() == Binder.getCallingUid()) {
+        if (Process.areUidsForSameApplication(attributionSource.getUid(), Binder.getCallingUid())) {
             return;
         }
         if (Binder.getCallingPid() == Process.myPid()) {
@@ -4740,7 +4740,7 @@ public class AppOpsService extends IAppOpsService.Stub {
     }
 
     private void verifyIncomingUid(int uid) {
-        if (uid == Binder.getCallingUid()) {
+        if (Process.areUidsForSameApplication(uid, Binder.getCallingUid())) {
             return;
         }
         if (Binder.getCallingPid() == Process.myPid()) {

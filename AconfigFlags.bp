@@ -2719,6 +2719,7 @@ java_aconfig_library {
         "com.android.permission",
         "com.android.bt",
         "com.android.telephonycore",
+        "com.android.tethering",
     ],
 }
 
