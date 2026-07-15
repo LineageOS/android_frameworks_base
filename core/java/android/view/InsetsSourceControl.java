@@ -233,8 +233,9 @@ public class InsetsSourceControl implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mId, mType, mLeash, mInitiallyVisible, mSurfacePosition, mInsetsHint,
-                mSkipAnimationOnce, mImeStatsToken);
+        final int leashHash = (mLeash != null) ? mLeash.getSurfaceHashCode() : 0;
+        return Objects.hash(mId, mType, leashHash, mInitiallyVisible, mSurfacePosition, mInsetsHint,
+                mSkipAnimationOnce);
     }
 
     @Override
