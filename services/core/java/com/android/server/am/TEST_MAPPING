@@ -45,7 +45,7 @@
       "name": "PowerStatsTests"
     },
     {
-      "file_patterns": ["Broadcast.*"],
+      "file_patterns": [".*Broadcast.*"],
       "name": "FrameworksMockingServicesTests_android_server_am_broadcast"
     },
     {

@@ -319,6 +319,16 @@ public class BroadcastConstants {
             "excessive_pending_broadcasts";
     private static final int DEFAULT_EXCESSIVE_PENDING_BROADCASTS = 5000;
 
+    /**
+     * For {@link BroadcastHistory}: Threshold of pending broadcasts for triggering a
+     * FrameworkStatsLog event indicating a potential issue.
+     */
+    public int EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS =
+            DEFAULT_EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS;
+    private static final String KEY_EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS =
+            "excessive_pending_broadcasts_per_sender_process";
+    private static final int DEFAULT_EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS = 100;
+
     // Settings override tracking for this instance
     private String mSettingsKey;
     private SettingsObserver mSettingsObserver;
@@ -485,6 +495,9 @@ public class BroadcastConstants {
             EXCESSIVE_PENDING_BROADCASTS = getDeviceConfigInt(properties,
                     KEY_EXCESSIVE_PENDING_BROADCASTS,
                     DEFAULT_EXCESSIVE_PENDING_BROADCASTS);
+            EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS = getDeviceConfigInt(properties,
+                    KEY_EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS,
+                    DEFAULT_EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS);
         }
 
         // TODO: migrate BroadcastRecord to accept a BroadcastConstants
@@ -522,6 +535,8 @@ public class BroadcastConstants {
             case KEY_PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS ->
                     PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS;
             case KEY_EXCESSIVE_PENDING_BROADCASTS -> EXCESSIVE_PENDING_BROADCASTS;
+            case KEY_EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS ->
+                    EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS;
             default -> null;
         };
     }
@@ -580,6 +595,8 @@ public class BroadcastConstants {
             pw.print(KEY_PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS,
                     PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS).println();
             pw.print(KEY_EXCESSIVE_PENDING_BROADCASTS, EXCESSIVE_PENDING_BROADCASTS).println();
+            pw.print(KEY_EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS,
+                    EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS).println();
             pw.decreaseIndent();
             pw.println();
         }
