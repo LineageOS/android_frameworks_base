@@ -13430,38 +13430,30 @@ public class DevicePolicyManager {
      * Returns information about {@link EnforcingAdmin}s that are currently enforcing a specific
      * device policy for a given user.
      *
-     * <p>The result includes only those admins whose set policy value is the one actively applied
-     * on the device after policy resolution (i.e., considering policies from all relevant admins).
+     * <p>The result includes only those admins whose set policy value is the one actively
+     * applied on the device after policy resolution (i.e., considering policies from all
+     * relevant admins).
      *
      * <p>Use {@link PolicyEnforcementInfo#isEnforced} on the returned object to see if any admin
      * enforces the policy for the user.
      *
-     * <p>If {@code ignoreValueEqualToDefault} is {@code true}, this method also returns an empty
-     * list of enforcing admins if the policy is explicitly set to its default value. This is useful
-     * if and only if the default value of the policy means no value is enforced, for example {@code
-     * USER_CHOICE}. In that scenario callers usually do not care about any enforcing admin.
-     *
      * @param policyIdentifier The identifier for the device policy.
-     * @param ignoreValueEqualToDefault {@code true} to skip returning enforcing admins if the
-     *     resolved policy value matches its default value.
-     * @param userId The identifier of the user for whom to retrieve the enforcing admins.
+     * @param userId           The identifier of the user for whom to retrieve the enforcing admins.
      * @return {@link PolicyEnforcementInfo} that contains the list of {@link EnforcingAdmin}
-     *     objects.
+     *         objects.
      */
     @Hide
     @RequiresPermission(QUERY_ADMIN_POLICY)
     @NonNull
     public PolicyEnforcementInfo getEnforcingAdminsForPolicy(
-            @NonNull PolicyIdentifier<?> policyIdentifier,
-            int userId,
-            boolean ignoreValueEqualToDefault) {
+            @NonNull PolicyIdentifier<?> policyIdentifier, int userId) {
         Objects.requireNonNull(policyIdentifier, "devicePolicyIdentifier can't be null");
 
         if (mService != null) {
             try {
                 List<EnforcingAdmin> enforcingAdmins =
                         mService.getEnforcingAdminsForPolicyIdentifier(
-                                policyIdentifier.getId(), userId, ignoreValueEqualToDefault);
+                                policyIdentifier.getId(), userId);
                 // In some test environments, service can return null. Guard against that.
                 return new PolicyEnforcementInfo(
                         enforcingAdmins == null ? Collections.emptyList() : enforcingAdmins);
