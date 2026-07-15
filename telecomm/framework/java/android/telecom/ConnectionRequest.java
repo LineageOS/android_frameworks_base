@@ -16,7 +16,9 @@
 
 package android.telecom;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -52,6 +54,7 @@ public final class ConnectionRequest implements Parcelable {
         private ParcelFileDescriptor mRttPipeFromInCall;
         private List<Uri> mParticipants;
         private boolean mIsAdhocConference = false;
+        private int mTelemetryId = -1;
 
         public Builder() { }
 
@@ -155,6 +158,18 @@ public final class ConnectionRequest implements Parcelable {
         }
 
         /**
+         * Sets the telemetry ID for the resulting {@link ConnectionRequest}.
+         * @param telemetryId The telemetry ID.
+         * @return The builder.
+         */
+        @Hide
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
+        public @NonNull Builder setTelemetryId(int telemetryId) {
+            this.mTelemetryId = telemetryId;
+            return this;
+        }
+
+        /**
          * Build the {@link ConnectionRequest}
          * @return Result of the builder
          */
@@ -169,7 +184,8 @@ public final class ConnectionRequest implements Parcelable {
                     mRttPipeFromInCall,
                     mRttPipeToInCall,
                     mParticipants,
-                    mIsAdhocConference);
+                    mIsAdhocConference,
+                    mTelemetryId);
         }
     }
 
@@ -185,6 +201,7 @@ public final class ConnectionRequest implements Parcelable {
     private Connection.RttTextStream mRttTextStream;
     private List<Uri> mParticipants;
     private final boolean mIsAdhocConference;
+    private final int mTelemetryId;
 
     /**
      * @param accountHandle The accountHandle which should be used to place the call.
@@ -259,6 +276,23 @@ public final class ConnectionRequest implements Parcelable {
             ParcelFileDescriptor rttPipeToInCall,
             List<Uri> participants,
             boolean isAdhocConference) {
+        this(accountHandle, handle, extras, videoState, telecomCallId,
+                shouldShowIncomingCallUi, rttPipeFromInCall, rttPipeToInCall,
+                participants, isAdhocConference, -1);
+    }
+
+    private ConnectionRequest(
+            PhoneAccountHandle accountHandle,
+            Uri handle,
+            Bundle extras,
+            int videoState,
+            String telecomCallId,
+            boolean shouldShowIncomingCallUi,
+            ParcelFileDescriptor rttPipeFromInCall,
+            ParcelFileDescriptor rttPipeToInCall,
+            List<Uri> participants,
+            boolean isAdhocConference,
+            int telemetryId) {
         mAccountHandle = accountHandle;
         mAddress = handle;
         mExtras = extras;
@@ -269,6 +303,7 @@ public final class ConnectionRequest implements Parcelable {
         mRttPipeToInCall = rttPipeToInCall;
         mParticipants = participants;
         mIsAdhocConference = isAdhocConference;
+        mTelemetryId = telemetryId;
     }
 
     private ConnectionRequest(Parcel in) {
@@ -285,6 +320,7 @@ public final class ConnectionRequest implements Parcelable {
         in.readList(mParticipants, getClass().getClassLoader(), android.net.Uri.class);
 
         mIsAdhocConference = in.readInt() == 1;
+        mTelemetryId = in.readInt();
     }
 
     /**
@@ -349,6 +385,23 @@ public final class ConnectionRequest implements Parcelable {
      */
     public boolean isAdhocConferenceCall() {
         return mIsAdhocConference;
+    }
+
+    /**
+     * Returns the telemetry ID associated with the connection request.
+     * <p>
+     * This is not a globally unique identifier, but is used to associate calls in telemetry between
+     * the Telephony and Telecom stacks.
+     *
+     * @return The telemetry ID or -1 if the telephony ID is not available.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
+    public @IntRange(from = -1, to = 2047) int getTelemetryId() {
+        if (mTelemetryId == -1 && mExtras != null
+                && mExtras.containsKey(Connection.EXTRA_TELEMETRY_ID)) {
+            return mExtras.getInt(Connection.EXTRA_TELEMETRY_ID, -1);
+        }
+        return mTelemetryId;
     }
 
     /**
@@ -471,5 +524,6 @@ public final class ConnectionRequest implements Parcelable {
         destination.writeParcelable(mRttPipeToInCall, 0);
         destination.writeList(mParticipants);
         destination.writeInt(mIsAdhocConference ? 1 : 0);
+        destination.writeInt(mTelemetryId);
     }
 }

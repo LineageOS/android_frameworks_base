@@ -1079,6 +1079,13 @@ public abstract class Connection extends Conferenceable {
     public static final String EXTRA_KEY_QUERY_LOCATION =
             "android.telecom.extra.KEY_QUERY_LOCATION";
 
+    /**
+     * Internal extra used by Telecom to push the generated telemetry ID to existing connections,
+     * conferences, and remote connections via extras.
+     */
+    @Hide
+    public static final String EXTRA_TELEMETRY_ID = "android.telecom.extra.TELEMETRY_ID";
+
     // Flag controlling whether PII is emitted into the logs
     private static final boolean PII_DEBUG = Log.isLoggable(android.util.Log.DEBUG);
 
@@ -2210,6 +2217,7 @@ public abstract class Connection extends Conferenceable {
 
     // The internal telecom call ID associated with this connection.
     private String mTelecomCallId;
+    private int mTelemetryId = -1;
     // The PhoneAccountHandle associated with this connection.
     private PhoneAccountHandle mPhoneAccountHandle;
     private int mState = STATE_NEW;
@@ -2490,6 +2498,32 @@ public abstract class Connection extends Conferenceable {
     @SystemApi
     public void setTelecomCallId(@NonNull String callId) {
         mTelecomCallId = callId;
+    }
+
+    /**
+     * Sets the telemetry ID associated with this Connection.
+     *
+     * @param telemetryId The telemetry ID or -1 if the telephony ID is not available.
+     */
+    @Hide
+    final void setTelemetryId(@IntRange(from = -1, to = 2047) int telemetryId) {
+        mTelemetryId = telemetryId;
+    }
+
+    /**
+     * Returns the telemetry ID associated with this Connection.
+     * <p>
+     * This is not a globally unique identifier, but is used to associate calls in telemetry between
+     * the Telephony and Telecom stacks.
+     *
+     * @return The telemetry ID or -1 if the telephony ID is not available.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
+    public final @IntRange(from = -1, to = 2047) int getTelemetryId() {
+        if (mTelemetryId == -1 && mExtras != null && mExtras.containsKey(EXTRA_TELEMETRY_ID)) {
+            mTelemetryId = mExtras.getInt(EXTRA_TELEMETRY_ID, -1);
+        }
+        return mTelemetryId;
     }
 
     /**

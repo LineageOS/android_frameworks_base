@@ -2361,6 +2361,7 @@ public abstract class ConnectionService extends Service {
             }
         }
         conference.putExtras(newExtras);
+        conference.setTelemetryId(request.getTelemetryId());
 
         mConferenceById.put(callId, conference);
         mIdByConference.put(conference, callId);
@@ -2440,6 +2441,7 @@ public abstract class ConnectionService extends Service {
             connection = Connection.createFailedConnection(
                     new DisconnectCause(DisconnectCause.ERROR, "IMPL_RETURNED_NULL_CONNECTION"));
         } else {
+            connection.setTelemetryId(request.getTelemetryId());
             try {
                 Bundle extras = request.getExtras();
                 if (extras != null) {
@@ -2474,6 +2476,7 @@ public abstract class ConnectionService extends Service {
             connection.setAudioModeIsVoip(true);
         }
         connection.setTelecomCallId(callId);
+        connection.setTelemetryId(request.getTelemetryId());
         PhoneAccountHandle phoneAccountHandle = connection.getPhoneAccountHandle() == null
                             ? request.getAccountHandle() : connection.getPhoneAccountHandle();
         if (connection.getState() != Connection.STATE_DISCONNECTED) {

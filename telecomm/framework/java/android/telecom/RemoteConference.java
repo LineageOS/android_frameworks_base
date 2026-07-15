@@ -16,7 +16,9 @@
 
 package android.telecom;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntRange;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -148,11 +150,21 @@ public final class RemoteConference {
     private int mConnectionCapabilities;
     private int mConnectionProperties;
     private Bundle mExtras;
+    private int mTelemetryId = -1;
 
     @Hide
     RemoteConference(String id, IConnectionService connectionService) {
         mId = id;
         mConnectionService = connectionService;
+    }
+
+    @Hide
+    RemoteConference(String id, IConnectionService connectionService, ConnectionRequest request) {
+        mId = id;
+        mConnectionService = connectionService;
+        if (request != null) {
+            mTelemetryId = request.getTelemetryId();
+        }
     }
 
     @Hide
@@ -401,6 +413,23 @@ public final class RemoteConference {
      */
     public final Bundle getExtras() {
         return mExtras;
+    }
+
+    /**
+     * Returns the telemetry ID associated with this remote conference.
+     * <p>
+     * This is not a globally unique identifier, but is used to associate calls in telemetry between
+     * the Telephony and Telecom stacks.
+     *
+     * @return The telemetry ID or -1 if the telephony ID is not available.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
+    public final @IntRange(from = -1, to = 2047) int getTelemetryId() {
+        if (mTelemetryId == -1 && mExtras != null
+                && mExtras.containsKey(Connection.EXTRA_TELEMETRY_ID)) {
+            mTelemetryId = mExtras.getInt(Connection.EXTRA_TELEMETRY_ID, -1);
+        }
+        return mTelemetryId;
     }
 
     /**

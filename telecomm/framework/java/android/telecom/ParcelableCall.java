@@ -75,6 +75,7 @@ public final class ParcelableCall implements Parcelable {
         private Uri mContactPhotoUri;
         private UserHandle mAssociatedUser;
         private int mAudioProcessingUseCase;
+        private int mTelemetryId = -1;
 
         public ParcelableCallBuilder setId(String id) {
             mId = id;
@@ -245,6 +246,11 @@ public final class ParcelableCall implements Parcelable {
             return this;
         }
 
+        public ParcelableCallBuilder setTelemetryId(int telemetryId) {
+            mTelemetryId = telemetryId;
+            return this;
+        }
+
         public ParcelableCall createParcelableCall() {
             return new ParcelableCall(
                     mId,
@@ -279,7 +285,8 @@ public final class ParcelableCall implements Parcelable {
                     mActiveChildCallId,
                     mContactPhotoUri,
                     mAssociatedUser,
-                    mAudioProcessingUseCase);
+                    mAudioProcessingUseCase,
+                    mTelemetryId);
         }
 
         public static ParcelableCallBuilder fromParcelableCall(ParcelableCall parcelableCall) {
@@ -319,6 +326,7 @@ public final class ParcelableCall implements Parcelable {
             newBuilder.mContactPhotoUri = parcelableCall.mContactPhotoUri;
             newBuilder.mAssociatedUser = parcelableCall.mAssociatedUser;
             newBuilder.mAudioProcessingUseCase = parcelableCall.mAudioProcessingUseCase;
+            newBuilder.mTelemetryId = parcelableCall.mTelemetryId;
             return newBuilder;
         }
     }
@@ -357,6 +365,7 @@ public final class ParcelableCall implements Parcelable {
     private final Uri mContactPhotoUri;
     private final UserHandle mAssociatedUser;
     private final int mAudioProcessingUseCase;
+    private final int mTelemetryId;
 
     public ParcelableCall(
             String id,
@@ -391,7 +400,8 @@ public final class ParcelableCall implements Parcelable {
             String activeChildCallId,
             Uri contactPhotoUri,
             UserHandle associatedUser,
-            int audioProcessingUseCase
+            int audioProcessingUseCase,
+            int telemetryId
     ) {
         mId = id;
         mState = state;
@@ -426,6 +436,7 @@ public final class ParcelableCall implements Parcelable {
         mContactPhotoUri = contactPhotoUri;
         mAssociatedUser = associatedUser;
         mAudioProcessingUseCase = audioProcessingUseCase;
+        mTelemetryId = telemetryId;
     }
 
     /** The unique ID of the call. */
@@ -673,6 +684,10 @@ public final class ParcelableCall implements Parcelable {
         return mAudioProcessingUseCase;
     }
 
+    public int getTelemetryId() {
+        return mTelemetryId;
+    }
+
 
     /** Responsible for creating ParcelableCall objects for deserialized Parcels. */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
@@ -718,6 +733,7 @@ public final class ParcelableCall implements Parcelable {
             Uri contactPhotoUri = source.readParcelable(classLoader, Uri.class);
             UserHandle associatedUser = source.readParcelable(classLoader, UserHandle.class);
             int audioProcessingUseCase = source.readInt();
+            int telemetryId = source.readInt();
             return new ParcelableCallBuilder()
                     .setId(id)
                     .setState(state)
@@ -752,6 +768,7 @@ public final class ParcelableCall implements Parcelable {
                     .setContactPhotoUri(contactPhotoUri)
                     .setAssociatedUser(associatedUser)
                     .setAudioProcessingUseCase(audioProcessingUseCase)
+                    .setTelemetryId(telemetryId)
                     .createParcelableCall();
         }
 
@@ -804,6 +821,7 @@ public final class ParcelableCall implements Parcelable {
         destination.writeParcelable(mContactPhotoUri, 0);
         destination.writeParcelable(mAssociatedUser, 0);
         destination.writeInt(mAudioProcessingUseCase);
+        destination.writeInt(mTelemetryId);
     }
 
     @Override
