@@ -11215,8 +11215,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         final AttachInfo attachInfo = mAttachInfo;
         if (attachInfo == null || !isContentCaptureSelfReportingEnabled()) return;
 
-        final ContentCaptureManager ccm = attachInfo.getContentCaptureManager(mContext);
-        if (ccm == null) return;
+        // First check if context has client, so it saves a service lookup when it doesn't
+        if (mContext.getContentCaptureOptions() == null) return;
 
         final ContentCaptureSession session = getContentCaptureSession();
         if (session == null
