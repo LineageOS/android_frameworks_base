@@ -9679,6 +9679,7 @@ package android.app.appfunctions {
     field public static final int APP_FUNCTION_STATE_DEFAULT = 0; // 0x0
     field public static final int APP_FUNCTION_STATE_DISABLED = 2; // 0x2
     field public static final int APP_FUNCTION_STATE_ENABLED = 1; // 0x1
+    field @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final String PROPERTY_SUPPORT_APP_FUNCTION_USER_CONTROL = "android.app.appfunctions.PROPERTY_SUPPORTS_APP_FUNCTION_USER_CONTROL";
   }
 
   @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionMetadata implements android.os.Parcelable {
