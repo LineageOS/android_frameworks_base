@@ -58,5 +58,20 @@ public final class AssociationUtils {
         return null;
     }
 
+    /**
+     * Get the MAC address of the association for OOB pairing.
+     * Prioritizes {@link DeviceId#getMacAddress()} so that dynamic LE addresses are checked first.
+     */
+    public static MacAddress getOobMacAddress(AssociationInfo association) {
+        if (association == null) {
+            return null;
+        }
+        final DeviceId deviceId = association.getDeviceId();
+        if (deviceId != null && deviceId.getMacAddress() != null) {
+            return deviceId.getMacAddress();
+        }
+        return getMacAddress(association);
+    }
+
     private AssociationUtils() {}
 }

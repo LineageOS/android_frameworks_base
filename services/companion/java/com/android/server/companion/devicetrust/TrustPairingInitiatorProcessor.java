@@ -35,6 +35,7 @@ import static android.content.ComponentName.createRelative;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_ACK;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_CANCEL;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_INIT;
+import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_REQ;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_RSP;
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
@@ -116,7 +117,7 @@ public class TrustPairingInitiatorProcessor {
         mPackageManagerInternal = packageManagerInternal;
         mTrustKeyStore = trustKeyStore;
         mBluetoothOobPairingInitiatorProcessor = new BluetoothOobPairingInitiatorProcessor(
-                associationStore, transportManager);
+                mContext, associationStore, transportManager);
         mTrustPairingInitiatorActivity = createRelative(
                 mContext.getString(R.string.config_companionDeviceManagerPackage),
                 ".TrustPairingInitiatorActivity");
@@ -140,6 +141,11 @@ public class TrustPairingInitiatorProcessor {
                         // Silently ignore INIT message on initiator processor, as it is intended
                         // for responder processor.
                         Slog.d(TAG, "Ignoring trust pairing INIT message on initiator processor "
+                                + "(intended for responder).");
+                    } else if (data[0] == TRUST_PAIRING_MSG_OOB_REQ) {
+                        // Silently ignore OOB_REQ message on initiator processor, as it is intended
+                        // for responder processor.
+                        Slog.d(TAG, "Ignoring trust pairing OOB_REQ message on initiator processor "
                                 + "(intended for responder).");
                     } else if (data[0] == TRUST_PAIRING_MSG_CANCEL) {
                         onTrustPairingCancelMsgReceived(associationId, data);
@@ -265,22 +271,20 @@ public class TrustPairingInitiatorProcessor {
             if (transport != null && transport.getSessionKey() != null) {
                 mTrustKeyStore.storeSessionUnique(association.getUserId(),
                         associationId, transport.getSessionKey());
+                AssociationInfo updatedAssociation = mAssociationStore.updateAssociation(
+                        associationId, a -> new AssociationInfo.Builder(a).setTrusted(true)
+                                .setTrustTypes(state.mTrustTypes).build());
+                if (state.mCallback != null && updatedAssociation != null) {
+                    try {
+                        state.mCallback.onDeviceTrusted(updatedAssociation);
+                    } catch (RemoteException ignored) {
+                    }
+                }
+                if (updatedAssociation != null) {
+                    mBluetoothOobPairingInitiatorProcessor
+                            .startOobPairingIfNeeded(associationId, updatedAssociation);
+                }
             }
-        }
-        mAssociationStore.updateAssociation(associationId,
-                a -> new AssociationInfo.Builder(a).setTrusted(true)
-                        .setTrustTypes(state.mTrustTypes).build());
-        AssociationInfo updatedAssociation = mAssociationStore
-                .getAssociationById(associationId);
-        if (state.mCallback != null) {
-            try {
-                state.mCallback.onDeviceTrusted(updatedAssociation);
-            } catch (RemoteException ignored) {
-            }
-        }
-        if (updatedAssociation != null) {
-            mBluetoothOobPairingInitiatorProcessor
-                    .startOobPairingIfNeeded(associationId, updatedAssociation);
         }
     }
 

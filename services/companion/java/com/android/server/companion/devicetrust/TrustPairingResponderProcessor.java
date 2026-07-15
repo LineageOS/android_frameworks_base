@@ -35,6 +35,7 @@ import static com.android.server.companion.devicetrust.TrustPairingConstants.TRU
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_CANCEL;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_INIT;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_REQ;
+import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_RSP;
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
 import android.annotation.NonNull;
@@ -140,6 +141,11 @@ public class TrustPairingResponderProcessor {
                     } else if (data[0] == TRUST_PAIRING_MSG_OOB_REQ) {
                         mBluetoothOobPairingResponderProcessor
                                 .onTrustPairingOobReqMsgReceived(associationId, data);
+                    } else if (data[0] == TRUST_PAIRING_MSG_OOB_RSP) {
+                        // Silently ignore OOB_RSP message on responder processor, as it is intended
+                        // for initiator processor.
+                        Slog.d(TAG, "Ignoring trust pairing OOB_RSP message on responder processor "
+                                + "(intended for initiator).");
                     } else {
                         Slog.w(TAG, "Received unknown trust pairing message flag on responder: "
                                 + data[0]);
@@ -241,25 +247,23 @@ public class TrustPairingResponderProcessor {
             if (transport != null && transport.getSessionKey() != null) {
                 mTrustKeyStore.storeSessionUnique(association.getUserId(),
                         associationId, transport.getSessionKey());
-            }
-        }
-        mAssociationStore.updateAssociation(associationId,
-                a -> new AssociationInfo.Builder(a).setTrusted(true)
-                        .setTrustTypes(state.mTrustTypes).build());
-        AssociationInfo updatedAssociation = mAssociationStore
-                .getAssociationById(associationId);
-        if (updatedAssociation != null) {
-            mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
-                    updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(),
-                    null);
-            CompanionServiceConnector connector = mCompanionAppBinder
-                    .getPrimaryServiceConnector(updatedAssociation.getUserId(),
-                            updatedAssociation.getPackageName());
-            if (connector != null) {
-                connector.postOnDeviceTrusted(updatedAssociation);
-            } else {
-                Slog.e(TAG, "Could not get primary service connector to post "
-                        + "onDeviceTrusted on responder");
+                AssociationInfo updatedAssociation = mAssociationStore.updateAssociation(
+                        associationId, a -> new AssociationInfo.Builder(a).setTrusted(true)
+                                .setTrustTypes(state.mTrustTypes).build());
+                if (updatedAssociation != null) {
+                    mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
+                            updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(),
+                            null);
+                    CompanionServiceConnector connector = mCompanionAppBinder
+                            .getPrimaryServiceConnector(updatedAssociation.getUserId(),
+                                    updatedAssociation.getPackageName());
+                    if (connector != null) {
+                        connector.postOnDeviceTrusted(updatedAssociation);
+                    } else {
+                        Slog.e(TAG, "Could not get primary service connector to post "
+                                + "onDeviceTrusted on responder");
+                    }
+                }
             }
         }
     }

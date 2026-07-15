@@ -129,6 +129,7 @@ public class TrustResumptionProcessor {
                     } else {
                         Slog.d(TAG, "Trust resumption message sent successfully and received ACK on"
                                 + " role=[" + role + "], associationId=[" + associationId + "]");
+                        boolean resumptionCompleted;
                         synchronized (mLock) {
                             ResumptionState state = mResumptionStates.get(associationId);
                             if (state == null) {
@@ -136,7 +137,11 @@ public class TrustResumptionProcessor {
                                 mResumptionStates.put(associationId, state);
                             }
                             state.mRemoteSuccess = true;
-                            checkAndCompleteTrustResumptionLocked(associationId);
+                            resumptionCompleted = checkAndCompleteTrustResumptionLocked(
+                                    associationId);
+                        }
+                        if (resumptionCompleted) {
+                            handleResumptionSuccess(associationId);
                         }
                     }
                 });
@@ -187,6 +192,7 @@ public class TrustResumptionProcessor {
         Slog.d(TAG, "Trust resumption message received and verified successfully on role=["
                 + role + "], associationId=[" + associationId + "]");
         byte[] newSessionUnique = transport.getSessionKey();
+        boolean resumptionCompleted = false;
         if (newSessionUnique != null) {
             synchronized (mLock) {
                 ResumptionState state = mResumptionStates.get(associationId);
@@ -195,11 +201,29 @@ public class TrustResumptionProcessor {
                     mResumptionStates.put(associationId, state);
                 }
                 state.mNewSessionUnique = newSessionUnique;
-                checkAndCompleteTrustResumptionLocked(associationId);
+                resumptionCompleted = checkAndCompleteTrustResumptionLocked(associationId);
             }
         }
-        mAssociationStore.updateAssociation(associationId,
-                a -> new AssociationInfo.Builder(a).setTrusted(true).build());
+        if (resumptionCompleted) {
+            handleResumptionSuccess(associationId);
+        }
+    }
+
+    private void handleResumptionSuccess(int associationId) {
+        Slog.i(TAG, "Trust resumption succeeded on association id=[" + associationId + "]");
+        AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+        if (association != null) {
+            AssociationInfo updatedAssociation = mAssociationStore.updateAssociation(associationId,
+                    a -> new AssociationInfo.Builder(a).setTrusted(true).build());
+            mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
+                    updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(), null);
+            CompanionServiceConnector connector =
+                    mCompanionAppBinder.getPrimaryServiceConnector(updatedAssociation.getUserId(),
+                            updatedAssociation.getPackageName());
+            if (connector != null) {
+                connector.postOnDeviceTrusted(updatedAssociation);
+            }
+        }
     }
 
     private void handleResumptionFailure(int associationId) {
@@ -209,13 +233,8 @@ public class TrustResumptionProcessor {
         }
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
         if (association != null) {
-            mAssociationStore.updateAssociation(associationId,
+            AssociationInfo updatedAssociation = mAssociationStore.updateAssociation(associationId,
                     a -> new AssociationInfo.Builder(a).setTrusted(false).build());
-            AssociationInfo updatedAssociation = mAssociationStore.getAssociationById(
-                    associationId);
-            if (updatedAssociation == null) {
-                updatedAssociation = association;
-            }
             mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
                     updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(), null);
             CompanionServiceConnector connector =
@@ -236,12 +255,12 @@ public class TrustResumptionProcessor {
      * {@link TrustKeyStore} and cleans up temporary resumption state.
      */
     @GuardedBy("mLock")
-    private void checkAndCompleteTrustResumptionLocked(int associationId) {
+    private boolean checkAndCompleteTrustResumptionLocked(int associationId) {
         ResumptionState state = mResumptionStates.get(associationId);
         if (state == null) {
             Slog.d(TAG, "checkAndCompleteTrustResumptionLocked: no state for id=["
                     + associationId + "]");
-            return;
+            return false;
         }
 
         Slog.d(TAG, "checkAndCompleteTrustResumptionLocked: id=[" + associationId
@@ -261,7 +280,9 @@ public class TrustResumptionProcessor {
                         + "] missing during trust resumption completion.");
             }
             mResumptionStates.remove(associationId);
+            return association != null;
         }
+        return false;
     }
 
     @Nullable
