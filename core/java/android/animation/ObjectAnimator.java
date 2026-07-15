@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.content.res.Resources;
 import android.graphics.Path;
 import android.graphics.PointF;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 import android.util.Property;
 import android.view.View;
@@ -68,6 +69,7 @@ import android.view.animation.AccelerateDecelerateInterpolator;
  * @see #setPropertyName(String)
  *
  */
+@RavenwoodKeepWholeClass
 public final class ObjectAnimator extends ValueAnimator {
     private static final String LOG_TAG = "ObjectAnimator";
 

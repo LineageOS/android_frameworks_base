@@ -17,12 +17,14 @@
 package android.view.animation;
 
 import android.animation.TimeInterpolator;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * An interpolator defines the rate of change of an animation. This allows
  * the basic animation effects (alpha, scale, translate, rotate) to be 
  * accelerated, decelerated, repeated, etc.
  */
+@RavenwoodKeepWholeClass
 public interface Interpolator extends TimeInterpolator {
     // A new interface, TimeInterpolator, was introduced for the new android.animation
     // package. This older Interpolator interface extends TimeInterpolator so that users of

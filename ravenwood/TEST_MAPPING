@@ -49,6 +49,10 @@
   ],
   // LINT.IfChange
   "ravenwood-presubmit": [
+    {
+      "name": "FrameworksAnimationTestsRavenwood_ravenwoodTemporaryTest",
+      "host": true
+    },
 // TODO(b/440069724) these tests didn't get to run on presubmit somehow
 //    {
 //      "name": "CarSystemUIRavenTests",

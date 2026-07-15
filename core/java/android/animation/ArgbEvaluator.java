@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Color;
 import android.graphics.ColorSpace;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.MathUtils;
 
 import androidx.annotation.ColorLong;
@@ -28,6 +29,7 @@ import androidx.annotation.ColorLong;
  * This evaluator can be used to perform type interpolation between integer
  * values that represent ARGB colors.
  */
+@RavenwoodKeepWholeClass
 public class ArgbEvaluator implements TypeEvaluator {
     private static final ArgbEvaluator sInstance = new ArgbEvaluator();
 

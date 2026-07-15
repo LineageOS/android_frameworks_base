@@ -19,6 +19,7 @@ package android.animation;
 import android.annotation.Hide;
 import android.graphics.Path;
 import android.graphics.PointF;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.FloatProperty;
 import android.util.IntProperty;
 import android.util.Log;
@@ -36,6 +37,7 @@ import java.util.List;
  * animations with ValueAnimator or ObjectAnimator that operate on several different properties
  * in parallel.
  */
+@RavenwoodKeepWholeClass
 public class PropertyValuesHolder implements Cloneable {
 
     /**

@@ -68,6 +68,7 @@ public final class RavenwoodNativeLoader {
             android.view.InputEventSender.class,
             android.view.MotionEvent.class,
             android.view.MotionPredictor.class,
+            android.animation.PropertyValuesHolder.class,
     };
 
     /**
@@ -75,7 +76,6 @@ public final class RavenwoodNativeLoader {
      * native code too.
      */
     private static final Class<?>[] sLibandroidExperimentalClasses = {
-            android.animation.PropertyValuesHolder.class,
             android.view.VelocityTracker.class,
     };
 
@@ -123,6 +123,7 @@ public final class RavenwoodNativeLoader {
             android.graphics.text.GraphemeBreak.class,
             android.graphics.drawable.VectorDrawable.class,
             android.util.PathParser.class,
+            android.graphics.animation.NativeInterpolatorFactory.class,
     };
 
     /**

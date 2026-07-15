@@ -29,6 +29,7 @@ import android.content.res.Resources.Theme;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.graphics.Path;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.PathParser;
@@ -57,6 +58,7 @@ import java.util.ArrayList;
  * it only works with an XmlPullParser returned from a compiled resource (R.
  * <em>something</em> file.)
  */
+@RavenwoodKeepWholeClass
 public class AnimatorInflater {
     private static final String TAG = "AnimatorInflater";
     /**

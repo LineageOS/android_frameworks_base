@@ -16,9 +16,12 @@
 
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * This evaluator can be used to perform type interpolation between <code>int</code> values.
  */
+@RavenwoodKeepWholeClass
 public class IntEvaluator implements TypeEvaluator<Integer> {
 
     /**

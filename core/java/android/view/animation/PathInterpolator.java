@@ -26,6 +26,7 @@ import android.graphics.Path;
 import android.graphics.animation.HasNativeInterpolator;
 import android.graphics.animation.NativeInterpolator;
 import android.graphics.animation.NativeInterpolatorFactory;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.util.PathParser;
 import android.view.InflateException;
@@ -49,6 +50,7 @@ import com.android.internal.R;
  * </pre></blockquote></p>
  */
 @HasNativeInterpolator
+@RavenwoodKeepWholeClass
 public class PathInterpolator extends BaseInterpolator implements NativeInterpolator {
 
     // This governs how accurate the approximation of the Path is.

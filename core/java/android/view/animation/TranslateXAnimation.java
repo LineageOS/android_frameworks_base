@@ -18,6 +18,7 @@ package android.view.animation;
 
 import android.annotation.Hide;
 import android.graphics.Matrix;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Special case of TranslateAnimation that translates only horizontally, picking up the
@@ -26,6 +27,7 @@ import android.graphics.Matrix;
  * position.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class TranslateXAnimation extends TranslateAnimation {
     float[] mTmpValues = new float[9];
 

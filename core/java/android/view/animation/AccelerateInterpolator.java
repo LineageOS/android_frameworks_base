@@ -24,6 +24,7 @@ import android.content.res.TypedArray;
 import android.graphics.animation.HasNativeInterpolator;
 import android.graphics.animation.NativeInterpolator;
 import android.graphics.animation.NativeInterpolatorFactory;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 
 import com.android.internal.R;
@@ -34,6 +35,7 @@ import com.android.internal.R;
  *
  */
 @HasNativeInterpolator
+@RavenwoodKeepWholeClass
 public class AccelerateInterpolator extends BaseInterpolator implements NativeInterpolator {
     private final float mFactor;
     private final double mDoubleFactor;

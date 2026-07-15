@@ -21,6 +21,7 @@ import android.animation.Keyframe.IntKeyframe;
 import android.animation.Keyframe.ObjectKeyframe;
 import android.annotation.Hide;
 import android.graphics.Path;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 
 import java.util.Arrays;
@@ -32,6 +33,7 @@ import java.util.List;
  * package because it is an implementation detail of how Keyframes are stored and used.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class KeyframeSet implements Keyframes {
 
     int mNumKeyframes;

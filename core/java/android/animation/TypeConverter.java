@@ -16,12 +16,17 @@
 
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * Abstract base class used convert type T to another type V. This
  * is necessary when the value types of in animation are different
  * from the property type.
+ * @param <T> the from type
+ * @param <V> the to type
  * @see PropertyValuesHolder#setConverter(TypeConverter)
  */
+@RavenwoodKeepWholeClass
 public abstract class TypeConverter<T, V> {
     private Class<T> mFromClass;
     private Class<V> mToClass;

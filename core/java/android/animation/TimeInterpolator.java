@@ -16,10 +16,13 @@
 
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * A time interpolator defines the rate of change of an animation. This allows animations
  * to have non-linear motion, such as acceleration and deceleration.
  */
+@RavenwoodKeepWholeClass
 public interface TimeInterpolator {
 
     /**

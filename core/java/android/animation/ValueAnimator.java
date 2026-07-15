@@ -29,6 +29,7 @@ import android.os.Build;
 import android.os.Looper;
 import android.os.SystemProperties;
 import android.os.Trace;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AndroidRuntimeException;
 import android.util.Log;
 import android.view.animation.AccelerateDecelerateInterpolator;
@@ -78,6 +79,7 @@ import java.util.List;
  * </div>
  */
 @SuppressWarnings("unchecked")
+@RavenwoodKeepWholeClass
 public class ValueAnimator extends Animator implements AnimationHandler.AnimationFrameCallback {
     private static final String TAG = "ValueAnimator";
     private static final boolean DEBUG = false;
