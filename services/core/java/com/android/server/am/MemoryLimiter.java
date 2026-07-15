@@ -1038,9 +1038,13 @@ class MemoryLimiter implements AutoCloseable {
                 Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
                 mUserAppLimits = new ProcessLimits(visible, perceptible, notVisible);
             } else {
-                // If there is no matching configuration, limits are ignored.
-                mUserAppLimits = ProcessLimits.sIgnored;
+                // If there is no matching configuration, limits are disabled.  A disabled limit is
+                // "max", and it is restored if a process sets its dynamic budget and then clears
+                // its dynamic budget.
+                mUserAppLimits = ProcessLimits.sDisabled;
             }
+            // System apps are ignored.  MemoryLimiter does not touch the cgroup files.  This
+            // means that dynamic budgets are sticky for system processes.
             mSystemAppLimits = ProcessLimits.sIgnored;
         }
 
