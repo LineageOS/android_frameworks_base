@@ -55,6 +55,24 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> बंद केले आहे"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> इंस्टॉल केलेले नाही"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"काहीतरी चुकले"</string>
+    <!-- no translation found for title_registered_app_store_confirmation (504903973530142795) -->
+    <skip />
+    <!-- no translation found for registered_app_store_registered (8421438933011653044) -->
+    <skip />
+    <!-- no translation found for registered_app_store_perm_install_manage (1873319984220304793) -->
+    <skip />
+    <!-- no translation found for registered_app_store_reviews_managed (3857180408850168093) -->
+    <skip />
+    <!-- no translation found for store_information (4195243014491461386) -->
+    <skip />
+    <!-- no translation found for store_terms_policies_support (6499697841109746496) -->
+    <skip />
+    <!-- no translation found for learn_more (6186130161634565700) -->
+    <skip />
+    <!-- no translation found for title_store_installed (381818133713397157) -->
+    <skip />
+    <!-- no translation found for title_store_updated (5988721477410113270) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"या अ‍ॅपला सामान्यतः &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; कडून अपडेट मिळतात. वेगळा स्रोत वापरून अपडेट केल्याने, तुम्हाला तुमच्या टॅबलेटवरील कोणत्याही स्रोताकडून भविष्यातील अपडेट मिळू शकतात. अ‍ॅपची कार्यक्षमता बदलू शकते."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"या अ‍ॅपला सामान्यतः &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; कडून अपडेट मिळतात. वेगळा स्रोत वापरून अपडेट केल्याने, तुम्हाला तुमच्या टीव्हीवरील कोणत्याही स्रोताकडून भविष्यातील अपडेट मिळू शकतात. अ‍ॅपची कार्यक्षमता बदलू शकते."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"या अ‍ॅपला सामान्यतः &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; कडून अपडेट मिळतात. वेगळा स्रोत वापरून अपडेट केल्याने, तुम्हाला तुमच्या फोनवरील कोणत्याही स्रोताकडून भविष्यातील अपडेट मिळू शकतात. अ‍ॅपची कार्यक्षमता बदलू शकते."</string>
