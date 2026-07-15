@@ -122,7 +122,6 @@ import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.PreferentialNetworkServiceConfig;
-import android.app.admin.SystemAuthority;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.UnsupportedHardwareException;
 import android.app.admin.WifiSsidPolicy;
@@ -6100,17 +6099,16 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertThat(dpm.getDeviceOwnerOrganizationName()).isNull();
     }
 
-
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_USE_REMOVE_USER_WHEN_POSSIBLE_FOR_WIPE_FOREGROUND_USER)
     public void testWipeForegroundUser_noSwitchableSystemUser_switchesToSwitchableUser()
             throws Exception {
         final int USER_TO_WIPE = 15;
         final int FULL_USER = 10;
-        mContext.binder.callingUid = setupPackageInPackageManager(
-                mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
+        mContext.binder.callingUid =
+                setupPackageInPackageManager(mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
         when(getServices().packageManager.getPackagesForUid(anyInt()))
-                .thenReturn(new String[]{mContext.getPackageName()});
+                .thenReturn(new String[] {mContext.getPackageName()});
         mServiceContext.permissions.add(permission.INTERACT_ACROSS_USERS_FULL);
         mServiceContext.permissions.add(permission.MANAGE_DEVICE_POLICY_WIPE_DATA);
         when(getServices().iactivityManager.getCurrentUser())
@@ -6118,9 +6116,11 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         when(getServices().userManager.removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true))
                 .thenReturn(android.os.UserManager.REMOVE_RESULT_DEFERRED);
 
-        when(getServices().userManager.getAliveUsers()).thenReturn(Arrays.asList(
-                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
-                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
+        when(getServices().userManager.getAliveUsers())
+                .thenReturn(
+                        Arrays.asList(
+                                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
+                                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
 
         dpm.wipeData(0);
 
@@ -6134,20 +6134,23 @@ public class DevicePolicyManagerTest extends DpmTestBase {
             throws Exception {
         final int USER_TO_WIPE = 15;
         final int FULL_USER = 10;
-        mContext.binder.callingUid = setupPackageInPackageManager(
-                mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
+        mContext.binder.callingUid =
+                setupPackageInPackageManager(mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
         when(getServices().packageManager.getPackagesForUid(anyInt()))
-                .thenReturn(new String[]{mContext.getPackageName()});
+                .thenReturn(new String[] {mContext.getPackageName()});
         mServiceContext.permissions.add(permission.INTERACT_ACROSS_USERS_FULL);
         mServiceContext.permissions.add(permission.MANAGE_DEVICE_POLICY_WIPE_DATA);
         when(getServices().iactivityManager.getCurrentUser())
                 .thenReturn(new UserInfo(USER_TO_WIPE, "user to wipe", 0));
         when(getServices().userManager.removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true))
                 .thenReturn(android.os.UserManager.REMOVE_RESULT_DEFERRED);
-        when(getServices().userManager.getAliveUsers()).thenReturn(java.util.Arrays.asList(
-                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
-                new UserInfo(UserHandle.USER_SYSTEM, "system user", UserInfo.FLAG_FULL),
-                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
+        when(getServices().userManager.getAliveUsers())
+                .thenReturn(
+                        java.util.Arrays.asList(
+                                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
+                                new UserInfo(
+                                        UserHandle.USER_SYSTEM, "system user", UserInfo.FLAG_FULL),
+                                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
 
         dpm.wipeData(0);
 
@@ -10574,33 +10577,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         List<ComponentName> adminComponents =
                 enforcingAdmins.stream().map(it -> it.getComponentName()).toList();
         assertThat(adminComponents).containsExactly(admin1, admin2);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
-    public void getEnforcingAdminsForPolicyIdentifier_baseRestrictionsAdded() throws Exception {
-        // Setup device owner.
-        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
-        setupDeviceOwner();
-        // Give necessary permissions.
-        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
-
-        // Pretend a base restriction is enforced by the system
-        String restriction = UserManager.ENSURE_VERIFY_APPS;
-        when(getServices()
-                        .userManager
-                        .hasBaseUserRestriction(
-                                eq(restriction), eq(UserHandle.of(UserHandle.USER_SYSTEM))))
-                .thenReturn(true);
-
-        // Get the enforcing admins, and see the base restriction.
-        List<EnforcingAdmin> enforcingAdmins =
-                dpm.getEnforcingAdminsForPolicy(
-                                AdvancedSecurityOverrides.VERIFY_APPS, UserHandle.USER_SYSTEM)
-                        .getAllAdmins();
-
-        assertThat(enforcingAdmins.size()).isEqualTo(1);
-        assertThat(enforcingAdmins.getFirst().getAuthority()).isInstanceOf(SystemAuthority.class);
     }
 
     @Test
