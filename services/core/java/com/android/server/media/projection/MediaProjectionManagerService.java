@@ -200,12 +200,7 @@ public final class MediaProjectionManagerService extends SystemService
                 this::maybeStopMediaProjection);
         Watchdog.getInstance().addMonitor(this);
 
-        // Video frame tracing captures actual on-screen content (encoded display video), which is
-        // far more sensitive than typical trace data. Restrict registration to
-        // debuggable builds so a production trace can never capture screen video.
-        if (android.os.Build.isDebuggable()) {
-            mVideoFrameTracing = new VideoFrameTracing(mContext);
-        }
+        mVideoFrameTracing = new VideoFrameTracing(mContext);
     }
 
     private void maybeStopMediaProjection(int reason) {
