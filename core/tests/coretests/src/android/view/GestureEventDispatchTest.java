@@ -270,6 +270,82 @@ public class GestureEventDispatchTest {
         assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(0);
     }
 
+    @Test
+    public void testDispatchToFocusedLeafBubblesUp() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        TestView child = new TestView(mContext);
+        parent.addView(child);
+
+        parent.requestChildFocus(child, child);
+        child.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        parent.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        child.mConsume = false;
+        parent.mConsume = true;
+
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(child.mOnGestureIntentEventCalls).isEqualTo(1);
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(1);
+    }
+
+    @Test
+    public void testUnfocusedPathDispatch() {
+        ViewGroup parent = new TestFrameLayout(mContext);
+        TestView child1 = new TestView(mContext); // Focused, not subscribed
+        TestView child2 = new TestView(mContext); // Unfocused, subscribed
+        child2.mConsume = true;
+
+        parent.addView(child1);
+        parent.addView(child2);
+
+        // Request focus on child1 (using parent helper for test environment)
+        parent.requestChildFocus(child1, child1);
+        assertThat(parent.getFocusedChild()).isEqualTo(child1);
+
+        // Subscribe child2
+        child2.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        // Dispatch to parent
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(child2.mOnGestureIntentEventCalls).isEqualTo(1);
+        assertThat(child1.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testUnfocusedPathDispatch_multipleSiblings_lifoOrder() {
+        ViewGroup parent = new TestFrameLayout(mContext);
+        TestView child1 = new TestView(mContext); // Focused, not subscribed
+        TestView child2 = new TestView(mContext); // Unfocused, subscribed, added first
+        TestView child3 = new TestView(mContext); // Unfocused, subscribed, added second
+
+        child2.mConsume = true;
+        child3.mConsume = true;
+
+        parent.addView(child1);
+        parent.addView(child2);
+        parent.addView(child3);
+
+        // Request focus on child1
+        parent.requestChildFocus(child1, child1);
+
+        // Subscribe both
+        child2.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        child3.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        // Dispatch to parent
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        // LIFO: child3 (added last) should handle it and consume it
+        assertThat(child3.mOnGestureIntentEventCalls).isEqualTo(1);
+        // child2 should not receive it because child3 consumed it
+        assertThat(child2.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
     public static class TestView extends View {
         public boolean mConsume = true;
         public int mOnGestureIntentEventCalls = 0;
