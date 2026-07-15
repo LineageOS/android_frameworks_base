@@ -68,6 +68,13 @@ flag {
 }
 
 flag {
+    name: "enable_magnification_new_settings_page"
+    namespace: "accessibility"
+    description: "Whether to enable the new magnification settings page."
+    bug: "473708168"
+}
+
+flag {
     name: "enable_magnification_one_finger_panning_gesture"
     namespace: "accessibility"
     description: "Whether to allow easy-mode (one finger panning gesture) for magnification"
