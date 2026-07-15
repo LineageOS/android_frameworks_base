@@ -338,9 +338,10 @@ public class RestrictedPreferenceHelper {
     @SuppressWarnings("NewApi")
     public boolean performClick() {
         if (mDisabledByAdmin) {
-            if (Flags.policyTransparencyRefactorEnabled() && mRestriction != null) {
+            if (Flags.policyTransparencyRefactorEnabled()) {
                 RestrictedLockUtils.sendShowAdminSupportDetailsIntent(
-                        mContext, mEnforcingAdmin, mRestriction.getRestriction());
+                        mContext, mEnforcingAdmin,
+                        mRestriction != null ? mRestriction.getRestriction() : null);
             } else {
                 RestrictedLockUtils.sendShowAdminSupportDetailsIntent(mContext, mEnforcedAdmin);
             }
