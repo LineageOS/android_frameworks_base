@@ -589,8 +589,14 @@ public final class PowerManager {
     @Hide
     public static final int GO_TO_SLEEP_REASON_DREAM_SKIPPED = 16;
 
+    /**
+     * Go to sleep reason code: Going to sleep due to double tap.
+     */
     @Hide
-    public static final int GO_TO_SLEEP_REASON_MAX = GO_TO_SLEEP_REASON_DREAM_SKIPPED;
+    public static final int GO_TO_SLEEP_REASON_DOUBLE_TAP = 17;
+
+    @Hide
+    public static final int GO_TO_SLEEP_REASON_MAX = GO_TO_SLEEP_REASON_DOUBLE_TAP;
 
     @Hide
     public static String sleepReasonToString(@GoToSleepReason int sleepReason) {
@@ -601,6 +607,7 @@ public final class PowerManager {
             case GO_TO_SLEEP_REASON_DEVICE_FOLD: return "device_folded";
             case GO_TO_SLEEP_REASON_DISPLAY_GROUP_REMOVED: return "display_group_removed";
             case GO_TO_SLEEP_REASON_DISPLAY_GROUPS_TURNED_OFF: return "display_groups_turned_off";
+            case GO_TO_SLEEP_REASON_DOUBLE_TAP: return "double_tap";
             case GO_TO_SLEEP_REASON_DREAM_FAILED: return "dream_failed";
             case GO_TO_SLEEP_REASON_DREAM_SKIPPED: return "dream_skipped";
             case GO_TO_SLEEP_REASON_FORCE_SUSPEND: return "force_suspend";
@@ -697,6 +704,7 @@ public final class PowerManager {
             GO_TO_SLEEP_REASON_DEVICE_FOLD,
             GO_TO_SLEEP_REASON_DISPLAY_GROUP_REMOVED,
             GO_TO_SLEEP_REASON_DISPLAY_GROUPS_TURNED_OFF,
+            GO_TO_SLEEP_REASON_DOUBLE_TAP,
             GO_TO_SLEEP_REASON_DREAM_FAILED,
             GO_TO_SLEEP_REASON_DREAM_SKIPPED,
             GO_TO_SLEEP_REASON_FORCE_SUSPEND,
