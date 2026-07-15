@@ -31,7 +31,6 @@ import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.sysui.ShellInit
 
 /**
@@ -111,8 +110,7 @@ class InitialHierarchyPopulator(
 
         for (container in tasks) {
             val displayId = container.taskProps().taskInfo.displayId
-            container.parent =
-                HierarchyUtils.resolveParentForContainer(hierarchy.root, container, null, displayId)
+            container.parent = updater.resolveParentForContainer(container, null, displayId)
             container.parent?.reorderChild(container, true)
         }
     }

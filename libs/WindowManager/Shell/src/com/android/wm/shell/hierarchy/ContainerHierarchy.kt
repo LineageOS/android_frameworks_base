@@ -45,20 +45,9 @@ class ContainerHierarchy {
 
     /** Returns the display area container with the given displayId. */
     fun getTaskDisplayArea(displayId: Int): Container? {
-        val displayAreas = mutableListOf<Container>()
-        forEachContainer(
-            root,
-            {},
-            { c ->
-                if (!c.isDisplayArea()) {
-                    return@forEachContainer false
-                }
-                val display = c.findParent(Container::isDisplay)!!
-                return@forEachContainer display.displayProps().displayId == displayId
-            },
-            displayAreas,
-        )
-        return displayAreas.firstOrNull()
+        return root
+            .findContainer(Container.byDisplayId(displayId))
+            ?.findContainer(Container::isDisplayArea)
     }
 
     /** Returns the task container with the given taskId. */
@@ -68,38 +57,4 @@ class ContainerHierarchy {
 
     /** Returns a list of containers in top-down breadth-first traversal order. */
     fun toContainerList(): List<Container> = root.toList()
-
-    /**
-     * Breadth-first traversal of container hierarchy starting at the given container as the root,
-     * applying the test function to each container. If the test function returns true, then it will
-     * be added to the collector list, and the consumer function will be called with that container.
-     * If no test function is specified, then every container will be added to the collector list
-     * and called on the consumer function.
-     *
-     * This can be used for things like:
-     * - Applying logic to all containers (ie. test fn always returns true, consumer applies it)
-     * - Finding containers satisfying some heuristic (ie. in the test fn)
-     * - or any combination of the above
-     *
-     * The provided consumer must NOT manipulate the hierarchy, otherwise it can lead to a
-     * concurrent modification exception since we are actively iterating the hierarchy as well.
-     */
-    private fun forEachContainer(
-        root: Container,
-        consumer: (Container) -> Unit,
-        test: ((Container) -> Boolean)? = null,
-        collector: MutableCollection<Container>? = null,
-    ) {
-        var index = 0
-        val containers = mutableListOf(root)
-        while (index < containers.size) {
-            val candidate = containers[index]
-            if (test == null || test(candidate)) {
-                consumer(candidate)
-                collector?.add(candidate)
-            }
-            containers.addAll(candidate.children)
-            index++
-        }
-    }
 }

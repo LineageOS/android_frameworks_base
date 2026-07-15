@@ -18,8 +18,6 @@ package com.android.wm.shell.hierarchy.containers
 import android.content.res.Configuration
 import android.graphics.RectF
 import android.view.SurfaceControl
-import android.view.WindowManager
-import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.hierarchy.modes.Mode
@@ -34,7 +32,6 @@ import com.android.wm.shell.hierarchy.properties.SurfaceProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.properties.WallpaperContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyDebugUtils.Companion.tokenToString
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 
 val NULL_SURFACE = SurfaceControl()
@@ -172,52 +169,10 @@ open class Container(
     }
 
     /**
-     * Updates internal properties given a Transition Change. The container may not yet have been
-     * added to the hierarchy, so the root of the hierarchy is provided to help resolve the
-     * container's parent.
-     *
-     * This is always called from top-down hierarchical order (ie. for a transition including
-     * changes for both parents and children, the parents will be updated before the children).
-     */
-    fun updateFromWindowChange(root: Container, change: TransitionInfo.Change) {
-        val wasAlwaysOnTop = props.alwaysOnTop
-        props.updateFromWindowChange(change)
-
-        // Only update the parent after the other properties have been updated since those
-        // properties affect how the parent is resolved
-        parent =
-            HierarchyUtils.resolveParentForContainer(root, this, change.parent, change.endDisplayId)
-
-        // Update the position of the child in the parent given the change
-        val moveToFront =
-            (change.mode == WindowManager.TRANSIT_TO_FRONT) ||
-                (change.flags and TransitionInfo.FLAG_MOVED_TO_TOP) != 0
-                // The transitions that affect always-on-top are not always OPEN or TO_TOP/FRONT
-                || (!wasAlwaysOnTop && props.alwaysOnTop)
-        val moveToBack = (change.mode == WindowManager.TRANSIT_TO_BACK)
-        if (parent != null && (moveToFront || moveToBack)) {
-            // Only reorder the child in the parent if necessary
-            parent?.reorderChild(this, moveToFront)
-        }
-
-        updateSurfaceFromPropertyChanges()
-        // Update the leash, we make a copy otherwise the transition system will release the surface
-        // after the transition plays
-        // TODO: Still need to clean up the last copy when the container is no longer used
-        leash.release()
-        leash = SurfaceControl(change.leash, "Container.updateFromWindowChange")
-
-        // Update shell-only container's configurations as necessary
-        for (child in children) {
-            child.updateConfigurationFromParentIfNeeded(props.config)
-        }
-    }
-
-    /**
      * This should be called after the properties have been updated, and is only needed if a
      * container is updating properties outside of a transition.
      */
-    protected fun updateSurfaceFromPropertyChanges() {
+    fun updateSurfaceFromPropertyChanges() {
         val parentBounds = parent?.props?.bounds ?: RectF()
         // Update the surface with any changes from the properties
         val relBounds = RectF(props.bounds)
@@ -229,24 +184,21 @@ open class Container(
      * Called when the parent's properties change. This is primarily for shell-only containers that
      * are dependent on the configuration of other WM containers in the hierarchy.
      */
-    protected open fun updateConfigurationFromParentIfNeeded(parentConfig: Configuration) {
+    open fun updateConfigurationFromParentIfNeeded(parentConfig: Configuration) {
         // No-op
     }
 
     /**
-     * Returns a list of containers in top-down breadth-first traversal order. Includes the provided
-     * root container.
+     * Returns a list of containers in top-down breadth-first traversal order including the root
+     * node.
      */
-    fun toList(predicate: ((Container) -> Boolean)? = null): List<Container> {
+    fun toList(): List<Container> {
         var index = 0
         val containerList = mutableListOf<Container>(this)
         while (index < containerList.size) {
             val container = containerList[index]
             containerList.addAll(container.children)
             index++
-        }
-        if (predicate != null) {
-            containerList.retainAll(predicate)
         }
         return containerList
     }

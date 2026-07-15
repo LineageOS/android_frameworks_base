@@ -111,15 +111,15 @@ class HierarchyUpdaterTest : ShellTestCase() {
     // Create a test hierarchy
     private val display =
         StubContainer(
-            WindowContainerToken.createProxy("Display"),
-            DisplayContainerProperties(DEFAULT_DISPLAY),
-        )
+                WindowContainerToken.createProxy("Display"),
+                DisplayContainerProperties(DEFAULT_DISPLAY),
+            )
             .apply { leash = mock<SurfaceControl>() }
     private val displayArea =
         StubContainer(
-            WindowContainerToken.createProxy("DisplayArea"),
-            DisplayAreaContainerProperties(FEATURE_DEFAULT_TASK_CONTAINER),
-        )
+                WindowContainerToken.createProxy("DisplayArea"),
+                DisplayAreaContainerProperties(FEATURE_DEFAULT_TASK_CONTAINER),
+            )
             .apply { leash = mock<SurfaceControl>() }
     private val child1 =
         StubContainer(
@@ -182,7 +182,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Ensure that a container was added
@@ -208,7 +208,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Ensure that a container was removed
@@ -241,7 +241,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Verify 1 moved to top
@@ -274,7 +274,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Verify 2 moved to back
@@ -296,9 +296,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
         // default display
         val otherDisplay =
             Container(
-                WindowContainerToken.createProxy("Display2"),
-                DisplayContainerProperties(12345),
-            )
+                    WindowContainerToken.createProxy("Display2"),
+                    DisplayContainerProperties(12345),
+                )
                 .apply {
                     parent = hierarchy.root
                     leash = mock<SurfaceControl>()
@@ -328,7 +328,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Verify that the context has changed
@@ -344,7 +344,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
                 mode = TRANSIT_CHANGE
                 setEndAbsBounds(Rect(0, 0, 500, 500))
             }
-        child1.updateFromWindowChange(hierarchy.root, change)
+        updater.updateContainerFromWindowChange(child1.parent, child1, change)
 
         // Verify that the children have changed
         for (child in child1.children) {
@@ -497,7 +497,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
         updater.planTransition(animationPlan, info, info)
 
@@ -533,7 +533,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Verify the root container's focus state is updated
@@ -722,7 +722,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             info,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Verify it is removed from hierarchy (but that we haven't released any surfaces yet
@@ -833,7 +833,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
 
         return modeContainers.all { container ->
             snapshot.snapshots.containsKey(container) &&
-                    snapshot.getChangedAncestors(container).isNotEmpty()
+                snapshot.getChangedAncestors(container).isNotEmpty()
         } && snapshot.getChanges(expectedContainer)[expectedFlag]
     }
 
@@ -857,7 +857,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
             animationPlan,
             info,
             plannableInfo,
-            mock<SurfaceControl.Transaction>()
+            mock<SurfaceControl.Transaction>(),
         )
 
         // Verify callback was called
@@ -868,5 +868,191 @@ class HierarchyUpdaterTest : ShellTestCase() {
         assertThat(plannableInfo.changes).hasSize(1)
         val change = plannableInfo.changes[0]
         assertThat(change.container).isEqualTo(affectedContainer.token)
+    }
+
+    @Test
+    fun testResolveParent_displayIsRoot() {
+        val root = hierarchy.root
+        val display =
+            Container(
+                WindowContainerToken.createProxy("test"),
+                DisplayContainerProperties(DEFAULT_DISPLAY),
+            )
+
+        assertThat(updater.resolveParentForContainer(display, null, DEFAULT_DISPLAY))
+            .isEqualTo(root)
+    }
+
+    @Test
+    fun testResolveParent_displayAreaIsDisplay() {
+        val root = hierarchy.root
+        val testDisplay =
+            Container(WindowContainerToken.createProxy("test"), DisplayContainerProperties(100))
+                .apply { parent = root }
+        val testDisplayArea =
+            Container(WindowContainerToken.createProxy("test"), DisplayAreaContainerProperties(0))
+
+        assertThat(updater.resolveParentForContainer(testDisplayArea, null, 100))
+            .isEqualTo(testDisplay)
+    }
+
+    @Test
+    fun testResolveParent_taskIsTaskDisplayArea() {
+        val root = hierarchy.root
+        val testDisplay =
+            Container(WindowContainerToken.createProxy("test"), DisplayContainerProperties(100))
+                .apply { parent = root }
+        val testDisplayArea =
+            Container(WindowContainerToken.createProxy("test"), DisplayAreaContainerProperties(0))
+                .apply { parent = testDisplay }
+        val taskInfo =
+            ActivityManager.RunningTaskInfo().apply {
+                displayId = 100
+                parentTaskId = INVALID_TASK_ID
+            }
+        val task =
+            Container(WindowContainerToken.createProxy("test"), TaskContainerProperties(taskInfo))
+
+        assertThat(updater.resolveParentForContainer(task, null, 100)).isEqualTo(testDisplayArea)
+    }
+
+    @Test
+    fun testResolveParent_taskIsParentTask() {
+        val root = hierarchy.root
+        val testDisplay =
+            Container(WindowContainerToken.createProxy("test"), DisplayContainerProperties(100))
+                .apply { parent = root }
+        val testDisplayArea =
+            Container(WindowContainerToken.createProxy("test"), DisplayAreaContainerProperties(0))
+                .apply { parent = testDisplay }
+        val parentTaskInfo = ActivityManager.RunningTaskInfo().apply { taskId = 500 }
+        val parentTask =
+            Container(
+                    WindowContainerToken.createProxy("test"),
+                    TaskContainerProperties(parentTaskInfo),
+                )
+                .apply { parent = testDisplayArea }
+        val taskInfo = ActivityManager.RunningTaskInfo().apply { parentTaskId = 500 }
+        val task =
+            Container(WindowContainerToken.createProxy("test"), TaskContainerProperties(taskInfo))
+
+        assertThat(updater.resolveParentForContainer(task, null, 100)).isEqualTo(parentTask)
+    }
+
+    @Test
+    fun testResolveParent_rootContainerReturnsNull() {
+        assertThat(updater.resolveParentForContainer(hierarchy.root, null, DEFAULT_DISPLAY))
+            .isNull()
+    }
+
+    @Test
+    fun testResolveParent_elseBranch_withParentToken() {
+        val parentToken = WindowContainerToken.createProxy("parent")
+        val parentContainer = StubContainer(parentToken)
+        parentContainer.parent = hierarchy.root
+
+        val childContainer = StubContainer()
+        assertThat(updater.resolveParentForContainer(childContainer, parentToken, DEFAULT_DISPLAY))
+            .isEqualTo(parentContainer)
+    }
+
+    @Test
+    fun testResolveParent_elseBranch_fallbackToDisplayId() {
+        val testDisplay =
+            Container(WindowContainerToken.createProxy("test"), DisplayContainerProperties(100))
+                .apply { parent = hierarchy.root }
+        val container = StubContainer()
+
+        assertThat(updater.resolveParentForContainer(container, null, 100)).isEqualTo(testDisplay)
+    }
+
+    @Test
+    fun testResolveParent_elseBranch_fallbackToCurrentParent() {
+        val existingParent = StubContainer()
+        existingParent.parent = hierarchy.root
+        val container = StubContainer().apply { parent = existingParent }
+
+        assertThat(updater.resolveParentForContainer(container, null, -1)).isEqualTo(existingParent)
+    }
+
+    @Test
+    fun testUpdateFromWindowChange_copiesLeashAndReleasesOld() {
+        val root = createParentContainer()
+        val container = StubContainer()
+        container.parent = root
+
+        // Set up an initial leash to verify it gets released
+        val oldLeash = SurfaceControl()
+        container.leash = oldLeash
+
+        // Create a Transition Change with a new leash
+        val changeLeash = SurfaceControl()
+        val change = TransitionInfo.Change(container.token, changeLeash)
+
+        updater.updateContainerFromWindowChange(root, container, change)
+
+        // Verify the old leash was released to prevent resource leaks
+        assertThat(oldLeash.isValid).isFalse()
+
+        // Verify the new leash is a copy (different instance) of the transition leash
+        assertThat(container.leash).isNotSameInstanceAs(changeLeash)
+    }
+
+    @Test
+    fun testUpdateFromWindowChange_resolvesAndSetsParent() {
+        val parent =
+            StubContainer(WindowContainerToken.createProxy("parent")).apply {
+                this.parent = hierarchy.root
+            }
+        val child = StubContainer()
+        child.leash = SurfaceControl()
+
+        val change =
+            TransitionInfo.Change(child.token, SurfaceControl()).apply {
+                this.parent = parent.token
+            }
+
+        updater.updateContainerFromWindowChange(parent, child, change)
+        assertThat(child.parent).isEqualTo(parent)
+    }
+
+    @Test
+    fun testUpdateFromWindowChange_transitToFront_reordersChildToTop() {
+        val parent = createParentContainer()
+        val child1 = StubContainer().apply { this.parent = parent }
+        val child2 = StubContainer().apply { this.parent = parent }
+        child1.leash = SurfaceControl()
+        child2.leash = SurfaceControl()
+
+        assertThat(parent.children).containsExactly(child1, child2).inOrder()
+
+        val change =
+            TransitionInfo.Change(child1.token, SurfaceControl()).apply { mode = TRANSIT_TO_FRONT }
+        updater.updateContainerFromWindowChange(parent, child1, change)
+
+        assertThat(parent.children).containsExactly(child2, child1).inOrder()
+    }
+
+    @Test
+    fun testUpdateFromWindowChange_transitToBack_reordersChildToBottom() {
+        val parent = createParentContainer()
+        val child1 = StubContainer().apply { this.parent = parent }
+        val child2 = StubContainer().apply { this.parent = parent }
+        child1.leash = SurfaceControl()
+        child2.leash = SurfaceControl()
+
+        assertThat(parent.children).containsExactly(child1, child2).inOrder()
+
+        val change =
+            TransitionInfo.Change(child2.token, SurfaceControl()).apply { mode = TRANSIT_TO_BACK }
+        updater.updateContainerFromWindowChange(parent, child2, change)
+
+        assertThat(parent.children).containsExactly(child2, child1).inOrder()
+    }
+
+    private fun createParentContainer(): Container {
+        val parent = StubContainer()
+        parent.parent = hierarchy.root
+        return parent
     }
 }
