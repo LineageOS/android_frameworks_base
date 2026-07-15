@@ -4386,6 +4386,7 @@ public class AccessibilityManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @TestableLooper.RunWithLooper(setAsMainLooper = true)
     public void
             testSendAccessibilityEvent_concurrentUiAutomation_backgroundUserWithUiAutomation()
             throws Exception {
@@ -4410,6 +4411,7 @@ public class AccessibilityManagerServiceTest {
                 new Handler(Looper.getMainLooper()),
                 mMockSecurityPolicy, mMockSystemSupport, mA11yms.getTraceManager(),
                 mMockWindowManagerService, mMockSystemActionPerformer, mMockA11yWindowManager, 0);
+        mTestableLooper.processAllMessages();
 
         when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_2))
                 .thenReturn(TEST_USER_ID_2);
@@ -4423,7 +4425,7 @@ public class AccessibilityManagerServiceTest {
         event.setPackageName(TEST_PACKAGE_NAME);
 
         mA11yms.sendAccessibilityEvent(event, TEST_USER_ID_2);
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        mTestableLooper.processAllMessages();
 
         verify(mMockA11yWindowManager).updateActiveAndAccessibilityFocusedWindowLocked(
                 eq(TEST_USER_ID_2), anyInt(), anyLong(), eq(AccessibilityEvent.TYPE_VIEW_CLICKED),
