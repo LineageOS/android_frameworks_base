@@ -19,6 +19,7 @@ package com.android.systemui.dump
 import android.icu.text.SimpleDateFormat
 import android.os.SystemClock
 import android.os.Trace
+import android.util.Log
 import com.android.systemui.ProtoDumpable
 import com.android.systemui.dump.DumpHandler.Companion.PRIORITY_ARG_CRITICAL
 import com.android.systemui.dump.DumpHandler.Companion.PRIORITY_ARG_NORMAL
@@ -32,6 +33,7 @@ import com.google.protobuf.nano.MessageNano
 import java.io.BufferedOutputStream
 import java.io.FileDescriptor
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.PrintWriter
 import java.util.Locale
 import javax.inject.Inject
@@ -206,10 +208,14 @@ constructor(
             }
         }
 
-        val buffer = BufferedOutputStream(FileOutputStream(fd))
-        buffer.use {
-            it.write(MessageNano.toByteArray(systemUIProto))
-            it.flush()
+        try {
+            val buffer = BufferedOutputStream(FileOutputStream(fd))
+            buffer.use {
+                it.write(MessageNano.toByteArray(systemUIProto))
+                it.flush()
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "Exception writing proto dump", e)
         }
     }
 
@@ -540,6 +546,7 @@ constructor(
     }
 }
 
+private const val TAG = "DumpHandler"
 private val DATE_FORMAT = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
 private val PRIORITY_OPTIONS = arrayOf(PRIORITY_ARG_CRITICAL, PRIORITY_ARG_NORMAL)
 

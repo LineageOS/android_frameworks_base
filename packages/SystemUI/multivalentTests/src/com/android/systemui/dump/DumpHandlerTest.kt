@@ -293,6 +293,19 @@ class DumpHandlerTest : SysuiTestCase() {
     }
 
     @Test
+    fun testDumpProto_catchesIOException() {
+        @Suppress("DEPRECATION") dumpManager.registerDumpable("protoDumpable1", protoDumpable1)
+
+        val invalidFd = FileDescriptor()
+        val args = arrayOf(DumpHandler.PROTO)
+
+        // Verify that writing to invalid fd catches IOException gracefully and does not throw
+        dumpHandler.dump(invalidFd, pw, args)
+
+        verify(protoDumpable1).dumpProto(any(), eq(args))
+    }
+
+    @Test
     fun testDumpTarget_selectsShortestNamedDumpable() {
         // GIVEN a variety of registered dumpables and buffers
         dumpManager.registerCriticalDumpable("first-dumpable", dumpable1)
