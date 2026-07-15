@@ -88,6 +88,8 @@ import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.lang.reflect.Field;
+
 /**
  * Unit tests for {@link ActivityStartInterceptorTest}.
  *
@@ -297,6 +299,37 @@ public class ActivityStartInterceptorTest {
         // THEN the launch is intercepted and the intent is replaced with the locked app intent.
         assertTrue(intercepted);
         verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_interceptedWithInTask_setsTaskOverlayAndLaunchTaskId() {
+        // GIVEN the package is locked by App Lock and an inTask is provided.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        Task mockTask = mock(Task.class);
+        // mTaskId is read directly in ActivityStartInterceptor, and because we cannot easily
+        // construct a real Task object in this test class, we use reflection to set the final
+        // mTaskId field.
+        try {
+            Field field = Task.class.getDeclaredField("mTaskId");
+            field.setAccessible(true);
+            field.set(mockTask, 123);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        mInterceptor.mInTask = mockTask;
+        // WHEN the interceptor is run.
+        mInterceptor.intercept(null, null, mAInfo, null, mockTask, null, 0, 0, null, null, false);
+
+        // THEN the ActivityOptions are updated with taskOverlay and launchTaskId.
+        final ActivityOptions options = mInterceptor.mActivityOptions;
+        assertThat(options).isNotNull();
+        assertThat(options.getTaskOverlay()).isTrue();
+        assertThat(options.canTaskOverlayResume()).isTrue();
+        assertThat(options.getLaunchTaskId()).isEqualTo(123);
     }
 
     @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,

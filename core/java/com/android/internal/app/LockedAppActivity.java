@@ -114,6 +114,8 @@ public final class LockedAppActivity extends Activity {
             "com.android.internal.app.extra.UNINSTALL_FLAGS";
     public static final String EXTRA_STATUS_RECEIVER =
             "com.android.internal.app.extra.STATUS_RECEIVER";
+    public static final String EXTRA_IN_TARGET_TASK =
+            "com.android.internal.app.extra.IN_TARGET_TASK";
 
     protected enum ActivityMode {
         INTERCEPT,
@@ -182,7 +184,21 @@ public final class LockedAppActivity extends Activity {
                     }
 
                     // In intercept and clear storage mode, finish the activity to unblock the UI.
-                    if (isOneShotAuthMode() || isInterceptMode()) {
+                    if (isInterceptMode()) {
+                        // Note: ActivityStartInterceptor configures interception with
+                        // setTaskOverlay, which means LockedAppActivity runs as a task overlay.
+                        // The caveat here is that this mode is controlled in two places. If
+                        // injected into the target locked task (such as an empty task restored
+                        // from Recents or a task with existing activities), we must push the
+                        // entire task to the background to ensure any underlying activities are
+                        // not revealed when the overlay finishes. If we are in the caller's task
+                        // (e.g. Launcher), we just finish to return.
+                        if (getIntent().getBooleanExtra(EXTRA_IN_TARGET_TASK, false)) {
+                            mInjector.moveTaskToBack(LockedAppActivity.this, /* nonRoot= */ true);
+                        }
+                        finish();
+                    } else if (isOneShotAuthMode()) {
+                        // In clear storage mode, simply finish the activity to unblock the UI.
                         finish();
                     }
                 }
@@ -795,7 +811,18 @@ public final class LockedAppActivity extends Activity {
             // so, updates it to 'true' (update). It returns 'true' if the update was successful,
             // ensuring the intent is sent only once.
             if (mTargetIntentSent.compareAndSet(/* expectedValue= */ false, /* newValue= */ true)) {
+                // In 'persistRootOnly' mode (the default), only the task's base intent is persisted
+                // across reboots. When launched from Overview, the restored task is initially empty
+                // and restarted from scratch. When ActivityStartInterceptor injects
+                // LockedAppActivity directly into this empty task, it becomes the root activity.
+                // finish() must be called before sending the target intent to ensure the
+                // WindowManager resolves the transition gracefully. Finishing the root activity
+                // after launching a new activity in the exact same empty task causes a race
+                // condition where the target app intermittently fails to launch after
+                // authentication.
+                finish();
                 mInjector.sendTargetIntent(this, mTarget);
+                return;
             }
         }
         finish();
@@ -1035,6 +1062,17 @@ public final class LockedAppActivity extends Activity {
             } catch (IntentSender.SendIntentException e) {
                 Slog.w(TAG, "Unable to send intent", e);
             }
+        }
+
+        /**
+         * Moves the activity's task to the back of the activity stack.
+         *
+         * @param activity the activity whose task is to be moved.
+         * @param nonRoot if false then this only works if the activity is the root of a task;
+         *                if true it will work for any activity in a task.
+         */
+        public void moveTaskToBack(Activity activity, boolean nonRoot) {
+            activity.moveTaskToBack(nonRoot);
         }
     }
 }
