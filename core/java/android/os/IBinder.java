@@ -17,7 +17,6 @@
 package android.os;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -386,7 +385,6 @@ public interface IBinder {
     /**
      * A callback interface for receiving frozen state change events.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     interface FrozenStateChangeCallback {
 
         @Hide
@@ -453,7 +451,6 @@ public interface IBinder {
      * @throws UnsupportedOperationException if the kernel binder driver does not support
      * this feature.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     default void addFrozenStateChangeCallback(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull FrozenStateChangeCallback callback)
@@ -475,7 +472,6 @@ public interface IBinder {
      * Unregister a {@link FrozenStateChangeCallback}. The callback will no longer be invoked when
      * the hosting process changes its frozen state.
      */
-    @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     default boolean removeFrozenStateChangeCallback(@NonNull FrozenStateChangeCallback callback) {
         throw new UnsupportedOperationException();
     }

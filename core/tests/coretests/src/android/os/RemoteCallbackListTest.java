@@ -182,10 +182,7 @@ public class RemoteCallbackListTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
-            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION
-    })
+    @RequiresFlagsEnabled(Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION)
     public void testDeadlockResolution() throws Exception {
         final Object testLock = new Object();
         final CountDownLatch callbackStartedLatch = new CountDownLatch(1);
@@ -243,19 +240,13 @@ public class RemoteCallbackListTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
-            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
-    })
+    @RequiresFlagsEnabled(Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK)
     public void testCallbackUnfrozen() throws Exception {
         verifyCallbackUnfrozen(Runnable::run);
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
-            Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
-    })
+    @RequiresFlagsEnabled(Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK)
     public void testCallbackUnfrozen_Asynchronous() throws Exception {
         verifyCallbackUnfrozen((runnable) -> new Thread(runnable).start());
     }
@@ -298,7 +289,6 @@ public class RemoteCallbackListTest {
 
     @Test
     @RequiresFlagsEnabled({
-            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
             Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
             Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
     })
