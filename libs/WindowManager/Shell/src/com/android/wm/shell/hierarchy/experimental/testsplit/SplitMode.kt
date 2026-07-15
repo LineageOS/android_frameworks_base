@@ -56,7 +56,6 @@ import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
 import com.android.wm.shell.transition.ITransitionAnimation
@@ -297,7 +296,7 @@ class SplitMode(
         val indices = indicesToDismiss.sortedDescending()
         val displayId = splitRoot?.let { it.taskProps().taskInfo.displayId } ?: -1
         if (displayId == -1) return
-        val tda = HierarchyUtils.getTaskDisplayArea(hierarchy.root, displayId)
+        val tda = hierarchy.getTaskDisplayArea(displayId)
         for (indexWrapper in indices) {
             val index = indexWrapper
             if (index < nodeRootContainers.size) {
