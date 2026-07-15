@@ -44,44 +44,42 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.viewModel by
-        Kosmos.Fixture {
-            AppContentsViewModelImpl(
-                appContentInteractor = screenCaptureAppContentInteractor,
-                appContentViewModelFactory = appContentViewModelFactory,
-                drawableLoaderViewModel = drawableLoaderViewModel,
-                audioSwitchViewModel = audioSwitchViewModel,
-                hostPackageName = "FakeBasePackage",
-                thumbnailWidthPx = 200,
-                thumbnailHeightPx = 100,
-                iconSizePx = 50,
-            )
-        }
+    private val Kosmos.viewModel by Kosmos.Fixture {
+        AppContentsViewModelImpl(
+            appContentInteractor = screenCaptureAppContentInteractor,
+            appContentViewModelFactory = appContentViewModelFactory,
+            drawableLoaderViewModel = drawableLoaderViewModel,
+            audioSwitchViewModel = audioSwitchViewModel,
+            hostPackageName = "FakeBasePackage",
+            thumbnailWidthPx = 200,
+            thumbnailHeightPx = 100,
+            iconSizePx = 50,
+        )
+    }
 
     private val Kosmos.fakeThumbnail by Kosmos.Fixture { createBitmap(200, 100) }
 
-    private val Kosmos.fakeMediaProjectionAppContent by
-        Kosmos.Fixture {
-            MediaProjectionAppContent.Builder(123)
-                .setThumbnail(fakeThumbnail)
-                .setTitle("FakeLabel")
-                .build()
-        }
-    private val Kosmos.fakeAppContent by
-        Kosmos.Fixture {
-            ScreenCaptureAppContent(
-                packageName = "FakeBasePackage",
-                contentId = 123,
-                label = "FakeLabel",
-                thumbnail = fakeThumbnail,
-                icon = null,
-            )
-        }
-    private val Kosmos.fakeAppContentViewModel by
-        Kosmos.Fixture { appContentViewModelFactory.create(fakeAppContent) }
+    private val Kosmos.fakeMediaProjectionAppContent by Kosmos.Fixture {
+        MediaProjectionAppContent.Builder(123)
+            .setThumbnail(fakeThumbnail)
+            .setTitle("FakeLabel")
+            .build()
+    }
+    private val Kosmos.fakeAppContent by Kosmos.Fixture {
+        ScreenCaptureAppContent(
+            packageName = "FakeBasePackage",
+            contentId = 123,
+            label = "FakeLabel",
+            thumbnail = fakeThumbnail,
+            icon = null,
+        )
+    }
+    private val Kosmos.fakeAppContentViewModel by Kosmos.Fixture {
+        appContentViewModelFactory.create(fakeAppContent)
+    }
 
     @Test
-    fun targets_returnsAppContentsFromRepository_andSetsCallbacks() =
+    fun targets_returnsAppContentsFromRepository_andSetsCallbacks() {
         kosmos.runTest {
             // Arrange
             val fakeCallback = FakeAppContentProjectionCallback(context)
@@ -101,9 +99,10 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
             viewModel.setSelectedTarget(fakeAppContentViewModel)
             assertThat(viewModel.projectionCallback.value?.get()).isEqualTo(fakeCallback)
         }
+    }
 
     @Test
-    fun selectedTarget_returnsSelectedTarget() =
+    fun selectedTarget_returnsSelectedTarget() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
@@ -116,9 +115,10 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
             // Assert
             assertThat(result).isSameInstanceAs(fakeAppContentViewModel)
         }
+    }
 
     @Test
-    fun createViewModelFor_returnsViewModelForAppContent() =
+    fun createViewModelFor_returnsViewModelForAppContent() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
@@ -136,9 +136,10 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
                 assertThat(backgroundColorOpaque).isEqualTo(Color.Black)
             }
         }
+    }
 
     @Test
-    fun projectionCallback_returnsCallbackForSelectedTarget() =
+    fun projectionCallback_returnsCallbackForSelectedTarget() {
         kosmos.runTest {
             // Arrange
             val fakeCallback = FakeAppContentProjectionCallback(context)
@@ -164,4 +165,5 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
             viewModel.setSelectedTarget(null)
             assertThat(viewModel.projectionCallback.value?.get()).isNull()
         }
+    }
 }

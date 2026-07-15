@@ -47,17 +47,16 @@ class ScreenCaptureThumbnailInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.interactor by
-        Kosmos.Fixture {
-            ScreenCaptureThumbnailInteractor(
-                bgContext = testDispatcher,
-                repository = fakeScreenCaptureThumbnailRepository,
-                imageCapture = mockImageCapture,
-            )
-        }
+    private val Kosmos.interactor by Kosmos.Fixture {
+        ScreenCaptureThumbnailInteractor(
+            bgContext = testDispatcher,
+            repository = fakeScreenCaptureThumbnailRepository,
+            imageCapture = mockImageCapture,
+        )
+    }
 
     @Test
-    fun loadThumbnail_recentTask_returnsThumbnailFromRepository() =
+    fun loadThumbnail_recentTask_returnsThumbnailFromRepository() {
         kosmos.runTest {
             // Arrange
             val fakeTask =
@@ -79,10 +78,11 @@ class ScreenCaptureThumbnailInteractorTest : SysuiTestCase() {
             assertThat(fakeScreenCaptureThumbnailRepository.loadThumbnailCalls).containsExactly(1)
             assertThat(result).isEqualTo(fakeScreenCaptureThumbnailRepository.defaultFakeThumbnail)
         }
+    }
 
     @Test
     @EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
-    fun loadThumbnail_display_returnsCapturedThumbnail() =
+    fun loadThumbnail_display_returnsCapturedThumbnail() {
         kosmos.runTest {
             // Arrange
             val fakeThumbnail = createBitmap(200, 100)
@@ -98,4 +98,5 @@ class ScreenCaptureThumbnailInteractorTest : SysuiTestCase() {
             verify(mockImageCapture).captureDisplay(eq(1), isNull(), eq(0))
             assertThat(result.getOrNull()?.sameAs(fakeThumbnail))
         }
+    }
 }

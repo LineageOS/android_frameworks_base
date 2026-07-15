@@ -52,7 +52,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
     val fakeComponent2 = ComponentName("FakePackage", "FakeClass2")
 
     @Test
-    fun constructor_initializesFields() =
+    fun constructor_initializesFields() {
         kosmos.runTest {
             // Arrange
             val fakeTask =
@@ -85,9 +85,10 @@ class RecentTaskViewModelTest : SysuiTestCase() {
                 assertThat(backgroundColorOpaque).isEqualTo(Color(0xFF123456))
             }
         }
+    }
 
     @Test
-    fun constructor_noBackgroundColor_initializesBackgroundColorOpaqueToBlack() =
+    fun constructor_noBackgroundColor_initializesBackgroundColorOpaqueToBlack() {
         kosmos.runTest {
             // Arrange
             val fakeTask =
@@ -120,9 +121,10 @@ class RecentTaskViewModelTest : SysuiTestCase() {
                 assertThat(backgroundColorOpaque).isEqualTo(Color.Black)
             }
         }
+    }
 
     @Test
-    fun onActivated_loadsResources() =
+    fun onActivated_loadsResources() {
         kosmos.runTest {
             // Arrange
             val fakeTask =
@@ -157,9 +159,10 @@ class RecentTaskViewModelTest : SysuiTestCase() {
                 assertThat(backgroundColorOpaque).isEqualTo(Color(0xFF123456))
             }
         }
+    }
 
     @Test
-    fun updateModel_doesNotFlicker_preservesOldResourcesUntilNewOnesLoad() =
+    fun updateModel_doesNotFlicker_preservesOldResourcesUntilNewOnesLoad() {
         kosmos.runTest {
             // Arrange
             val task1 =
@@ -196,10 +199,9 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Record all states the icon takes
             val iconStates = mutableListOf<Result<Bitmap>?>()
-            val job =
-                backgroundScope.launch {
-                    snapshotFlow { viewModel.icon }.collect { state -> iconStates.add(state) }
-                }
+            val job = backgroundScope.launch {
+                snapshotFlow { viewModel.icon }.collect { state -> iconStates.add(state) }
+            }
 
             // We need to wait for the repository to be ready to provide a new value
             val updatedIcon = Result.success<Bitmap>(mock())
@@ -232,4 +234,5 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             job.cancel()
         }
+    }
 }

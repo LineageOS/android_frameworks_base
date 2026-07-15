@@ -38,11 +38,12 @@ class ScreenCaptureDisplayInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.interactor by
-        Kosmos.Fixture { ScreenCaptureDisplayInteractor(displayRepository = displayRepository) }
+    private val Kosmos.interactor by Kosmos.Fixture {
+        ScreenCaptureDisplayInteractor(displayRepository = displayRepository)
+    }
 
     @Test
-    fun displays_emitsDisplays() =
+    fun displays_emitsDisplays() {
         kosmos.runTest {
             // Arrange
             displayRepository.emit(setOf(makeDisplay(1)))
@@ -62,6 +63,7 @@ class ScreenCaptureDisplayInteractorTest : SysuiTestCase() {
                     ScreenCaptureDisplay(2, "FakeLabel2"),
                 )
         }
+    }
 
     private fun makeDisplay(displayId: Int) =
         mock<Display> {

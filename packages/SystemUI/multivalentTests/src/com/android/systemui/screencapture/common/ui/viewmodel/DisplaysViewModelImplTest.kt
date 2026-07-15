@@ -54,20 +54,20 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
             }
         }
 
-    private val Kosmos.viewModel by
-        Kosmos.Fixture {
-            DisplaysViewModelImpl(
-                interactor = screenCaptureDisplayInteractor,
-                displayViewModelFactory = displayViewModelFactory,
-                drawableLoaderViewModel = drawableLoaderViewModel,
-                audioSwitchViewModel = audioSwitchViewModel,
-            )
-        }
-    private val Kosmos.fakeDisplay by
-        Kosmos.Fixture { ScreenCaptureDisplay(displayId = 123, label = "FakeLabel") }
+    private val Kosmos.viewModel by Kosmos.Fixture {
+        DisplaysViewModelImpl(
+            interactor = screenCaptureDisplayInteractor,
+            displayViewModelFactory = displayViewModelFactory,
+            drawableLoaderViewModel = drawableLoaderViewModel,
+            audioSwitchViewModel = audioSwitchViewModel,
+        )
+    }
+    private val Kosmos.fakeDisplay by Kosmos.Fixture {
+        ScreenCaptureDisplay(displayId = 123, label = "FakeLabel")
+    }
 
     @Test
-    fun targets_returnsDisplaysFromInteractor() =
+    fun targets_returnsDisplaysFromInteractor() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
@@ -79,9 +79,10 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
             assertThat(result).hasSize(1)
             assertThat(result?.first()?.displayId).isEqualTo(123)
         }
+    }
 
     @Test
-    fun selectedTarget_returnsSelectedTarget() =
+    fun selectedTarget_returnsSelectedTarget() {
         kosmos.runTest {
             // Arrange
             val fakeDisplayViewModel = displayViewModelFactory.create(fakeDisplay)
@@ -95,9 +96,10 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
             // Assert
             assertThat(result).isSameInstanceAs(fakeDisplayViewModel)
         }
+    }
 
     @Test
-    fun createViewModelFor_returnsViewModelForDisplay() =
+    fun createViewModelFor_returnsViewModelForDisplay() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
@@ -108,4 +110,5 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
             // Assert
             assertThat(result.model).isEqualTo(fakeDisplay)
         }
+    }
 }
