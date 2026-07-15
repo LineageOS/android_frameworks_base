@@ -95,6 +95,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 /**
@@ -3463,10 +3464,45 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     private int mChildGestureIntentActionSubscribedActions = 0;
 
+    /**
+     * Intercepts gesture intent events before they are passed down to child views.
+     * @param event The gesture intent event.
+     * @return {@code true} to intercept and consume the event in
+     *         {@link #onGestureIntentEvent(GestureIntent)}.
+     */
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public boolean onInterceptGestureIntentEvent(@NonNull GestureIntent event) {
+        return false;
+    }
+
     @Override
     @Hide
     @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
-    public boolean hasGestureIntentSubscription(int action) {
+    public boolean dispatchGestureIntentEvent(@NonNull GestureIntent event) {
+        Objects.requireNonNull(event);
+        if (onInterceptGestureIntentEvent(event)) {
+            return onGestureIntentEvent(event);
+        }
+
+        View focusedChild = getFocusedChild();
+        if (focusedChild != null) {
+            if (focusedChild.dispatchGestureIntentEvent(event)) {
+                return true;
+            }
+        }
+
+        if (super.dispatchGestureIntentEvent(event)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public boolean hasGestureIntentSubscription(@GestureIntent.GestureAction int action) {
         return super.hasGestureIntentSubscription(action)
                 || (action >= 1 && action <= GestureIntent.ACTION_MAX
                 && (mChildGestureIntentActionSubscribedActions & (1 << action)) != 0);
@@ -3477,7 +3513,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      */
     @Hide
     @VisibleForTesting
-    void childGestureIntentActionSubscriptionChanged(int action, boolean enabled) {
+    void childGestureIntentActionSubscriptionChanged(
+            @GestureIntent.GestureAction int action, boolean enabled) {
         if (action < 1 || action > GestureIntent.ACTION_MAX) {
             return;
         }
