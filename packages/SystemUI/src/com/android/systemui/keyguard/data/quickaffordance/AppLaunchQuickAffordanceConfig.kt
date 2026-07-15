@@ -17,11 +17,13 @@
 package com.android.systemui.keyguard.data.quickaffordance
 
 import android.content.Context
+import android.content.Intent
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.data.quickaffordance.BuiltInKeyguardQuickAffordanceKeys.APP_LAUNCH_PREFIX
+import com.android.systemui.keyguard.data.repository.KeyguardQuickAffordanceRepository.Companion.ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER
 import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
@@ -101,7 +103,11 @@ constructor(
         val info = appLaunchQuickAffordanceInteractor.getAppLaunchShortcutInfo(key)
         return if (info != null) {
             KeyguardQuickAffordanceConfig.PickerScreenState.Default(
-                configureIntent = null // TODO(522905495) connect app launch quick affordance picker
+                configureIntent =
+                    Intent(ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER).apply {
+                        `package` = "com.android.systemui"
+                        putExtra("extra_key", key)
+                    }
             )
         } else {
             KeyguardQuickAffordanceConfig.PickerScreenState.UnavailableOnDevice
