@@ -24,11 +24,13 @@ import android.annotation.SuppressLint;
 import android.os.Parcel;
 import android.os.ParcelFormatException;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /** Represents the verdict of a Data Leak Prevention (DLP) check. */
 @Hide
 @SuppressLint({"ParcelNotFinal"})
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public abstract class DataLeakPreventionVerdict implements Parcelable {
     private static final int PARCEL_TOKEN_ALLOW = 1;
     private static final int PARCEL_TOKEN_BLOCK = 2;

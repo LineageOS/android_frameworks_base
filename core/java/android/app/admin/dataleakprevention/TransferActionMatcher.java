@@ -21,16 +21,16 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Matcher for transfer actions.
- */
+/** Matcher for transfer actions. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class TransferActionMatcher implements Parcelable {
     private final List<TransferAction> mTransferActions;
 

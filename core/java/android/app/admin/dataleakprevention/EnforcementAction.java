@@ -22,23 +22,19 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
-/**
- * Represents the outcome of a rule match.
- */
+/** Represents the outcome of a rule match. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class EnforcementAction implements Parcelable {
 
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({
-        ACCESS_CONTROL_ALLOWED,
-        ACCESS_CONTROL_BLOCKED,
-        ACCESS_CONTROL_REDACTED
-    })
+    @IntDef({ACCESS_CONTROL_ALLOWED, ACCESS_CONTROL_BLOCKED, ACCESS_CONTROL_REDACTED})
     public @interface AccessControl {}
 
     public static final int ACCESS_CONTROL_ALLOWED = 1;
@@ -52,9 +48,7 @@ public final class EnforcementAction implements Parcelable {
     public static final int REPORTING_DISABLED = 1;
     public static final int REPORTING_ENABLED = 2;
 
-    /**
-     * The default enforcement action. Permits the data leak event and does not report it.
-     */
+    /** The default enforcement action. Permits the data leak event and does not report it. */
     public static final EnforcementAction DEFAULT_ALLOW =
             new EnforcementAction(ACCESS_CONTROL_ALLOWED, REPORTING_DISABLED);
 
@@ -67,8 +61,7 @@ public final class EnforcementAction implements Parcelable {
                 && accessControl != ACCESS_CONTROL_REDACTED) {
             throw new IllegalArgumentException("Invalid access control: " + accessControl);
         }
-        if (reporting != REPORTING_DISABLED
-                && reporting != REPORTING_ENABLED) {
+        if (reporting != REPORTING_DISABLED && reporting != REPORTING_ENABLED) {
             throw new IllegalArgumentException("Invalid reporting: " + reporting);
         }
         mAccessControl = accessControl;

@@ -3,6 +3,7 @@
 # Package-wide allowlist
 # go/keep-sorted start
 android.aconfig.*
+android.app.admin.dataleakprevention.*
 android.app.compat.*
 android.content.pm.*
 android.internal.aconfig.*

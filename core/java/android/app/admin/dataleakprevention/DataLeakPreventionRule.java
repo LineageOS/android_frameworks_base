@@ -21,16 +21,13 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Objects;
 
-/**
- * The condition and action logic unit for DLP.
- */
+/** The condition and action logic unit for DLP. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class DataLeakPreventionRule implements Parcelable {
     private final String mRuleId;
     private final @Nullable SourceMatcher mSourceMatcher;

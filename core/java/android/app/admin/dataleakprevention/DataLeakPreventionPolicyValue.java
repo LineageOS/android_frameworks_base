@@ -17,18 +17,18 @@
 package android.app.admin.dataleakprevention;
 
 import android.annotation.Hide;
-import android.app.admin.PolicyValue;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.admin.PolicyValue;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Objects;
 
-/**
- * Policy value representing a Data Leak Prevention (DLP) configuration.
- */
+/** Policy value representing a Data Leak Prevention (DLP) configuration. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class DataLeakPreventionPolicyValue extends PolicyValue<DataLeakPrevention> {
 
     public DataLeakPreventionPolicyValue(@NonNull DataLeakPrevention value) {
