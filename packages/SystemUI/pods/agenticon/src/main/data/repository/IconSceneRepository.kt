@@ -45,6 +45,9 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
     var clickIntent by mutableStateOf<PendingIntent?>(null)
         private set
 
+    var shouldLoopAnimation by mutableStateOf<Boolean?>(null)
+        private set
+
     private val _iconBounds = mutableMapOf<Int, Rect>()
 
     /**
@@ -71,6 +74,7 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         logger.d({ "Icon changed to task: $str1" }) { str1 = taskState.icon.contentDescription }
         icon = taskState.icon
         clickIntent = taskState.clickAction
+        shouldLoopAnimation = taskState.shouldLoopAnimation
         isShowingDefaultState = false
     }
 
@@ -80,11 +84,13 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         }
         icon = defaultState.icon
         clickIntent = defaultState.clickAction
+        shouldLoopAnimation = false
         isShowingDefaultState = true
     }
 
     fun clearIcon() {
         icon = null
         clickIntent = null
+        shouldLoopAnimation = null
     }
 }

@@ -36,6 +36,9 @@ constructor(
     override val icon: UntrustedIconModel?
         get() = interactor.icon
 
+    override val shouldLoopAnimation: Boolean
+        get() = interactor.shouldLoopAnimation ?: false
+
     override fun launchAgentIntent() {
         interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
     }

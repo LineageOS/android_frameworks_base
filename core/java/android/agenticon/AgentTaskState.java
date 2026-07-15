@@ -44,14 +44,20 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     private final Icon mIcon;
     @NonNull
     private final CharSequence mContentDescription;
+    private final boolean mShouldLoopAnimation;
     private final boolean mShouldInterruptPreviousAnimation;
     @Nullable
     private final PendingIntent mClickAction;
 
-    private AgentTaskState(Icon icon, CharSequence contentDescription,
-            boolean shouldInterruptPreviousAnimation, PendingIntent clickAction) {
+    private AgentTaskState(
+            Icon icon,
+            CharSequence contentDescription,
+            boolean shouldLoopAnimation,
+            boolean shouldInterruptPreviousAnimation,
+            PendingIntent clickAction) {
         mIcon = icon;
         mContentDescription = contentDescription;
+        mShouldLoopAnimation = shouldLoopAnimation;
         mShouldInterruptPreviousAnimation = shouldInterruptPreviousAnimation;
         mClickAction = clickAction;
     }
@@ -59,6 +65,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     private AgentTaskState(Parcel in) {
         mIcon = in.readTypedObject(Icon.CREATOR);
         mContentDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
+        mShouldLoopAnimation = in.readBoolean();
         mShouldInterruptPreviousAnimation = in.readBoolean();
         mClickAction = in.readTypedObject(PendingIntent.CREATOR);
     }
@@ -70,12 +77,15 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
      *
      * <p>The icon should be a monochrome icon that will be tinted for contrast purposes.
      *
-     * <p>The icon can be an animation. In that case, the animation must be finite in duration. This
-     * animation will be played to completion before switching to the next {@link AgentTaskState}.
-     * This behavior can be interrupted by sending a new {@link AgentTaskState} with
-     * {@link #shouldInterruptPreviousAnimation()} set to {@code true}.
-     * <p>
-     * Infinite animation behavior is unspecified.
+     * <p>The icon can be an animation. Icon animations are recommended to be finite and less than
+     * 3 seconds in length. Longer animations may be cut short depending on system constraints.
+     *
+     * <p>If the provided animation should loop on repeat, {@link #shouldLoopAnimtion()} should be
+     * set to true.
+     *
+     * <p>The icon animation will be played to completion before switching to the next
+     * {@link AgentTaskState}. This behavior can be interrupted by sending a new
+     * {@link AgentTaskState} with {@link #shouldInterruptPreviousAnimation()} set to {@code true}.
      *
      * @return the icon representing the current state of the agent.
      */
@@ -95,6 +105,50 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     @NonNull
     public CharSequence getContentDescription() {
         return mContentDescription;
+    }
+
+    /**
+     * Indicates that this state's icon animation should be looped on repeat.
+     *
+     * <p>If this value is true:
+     *
+     * <ul>
+     *     <li>If the icon provided in {@link #getIcon} has a finite animation, then the finite
+     *     animation will be re-played. The amount of repetitions will be determined by the system
+     *     depending on system health, battery life, and other factors. The icon animation will be
+     *     played to completion before switching to the next {@link AgentTaskState}. This behavior
+     *     can be interrupted by sending a new {@link AgentTaskState} with
+     *     {@link #shouldInterruptPreviousAnimation()} set to {@code true}.
+     *
+     *     <li>If the icon provided in {@link #getIcon} has a infinite animation, then the infinite
+     *     animation will be played. The total animation time will be determined by the system
+     *     depending on system health, battery life, and other factors. When the animation is
+     *     stopped by the system or when a new {@link AgentTaskState} is sent, the infinite
+     *     animation can be stopped at any frame.
+     *
+     *      <li>If the icon provided in {@link #getIcon} is not animated, this value is ignored.
+     * </ul>
+     *
+     * <p>If this value is false:
+     *
+     * <ul>
+     *     <li>If the icon provided in {@link #getIcon} has a finite animation, then the finite
+     *     animation will be played once and will be played to the end of the animation, though
+     *     longer animations may be cut short depending on system constraints.
+     *
+     *     <li>If the icon provided in {@link #getIcon} has a infinite animation, then the infinite
+     *     animation will be played for a short period of time, around 3 seconds. When the animation
+     *     is stopped by the system or when a new {@link AgentTaskState} is sent, the infinite
+     *     animation can be stopped at any frame.
+     *
+     *      <li>If the icon provided in {@link #getIcon} is not animated, this value is ignored.
+     * </ul>
+     *
+     * @return {@code true} if this state's icon should continue looping as long as is allowed by
+     * the system.
+     */
+    public boolean shouldLoopAnimation() {
+        return mShouldLoopAnimation;
     }
 
     /**
@@ -151,6 +205,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mIcon, flags);
         TextUtils.writeToParcel(mContentDescription, dest, flags);
+        dest.writeBoolean(mShouldLoopAnimation);
         dest.writeBoolean(mShouldInterruptPreviousAnimation);
         dest.writeTypedObject(mClickAction, flags);
     }
@@ -181,6 +236,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     public static final class Builder {
         private Icon mIcon;
         private CharSequence mContentDescription;
+        private boolean mShouldLoopAnimation;
         private boolean mShouldInterruptPreviousAnimation;
         private PendingIntent mClickAction = null;
 
@@ -237,6 +293,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
         public Builder(@NonNull Builder other) {
             mIcon = other.mIcon;
             mContentDescription = other.mContentDescription;
+            mShouldLoopAnimation = other.mShouldLoopAnimation;
             mShouldInterruptPreviousAnimation = other.mShouldInterruptPreviousAnimation;
             mClickAction = other.mClickAction;
         }
@@ -265,6 +322,52 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
         ) {
             mIcon = Objects.requireNonNull(icon);
             mContentDescription = Objects.requireNonNull(contentDescription);
+            return this;
+        }
+
+        /**
+         * Indicates that this state's icon animation should be looped on repeat.
+         *
+         * <p>If this value is true:
+         *
+         * <ul>
+         *     <li>If the icon provided in {@link #getIcon} has a finite animation, then the finite
+         *     animation will be re-played. The amount of repetitions will be determined by the
+         *     system depending on system health, battery life, and other factors. The icon
+         *     animation will be played to completion before switching to the next
+         *     {@link AgentTaskState}. This behavior can be interrupted by sending a new
+         *     {@link AgentTaskState} with {@link #shouldInterruptPreviousAnimation()} set to
+         *     {@code true}.
+         *
+         *     <li>If the icon provided in {@link #getIcon} has a infinite animation, then the
+         *     infinite animation will be played. The total animation time will be determined by the
+         *     system depending on system health, battery life, and other factors. When the
+         *     animation is stopped by the system or when a new {@link AgentTaskState} is sent, the
+         *     infinite animation can be stopped at any frame.
+         *
+         *      <li>If the icon provided in {@link #getIcon} is not animated, this value is ignored.
+         * </ul>
+         *
+         * <p>If this value is false:
+         *
+         * <ul>
+         *     <li>If the icon provided in {@link #getIcon} has a finite animation, then the finite
+         *     animation will be played once and will be played to the end of the animation, though
+         *     longer animations may be cut short depending on system constraints.
+         *
+         *     <li>If the icon provided in {@link #getIcon} has a infinite animation, then the
+         *     infinite animation will be played for a short period of time, around 3 seconds. When
+         *     the animation is stopped by the system or when a new {@link AgentTaskState} is sent,
+         *     the infinite animation can be stopped at any frame.
+         *
+         *      <li>If the icon provided in {@link #getIcon} is not animated, this value is ignored.
+         * </ul>
+         *
+         * @return this {@link Builder}
+         */
+        @NonNull
+        public Builder setShouldLoopAnimation(boolean shouldLoopAnimation) {
+            mShouldLoopAnimation = shouldLoopAnimation;
             return this;
         }
 
@@ -330,7 +433,11 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
         public AgentTaskState build() {
             int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
             mIcon.scaleDownIfNecessary(maxSize, maxSize);
-            return new AgentTaskState(mIcon, mContentDescription, mShouldInterruptPreviousAnimation,
+            return new AgentTaskState(
+                    mIcon,
+                    mContentDescription,
+                    mShouldLoopAnimation,
+                    mShouldInterruptPreviousAnimation,
                     mClickAction);
         }
     }

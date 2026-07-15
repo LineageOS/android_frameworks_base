@@ -85,17 +85,20 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
             value = viewModel.loadIconDrawable(context)
         }
     val painter = rememberDrawablePainter(drawable)
-    DisposableEffect(painter) {
+    val shouldLoopAnimation = viewModel.shouldLoopAnimation
+    DisposableEffect(painter, shouldLoopAnimation) {
         val loadedDrawable = drawable
         if (loadedDrawable is Animatable) {
             scope.launch {
-                // Allow the animation for a maximum for 3 seconds.
+                val maxDuration = if (shouldLoopAnimation) 60.seconds else 3.seconds
+                // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
+                // is true, we should re-play the finite animation until 60 seconds is reached.
                 if (loadedDrawable is AnimatedVectorDrawable) {
                     loadedDrawable.forceAnimationOnUI()
                 } else {
                     loadedDrawable.start()
                 }
-                delay(3.seconds)
+                delay(maxDuration)
                 loadedDrawable.stop()
             }
         }

@@ -22,4 +22,5 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 interface IconSceneInteractor {
     val icon: UntrustedIconModel?
     val clickIntent: PendingIntent?
+    val shouldLoopAnimation: Boolean?
 }

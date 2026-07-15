@@ -137,6 +137,7 @@ constructor(
                     appPackageName = packageName,
                 ),
             clickAction = clickAction,
+            shouldLoopAnimation = shouldLoopAnimation(),
         )
     }
 
