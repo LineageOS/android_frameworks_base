@@ -18,6 +18,7 @@ package com.android.server.privatecompute;
 
 import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.app.role.RoleManager.ROLE_ASSISTANT;
+import static android.app.role.RoleManager.ROLE_CONTENT_SAFETY;
 
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT;
@@ -168,7 +169,7 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
 
     // Only packages that hold one or more of these roles are allowed to have
     // PCC components.
-    private static final List<String> ALLOWED_ROLES = Arrays.asList(
+    private static final List<String> BASE_ALLOWED_ROLES = List.of(
             "android.app.role.ASSISTANT",
             "android.app.role.SYSTEM_AMBIENT_AUDIO_INTELLIGENCE",
             "android.app.role.SYSTEM_APP_PROTECTION_SERVICE",
@@ -179,6 +180,15 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
             "android.app.role.SYSTEM_VENDOR_INTELLIGENCE",
             "android.app.role.SYSTEM_UI_INTELLIGENCE"
     );
+
+    private List<String> getAllowedRoles() {
+        if (android.permission.flags.Flags.contentRestrictionRoleEnabled()) {
+            List<String> roles = new ArrayList<>(BASE_ALLOWED_ROLES);
+            roles.add(ROLE_CONTENT_SAFETY);
+            return roles;
+        }
+        return BASE_ALLOWED_ROLES;
+    }
 
     private final Context mContext;
     private final PccSandboxManagerServiceImpl mPccSandboxManagerService;
@@ -369,7 +379,7 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
         Set<String> rolePackages = new ArraySet<>();
         if (roleManager != null) {
             UserHandle user = UserHandle.of(userId);
-            for (String role : ALLOWED_ROLES) {
+            for (String role : getAllowedRoles()) {
                 try {
                     List<String> holders = roleManager.getRoleHoldersAsUser(role, user);
                     if (holders != null) {
@@ -865,7 +875,7 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
 
     @Override
     public void onRoleHoldersChanged(@NonNull String roleName, @NonNull UserHandle user) {
-        if (ALLOWED_ROLES.contains(roleName)) {
+        if (getAllowedRoles().contains(roleName)) {
             Slog.i(TAG, "Role " + roleName + " changed, refreshing allowed packages for user "
                     + user.getIdentifier());
             updateAllowedPackagesForUser(user.getIdentifier());
