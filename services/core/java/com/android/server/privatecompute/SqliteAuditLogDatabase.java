@@ -470,6 +470,45 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         return (pageCount - freelistCount) * mCachedPageSize;
     }
 
+    /** Returns the timestamp of the last audit log entry, or 0 if empty. */
+    long getLastEntryTimestamp() {
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            if (!dbFile.exists()) {
+                return 0;
+            }
+
+            SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+            try (Cursor cursor =
+                    db.query(
+                            SqliteAuditLogSchema.TABLE_NAME,
+                            new String[] {SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS},
+                            null,
+                            null,
+                            null,
+                            null,
+                            SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS + " DESC",
+                            "1")) {
+                if (cursor.moveToFirst()) {
+                    return cursor.getLong(0);
+                }
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error reading last entry timestamp", e);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Runtime error reading last entry timestamp", e);
+            }
+        }
+        return 0;
+    }
+
+    /** Returns the database file size on disk in bytes, or 0 if it doesn't exist. */
+    long getDatabaseFileSize() {
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            return dbFile.exists() ? dbFile.length() : 0;
+        }
+    }
+
     /** Closes the database helper connection pool. */
     @Override
     public void close() {

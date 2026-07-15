@@ -44,8 +44,10 @@ import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.privatecompute.AuditLogDataEntry;
 import android.app.privatecompute.AuditLogDataQuery;
+import android.app.privatecompute.AuditLogMetadata;
 import android.app.privatecompute.DataMigrationToPccService;
 import android.app.privatecompute.IAuditLogDataCallback;
+import android.app.privatecompute.IAuditLogMetadataCallback;
 import android.app.privatecompute.IAuditModeStatusListener;
 import android.app.privatecompute.IDataMigrationToPccService;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
@@ -1444,5 +1446,70 @@ public class PccSandboxManagerServiceImplTest {
         mService.unregisterAuditModeStatusListener(listener);
         mService.setAuditModeStatus(PccSandboxManager.STATUS_ALL, null);
         assertEquals(-1, receivedStatus[0]);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_success() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        // Write one entry to the DB in mAuditLogDirUser1
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 1024 * 1024)) {
+            PersistableBundle bundle = new PersistableBundle();
+            db.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+        }
+
+        IAuditLogMetadataCallback callback = mock(IAuditLogMetadataCallback.class);
+        mService.getAuditLogMetadata(callback);
+
+        ArgumentCaptor<AuditLogMetadata> captor = ArgumentCaptor.forClass(AuditLogMetadata.class);
+        verify(callback).onResult(captor.capture());
+
+        AuditLogMetadata metadata = captor.getValue();
+        assertEquals(2000L, metadata.getLastAuditTimestampMillis());
+        assertTrue(metadata.getDatabaseSizeBytes() > 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_keyguardLocked_throwsSecurityException() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+
+        assertThrows(
+                SecurityException.class,
+                () -> mService.getAuditLogMetadata(mock(IAuditLogMetadataCallback.class)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_flagDisabled_throwsException() throws Exception {
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mService.getAuditLogMetadata(mock(IAuditLogMetadataCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_untrustedApp_throwsSecurityException() {
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.example.other"});
+        assertThrows(
+                SecurityException.class,
+                () -> mService.getAuditLogMetadata(mock(IAuditLogMetadataCallback.class)));
     }
 }

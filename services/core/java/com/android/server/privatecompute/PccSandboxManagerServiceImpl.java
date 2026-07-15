@@ -32,9 +32,11 @@ import android.app.KeyguardManager;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AuditLogDataEntry;
 import android.app.privatecompute.AuditLogDataQuery;
+import android.app.privatecompute.AuditLogMetadata;
 import android.app.privatecompute.DataMigrationToPccService;
 import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.IAuditLogDataCallback;
+import android.app.privatecompute.IAuditLogMetadataCallback;
 import android.app.privatecompute.IAuditModeStatusListener;
 import android.app.privatecompute.IDataMigrationToPccService;
 import android.app.privatecompute.IEgressCallback;
@@ -1467,5 +1469,71 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         try (SqliteAuditLogDatabase db = new SqliteAuditLogDatabase(mContext, dir, 0)) {
             return db.readDataEntries(query);
         }
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA)
+    public void getAuditLogMetadata(@NonNull IAuditLogMetadataCallback callback) {
+        super.getAuditLogMetadata_enforcePermission();
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            throw new UnsupportedOperationException(
+                    "Flag enable_pcc_auditability_updates is disabled");
+        }
+        Objects.requireNonNull(callback, "callback must not be null");
+
+        final int callingUid = mInjector.getCallingUid();
+        // Enforce Screen Lock keyguard security constraints
+        KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
+        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+            throw new SecurityException(
+                    "Please unlock your device to access settings audit metadata.");
+        }
+
+        final int userId = UserHandle.getUserId(callingUid);
+
+        // Offload the file I/O to the background executor
+        mExecutorService.execute(
+                () -> {
+                    AuditLogMetadata metadata;
+                    try {
+                        metadata = readAuditLogMetadata(userId);
+                    } catch (Exception e) {
+                        try {
+                            callback.onFailure(new ParcelableException(e));
+                        } catch (RemoteException re) {
+                            // Client died, safe to ignore
+                        }
+                        return;
+                    }
+                    try {
+                        callback.onResult(metadata);
+                    } catch (RemoteException re) {
+                        // Client died, safe to ignore
+                    }
+                });
+    }
+
+    private AuditLogMetadata readAuditLogMetadata(int userId) {
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            return new AuditLogMetadata.Builder()
+                    .setLastAuditTimestampMillis(0)
+                    .setDatabaseSizeBytes(0)
+                    .build();
+        }
+
+        File folder = mInjector.getAuditLogFilesDirectory(userId);
+        long dbSize = 0;
+        long lastTimestamp = 0;
+        try (SqliteAuditLogDatabase db = new SqliteAuditLogDatabase(mContext, folder, 0)) {
+            lastTimestamp = db.getLastEntryTimestamp();
+            dbSize = db.getDatabaseFileSize();
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to read audit log metadata from database", e);
+        }
+
+        return new AuditLogMetadata.Builder()
+                .setLastAuditTimestampMillis(lastTimestamp)
+                .setDatabaseSizeBytes(dbSize)
+                .build();
     }
 }

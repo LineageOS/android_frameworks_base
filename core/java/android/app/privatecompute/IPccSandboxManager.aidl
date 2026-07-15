@@ -22,6 +22,7 @@ import android.app.privatecompute.IMigrationRequestResultReceiver;
 import android.app.privatecompute.AuditLogDataQuery;
 import android.app.privatecompute.IAuditLogDataCallback;
 import android.app.privatecompute.IAuditModeStatusListener;
+import android.app.privatecompute.IAuditLogMetadataCallback;
 import android.app.privatecompute.IResultCallback;
 import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
@@ -63,4 +64,7 @@ interface IPccSandboxManager {
 
     @EnforcePermission("android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA")
     void exportAuditLogData(in ParcelFileDescriptor targetPfd, in @nullable IResultCallback callback);
+
+    @EnforcePermission("android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA")
+    void getAuditLogMetadata(in IAuditLogMetadataCallback callback);
 }

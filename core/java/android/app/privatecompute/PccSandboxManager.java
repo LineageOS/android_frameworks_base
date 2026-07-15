@@ -631,6 +631,44 @@ public final class PccSandboxManager {
         }
     }
 
+    /**
+     * Returns metadata about the audit log database.
+     *
+     * @param executor The executor to run the callback on.
+     * @param callback The callback to receive the metadata. Receives {@link AuditLogMetadata} on
+     *     success, or {@link PccAuditException} on failure.
+     * @throws SecurityException if the caller does not hold the {@link
+     *     android.Manifest.permission#ACCESS_PRIVATE_COMPUTE_AUDIT_DATA} permission, or if the
+     *     device is locked (Keyguard is active).
+     */
+    @SystemApi
+    @RequiresPermission(
+            value = android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA,
+            conditional = true)
+    @FlaggedApi(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void getAuditLogMetadata(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<AuditLogMetadata, PccAuditException> callback) {
+        Objects.requireNonNull(executor, "executor must not be null");
+        Objects.requireNonNull(callback, "callback must not be null");
+        try {
+            mService.getAuditLogMetadata(
+                    new IAuditLogMetadataCallback.Stub() {
+                        @Override
+                        public void onResult(AuditLogMetadata metadata) {
+                            executor.execute(() -> callback.onResult(metadata));
+                        }
+
+                        @Override
+                        public void onFailure(ParcelableException e) {
+                            handleFailure(e, executor, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     private void handleFailure(
             @Nullable ParcelableException e,
             @NonNull Executor executor,

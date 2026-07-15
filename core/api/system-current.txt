@@ -3202,6 +3202,21 @@ package android.app.privatecompute {
     method @NonNull public android.app.privatecompute.AuditLogDataQuery.Builder setPaginationToken(@Nullable String);
   }
 
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public final class AuditLogMetadata implements android.os.Parcelable {
+    method public int describeContents();
+    method public long getDatabaseSizeBytes();
+    method public long getLastAuditTimestampMillis();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AuditLogMetadata> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final class AuditLogMetadata.Builder {
+    ctor public AuditLogMetadata.Builder();
+    method @NonNull public android.app.privatecompute.AuditLogMetadata build();
+    method @NonNull public android.app.privatecompute.AuditLogMetadata.Builder setDatabaseSizeBytes(long);
+    method @NonNull public android.app.privatecompute.AuditLogMetadata.Builder setLastAuditTimestampMillis(long);
+  }
+
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public class PccAuditException extends Exception {
     ctor public PccAuditException(int, @Nullable String);
     ctor public PccAuditException(int, @Nullable String, @Nullable Throwable);
@@ -3215,6 +3230,7 @@ package android.app.privatecompute {
     method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE, conditional=true) public void clearAuditLogs(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.app.privatecompute.PccAuditException>);
     method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA) public void exportAuditLogData(@NonNull android.os.ParcelFileDescriptor, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.app.privatecompute.PccAuditException>);
     method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA, conditional=true) public void getAuditLogData(@NonNull android.app.privatecompute.AuditLogDataQuery, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.privatecompute.AuditLogDataEntry>, android.app.privatecompute.PccAuditException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA, conditional=true) public void getAuditLogMetadata(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.AuditLogMetadata, android.app.privatecompute.PccAuditException>);
     method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA) public int getAuditModeStatus();
     method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA) public void registerAuditModeStatusListener(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE, conditional=true) public void setAuditModeStatus(int, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.app.privatecompute.PccAuditException>);
