@@ -3020,6 +3020,12 @@ class Task extends TaskFragment {
         if (task != null) {
             task.updateTaskMovement(toTop, position == POSITION_BOTTOM, position);
         }
+
+        if (!includingParents && Flags.taskPositionChildAtUpdateTopResumedActivity()) {
+            // Update the top resumed activity because the preferred top focusable task may be
+            // changed.
+            mAtmService.mTaskSupervisor.updateTopResumedActivityIfNeeded("positionChildTaskAt");
+        }
     }
 
     @Override

@@ -402,7 +402,8 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         }
 
         // Update the top resumed activity because the preferred top focusable task may be changed.
-        mAtmService.mTaskSupervisor.updateTopResumedActivityIfNeeded("positionChildTaskAt");
+        mAtmService.mTaskSupervisor
+                .updateTopResumedActivityIfNeeded("positionChildTaskDisplayAreaAt");
     }
 
     void onLeafTaskRemoved(int taskId) {
